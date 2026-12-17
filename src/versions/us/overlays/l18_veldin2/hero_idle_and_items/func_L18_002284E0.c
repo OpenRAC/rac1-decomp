@@ -293,7 +293,7 @@ int l18_HeroEnterMoveState(int state, int play_anim) {
             veldin2_look_stat_timer = scale_ticks(60);
             if (g_hero.item_anim_held == 0) {
                 anim = HelpL15_GetRecordValue(1);
-                if (g_hero.moby->prev_seq != anim && play_anim) {
+                if (g_hero.moby->next_seq != anim && play_anim) {
                     set_hero_animation(anim, 0, scale_ticks(18));
                 }
             }
@@ -1178,7 +1178,7 @@ int l18_HeroEnterMoveState(int state, int play_anim) {
                     g_hero.crouch_swing_flip = g_hero.crouch_swing_flip == 0;
                     if (play_anim) {
                         int blend = scale_ticks(10);
-                        if (g_hero.moby->prev_seq == HERO_ANIM_CROUCH_SWING)
+                        if (g_hero.moby->next_seq == HERO_ANIM_CROUCH_SWING)
                             blend = scale_ticks(3);
                         if (g_hero.state.prev == HERO_STATE_LOOK)
                             blend = scale_ticks(17);
@@ -1524,7 +1524,7 @@ int l18_HeroEnterMoveState(int state, int play_anim) {
         case HERO_STATE_LOOK_RELEASE_WAIT:
             g_hero.camera_id = HERO_CAMERA_LOOK_END;
             g_hero.state.control_mode = HERO_MODE_IDLE;
-            if (return_hero_animation_id_unchanged(g_hero.moby->prev_seq) != HelpL15_GetRecordValue(1)) {
+            if (return_hero_animation_id_unchanged(g_hero.moby->next_seq) != HelpL15_GetRecordValue(1)) {
                 set_hero_animation(HelpL15_GetRecordValue(1), 0, scale_ticks(5));
             }
             break;

@@ -502,7 +502,7 @@ void l01_check_ledge_grab(void) {
     if ((char *)novalis_coll_hit.moby != 0) {
         ok = 0;
         a = get_moby_target_info_r((char *)novalis_coll_hit.moby);
-        b = get_moby_pvars_link((char *)novalis_coll_hit.moby);
+        b = get_moby_ride((char *)novalis_coll_hit.moby);
         if (a != 0 && (a->h1E & 1)) {
             ok = 1;
         } else if (b != 0) {
@@ -1159,7 +1159,7 @@ void l01_update_hero_ground_contact_and_surface_slopes(void) {
     }
 
     if (novalis_coll_hit.moby != 0) {
-        if (is_moby_in_class_range_500_to_540(novalis_coll_hit.moby)) {
+        if (is_crate_moby(novalis_coll_hit.moby)) {
             g_hero.on_flagged_ground_moby = 1;
         }
         p = get_moby_target_info_r(novalis_coll_hit.moby);

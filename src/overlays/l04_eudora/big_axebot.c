@@ -343,12 +343,12 @@ void random_interval_animation_update(char *m) {
         ((struct Moby *)m)->collision = 0;
         animation_countdown = (int *)((struct Moby *)m)->pvars;
         if (*animation_countdown == 0) {
-            if (((struct Moby *)m)->prev_seq != 1) {
+            if (((struct Moby *)m)->next_seq != 1) {
                 MobyBlendAnimation(m, (void *)1, 0, (void *)scale_ticks(3));
             }
             *animation_countdown = scale_ticks((func_001160D8() + 0x1E) & 0xFF);
         }
-        if ((((struct Moby *)m)->anim_flags & 2) && ((struct Moby *)m)->prev_seq != 0) {
+        if ((((struct Moby *)m)->anim_flags & 2) && ((struct Moby *)m)->next_seq != 0) {
             MobyBlendAnimation(m, 0, 0, (void *)scale_ticks(3));
         }
         *animation_countdown = *animation_countdown - 1;
@@ -572,7 +572,7 @@ void big_axebot_update(M_B7B0 *moby) {
     rot = moby->rot[2];
     dist = vec_distance_xy(moby->pos, (float *)&tg);
     ang = fast_atan2(tg.pos[0] - moby->pos[0], tg.pos[1] - moby->pos[1]);
-    hd = compute_interpolated_record_value(moby);
+    hd = get_moby_anim_frame(moby);
     if (eudora_game_mode == 2) {
         moby->f34 |= 0x41;
         if (data->f424 != 0) {
@@ -631,7 +631,7 @@ void big_axebot_update(M_B7B0 *moby) {
                 }
                 data->f448 = scale_ticks(30);
                 data->fB7 = 120;
-                RerollEffectCounter(moby, (short *)data->fB0);
+                StartColorFade(moby, (short *)data->fB0);
             } else {
                 switch (r) {
                     case 0:
@@ -652,7 +652,7 @@ void big_axebot_update(M_B7B0 *moby) {
                         }
                         data->f42C = 3.4f / multiply_global_factor(7.0f) * 0.5f;
                         data->fB7 = 120;
-                        RerollEffectCounter(moby, (short *)data->fB0);
+                        StartColorFade(moby, (short *)data->fB0);
                         data->f404 = scale_ticks(70);
                         data->f406 = scale_ticks(240);
                         break;
@@ -671,7 +671,7 @@ void big_axebot_update(M_B7B0 *moby) {
                         data->f114 = 10.0f;
                         data->f42C = 3.4f / multiply_global_factor(7.0f);
                         data->fB7 = 120;
-                        RerollEffectCounter(moby, (short *)data->fB0);
+                        StartColorFade(moby, (short *)data->fB0);
                         data->f404 = scale_ticks(70);
                         data->f406 = scale_ticks(240);
                         break;
@@ -683,7 +683,7 @@ void big_axebot_update(M_B7B0 *moby) {
                         moby->state = 1;
                         data->f42C = 3.4f / multiply_global_factor(7.0f);
                         data->fB7 = 120;
-                        RerollEffectCounter(moby, (short *)data->fB0);
+                        StartColorFade(moby, (short *)data->fB0);
                         data->f404 = scale_ticks(70);
                         data->f406 = scale_ticks(240);
                         break;
@@ -692,13 +692,13 @@ void big_axebot_update(M_B7B0 *moby) {
                         data->fE0 = 0x400;
                         trooper_set_knockback(data->fC0, 5.7f, 4.0f);
                         *(u128_B7B0 *)v = *(u128_B7B0 *)hit->pos;
-                        trooper_knockback_arc(v, &ang2, &data->fD8, &data->fDC);
+                        split_hit_push(v, &ang2, &data->fD8, &data->fDC);
                         InitKnockback_v(ang2, moby, data->fC0, 7, 1, 0);
                         data->f110 = 12.0f;
                         data->f114 = 25.0f;
                         moby->state = 10;
                         data->fB7 = 120;
-                        RerollEffectCounter(moby, (short *)data->fB0);
+                        StartColorFade(moby, (short *)data->fB0);
                         SetDeathBits(moby, 0, -1);
                         break;
                     case 2:
@@ -768,7 +768,7 @@ void big_axebot_update(M_B7B0 *moby) {
                 }
             }
             if (data->f430 != -1 && data->f434 != -1 && data->f43A == 0 &&
-                (flag || is_point_inside_clip_volume(&g_hero.motion.pos, data->f430) != 0)) {
+                (flag || is_point_in_cuboid(&g_hero.motion.pos, data->f430) != 0)) {
                 moby->state = 4;
                 moby->fBC |= 1;
                 data->f43A = 1;
@@ -915,9 +915,8 @@ void big_axebot_update(M_B7B0 *moby) {
             }
             break;
         case 7:
-            if (moby->f52 == moby->f53 && compute_interpolated_record_value(moby) >= 17.0f &&
-                compute_interpolated_record_value(moby) < 20.0f && absolute_float(moby->pos[2] - tg.pos[2]) < 2.0f &&
-                vec_distance_xy(moby->pos, (float *)&tg) < 4.5f) {
+            if (moby->f52 == moby->f53 && get_moby_anim_frame(moby) >= 17.0f && get_moby_anim_frame(moby) < 20.0f &&
+                absolute_float(moby->pos[2] - tg.pos[2]) < 2.0f && vec_distance_xy(moby->pos, (float *)&tg) < 4.5f) {
                 float p[4];
 
                 v[0] = FastCos(ang) * 0.2f;
@@ -1057,7 +1056,7 @@ void big_axebot_update(M_B7B0 *moby) {
         float e[4];
         {
             data->f428 = FastAddRots(data->f428, FastSubRots(moby->rot[2], rot));
-            build_moby_bone_transform((char *)moby, 12, (char *)m);
+            get_moby_joint_matrix_in_level((char *)moby, 12, (char *)m);
             matrix_to_euler(m, e);
             build_axis_rotation_quaternion(q, 2, FastSubRots(ang, data->f428));
             data->f428 = ang;
@@ -1069,7 +1068,7 @@ void big_axebot_update(M_B7B0 *moby) {
         {
             M_B7B0 *axe;
 
-            build_moby_bone_transform((char *)moby, 13, (char *)m2);
+            get_moby_joint_matrix_in_level((char *)moby, 13, (char *)m2);
             axe = data->f424;
             qcopy(axe->pos, m2[3]);
             MobyAnimAdvance(axe);
@@ -1155,12 +1154,12 @@ void func_L04_002C2F00_r(struct Moby *m) {
     f32 pitch;
 
     if (m->state != 9) {
-        if (Sound_IsPlaying_r((long)m, v->voice) == 0 && m->prev_seq < 8) {
+        if (Sound_IsPlaying_r((long)m, v->voice) == 0 && m->next_seq < 8) {
             v->voice = Moby_PlaySound_r(0, 4, m);
             v->volume = IntToFloat(0x400);
             v->pitch = 0;
         }
-        switch (m->prev_seq) {
+        switch (m->next_seq) {
             case 0:
                 pitch = 0.0f;
                 volume = IntToFloat(0x400) * 0.6f;
@@ -1549,7 +1548,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
     }
     FindNearestTargetMoby((char *)moby, (float *)&tg, flag ? data->f140 * 2.0f : data->f140);
     tgt = tg.f40;
-    hd = compute_interpolated_record_value(moby);
+    hd = get_moby_anim_frame(moby);
     dist = vec_distance_xy(moby->pos, (float *)&tg);
     qcopy(prev, moby->pos);
     qcopy(dest, moby->pos);
@@ -1621,10 +1620,10 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                     moby->state = 6;
                     moby->rot = FastAddRots(DEG(180), ang);
                     data->fB7 = 120;
-                    RerollEffectCounter(moby, (short *)data->fB0);
+                    StartColorFade(moby, (short *)data->fB0);
                     data->f14D = scale_ticks(20);
                     data->fB7 = 120;
-                    RerollEffectCounter(moby, (short *)data->fB0);
+                    StartColorFade(moby, (short *)data->fB0);
                     data->f14D = scale_ticks(20);
                     break;
                 case 7:
@@ -1823,8 +1822,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             i = 0;
             vel = &data->f130;
             for (; i < 4; i++) {
-                if (data->f146 == 0 && data->f160[i] != -1 &&
-                    is_point_inside_clip_volume(moby->pos, data->f160[i]) != 0) {
+                if (data->f146 == 0 && data->f160[i] != -1 && is_point_in_cuboid(moby->pos, data->f160[i]) != 0) {
                     data->f158 = data->f160[i];
                     moby->state = 5;
                     data->f15A = 0;
@@ -1921,7 +1919,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
                              g_frame_time * DEG(180));
             break;
         case 6:
-            if ((moby->f52 == 8 && compute_interpolated_record_value(moby) > 30.0f) || (moby->f70 & 2)) {
+            if ((moby->f52 == 8 && get_moby_anim_frame(moby) > 30.0f) || (moby->f70 & 2)) {
                 MobyBlendAnimation(moby, 0, 0, (void *)scale_ticks(10));
                 moby->state = 1;
                 data->f146 = 0;
@@ -2070,9 +2068,9 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             alt = random_integer_below(100) & 1;
             moby_point_position(moby, 0, a);
             transform_vector_by_basis(b, b, moby->fC0);
-            spawn_effect_particle_with_target_scalar(
-                a, b, alt ? 0x400F0F7F : 0x407F7F7F, 0x272727, random_float_between(75000.0f, 100000.0f),
-                scale_ticks(alt ? random_int_between(10, 15) : random_int_between(20, 30)));
+            spawn_growing_particle(a, b, alt ? 0x400F0F7F : 0x407F7F7F, 0x272727,
+                                   random_float_between(75000.0f, 100000.0f),
+                                   scale_ticks(alt ? random_int_between(10, 15) : random_int_between(20, 30)));
         }
     }
     StepColorFade(moby, data->fB0);
@@ -2154,8 +2152,8 @@ void spawn_smoke_puff_trail_with_endpoint_bursts(void *owner, void *from, void *
         grey = grey | (grey << 16 | grey << 8);
         size = random_float_between(1.0f, 1.02f);
         spin = random_int_between(-2, 2);
-        puff = PartType23Spawn(&at, (smoke_trail_puff_position_jitter_scale_gp), 1.0f, size, spin, &vel,
-                               grow + a * 210000.0f, tint << 24 | grey);
+        puff = spawn_drifting_glow_particle(&at, (smoke_trail_puff_position_jitter_scale_gp), 1.0f, size, spin, &vel,
+                                            grow + a * 210000.0f, tint << 24 | grey);
         if (puff != 0) {
             tail = &puff->tail;
             if (random_integer_below(2) != 0) {
@@ -2174,12 +2172,14 @@ void spawn_smoke_puff_trail_with_endpoint_bursts(void *owner, void *from, void *
     vel.f[1] = FastSin(random_angle_radians()) * 0.05f;
     vel.f[2] = 0.0f;
     vel.f[2] = random_float_between(0.01f, 0.03f);
-    spawn_burst(from, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 10000.0f);
+    spawn_spark_particle(from, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1,
+                         10000.0f);
     vel.f[0] = FastCos(random_angle_radians()) * 0.05f;
     vel.f[1] = FastSin(random_angle_radians()) * 0.05f;
     vel.f[2] = 0.0f;
     vel.f[2] = random_float_between(0.01f, 0.03f);
-    spawn_burst(to, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
+    spawn_spark_particle(to, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1,
+                         20000.0f);
 }
 
 /* Destroy a Blarg trooper: delete its linked moby, spawn a puff, then delete it. */
@@ -2286,7 +2286,7 @@ void BlargTrooperUpdate(char *moby) {
     target = *(char **)&st.tgt[16];
     dist = vec_distance_xy(pos, st.tgt);
     dmg = 0.0f;
-    alive = compute_interpolated_record_value(moby);
+    alive = get_moby_anim_frame(moby);
     if (((Moby *)moby)->state != 0 && data->hit_state != 1) {
         char *o = data->weapon;
         if (o != 0) {
@@ -2366,7 +2366,7 @@ void BlargTrooperUpdate(char *moby) {
                     data->unk_8C = d;
                 }
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
-                trooper_knockback_arc(st.w.p.v70, &ang, &data->target_dist, &data->unk_8C);
+                split_hit_push(st.w.p.v70, &ang, &data->target_dist, &data->unk_8C);
                 InitKnockback_v(ang, moby, &data->unk_70, 13, 1, 0);
                 data->hit_scale = 12.0f;
                 data->unk_C4 = 25.0f;
@@ -2386,7 +2386,7 @@ void BlargTrooperUpdate(char *moby) {
                     data->spring_rate = 2.0f / multiply_global_factor(15.0f);
                 }
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
-                trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
+                split_hit_push(st.w.p.v70, &ang2, &data->spring_rate, &one);
                 ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;
             }
@@ -2397,7 +2397,7 @@ void BlargTrooperUpdate(char *moby) {
                 ((Moby *)moby)->state = 10;
                 data->spring_rate = 2.0f / multiply_global_factor(15.0f);
                 *(u128_5BD0 *)st.w.p.v70 = *(u128_5BD0 *)&hit->push;
-                trooper_knockback_arc(st.w.p.v70, &ang2, &data->spring_rate, &one);
+                split_hit_push(st.w.p.v70, &ang2, &data->spring_rate, &one);
                 ((Moby *)moby)->rot.z = FastAddRots(DEG(180), ang2);
                 break;
             case 7:
@@ -2407,7 +2407,7 @@ void BlargTrooperUpdate(char *moby) {
             case 11:
                 break;
         }
-        RerollEffectCounter(moby, &data->color_fade);
+        StartColorFade(moby, &data->color_fade);
     }
     ((Moby *)moby)->hit_slot = 255;
     if (data->stunned != 0) {
@@ -2542,7 +2542,7 @@ void BlargTrooperUpdate(char *moby) {
                 } else {
                     k = 0;
                 }
-                if (fast_subtract_rotations_cf(&data->yaw_b) != 0 && k != ((Moby *)moby)->prev_seq) {
+                if (fast_subtract_rotations_cf(&data->yaw_b) != 0 && k != ((Moby *)moby)->next_seq) {
                     MobyBlendAnimation(moby, (void *)k, 0, (void *)scale_ticks(10));
                     data->yaw_b = scale_ticks(15);
                 }
@@ -2586,7 +2586,7 @@ void BlargTrooperUpdate(char *moby) {
             }
             break;
         case 4:
-            if (((Moby *)moby)->prev_seq != 2) {
+            if (((Moby *)moby)->next_seq != 2) {
                 MobyBlendAnimation(moby, (void *)2, 0, (void *)scale_ticks(7));
                 data->fall_speed = -(g_frame_time * 7.668f);
             } else if (((Moby *)moby)->anim_flags & 2) {
@@ -2650,7 +2650,7 @@ void BlargTrooperUpdate(char *moby) {
                 ((Moby *)moby)->state = 7;
                 MobyBlendAnimation(moby, (void *)7, 0, (void *)scale_ticks(7));
             }
-            if (((Moby *)moby)->prev_seq == 5 && data->unk_D8 < 2.0f && alive >= 2.0f && (o = data->weapon) != 0) {
+            if (((Moby *)moby)->next_seq == 5 && data->unk_D8 < 2.0f && alive >= 2.0f && (o = data->weapon) != 0) {
                 float a;
                 moby_point_position(o, 0, st.w.p.v70);
                 FastVecSub(st.w.p.v80, st.v50, st.w.p.v70);
@@ -2676,7 +2676,7 @@ void BlargTrooperUpdate(char *moby) {
             MobySpringTurn(moby, &data->turn_vel, a, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.3f,
                            g_frame_time * DEG(320));
         }
-            if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && alive >= 12.0f && alive < 13.0f &&
+            if (((Moby *)moby)->seq == ((Moby *)moby)->next_seq && alive >= 12.0f && alive < 13.0f &&
                 absolute_float(((Moby *)moby)->pos.z - st.tgt[2]) < 2.0f && vec_distance_xy(pos, st.v50) < 1.0f &&
                 FastDiffRots(fast_atan2(st.v50[0] - ((Moby *)moby)->pos.x, st.v50[1] - ((Moby *)moby)->pos.y),
                              ((Moby *)moby)->rot.z) < DEG(15)) {
@@ -2760,7 +2760,7 @@ void BlargTrooperUpdate(char *moby) {
     update_joint_animation(moby, (char *)&data->unk_190, 6, g_frame_scale_sq * 0.024f, g_frame_scale_sq * 0.3f);
     if (data->weapon != 0) {
         char *o;
-        build_moby_bone_transform(moby, 1, (char *)st.w.m);
+        get_moby_joint_matrix_in_level(moby, 1, (char *)st.w.m);
         o = data->weapon;
         qcopy(o + 0x10, st.w.m[3]);
         MobyAnimAdvance(o);

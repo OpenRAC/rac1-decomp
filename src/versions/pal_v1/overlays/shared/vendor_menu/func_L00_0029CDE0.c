@@ -22,7 +22,7 @@ void update_vendor_purchase(void) {
         MobySetAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 0, 0);
         if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].pclass->seqs[0]->nframes < 2) {
             vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = 0;
-            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_frame = 0;
+            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_frame = 0;
             update_moby_animation_state(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         }
         moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
@@ -107,7 +107,7 @@ void update_vendor_purchase(void) {
             moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         } else {
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
-            if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+            if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_seq == 0 &&
                 (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 1, 0, 1);
             }
@@ -115,7 +115,7 @@ void update_vendor_purchase(void) {
         }
     } else if (vendor_menu.buy_step == VENDOR_BUY_ANSWERED) {
         MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
-        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_seq == 0 &&
             (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
             vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = -1.0f;
             vendor_menu.buy_step = VENDOR_BUY_FINISH;

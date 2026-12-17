@@ -40,7 +40,7 @@ void decoy_update(Moby *m) {
         m->flags = m->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     if (vars->owner->oclass == MOBY_CLASS_DECOY_GLOVE && vars->released == 0 && FastVecLength(&vars->velocity) > 0.0f) {
         ground = g_hero.ground_moby;
-        if (ground == 0 || get_moby_pvars_link(ground) == 0) {
+        if (ground == 0 || get_moby_ride(ground) == 0) {
             predict_thrown_moby_landing(vars, m, PREDICT_ANY);
         } else if (predict_thrown_moby_landing(vars, m, PREDICT_MOVING_GROUND) == 0) {
             predict_thrown_moby_landing(vars, m, PREDICT_HIDE_ON_MOVING_GROUND);
@@ -110,7 +110,7 @@ void decoy_update(Moby *m) {
                         FastVecScale(&vars->velocity, &vars->velocity, 0.2f);
                     length = FastVecLength(&vars->velocity);
                     if (length < frame_scale * 0.01f ||
-                        (g_hero.ground_moby != 0 && get_moby_pvars_link(g_hero.ground_moby) != 0 &&
+                        (g_hero.ground_moby != 0 && get_moby_ride(g_hero.ground_moby) != 0 &&
                          FastVecLength(&vars->velocity) <
                              frame_scale * 0.01f + FastVecLength(&g_hero.motion.displacement))) {
                         angle = fast_atan2(coll_hit_result.normal.f[2], vector_length_xy(&coll_hit_result.normal));
@@ -194,7 +194,7 @@ void decoy_update(Moby *m) {
                         damage = message->damage;
                         vars->fade.color[0] = 250;
                         vars->health = vars->health - damage;
-                        RerollEffectCounter(m, vars);
+                        StartColorFade(m, vars);
                         if (vars->health < 0.0f) {
                             float a = frame_scale * 0.5f;
                             float b = frame_scale * 0.7f;

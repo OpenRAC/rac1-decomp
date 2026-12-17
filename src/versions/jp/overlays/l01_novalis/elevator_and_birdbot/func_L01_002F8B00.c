@@ -83,7 +83,7 @@ void bomber_jet_update(Moby *m) {
             if (m->state == 0) {
                 gunship_follow_path((char *)m);
             }
-            if (d->timer == -1 && is_point_inside_clip_volume(hero_pos, d->flag170)) {
+            if (d->timer == -1 && is_point_in_cuboid(hero_pos, d->flag170)) {
                 if (novalis_checkpoint_level_state_killed[(short)m->save_id] != 0 ||
                     (level_moby_killed[g_current_level_index][(short)m->save_id >> 5] >> (m->save_id & 0x1F)) & 1) {
                     for (j = 0; j < 4; j++) {
@@ -165,7 +165,7 @@ void bomber_jet_update(Moby *m) {
                 }
                 if (j == 0)
                     break;
-                if (is_point_inside_clip_volume(camera_pos, d->flag188))
+                if (is_point_in_cuboid(camera_pos, d->flag188))
                     break;
                 for (i = j - 1; i >= 0; i--) {
                     if (coll_line(camera_pos, camera_points + (a.v[i] << 7) + 0x30, 0x86, m, 0)) {
@@ -194,8 +194,7 @@ void bomber_jet_update(Moby *m) {
                     FastVecSub(&dir, camera_points + (i << 7) + 0x30, &pos);
                     vec_scale_to_length(&dir, &dir, g_frame_time * 160.0f);
                     col.q = *(u128 *)((i << 7) + (int)camera_points + 0x30);
-                    bm = spawn_beam_r(m, &pos, &dir, &col, is_point_inside_clip_volume(hero_pos, d->flag18C),
-                                      d->flag170 != -1);
+                    bm = spawn_beam_r(m, &pos, &dir, &col, is_point_in_cuboid(hero_pos, d->flag18C), d->flag170 != -1);
                     if (bm != 0) {
                         int k = 0;
                         int *out = (int *)((char *)((void *)bm->pvars) + 0x20);
@@ -209,8 +208,7 @@ void bomber_jet_update(Moby *m) {
                                 if (o->oclass == 700) {
                                     Guard *g = (void *)o->pvars;
                                     if (g->f4 == 0 && g->f0 == 0 && random_integer_below(100) < 100 &&
-                                        is_point_inside_clip_volume(hero_pos, g->f8) &&
-                                        is_point_inside_clip_volume(camera_pos, g->f8)) {
+                                        is_point_in_cuboid(hero_pos, g->f8) && is_point_in_cuboid(camera_pos, g->f8)) {
                                         out[k] = d->guards[i];
                                         k++;
                                     }

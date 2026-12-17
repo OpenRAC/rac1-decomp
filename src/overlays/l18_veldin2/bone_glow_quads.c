@@ -34,11 +34,11 @@ void draw_moby_color_cycling_bone_glows(void *moby) {
     f = f * 6.18318f;
     f = FastSin(f - 3.14159f);
     h = FastTweenColor(drek_boss_rider_glow_color_a, drek_boss_rider_glow_color_b, f * 0.5f + 0.5f);
-    build_moby_bone_transform(moby, 1, b);
+    get_moby_joint_matrix_in_level(moby, 1, b);
     FastVecScale(e, c, deplanetizer_bone_glow_offset_scale_gp);
     FastVecSub(a, d, e);
     draw_offset_textured_effect_quad(a, h, drek_boss_rider_glow_size, drek_boss_rider_glow_offset);
-    build_moby_bone_transform(moby, 2, b);
+    get_moby_joint_matrix_in_level(moby, 2, b);
     FastVecScale(e, c, deplanetizer_bone_glow_offset_scale_gp);
     FastVecSub(a, d, e);
     draw_offset_textured_effect_quad(a, h, drek_boss_rider_glow_size_b, drek_boss_rider_glow_offset_b);

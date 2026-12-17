@@ -274,7 +274,7 @@ void gadgetron_ceo_update(Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, player) < 8.0f &&
@@ -378,7 +378,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
     switch (data->state) {
         case 0: {
             char *g = &g_hero.motion.pos;
-            if (is_point_inside_clip_volume(g, *(int *)((char *)data)) != 0) {
+            if (is_point_in_cuboid(g, *(int *)((char *)data)) != 0) {
                 if (*(int *)(g + 0x200C) == 15) {
                     data->state = 1;
                 }
@@ -389,7 +389,7 @@ void clip_volume_dialogue_trigger_update(char *moby) {
             struct Hero *h = &g_hero;
             if (h->state.current == HERO_STATE_GRIND_COLLISION_RECOVERY) {
                 data->state = 0;
-            } else if (is_point_inside_clip_volume(&h->motion.pos, data->clip_b) != 0) {
+            } else if (is_point_in_cuboid(&h->motion.pos, data->clip_b) != 0) {
                 unsigned char *f = gSkillPoints;
                 if (f[0x19] == 0) {
                     f[0x19] = 1;
@@ -557,8 +557,8 @@ void emit_path_walker_particle(unsigned char *m, void *v) {
     FastVecAdd(velocity, velocity, out);
     final_size = path_walker_particle_target_scalar_scale;
     final_size *= 210000.0f;
-    spawn_effect_particle_with_target_scalar(offset, velocity, l16_path_walker_particle_initial_color,
-                                             path_walker_particle_color_end, final_size, scale_ticks(35));
+    spawn_growing_particle(offset, velocity, l16_path_walker_particle_initial_color, path_walker_particle_color_end,
+                           final_size, scale_ticks(35));
 }
 
 extern short *kalebo3_moby_groups[];
@@ -758,7 +758,7 @@ void ElevatorPlatformUpdate(Moby *m) {
                 }
                 clear_u64_value(motion.v);
                 motion.v[2] = speed;
-                update_entity_matrix((char *)d->basis, motion.v, &m->rot, &m->rot);
+                get_moby_ride_from_poses((char *)d->basis, motion.v, &m->rot, &m->rot);
                 if (motion.v[2] != 0.0f) {
                     if (!voice_is_playing(m, d->particle)) {
                         d->particle = Moby_PlaySound(0, 4, (int)m);
@@ -779,7 +779,7 @@ void ElevatorPlatformUpdate(Moby *m) {
             }
         }
         FastVecAdd(delta.v, delta.v, &m->pos);
-        update_entity_matrix((char *)d->basis, delta.v, old_rotation.v, &m->rot);
+        get_moby_ride_from_poses((char *)d->basis, delta.v, old_rotation.v, &m->rot);
     }
 }
 
@@ -951,7 +951,7 @@ void chicken_relocator_update(char *moby) {
     char *target;
     int n;
     float pos[4];
-    if (!is_point_inside_clip_volume(g, ((struct RepositionCycleVars *)data)->clip_volume))
+    if (!is_point_in_cuboid(g, ((struct RepositionCycleVars *)data)->clip_volume))
         return;
     target = kalebo3_moby_array + (((struct RepositionCycleVars *)data)->target_index << 8);
     switch ((unsigned char)moby[0x20]) {

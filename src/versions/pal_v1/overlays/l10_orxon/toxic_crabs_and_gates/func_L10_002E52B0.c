@@ -54,7 +54,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             B = 0.0f;
             v21 = 11;
         }
-        if ((unsigned int)(m->prev_seq - 6) < 2) {
+        if ((unsigned int)(m->next_seq - 6) < 2) {
             if (g_hero.vehicle_mode == HERO_AS_CLANK && r->f20 == g_hero.moby) {
                 B = 0.0f;
                 v21 = 11;
@@ -112,7 +112,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fx);
                 d->b67 = 250;
-                RerollEffectCounter(m, d->a60);
+                StartColorFade(m, d->a60);
                 break;
             case 4:
             case 5: {
@@ -128,7 +128,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fast_atan2(r->pos.x, r->pos.y));
                 d->b67 = 250;
-                RerollEffectCounter(m, d->a60);
+                StartColorFade(m, d->a60);
                 break;
             }
             case 1:
@@ -177,11 +177,11 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
         if (scale_ticks(300) < d->f1D4) {
             if (1.0f < fast_vec_dist(&m->pos, &d->a170)) {
                 m->state = 8;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(12));
             } else if (g_hero.vehicle_mode != HERO_AS_CLANK) {
                 m->state = 1;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(20));
             }
         }

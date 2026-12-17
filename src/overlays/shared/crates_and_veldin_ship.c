@@ -48,7 +48,7 @@ struct CrateVars {
     u8 pad_00[64];
     Vec4A motion; /* 0x40: per-frame motion, w = vertical speed (0x4C) */
     u8 pad_50[16];
-    u8 matrix[64]; /* 0x60: update_entity_matrix block */
+    u8 matrix[64]; /* 0x60: get_moby_ride_from_poses block */
     char *above; /* 0xA0: crate stacked on this one */
     char *below; /* 0xA4: crate this one sits on */
     u8 pad_A8[4];
@@ -195,7 +195,7 @@ extern R_2cfcb8 *level_paths_r[] __asm__("D_L00_001B0830");
 
 extern void DeleteMoby_r(M_2cfcb8 *) __asm__("func_0020D678");
 extern s32 coll_line_r(V_2cfcb8 *, V_2cfcb8 *, s32, M_2cfcb8 *, s32) __asm__("func_L00_001EFFF0");
-extern s32 is_moby_in_class_range_500_to_540_r(M_2cfcb8 *) __asm__("func_L00_0025F410");
+extern s32 is_crate_moby_r(M_2cfcb8 *) __asm__("func_L00_0025F410");
 extern s32 get_moby_target_info_r(M_2cfcb8 *) __asm__("func_L00_00261448");
 
 extern void FastVecAdd_r(V_2cfcb8 *, V_2cfcb8 *, void *) __asm__("func_001F9BD8");
@@ -248,15 +248,15 @@ void ground_attached_update(M_2cfcb8 *moby) {
             vars->pA4 = 0;
             return;
         }
-        if (is_moby_in_class_range_500_to_540_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0)
+        if (is_crate_moby_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0)
             return;
         vars->pA4 = 0;
         vars->flags |= 8;
         if (get_moby_target_info_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
             if (moby != 0)
                 moby->occlusion = 0x7F80;
-            convert_pose_to_reference_local(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &moby->pos, &moby->rot_x,
-                                            &vars->link_pos, &vars->link_rot);
+            pose_to_moby_space(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &moby->pos, &moby->rot_x, &vars->link_pos,
+                               &vars->link_rot);
             vars->stack_level = 0;
             vars->standing_on = (*(H_2cfcb8 *)&coll_hit_result).moby;
         }
@@ -266,7 +266,7 @@ void ground_attached_update(M_2cfcb8 *moby) {
     get_first_moby_in_group(&moby, group, 0, 0);
     while (moby != 0) {
         vars = moby->vars;
-        if (is_moby_in_class_range_500_to_540_r(moby) != 0) {
+        if (is_crate_moby_r(moby) != 0) {
             if (moby->oclass == MOBY_CLASS_BOLT_CRATE && random_integer_below(2) != 0 && moby->rot_x == 0.0f &&
                 moby->rot_y == 0.0f) {
                 moby->rot_z = FastAddRots(moby->rot_z, DEG(90));
@@ -290,7 +290,7 @@ void ground_attached_update(M_2cfcb8 *moby) {
                     if ((*(H_2cfcb8 *)&coll_hit_result).moby == 0) {
                         moby->pos.z = (*(H_2cfcb8 *)&coll_hit_result).point_z;
                         vars->pA4 = 0;
-                    } else if (is_moby_in_class_range_500_to_540_r((*(H_2cfcb8 *)&coll_hit_result).moby) == 0 &&
+                    } else if (is_crate_moby_r((*(H_2cfcb8 *)&coll_hit_result).moby) == 0 &&
                                (u16)((*(H_2cfcb8 *)&coll_hit_result).moby->oclass - 0x128) >= 2) {
                         vars->pA4 = 0;
                         moby->update_dist = 255;
@@ -299,14 +299,14 @@ void ground_attached_update(M_2cfcb8 *moby) {
                         vars->pA4 = 0;
                     } else if ((*(H_2cfcb8 *)&coll_hit_result).moby->group != moby->group) {
                         vars->pA4 = 0;
-                    } else if (is_moby_in_class_range_500_to_540_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
+                    } else if (is_crate_moby_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
                         vars->pA4 = (*(H_2cfcb8 *)&coll_hit_result).moby;
                         src3 = &moby->pos;
                         below = (*(H_2cfcb8 *)&coll_hit_result).moby;
                         qcopy(src3, &below->pos);
                         FastVecAdd_r(src3, src3, (u8 *)below + 0xE0);
                         vars = (*(H_2cfcb8 *)&coll_hit_result).moby->vars;
-                        if (is_moby_in_class_range_500_to_540_r(moby) != 0) {
+                        if (is_crate_moby_r(moby) != 0) {
                             vars->next_member = moby;
                         } else {
                             raise_kernel_trap();
@@ -326,7 +326,7 @@ void ground_attached_update(M_2cfcb8 *moby) {
     get_first_moby_in_group(&member, group, 0, 0);
     while (member != 0) {
         vars = member->vars;
-        if (is_moby_in_class_range_500_to_540_r(member) != 0 && vars->pA4 == 0) {
+        if (is_crate_moby_r(member) != 0 && vars->pA4 == 0) {
             src4 = &member->pos;
             qcopy(&probe_up, src4);
             qcopy(&probe_down, src4);
@@ -337,8 +337,8 @@ void ground_attached_update(M_2cfcb8 *moby) {
                     get_moby_target_info_r((*(H_2cfcb8 *)&coll_hit_result).moby) != 0) {
                     if (moby != 0)
                         moby->occlusion = 0x7F80;
-                    convert_pose_to_reference_local(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &member->pos,
-                                                    &member->rot_x, &vars->link_pos, &vars->link_rot);
+                    pose_to_moby_space(member, (*(H_2cfcb8 *)&coll_hit_result).moby, &member->pos, &member->rot_x,
+                                       &vars->link_pos, &vars->link_rot);
                     vars->stack_level = 0;
                     vars->standing_on = (*(H_2cfcb8 *)&coll_hit_result).moby;
                     vars->flags |= 8;
@@ -392,10 +392,10 @@ void ground_attached_update(M_2cfcb8 *moby) {
 
     get_first_moby_in_group(&moby, group, 0, 0);
     while (moby != 0) {
-        if (is_moby_in_class_range_500_to_540_r(moby) != 0) {
+        if (is_crate_moby_r(moby) != 0) {
             get_next_moby_in_group(&other, moby, 0, 0);
             while (other != 0) {
-                if (is_moby_in_class_range_500_to_540_r(other) != 0) {
+                if (is_crate_moby_r(other) != 0) {
                     FastVecDist_r(&moby->pos, &other->pos);
                 }
                 get_next_moby_in_group(&other, other, 0, 0);
@@ -624,8 +624,7 @@ void break_crate(void *mv, int a1, int av) {
         *(int *)(*(unsigned char **)(*(unsigned char **)&dat->above + 0x78) + 0xAC) |= 4;
     }
     if (*(unsigned char **)&dat->below) {
-        if (is_moby_in_class_range_500_to_540(
-                *(void **)(*(unsigned char **)(*(unsigned char **)&dat->below + 0x78) + 0xA0)) == 0)
+        if (is_crate_moby(*(void **)(*(unsigned char **)(*(unsigned char **)&dat->below + 0x78) + 0xA0)) == 0)
             raise_kernel_trap();
         *(unsigned char **)(*(unsigned char **)(*(unsigned char **)&dat->below + 0x78) + 0xA0) =
             *(unsigned char **)&dat->above;
@@ -634,9 +633,9 @@ void break_crate(void *mv, int a1, int av) {
 
     qcopy(v0, &((Moby *)m)->pos);
     v0[2] = v0[2] + 0.3f;
-    spawn_spinning_fade_in_out_effect_particle(v0, 1, 0x40808080, 0.3f, 1.01f, 1.075f, 0.05f, 5e4f);
+    spawn_twinkle_particle(v0, 1, 0x40808080, 0.3f, 1.01f, 1.075f, 0.05f, 5e4f);
     for (k = 4; k >= 0; k--)
-        spawn_spinning_fade_in_out_effect_particle(v0, 1, 0x40808080, 0.3f, 1.01f, 1.07f, 0.05f, 5e4f);
+        spawn_twinkle_particle(v0, 1, 0x40808080, 0.3f, 1.01f, 1.07f, 0.05f, 5e4f);
 
     if (a2 != 0) {
         qcopy(v10, a2 + 0x10);
@@ -849,7 +848,7 @@ void update_crate_stack_motion(Moby *a) {
         if ((flags & 4) == 0)
             o->flags = flags & ~0x10;
         o->flags = o->flags & ~4;
-        if (is_moby_in_class_range_500_to_540(a) == 0)
+        if (is_crate_moby(a) == 0)
             return;
         if (o->flags & 2)
             return;
@@ -895,15 +894,15 @@ void update_crate_stack_motion(Moby *a) {
                     *(short *)&a->occlusion = 0x7F80;
                 qcopy(v5, &a->pos);
                 qcopy(v6, &a->rot);
-                transform_attachment_pose((int)a, o->attach_moby, v4, &o->attach_rot.x, &a->pos.x, &a->rot.x);
-                if (*(int *)(get_moby_pvars_link(o->attach_moby) + 0x3C) & 4) {
+                pose_from_moby_space((int)a, o->attach_moby, v4, &o->attach_rot.x, &a->pos.x, &a->rot.x);
+                if (*(int *)(get_moby_ride(o->attach_moby) + 0x3C) & 4) {
                     qcopy(&o->attach_pos, v4);
                     o->attach_pos.z = o->attach_pos.z - o->attach_lift;
                 }
                 FastVecSub(v7, &a->pos, v5);
                 v7[3] = o->motion.w;
                 qcopy(&o->motion, v7);
-                update_entity_matrix(o->matrix, (Vx *)&o->motion, v6, &a->rot);
+                get_moby_ride_from_poses(o->matrix, (Vx *)&o->motion, v6, &a->rot);
             } else {
                 if (*(int *)&o->below == 0) {
                     qcopy(v0, &a->pos);
@@ -1083,7 +1082,7 @@ void veldin_ship_update(M2d1e80 *m) {
         m->vis = 1;
         m->flags &= 0xFFFE;
     }
-    build_moby_bone_transform(m, 0, v);
+    get_moby_joint_matrix_in_level(m, 0, v);
     if (m->vis)
         AddDrawCallback_r(veldin_ship_draw_r, m);
 }
@@ -1227,7 +1226,7 @@ void decoy_glove_update(unsigned char *moby) {
     va[1] = -0.19f;
     va[2] = -0.11f;
     moby_point_position(moby, 0, vb);
-    build_moby_bone_transform(moby, 0, vd);
+    get_moby_joint_matrix_in_level(moby, 0, vd);
     transform_vector(vc, va, vd);
     FastVecAdd(&d->pos, vb, vc);
 
@@ -1596,7 +1595,7 @@ void metal_detector_update(struct Moby *moby) {
                 m[3][1] = zero;
                 m[3][0] = zero;
                 m[3][3] = one;
-                build_moby_bone_transform(moby, 2, m2);
+                get_moby_joint_matrix_in_level(moby, 2, m2);
                 vec_scale_to_length(m2[0], m2[0], one);
                 vec_scale_to_length(m2[1], m2[1], one);
                 vec_scale_to_length(m2[2], m2[2], one);
@@ -1613,7 +1612,7 @@ void metal_detector_update(struct Moby *moby) {
             }
             qcopy(&vars->unk30, v);
             quaternion_nlerp(metal_detector_manipulator_rot, metal_detector_manipulator_rot, u, 0.1f);
-            build_moby_bone_transform(moby, 3, w);
+            get_moby_joint_matrix_in_level(moby, 3, w);
             qcopy(&vars->unk30, w);
             if (((PadState *)g_controller_state)->pressed & 0x20) {
                 vars->unk24 = 0;
@@ -1744,7 +1743,7 @@ extern char hero_globals_base[] NOT_SDA;
 /* Starts animation 6 if the hero state is 8 and the moby is not already playing it. */
 void helipack_update(Moby *a) {
     if (((struct Hero *)g_hero)->state.current == HERO_STATE_PACK_GLIDE) {
-        if (a->prev_seq != 6) {
+        if (a->next_seq != 6) {
             MobyBlendAnimation(a, 6, 0, scale_ticks(10));
         }
     }
@@ -1803,7 +1802,7 @@ char *mine_camera_blast(char *a, char *b, int c, char *d) {
         p->cmd = a[0x49];
         p->follow_index = -1;
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
     }
     return (char *)m;
 }
@@ -2230,7 +2229,7 @@ void horny_toad_update(Moby *moby) {
             float k;
             moby->scale = ((Class_5AC0 *)moby->pclass)->f24 * horny_toad_scale;
             qcopy(data->f1D0, (*(Vec_5AC0 *)&moby->pos));
-            if (moby->prev_seq != 1)
+            if (moby->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, 0);
             data->f29 = 1;
             data->f140 = &horny_toad_move_params;
@@ -2256,7 +2255,7 @@ void horny_toad_update(Moby *moby) {
                 } else if (data->f1EC >= 0) {
                     qcopy(data->f1D0, (*(Vec_5AC0 *)&moby->pos));
                     moby->state = 1;
-                    if (moby->prev_seq != 2)
+                    if (moby->next_seq != 2)
                         MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 } else {
                     DeleteMoby(moby);
@@ -2283,7 +2282,7 @@ void horny_toad_update(Moby *moby) {
                                          g_frame_time * DEG(720));
             } else {
                 moby->state = 8;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
@@ -2292,14 +2291,14 @@ void horny_toad_update(Moby *moby) {
             if (move_horny_toad_toward_position((unsigned char *)moby, level_paths_r3[data->f1E8]->pts[data->f274],
                                                 0.5f) < 1.0f) {
                 moby->state = 1;
-                if (moby->prev_seq != 2)
+                if (moby->next_seq != 2)
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
             }
             break;
         case 3:
             if (data->f1C4 != 2) {
                 moby->state = 4;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
@@ -2310,20 +2309,20 @@ void horny_toad_update(Moby *moby) {
                     data->f274++;
                 } else {
                     moby->state = 5;
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (data->f1C4 != 2) {
                 moby->state = 6;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
         }
         case 5:
-            if (moby->prev_seq != 4) {
+            if (moby->next_seq != 4) {
                 int n = random_int_between(0, 5);
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, n, scale_ticks(10));
                 moby->anim_speed = random_float_between(0.92f, 1.08f);
             }
@@ -2331,7 +2330,7 @@ void horny_toad_update(Moby *moby) {
             if (data->f1C4 != 2) {
                 data->f1FC = random_float_between(-20.0f, 20.0f) * DEG_TO_RAD;
                 moby->state = 6;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
@@ -2342,21 +2341,21 @@ void horny_toad_update(Moby *moby) {
                                                      (*(Vec_5AC0 *)&tgt->pos)[1] - (*(Vec_5AC0 *)&moby->pos)[1])) <
                     DEG(10)) {
                 moby->state = 7;
-                if (moby->prev_seq != 5)
+                if (moby->next_seq != 5)
                     MobyBlendAnimation(moby, 5, (int)horny_toad_target_animation_start_index_gp, scale_ticks(10));
             } else if (data->f1C4 == 2) {
                 moby->state = 8;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
         case 7:
-            if (is_value_within_interpolated_window(moby, 34.0f) != 0) {
-                collect_mobies_in_sphere_at_moby_point(moby, 0.333f, 1.0f, 1.0f, 0, 1, 0, 1, 0);
+            if (moby_anim_passes_frame(moby, 34.0f) != 0) {
+                hit_mobys_around_moby_point(moby, 0.333f, 1.0f, 1.0f, 0, 1, 0, 1, 0);
             } else if (moby->anim_flags & 2) {
                 if (data->f1C4 == 2) {
                     moby->state = 8;
-                    if (moby->prev_seq != 4)
+                    if (moby->next_seq != 4)
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 } else if (vec_distance_xy((*(Vec_5AC0 *)&moby->pos), (*(Vec_5AC0 *)&tgt->pos)) > 1.5f ||
                            FastDiffRots(moby->rot.z,
@@ -2364,7 +2363,7 @@ void horny_toad_update(Moby *moby) {
                                                    (*(Vec_5AC0 *)&tgt->pos)[1] - (*(Vec_5AC0 *)&moby->pos)[1])) >
                                DEG(10)) {
                     moby->state = 6;
-                    if (moby->prev_seq != 4)
+                    if (moby->next_seq != 4)
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 }
             }
@@ -2372,11 +2371,11 @@ void horny_toad_update(Moby *moby) {
         case 8:
             if (move_horny_toad_toward_position((unsigned char *)moby, data->f1D0, 0.5f) < 1.5f) {
                 moby->state = 5;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             } else if (data->f1C4 != 2) {
                 moby->state = 6;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
             }
             break;
@@ -2393,22 +2392,22 @@ void horny_toad_update(Moby *moby) {
                                          &data->f1F4, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                          g_frame_time * DEG(720));
                 if (moby->anim_flags & 2) {
-                    if (moby->prev_seq != random_integer_below(2) + 2)
+                    if (moby->next_seq != random_integer_below(2) + 2)
                         MobyBlendAnimation(moby, random_integer_below(2) + 2, 0, scale_ticks(20));
                 }
             } else {
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                 move_horny_toad_toward_position((unsigned char *)moby, data->f180, 0.5f);
             }
             if (moby->anim_flags & 2) {
                 if (data->f1C4 != 2) {
                     moby->state = 6;
-                    if (moby->prev_seq != 4)
+                    if (moby->next_seq != 4)
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 } else if (data->f276 == 0) {
                     moby->state = 8;
-                    if (moby->prev_seq != 4)
+                    if (moby->next_seq != 4)
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                 }
             }
@@ -2417,14 +2416,14 @@ void horny_toad_update(Moby *moby) {
         case 11:
             if (step_moby_motion(moby, data->f70) & 0x140) {
                 moby->state = 5;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             }
             break;
         case 12:
             if (step_moby_motion(moby, data->f70) & 0x140) {
                 Moby_PlaySound_v(7, 0, (int)moby);
-                spawn_color_swapped_explosion_burst(moby, (*(Vec_5AC0 *)&moby->pos), -1, 0.75f, 10.0f);
+                spawn_small_gold_explosion(moby, (*(Vec_5AC0 *)&moby->pos), -1, 0.75f, 10.0f);
                 DeleteMoby(moby);
                 return;
             }
@@ -2538,7 +2537,7 @@ void process_horny_toad_hit_reaction(void *a0) {
         ((Moby *)a)->flags &= 0xEFFF;
 
         vec = *(Vx *)&b->push;
-        trooper_knockback_arc(&vec, &t18, d + 0x88, d + 0x8C);
+        split_hit_push(&vec, &t18, d + 0x88, d + 0x8C);
         f20 = t18;
         r2 = random_integer_below(2);
         InitKnockback_v(a, q1, r2 + 6, 1, 0, f20);
@@ -2550,7 +2549,7 @@ void process_horny_toad_hit_reaction(void *a0) {
         }
         ((Moby *)a)->state = 12;
         *(unsigned char *)(d + 0x67) = 120;
-        RerollEffectCounter(a, d + 0x60);
+        StartColorFade(a, d + 0x60);
         SetDeathBits((u8 *)a, 0, -1);
     }
     ((Moby *)a)->hit_slot = 255;
@@ -2587,7 +2586,7 @@ void process_horny_toad_hit_reaction(void *a0) {
     if (((Moby *)a)->state == 5 || ((Moby *)a)->state == 8) {
         if (*(short *)(d + 0x276) != 0) {
             ((Moby *)a)->state = 10;
-            if (((Moby *)a)->prev_seq != 4) {
+            if (((Moby *)a)->next_seq != 4) {
                 MobyBlendAnimation(a, 4, 0, scale_ticks(20));
             }
         }
@@ -2607,7 +2606,7 @@ float move_horny_toad_toward_position(unsigned char *m, float *t, float vel) {
     d = fast_vec_dist(m + 0x10, t);
     if (2.0f < d)
         ang = FastAddRots(ang, v->f1FC);
-    if (((Moby *)m)->seq != ((Moby *)m)->prev_seq)
+    if (((Moby *)m)->seq != ((Moby *)m)->next_seq)
         return d;
     SteerAngleWithVelocity((float *)(m + 0x48), &v->f1F4, ang, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                            g_frame_time * DEG(720));
@@ -3720,7 +3719,7 @@ typedef struct {
 char *spawn_burst_moby(Vy *src, float f) {
     Moby *m = (Moby *)CreateMoby(775);
     if (m != 0) {
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         set_moby_color(m, 40, 40, 70);
         m->update_dist = 255;
         m->draw_dist = 64;

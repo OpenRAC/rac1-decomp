@@ -320,7 +320,7 @@ void update_resident_gameplay_state(void) {
             }
             sound_update();
             UpdateAllPointLights();
-            update_resident_packed_direction();
+            update_shadow_direction();
             noop_callback_h();
             break;
 
@@ -549,7 +549,7 @@ void update_resident_gameplay_state(void) {
             update_camera();
             sound_update();
             UpdateAllPointLights();
-            update_resident_packed_direction();
+            update_shadow_direction();
             noop_callback_h();
             break;
 

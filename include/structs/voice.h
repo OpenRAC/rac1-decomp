@@ -30,7 +30,8 @@ typedef struct SoundVoice {
     u8 flags;
     u8 pad06[2];
     struct VoiceDefinition *definition; /* 0x08 */
-    s32 pad0C;
+    u16 source_value; /* 0x0C */
+    s16 sound; /* 0x0E as Moby.loop_sound */
     s32 volume; /* 0x10 */
     s32 pitch_bend;
     struct Moby *moby; /* 0x18 */

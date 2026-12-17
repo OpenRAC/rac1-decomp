@@ -497,7 +497,7 @@ void update_hero_rotation_targets_and_random_manipulators(void) {
         e[12].rot_target.f[1] = DEG(17);
     if (e[12].rot_target.f[1] < -DEG(10))
         e[12].rot_target.f[1] = -DEG(10);
-    if ((u32)(g_hero.moby->prev_seq - 1) < 2) {
+    if ((u32)(g_hero.moby->next_seq - 1) < 2) {
         if (e[12].rot_target.f[2] > DEG(2))
             e[12].rot_target.f[2] = DEG(2);
         if (e[12].rot_target.f[2] < -DEG(2))
@@ -529,7 +529,7 @@ void update_hero_rotation_targets_and_random_manipulators(void) {
                                         &g_hero.manipulators[i]);
                     g_hero.manipulators[i].absolute = 1;
                     qcopy(&g_hero.manipulators[i].quat, &l00_hero_random_manipulator_initial_quaternions[i]);
-                    qcopy(&g_hero.manipulators[i].scale3, &l00_hero_random_manipulator_initial_scales[i]);
+                    qcopy(&g_hero.manipulators[i].scale, &l00_hero_random_manipulator_initial_scales[i]);
                     qcopy(&g_hero.manipulators[i].translation, &l00_hero_random_manipulator_initial_translations[i]);
                 }
             }
@@ -618,7 +618,7 @@ void update_hero_glow_and_extra_manipulators(void) {
     g2 = &g_hero;
     if (g2->vehicle_mode != 0)
         return;
-    if (FastDecTimer(&g2->clank_blink_delay) && ((struct Moby *)moby)->prev_seq == 1) {
+    if (FastDecTimer(&g2->clank_blink_delay) && ((struct Moby *)moby)->next_seq == 1) {
         low = scale_ticks(50);
         a = random_int_between(low, scale_ticks(200));
         g2->clank_blink_delay = a;
@@ -643,7 +643,7 @@ void update_hero_glow_and_extra_manipulators(void) {
                 func_0020D960_05CC0((s32)moby, ((s32 *)&D_L00_0015F7D8)[i], &g_hero.clank_manipulators[i]);
                 g_hero.clank_manipulators[i].absolute = 1;
                 qcopy(&g_hero.clank_manipulators[i].quat, &hero_extra_manipulator_initial_quaternions[i]);
-                qcopy(&g_hero.clank_manipulators[i].scale3, &hero_extra_manipulator_initial_scales[i]);
+                qcopy(&g_hero.clank_manipulators[i].scale, &hero_extra_manipulator_initial_scales[i]);
                 qcopy(&g_hero.clank_manipulators[i].translation, &hero_extra_manipulator_initial_translations[i]);
                 FastVecScale(&g_hero.clank_manipulators[i].translation, &g_hero.clank_manipulators[i].translation,
                              ((struct Moby *)moby)->scale);
@@ -727,7 +727,7 @@ void dispatch_hero_animation_timed_events(void) {
         }
     }
     g2 = &g_hero;
-    t = g2->moby->prev_seq;
+    t = g2->moby->next_seq;
     switch (t) {
         case 3:
             if (g2->anim_changing != 0) {
@@ -763,7 +763,7 @@ void update_hero_bone_attachment(void) {
     ((char *)m)[0x7F] = 0;
     a = g->moby;
     if (((a->flags ^ 1) & 1) != 0) {
-        build_moby_bone_transform(a, 5, buf);
+        get_moby_joint_matrix_in_level(a, 5, buf);
         qcopy(&m->pos, (char *)buf + 0x30);
         copy_matrix3x4(&m->rot_row0, buf);
         matrix_to_euler(buf, &m->rot);
@@ -851,7 +851,7 @@ void update_hero_in_vehicle_mode(void) {
             qcopy(&g_hero.glow_pos[3], buf);
             enqueue_hero_glow_draw_callback_once();
             if (g_hero.antenna_moby != 0) {
-                build_moby_bone_transform(g_hero.moby, 7, &buf[4]);
+                get_moby_joint_matrix_in_level(g_hero.moby, 7, &buf[4]);
                 qcopy_nc(&g_hero.antenna_moby->pos, &buf[16]);
                 copy_matrix3x4(&g_hero.antenna_moby->rot_row0, &buf[4]);
                 *(u128_68C8 *)off = 0;
@@ -912,7 +912,7 @@ void update_hero_in_vehicle_mode(void) {
             }
         }
         if (g_hero.clank_pack_moby != 0) {
-            build_moby_bone_transform(g_hero.moby, 5, buf);
+            get_moby_joint_matrix_in_level(g_hero.moby, 5, buf);
             qcopy_nc(&g_hero.clank_pack_moby->pos, &buf[12]);
             moby_build_matrix(g_hero.clank_pack_moby);
             clear_u64_value(&buf[16]);
@@ -922,10 +922,10 @@ void update_hero_in_vehicle_mode(void) {
             copy_matrix3x4(&g_hero.clank_pack_moby->rot_row0, buf);
             g_hero.clank_pack_moby->spawn_frame = g_hero.moby->spawn_frame;
             if (g_hero.state.current == HERO_STATE_CLANK_LAND) {
-                if (g_hero.clank_pack_moby->prev_seq != 1) {
+                if (g_hero.clank_pack_moby->next_seq != 1) {
                     MobyBlendAnimation(g_hero.clank_pack_moby, 1, 0, scale_ticks(10));
                 }
-            } else if (g_hero.clank_pack_moby->prev_seq != 0) {
+            } else if (g_hero.clank_pack_moby->next_seq != 0) {
                 MobyBlendAnimation(g_hero.clank_pack_moby, 0, 0, scale_ticks(17));
             }
         }
@@ -1324,7 +1324,7 @@ void update_moby_pulsing_glow_effects(char *m) {
     int col;
     int r, c1, c2, c3;
     float a, s, s2;
-    struct HeroManipulator *p;
+    Manip *p;
     float f;
     ((struct Moby *)m)->flags |= 0x10;
     r = scale_ticks(100);
@@ -1352,11 +1352,11 @@ void update_moby_pulsing_glow_effects(char *m) {
         v[2] = v[2] - 0.007f;
         enqueue_hero_glow_quad(v, 0x200000C0, 0.047f, 0.15f);
     }
-    p = (struct HeroManipulator *)cheat_scale_manipulator;
+    p = (Manip *)cheat_scale_manipulator;
     if (((struct Moby *)m)->oclass == MOBY_CLASS_GIANT_CLANK) {
-        p = (struct HeroManipulator *)cheat_scale_manipulator_giant_clank;
+        p = (Manip *)cheat_scale_manipulator_giant_clank;
     } else if (((struct Moby *)m)->oclass == 1365) {
-        p = (struct HeroManipulator *)cheat_scale_manipulator_class_555;
+        p = (Manip *)cheat_scale_manipulator_class_555;
     }
     if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
         if (p->attached == 0) {
@@ -1367,9 +1367,9 @@ void update_moby_pulsing_glow_effects(char *m) {
                 AttachManipulator(m, 2, p);
                 f = *(float *)((char *)&sound_volume + 0x28); /* KEPT: big_head_clank_scale, from the volume table */
             }
-            p->scale3.f[0] = f;
-            p->scale3.f[1] = f;
-            p->scale3.f[2] = f;
+            p->scale.f[0] = f;
+            p->scale.f[1] = f;
+            p->scale.f[2] = f;
         }
     }
 }
@@ -2014,7 +2014,7 @@ f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
         }
 
         {
-            step = a + (rate * (f32)g->moby->pclass->seqs[g->moby->prev_seq]->nframes - thresh);
+            step = a + (rate * (f32)g->moby->pclass->seqs[g->moby->next_seq]->nframes - thresh);
         }
     }
 
@@ -2023,7 +2023,7 @@ f32 adjust_hero_animation_speed_for_target_frame(f32 a, f32 b, f32 c, f32 d) {
         f32 rate2 = g2->anim_frame_rate;
 
         if (g2->anim_changing != 0) {
-            rate2 = *(f32 *)g2->moby->prev_frame_data; /* the first word of a frame is its speed */
+            rate2 = *(f32 *)g2->moby->next_frame_data; /* the first word of a frame is its speed */
         }
 
         {
@@ -2276,9 +2276,9 @@ void emit_hero_periodic_surface_particles(int n, int lim) {
         v.f[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
         k = random_int_between(90, 120);
         if (P->water_depth < 0.25f)
-            PartType35Spawn(&t, &v, 3, k);
+            spawn_drop_particle(&t, &v, 3, k);
         else
-            PartType35Spawn(&t, &v, 1, k);
+            spawn_drop_particle(&t, &v, 1, k);
         {
             short h = random_integer_below(n);
             Hero *Q = &g_hero;
@@ -2325,7 +2325,7 @@ void emit_hero_randomized_motion_effects(int n, int mode) {
         v.f[0] += random_float_between(g_frame_time * -0.4f, g_frame_time * 0.4f);
         v.f[1] += random_float_between(g_frame_time * -0.4f, g_frame_time * 0.4f);
         v.f[2] += random_float_between(-g_frame_time, g_frame_time * 0.0f);
-        PartType34Spawn(pos, &v, random_float_between(4200.0f, 7350.0f), -1.0f);
+        spawn_bubble_particle(pos, &v, random_float_between(4200.0f, 7350.0f), -1.0f);
     }
 }
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
@@ -2334,7 +2334,7 @@ extern f32 g_frame_time MACRO_ADDR;
 
 extern void spawn_moving_resizing_height_snapped_alpha_fade_particle_r(Vec4 *, f32 *, s32, f32,
                                                                        f32) __asm__("func_L00_00272488");
-extern void PartType35Spawn_r(Vec4 *, Vec4 *, s32, s32) __asm__("func_L00_002703E8");
+extern void spawn_drop_particle_r(Vec4 *, Vec4 *, s32, s32) __asm__("func_L00_002703E8");
 
 /* The splash of going into the water: with flash set, first a big one at the hero; then `puffs` puffs within 0.3 of
    the hero and `debris` bits thrown out in random directions. The debris start point adds the x velocity to both x
@@ -2373,7 +2373,7 @@ void emit_hero_surface_effect_burst(s32 puffs, s32 debris, s32 flash) {
         start.f[2] = g_hero.water_surface_z - random_float_between(0.0f, 0.2f);
         color = random_integer_below(2);
         life = random_int_between(90, 120);
-        PartType35Spawn_r(&start, &v, color, life);
+        spawn_drop_particle_r(&start, &v, color, life);
     }
 }
 typedef struct {
@@ -2402,7 +2402,7 @@ void emit_hero_timed_effects(void) {
         w.f[1] = FastSin(a) * r0;
         ((int *)&w)[2] = 0;
         w.f[3] = g_frame_time_sq * -8.0f;
-        spawn_color_decaying_effect_particle((char *)&v, (char *)&w, 0);
+        spawn_sticking_spark_particle((char *)&v, (char *)&w, 0);
         ((Hero *)base)->foot_spark_timer = random_int_between(2, 3);
     }
     if (!FastDecTimer(g - 2))
@@ -2427,7 +2427,7 @@ void emit_hero_timed_effects(void) {
         a1 = random_angle_radians();
         a2 = random_angle_radians();
         BuildSphericalOffset(pt, r, a1, a2);
-        spawn_effect(&v, pt, col, 0x70F0, life, n1, n2, 1);
+        spawn_growing_spark_particle(&v, pt, col, 0x70F0, life, n1, n2, 1);
     }
     t = random_int_between(scale_ticks(3), scale_ticks(7));
     {
@@ -2491,7 +2491,7 @@ void update_hero_collision_ease_target(void) {
         return;
     if (g->item_anim_active != 0) {
         if (coll_hit_result.moby != 0) {
-            if (is_moby_in_class_range_500_to_540(coll_hit_result.moby) != 0)
+            if (is_crate_moby(coll_hit_result.moby) != 0)
                 return;
         }
     }
@@ -2586,7 +2586,7 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
     q = &g_hero;
     if (q->state.current != HERO_STATE_IDLE)
         return;
-    t = q->moby->prev_seq;
+    t = q->moby->next_seq;
     if ((unsigned char)t >= 3 && (unsigned char)t != 58)
         return;
     if (q->look_target != 0)
@@ -2603,7 +2603,7 @@ void update_hero_pitch_and_yaw_easing_targets(void) {
         q->idle_look_timer = random_int_between(scale_ticks(90), scale_ticks(200));
         q->idle_look_timer += truncate_float_to_s32((float)scale_ticks(80) * f);
     }
-    if ((unsigned)(q->moby->prev_seq - 1) < 2) {
+    if ((unsigned)(q->moby->next_seq - 1) < 2) {
         if (q->idle_look_yaw > DEG(20)) {
             q->idle_look_yaw = DEG(20);
         } else if (q->idle_look_yaw < -DEG(20)) {
@@ -2636,7 +2636,7 @@ void update_hero_idle_random_rotation_targets(void) {
 
     if (((Hero *)base)->state.current != HERO_STATE_IDLE)
         return;
-    if (((Hero *)base)->moby->prev_seq != 0)
+    if (((Hero *)base)->moby->next_seq != 0)
         return;
     q = ((Hero *)base)->idle_joint_timers;
     g = base;
@@ -2702,7 +2702,7 @@ void update_hero_target_tracking(void) {
         return;
     }
     g2 = (char *)&g_hero;
-    if (((Hero *)g2)->moby->prev_seq == 84)
+    if (((Hero *)g2)->moby->next_seq == 84)
         return;
     if (level_frame_counter % 7 == 0) {
         bestDist = 100000000.0f;
@@ -3249,7 +3249,7 @@ void check_ledge_grab(void) {
     if ((char *)coll_hit_result.moby != 0) {
         ok = 0;
         a = get_moby_target_info_r((char *)coll_hit_result.moby);
-        b = get_moby_pvars_link((char *)coll_hit_result.moby);
+        b = get_moby_ride((char *)coll_hit_result.moby);
         if (a != 0 && (a->h1E & 1)) {
             ok = 1;
         } else if (b != 0) {

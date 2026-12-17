@@ -221,7 +221,7 @@ extern float randf_sym(float lo, float hi);
 
 extern int random_int_between(int, int);
 
-extern void update_entity_matrix(char *, void *, void *, void *);
+extern void get_moby_ride_from_poses(char *, void *, void *, void *);
 
 typedef struct SinkingPlatformVars {
     u8 pad_00[32];
@@ -232,7 +232,7 @@ typedef struct SinkingPlatformVars {
     u8 pad_29[21];
     s16 unk3E; /* 0x3E set to 5 on initialise */
     u8 pad_40[32];
-    u8 matrix[64]; /* 0x60 matrix built by update_entity_matrix */
+    u8 matrix[64]; /* 0x60 matrix built by get_moby_ride_from_poses */
     f32 rest_z; /* 0xA0 rest height */
     union {
         s32 i;
@@ -327,7 +327,7 @@ void sinking_platform_update(char *m) {
         }
     }
     FastVecSub(position_delta, &moby->pos, previous_position);
-    update_entity_matrix(vars->matrix, position_delta, &moby->rot, &moby->rot);
+    get_moby_ride_from_poses(vars->matrix, position_delta, &moby->rot, &moby->rot);
 }
 extern unsigned char race_gates_base_r[] __asm__("D_0013D605");
 extern char g_hero_r[] __asm__("D_0013F450");
@@ -758,11 +758,11 @@ void timed_effect_emitter_update(unsigned char *moby) {
             r[2] = *(float *)((char *)data) * 3.0f * g_frame_time;
             transform_vector(r, r, d);
             FastVecScale(s, r, 0.33f);
-            spawn_splitting_effect_particle_with_collision_response_and_fade((char *)v, (char *)r, 64, (int)moby);
+            spawn_fire_breath_particle((char *)v, (char *)r, 64, (int)moby);
             FastVecAdd(v, v, s);
-            spawn_splitting_effect_particle_with_collision_response_and_fade((char *)v, (char *)r, 64, (int)moby);
+            spawn_fire_breath_particle((char *)v, (char *)r, 64, (int)moby);
             FastVecAdd(v, v, s);
-            spawn_splitting_effect_particle_with_collision_response_and_fade((char *)v, (char *)r, 64, (int)moby);
+            spawn_fire_breath_particle((char *)v, (char *)r, 64, (int)moby);
             if (voice_is_playing(moby, data->light_slot) == 0) {
                 data->light_slot = Sound_PlayClassSound(0, 4, (int)moby, 1305);
             }
@@ -797,7 +797,7 @@ extern struct Moby *nearby_mobys_r[] __asm__("D_L10_00178400");
 
 extern int coll_sphere_mobys_r(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 extern void *libc_memcpy(void *, const void *, u32);
-extern void spawn_nearby_effect_without_direction(unsigned char *m, int x, int y, void *p, float f);
+extern void post_hit_message_without_push(unsigned char *m, int x, int y, void *p, float f);
 
 /* Hits every moby inside the box in front of this one: collects the mobys in a sphere around the box, clamps each
  * one's position into the box and hits it when a small sphere at that point still finds it.
@@ -859,8 +859,7 @@ void spawn_linked_hitbox_contact_effects(struct Moby *moby, HitBox_2CAD18 *box) 
             n = coll_sphere_mobys_r(&point, box->margin_x, 0x10, moby, 0);
             for (j = 0; j < n; j++) {
                 if (nearby_mobys_r[j] == other) {
-                    spawn_nearby_effect_without_direction((unsigned char *)other, (int)moby, 0x10001, &point,
-                                                          box->strength);
+                    post_hit_message_without_push((unsigned char *)other, (int)moby, 0x10001, &point, box->strength);
                 }
             }
         }
@@ -1104,8 +1103,8 @@ void height_adjusted_projectile_update(struct Moby *moby) {
                 vec_scale_to_length(raised, raised, FastVecLength(rand_dir) * 0.5f);
                 FastVecAdd(raised, rand_dir, raised);
                 vec_scale_to_length(raised, raised, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                PartType27Spawn(&moby->pos, raised, 0x7f2f4f6f, random_int_between(scale_ticks(10), scale_ticks(15)),
-                                30000.0f);
+                spawn_fading_particle(&moby->pos, raised, 0x7f2f4f6f,
+                                      random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
             }
             DeleteMoby(moby);
             return;
@@ -1235,10 +1234,10 @@ extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern char nearby_mobys_r2[] __asm__("D_L10_00178400");
 extern float D_L10_00161C6C_2D9988 SDATA(D_L10_00161C6C);
 
-extern void trooper_knockback_arc(void *, float *, void *, void *);
+extern void split_hit_push(void *, float *, void *, void *);
 
 extern void SendRadialMessageToMobys(void *, void *, void *, int, int, int, int, int, float, float, float);
-extern void cart_burst(void *, void *, int, float, float);
+extern void spawn_small_explosion(void *, void *, int, float, float);
 
 typedef int u128_2D9988 __attribute__((mode(TI)));
 
@@ -1306,7 +1305,7 @@ void bomb_938_update(char *m) {
                                      ((Moby *)m)->pos.y - g_hero.motion.pos.f[1]);
                     *(u128_2D9988 *)v10 = ((Obj *)r16)->q10;
                     s58 = s54 = g_frame_time_x * 10.0f;
-                    trooper_knockback_arc(v10, &s50, &s54, &s58);
+                    split_hit_push(v10, &s50, &s54, &s58);
                     data->unk_00 = FastCos(s50) * s54;
                     data->unk_04 = FastSin(s50) * s54;
                     data->unk_08 = 0.0f;
@@ -1343,7 +1342,7 @@ void bomb_938_update(char *m) {
                                      ((Moby *)m)->pos.y - g_hero.motion.pos.f[1]);
                     *(u128_2D9988 *)v10 = ((Obj *)r16)->q10;
                     s70 = s6c = g_frame_time_x * 10.0f;
-                    trooper_knockback_arc(v10, &s68, &s6c, &s70);
+                    split_hit_push(v10, &s68, &s6c, &s70);
                     data->unk_00 = FastCos(s68) * s6c;
                     data->unk_04 = FastSin(s68) * s6c;
                     data->unk_08 = 0.0f;
@@ -1386,7 +1385,7 @@ void bomb_938_update(char *m) {
             rA = coll_sphere_mobys(1.5f, m + 0x10, 0x10, m, 0);
             *(u128_2D9988 *)v10 = *(u128_2D9988 *)(m + 0x10);
             SendRadialMessageToMobys(m, v10, nearby_mobys_r2, rA, 0, 0x810001, 2, 1, 1.0f, 1.0f, 1.0f);
-            cart_burst(m, m + 0x10, 0, 0.5f, 13.0f);
+            spawn_small_explosion(m, m + 0x10, 0, 0.5f, 13.0f);
             DeleteMoby(m);
             return;
     }
@@ -2161,8 +2160,8 @@ unsigned char *func_L10_002DE630_r(int a, void *pos, int b, float x, float y, fl
         d->a = a;
         d->life = truncate_float_to_s32_r(f);
         d->f18 = random_float_between(0.999f, 0.97f);
-        spawn_source_attached_fading_effect_particle(
-            o, 0x1F4F7F7F, truncate_float_to_s32_r(10.0f / (g_frame_time_x * 5.0f)), -1, 126000.008f);
+        spawn_glow_on_moby_particle(o, 0x1F4F7F7F, truncate_float_to_s32_r(10.0f / (g_frame_time_x * 5.0f)), -1,
+                                    126000.008f);
     }
     return o;
 }
@@ -2330,7 +2329,7 @@ extern void MobySpringTurn(void *, float, float *, float, float, float);
 
 extern int step_moby_motion(void *, void *);
 
-extern void spawn_color_swapped_explosion_burst(void *, void *, int, float, float);
+extern void spawn_small_gold_explosion(void *, void *, int, float, float);
 extern V_2E0630 orxon_camera_pos_r __asm__("D_L10_001672C0");
 extern Path *orxon_paths_r[] __asm__("D_L10_001B0C30");
 extern V_2E0630 orxon_coll_hit_point;
@@ -2369,7 +2368,7 @@ void screamer_update(Moby *m) {
             if (d->f104 == 2 && d->f174 != 0)
                 break;
             m->state = 2;
-            if (m->prev_seq != 1)
+            if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             break;
         case 2:
@@ -2377,7 +2376,7 @@ void screamer_update(Moby *m) {
                 break;
             m->state = 4;
             clear_u64_value(&d->v120);
-            if (m->prev_seq != 4)
+            if (m->next_seq != 4)
                 MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             break;
         case 3:
@@ -2414,13 +2413,13 @@ void screamer_update(Moby *m) {
                 int w = d->f158++;
                 if (0.0f < orxon_paths_r[d->f150]->nodes[w].w) {
                     m->state = 6;
-                    if (m->prev_seq != 3)
+                    if (m->next_seq != 3)
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 } else {
                     if (w + 1 != orxon_paths_r[d->f150]->count)
                         break;
                     m->state = 10;
-                    if (m->prev_seq != 4)
+                    if (m->next_seq != 4)
                         MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                     probe_ground_height(&m->pos, 0, 0.5f);
                     qcopy(&d->v130, &orxon_coll_hit_point);
@@ -2443,14 +2442,14 @@ void screamer_update(Moby *m) {
             }
             if (d->f158 == orxon_paths_r[d->f150]->count) {
                 m->state = 10;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                 probe_ground_height(&m->pos, 0, 0.5f);
                 qcopy(&d->v130, &orxon_coll_hit_point);
                 qcopy(&d->v140, &m->pos);
             } else {
                 m->state = 5;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             break;
@@ -2513,7 +2512,7 @@ void screamer_update(Moby *m) {
             if ((step_moby_motion(m, d->a60) & 1) == 0)
                 break;
             SetDeathBits(m, 0x200, -1);
-            spawn_color_swapped_explosion_burst(m, &m->pos, -1, 0.5f, 10.0f);
+            spawn_small_gold_explosion(m, &m->pos, -1, 0.5f, 10.0f);
             DeleteMoby(m);
             break;
     }
@@ -2577,7 +2576,7 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
     extern void MobyBlendAnimation(void *, int, int, int);
     extern int ComputeHitResponse(void *, void *, void *, int, int *, float *, int, int);
     extern void InitKnockback(void *, void *, float, int, int, int);
-    extern void RerollEffectCounter(void *, void *);
+    extern void StartColorFade(void *, void *);
     extern void StepColorFade(void *, void *);
     extern void spawn_randomized_bolt_drop(void *, int, int, int, int);
     extern int FindNearestEligibleMoby(float, void *, void *, int, int, void *, int);
@@ -2610,7 +2609,7 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                 }
                 data->f20 = 0.0f;
                 moby->flags &= 0xEFFF;
-                if (moby->prev_seq != 5)
+                if (moby->next_seq != 5)
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 moby->state = 11;
                 data->f70 = g_frame_time_sq * 26.0f;
@@ -2625,13 +2624,13 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                     ang = fast_atan2(moby->pos.x - r->x, moby->pos.y - r->y);
                 InitKnockback(moby, data->f60, ang, 5, 1, 0);
                 data->f117 = 120;
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
                 spawn_randomized_bolt_drop(moby, 1, 3, 0, -1);
             } else {
                 data->f20 = data->f20 - r->f2C;
                 data->f117 = 250;
                 data->f26 = scale_ticks(60);
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
             }
             moby->hit_slot = 255;
         }
@@ -2795,7 +2794,7 @@ void darter_update(Moby *m) {
                 case 0:
                     m->state = 3;
                     m->pos.z = m->pos.z + 2.0f;
-                    if (m->prev_seq != 3)
+                    if (m->next_seq != 3)
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                     break;
                 case 1:
@@ -2812,7 +2811,7 @@ void darter_update(Moby *m) {
                     d->f1A4 = truncate_float_to_s32_r2(
                         multiply_global_factor(l10_darter_height_change_interval_seconds * 60.0f) *
                         random_float_between(0.75f, 1.25f));
-                    if (m->prev_seq != 3)
+                    if (m->next_seq != 3)
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                     break;
             }
@@ -2868,7 +2867,7 @@ void darter_update(Moby *m) {
             if (m->group != 255)
                 set_moby_group_command_frames((unsigned char *)m);
             m->state = 6;
-            if (m->prev_seq != 1)
+            if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             break;
         }
@@ -2879,7 +2878,7 @@ void darter_update(Moby *m) {
                 if (m->group != 255)
                     set_moby_group_command_frames((unsigned char *)m);
                 m->state = 6;
-                if (m->prev_seq != 1)
+                if (m->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 break;
             }
@@ -2902,7 +2901,7 @@ void darter_update(Moby *m) {
             if ((m->anim_flags & 2) == 0)
                 break;
             m->state = 7;
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             if (random_integer_below(255) & 1) {
                 d->f190 = DEG(15);
@@ -2936,14 +2935,14 @@ void darter_update(Moby *m) {
                     Moby_PlaySound_r(0, 0, m);
                     m->state = 8;
                     clear_u64_value(&d->v120);
-                    if (m->prev_seq != 2)
+                    if (m->next_seq != 2)
                         MobyBlendAnimation(m, 2, 4, scale_ticks(5));
                     break;
                 }
             } else if (d->f104 != 2) {
                 break;
             }
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(20));
             m->state = 5;
             break;
@@ -2972,7 +2971,7 @@ void darter_update(Moby *m) {
             }
             if (d->f104 != 2 && (m->anim_flags & 2) == 0)
                 break;
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(20));
             m->state = 5;
             break;
@@ -3028,7 +3027,7 @@ void darter_update(Moby *m) {
             if (m->group != 255)
                 set_moby_group_command_frames((unsigned char *)m);
             m->state = 10;
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             break;
         }
@@ -3054,7 +3053,7 @@ void darter_update(Moby *m) {
                 absolute_float(orxon_scene_points_r[d->f194].f38 - m->pos.z) < 1.0f) {
                 Moby_PlaySound_r(0, 0, m);
                 m->state = 11;
-                if (m->prev_seq != 2)
+                if (m->next_seq != 2)
                     MobyBlendAnimation(m, 2, 0, scale_ticks(2));
                 break;
             }
@@ -3098,7 +3097,7 @@ void darter_update(Moby *m) {
             if (fast_vec_dist(&m->pos, &P->pos) < one || g_hero.state.control_mode == HERO_MODE_HURT ||
                 (m->anim_flags & 2)) {
                 m->state = 12;
-                if (m->prev_seq != 3)
+                if (m->next_seq != 3)
                     MobyBlendAnimation(m, 3, 0, scale_ticks(2));
                 break;
             }
@@ -3140,7 +3139,7 @@ void darter_update(Moby *m) {
             if ((step_moby_motion(m, d->a60) & 1) == 0)
                 break;
             SetDeathBits(m, 0x200, -1);
-            spawn_color_swapped_explosion_burst(m, &m->pos, -1, 0.5f, 10.0f);
+            spawn_small_gold_explosion(m, &m->pos, -1, 0.5f, 10.0f);
             DeleteMoby(m);
             return;
     }
@@ -3221,9 +3220,9 @@ extern int ComputeHitResponse(void *, void *, void *, int, int *, float *, int, 
 
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
-extern void trooper_knockback_arc(void *, float *, void *, void *);
+extern void split_hit_push(void *, float *, void *, void *);
 extern void InitKnockback(void *, void *, float, int, int, int);
-extern void RerollEffectCounter(void *m, void *p);
+extern void StartColorFade(void *m, void *p);
 
 extern void StepColorFade(void *, void *);
 extern int FindNearestTargetMoby_r(void *, void *, float) __asm__("func_L00_00260D30");
@@ -3257,7 +3256,7 @@ void update_darter_hit_reactions_and_targeting(Moby *moby) {
             if (data->f20 <= r->f2C) {
                 data->f20 = 0.0f;
                 moby->flags &= 0xEFFF;
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 moby->state = 13;
                 data->f70 = g_frame_time_sq_r * 26.0f;
@@ -3273,16 +3272,16 @@ void update_darter_hit_reactions_and_targeting(Moby *moby) {
                     ang = fast_atan2(moby->pos.x - r->x, moby->pos.y - r->y);
                 }
                 *(u128 *)v = *(u128 *)r->f10;
-                trooper_knockback_arc(v, &ang, &data->f78, &data->f7C);
+                split_hit_push(v, &ang, &data->f78, &data->f7C);
                 InitKnockback(moby, data->f60, ang, 4, 1, 0);
                 data->f117 = 120;
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
                 spawn_randomized_bolt_drop(moby, 1, 3, 0, -1);
             } else {
                 data->f20 = data->f20 - r->f2C;
                 data->f117 = 250;
                 data->f26 = scale_ticks(60);
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
             }
         }
         moby->hit_slot = 255;

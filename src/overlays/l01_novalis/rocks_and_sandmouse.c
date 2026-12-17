@@ -135,8 +135,7 @@ void rock_formation_update(DebrisMoby *m) {
                 FastVecAdd(&pos, &pos, &m->pos);
                 vec_scale_to_length(&vel, &vel, random_float_between(0.5f, 1.5f) * g_frame_time);
                 s = random_float_between(0.5f, 1.0f) * 210000.0f;
-                spawn_effect_particle_with_target_scalar(&pos, &vel, 0x5F787878, 0x181818, s,
-                                                         scale_ticks(random_int_between(30, 90)));
+                spawn_growing_particle(&pos, &vel, 0x5F787878, 0x181818, s, scale_ticks(random_int_between(30, 90)));
             }
         }
         for (j = 0; j < 40; j++) {
@@ -205,7 +204,7 @@ void fan_update(SwayMoby *m) {
 
     v = m->pvars;
     if (m->state == 0) {
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         m->state = 1;
         v->sway = random_float_between(-1.0f, 1.0f);
         v->dir = (func_001160D8() & 1) ? 1.0f : -1.0f;
@@ -342,8 +341,8 @@ char *spawn_birdbot_projectile(int owner, void *pos, void *target, int color) {
         qcopy(m + 0x10, pp);
         qcopy(&v->target, tp);
         v->color = color;
-        spawn_source_attached_fading_effect_particle(m, 0x2F00007F, color, -1, 210000.0f);
-        spawn_source_attached_fading_effect_particle(m, 0x4F004F7F, v->color, -1, 115500.0f);
+        spawn_glow_on_moby_particle(m, 0x2F00007F, color, -1, 210000.0f);
+        spawn_glow_on_moby_particle(m, 0x4F004F7F, v->color, -1, 115500.0f);
         ((void (*)(void *))moby_build_matrix_v)(m);
     }
     return m;
@@ -584,7 +583,7 @@ void destroyable_cave_wall_update(char *moby) {
         x = random_float_between(1.5f, 3.5f);
         t = x * 210000.0f;
         r = random_int_between(120, 240);
-        spawn_effect_particle_with_target_scalar(&a, &tab, 0x5F787878, 0x181818, t, scale_ticks(r));
+        spawn_growing_particle(&a, &tab, 0x5F787878, 0x181818, t, scale_ticks(r));
     }
 
     for (m = 0; m < 100; m++) {
@@ -725,7 +724,7 @@ void agnogg_ship_front_update(Moby *moby) {
         case 1:
             r16 = *(unsigned char *)(moby->mission + (g_current_level_index_r2 << 4) + (help_stats_base_r + 0xAA35));
             if (r16 == 255) {
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
                 }
                 moby->state = 10;
@@ -741,8 +740,7 @@ void agnogg_ship_front_update(Moby *moby) {
                     }
                 }
                 deactivate_recorded_moby();
-                if (is_point_inside_clip_volume(&((struct Hero *)(hero_globals_base_r + 0xE1D))->motion.pos,
-                                                data->f10) != 0) {
+                if (is_point_in_cuboid(&((struct Hero *)(hero_globals_base_r + 0xE1D))->motion.pos, data->f10) != 0) {
                     moby->flags = moby->flags & 0xFFBE;
                     moby->collision = ((Class_2FC140 *)moby->pclass)->f10;
                     if (data->link != -1) {
@@ -768,7 +766,7 @@ void agnogg_ship_front_update(Moby *moby) {
                                      moby->pos.z - camera_points[q->rec].a.z);
                 q->v.z = fast_atan2(moby->pos.x - camera_points[q->rec].a.x, moby->pos.y - camera_points[q->rec].a.y);
             }
-            if (moby->prev_seq == 0) {
+            if (moby->next_seq == 0) {
                 if (moby->pos.z - data->fC <= 0.0f) {
                     MobySetAnimation(moby, 1, 0);
                 }
@@ -785,7 +783,7 @@ void agnogg_ship_front_update(Moby *moby) {
             if ((moby->anim_flags & 2) == 0) {
                 break;
             }
-            if (moby->prev_seq != 2) {
+            if (moby->next_seq != 2) {
                 MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
             }
             if (moby->oclass == MOBY_CLASS_AGNOGG_SHIP_FRONT) {
@@ -1101,7 +1099,7 @@ void pool_tiles_and_effects_update(PMoby *moby) {
             found = -1;
             for (i = 0; i < 7; i++) {
                 if (*(s32 *)((u8 *)volumes + (i << 2)) == -1 ||
-                    is_point_inside_clip_volume(camera_pos, *(s32 *)((u8 *)volumes + (i << 2))) == 0) {
+                    is_point_in_cuboid(camera_pos, *(s32 *)((u8 *)volumes + (i << 2))) == 0) {
                     for (k = 0; k < pool_count[i]; k++) {
                         pool_tiles[pool_first[i] + k].color = 0;
                     }
@@ -1422,8 +1420,7 @@ void pipe_778_update(char *m) {
             w[2] = 0;
             w[2] = random_float_between(w[2], 3.0f) * g_frame_time;
             a = random_float_between(125000.0f, 175000.0f);
-            spawn_effect_particle_with_target_scalar(v, w, 0x207F7F7F, 0x272727, a,
-                                                     scale_ticks(random_int_between(45, 60)));
+            spawn_growing_particle(v, w, 0x207F7F7F, 0x272727, a, scale_ticks(random_int_between(45, 60)));
         }
         spawn_pipe_replacement_moby(m);
         DeleteMoby(m);
@@ -1480,8 +1477,7 @@ void smoke_emitter_update(char *self) {
         transform_vector_by_basis(&vel, &vel, self + 0xC0);
         FastVecAdd(&pos, &pos, self + 0x10);
         size = random_float_between(125000.0f, 175000.0f);
-        spawn_effect_particle_with_target_scalar(&pos, &vel, 0x207F7F7F, 0x272727, size,
-                                                 scale_ticks(random_int_between(45, 60)));
+        spawn_growing_particle(&pos, &vel, 0x207F7F7F, 0x272727, size, scale_ticks(random_int_between(45, 60)));
     }
 }
 
@@ -1491,7 +1487,7 @@ char *pool_drip(void *position, float scale) {
     char *m = CreateMoby(787);
     if (m) {
         struct PoolDripVars *data = (struct PoolDripVars *)((Moby *)m)->pvars;
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         *(int *)&((Moby *)m)->rot.x = 0;
         ((Moby *)m)->scale *= scale;
         ((Moby *)m)->draw_dist = 64;
@@ -1557,7 +1553,7 @@ void falling_splash_moby_update(char *m) {
                 vel[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
                 {
                     int c = random_int_between(90, 120);
-                    PartType35Spawn(at, vel, random_integer_below(2), c);
+                    spawn_drop_particle(at, vel, random_integer_below(2), c);
                 }
             }
         } else {
@@ -1816,7 +1812,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                     help_request(HELP_USE_SHIP_FOR_PLANETS, 6);
                 }
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data[15]) &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data[15]) &&
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 help_state.state == 0 && help_state.cur == -1) {
                 t = scale_ticks(gameplay_event_frame_count) - usage_stats[9].unk2 * 600;
@@ -1824,19 +1820,19 @@ void HelpHintDirectorUpdate(Moby *moby) {
                     help_request(HELP_OPEN_MAP, 67);
                 }
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data[14]) &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data[14]) &&
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 novalis_look_stat_count < 3 && help_state.state == 0 && help_state.cur == -1 &&
                 help_records[0x40].id == 0) {
                 help_request(HELP_LOOK_AROUND, 64);
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data[14]) &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data[14]) &&
                 ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 g_hero.state.current == HERO_STATE_LOOK && novalis_look_stat_timer == -1 && help_state.state == 0 &&
                 help_state.cur == -1 && help_records[0x40].id != 0 && help_records[0x41].id == 0) {
                 help_request(HELP_LOOK_AROUND_WEAPONS, 65);
             }
-            if (help_records[0x42].id < 2 && is_point_inside_clip_volume(&g_hero.motion.pos, data[12]) &&
+            if (help_records[0x42].id < 2 && is_point_in_cuboid(&g_hero.motion.pos, data[12]) &&
                 g_hero.state.prev == HERO_STATE_CRANK && g_hero.state_timer == 0) {
                 for (m = novalis_moby_list; m != 0; m = m->next) {
                     if (m->oclass == MOBY_CLASS_BOLT_CRANK && fast_vec_dist(&m->pos, &g_hero.motion.pos) < 3.0f &&
@@ -1850,10 +1846,9 @@ void HelpHintDirectorUpdate(Moby *moby) {
             }
             if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE && data[10] == 0 && help_state.state == 0 &&
                 help_state.cur == -1 &&
-                (is_point_inside_clip_volume(&g_hero.motion.pos, data[8]) ||
-                 is_point_inside_clip_volume(&g_hero.motion.pos, data[9]))) {
+                (is_point_in_cuboid(&g_hero.motion.pos, data[8]) || is_point_in_cuboid(&g_hero.motion.pos, data[9]))) {
                 data[11]++;
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, data[8]) && scale_ticks(240) < data[11] &&
+                if (is_point_in_cuboid(&g_hero.motion.pos, data[8]) && scale_ticks(240) < data[11] &&
                     usage_stats[22].count == 0) {
                     help_request(HELP_DIVE_AND_RISE, 68);
                     if (usage_stats[22].count < 0xFFFF) {
@@ -1865,7 +1860,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
                     }
                     usage_stats[22].level_mask =
                         usage_stats[22].level_mask | (1 << g_current_level_index_r2) | 0x80000000;
-                } else if (is_point_inside_clip_volume(&g_hero.motion.pos, data[9]) && scale_ticks(360) < data[11] &&
+                } else if (is_point_in_cuboid(&g_hero.motion.pos, data[9]) && scale_ticks(360) < data[11] &&
                            usage_stats[23].count == 0) {
                     help_request(HELP_DIVE_AND_RISE, 68);
                     if (usage_stats[23].count < 0xFFFF) {
@@ -2012,7 +2007,7 @@ void burning_debris_update(struct Moby *m) {
         s = random_float_between(40000.0f, 100000.0f);
         c = random_int_between(48, 255);
         grey = (c << 8) | 0x60000000;
-        p = PartType23Spawn(&m->pos, 0.025f, 1.0f, 1.0f, n, novalis_zero_vec, s, c | ((c << 16) | grey));
+        p = spawn_drifting_glow_particle(&m->pos, 0.025f, 1.0f, 1.0f, n, novalis_zero_vec, s, c | ((c << 16) | grey));
         if (p != 0) {
             p[3] = 68;
             q = p + 0x20;
@@ -2133,8 +2128,8 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                             debris_vector_or_effect_position.f[2] =
                                 random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
                             debris_spawn_random_value = random_int_between(90, 120);
-                            PartType35Spawn(&effect_position_or_motion_delta, &debris_vector_or_effect_position,
-                                            random_integer_below(2), debris_spawn_random_value);
+                            spawn_drop_particle(&effect_position_or_motion_delta, &debris_vector_or_effect_position,
+                                                random_integer_below(2), debris_spawn_random_value);
                         }
                     }
                 }
@@ -2148,9 +2143,10 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                                 moby_point_position(cutscene_moby, node, &effect_position_or_motion_delta);
                                 for (j = 0; j < 2; j++) {
                                     spread = random_integer_below(16);
-                                    spark = PartType23Spawn(&effect_position_or_motion_delta, 0.1f, 1.0f, 0.9f,
-                                                            random_integer_below(2) == 0 ? spread : -spread,
-                                                            (char *)novalis_zero_vec, 200000.0f, color);
+                                    spark =
+                                        spawn_drifting_glow_particle(&effect_position_or_motion_delta, 0.1f, 1.0f, 0.9f,
+                                                                     random_integer_below(2) == 0 ? spread : -spread,
+                                                                     (char *)novalis_zero_vec, 200000.0f, color);
                                     if (spark != 0) {
                                         FxSparkTail_D568 *spark_tail = &spark->tail;
 

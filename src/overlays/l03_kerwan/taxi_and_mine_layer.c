@@ -54,7 +54,7 @@ extern char voice_pool[];
 /* Path mover (class 0x382): rides a rail path, turning its matrix with it. */
 struct PathMoverVars {
     u8 pad_00[32];
-    u8 matrix[64]; /* 0x20: update_entity_matrix block */
+    u8 matrix[64]; /* 0x20: get_moby_ride_from_poses block */
     char *path; /* 0x60 */
     f32 dist; /* 0x64: distance travelled along the path */
 };
@@ -207,7 +207,7 @@ void mine_layer_update(struct Moby *m) {
             v->patrol.idx = 1;
             m->scale *= D_L03_001619A0_CB280;
             m->state = 1;
-            if (m->prev_seq != 0) {
+            if (m->next_seq != 0) {
                 MobyBlendAnimation_r(m, 0, 0, 0);
             }
             break;
@@ -216,7 +216,7 @@ void mine_layer_update(struct Moby *m) {
                              v->turn);
             if (vec_distance_xy(&m->pos, &target.aim) < sight && absolute_float(target.aim.f[2] - m->pos.z) < 4.0f) {
                 m->state = 2;
-                if (m->prev_seq != 1) {
+                if (m->next_seq != 1) {
                     MobyBlendAnimation_r(m, 1, 0, scale_ticks(10));
                 }
             }
@@ -225,7 +225,7 @@ void mine_layer_update(struct Moby *m) {
             if (m->anim_flags & 2) {
                 m->state = 3;
                 v->patrol_timer = scale_ticks(120);
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation_r(m, 2, 0, scale_ticks(10));
                 }
                 m->anim_speed = D_L03_0016199C_CB280;
@@ -241,7 +241,7 @@ void mine_layer_update(struct Moby *m) {
             if (fast_vec_dist(&m->pos, &pt->path->pts[n]) < 1.0f) {
                 if (v->patrol_timer == 0 && vec_distance_xy(&m->pos, &target.aim) > 25.0f) {
                     m->state = 1;
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation_r(m, 0, 0, scale_ticks(10));
                     }
                 } else {
@@ -277,7 +277,7 @@ void mine_layer_update(struct Moby *m) {
             break;
         case 4:
             if (mine_fall_r(m, v->knockback) & 0x60) {
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation_r(m, 0, 0, scale_ticks(10));
                 }
                 m->state = 1;
@@ -441,7 +441,7 @@ void handle_mine_layer_damage(struct Moby *m) {
                 v->kb_landed = 0;
                 v->kb_frames = 9;
                 *(u128_CBBD0 *)&at = *(u128_CBBD0 *)&h->pos;
-                trooper_knockback_arc(&at, &ang, &v->kb_lift, &v->kb_gravity);
+                split_hit_push(&at, &ang, &v->kb_lift, &v->kb_gravity);
                 InitKnockback_r(fast_atan2(m->pos.x - g_hero_r.motion.pos.f[0], m->pos.y - g_hero_r.motion.pos.f[1]), m,
                                 v->knockback, 3, 1, 0);
                 v->kb_min = 5.0f;
@@ -455,7 +455,7 @@ void handle_mine_layer_damage(struct Moby *m) {
                 v->kb_landed = 0;
                 v->kb_frames = 9;
                 *(u128_CBBD0 *)&at = *(u128_CBBD0 *)&h->pos;
-                trooper_knockback_arc(&at, &ang, &v->kb_lift, &v->kb_gravity);
+                split_hit_push(&at, &ang, &v->kb_lift, &v->kb_gravity);
                 InitKnockback_r(fast_atan2(m->pos.x - g_hero_r.motion.pos.f[0], m->pos.y - g_hero_r.motion.pos.f[1]), m,
                                 v->knockback, 4, 1, 0);
                 v->kb_min = 7.5f;
@@ -468,7 +468,7 @@ void handle_mine_layer_damage(struct Moby *m) {
                 v->kb_landed = 0;
                 v->kb_frames = 9;
                 *(u128_CBBD0 *)&at = *(u128_CBBD0 *)&h->pos;
-                trooper_knockback_arc(&at, &ang, &v->kb_lift, &v->kb_gravity);
+                split_hit_push(&at, &ang, &v->kb_lift, &v->kb_gravity);
                 InitKnockback_r(fast_atan2(m->pos.x - g_hero_r.motion.pos.f[0], m->pos.y - g_hero_r.motion.pos.f[1]), m,
                                 v->knockback, 5, 1, 0);
                 v->kb_min = 8.0f;
@@ -478,7 +478,7 @@ void handle_mine_layer_damage(struct Moby *m) {
                 m->state = 5;
                 break;
         }
-        RerollEffectCounter(m, v->anim);
+        StartColorFade(m, v->anim);
     }
     m->hit_slot = 255;
     StepColorFade(m, v->anim);
@@ -563,7 +563,7 @@ void mine_layer_mine_update(struct Moby *m) {
         case 1:
             if (step_moby_motion(m, v) & 1) {
                 m->state = 3;
-                if (m->prev_seq != 1) {
+                if (m->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
                 v->timer = scale_ticks(60);
@@ -642,16 +642,18 @@ void mine_layer_mine_update(struct Moby *m) {
                     dir[2] -= rr * g_frame_time * 8.0f;
                     switch (kind) {
                         case 0:
-                            mine_debris(r, dir, 0x1F101820, 0x101010, random_float_between(200000.0f, 300000.0f),
-                                        random_int_between(scale_ticks(180), scale_ticks(240)), 0);
+                            spawn_debris_particle(r, dir, 0x1F101820, 0x101010,
+                                                  random_float_between(200000.0f, 300000.0f),
+                                                  random_int_between(scale_ticks(180), scale_ticks(240)), 0);
                             break;
                         case 1:
-                            mine_debris(r, dir, 0x3F081020, 0x0F081020, random_float_between(50000.0f, 100000.0f),
-                                        scale_ticks(180), 1);
+                            spawn_debris_particle(r, dir, 0x3F081020, 0x0F081020,
+                                                  random_float_between(50000.0f, 100000.0f), scale_ticks(180), 1);
                             break;
                         case 2:
-                            mine_debris(r, dir, random_integer_below(100) < 40 ? 0x5FF8F8F8 : 0x2F486078, 0x0F000020,
-                                        150000.0f, random_int_between(scale_ticks(30), scale_ticks(45)), 2);
+                            spawn_debris_particle(r, dir, random_integer_below(100) < 40 ? 0x5FF8F8F8 : 0x2F486078,
+                                                  0x0F000020, 150000.0f,
+                                                  random_int_between(scale_ticks(30), scale_ticks(45)), 2);
                             break;
                         case 3: {
                             int c1 =
@@ -660,8 +662,8 @@ void mine_layer_mine_update(struct Moby *m) {
 
                             BuildSphericalOffset(dir, random_float_between(0.0f, 1.0f) * g_frame_time, ang,
                                                  random_angle_radians());
-                            mine_debris(r, dir, c1, c2, random_float_between(200000.0f, 300000.0f),
-                                        random_int_between(scale_ticks(240), scale_ticks(300)), 3);
+                            spawn_debris_particle(r, dir, c1, c2, random_float_between(200000.0f, 300000.0f),
+                                                  random_int_between(scale_ticks(240), scale_ticks(300)), 3);
                             break;
                         }
                     }
@@ -863,7 +865,7 @@ void rail_taxi_update(struct Moby *m) {
             }
             for (r = 0; r < 5; r++) {
                 if ((v->volume[r] != -1 || v->route == r) &&
-                    (is_point_inside_clip_volume(&g_hero_r.motion.pos, v->volume[r]) || v->route == r)) {
+                    (is_point_in_cuboid(&g_hero_r.motion.pos, v->volume[r]) || v->route == r)) {
                     m->collision = m->pclass->collision;
                     if (v->out[r] != -1) {
                         p = kerwan_paths_r2[v->out[r]];
@@ -942,7 +944,7 @@ void rail_taxi_update(struct Moby *m) {
     }
     func_L03_002D5008_D4560(m);
     FastVecSub(&move, &m->pos, &oldPos);
-    update_entity_matrix(v->coll, &move, &oldRot, &m->rot);
+    get_moby_ride_from_poses(v->coll, &move, &oldRot, &m->rot);
 }
 extern char hero_globals_base[];
 
@@ -1060,7 +1062,7 @@ void robo_shack_sign_update(struct Moby *m) {
     m->draw_dist = 255;
     m->update_dist = 255;
     m->rot.z = FastAddRots(m->rot.z, g_frame_time_r * DEG(27.5));
-    update_entity_matrix(v->coll, &move, &oldRot, &m->rot);
+    get_moby_ride_from_poses(v->coll, &move, &oldRot, &m->rot);
 }
 extern struct Moby *CreateMoby_m(int) __asm__("func_0020D348");
 
@@ -1188,10 +1190,10 @@ void homing_rocket_update(struct Moby *m) {
             side.q = trail.q;
             vec_scale_to_length(&back, v, -0.2f);
             add_vectors(&trail, &back, pos);
-            spawn_effect(&back, &side, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
-                         random_int_between(20, 35), 1);
-            spawn_effect(&back, &side, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
-                         random_int_between(50, 75), 0);
+            spawn_growing_spark_particle(&back, &side, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
+                                         random_int_between(20, 35), 1);
+            spawn_growing_spark_particle(&back, &side, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)),
+                                         40, random_int_between(50, 75), 0);
             if (target.found != 0) {
                 pitch = -fast_atan2(vec_distance_xy(pos, &target.pos), target.pos.f[2] - m->pos.z);
                 m->rot.y = SpringTurn(&v->turn_vel, m->rot.y, pitch, g_frame_time_sq_r * DEG(45),
@@ -1218,7 +1220,7 @@ void homing_rocket_update(struct Moby *m) {
             }
             break;
         case 2:
-            cart_burst(m, &m->pos, 0, 0.25f, 13.0f);
+            spawn_small_explosion(m, &m->pos, 0, 0.25f, 13.0f);
             DeleteMoby(m);
             break;
     }
@@ -1253,13 +1255,13 @@ void apply_helga_big_head_cutscene_adjustments(char *class_reference_moby) {
         for (i = 0; i < kerwan_cutscene_state.n; i++) {
             struct Moby *o = (struct Moby *)kerwan_cutscene_state.objs[i];
             if (o->oclass == ((struct Moby *)class_reference_moby)->oclass) {
-                if (((struct HeroManipulator *)kerwan_big_head_manipulator)->attached == 0) {
+                if (((Manip *)kerwan_big_head_manipulator)->attached == 0) {
                     float f;
                     AttachManipulator(o, 0, kerwan_big_head_manipulator);
                     f = kerwan_big_head_scale;
-                    ((struct HeroManipulator *)kerwan_big_head_manipulator)->scale3.f[0] = f;
-                    ((struct HeroManipulator *)kerwan_big_head_manipulator)->scale3.f[1] = f;
-                    ((struct HeroManipulator *)kerwan_big_head_manipulator)->scale3.f[2] = f;
+                    ((Manip *)kerwan_big_head_manipulator)->scale.f[0] = f;
+                    ((Manip *)kerwan_big_head_manipulator)->scale.f[1] = f;
+                    ((Manip *)kerwan_big_head_manipulator)->scale.f[2] = f;
                 }
             }
         }
@@ -1428,7 +1430,7 @@ void helga_update(struct Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         g = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, g) < 8.0f &&
@@ -1524,7 +1526,7 @@ void RailMobyUpdate(struct Moby *m) {
     FastVecScale(b, b, t);
     FastVecAdd(&m->pos, b, (*(float (**)[4])(&v->path))[i + 1]);
     FastVecSub(a, &m->pos, old);
-    update_entity_matrix(v->matrix, a, &m->rot, &m->rot);
+    get_moby_ride_from_poses(v->matrix, a, &m->rot, &m->rot);
 }
 struct Manip_DC560;
 struct GifEntry_DC560;
@@ -1537,7 +1539,7 @@ struct RailPath_DC560 {
 };
 
 extern struct Moby *CreateMoby_r(int) __asm__("func_0020D348");
-extern void copy_hero_moby_field_38_r(struct Moby *) __asm__("func_L00_0025E210");
+extern void copy_hero_light_r(struct Moby *) __asm__("func_L00_0025E210");
 
 /* Spawns a path mover (class 0x382, moved by RailMobyUpdate) on path, dist units along it, facing the path's last
    point.
@@ -1564,7 +1566,7 @@ struct Moby *func_L03_002DC560_r(struct RailPath_DC560 *path, float dist) {
         m->state = 0;
         v = m->pvars;
         m->flags |= 0x20;
-        copy_hero_moby_field_38_r(m);
+        copy_hero_light_r(m);
         qcopy(&m->pos, &path->pts[0]);
         clear_u64_value(&m->rot);
         end = (Vec4 *)((u8 *)path + (path->count - 1) * 16) + 1;
@@ -1810,7 +1812,7 @@ void big_al_update(struct Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         g = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, g) < 8.0f &&
@@ -1873,7 +1875,7 @@ void big_al_update(struct Moby *m) {
  * flag/sound, throws debris (spawn_explosion), enters state 3 and sets both
  * bits. Then a state machine: 0 copies the hero's 0x38 word and starts the
  * talk, 1 waits for the talk and plays its animation, 2 handles the talk
- * camera, 3 emits a random puff (spawn_effect_particle_with_target_scalar) around it. */
+ * camera, 3 emits a random puff (spawn_growing_particle) around it. */
 typedef unsigned int u128_DD158 __attribute__((mode(TI), aligned(16)));
 
 extern unsigned char menu_item_enabled_115[];
@@ -1993,8 +1995,8 @@ void robot_qwark_update(unsigned char *m) {
             pos[2] = 0.0f;
             add_vectors(tmp, pos, &((Moby *)m)->pos);
             if (random_integer_below(3) == 0) {
-                spawn_effect_particle_with_target_scalar(pos, vel, 0x20202020, 0x7F7F7F, 157500.0f,
-                                                         scale_ticks(random_int_between(60, 120)));
+                spawn_growing_particle(pos, vel, 0x20202020, 0x7F7F7F, 157500.0f,
+                                       scale_ticks(random_int_between(60, 120)));
             }
             break;
     }
@@ -2127,7 +2129,7 @@ void rail_lift_update(struct Moby *m) {
             lift_end = fast_vec_dist(&m->pos, &kerwan_paths_r4[d->path[0]]->pts[0]) <
                        fast_vec_dist(&m->pos, &kerwan_paths_r4[d->path[1]]->pts[0]);
             if (!d->started) {
-                if (d->autostart || is_point_inside_clip_volume(&g_hero_r.motion.pos, d->volume)) {
+                if (d->autostart || is_point_in_cuboid(&g_hero_r.motion.pos, d->volume)) {
                     m->collision = m->pclass->collision;
                     m->command = hero_end;
                     m->flags &= 0xFFBE;
@@ -2175,7 +2177,7 @@ void rail_lift_update(struct Moby *m) {
     }
     func_L03_002DE4B8_DE088(m);
     FastVecSub(&move, &m->pos, &oldPos);
-    update_entity_matrix(d->coll, &move, &oldRot, &m->rot);
+    get_moby_ride_from_poses(d->coll, &move, &oldRot, &m->rot);
     if (!is_hero_on_moby(m) && vec_distance_xy(&m->pos, &g_hero_r.motion.pos) > 2.0f && d->timer == 0)
         d->ready = 1;
 }
@@ -2280,7 +2282,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             moby->state = 1;
             break;
         case 1:
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f78) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f78) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
@@ -2290,7 +2292,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             {
                 unsigned char *g = VIA_BASE(gSpecialItems);
                 if (g[0x1A] == 0) {
-                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f0) != 0 &&
+                    if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f0) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2299,7 +2301,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                             help_request(HELP_GLIDE, 20);
                         }
                     }
-                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->fC) != 0 &&
+                    if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->fC) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2308,7 +2310,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                             help_request(HELP_BOOST_JUMP, 21);
                         }
                     }
-                    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f18) != 0 &&
+                    if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f18) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2320,7 +2322,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f30) != 0) {
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f30) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
                 if (h[3].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
@@ -2334,7 +2336,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
                 usage_stats_r[3].count == 0 && ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) >= 2 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) != 9 && data->f58 == 0) {
                 data->f50++;
@@ -2346,7 +2348,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f24) != 0 &&
                 usage_stats_r[3].count == 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
@@ -2358,7 +2360,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f28) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f28) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2381,8 +2383,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     }
                 }
 
-                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f3C) != 0 &&
-                    count == 0 &&
+                if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f3C) != 0 && count == 0 &&
                     (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                      ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                     ((Hero *)VIA_BASE(g_hero))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
@@ -2403,7 +2404,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 kerwan_usage_event_count < 3 && l03_help_message_playback_state[0] == 0 &&
@@ -2414,7 +2415,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK && kerwan_usage_event_timer == -1 &&
@@ -2425,7 +2426,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f40) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f40) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2443,7 +2444,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f34) != 0) {
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f34) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
                 if (h[0xF].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                                           ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
@@ -2484,7 +2485,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f2C) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f2C) != 0 &&
                 usage_stats_r[0x10].count == 0 && ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 6 &&
                 ((Hero *)VIA_BASE(g_hero))->items[0].item_id == ITEM_WRENCH &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2494,7 +2495,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f44) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f44) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -2504,7 +2505,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f7C) != 0 &&
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f7C) != 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x4F].count == 0 && usage_stats_r[0x14].count == 0) {
@@ -2523,11 +2524,11 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f70) != 0) {
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f70) != 0) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
                 g[0x18] = 1;
             }
-            if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f74) != 0) {
+            if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->f74) != 0) {
                 unsigned char *q = VIA_BASE(gSkillPoints);
                 if (q[3] == 0) {
                     q[3] = 1;
@@ -2586,12 +2587,10 @@ void kerwan_cutscene_effects_update(char *m) {
             zero.q = 0;
             moby_point_position(moby, 0, from);
             moby_point_position(moby, 1, to);
-            spawn_effect_particle_with_target_scalar(from, &zero, 0x7F7F7F7F, 0x7F7F7F,
-                                                     random_float_between(0.25f, 0.5f) * 210000.0f,
-                                                     scale_ticks(random_int_between(45, 60)));
-            spawn_effect_particle_with_target_scalar(to, &zero, 0x407F7F7F, 0x7F7F7F,
-                                                     random_float_between(0.25f, 0.5f) * 210000.0f,
-                                                     scale_ticks(random_int_between(45, 60)));
+            spawn_growing_particle(from, &zero, 0x7F7F7F7F, 0x7F7F7F, random_float_between(0.25f, 0.5f) * 210000.0f,
+                                   scale_ticks(random_int_between(45, 60)));
+            spawn_growing_particle(to, &zero, 0x407F7F7F, 0x7F7F7F, random_float_between(0.25f, 0.5f) * 210000.0f,
+                                   scale_ticks(random_int_between(45, 60)));
             break;
     }
 }
@@ -2839,7 +2838,7 @@ void update_camera_state_outside_clip_volume(char *moby) {
     char *entry = (char *)((*(short *)(moby + 0x84) << 5) + kerwan_camera_descriptors);
     char *sub = *(char **)(entry + 0x1C);
     int value = *(int *)(sub + 0xC);
-    if (value >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, value) == 0) {
+    if (value >= 0 && is_point_in_cuboid(&g_hero.motion.pos, value) == 0) {
         *(short *)(moby + 0x7E) = 3;
     }
 }

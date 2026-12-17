@@ -29,7 +29,7 @@ void qwark_oltanis_update(char *m) {
             break;
         }
         case 1:
-            if (*(unsigned char *)(d + 8) == 1 && is_point_inside_clip_volume(hero_pos, *(int *)(d + 0x40)) != 0) {
+            if (*(unsigned char *)(d + 8) == 1 && is_point_in_cuboid(hero_pos, *(int *)(d + 0x40)) != 0) {
                 if ((help_stats_base_r + 0xAA35)[*(unsigned char *)(m + 0xB0) + (g_current_level_index_m << 4)] !=
                     255) {
                     char *t;

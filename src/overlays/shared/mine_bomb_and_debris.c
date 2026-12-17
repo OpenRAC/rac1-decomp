@@ -89,8 +89,6 @@ extern int truncate_float_to_s32(float);
 #define IS_GONE(moby) ((moby) == 0 || (moby)->state == 254 || (moby)->state == 253)
 
 /* MobyInfo of the things that a hit is sent with. */
-#define HIT_FROM_HERO 0x830000
-#define HIT_FROM_BLAST 0x810000
 
 /* The camera shakes less, the further away the blast is; from 20 on it stays the same. */
 #define BLAST_SHAKE(distance, far) ((distance) < 20.0f ? 0.4f - (distance) * 0.0175f : (far))
@@ -153,7 +151,7 @@ void mine_update(Moby *m) {
     }
     if (IS_THERE(vars->owner) && vars->owner->oclass == MOBY_CLASS_MINE_GLOVE && vars->released == 0 &&
         0.0f < FastVecLength(&vars->velocity)) {
-        if (g_hero.ground_moby == 0 || get_moby_pvars_link(g_hero.ground_moby) == 0) {
+        if (g_hero.ground_moby == 0 || get_moby_ride(g_hero.ground_moby) == 0) {
             predict_mine_impact(vars, m, PREDICT_ANY);
         } else if (predict_mine_impact(vars, m, PREDICT_MOVING_GROUND) == 0) {
             predict_mine_impact(vars, m, PREDICT_HIDE_ON_MOVING_GROUND);
@@ -169,7 +167,7 @@ void mine_update(Moby *m) {
                 rot.q = 0;
                 rot.f[0] = DEG(180);
                 euler_to_matrix(turn, &rot);
-                build_moby_bone_transform(vars->owner, 0, hand);
+                get_moby_joint_matrix_in_level(vars->owner, 0, hand);
                 multiply_matrix(turn, hand, turn);
                 copy_matrix3x4(&m->rot_row0, turn);
                 m->collision = 0;
@@ -199,7 +197,7 @@ void mine_update(Moby *m) {
                         float water_z = resolve_camera_surface_height((float *)&m->pos, &hit);
 
                         FastVecScale(&hit, &vars->velocity, 0.25f);
-                        PartType34Spawn(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
+                        spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
                     }
                 }
             }
@@ -252,7 +250,7 @@ void mine_update(Moby *m) {
                             n[1] = FastSin(angle) * radius;
                             n[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
                             life = random_int_between(90, 120);
-                            PartType35Spawn(t, n, random_integer_below(2), life);
+                            spawn_drop_particle(t, n, random_integer_below(2), life);
                         }
                     }
                 } else if (vars->under_water != 0 || CollType() != GROUND_WATER) {
@@ -262,7 +260,7 @@ void mine_update(Moby *m) {
                     V old_velocity;
                     {
                         if (HIT_MOBY != 0 &&
-                            (is_moby_in_class_range_500_to_540(coll_hit_result.moby) != 0 ||
+                            (is_crate_moby(coll_hit_result.moby) != 0 ||
                              (HIT_MOBY->flags & (MOBY_IS_TARGET | 0x4000))) &&
                             HIT_MOBY->oclass != m->oclass && HIT_MOBY != g_hero.moby && HIT_MOBY != vars->owner) {
                             m->command = 1;
@@ -300,7 +298,7 @@ void mine_update(Moby *m) {
                                 vec_scale_to_length(&up, &coll_hit_result.normal, 1.0f);
                             } else {
                                 if (HIT_MOBY != 0) {
-                                    link = (Moby *)get_moby_pvars_link(HIT_MOBY);
+                                    link = (Moby *)get_moby_ride(HIT_MOBY);
                                 }
                                 qcopy(&m->pos, &coll_hit_result.point);
                                 vec_scale_to_length(t, &coll_hit_result.normal, g_frame_time_sq * 9.7f);
@@ -359,7 +357,7 @@ void mine_update(Moby *m) {
                         m->command = 1;
                         vars->carrier = 0;
                     } else if (g_coll_hit_moby != 0) {
-                        link = (Moby *)get_moby_pvars_link(g_coll_hit_moby);
+                        link = (Moby *)get_moby_ride(g_coll_hit_moby);
                         if (link != 0) {
                             RotateWithMoby(m, vars->carrier, &m->pos, &m->rot.x, &m->pos, &m->rot.x);
                         }
@@ -378,7 +376,7 @@ void mine_update(Moby *m) {
                     if (m->pos.z - ground < g_frame_time_sq * 40.0f) {
                         m->pos.z = ground;
                         vars->arm_timer = 0;
-                        if (HIT_MOBY != 0 && get_moby_pvars_link(HIT_MOBY) != 0) {
+                        if (HIT_MOBY != 0 && get_moby_ride(HIT_MOBY) != 0) {
                             vars->carrier = HIT_MOBY;
                         }
                     } else {
@@ -400,7 +398,7 @@ void mine_update(Moby *m) {
                     vars->target = 0;
                     vars->voice = -1;
                     vars->arm_timer = scale_ticks(120);
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, 10);
                     }
                 }
@@ -416,7 +414,7 @@ void mine_update(Moby *m) {
                         int hop;
 
                         *(Vec4 *)n = *(Vec4 *)&m->pos;
-                        if ((m->anim_flags & 2) && m->seq == 1 && m->prev_seq != 2) {
+                        if ((m->anim_flags & 2) && m->seq == 1 && m->next_seq != 2) {
                             MobyBlendAnimation(m, 2, 0, 10);
                         }
                         if (voice_is_playing(m, vars->voice) == 0) {
@@ -527,7 +525,7 @@ void mine_update(Moby *m) {
                             m->command = 1;
                             break;
                         }
-                        if (is_moby_in_class_range_500_to_540((int)other) != 0) {
+                        if (is_crate_moby((int)other) != 0) {
                             goto next;
                         }
                         reach = range;
@@ -571,7 +569,7 @@ void mine_update(Moby *m) {
             vars->taunter = 0;
             /* There are too many of them. */
             if (vars->spawn_frame < 0 || mine_force_burst != 0) {
-                cart_burst(m, &m->pos, -1, 0.33f, 13.0f);
+                spawn_small_explosion(m, &m->pos, -1, 0.33f, 13.0f);
                 moby_index_list_remove(m, thrown_mine_list);
                 DeleteMoby(m);
             }
@@ -633,7 +631,7 @@ void mine_update(Moby *m) {
                             r[2] = random_float_between(-0.5f, -2.0f);
                             *(Vec4 *)n = *(Vec4 *)r;
                             vec_scale_to_length(n, n, random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                            PartType34Spawn(&m->pos, n, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
+                            spawn_bubble_particle(&m->pos, n, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
                         }
                         red = 96;
                         green = 96;
@@ -678,8 +676,8 @@ void mine_update(Moby *m) {
                             color_end = swap_packed_color_channels(color_end, gold_weapon_purchased[ITEM_MINE_GLOVE]);
                             size = random_float_between(31500.002f, 52500.0f);
                             life = random_int_between(scale_ticks(90), scale_ticks(150));
-                            spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
-                                n, r, color, color_end, size, life, 1, part_type_textures[11][0], -1);
+                            spawn_falling_spark_particle(n, r, color, color_end, size, life, 1,
+                                                         part_type_textures[11][0], -1);
                         }
                     }
                 } else if (ground_z + 2.0f < m->pos.z) {
@@ -723,7 +721,7 @@ void mine_update(Moby *m) {
                                     float size = random_float_between(200000.0f, 300000.0f) * scale;
                                     int life = random_int_between(scale_ticks(180), scale_ticks(240));
 
-                                    mine_debris(r, n, color, 0x101010, size, life, 0);
+                                    spawn_debris_particle(r, n, color, 0x101010, size, life, 0);
                                     break;
                                 }
                                 case 1: {
@@ -733,7 +731,7 @@ void mine_update(Moby *m) {
                                         swap_packed_color_channels(0x0F081020, gold_weapon_purchased[ITEM_MINE_GLOVE]);
                                     float size = random_float_between(50000.0f, 100000.0f) * scale;
 
-                                    mine_debris(r, n, color, color_end, size, scale_ticks(180), 1);
+                                    spawn_debris_particle(r, n, color, color_end, size, scale_ticks(180), 1);
                                     break;
                                 }
                                 case 2: {
@@ -748,7 +746,7 @@ void mine_update(Moby *m) {
                                         swap_packed_color_channels(0x0F000020, gold_weapon_purchased[ITEM_MINE_GLOVE]);
                                     size = scale * 150000.0f;
                                     life = random_int_between(scale_ticks(30), scale_ticks(45));
-                                    mine_debris(r, n, color, color_end, size, life, 2);
+                                    spawn_debris_particle(r, n, color, color_end, size, life, 2);
                                     break;
                                 }
                                 case 3: {
@@ -764,7 +762,7 @@ void mine_update(Moby *m) {
                                                          random_angle_radians());
                                     size = random_float_between(200000.0f, 300000.0f) * scale;
                                     life = random_int_between(scale_ticks(240), scale_ticks(300));
-                                    mine_debris(r, n, color, color_end, size, life, 3);
+                                    spawn_debris_particle(r, n, color, color_end, size, life, 3);
                                     break;
                                 }
                             }
@@ -788,7 +786,7 @@ void mine_update(Moby *m) {
                 moby_index_list_remove(m, thrown_mine_list);
                 DeleteMoby(m);
             } else {
-                jet_animate(m, 0.25f);
+                add_ground_shadow(m, 0.25f);
             }
         }
     }
@@ -1011,7 +1009,7 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
     hero = &g_hero;
     if (hero->state.control_mode == HERO_MODE_GRIND) {
         FastVecAdd(&vars->velocity, &vars->velocity, &hero->motion.displacement);
-    } else if (hero->ground_moby != 0 && get_moby_pvars_link(hero->ground_moby) != 0) {
+    } else if (hero->ground_moby != 0 && get_moby_ride(hero->ground_moby) != 0) {
         FastVecAdd(&vars->velocity, &vars->velocity, &hero->motion.displacement);
     } else if (vars->target != 0) {
         short oclass = vars->target->oclass;
@@ -1125,7 +1123,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
         qcopy(&velocity, &vars->velocity);
         if (hero->state.control_mode == HERO_MODE_GRIND)
             FastVecAdd(&velocity, &velocity, &hero->motion.displacement);
-        if (hero->ground_moby != 0 && get_moby_pvars_link(hero->ground_moby) && mode != PREDICT_MOVING_GROUND)
+        if (hero->ground_moby != 0 && get_moby_ride(hero->ground_moby) && mode != PREDICT_MOVING_GROUND)
             FastVecAdd(&velocity, &velocity, &hero->motion.displacement);
         timer = scale_ticks(300);
     } else {
@@ -1201,8 +1199,8 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
             break;
         }
     }
-    if (timer && (mode != PREDICT_MOVING_GROUND || (g_coll_hit_moby && get_moby_pvars_link(g_coll_hit_moby)))) {
-        if (mode != PREDICT_HIDE_ON_MOVING_GROUND || !g_coll_hit_moby || !get_moby_pvars_link(g_coll_hit_moby))
+    if (timer && (mode != PREDICT_MOVING_GROUND || (g_coll_hit_moby && get_moby_ride(g_coll_hit_moby)))) {
+        if (mode != PREDICT_HIDE_ON_MOVING_GROUND || !g_coll_hit_moby || !get_moby_ride(g_coll_hit_moby))
             AddDrawCallback((void *)draw_bomb_landing_marker, bomb);
         if (!hits_moby && vars->target) {
             /* The old target counts for half a second more, if it is still there. */
@@ -1291,7 +1289,7 @@ void bomb_update(Moby *m) {
         m->flags &= ~(MOBY_NO_ANIM | MOBY_HIDDEN);
     }
     if (vars->owner->oclass == MOBY_CLASS_BOMB_GLOVE && vars->released == 0 && FastVecLength(&vars->velocity) > 0.0f) {
-        if (g_hero.ground_moby == 0 || get_moby_pvars_link(g_hero.ground_moby) == 0) {
+        if (g_hero.ground_moby == 0 || get_moby_ride(g_hero.ground_moby) == 0) {
             predict_throw_landing(vars, m, PREDICT_ANY);
         } else if (predict_throw_landing(vars, m, PREDICT_MOVING_GROUND) == 0) {
             predict_throw_landing(vars, m, PREDICT_HIDE_ON_MOVING_GROUND);
@@ -1369,7 +1367,7 @@ void bomb_update(Moby *m) {
                     float surface = resolve_camera_surface_height((float *)&m->pos, &hit);
 
                     FastVecScale(&hit, &vars->velocity, 0.25f);
-                    PartType34Spawn(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                    spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
                 }
             }
             hit.source = m;
@@ -1417,7 +1415,7 @@ void bomb_update(Moby *m) {
                         vel.f[1] = FastSin(angle) * r;
                         vel.f[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
                         n = random_int_between(90, 120);
-                        PartType35Spawn(&p, &vel, random_integer_below(2), n);
+                        spawn_drop_particle(&p, &vel, random_integer_below(2), n);
                     }
                 } else if (vars->water_frames != 0 || CollType() != GROUND_WATER) {
                     if (HIT_MOBY != 0) {
@@ -1542,13 +1540,13 @@ void bomb_update(Moby *m) {
                         BlastColors colors = bomb_blast_colors;
                         BlastColors end_colors = bomb_blast_fade_colors;
 
-                        PartType11Spawn(&m->pos, &blast_velocity,
-                                        swap_packed_color_channels(colors.color[random_integer_below(6)],
-                                                                   gold_weapon_purchased[ITEM_BOMB_GLOVE]),
-                                        swap_packed_color_channels(end_colors.color[random_integer_below(6)],
-                                                                   gold_weapon_purchased[ITEM_BOMB_GLOVE]),
-                                        scale * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
-                                        random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed);
+                        spawn_fire_particle(&m->pos, &blast_velocity,
+                                            swap_packed_color_channels(colors.color[random_integer_below(6)],
+                                                                       gold_weapon_purchased[ITEM_BOMB_GLOVE]),
+                                            swap_packed_color_channels(end_colors.color[random_integer_below(6)],
+                                                                       gold_weapon_purchased[ITEM_BOMB_GLOVE]),
+                                            scale * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
+                                            random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed);
                     }
                     if (distance > 9.0f) {
                         int r;
@@ -1599,7 +1597,7 @@ void bomb_update(Moby *m) {
                             u.q = t.q;
                             vec_scale_to_length(&u, &u,
                                                 scale * random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                            PartType34Spawn(&m->pos, &u, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                            spawn_bubble_particle(&m->pos, &u, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
                         }
                     }
                 }
@@ -1673,8 +1671,8 @@ void bomb_update(Moby *m) {
                             velocity2.f[2] = water_z;
                             size = random_float_between(31500.002f, 52500.0f);
                             life = random_int_between(scale_ticks(90), scale_ticks(150));
-                            spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
-                                &velocity2, &w, c0, c1, size, life, 1, part_type_textures[11][0], -1);
+                            spawn_falling_spark_particle(&velocity2, &w, c0, c1, size, life, 1,
+                                                         part_type_textures[11][0], -1);
                         }
                     }
                 }
@@ -1777,9 +1775,10 @@ void debris_update(Moby *m) {
             if (m->command & 0xFE) {
                 int color = swap_packed_color_channels(colors.color[random_integer_below(4)], m->command >> 1);
                 int color_end = swap_packed_color_channels(0x4FFF, m->command >> 1);
-                spawn_effect(&m->pos, &way, color, color_end, scale_ticks(45), 50, 120, 1);
+                spawn_growing_spark_particle(&m->pos, &way, color, color_end, scale_ticks(45), 50, 120, 1);
             } else {
-                spawn_effect(&m->pos, &way, colors.color[random_integer_below(4)], 0x4FFF, scale_ticks(45), 50, 120, 1);
+                spawn_growing_spark_particle(&m->pos, &way, colors.color[random_integer_below(4)], 0x4FFF,
+                                             scale_ticks(45), 50, 120, 1);
             }
         }
     }
@@ -1988,7 +1987,7 @@ unsigned char *spawn_devastator_missile(Moby *owner, Vec4 *pos, Moby *target, fl
             qcopy(&m->pos, collision_hit_point);
         }
         moby_build_matrix(m);
-        append_unique_moby_index((int)m, active_homing_missiles, 31);
+        moby_index_list_add((int)m, active_homing_missiles, 31);
         m->scale += m->scale;
     }
     return (unsigned char *)m;
@@ -2098,7 +2097,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
             nearest = distance;
             pitch = -other_pitch;
             yaw = other_yaw;
-            if (find_listed_moby_by_data_id(other) != 0)
+            if (find_homing_missile_by_target(other) != 0)
                 goto next;
             z = 0.5f;
             vars->target = other;
@@ -2285,10 +2284,12 @@ void gold_devastator_missile_update(Moby *m) {
         phase.vectors.relative.q = 0;
         phase.vectors.relative.f[2] = 0.02f;
         transform_vector_by_basis(&phase.vectors.relative, &phase.vectors.relative, &m->rot_row0);
-        build_look_at_matrix(&phase.vectors.relative, &phase.vectors.relative, &m->rot_row0, random_angle_radians());
+        rotate_vector_around_axis(&phase.vectors.relative, &phase.vectors.relative, &m->rot_row0,
+                                  random_angle_radians());
         {
             int color = swap_packed_color_channels(0x4F007FFF, gold_weapon_purchased[ITEM_DEVASTATOR]);
-            spawn_burst(&smoke_position, &phase.vectors.relative, color, 0x1FFFFFFF, scale_ticks(15), 1, 25000.0f);
+            spawn_spark_particle(&smoke_position, &phase.vectors.relative, color, 0x1FFFFFFF, scale_ticks(15), 1,
+                                 25000.0f);
         }
     }
     qcopy(&previous, &m->pos);
@@ -2410,8 +2411,7 @@ void gold_devastator_missile_update(Moby *m) {
                         vec_scale_to_length(&predicted, &predicted, g_frame_time * 8.0f);
                     particle_scale = size * 40000.0f;
                     life = random_int_between(scale_ticks(60), scale_ticks(120)) - particle_reduction * 35;
-                    spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(&m->pos, &predicted, color, fade,
-                                                                                      particle_scale, life, 1, -1, -1);
+                    spawn_falling_spark_particle(&m->pos, &predicted, color, fade, particle_scale, life, 1, -1, -1);
                 }
             }
         }
@@ -2452,11 +2452,11 @@ void gold_devastator_missile_update(Moby *m) {
             int life = random_int_between(scale_ticks(15), scale_ticks(20)) - particle_reduction * 7;
             int end = random_int_between(scale_ticks(25), scale_ticks(30)) - particle_reduction * 10;
             int white_life, white_end;
-            PartType11Spawn(&m->pos, &blast_velocity, c, f, 400000.0f, life, end, 0, 0, speed);
+            spawn_fire_particle(&m->pos, &blast_velocity, c, f, 400000.0f, life, end, 0, 0, speed);
             white_life = random_int_between(scale_ticks(5), scale_ticks(10)) - particle_reduction * 5;
             white_end = random_int_between(scale_ticks(15), scale_ticks(20)) - particle_reduction * 7;
-            PartType11Spawn(&m->pos, &blast_velocity, 0x7FFFFFFF, 0xFFFFFF, 400000.0f, white_life, white_end, 0, 0,
-                            speed * 0.5f);
+            spawn_fire_particle(&m->pos, &blast_velocity, 0x7FFFFFFF, 0xFFFFFF, 400000.0f, white_life, white_end, 0, 0,
+                                speed * 0.5f);
         }
         for (i = 0; i < particles; i++) {
             BlastColors color = l00_devastator_missile_impact_color_palette;
@@ -2585,7 +2585,8 @@ void emit_object_offset_particles(Moby *m) {
         vec_scale_to_length(&velocity, &ahead, random_float_between(0.01f, 0.06f));
         SMOKE_WITH_MOTION(velocity, 0.55f)
         frame = scale_ticks(20);
-        spawn_burst(&pos, &velocity, 0x4F007FFF, 0x1FFFFFFF, random_int_between(frame, scale_ticks(40)), 1, 10000.0f);
+        spawn_spark_particle(&pos, &velocity, 0x4F007FFF, 0x1FFFFFFF, random_int_between(frame, scale_ticks(40)), 1,
+                             10000.0f);
     }
 }
 
@@ -2617,8 +2618,8 @@ void emit_object_offset_particle_burst(Moby *m) {
     FastVecAdd(&pos, &m->pos, &offset);
     for (i = 0; i < truncate_float_to_s32(24.0f); i++) {
         angle = randf_sym(0.0f, DEG(7.5));
-        build_look_at_matrix(&velocity, &l00_object_offset_burst_reference_direction, HERO_BASIS_0,
-                             (float)i * DEG(15) + angle);
+        rotate_vector_around_axis(&velocity, &l00_object_offset_burst_reference_direction, HERO_BASIS_0,
+                                  (float)i * DEG(15) + angle);
         vec_scale_to_length(&velocity, &velocity, random_float_between(0.05f, 0.1f));
         frame = random_int_between(0, 3);
         if (random_integer_below(2) != 0)
@@ -2636,13 +2637,14 @@ void emit_object_offset_particle_burst(Moby *m) {
     }
     for (j = 0; j < truncate_float_to_s32(6.0f); j++) {
         angle = random_float_between(0.0f, DEG(45));
-        build_look_at_matrix(&velocity, &l00_object_offset_burst_reference_direction, HERO_BASIS_0,
-                             (float)j * DEG(60) + angle);
+        rotate_vector_around_axis(&velocity, &l00_object_offset_burst_reference_direction, HERO_BASIS_0,
+                                  (float)j * DEG(60) + angle);
         vec_scale_to_length(&velocity, &velocity, random_float_between(0.05f, 0.1f));
         {
             int shortest = scale_ticks(20);
             int longest = scale_ticks(60);
-            spawn_burst(&pos, &velocity, 0x4F007FFF, 0x1FFFFFFF, random_int_between(shortest, longest), 1, 10000.0f);
+            spawn_spark_particle(&pos, &velocity, 0x4F007FFF, 0x1FFFFFFF, random_int_between(shortest, longest), 1,
+                                 10000.0f);
         }
     }
     m->command = scale_ticks(5);

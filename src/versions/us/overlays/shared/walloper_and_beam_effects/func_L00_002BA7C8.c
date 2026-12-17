@@ -141,7 +141,7 @@ void update_tesla_beam(Moby *m) {
     vec_scale_to_length(&direction, &direction, 1.0f);
     if (vars->target || vars->target2) {
         FastVecCross(&way, &direction, &player->gravity_dir);
-        build_look_at_matrix(&direction, &direction, &way, DEG(10));
+        rotate_vector_around_axis(&direction, &direction, &way, DEG(10));
     }
     hit_result = 0;
     collided_count = 0;
@@ -312,8 +312,8 @@ void update_tesla_beam(Moby *m) {
             phase = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&target_delta, &direction, arc_length);
             rows = (Vec4 *)&g_hero.basis[1];
-            build_look_at_matrix(&target_delta, &target_delta, rows, phase);
-            build_look_at_matrix(&target_delta, &target_delta, rows + 1, angle);
+            rotate_vector_around_axis(&target_delta, &target_delta, rows, phase);
+            rotate_vector_around_axis(&target_delta, &target_delta, rows + 1, angle);
             qcopy(&TESLA_ARCS[i][0], &effects.first.origin);
             FastVecAdd(&TESLA_ARCS[i][1], &effects.first.origin, &target_delta);
             sign = 1.0f;
@@ -321,7 +321,7 @@ void update_tesla_beam(Moby *m) {
                 FastVecSub(&effects.first.hit0, &TESLA_ARCS[i][-1] + corner, g_debug_camera);
                 phase = random_float_between(DEG(10), DEG(55)) * sign;
                 sign = -sign;
-                build_look_at_matrix(&target_delta, &target_delta, &effects.first.hit0, phase);
+                rotate_vector_around_axis(&target_delta, &target_delta, &effects.first.hit0, phase);
                 FastVecAdd(&TESLA_ARCS[i][corner], &TESLA_ARCS[i][-1] + corner, &target_delta);
             }
         } else {
@@ -348,8 +348,8 @@ void update_tesla_beam(Moby *m) {
     angle = randf_sym(DEG(30), DEG(60));
     phase = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&target_delta, &direction, tesla_spark_speed * frame_scale);
-    build_look_at_matrix(&target_delta, &target_delta, &g_hero.basis[1], phase);
-    build_look_at_matrix(&target_delta, &target_delta, &g_hero.basis[2], angle);
+    rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[1], phase);
+    rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[2], angle);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;

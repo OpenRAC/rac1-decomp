@@ -27,7 +27,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
             init_moby_height_range(m);
             break;
         case 1:
-            if (d->unk_08 == 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {
+            if (d->unk_08 == 1 && is_point_in_cuboid(&g_hero.motion.pos, d->clip_volume) != 0) {
                 d->talk_range = 255.0f;
             } else {
                 d->talk_range = 2.5f;
@@ -45,15 +45,15 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (((Moby *)m)->prev_seq == 0 && FastDecTimer((int *)&d->blink_timer)) {
+            if (((Moby *)m)->next_seq == 0 && FastDecTimer((int *)&d->blink_timer)) {
                 int mode;
                 d->blink_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
                 mode = 1;
                 if (random_integer_below(2) == 0)
                     mode = 2;
-                if (((Moby *)m)->prev_seq != mode)
+                if (((Moby *)m)->next_seq != mode)
                     MobyBlendAnimation(m, mode, 0, scale_ticks(10));
-            } else if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->prev_seq != 0) {
+            } else if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
@@ -75,7 +75,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (((Moby *)m)->prev_seq == 0) {
+    if (((Moby *)m)->next_seq == 0) {
         p = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(m + 0x10, p) < 8.0f &&

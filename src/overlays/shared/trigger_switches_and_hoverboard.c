@@ -220,7 +220,7 @@ void moby_spatial_trigger_update(struct Moby *m) {
     }
     if (!inside) {
         for (i = 0; i < 6; i++) {
-            if (v->volumes[i] != -1 && is_point_inside_clip_volume(&target, v->volumes[i])) {
+            if (v->volumes[i] != -1 && is_point_in_cuboid(&target, v->volumes[i])) {
                 inside = 1;
                 break;
             }
@@ -263,7 +263,7 @@ void hydrodisplacer_faucet_update(char *faucet_moby) {
     if ((char *)player_hero->ground_moby == faucet_moby) {
         hero_on_faucet_in_mode_13 = player_hero->state.control_mode == HERO_MODE_HYDRODISPLACER;
     }
-    switch ((unsigned char)((struct Moby *)faucet_moby)->prev_seq) {
+    switch ((unsigned char)((struct Moby *)faucet_moby)->next_seq) {
         case HYDRODISPLACER_FAUCET_ANIM_WAIT_FOR_LINK_FLAG_1:
             if (faucet_vars[0] >= 0 && (((struct Moby *)moby_pool_4f60)[faucet_vars[0]].command & 1) &&
                 !hero_on_faucet_in_mode_13)
@@ -438,8 +438,8 @@ void hoverboard_update(unsigned char *moby) {
             a = scale_ticks(10);
             b = scale_ticks(13);
             c = random_int_between(a, b);
-            spawn_effect(position, effect_position, l05_hoverboard_effect_initial_color,
-                         l05_hoverboard_effect_color_endpoint, c, 15, 15, 1);
+            spawn_growing_spark_particle(position, effect_position, l05_hoverboard_effect_initial_color,
+                                         l05_hoverboard_effect_color_endpoint, c, 15, 15, 1);
         } else {
             int a;
             int b;
@@ -448,7 +448,8 @@ void hoverboard_update(unsigned char *moby) {
             a = scale_ticks(15);
             b = scale_ticks(18);
             c = random_int_between(a, b);
-            spawn_effect(position, second_position, 0x5032F0D2, l05_hoverboard_effect_color_endpoint, c, 30, 20, 1);
+            spawn_growing_spark_particle(position, second_position, 0x5032F0D2, l05_hoverboard_effect_color_endpoint, c,
+                                         30, 20, 1);
             {
                 int a2;
                 int b2;
@@ -456,8 +457,8 @@ void hoverboard_update(unsigned char *moby) {
                 a2 = scale_ticks(8);
                 b2 = scale_ticks(17);
                 c2 = random_int_between(a2, b2);
-                spawn_burst(position, effect_position, l05_hoverboard_effect_initial_color,
-                            l05_hoverboard_effect_color_endpoint, c2, 1, 15000.0f);
+                spawn_spark_particle(position, effect_position, l05_hoverboard_effect_initial_color,
+                                     l05_hoverboard_effect_color_endpoint, c2, 1, 15000.0f);
             }
         }
     }
@@ -1157,7 +1158,7 @@ void breakable_lamp_update(struct Moby *moby) {
     }
     FastVecScale(&tip, &moby->rot_row2, (breakable_lamp_tip_distance_gp));
     FastVecAdd(&tip, &moby->pos, &tip);
-    if (!(hit->flags & 0x800000) && !(fast_vec_dist(&tip, &hit->unk_00) <= 0.8f)) {
+    if (!(hit->flags & 0x800000) && !(fast_vec_dist(&tip, &hit->place) <= 0.8f)) {
         if ((*(struct Moby **)&hit->source)->oclass != MOBY_CLASS_WRENCH) {
             return;
         }
@@ -1211,8 +1212,8 @@ void breakable_lamp_update(struct Moby *moby) {
         dir.f[2] = random_float_between(0.01f, 0.05f) * frame_scale;
         speed = random_float_between(60000.0f, 200000.0f);
         turn = random_integer_below(2);
-        spark =
-            PartType23Spawn(&tip, 0.3f, 1.0f, 1.02f, random_integer_below(2) ? -turn : turn, &dir, speed, 0x407F7F7F);
+        spark = spawn_drifting_glow_particle(&tip, 0.3f, 1.0f, 1.02f, random_integer_below(2) ? -turn : turn, &dir,
+                                             speed, 0x407F7F7F);
         if (spark != 0) {
             spark->life = scale_ticks(random_int_between(90, 120));
             draw = &spark->draw;
@@ -1611,7 +1612,7 @@ void update_hero_follow_camera_orbit(char *moby) {
             if (f0 < 0.0f)
                 f20 = -f20;
             *(float *)(moby + 0x50) = f20;
-            build_look_at_matrix(v70, v20, v0, f20);
+            rotate_vector_around_axis(v70, v20, v0, f20);
             f0 = FastVecDot(v70, v30);
             f20 = f0;
             f0 = FastVecLength(v30);
@@ -1643,10 +1644,10 @@ void update_hero_follow_camera_orbit(char *moby) {
     }
     if (*(short *)(d + 0x1C) == 1) {
         vec_scale_to_length(v10, p80 + 0x30, *(float *)(moby + 0x58));
-        build_look_at_matrix(v10, v10, v0, *(float *)(moby + 0x50));
+        rotate_vector_around_axis(v10, v10, v0, *(float *)(moby + 0x50));
         FastVecCross(v20, v10, v0);
         vec_scale_to_length(v20, v20, 1.0f);
-        build_look_at_matrix(v10, v10, v20, *(float *)(moby + 0x54));
+        rotate_vector_around_axis(v10, v10, v20, *(float *)(moby + 0x54));
         FastVecAdd(&((Camera *)moby)->pos, p80, v10);
         *(float *)(moby + 0x50) = rope_spring_turn(q + 3, *(float *)(moby + 0x50), q[0], q[6], q[9], 0.0f);
         *(float *)(moby + 0x54) = rope_spring_turn(q + 4, *(float *)(moby + 0x54), q[1], q[7], q[10], 0.0f);

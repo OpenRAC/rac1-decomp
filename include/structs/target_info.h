@@ -4,13 +4,16 @@
 #include "common.h"
 
 struct Moby;
+struct Knockback;
+struct MobyRide;
 
 /* What other code may know about a moby that can be hit, aimed at, looked at or stood on. It is the first block that the
    pvars of such a moby point to; get_moby_target_info_lvl returns it. Each field is named for what its readers do with it. */
 typedef struct MobyTargetInfo {
     f32 health; /* 0x00 alive while above 0 */
     s16 kind; /* 0x04 */
-    u8 pad_6[3];
+    u8 pad_6[2];
+    u8 weight; /* 0x08 0 light to 3 heavy: how much hits push it (structs/hit_response.h) */
     u8 wrench_sound; /* 0x09 1: the wrench makes another sound when it hits it */
     u8 radius; /* 0x0A */
     u8 no_aim_ahead; /* 0x0B 1: missiles aim at where it is, not at where it will be */
@@ -20,9 +23,9 @@ typedef struct MobyTargetInfo {
     u8 pad_F;
     f32 aim_height; /* 0x10 how far above Moby.pos to aim */
     s16 last_hit; /* 0x14 HitInfo.source_class of the last hit */
-    u8 pad_16[2];
+    s16 hit_now; /* 0x16 the same for this frame, -1 none */
     struct Moby *taunter; /* 0x18 the Taunter that calls it, 0 none */
-    s16 hit_count; /* 0x1C */
+    s16 hit_timer; /* 0x1C while it runs, last_hit does not hurt it again */
     u16 flags; /* 0x1E MOBY_INFO_* */
     u8 pad_20[24];
     u8 look_range; /* 0x38 the hero looks at it from this close */
@@ -43,9 +46,9 @@ typedef struct MobyTargetInfo {
 typedef struct MobyBlocks {
     MobyTargetInfo *info; /* 0x00 */
     void *unk04;
-    void *unk08;
+    struct MobyRide *ride; /* 0x08 */
     u8 *color; /* 0x0C the colour of its light is at 4, 5 and 6 */
-    void *turn; /* 0x10 how it turns while the Suck Cannon has it (assumed) */
+    struct Knockback *knockback; /* 0x10 */
     void *suck_record; /* 0x14 SuckRecord */
     void *unk18[2];
 } MobyBlocks;

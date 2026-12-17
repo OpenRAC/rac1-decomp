@@ -59,7 +59,7 @@ struct TaxiPlatformVars {
     u8 pad_29[21];
     s16 unk_3E; /* 0x3E */
     u8 pad_40[32];
-    u8 matrix[64]; /* 0x60: update_entity_matrix block */
+    u8 matrix[64]; /* 0x60: get_moby_ride_from_poses block */
     s8 start_at_end; /* 0xA0: 0 = starts at the far end of the path */
     u8 pad_A1[3];
     f32 progress; /* 0xA4: 0..1 along the path */
@@ -85,7 +85,7 @@ struct FallingPlatformVars {
     u8 pad_29[21];
     s16 unk_3E; /* 0x3E */
     u8 pad_40[32];
-    u8 matrix[64]; /* 0x60: update_entity_matrix block */
+    u8 matrix[64]; /* 0x60: get_moby_ride_from_poses block */
     s16 shake_timer; /* 0xA0 */
     s16 sound; /* 0xA2: sound id, -1 when none */
     f32 fall_speed; /* 0xA4 */
@@ -291,7 +291,7 @@ void taxi_platform_update(unsigned char *moby) {
             break;
     }
     FastVecSub(delta, ((unsigned char *)&((Moby *)moby)->pos), orig);
-    update_entity_matrix(data->matrix, delta, &((Moby *)moby)->rot, &((Moby *)moby)->rot);
+    get_moby_ride_from_poses(data->matrix, delta, &((Moby *)moby)->rot, &((Moby *)moby)->rot);
     if (!is_hero_on_moby(moby)) {
         if (2.0f < vec_distance_xy(((unsigned char *)&((Moby *)moby)->pos), &g_hero.motion.pos)) {
             if (data->wait_timer == 0) {
@@ -454,7 +454,7 @@ void mission_gated_taxi_platform_update(unsigned char *moby) {
             break;
     }
     FastVecSub(delta, &m->pos, orig);
-    update_entity_matrix(data->matrix, delta, &m->rot, &m->rot);
+    get_moby_ride_from_poses(data->matrix, delta, &m->rot, &m->rot);
     if (!is_hero_on_moby(moby)) {
         if (2.0f < vec_distance_xy(&m->pos, &g_hero.motion.pos)) {
             if (data->wait_timer == 0) {
@@ -526,7 +526,7 @@ void umbris_scene_progression_update(Moby *moby) {
         case 4:
             if (((Flags *)gSpecialItems)->f29 == 0) {
                 if (data->f0 != -1) {
-                    if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f0) != 0) {
+                    if (is_point_in_cuboid(&g_hero.motion.pos, data->f0) != 0) {
                         ((Flags *)gSpecialItems)->f29 = 1;
                         if (data->fC != -1) {
                             Moby *e = &level_mobys_r[data->fC];
@@ -584,7 +584,7 @@ void umbris_scene_progression_update(Moby *moby) {
                 Moby *e;
                 if (data->fC == -1 || (e = &level_mobys_r[data->fC]) == 0 || e->state == 254 || e->state == 253) {
                     if (data->f4 != -1) {
-                        if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f4) != 0) {
+                        if (is_point_in_cuboid(&g_hero.motion.pos, data->f4) != 0) {
                             place_hero(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70,
                                        HERO_STATE_STAND_STILL, 1);
                             ((Flags *)gSpecialItems)->f2A = 1;
@@ -677,7 +677,7 @@ struct AnimTimer {
     s16 length;
 };
 
-extern void copy_hero_moby_field_38_r(struct Moby *) __asm__("func_L00_0025E210");
+extern void copy_hero_light_r(struct Moby *) __asm__("func_L00_0025E210");
 
 /* resets a spawned moby from its class defaults and restarts its animation.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030af40. */
@@ -699,7 +699,7 @@ void reset_moby_from_class_defaults(struct Moby *m) {
     m->hit_slot = 255;
     ((struct SpawnMobyView *)m)->unk71 = 255;
     m->collision = ((struct SpawnClassView *)m->pclass)->unk10;
-    copy_hero_moby_field_38_r(m);
+    copy_hero_light_r(m);
     moby_build_matrix(m);
     t = get_moby_target_info_lvl(m);
     if (t != 0)
@@ -818,7 +818,7 @@ void mine_group_update(char *m) {
             *remaining -= step;
             ((struct BoltcratePossiblyForMetalDetectorUpdateVars *)data)->unk_67 = 250;
             ((struct BoltcratePossiblyForMetalDetectorUpdateVars *)data)->unk_26 = scale_ticks(60);
-            RerollEffectCounter(m, &((struct BoltcratePossiblyForMetalDetectorUpdateVars *)data)->unk_60);
+            StartColorFade(m, &((struct BoltcratePossiblyForMetalDetectorUpdateVars *)data)->unk_60);
         }
         moby->hit_slot = 255;
     }
@@ -914,7 +914,7 @@ void mine_group_update(char *m) {
             break;
         }
     }
-    jet_animate(m, 1.5f);
+    add_ground_shadow(m, 1.5f);
 }
 
 extern void InitDirectionalHitQuery_v(char *arg, int a, int b, void *src, float scale) __asm__("func_L00_0025A8C0");
@@ -1022,8 +1022,8 @@ void machinegun_turret_projectile_update(Moby *m) {
                 vec_scale_to_length(&dir, &dir, FastVecLength(&spark) * 0.5f);
                 FastVecAdd(&dir, &spark, &dir);
                 vec_scale_to_length(&dir, &dir, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                PartType27Spawn((char *)&m->pos, (char *)&dir, 0x7F2F4F6F,
-                                random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
+                spawn_fading_particle((char *)&m->pos, (char *)&dir, 0x7F2F4F6F,
+                                      random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
             }
         }
         Moby_PlaySound_r(0, 0, m);
@@ -1315,7 +1315,7 @@ void WaterPlateUpdate(Moby *m) {
             }
             break;
         case 3:
-            if (d->volume >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d->volume)) {
+            if (d->volume >= 0 && is_point_in_cuboid(&g_hero.motion.pos, d->volume)) {
                 d->f1C = 0;
                 set_moby_list_state(m->group, 4);
             }
@@ -1592,7 +1592,7 @@ void ocean_umbris_update(unsigned char *moby) {
             ((Moby *)moby)->update_dist = 255;
             break;
         case 1:
-            if (!is_point_inside_clip_volume(umbris_camera_pos, *((int *)((Moby *)moby)->pvars))) {
+            if (!is_point_in_cuboid(umbris_camera_pos, *((int *)((Moby *)moby)->pvars))) {
                 AddDrawCallback((void *)register_audio_stream_callback, moby);
             }
             break;
@@ -1697,7 +1697,7 @@ void bombomatic_update(char *m) {
         *(float *)t = tv;
         ((struct BombomaticVars *)d)->flash = 250;
         ((struct BombomaticVars *)d)->hit_timer = scale_ticks(60);
-        RerollEffectCounter(m, &((struct BombomaticVars *)d)->color_fade);
+        StartColorFade(m, &((struct BombomaticVars *)d)->color_fade);
     }
 eb20:
     ((Moby *)m)->hit_slot = 255;
@@ -1773,7 +1773,7 @@ eb20:
                 transform_vector(v20, v20, vB0);
                 vec_scale_to_length(v90, v20, g_frame_time * 7.0f);
                 FastVecAdd(v20, v20, &((Moby *)m)->pos);
-                v90[2] = jump_speed_4318(vA0, v20, 0, g_frame_time * 7.0f, -(g_frame_time_sq * 9.8f));
+                v90[2] = get_jump_rise_speed(vA0, v20, 0, g_frame_time * 7.0f, -(g_frame_time_sq * 9.8f));
                 FastVecAdd(vA0, vA0, v90);
                 spawn_bombomatic_projectile(vA0, v90, (int)m, ((struct BombomaticVars *)d)->shot_count);
                 ((struct BombomaticVars *)d)->shot_count = ((struct BombomaticVars *)d)->shot_count + 1;
@@ -2011,7 +2011,7 @@ char *spawn_growing_ballistic_moby(char *pos, char *vec, int arg) {
         ((Moby *)m)->alpha = 48;
         ((Moby *)m)->flags |= 0x200;
         moby_build_matrix(m);
-        spawn_source_attached_fading_effect_particle(m, 0x800040FF, 128, -1, 500000.0f);
+        spawn_glow_on_moby_particle(m, 0x800040FF, 128, -1, 500000.0f);
     }
     return m;
 }
@@ -2198,7 +2198,7 @@ void handle_sharkigator_hit(char *m, char *x, float *hp) {
                 break;
             case 9:
             case 10:
-                if (((Moby *)m)->prev_seq != 4) {
+                if (((Moby *)m)->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 4, 4);
                 }
                 ((Moby *)m)->state = 13;
@@ -2213,13 +2213,13 @@ void handle_sharkigator_hit(char *m, char *x, float *hp) {
                 start_sharkigator_death_knockback(m, x + 0x70, &info->push);
                 SetDeathBits(m, 0, -1);
                 x[0x67] = 120;
-                RerollEffectCounter(m, (short *)(x + 0x60));
+                StartColorFade(m, (short *)(x + 0x60));
                 ((Moby *)m)->state = 14;
             } else {
                 *hp -= info->damage;
                 ((unsigned char *)x)[0x67] = 250;
                 *(short *)(x + 0x26) = scale_ticks(60);
-                RerollEffectCounter(m, (short *)(x + 0x60));
+                StartColorFade(m, (short *)(x + 0x60));
             }
         }
     }
@@ -2262,19 +2262,19 @@ int classify_sharkigator_water_height_gap(char *moby, char *data) {
 void set_sharkigator_idle_state_from_water_height_gap(char *arg) {
     switch (((Moby *)arg)->command) {
         case 0:
-            if (((Moby *)arg)->prev_seq != 0) {
+            if (((Moby *)arg)->next_seq != 0) {
                 MobyBlendAnimation(arg, 0, 0, 10);
             }
             ((Moby *)arg)->state = 1;
             break;
         case 1:
-            if (((Moby *)arg)->prev_seq != 3) {
+            if (((Moby *)arg)->next_seq != 3) {
                 MobyBlendAnimation(arg, 3, 0, 10);
             }
             ((Moby *)arg)->state = 7;
             break;
         case 2:
-            if (((Moby *)arg)->prev_seq != 9) {
+            if (((Moby *)arg)->next_seq != 9) {
                 MobyBlendAnimation(arg, 9, 0, 10);
             }
             ((Moby *)arg)->state = 15;
@@ -2454,7 +2454,7 @@ void handle_sharkigator_contact_attack(char *moby, char *obj, int state, int ani
     float d;
     char *vel;
 
-    d = compute_interpolated_record_value(moby);
+    d = get_moby_anim_frame(moby);
     if (((unsigned char *)moby)[0x20] != state) {
         return;
     }
@@ -2661,24 +2661,24 @@ void SharkigatorUpdate(unsigned char *moby) {
             STUB_printf(sharkigator_unexpected_init_message);
             goto end;
         case 1:
-            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->prev_seq != 0) {
+            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, 10);
             }
             if (inside && tgt.moby != 0 && tgt.moby == *(int *)&g_hero.moby &&
                 !test_other_group_moby_state_range(moby, 4, 6)) {
-                if (((Moby *)moby)->prev_seq != 1) {
+                if (((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, 10);
                 }
                 ((Moby *)moby)->state = 4;
             }
             if (tgt.moby != 0 && tgt.moby == *(int *)&g_hero.moby &&
                 test_sharkigator_target_sphere_collision(moby, tgt.moby, 1.5f)) {
-                if (((Moby *)moby)->prev_seq != 2) {
+                if (((Moby *)moby)->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 2);
                 }
                 ((Moby *)moby)->state = 5;
             } else if (wander) {
-                if (((Moby *)moby)->prev_seq != 1) {
+                if (((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, 10);
                 }
                 ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 200 + 300;
@@ -2690,19 +2690,19 @@ void SharkigatorUpdate(unsigned char *moby) {
             advance_sharkigator_swim_movement((char *)moby, data, g_frame_time_sq * 15.0f, g_frame_time_sq * 50.0f,
                                               g_frame_time * 8.0f);
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
             }
             goto end;
         case 2:
-            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->prev_seq != 1) {
+            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 10);
             }
             if (inside && tgt.moby != 0 && tgt.moby == *(int *)&g_hero.moby) {
                 if (!test_other_group_moby_state_range(moby, 4, 6)) {
-                    if (((Moby *)moby)->prev_seq != 1) {
+                    if (((Moby *)moby)->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, 10);
                     }
                     ((Moby *)moby)->state = 4;
@@ -2715,9 +2715,8 @@ void SharkigatorUpdate(unsigned char *moby) {
                                g_frame_time * a);
                 F(moby, 68) = SpringTurn(&((struct SharkigatorVars *)data)->pitch_spring, F(moby, 68), 0.0f,
                                          g_frame_time_sq * a, g_frame_time_sq * b, g_frame_time * a);
-                if (wander &&
-                    is_point_inside_clip_volume(&((Moby *)moby)->pos, ((struct SharkigatorVars *)data)->clip_volume)) {
-                    if (((Moby *)moby)->prev_seq != 0) {
+                if (wander && is_point_in_cuboid(&((Moby *)moby)->pos, ((struct SharkigatorVars *)data)->clip_volume)) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, 10);
                     }
                     ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 120 + 60;
@@ -2729,7 +2728,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                     (char *)moby, data, ((struct SharkigatorVars *)data)->heading, DEG(12), g_frame_time_sq * 6.0f,
                     DEG(30), g_frame_time_sq * 4.0f, g_frame_time * 7.0f, g_frame_time * 3.0f) &&
                 wander) {
-                if (((Moby *)moby)->prev_seq != 0) {
+                if (((Moby *)moby)->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 10);
                 }
                 ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 120 + 60;
@@ -2737,7 +2736,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             }
             if (tgt.moby != 0 && tgt.moby == *(int *)&g_hero.moby &&
                 test_sharkigator_target_sphere_collision(moby, tgt.moby, 1.5f)) {
-                if (((Moby *)moby)->prev_seq != 2) {
+                if (((Moby *)moby)->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 2);
                 }
                 ((Moby *)moby)->state = 5;
@@ -2745,7 +2744,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             advance_sharkigator_swim_movement((char *)moby, data, g_frame_time_sq * 15.0f, g_frame_time_sq * 50.0f,
                                               g_frame_time * 8.0f);
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -2776,7 +2775,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                     (char *)moby, data, ang, DEG(12), g_frame_time_sq * 20.0f, DEG(30), g_frame_time_sq * three,
                     g_frame_time * 20.0f, g_frame_time * 5.0f) &&
                 close) {
-                if (((Moby *)moby)->prev_seq != 2) {
+                if (((Moby *)moby)->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 4, 2);
                 }
                 *(int *)&((Moby *)moby)->collision = 0;
@@ -2792,13 +2791,13 @@ void SharkigatorUpdate(unsigned char *moby) {
             advance_sharkigator_swim_movement((char *)moby, data, g_frame_time_sq * 38.0f, g_frame_time_sq * 0.0f,
                                               g_frame_time * 38.0f);
             if (!inside || g_hero.frames_off_ground.s == 0) {
-                if (((Moby *)moby)->prev_seq != 1) {
+                if (((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, 10);
                 }
                 ((Moby *)moby)->state = 2;
             }
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -2846,7 +2845,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                 goto end;
             }
             *(int *)&((struct SharkigatorVars *)data)->jump_blend = 0;
-            if (((Moby *)moby)->prev_seq != 1) {
+            if (((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 10);
             }
             ((Moby *)moby)->state = 2;
@@ -2867,11 +2866,11 @@ void SharkigatorUpdate(unsigned char *moby) {
                            g_frame_time * pi);
             F(moby, 68) = SpringTurn(&((struct SharkigatorVars *)data)->pitch_spring, F(moby, 68), 0.0f,
                                      g_frame_time_sq * pi2, g_frame_time_sq * pi, g_frame_time * pi);
-            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->prev_seq != 1) {
+            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 10);
             }
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -2880,12 +2879,12 @@ void SharkigatorUpdate(unsigned char *moby) {
         }
         case 7:
             if (inside) {
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, 10);
                 }
                 ((Moby *)moby)->state = 9;
             } else if (wander) {
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, 10);
                 }
                 ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 200 + 300;
@@ -2901,7 +2900,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                              0.5f);
             }
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -2909,7 +2908,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             goto end;
         case 8:
             if (inside) {
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, 10);
                 }
                 ((Moby *)moby)->state = 9;
@@ -2921,9 +2920,8 @@ void SharkigatorUpdate(unsigned char *moby) {
                                g_frame_time * a);
                 F(moby, 68) = SpringTurn(&((struct SharkigatorVars *)data)->pitch_spring, F(moby, 68), 0.0f,
                                          g_frame_time_sq * a, g_frame_time_sq * b, g_frame_time * a);
-                if (wander &&
-                    is_point_inside_clip_volume(&((Moby *)moby)->pos, ((struct SharkigatorVars *)data)->clip_volume)) {
-                    if (((Moby *)moby)->prev_seq != 3) {
+                if (wander && is_point_in_cuboid(&((Moby *)moby)->pos, ((struct SharkigatorVars *)data)->clip_volume)) {
+                    if (((Moby *)moby)->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, 10);
                     }
                     ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 120 + 60;
@@ -2935,7 +2933,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                     (char *)moby, data, ((struct SharkigatorVars *)data)->heading, DEG(20), g_frame_time_sq * 3.0f,
                     DEG(60), g_frame_time_sq * 9.0f, g_frame_time, g_frame_time) &&
                 wander) {
-                if (((Moby *)moby)->prev_seq != 3) {
+                if (((Moby *)moby)->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, 10);
                 }
                 ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 120 + 60;
@@ -2948,7 +2946,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                              0.5f);
             }
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -2966,7 +2964,7 @@ void SharkigatorUpdate(unsigned char *moby) {
                                                                   g_frame_time_sq * 4.0f, pi2, g_frame_time_sq * 9.0f,
                                                                   g_frame_time * 1.5f, g_frame_time) &&
                 vec_distance_xy(&((Moby *)moby)->pos, &tgt) < 1.9f && ((Moby *)moby)->state != 10) {
-                if (((Moby *)moby)->prev_seq != 5) {
+                if (((Moby *)moby)->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, 2);
                 }
                 ((Moby *)moby)->state = 10;
@@ -2980,7 +2978,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             ((struct SharkigatorVars *)data)->bite_a = truncate_float_to_s32(8.0f);
             ((struct SharkigatorVars *)data)->bite_b = truncate_float_to_s32(9.6f);
             if (!inside) {
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, 10);
                 }
                 ((Moby *)moby)->state = 8;
@@ -2989,14 +2987,14 @@ void SharkigatorUpdate(unsigned char *moby) {
                        int))handle_sharkigator_contact_attack)((char *)moby, 17.0f, data, 20.0f, 10, 1.0f, 5, 1.0f,
                                                                1.0f, 4, 4, 11, tgt.moby);
             if (((Moby *)moby)->anim_flags & 2) {
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, 10);
                 }
                 ((struct SharkigatorVars *)data)->wander_timer = func_001160D8() % 200 + 300;
                 ((Moby *)moby)->state = 8;
             }
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -3044,7 +3042,7 @@ void SharkigatorUpdate(unsigned char *moby) {
             move_moby_with_collision_integer_radius_v((int)moby, (int)&((struct SharkigatorVars *)data)->velocity,
                                                       0x400, 16, 1.0f, 0.0f);
             if (next != 255) {
-                if (((Moby *)moby)->prev_seq != anim) {
+                if (((Moby *)moby)->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, 6);
                 }
                 ((Moby *)moby)->state = next;
@@ -3287,7 +3285,7 @@ void command_falling_platform_update(Moby *m) {
     }
     d->fCC = m->pos.z;
     FastVecAdd(&v1, &v1, &m->pos);
-    update_entity_matrix(d->a60, &v1, &v2, &m->rot);
+    get_moby_ride_from_poses(d->a60, &v1, &v2, &m->rot);
 }
 
 /* Falling leaf: drops off its branch after a random delay, swaying, then falls faster and vanishes near the ground. */
@@ -3356,7 +3354,7 @@ void hero_falling_platform_update(Moby *m) {
             break;
     }
     FastVecSub(v, &m->pos, prev);
-    update_entity_matrix(((struct FallingPlatformVars *)d)->matrix, v, &m->rot, &m->rot);
+    get_moby_ride_from_poses(((struct FallingPlatformVars *)d)->matrix, v, &m->rot, &m->rot);
 }
 /* Object data with a timed dynamic light (and an alternating emission burst). */
 struct TimedLightObj {

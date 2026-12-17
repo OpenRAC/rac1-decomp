@@ -12,7 +12,7 @@ void Transition_DefaultDraw(void) {
     FastMemSet(occl_visibility, -1, 128);
     Transition_UpdateMovieCamera();
     update_camera_view_matrices();
-    prune_moby_references();
+    free_moby_blend_slots();
     ResetGsRegisters();
     font_state = -1;
     if (level_sky_effect_data != 0) {

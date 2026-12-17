@@ -46,24 +46,24 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     if (FastDiffRots(moby->rot.z,
                                      fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) < DEG(15)) {
                         moby->state = 2;
-                        if (moby->prev_seq != 3) {
+                        if (moby->next_seq != 3) {
                             MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                         }
                     } else {
                         moby->state = 7;
-                        if (moby->prev_seq != 1) {
+                        if (moby->next_seq != 1) {
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                         }
                     }
                 } else {
                     moby->state = 5;
-                    if (moby->prev_seq != 6) {
+                    if (moby->next_seq != 6) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                     }
                 }
             } else if (vars->unk184 != 0) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -72,7 +72,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (moby->anim_flags & 2) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }
             }
@@ -82,13 +82,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (vars->unk164 != 2 && dist < 15.0f) {
                     moby->state = 4;
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                     }
                     vars->timer = scale_ticks(D_L13_00161F00_309330);
                 } else {
                     moby->state = 1;
-                    if (moby->prev_seq != 0) {
+                    if (moby->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                     }
                 }
@@ -101,18 +101,18 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(5));
                 }
             } else if (vec_distance_xy(&moby->pos, &target->pos) < D_L13_00161F04_309330) {
                 moby_point_position(moby, 0, &vars->unk1E0);
                 moby->state = 5;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             } else if (vars->unk184 != 0) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -125,7 +125,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
             {
-                f32 frame = compute_interpolated_record_value(moby);
+                f32 frame = get_moby_anim_frame(moby);
                 if (frame >= 9.0f && frame <= 15.0f) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
@@ -135,14 +135,14 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     shot.unk18 = 0;
                     shot.unk19 = 1;
                     shot.oclass = moby->oclass;
-                    sweep_hit_segment(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
+                    sweep_line_hits(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
                 }
             }
             qcopy(&vars->unk1E0, &a);
             if (moby->anim_flags & 2) {
                 moby->state = 6;
                 moby->command = 1;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
             }
@@ -150,7 +150,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 6:
             if (moby->anim_flags & 2) {
                 moby->state = moby->command;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
             }
@@ -177,17 +177,17 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (dist < 15.0f) {
                     moby->state = 2;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 } else if (close != 0) {
                     moby->state = 2;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 } else if (dist < D_L13_00161F04_309330) {
                     moby->state = 5;
-                    if (moby->prev_seq != 6) {
+                    if (moby->next_seq != 6) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                     }
                 }
@@ -209,13 +209,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 moby->state = 13;
             } else if (near != 0) {
                 moby->state = 12;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             } else if (vec_distance_xy(&moby->pos, &target->pos) < D_L13_00161F04_309330) {
                 moby_point_position(moby, 0, &vars->unk1E0);
                 moby->state = 12;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             }
@@ -225,7 +225,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             qcopy(&b, &moby->pos);
             b.f[2] += 1.5f;
             {
-                f32 frame = compute_interpolated_record_value(moby);
+                f32 frame = get_moby_anim_frame(moby);
                 if (frame >= 9.0f && frame <= 15.0f) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
@@ -235,13 +235,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     shot.unk18 = 0;
                     shot.unk19 = 1;
                     shot.oclass = moby->oclass;
-                    sweep_hit_segment(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
+                    sweep_line_hits(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
                 }
             }
             qcopy(&vars->unk1E0, &a);
             if (moby->anim_flags & 2) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -259,7 +259,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             }
             if (fast_vec_dist(&vars->home, &moby->pos) < 1.0f) {
                 moby->state = 1;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
             }
@@ -269,7 +269,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (hit & 0x40) {
                 qzero(&vars->vel);
                 moby->state = 1;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             } else if (hit & 0x120) {

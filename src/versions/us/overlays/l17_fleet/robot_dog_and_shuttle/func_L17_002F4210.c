@@ -20,7 +20,7 @@ void fleet_camera_box_watcher_update(char *moby) {
     st = *(int *)(d + 0x6C);
     switch (st) {
         case 0:
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x60))) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), *(int *)(d + 0x60))) {
                 if (*(int *)VIA_BASE(hero_control_mode) == 17) {
                     *(int *)(d + 0x6C) = 1;
                 }
@@ -31,8 +31,8 @@ void fleet_camera_box_watcher_update(char *moby) {
             int v = *(int *)(h + 0x2084);
             if (v == 118 || v == 50) {
                 *(int *)(d + 0x6C) = 0;
-            } else if (is_point_inside_clip_volume(h + 0x80, *(int *)(d + 0x64)) ||
-                       is_point_inside_clip_volume(h + 0x80, *(int *)(d + 0x68))) {
+            } else if (is_point_in_cuboid(h + 0x80, *(int *)(d + 0x64)) ||
+                       is_point_in_cuboid(h + 0x80, *(int *)(d + 0x68))) {
                 if (gSkillPoints[0x1C] == 0) {
                     gSkillPoints[0x1C] = 1;
                     allocate_voice_for_bank_entry(1, 0, 0);
@@ -49,7 +49,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             sk = gSkillPoints;
             mb = fleet_mobys + (*(int *)(d + 0x70) << 8);
             if ((*(short *)(mb + 0xA6) == 44 || *(short *)(mb + 0xA6) == 1382) && *(signed char *)(mb + 0x20) >= 0 &&
-                !is_point_inside_clip_volume(mb + 0x10, *(int *)(d + 0x78))) {
+                !is_point_in_cuboid(mb + 0x10, *(int *)(d + 0x78))) {
                 *(int *)(d + 0x74) += 1;
             }
             n = *(int *)(d + 0x70) + 1;
@@ -86,7 +86,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             found = 0;
             for (i = 0; i < 1; i++) {
                 off = i * 4;
-                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + off))) {
+                if (is_point_in_cuboid(VIA_BASE(hero_pos), *(int *)(d + off))) {
                     found = 1;
                     if (*(int *)(d + 0x30) != *(int *)(d + off)) {
                         tgt = *(int *)(d + off);
@@ -127,9 +127,8 @@ void fleet_camera_box_watcher_update(char *moby) {
                 *(int *)(d + 0xC) = 0;
             }
         skip1:
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x20)) &&
-                fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
-                gHaveHeliPack[2] == 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), *(int *)(d + 0x20)) && fleet_help_request_gate_state[0] == 0 &&
+                fleet_help_request_gate_state[9] == -1 && gHaveHeliPack[2] == 0) {
                 int w = *(int *)(help_stats_base + 0x761);
                 mask = 1 << g_current_level_index;
                 if (!(w & mask)) {
@@ -141,7 +140,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             for (i = 0; i < 3; i++) {
                 off = i * 4;
                 q = (int *)(d + 0x20 + off);
-                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), *q)) {
+                if (is_point_in_cuboid(VIA_BASE(hero_pos), *q)) {
                     found = 1;
                     if (*(int *)(d + 0x30) != *q) {
                         tgt = *q;
@@ -164,8 +163,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                 (VIA_BASE(saved_mission_state))[*(int *)(d + 0x58) + (g_current_level_index << 4)] == 255) {
                 *(unsigned char *)(d + 0x4C) = 1;
             }
-            if (*(unsigned char *)(d + 0x4C) == 0 &&
-                is_point_inside_clip_volume(VIA_BASE(hero_pos), *(int *)(d + 0x3C))) {
+            if (*(unsigned char *)(d + 0x4C) == 0 && is_point_in_cuboid(VIA_BASE(hero_pos), *(int *)(d + 0x3C))) {
                 clear_active_help_record();
                 if (*(int *)(help_stats_base + 0x7A9) >= 0) {
                     help_request(HELP_TURRETS_DETOUR, 139);

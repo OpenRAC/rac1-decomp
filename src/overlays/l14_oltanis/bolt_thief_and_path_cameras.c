@@ -191,7 +191,7 @@ void spawn_rocket_exhaust_puffs(Moby *p) {
     for (i = 1; i >= 0; i--) {
         n = random_integer_below(16);
         k = random_integer_below(2) == 0 ? n : -n;
-        e = PartType23Spawn(B, 0.2f, 1.0f, 0.9f, k, oltanis_zero_vector, 200000.0f, D_L14_00162074_2FF358);
+        e = spawn_drifting_glow_particle(B, 0.2f, 1.0f, 0.9f, k, oltanis_zero_vector, 200000.0f, D_L14_00162074_2FF358);
         if (e != 0) {
             struct PartSub_2FF358 *f = &e->sub;
 
@@ -207,7 +207,7 @@ void spawn_rocket_exhaust_puffs(Moby *p) {
     n = 16;
     m = scale_ticks(2);
     for (j = 0; j < 3; j++) {
-        e = PartType23Spawn(B, 0.05f, 1.0f, 1.0f, n, oltanis_zero_vector, s, 0x7FFFFFFF);
+        e = spawn_drifting_glow_particle(B, 0.05f, 1.0f, 1.0f, n, oltanis_zero_vector, s, 0x7FFFFFFF);
         if (e != 0) {
             struct PartSub_2FF358 *f = &e->sub;
 
@@ -232,7 +232,7 @@ void spawn_rocket_exhaust_puffs(Moby *p) {
 
         n = random_integer_below(4);
         k = random_integer_below(2) == 0 ? n : -n;
-        g = PartType23Spawn(B, 0.05f, 1.0f, 1.0f, k, oltanis_zero_vector, s, col);
+        g = spawn_drifting_glow_particle(B, 0.05f, 1.0f, 1.0f, k, oltanis_zero_vector, s, col);
         if (g != 0) {
             struct PartSub_2FF358 *f = &g->sub;
 
@@ -416,7 +416,7 @@ void BoltThiefUpdate(L14Moby *m) {
             break;
         }
         case 2:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->trigger)) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->trigger)) {
                 if (d->mode == 1) {
                     MobySetAnimation(m, 0, 0);
                 } else {
@@ -493,7 +493,7 @@ void BoltThiefUpdate(L14Moby *m) {
             break;
         case 6:
             if (step_moby_motion(m, d->knock) & 3) {
-                cart_burst(m, m->position, -1, 1.0f, 13.0f);
+                spawn_small_explosion(m, m->position, -1, 1.0f, 13.0f);
                 DeleteMoby(m);
                 return;
             }
@@ -584,7 +584,7 @@ void sam_update(char *m) {
         }
         case 1:
             if (d->started == 1 &&
-                is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
+                is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
                 if ((VIA_BASE(saved_mission_state))[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
@@ -628,7 +628,7 @@ void sam_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (((Moby *)m)->prev_seq == 0) {
+        if (((Moby *)m)->next_seq == 0) {
             char *g = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
             char *a_;
             doit = 1;
@@ -766,7 +766,7 @@ void bouncing_spark_update(Moby *m) {
                     if (random_integer_below(2) != 0) {
                         spin = -spin;
                     }
-                    p = (char *)PartType23Spawn(
+                    p = (char *)spawn_drifting_glow_particle(
                         &t, 0.025f, one, one, spin, oltanis_zero_vector,
                         ((((float)d->trail) / IntToFloat(scale_ticks(*(int *)&oltanis_spark_trail_ticks))) * 45000.0f) +
                             5000.0f,
@@ -1576,7 +1576,7 @@ void flying_car_update(Moby *m) {
             }
             FastMemSet(&d->fx, 0, 64);
             AttachManipulator(m, 0, &d->fx);
-            RerollEffectCounter(m, d->effect);
+            StartColorFade(m, d->effect);
             if (d->trigger >= 0) {
                 m->flags |= 0x41;
                 m->collision = 0;
@@ -1588,7 +1588,7 @@ void flying_car_update(Moby *m) {
             }
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->trigger)) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->trigger)) {
                 m->flags &= 0xFFBE;
                 m->collision = ((Model *)m->pclass)->bounds;
                 if (d->part >= 0) {
@@ -2546,12 +2546,12 @@ void update_path_key_camera(char *cam) {
     vec_scale_to_length(cam, v2, 1.0f);
     FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
     if (cur->tilt != 0.0f) {
-        build_look_at_matrix(cam, cam, &((Camera *)cam)->basis[1], cur->tilt);
+        rotate_vector_around_axis(cam, cam, &((Camera *)cam)->basis[1], cur->tilt);
         vec_scale_to_length(cam, cam, 1.0f);
         FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
     }
     if (cur->turn != 0.0f) {
-        build_look_at_matrix(cam, cam, v3, cur->turn);
+        rotate_vector_around_axis(cam, cam, v3, cur->turn);
         vec_scale_to_length(cam, cam, 1.0f);
         FastVecCross(&((Camera *)cam)->basis[1], cam, v3);
     }

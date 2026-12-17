@@ -223,7 +223,7 @@ struct RacerVars {
 /* Floating platform: sways on two random phases, carrying the hero. */
 struct FloatingPlatformVars {
     u8 pad_00[32];
-    u8 carry[64]; /* 0x20: update_entity_matrix carries riders here */
+    u8 carry[64]; /* 0x20: get_moby_ride_from_poses carries riders here */
     f32 pitch_phase; /* 0x60 */
     u8 pad_64[8];
     f32 roll_phase; /* 0x6C */
@@ -234,7 +234,7 @@ struct FloatingPlatformVars {
 /* Box: rides along with the moby it is attached to. */
 struct BoxVars {
     u8 pad_00[32];
-    u8 carry[60]; /* 0x20: update_entity_matrix carries riders here */
+    u8 carry[60]; /* 0x20: get_moby_ride_from_poses carries riders here */
     s32 unk_5C; /* 0x5C: set to 1 on init */
     Vec4A rel_pos; /* 0x60: pose relative to the attach moby */
     Vec4A rel_rot; /* 0x70 */
@@ -304,7 +304,7 @@ state_zero: {
         *(int *)(data + 0x68) = ((int (*)(int))random_integer_below)(*(int *)path);
     }
     *(int *)(data + 0x6c) = ((int (*)(int))scale_ticks)(600);
-    if (((Moby *)moby)->prev_seq != 1) {
+    if (((Moby *)moby)->next_seq != 1) {
         ((void (*)(char *, int, int, int))MobyBlendAnimation)(moby, 1, 0, ((int (*)(int))scale_ticks)(10));
     }
     {
@@ -373,7 +373,7 @@ state_two: {
             ((Moby *)moby)->pos.z -= 2.0f;
             *(float *)(data + 0x78) = g_frame_time * 10.0f;
             ((Moby *)moby)->flags &= 0xfffe;
-            if (((Moby *)moby)->prev_seq != state)
+            if (((Moby *)moby)->next_seq != state)
                 ((void (*)(char *, int, int, int))MobyBlendAnimation)(moby, 2, 0, ((int (*)(int))scale_ticks)(5));
             ((Moby *)moby)->command = 0;
             ((Moby *)moby)->state = 3;
@@ -453,7 +453,7 @@ state_three: {
     }
     if (*(float *)(data + 0x78) < 0.0f && ((Moby *)moby)->pos.z < *(float *)(data + 0x74) - 8.0f)
         hero_respawn();
-    if ((((Moby *)moby)->anim_flags & 2) != 0 && ((Moby *)moby)->prev_seq != 1)
+    if ((((Moby *)moby)->anim_flags & 2) != 0 && ((Moby *)moby)->next_seq != 1)
         ((void (*)(char *, int, int, int))MobyBlendAnimation)(moby, 1, 0, ((int (*)(int))scale_ticks)(10));
 }
 }
@@ -514,7 +514,7 @@ void spawn_sharkigator_splash_effects(int unused, char *p) {
         v[1] = FastSin(ang) * k;
         v[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
         n = random_int_between(90, 120);
-        PartType35Spawn(p, v, random_integer_below(2), n);
+        spawn_drop_particle(p, v, random_integer_below(2), n);
     }
     for (i = 0; i < 16; i++) {
         unsigned char *q;
@@ -910,7 +910,7 @@ void amoeboid_update(unsigned char *m) {
         case 0:
             ((Moby *)m)->state = 1;
             ((Moby *)m)->update_dist = 64;
-            if (((Moby *)m)->prev_seq != 0)
+            if (((Moby *)m)->next_seq != 0)
                 MobyBlendAnimation(m, 0, 0, 0);
             if (d->path == -1 || *(int *)rilgar_paths_r[d->path] == 0) {
                 DeleteMoby(m);
@@ -1163,11 +1163,11 @@ void extermibot_update(unsigned char *m) {
             } else if (*(long *)&d->wake_moby != -1) {
                 ((Moby *)m)->flags &= 0xEFFF;
                 ((Moby *)m)->state = 15;
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, 0);
             } else {
                 ((Moby *)m)->state = 1;
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, 0);
             }
             build_symmetric_adjacency_masks(&d->polyline, 1, d->polyline_count);
@@ -1182,7 +1182,7 @@ void extermibot_update(unsigned char *m) {
                     d->path_turn = d->path_turn_deg * DEG_TO_RAD;
                     d->path_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                     ((Moby *)m)->state = 4;
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 } else {
                     d->target_mode = 2;
@@ -1190,7 +1190,7 @@ void extermibot_update(unsigned char *m) {
             }
             if (d->target_mode == 2 && d->has_target != 0) {
                 ((Moby *)m)->state = 6;
-                if (((Moby *)m)->prev_seq != 1)
+                if (((Moby *)m)->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             } else if (((Moby *)m)->anim_flags & 2) {
                 if (((Moby *)m)->visible != 0 && (random_integer_below(255) & 1)) {
@@ -1200,9 +1200,9 @@ void extermibot_update(unsigned char *m) {
                     d->wander_frames = 0;
                     ((Moby *)m)->command = ((Moby *)m)->state;
                     ((Moby *)m)->state = 2;
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
-                } else if (((Moby *)m)->prev_seq != 0) {
+                } else if (((Moby *)m)->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 }
             }
@@ -1225,7 +1225,7 @@ void extermibot_update(unsigned char *m) {
             if ((vec_distance_xy(pos0, &d->wander_point) < 1.0f && d->wander_frames > scale_ticks(60)) ||
                 d->wander_frames > scale_ticks(180)) {
                 ((Moby *)m)->state = ((Moby *)m)->command;
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(20));
             }
             break;
@@ -1251,13 +1251,13 @@ void extermibot_update(unsigned char *m) {
             }
             if (near) {
                 ((Moby *)m)->state = 5;
-                if (((Moby *)m)->prev_seq != 4)
+                if (((Moby *)m)->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(20));
             } else if (d->has_target != 0) {
                 if (vec_distance_xy(pos0, t + 0x10) < 3.0f) {
                     ((Moby *)m)->state = 7;
                     d->strike_timer = scale_ticks(extermibot_pre_strike_delay_frames_gp);
-                    if (((Moby *)m)->prev_seq != 2)
+                    if (((Moby *)m)->next_seq != 2)
                         MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                 }
             } else {
@@ -1269,18 +1269,18 @@ void extermibot_update(unsigned char *m) {
             if (d->has_target == 0) {
                 d->walk_speed = 0.0f;
                 ((Moby *)m)->state = 10;
-                if (((Moby *)m)->prev_seq != 1)
+                if (((Moby *)m)->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(20));
             } else if (vec_distance_xy(&((struct Moby *)m)->pos, t + 0x10) < 3.0f) {
                 ((Moby *)m)->state = 7;
                 d->strike_timer = scale_ticks(extermibot_pre_strike_delay_frames_gp);
-                if (((Moby *)m)->prev_seq != 2)
+                if (((Moby *)m)->next_seq != 2)
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
             }
             break;
         case 15:
             if ((d->wake_moby != -1 && ((unsigned char *)*(int *)&moby_pool_4f60)[d->wake_moby * 256 + 0xBC] != 0) ||
-                (d->wake_volume != -1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->wake_volume) != 0)) {
+                (d->wake_volume != -1 && is_point_in_cuboid(&g_hero.motion.pos, d->wake_volume) != 0)) {
                 ((Moby *)m)->draw_dist = 64;
                 ((Moby *)m)->flags |= 0x1000;
                 ((Moby *)m)->state = 1;
@@ -1292,9 +1292,9 @@ void extermibot_update(unsigned char *m) {
                     d->wander_frames = scale_ticks(90);
                     ((Moby *)m)->command = ((Moby *)m)->state;
                     ((Moby *)m)->state = 2;
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
-                } else if (((Moby *)m)->prev_seq != 0) {
+                } else if (((Moby *)m)->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 }
             }
@@ -1307,7 +1307,7 @@ void extermibot_update(unsigned char *m) {
                                                             *(float *)(t + 0x14) - ((Moby *)m)->pos.y)) < DEG(45)) {
                 ((Moby *)m)->state = 7;
                 d->strike_timer = scale_ticks(extermibot_pre_strike_delay_frames_gp);
-                if (((Moby *)m)->prev_seq != 2)
+                if (((Moby *)m)->next_seq != 2)
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
             }
             if (d->target_mode == 2) {
@@ -1320,14 +1320,14 @@ void extermibot_update(unsigned char *m) {
             yaw = fast_atan2(*(float *)(t + 0x10) - ((Moby *)m)->pos.x, *(float *)(t + 0x14) - ((Moby *)m)->pos.y);
             SteerAngleWithVelocity(rot, &d->turn_vel, yaw, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                    g_frame_time * DEG(1440));
-            if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->prev_seq == 2) {
+            if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->next_seq == 2) {
                 MobyBlendAnimation(m, 7, 0, scale_ticks(5));
             }
             if (FastDecTimer(&d->strike_timer) != 0) {
                 float a;
                 ((Moby *)m)->state = 8;
                 d->strike_timer = 0;
-                if (((Moby *)m)->prev_seq != 3)
+                if (((Moby *)m)->next_seq != 3)
                     MobyBlendAnimation(m, 3, 0, scale_ticks(1));
                 a = FastAddRots(((Moby *)m)->rot.z, 0.0f);
                 dir[0] = FastCos(a) * (extermibot_spark_facing_xy_scale_gp * g_frame_time);
@@ -1388,7 +1388,7 @@ void extermibot_update(unsigned char *m) {
         case 8: {
             int fl;
             float a = FastAddRots(((Moby *)m)->rot.z, 0.0f);
-            if (compute_interpolated_record_value(m) < 1.5f &&
+            if (get_moby_anim_frame(m) < 1.5f &&
                 FastDiffRots(a, fast_atan2(*(float *)(t + 0x10) - ((Moby *)m)->pos.x,
                                            *(float *)(t + 0x14) - ((Moby *)m)->pos.y)) < DEG(15) &&
                 vec_distance_xy(&((struct Moby *)m)->pos, t + 0x10) < 3.0f &&
@@ -1403,7 +1403,7 @@ void extermibot_update(unsigned char *m) {
             }
             if (((Moby *)m)->anim_flags & 2) {
                 ((Moby *)m)->state = 9;
-                if (((Moby *)m)->prev_seq != 4)
+                if (((Moby *)m)->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(10));
             }
             break;
@@ -1415,12 +1415,12 @@ void extermibot_update(unsigned char *m) {
                                                                 *(float *)(t + 0x14) - ((Moby *)m)->pos.y)) < DEG(15)) {
                     ((Moby *)m)->state = 7;
                     d->strike_timer = scale_ticks(extermibot_pre_strike_delay_frames_gp);
-                    if (((Moby *)m)->prev_seq != 7)
+                    if (((Moby *)m)->next_seq != 7)
                         MobyBlendAnimation(m, 7, 0, scale_ticks(5));
                 } else {
                     d->walk_speed = 0.0f;
                     ((Moby *)m)->state = 4;
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
             }
@@ -1429,11 +1429,11 @@ void extermibot_update(unsigned char *m) {
             move_extermibot_along_path((struct Moby *)m, (s32)&d->home_pos, 0.0f);
             if (vec_distance_xy(&((struct Moby *)m)->pos, &d->home_pos) < 1.0f) {
                 ((Moby *)m)->state = 1;
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
             } else if (d->target_mode != 2) {
                 ((Moby *)m)->state = 4;
-                if (((Moby *)m)->prev_seq != 1)
+                if (((Moby *)m)->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(3));
             } else if (d->has_target != 0) {
                 ((Moby *)m)->state = 6;
@@ -1444,11 +1444,11 @@ void extermibot_update(unsigned char *m) {
                 if (follow_path(&d->polyline, 1, d->polyline_count, &((struct Moby *)m)->pos, (s32)&d->home_pos, dir,
                                 (sharkigator_scale) * 0.4f) != 0) {
                     ((Moby *)m)->state = 4;
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     break;
                 }
-                cart_burst(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
+                spawn_small_explosion(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
                 DeleteMoby(m);
                 return;
             }
@@ -1460,13 +1460,13 @@ void extermibot_update(unsigned char *m) {
         case 13:
             if (((Moby *)m)->anim_flags & 2) {
                 ((Moby *)m)->state = 1;
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
         case 14:
             if (step_moby_motion(m, d->knockback) & 0x60) {
-                cart_burst(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
+                spawn_small_explosion(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
                 SpawnBreakFragment(m, 1754, &((struct Moby *)m)->pos, &((struct Moby *)m)->rot, 0, 0, 0.0f,
                                    rilgar_zero_vec, rilgar_zero_vec, rilgar_zero_vec);
                 SpawnBreakFragment(m, 1755, &((struct Moby *)m)->pos, &((struct Moby *)m)->rot, 0, 0, 0.0f,
@@ -1556,7 +1556,7 @@ extern int coll_line_r(void *, void *, int, void *, void *) __asm__("func_L00_00
 extern int ComputeHitResponse_r(void *, void *, void *, int, int *, float *, int, int) __asm__("func_L00_0025B4D0");
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
-extern void RerollEffectCounter_r(void *, short *) __asm__("func_L00_0025E4B0");
+extern void StartColorFade_r(void *, short *) __asm__("func_L00_0025E4B0");
 extern void StepColorFade_r(void *, short *) __asm__("func_L00_0025E590");
 
 extern Moby *find_nearest_extermibot_group_target_r(void *, int) __asm__("func_L05_003053D8");
@@ -1644,7 +1644,7 @@ void handle_extermibot_hits_and_update_targeting(Moby *m) {
                 d->fC4 = 10.0f;
                 ang = fast_atan2(m->pos.x - r->who->pos.x, m->pos.y - r->who->pos.y);
                 *(u128_3047E8 *)v0 = r->dir;
-                trooper_knockback_arc(v0, &ang, &d->f88, &d->f8C);
+                split_hit_push(v0, &ang, &d->f88, &d->f8C);
                 InitKnockback(m, d->f70, ang, 5, 1, 0);
                 m->state = 11;
                 d->b67 = 120;
@@ -1659,7 +1659,7 @@ void handle_extermibot_hits_and_update_targeting(Moby *m) {
                 d->fC4 = 11.0f;
                 ang2 = fast_atan2(m->pos.x - r->who->pos.x, m->pos.y - r->who->pos.y);
                 *(u128_3047E8 *)v0 = r->dir;
-                trooper_knockback_arc(v0, &ang2, &d->f88, &d->f8C);
+                split_hit_push(v0, &ang2, &d->f88, &d->f8C);
                 InitKnockback(m, d->f70, ang2, 6, 1, 0);
                 m->state = 14;
                 d->b67 = 240;
@@ -1671,7 +1671,7 @@ void handle_extermibot_hits_and_update_targeting(Moby *m) {
                 }
                 break;
         }
-        RerollEffectCounter_r(m, d->f60);
+        StartColorFade_r(m, d->f60);
     }
     m->hit_slot = 255;
     StepColorFade_r(m, d->f60);
@@ -2041,7 +2041,7 @@ void extermitank_update(unsigned char *m) {
             d->path_point = 1;
             qcopy(m + 0x10, d->path + 0x10);
             ((Moby *)m)->state = 1;
-            if (((Moby *)m)->prev_seq != 0)
+            if (((Moby *)m)->next_seq != 0)
                 MobyBlendAnimation(m, 0, 0, 0);
             *(float *)&((Moby *)((char *)d))->collision = extermitank_move_speed * g_frame_time;
             clear_u64_value(&d->vel);
@@ -2093,7 +2093,7 @@ void extermitank_update(unsigned char *m) {
                         qcopy(v10, m + 0x10);
                         v10[2] = v10[2] + 3.0f;
                         if (coll_line(v10, h + 0x50, 2, m, 0) == 0) {
-                            if (((Moby *)m)->prev_seq != 0)
+                            if (((Moby *)m)->next_seq != 0)
                                 MobyBlendAnimation(m, 0, 0, 3);
                             ((Moby *)m)->state = 2;
                         }
@@ -2225,7 +2225,7 @@ void extermitank_update(unsigned char *m) {
                 (d->zone != -1 && point_in_path_xy(h, l05_paths[d->zone] + 0x10, *(int *)l05_paths[d->zone]) == 0) ||
                 coll_line(v40, &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.body_center, 2, m, 0) !=
                     0) {
-                if (((Moby *)m)->prev_seq != 0)
+                if (((Moby *)m)->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, 3);
                 ((Moby *)m)->state = 1;
             }
@@ -2345,7 +2345,7 @@ void handle_extermitank_hits_and_sync_children(char *moby) {
         }
     }
 update_motion:
-    RerollEffectCounter(moby, &data->color_fade);
+    StartColorFade(moby, &data->color_fade);
 mark_children:
     ((unsigned char *)moby)[0xa4] = 255;
     if (data->turret != 0)
@@ -2571,7 +2571,7 @@ void update_racer_jump_animations(unsigned char *moby) {
 
     data = (struct RacerVars *)((Moby *)moby)->pvars;
     if (data->jump_frames != 0) {
-        if (((Moby *)moby)->prev_seq != 5) {
+        if (((Moby *)moby)->next_seq != 5) {
             r = scale_ticks(3);
             if (!(r < data->jump_frames)) {
                 r = scale_ticks(5);
@@ -2591,7 +2591,7 @@ void update_racer_jump_animations(unsigned char *moby) {
         if (r < data->jump_frames) {
             r = scale_ticks(11);
             if (data->jump_frames < r) {
-                if (((Moby *)moby)->prev_seq == 5) {
+                if (((Moby *)moby)->next_seq == 5) {
                     r = scale_ticks(27);
                     if ((float)r < f21) {
                         r = random_int_between(0, 3) + 1;
@@ -2604,8 +2604,8 @@ void update_racer_jump_animations(unsigned char *moby) {
             }
         }
         if (data->jump_anim_frame != -1) {
-            if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq) {
-                f1 = compute_interpolated_record_value((char *)moby);
+            if (((Moby *)moby)->seq == ((Moby *)moby)->next_seq) {
+                f1 = get_moby_anim_frame((char *)moby);
                 if (7.0f < f1 && f1 < 20.0f && f21 != 0.0f) {
                     float u = 30.0f / f21;
                     if (1.7f < u) {
@@ -2630,15 +2630,15 @@ void update_racer_jump_animations(unsigned char *moby) {
                 }
             }
         }
-        if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && ((Moby *)moby)->seq == 5 && f21 != 0.0f) {
+        if (((Moby *)moby)->seq == ((Moby *)moby)->next_seq && ((Moby *)moby)->seq == 5 && f21 != 0.0f) {
             f20 = 25.0f;
-            f20 = f20 - compute_interpolated_record_value((char *)moby);
+            f20 = f20 - get_moby_anim_frame((char *)moby);
             ((Moby *)moby)->anim_speed = f20 / (f21 * 0.5f);
         }
     } else {
         ((Moby *)moby)->anim_speed = 1.0f;
         if (((Moby *)moby)->anim_flags & 2) {
-            if (((Moby *)moby)->prev_seq != 0) {
+            if (((Moby *)moby)->next_seq != 0) {
                 r = scale_ticks(8);
                 blend_racer_and_child_animations((char *)moby, 0, 0, r);
             }
@@ -2831,7 +2831,7 @@ void SkidMcMarxUpdate(Moby *moby) {
                 if (r != 0) {
                     FastVecScale(v3, v1, 7.0f);
                     for (j = 0; j < r; j++) {
-                        if (is_moby_in_class_range_500_to_540(rilgar_nearby_mobys[j]) != 0) {
+                        if (is_crate_moby(rilgar_nearby_mobys[j]) != 0) {
                             PostHitMessage((void *)rilgar_nearby_mobys[j], (int)moby, 0x30000, d->pos, v3, 1.0f);
                         }
                     }
@@ -2964,19 +2964,19 @@ void floating_platform_update(unsigned char *moby) {
             ((Moby *)moby)->rot.y = rilgar_floating_platform_pitch_amp * DEG_TO_RAD * FastSin(data->pitch_phase);
             ((Moby *)moby)->rot.x = rilgar_floating_platform_roll_amp * DEG_TO_RAD * FastSin(data->roll_phase);
             FastVecSub(d, p, v);
-            update_entity_matrix(data->carry, d, r, q);
+            get_moby_ride_from_poses(data->carry, d, r, q);
             break;
     }
 }
 extern char *moby_pool_4f60_r __asm__("D_L05_00160098") MACRO_ADDR;
 
 extern void FastVecSub_r4(float *, char *, float *) __asm__("func_001F9BF0");
-extern void update_entity_matrix_r(char *, float *, float *, char *) __asm__("func_L00_002617B0");
+extern void get_moby_ride_from_poses_r(char *, float *, float *, char *) __asm__("func_L00_002617B0");
 
 /* UpdateMoby_812 (names.tsv role). State 0: marks the data block (+0x5C = 1) and, when its
- * entry index at +0x80 is valid, runs convert_pose_to_reference_local for that entry and goes to state 1.
- * State 1: remembers the moby's position and velocity quads, runs transform_attachment_pose, and feeds
- * the position change to update_entity_matrix. */
+ * entry index at +0x80 is valid, runs pose_to_moby_space for that entry and goes to state 1.
+ * State 1: remembers the moby's position and velocity quads, runs pose_from_moby_space, and feeds
+ * the position change to get_moby_ride_from_poses. */
 void box_update(unsigned char *m) {
     struct BoxVars *d = (struct BoxVars *)((Moby *)m)->pvars;
     char *p;
@@ -2988,8 +2988,8 @@ void box_update(unsigned char *m) {
         case 0:
             d->unk_5C = 1;
             if (d->attach_moby >= 0) {
-                convert_pose_to_reference_local((char *)m, moby_pool_4f60_r + (d->attach_moby << 8), (char *)m + 0x10,
-                                                (char *)m + 0x40, (char *)&d->rel_pos, (char *)&d->rel_rot);
+                pose_to_moby_space((char *)m, moby_pool_4f60_r + (d->attach_moby << 8), (char *)m + 0x10,
+                                   (char *)m + 0x40, (char *)&d->rel_pos, (char *)&d->rel_rot);
                 ((Moby *)m)->state = 1;
             }
             break;
@@ -2998,10 +2998,10 @@ void box_update(unsigned char *m) {
             qcopy(v0, p);
             qcopy(v10, (char *)m + 0x40);
             q = (char *)m + 0x40;
-            transform_attachment_pose((char *)m, moby_pool_4f60_r + (d->attach_moby << 8), (char *)&d->rel_pos,
-                                      (char *)&d->rel_rot, p, q);
+            pose_from_moby_space((char *)m, moby_pool_4f60_r + (d->attach_moby << 8), (char *)&d->rel_pos,
+                                 (char *)&d->rel_rot, p, q);
             FastVecSub_r4(v20, (char *)p, v0);
-            update_entity_matrix_r(d->carry, v20, v10, q);
+            get_moby_ride_from_poses_r(d->carry, v20, v10, q);
             break;
     }
 }

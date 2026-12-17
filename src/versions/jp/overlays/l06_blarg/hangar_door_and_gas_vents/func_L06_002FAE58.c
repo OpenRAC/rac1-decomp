@@ -213,7 +213,7 @@ void alien_queen_update(unsigned char *moby) {
             QueenProbe probe;
             float buf[4];
             fast_dec_timer(data + 0x120);
-            if (1.0f < compute_interpolated_record_value(moby) && compute_interpolated_record_value(moby) < 8.0f) {
+            if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
                 v[0] = FastCos(*(float *)(moby + 0x48)) * 0.45f;
                 v[1] = FastSin(*(float *)(moby + 0x48)) * 0.45f;
                 v[2] = 0.0f;
@@ -310,7 +310,7 @@ void alien_queen_update(unsigned char *moby) {
                 break;
             qcopy(v, moby + 0x10);
             v[2] = v[2] + 1.0f;
-            spawn_color_swapped_explosion_burst(moby, v, -1, 2.0f, 20.0f);
+            spawn_small_gold_explosion(moby, v, -1, 2.0f, 20.0f);
             spawn_moby_break_fragments(moby, 1698, 1, 1699, 3, 6, 2);
             set_moby_and_links_to_states_4_and_5_q(level_mobys_q_q + (*(int *)(data + 0x100) << 8));
             set_listed_class_16f_state_2_and_clear_data_28_q(*(int *)(data + 0x104));

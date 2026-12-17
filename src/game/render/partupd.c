@@ -72,8 +72,8 @@ struct Obj *PartType02Spawn(u128 *arg0, f32 *arg1, f32 *arg2, s32 arg3, s32 arg4
         s->h18 = truncate_float_to_s32(arg2[3] * 210000.0f / 1000.0f);
         pack_vector_xyz_with_shared_scale(arg1, &s->a);
         pack_vector_xyz_with_shared_scale(arg2, &s->b);
-        load_display_text_resource_entry(t0, &s->a);
-        load_display_text_resource_entry(t1, &s->b);
+        unpack_vector_xyz_with_shared_scale(t0, &s->a);
+        unpack_vector_xyz_with_shared_scale(t1, &s->b);
         s->c = arg3;
         s->d = arg4;
         s->h10 = arg5;

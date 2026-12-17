@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern void ErrMessage(char *);
-extern int func_0023B670(int, int, int, char *, int);
+extern int play_mpeg_movie(int, int, int, char *, int);
 extern void switchThread(void);
 
 #endif /* GAME_MOVIE_MOVIE_H */

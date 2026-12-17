@@ -22,7 +22,7 @@ void lieutenant_update(char *m) {
             DialogRequest_Init(m, data);
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, ((struct LieutenantUpdateVars *)data)->unk_140) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, ((struct LieutenantUpdateVars *)data)->unk_140) != 0) {
                 ((struct LieutenantUpdateVars *)data)->unk_0C = 255.0f;
             } else {
                 ((struct LieutenantUpdateVars *)data)->unk_0C = 1.0f;

@@ -16,7 +16,7 @@ void hoverboard_girl_update(Moby *moby) {
     update_hoverboard_girl_cutscene_instances_r(moby);
     switch (moby->state) {
         case 0:
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 blend_moby_animation(moby, 0, 0, scale_frame_count(20));
             }
             moby->pos.z = find_ground_height(0.5f, (HGVec *)&moby->pos, 0);
@@ -70,14 +70,14 @@ void hoverboard_girl_update(Moby *moby) {
                 qcopy(&((HGVec *)(g_hero.saved_pos_rot))[0], &race_camera_vectors[2]);
                 qcopy(&((HGVec *)(g_hero.saved_pos_rot))[1], &race_camera_vectors[3]);
             }
-            if ((moby->prev_seq == 0 || moby->prev_seq == 2) && advance_timer(&state->idle_animation_timer)) {
+            if ((moby->next_seq == 0 || moby->next_seq == 2) && advance_timer(&state->idle_animation_timer)) {
                 state->idle_animation_timer = truncate_time(scale_time(random_float(1200.0f, 2400.0f)));
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     blend_moby_animation(moby, 1, 0, scale_frame_count(10));
                 }
             } else if (moby->anim_flags & 2) {
                 animation = random_remainder(2) != 0 ? 0 : 2;
-                if (moby->prev_seq != animation) {
+                if (moby->next_seq != animation) {
                     blend_moby_animation(moby, animation, 0, scale_frame_count(10));
                 }
             }
@@ -107,7 +107,7 @@ void hoverboard_girl_update(Moby *moby) {
     rotation_step = 0.02f;
     rotation_limit = 0.3f;
     look_enabled = 0;
-    if (moby->prev_seq == 0 || moby->prev_seq == 2) {
+    if (moby->next_seq == 0 || moby->next_seq == 2) {
         look_enabled = 1;
         if (vector_distance(&moby->pos, &(*(Hero *)&g_hero.rot_matrix[0]).motion.pos) < 8.0f &&
             absolute_angle_difference(

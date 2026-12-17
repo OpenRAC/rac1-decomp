@@ -675,13 +675,13 @@ void batalia_cannon_update(Moby *moby) {
                         vec_scale_to_length(scatter, scatter,
                                             random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
                         min_life = scale_ticks(5);
-                        PartType27Spawn((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
-                                        random_int_between(min_life, scale_ticks(10)), 50000.0f);
+                        spawn_fading_particle((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
+                                              random_int_between(min_life, scale_ticks(10)), 50000.0f);
                     } while (--count >= 0);
                     vec_scale_to_length(direction, direction, g_frame_time_r * 0.5f);
                     min_life = scale_ticks(4);
-                    PartType27Spawn((char *)muzzle, (char *)direction, 0x2F4F7F7F,
-                                    random_int_between(min_life, scale_ticks(7)), 500000.0f);
+                    spawn_fading_particle((char *)muzzle, (char *)direction, 0x2F4F7F7F,
+                                          random_int_between(min_life, scale_ticks(7)), 500000.0f);
                 } else {
                     int count;
                     BuildSphericalOffset(direction, D_L08_00161B90_2E16A0 * g_frame_time_r, moby->rot.z, -moby->rot.y);
@@ -709,13 +709,13 @@ void batalia_cannon_update(Moby *moby) {
                         vec_scale_to_length(scatter, scatter,
                                             random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
                         min_life = scale_ticks(5);
-                        PartType27Spawn((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
-                                        random_int_between(min_life, scale_ticks(10)), 50000.0f);
+                        spawn_fading_particle((char *)muzzle, (char *)scatter, 0x5F2F4F6F,
+                                              random_int_between(min_life, scale_ticks(10)), 50000.0f);
                     } while (--count >= 0);
                     vec_scale_to_length(direction, direction, g_frame_time_r * 0.5f);
                     min_life = scale_ticks(4);
-                    PartType27Spawn((char *)muzzle, (char *)direction, 0x2F4F7F7F,
-                                    random_int_between(min_life, scale_ticks(7)), 500000.0f);
+                    spawn_fading_particle((char *)muzzle, (char *)direction, 0x2F4F7F7F,
+                                          random_int_between(min_life, scale_ticks(7)), 500000.0f);
                 }
             }
             if (tick52(&data->camera_timer)) {
@@ -844,7 +844,7 @@ void batalia_cannon_update(Moby *moby) {
             Moby *gun = data->guns[0];
             qcopy(&gun->pos, work);
             qcopy(&gun->rot, &moby->rot);
-            if ((gun->anim_flags & 2) && gun->prev_seq == 1)
+            if ((gun->anim_flags & 2) && gun->next_seq == 1)
                 MobyBlendAnimation(gun, 0, 0, 0);
         }
     }
@@ -874,7 +874,7 @@ void batalia_cannon_update(Moby *moby) {
             Moby *gun = data->guns[1];
             qcopy(&gun->pos, work);
             qcopy(&gun->rot, &moby->rot);
-            if ((gun->anim_flags & 2) && gun->prev_seq == 1)
+            if ((gun->anim_flags & 2) && gun->next_seq == 1)
                 MobyBlendAnimation(gun, 0, 0, 0);
         }
     }
@@ -1237,7 +1237,7 @@ void process_gunship_part_hits(struct Moby *moby) {
             base = entries;
             entry = base + off;
             v = *(char **)(*(char **)entry + 0x78);
-            cart_burst(moby, *(char **)entry + 0x10, -1, 2.0f, 13.0f);
+            spawn_small_explosion(moby, *(char **)entry + 0x10, -1, 2.0f, 13.0f);
             FastVecSub(v, *(char **)entry + 0x10, *(char **)(data + off + 0x64) + 0x10);
             vec_scale_to_length(v, v, g_frame_time * 10.0f);
             (*(char **)entry)[0x20] = 1;
@@ -1253,7 +1253,7 @@ void process_gunship_part_hits(struct Moby *moby) {
                 entry = base + off;
                 if (*(char **)entry != 0) {
                     v = *(char **)(*(char **)entry + 0x78);
-                    cart_burst(moby, *(char **)entry + 0x10, -1, 2.0f, 13.0f);
+                    spawn_small_explosion(moby, *(char **)entry + 0x10, -1, 2.0f, 13.0f);
                     FastVecSub(v, *(char **)entry + 0x10, *(char **)(data + off + 0x64) + 0x10);
                     vec_scale_to_length(v, v, g_frame_time * 10.0f);
                     (*(char **)entry)[0x20] = 1;
@@ -1458,14 +1458,14 @@ void Moby444Update(struct Moby *moby) {
                 struct Moby *part = vars->links[i].part;
                 if (part != 0) {
                     Vec4 *drift = (Vec4 *)part->pvars;
-                    cart_burst(moby, &part->pos, -1, 3.0f, 13.0f);
+                    spawn_small_explosion(moby, &part->pos, -1, 3.0f, 13.0f);
                     FastVecSub(drift, &part->pos, &moby->pos);
                     vec_scale_to_length(drift, drift, g_frame_time * 5.0f);
                     part->state = 1;
                     vars->links[i].part = 0;
                 }
             }
-            cart_burst(moby, &moby->pos, -1, 5.0f, 13.0f);
+            spawn_small_explosion(moby, &moby->pos, -1, 5.0f, 13.0f);
             DeleteMoby(moby);
             break;
     }
@@ -1593,7 +1593,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
             m->spawn_frame = (*(long *)&(*(Moby **)&g_hero.moby)->spawn_frame);
             clear_u64_value(&d->v40);
             m->state = 1;
-            if (m->prev_seq != 1) {
+            if (m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, 0);
             }
             break;
@@ -1602,7 +1602,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
             if (fast_vec_dist(&g_hero.motion.pos, &va) < 24.0f) {
                 build_bolt_thief_target_list((char *)m);
                 m->state = 5;
-                if (m->prev_seq != 3) {
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, 6);
                 }
             }
@@ -1621,7 +1621,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
             qcopy(&va, &path->pts[next]);
             if (path->pts[next].f[3] == 0.0f) {
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, 6);
                 }
             } else {
@@ -1648,7 +1648,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
                     }
                 }
                 m->state = 4;
-                if (m->prev_seq != 6) {
+                if (m->next_seq != 6) {
                     MobyBlendAnimation(m, 6, 0, 6);
                 }
                 m->anim_speed = 1.0f;
@@ -1677,7 +1677,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
             }
             if (n == 0) {
                 m->state = 5;
-                if (m->prev_seq != 3) {
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, 6);
                 }
             }
@@ -1701,7 +1701,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
 
                 if (o != 0 && (signed char)o->state >= 0) {
                     if (vec_distance_xy(&m->pos, &o->pos) < 6.0f) {
-                        if (m->prev_seq != 6) {
+                        if (m->next_seq != 6) {
                             MobyBlendAnimation(m, 6, 0, scale_ticks(20));
                         }
                         begin_bolt_attraction(d->list[i], (int)m, 0.0f, 0.0f);
@@ -1710,7 +1710,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
                     found = 1;
                 }
             }
-            if (found == 0 && m->prev_seq != 3) {
+            if (found == 0 && m->next_seq != 3) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(20));
             }
             if (c->path->count - 1 == next) {
@@ -1759,7 +1759,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
             a = fast_atan2(h->motion.pos.f[0] - m->pos.x, h->motion.pos.f[1] - m->pos.y);
             MobySpringTurn((char *)m, &d->f224, a, 0.01f, 0.3f, 0.1f);
             dist = fast_vec_dist(&h->motion.pos, &m->pos);
-            if (dist < 17.0f || find_listed_moby_by_data_id(m) != 0) {
+            if (dist < 17.0f || find_homing_missile_by_target(m) != 0) {
                 Cursor *c;
                 int next;
 
@@ -1774,7 +1774,7 @@ void Batalia_BoltThiefUpdate(Moby *m) {
         }
         case 8:
             if (step_moby_motion(m, d->x70) & 3) {
-                cart_burst(m, &m->pos, -1, 1.0f, 13.0f);
+                spawn_small_explosion(m, &m->pos, -1, 1.0f, 13.0f);
                 DeleteMoby(m);
                 return;
             }
@@ -1921,9 +1921,9 @@ void update_batalia_bolt_pickup(Moby *m) {
             d->f60 = random_angle_radians();
             d->f64 = m->rot.x;
             compute_batalia_bolt_pickup_surface_pose((char *)m, (float *)&m->pos, (float *)&m->rot);
-            if (linked != 0 && get_moby_pvars_link(linked) != 0) {
+            if (linked != 0 && get_moby_ride(linked) != 0) {
                 d->u7C.i = linked;
-                convert_pose_to_reference_local(m, linked, d->v0, d->v10, d->v20, d->v30);
+                pose_to_moby_space(m, linked, d->v0, d->v10, d->v20, d->v30);
             }
             m->state = 1;
             d->s6C = 0;
@@ -1935,7 +1935,7 @@ void update_batalia_bolt_pickup(Moby *m) {
             Vars_4BE8 *d = (Vars_4BE8 *)m->pvars;
 
             if (d->u7C.i != 0) {
-                transform_attachment_pose(m, d->u7C.i, d->v20, d->v30, d->v0, d->v10);
+                pose_from_moby_space(m, d->u7C.i, d->v20, d->v30, d->v0, d->v10);
                 if ((signed char)((Moby *)d->u7C.i)->state < 0) {
                     d = (Vars_4BE8 *)m->pvars;
                     clear_u64_value(d->v40);
@@ -2226,7 +2226,7 @@ void update_batalia_bolt_pickup(Moby *m) {
                     FastVecSub(d->v40, d->v20, &m->pos);
                     FastVecScale(d->v40, d->v40, inv);
                     if (cl->moby != 0) {
-                        unsigned char *q = get_moby_pvars_link(cl->moby);
+                        unsigned char *q = get_moby_ride(cl->moby);
 
                         if (q != 0) {
                             FastVecAdd(d->v40, d->v40, q + 0x10);
@@ -2276,7 +2276,7 @@ void update_batalia_bolt_pickup(Moby *m) {
                     if (d->u7C.i != 0) {
                         Vars_4BE8 *e = (Vars_4BE8 *)m->pvars;
 
-                        convert_pose_to_reference_local(m, e->u7C.i, e->v0, e->v10, e->v20, e->v30);
+                        pose_to_moby_space(m, e->u7C.i, e->v0, e->v10, e->v20, e->v30);
                     } else {
                         qcopy(&m->pos, d->v20);
                         qcopy(&m->rot, d->v30);
@@ -2293,7 +2293,7 @@ void update_batalia_bolt_pickup(Moby *m) {
                 FastVecScale(d->v40, d->v40, inv);
                 d->i68 = n;
                 if (d->u7C.i != 0) {
-                    unsigned char *q = get_moby_pvars_link(d->u7C.i);
+                    unsigned char *q = get_moby_ride(d->u7C.i);
 
                     if (q != 0) {
                         FastVecAdd(d->v40, d->v40, q + 0x10);
@@ -2565,7 +2565,7 @@ void process_shrub_part_hits(char *m) {
             char *t = *q;
             char *d2;
             d2 = ((char *)((Moby *)t)->pvars);
-            cart_burst(m, t + 0x10, -1, 2.0f, 13.0f);
+            spawn_small_explosion(m, t + 0x10, -1, 2.0f, 13.0f);
             FastVecSub(d2, *q + 0x10, *(char **)(o1 + data + 0x64) + 0x10);
             vec_scale_to_length(d2, d2, g_frame_time * 10.0f);
             (*q)[0x20] = 1;
@@ -2581,7 +2581,7 @@ void process_shrub_part_hits(char *m) {
                 sq = (char **)base;
                 if (*sq != 0) {
                     char *d2 = *(char **)(*sq + 0x78);
-                    cart_burst(m, *sq + 0x10, -1, 2.0f, 13.0f);
+                    spawn_small_explosion(m, *sq + 0x10, -1, 2.0f, 13.0f);
                     FastVecSub(d2, *sq + 0x10, *(char **)(data + off + 0x64) + 0x10);
                     vec_scale_to_length(d2, d2, g_frame_time * 10.0f);
                     (*sq)[0x20] = 1;
@@ -2833,14 +2833,14 @@ void shrub_update(struct Moby *moby) {
                 struct Moby *part = vars->parts[i].moby;
                 if (part != 0) {
                     Vec4 *drift = (Vec4 *)part->pvars;
-                    cart_burst(moby, &part->pos, -1, 3.0f, 13.0f);
+                    spawn_small_explosion(moby, &part->pos, -1, 3.0f, 13.0f);
                     FastVecSub(drift, &part->pos, &moby->pos);
                     vec_scale_to_length(drift, drift, g_frame_time_r * 5.0f);
                     part->state = 1;
                     vars->parts[i].moby = 0;
                 }
             }
-            cart_burst(moby, &moby->pos, -1, 5.0f, 13.0f);
+            spawn_small_explosion(moby, &moby->pos, -1, 5.0f, 13.0f);
             DeleteMoby(moby);
             break;
     }
@@ -2964,7 +2964,7 @@ void process_heavy_gunship_part_hits(struct Moby *moby) {
             u8 *vector;
             char *position = data;
             vector = chosen->moby->pvars;
-            cart_burst(moby, &chosen->moby->pos, -1, 2.0f, 13.0f);
+            spawn_small_explosion(moby, &chosen->moby->pos, -1, 2.0f, 13.0f);
             position += selected * 16;
             FastVecSub(vector, &chosen->moby->pos, &(*(struct Moby **)(position + 0x64))->pos);
             vec_scale_to_length(vector, vector, g_frame_time * 10.0f);
@@ -2984,7 +2984,7 @@ void process_heavy_gunship_part_hits(struct Moby *moby) {
                 if (candidate->moby != 0) {
                     u8 *vector = candidate->moby->pvars;
                     char *position = data;
-                    cart_burst(moby, &candidate->moby->pos, -1, 2.0f, 13.0f);
+                    spawn_small_explosion(moby, &candidate->moby->pos, -1, 2.0f, 13.0f);
                     position += index * 16;
                     FastVecSub(vector, &candidate->moby->pos, &(*(struct Moby **)(position + 0x64))->pos);
                     vec_scale_to_length(vector, vector, g_frame_time * 10.0f);

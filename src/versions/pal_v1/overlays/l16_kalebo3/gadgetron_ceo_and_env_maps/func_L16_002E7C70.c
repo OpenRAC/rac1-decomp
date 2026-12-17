@@ -143,7 +143,7 @@ void gadgetron_ceo_update(Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_challenge + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, player) < 8.0f &&

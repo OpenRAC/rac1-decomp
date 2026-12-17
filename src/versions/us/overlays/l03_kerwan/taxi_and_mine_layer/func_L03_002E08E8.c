@@ -11,7 +11,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             moby->state = 1;
             break;
         case 1:
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f78) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f78) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
@@ -21,7 +21,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             {
                 unsigned char *g = VIA_BASE(gSpecialItems);
                 if (g[0x1A] == 0) {
-                    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f0) != 0 &&
+                    if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f0) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -30,7 +30,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                             help_request(HELP_GLIDE, 20);
                         }
                     }
-                    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->fC) != 0 &&
+                    if (is_point_in_cuboid(VIA_BASE(hero_pos), data->fC) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -39,7 +39,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                             help_request(HELP_BOOST_JUMP, 21);
                         }
                     }
-                    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f18) != 0 &&
+                    if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f18) != 0 &&
                         (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                          ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                         l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -51,7 +51,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f30) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f30) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
                 if (h[3].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                                         ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
@@ -65,7 +65,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) >= 2 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) != 9 && data->f58 == 0) {
                 data->f50++;
@@ -77,7 +77,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f24) != 0 && usage_stats_r[3].count == 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 data->f50 % 6 == 0 && data->f50 != 0 && l03_help_message_playback_state[0] == 0 &&
@@ -88,7 +88,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f28) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f28) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -110,7 +110,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                     }
                 }
 
-                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f3C) != 0 && count == 0 &&
+                if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f3C) != 0 && count == 0 &&
                     (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                      ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                     ((Hero *)VIA_BASE(g_hero))->state.current != HERO_STATE_LOOK_RELEASE_WAIT &&
@@ -131,7 +131,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f38) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 kerwan_usage_event_count < 3 && l03_help_message_playback_state[0] == 0 &&
@@ -142,7 +142,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f38) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f38) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_LOOK && kerwan_usage_event_timer == -1 &&
@@ -153,7 +153,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f40) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f40) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -171,7 +171,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f34) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f34) != 0) {
                 Help_2E08E8 *h = usage_stats_r;
                 if (h[0xF].count == 0 && (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                                           ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9)) {
@@ -212,7 +212,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f2C) != 0 && usage_stats_r[0x10].count == 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f2C) != 0 && usage_stats_r[0x10].count == 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 6 &&
                 ((Hero *)VIA_BASE(g_hero))->items[0].item_id == ITEM_WRENCH &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -222,7 +222,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f44) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f44) != 0 &&
                 (((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2 ||
                  ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) == 9) &&
                 l03_help_message_playback_state[0] == 0 && l03_help_message_playback_state[9] == -1) {
@@ -232,7 +232,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f7C) != 0 &&
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f7C) != 0 &&
                 ((unsigned int)((Hero *)VIA_BASE(g_hero))->state.control_mode) < 2) {
                 Help_2E08E8 *b = help_records_r;
                 if (b[0x4F].count == 0 && usage_stats_r[0x14].count == 0) {
@@ -251,11 +251,11 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f70) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f70) != 0) {
                 unsigned char *g = VIA_BASE(gSpecialItems);
                 g[0x18] = 1;
             }
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data->f74) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data->f74) != 0) {
                 unsigned char *q = VIA_BASE(gSkillPoints);
                 if (q[3] == 0) {
                     q[3] = 1;

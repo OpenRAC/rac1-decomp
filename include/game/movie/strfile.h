@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern int func_0023CE28(void *);
+extern int mpeg_cd_stream_close(void *);
 extern int read_cd_stream_sectors(void *, int, int, int);
-extern int func_0023CE18(void *, int, int);
+extern int mpeg_cd_stream_open(void *, int, int);
 
 #endif /* GAME_MOVIE_STRFILE_H */

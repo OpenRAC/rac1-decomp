@@ -175,7 +175,7 @@ void start_blarg_commander_knockback(void *unused, struct Moby *m) {
     d->unk3C = square_root(a * 4.0f);
     d->unk5D = 0;
     d->unk44 = 1;
-    trooper_knockback_arc(dir, &ang, &d->launch_speed, &d->unk3C);
+    split_hit_push(dir, &ang, &d->launch_speed, &d->unk3C);
     InitKnockback_v(ang, m, &d->arc, 1, 5, 2);
     d->unk6C = g_frame_time + g_frame_time;
     d->unk70 = -1.0f;
@@ -191,7 +191,7 @@ void blarg_commander_update(char *m) {
     char *p;
     int r;
     char v[16];
-    st = ((Moby *)m)->prev_seq;
+    st = ((Moby *)m)->next_seq;
     d = (struct CommanderShotVars *)((Moby *)m)->pvars;
     if (st == 1) {
         p = (char *)d->mine_state;

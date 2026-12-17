@@ -1,22 +1,23 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/shared/moby_ground_collision.c, says what it does. */
-void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB, int n, int k8, int k9, float fC,
-                     float fD, float fE, float fF, int k10, float fG, int k11, int s16, int s18, unsigned char flag) {
-    Q_25F4A8 vb;
-    Q_25F4A8 v0;
-    float dist;
-    float f3;
-    float t;
-    int cnt4;
+/* The PAL v1.00 version. The shared one, in src/overlays/shared/moby_ground_collision.c, says what it does. This one does not count the free mobys. */
+void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damage, int sparks, int fires, int smokes,
+                     float glow_size, float white_glow_size, float glow_distance, float size, int sound,
+                     float light_size, int shakes, int pieces, int simpler, unsigned char gold) {
+    PlainVec up;
+    PlainVec way;
+    float distance;
+    float load;
+    float near;
+    int near_fires;
     int i;
 
-    *(u128_25F4A8 *)&v0 = 0;
-    v0.f[2] = g_frame_time_r * 8.0f * fF;
-    f3 = level_draw_frame_load + cpu_frame_load;
-    *(u128_25F4A8 *)&vb = *(u128_25F4A8 *)&v0;
-    if (s18 == -1) {
-        s18 = 0;
-        if (1.7f < f3)
-            s18 = 1;
+    *(VecQuad *)&way = 0;
+    way.f[2] = g_frame_time_r * 8.0f * size;
+    load = level_draw_frame_load + cpu_frame_load;
+    *(VecQuad *)&up = *(VecQuad *)&way;
+    if (simpler == -1) {
+        simpler = 0;
+        if (1.7f < load)
+            simpler = 1;
     }
     if (pos == 0) {
         if (m == 0)
@@ -24,169 +25,169 @@ void spawn_explosion(struct Moby *m, void *unused, char *pos, float fA, float fB
         pos = (char *)&m->pos;
     }
     {
-        if (fA > 0.0f) {
-            Ev ev;
-            initialize_hit_descriptor_r(&ev, m, 0x810001, fB);
-            ev.b18 = 2;
-            ev.b19 = 1;
-            ev.h1A = *(unsigned short *)&m->oclass;
-            coll_sphere_mobys(fA, pos, 0x10, m, &ev);
+        if (radius > 0.0f) {
+            HitInfo hit;
+            initialize_hit_descriptor_r(&hit, m, HIT_FROM_BLAST | 1, damage);
+            hit.kind = HIT_KIND_BOMB;
+            hit.strength = 1;
+            hit.source_class = *(unsigned short *)&m->oclass;
+            coll_sphere_mobys(radius, pos, 16, m, &hit);
         }
     }
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < sparks; i++) {
         {
-            Q_25F4A8 dir;
+            PlainVec way2;
             float a;
             float b;
             a = random_float_between(DEG(15), DEG(80));
             b = random_angle_radians();
-            BuildSphericalOffset(&dir, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
-            dir.f[2] += g_frame_time_r * 3.0f;
-            dist = fF * 40000.0f;
+            BuildSphericalOffset(&way2, size * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
+            way2.f[2] += g_frame_time_r * 3.0f;
+            distance = size * 40000.0f;
             spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v(
-                pos, &dir, swap_packed_color_channels_r(0x4F007FFF, flag),
-                swap_packed_color_channels_r(0x1F00007F, flag),
-                rand_range_r(scale_ticks(60), scale_ticks(120)) - s18 * 10, 1, -1, -1, dist);
+                pos, &way2, swap_packed_color_channels_r(0x4F007FFF, gold),
+                swap_packed_color_channels_r(0x1F00007F, gold),
+                rand_range_r(scale_ticks(60), scale_ticks(120)) - simpler * 10, 1, -1, -1, distance);
         }
     }
-    FastVecSub(&v0, g_debug_camera, pos);
-    dist = FastVecLength(&v0);
+    FastVecSub(&way, g_debug_camera, pos);
+    distance = FastVecLength(&way);
     {
-        if (s16 != 0) {
-            Q_25F4A8 d2;
-            Q_25F4A8 rnd;
+        if (pieces != 0) {
+            PlainVec push;
+            PlainVec random;
             int i;
-            *(u128_25F4A8 *)&rnd = 0;
-            rnd.f[0] = random_float_between(-1.0f, 1.0f);
-            rnd.f[1] = random_float_between(-1.0f, 1.0f);
-            rnd.f[2] = random_float_between(-1.0f, 1.0f);
-            *(u128_25F4A8 *)&d2 = *(u128_25F4A8 *)&rnd;
-            if (dist < 14.0f) {
-                v0.f[2] += dist * 0.5f;
-                vec_scale_to_length(&d2, &d2, dist / 5.0f * g_frame_time_r);
-                vec_scale_to_length(&v0, &v0, (dist + dist) * g_frame_time_r);
-                FastVecAdd(&d2, &d2, &v0);
-                clamp_vec_length(&d2, &d2, g_frame_time_r * 10.0f);
-                SpawnFallingSpark_r(pos, &d2, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
+            *(VecQuad *)&random = 0;
+            random.f[0] = random_float_between(-1.0f, 1.0f);
+            random.f[1] = random_float_between(-1.0f, 1.0f);
+            random.f[2] = random_float_between(-1.0f, 1.0f);
+            *(VecQuad *)&push = *(VecQuad *)&random;
+            if (distance < 14.0f) {
+                way.f[2] += distance * 0.5f;
+                vec_scale_to_length(&push, &push, distance / 5.0f * g_frame_time_r);
+                vec_scale_to_length(&way, &way, (distance + distance) * g_frame_time_r);
+                FastVecAdd(&push, &push, &way);
+                clamp_vec_length(&push, &push, g_frame_time_r * 10.0f);
+                SpawnFallingSpark_r(pos, &push, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
             }
-            s16 = s16 - 1;
-            for (i = 0; i < s16; i++) {
+            pieces = pieces - 1;
+            for (i = 0; i < pieces; i++) {
                 float a;
                 float b;
-                int sel;
+                int smokes2;
                 a = random_float_between(DEG(15), DEG(75));
                 b = random_angle_radians();
-                BuildSphericalOffset(&rnd, fF * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
-                rnd.f[2] += g_frame_time_r + g_frame_time_r;
-                sel = 0;
+                BuildSphericalOffset(&random, size * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
+                random.f[2] += g_frame_time_r + g_frame_time_r;
+                smokes2 = 0;
                 if (i % 3 == 0)
-                    sel = 1;
-                SpawnFallingSpark_r(pos, &rnd, rand_range_r(scale_ticks(60), scale_ticks(90)), sel, 0);
+                    smokes2 = 1;
+                SpawnFallingSpark_r(pos, &random, rand_range_r(scale_ticks(60), scale_ticks(90)), smokes2, 0);
             }
         }
     }
-    if (dist < IntToFloat(k8) * 2.0f) {
-        cnt4 = truncate_float_to_s32_r(dist) / 2;
+    if (distance < IntToFloat(fires) * 2.0f) {
+        near_fires = truncate_float_to_s32_r(distance) / 2;
     } else {
-        cnt4 = k8;
+        near_fires = fires;
     }
-    t = 0.0f;
-    if (dist < 7.0f)
-        t = 7.0f - dist;
+    near = 0.0f;
+    if (distance < 7.0f)
+        near = 7.0f - distance;
     {
         int i;
-        for (i = 0; i < cnt4; i++) {
-            S6_25F4A8 c0;
-            S6_25F4A8 c1;
-            float sp;
-            sp = random_float_between(8.0f, 10.0f) * g_frame_time_r;
-            c0 = color_swapped_burst_colors_r;
-            c1 = color_swapped_burst_fade_colors_r;
-            sp = sp - t * g_frame_time_r;
-            sp = sp * fF;
-            PartType11Spawn(pos, &vb, swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag),
-                            swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag), fF * 400000.0f,
-                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3,
-                            rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5, 0, 0, sp);
-            PartType11Spawn(pos, &vb, 0x7FFFFFFF, 0xFFFFFF, fF * 400000.0f,
-                            rand_range_r(scale_ticks(5), scale_ticks(10)) - s18 * 2,
-                            rand_range_r(scale_ticks(15), scale_ticks(20)) - s18 * 3, 0, 0, sp * 0.5f);
+        for (i = 0; i < near_fires; i++) {
+            BurstColors colors;
+            BurstColors fade_colors;
+            float fire_size;
+            fire_size = random_float_between(8.0f, 10.0f) * g_frame_time_r;
+            colors = color_swapped_burst_colors_r;
+            fade_colors = color_swapped_burst_fade_colors_r;
+            fire_size = fire_size - near * g_frame_time_r;
+            fire_size = fire_size * size;
+            spawn_fire_particle(pos, &up, swap_packed_color_channels_r(colors.v[random_integer_below(6)], gold),
+                                swap_packed_color_channels_r(fade_colors.v[random_integer_below(6)], gold),
+                                size * 400000.0f, rand_range_r(scale_ticks(15), scale_ticks(20)) - simpler * 3,
+                                rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 0, 0, fire_size);
+            spawn_fire_particle(pos, &up, 0x7FFFFFFF, 0xFFFFFF, size * 400000.0f,
+                                rand_range_r(scale_ticks(5), scale_ticks(10)) - simpler * 2,
+                                rand_range_r(scale_ticks(15), scale_ticks(20)) - simpler * 3, 0, 0, fire_size * 0.5f);
         }
     }
     {
         int i;
-        for (i = 0; i < k9; i++) {
-            S6_25F4A8 c0 = color_swapped_burst_colors_r;
-            S6_25F4A8 c1 = color_swapped_burst_fade_colors_r;
-            Q_25F4A8 vel;
-            Q_25F4A8 rnd;
-            int p1;
-            int p2;
-            *(u128_25F4A8 *)&rnd = 0;
-            rnd.f[0] = random_float_between(-1.0f, 1.0f);
-            rnd.f[1] = random_float_between(-1.0f, 1.0f);
-            rnd.f[2] = random_float_between(-1.0f, 1.0f);
-            *(u128_25F4A8 *)&vel = *(u128_25F4A8 *)&rnd;
-            vec_scale_to_length(&vel, &vel, fF * (random_float_between(0.0f, 3.0f) * g_frame_time_r));
-            p1 = swap_packed_color_channels_r(c0.v[random_integer_below(6)], flag);
-            p2 = swap_packed_color_channels_r(c1.v[random_integer_below(6)], flag);
-            spawn_particle_alt_9768(pos, &vel, p1, p2, rand_range_r(scale_ticks(30), scale_ticks(45)) - s18 * 5,
-                                    200000.0f);
+        for (i = 0; i < smokes; i++) {
+            BurstColors colors = color_swapped_burst_colors_r;
+            BurstColors fade_colors = color_swapped_burst_fade_colors_r;
+            PlainVec velocity;
+            PlainVec random;
+            int color;
+            int fade_color;
+            *(VecQuad *)&random = 0;
+            random.f[0] = random_float_between(-1.0f, 1.0f);
+            random.f[1] = random_float_between(-1.0f, 1.0f);
+            random.f[2] = random_float_between(-1.0f, 1.0f);
+            *(VecQuad *)&velocity = *(VecQuad *)&random;
+            vec_scale_to_length(&velocity, &velocity, size * (random_float_between(0.0f, 3.0f) * g_frame_time_r));
+            color = swap_packed_color_channels_r(colors.v[random_integer_below(6)], gold);
+            fade_color = swap_packed_color_channels_r(fade_colors.v[random_integer_below(6)], gold);
+            spawn_smoke_particle(pos, &velocity, color, fade_color,
+                                 rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 200000.0f);
         }
     }
-    if (m != 0 && fC > 0.0f) {
-        int r1 = 150;
-        int r2 = 150;
-        int r3 = 127;
-        int u;
-        if (flag) {
-            r1 = 70;
-            r2 = 70;
-            r3 = 60;
+    if (m != 0 && glow_size > 0.0f) {
+        int first_red = 150;
+        int first_blue = 150;
+        int red = 127;
+        int red_part;
+        if (gold) {
+            first_red = 70;
+            first_blue = 70;
+            red = 60;
         }
-        u = r3 & 0xFF;
-        if (cpu_frame_load < 0.95f && fE < dist) {
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(16), r1, 150, r2, 32);
-            spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(22), u, 127, 80, 32);
+        red_part = red & 255;
+        if (cpu_frame_load < 0.95f && glow_distance < distance) {
+            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
+            spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
         }
-        spawn_glow_particle_r(m, pos, &vb, fC, scale_ticks(30), u, 127, 0, 48);
+        spawn_glow_particle_r(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
     }
-    if (m != 0 && fD > 0.0f) {
-        spawn_glow_particle_r(m, pos, &vb, fD, scale_ticks(27), 255, 255, 255, 32);
+    if (m != 0 && white_glow_size > 0.0f) {
+        spawn_glow_particle_r(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
     }
     {
-        if (k11) {
-            Q_25F4A8 v;
-            *(u128_25F4A8 *)&v = *(u128_25F4A8 *)pos;
-            v.f[3] = 2.0f;
-            if (FastBSphereCheck(&v, 10.0f) != -1) {
-                ((Cam *)player_camera_r)->f160 = (dist < 20.0f) ? 0.4f - dist * 0.0175f : 0.050000012f;
-                ((Cam *)player_camera_r)->f168 = scale_ticks(25);
+        if (shakes) {
+            PlainVec ball;
+            *(VecQuad *)&ball = *(VecQuad *)pos;
+            ball.f[3] = 2.0f;
+            if (FastBSphereCheck(&ball, 10.0f) != -1) {
+                player_camera_r.shake[0].amplitude = (distance < 20.0f) ? 0.4f - distance * 0.0175f : 0.050000012f;
+                player_camera_r.shake[0].frames = scale_ticks(25);
             }
         }
     }
-    if (m != 0 && k10 != -1) {
-        Moby_PlaySound_r(k10, 0, m);
+    if (m != 0 && sound != -1) {
+        Moby_PlaySound_r(sound, 0, m);
     }
-    if (fG != 0.0f) {
-        if (s18 == 0) {
-            Q_25F4A8 v;
-            qcopy(&v, pos);
-            v.f[3] = fG;
-            if (FastBSphereCheck(&v, 100.0f) != -1) {
-                if (0.0f < fG) {
-                    ((Fl *)beam_explosion_blast_params)->f[9] = fG;
-                    ((Fl *)beam_explosion_blast_params)->f[10] = fG;
-                    ((Fl *)beam_explosion_blast_params)->f[8] = fG;
+    if (light_size != 0.0f) {
+        if (simpler == 0) {
+            PlainVec ball;
+            qcopy(&ball, pos);
+            ball.f[3] = light_size;
+            if (FastBSphereCheck(&ball, 100.0f) != -1) {
+                if (0.0f < light_size) {
+                    beam_explosion_blast_params.radius_max = light_size;
+                    beam_explosion_blast_params.radius_min = light_size;
+                    beam_explosion_blast_params.radius_start = light_size;
                 } else {
-                    ((Fl *)beam_explosion_blast_params)->f[9] = 15.0f;
-                    ((Fl *)beam_explosion_blast_params)->f[10] = 15.0f;
-                    ((Fl *)beam_explosion_blast_params)->f[8] = 15.0f;
+                    beam_explosion_blast_params.radius_max = 15.0f;
+                    beam_explosion_blast_params.radius_min = 15.0f;
+                    beam_explosion_blast_params.radius_start = 15.0f;
                 }
-                if (flag) {
-                    mine_camera_blast(beam_explosion_alt_color_blast_params, pos, 0, 0);
+                if (gold) {
+                    mine_camera_blast(&beam_explosion_alt_color_blast_params, pos, 0, 0);
                 } else {
-                    mine_camera_blast(beam_explosion_blast_params, pos, 0, 0);
+                    mine_camera_blast(&beam_explosion_blast_params, pos, 0, 0);
                 }
             }
         }

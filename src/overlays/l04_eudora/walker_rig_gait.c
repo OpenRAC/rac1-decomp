@@ -146,10 +146,10 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
     joints[3] = rig->legs[1].joint2;
     joints[4] = rig->jointB4;
     joints[5] = rig->jointB5;
-    transform_scaled_vertex_batch(moby, 6, joints, rig);
+    get_moby_joint_places(moby, 6, joints, rig);
     for (k = 0; k < 2; k++) {
         char *p = (char *)rig + k * 176;
-        build_moby_bone_transform(moby, ((unsigned char *)p)[0xF0], matrix[0]);
+        get_moby_joint_matrix_in_level(moby, ((unsigned char *)p)[0xF0], matrix[0]);
         *(int *)(p + 0x104) = 0;
         *(int *)(p + 0xFC) = 0;
         *(float *)(p + 0xF8) = fast_atan2(matrix[1][0], matrix[1][1]);
@@ -479,9 +479,9 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     float *f;
 
     if (m->seq != 255) {
-        t = compute_interpolated_record_value((struct Moby *)m);
+        t = get_moby_anim_frame((struct Moby *)m);
     } else {
-        t = IntToFloat(m->prev_frame) + animation_start(m->class_slot, m->prev_seq);
+        t = IntToFloat(m->next_frame) + animation_start(m->class_slot, m->next_seq);
     }
     flags = rig_pick_mode_r((char *)m, s, t);
     if (*(unsigned short *)(s + 0xEE) & 4) {
@@ -504,7 +504,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     ((int *)buf)[3] = *(unsigned char *)(s + 0x1A1);
     ((int *)buf)[4] = *(unsigned char *)(s + 0xB4);
     ((int *)buf)[5] = *(unsigned char *)(s + 0xB5);
-    transform_scaled_vertex_batch((struct Moby *)m, 6, (int *)buf, v20);
+    get_moby_joint_places((struct Moby *)m, 6, (int *)buf, v20);
 
     if (!(*(unsigned short *)(s + 0xEE) & 4)) {
         mask = flags | (*(unsigned char *)(s + 0xB6) & 0x30);
@@ -550,12 +550,12 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
 
     if (!(*(unsigned short *)(s + 0xEE) & 4)) {
         rig_probe_setup(m, 0, &a90, (float *)buf, &a94, &a98);
-        if (m->prev_seq == **(int **)(s + 0x7C) || m->prev_seq == **(int **)(s + 0x74) ||
-            m->prev_seq == **(int **)(s + 0x78)) {
+        if (m->next_seq == **(int **)(s + 0x7C) || m->next_seq == **(int **)(s + 0x74) ||
+            m->next_seq == **(int **)(s + 0x78)) {
             *(float *)(s + 0xE8) = *(float *)(s + 0xE0) + *(float *)(s + 0xE0);
-        } else if (m->prev_seq == **(int **)(s + 0x8C) && (*(unsigned char *)(s + 0xB6) & 0xF)) {
+        } else if (m->next_seq == **(int **)(s + 0x8C) && (*(unsigned char *)(s + 0xB6) & 0xF)) {
             *(float *)(s + 0xE8) = *(float *)(s + 0xE0) + *(float *)(s + 0xE0);
-        } else if (m->prev_seq == m->seq) {
+        } else if (m->next_seq == m->seq) {
             *(float *)(s + 0xE8) = *(float *)(s + 0xE8) * 0.9f;
         }
         buf[2] = buf[2] + *(float *)(s + 0xE8);
@@ -577,7 +577,7 @@ int leg_walker_update(Moby *m, char *s, float speed, float ang, float accel) {
     ((int *)buf)[3] = *(unsigned char *)(s + 0x1A1);
     ((int *)buf)[4] = *(unsigned char *)(s + 0xB4);
     ((int *)buf)[5] = *(unsigned char *)(s + 0xB5);
-    transform_scaled_vertex_batch((struct Moby *)m, 6, (int *)buf, s);
+    get_moby_joint_places((struct Moby *)m, 6, (int *)buf, s);
 
     if (*(unsigned char *)(s + 0xB7) == 18 && m->seq == **(int **)(s + 0xA0)) {
         return res;
@@ -687,9 +687,9 @@ void reset_leg_rig_from_animation(struct Moby *m, LegRig *rig) {
     joints[3] = rig->legs[1].joint2;
     joints[4] = rig->jointB4;
     joints[5] = rig->jointB5;
-    transform_scaled_vertex_batch(m, 6, joints, rig);
+    get_moby_joint_places(m, 6, joints, rig);
     for (i = 0; i < 2; i++) {
-        build_moby_bone_transform(m, rig->legs[i].joint, mtx[0]);
+        get_moby_joint_matrix_in_level(m, rig->legs[i].joint, mtx[0]);
         rig->legs[i].unk14 = 0;
         rig->legs[i].unkC = 0;
         rig->legs[i].yaw = fast_atan2(mtx[1][0], mtx[1][1]);
@@ -699,17 +699,17 @@ void reset_leg_rig_from_animation(struct Moby *m, LegRig *rig) {
             AttachManipulator(m, rig->legs[i].slot_a, &rig->legs[i].manip_a);
     }
     if (m->seq != 255) {
-        t = compute_interpolated_record_value(m);
+        t = get_moby_anim_frame(m);
     } else {
-        t = IntToFloat(m->prev_frame);
-        t += animation_start(m->class_slot, m->prev_seq);
+        t = IntToFloat(m->next_frame);
+        t += animation_start(m->class_slot, m->next_seq);
     }
     rig->mode = 5;
     rig->speed = 0.0f;
     rig->unkB7 = 0;
     e = rig->anims;
     for (j = 12; j >= 0; j--, e++) {
-        if ((*e)->id == m->prev_seq) {
+        if ((*e)->id == m->next_seq) {
             rig->speed = absolute_float(m->anim_speed * (*e)->rate);
             rig->unkB7 = eudora_leg_rig_anim_b7_values[12 - j][0];
         }

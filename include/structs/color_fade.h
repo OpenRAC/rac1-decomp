@@ -3,7 +3,7 @@
 
 #include "common.h"
 
-/* Lets the light on a moby go to a colour and back, for a hit (RerollEffectCounter starts it, StepColorFade). */
+/* Lets the light on a moby go to a colour and back, for a hit (StartColorFade starts it, StepColorFade). */
 typedef struct ColorFade {
     s16 timer; /* 0x00 frames left of this half, 0 none */
     s16 goes_back; /* 0x02 */

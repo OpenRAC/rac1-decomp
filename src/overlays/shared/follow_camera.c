@@ -84,7 +84,7 @@ void emit_hydrodisplacer_effect(Moby *m) {
         b[0] += pad->motion.displacement.f[0] * 0.8f;
         b[1] += pad->motion.displacement.f[1] * 0.8f;
         b[2] += pad->motion.displacement.f[2] + random_float_between(g_frame_time * -0.5f, g_frame_time + g_frame_time);
-        PartType35Spawn(a, b, 2, random_int_between(90, 120));
+        spawn_drop_particle(a, b, 2, random_int_between(90, 120));
         d->spawn_timer = random_int_between(scale_ticks(5), scale_ticks(15));
     }
 }
@@ -962,10 +962,10 @@ void pterodactyl_update(unsigned char *m) {
                 d->f6C -= (float)*p;
             if (((Moby *)m)->anim_flags & 2) {
                 if (y < ((Moby *)m)->pos.z || random_integer_below(3) != 0) {
-                    if (((Moby *)m)->prev_seq)
+                    if (((Moby *)m)->next_seq)
                         MobyBlendAnimation(m, 0, 0, 10);
                 } else {
-                    if (((Moby *)m)->prev_seq != 1)
+                    if (((Moby *)m)->next_seq != 1)
                         MobyBlendAnimation(m, 1, 0, 10);
                 }
             }
@@ -977,13 +977,13 @@ void pterodactyl_update(unsigned char *m) {
 void red_plant_update(Moby *m) {
     if (fast_vec_dist(hero_pos, &m->pos) < 1.0f) {
         if (FastVecLength(hero_pos + 0x80) > g_frame_time + g_frame_time) {
-            if (m->prev_seq != 1) {
+            if (m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(6));
             }
         }
     }
     if (m->anim_flags & 2) {
-        if (m->prev_seq == 1) {
+        if (m->next_seq == 1) {
             MobyBlendAnimation(m, 0, 0, scale_ticks(6));
         }
     }
@@ -1027,7 +1027,7 @@ void tumbling_part_update(Moby *m) {
             transform_vector_by_basis(a20, d->offset, &m->rot_row0);
             FastVecAdd(a20, a20, &m->pos);
             if (d->flags & 2) {
-                spawn_color_swapped_explosion_burst(m, a20, -1, d->radius * 0.5f, 0.0f);
+                spawn_small_gold_explosion(m, a20, -1, d->radius * 0.5f, 0.0f);
             } else {
                 float h = d->radius * 0.5f;
                 spawn_explosion_v(m, veldin1_zero_vec, a20, 0.0f, 0.0f, 5, d->radius, 3, h, 9.0f, 5, h, -1, 0.0f, 0, 0,
@@ -2671,7 +2671,7 @@ int func_L00_002E8AC8_r(Camera *m, float *pos, int unused, float sa, float sb) {
     qcopy(a, collision_hit_point_a);
     qcopy(b, coll_resolved_pos_r2);
     FastVecAdd(e, &d->target.origin, &c->offset);
-    dist = resolve_level_path_segment_point(w, a, &d->target.origin, e, 0.0f);
+    dist = get_nearest_point_on_path_piece(w, a, &d->target.origin, e, 0.0f);
     lim = fast_vec_dist(&d->target.origin, w) / (c->distance - q->pull_in);
     lim = (D_L00_00161DA8_2E8AC8 + (f21 - D_L00_00161DA8_2E8AC8) * lim) * 0.75f;
     if (dist < lim) {
@@ -2681,7 +2681,7 @@ int func_L00_002E8AC8_r(Camera *m, float *pos, int unused, float sa, float sb) {
         if (coll_sphere_r2(pos, gCamSphereMaskLvl_r, (void *)((Hero *)g_hero_r3)->moby, sb)) {
             FastVecSub(t, o, pos);
             FastVecAdd(a, collision_hit_point_a, t);
-            dist = resolve_level_path_segment_point(w, a, &d->target.origin, e, 0.0f);
+            dist = get_nearest_point_on_path_piece(w, a, &d->target.origin, e, 0.0f);
             lim = fast_vec_dist(&d->target.origin, w) / (c->distance - q->pull_in);
             lim = (D_L00_00161DA8_2E8AC8 + (f21 - D_L00_00161DA8_2E8AC8) * lim) * 0.75f;
             if (dist < lim) {
@@ -2691,7 +2691,7 @@ int func_L00_002E8AC8_r(Camera *m, float *pos, int unused, float sa, float sb) {
                 if (coll_sphere_r2(pos, gCamSphereMaskLvl_r, (void *)((Hero *)g_hero_r3)->moby, sb)) {
                     FastVecSub(t, o, pos);
                     FastVecAdd(a, collision_hit_point_a, t);
-                    dist = resolve_level_path_segment_point(w, a, &d->target.origin, e, 0.0f);
+                    dist = get_nearest_point_on_path_piece(w, a, &d->target.origin, e, 0.0f);
                     lim = fast_vec_dist(&d->target.origin, w) / (c->distance - q->pull_in);
                     lim = (D_L00_00161DA8_2E8AC8 + (f21 - D_L00_00161DA8_2E8AC8) * lim) * 0.75f;
                     if (dist < lim) {
@@ -2917,9 +2917,9 @@ void follow_camera_avoid_mobies(int mi) {
                 FastVecCross(&orbit_side_direction, &orbit_state->offset, base + 0x30);
                 vec_scale_to_length(&orbit_side_direction, &orbit_side_direction, 1.0f);
                 if (0.0f < FastVecDot(&orbit_side_direction, &moby_offset_or_camera_endpoint)) {
-                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, -DEG(1));
+                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 0x20, -DEG(1));
                 } else {
-                    build_look_at_matrix(&orbit_state->offset, &orbit_state->offset, base + 0x20, DEG(1));
+                    rotate_vector_around_axis(&orbit_state->offset, &orbit_state->offset, base + 0x20, DEG(1));
                 }
             }
         next:
@@ -2988,7 +2988,7 @@ move:
     if (CAST_func_L00_002E5740(D_L00_00173F60_x.v20)) {
         goto clear;
     }
-    if (D_L00_00173F60_x.p18 != 0 && is_moby_in_class_range_500_to_540(D_L00_00173F60_x.p18)) {
+    if (D_L00_00173F60_x.p18 != 0 && is_crate_moby(D_L00_00173F60_x.p18)) {
         CAST_func_001F9BF0(&v20, (u8 *)D_L00_00173F60_x.p18 + 0x10, D_L00_00166EC0_x);
         v20.i[2] = 0;
         vec_scale_to_length(&v20, &v20, 1.0f);
@@ -3360,11 +3360,11 @@ void follow_camera_turn_and_pitch(int mi, float a, float b) {
         Cam_InterpValues_v(&turn->pitch_vel, turn->pitch, b, follow_cam_turn_stiffness, follow_cam_turn_damping, sel);
     lim = turn->pitch * DEG(40);
     if (a == 0.0f) {
-        build_look_at_matrix(orbit->offset.f, orbit->offset.f, &base->up, turn->carry_yaw);
+        rotate_vector_around_axis(orbit->offset.f, orbit->offset.f, &base->up, turn->carry_yaw);
         p = (char *)&base->up;
     } else {
         p = (char *)&base->up;
-        build_look_at_matrix(orbit->offset.f, orbit->offset.f, p, orbit->yaw_step);
+        rotate_vector_around_axis(orbit->offset.f, orbit->offset.f, p, orbit->yaw_step);
     }
     b = FastVecDot(orbit->offset.f, p);
     e = FastVecLength(orbit->offset.f);
@@ -3397,7 +3397,7 @@ void follow_camera_turn_and_pitch(int mi, float a, float b) {
     if (lim < 0.0f) {
         ((FollowCameraState *)cam->state_buf)->view.pitch_down = 1;
     }
-    build_look_at_matrix(orbit->offset.f, orbit->offset.f, axis, orbit->pitch_step);
+    rotate_vector_around_axis(orbit->offset.f, orbit->offset.f, axis, orbit->pitch_step);
 }
 extern void lerp_vector_v(float, void *, void *, void *) __asm__("func_001F9C08");
 
@@ -3515,7 +3515,7 @@ void follow_camera_build_view(int a_) {
             } else if (e < -DEG(70)) {
                 e = -DEG(70);
             }
-            build_look_at_matrix(p, p, p10, e);
+            rotate_vector_around_axis(p, p, p10, e);
             vec_scale_to_length(p, p, 1.0f);
         }
     }
@@ -3631,9 +3631,9 @@ void follow_camera_orbit(int arg) {
     s = (FastVecDot(t4, t1) >= 0.0f) ? 1.0f : -1.0f;
     base2 = camera_view;
     fw = base2 + 0x30;
-    build_look_at_matrix(t5, t3, up, x * s);
+    rotate_vector_around_axis(t5, t3, up, x * s);
     FastVecCross(t4, up, t5);
-    build_look_at_matrix(t5, t5, t4, i);
+    rotate_vector_around_axis(t5, t5, t4, i);
     vec_scale_to_length(p140, t5, bc);
     FastVecScale(t6, up, p130->height);
     FastVecAdd(t7, t6, &d->target.eased);
@@ -3644,7 +3644,7 @@ void follow_camera_orbit(int arg) {
         x = DEG(90) - FastArcSin(e / len);
         if (absolute_float(x) < DEG(15)) {
             FastVecCross(t8, p140, fw);
-            build_look_at_matrix(p140, p140, t8, FastSubRots(DEG(15), absolute_float(x)));
+            rotate_vector_around_axis(p140, p140, t8, FastSubRots(DEG(15), absolute_float(x)));
             p130->dist_vel = 0.0f;
             p130->yaw_vel = 0.0f;
             p130->pitch_vel = 0.0f;

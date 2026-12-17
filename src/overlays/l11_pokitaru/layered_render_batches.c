@@ -220,8 +220,8 @@ void draw_level11_distance_faded_effect_batches(char *m) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     font_queue_vu_state();
     cam = l11_camera;
-    if (*(float *)(cam + 0x148) > 255.0f || is_point_inside_clip_volume(cam + 0x140, d[0]) ||
-        is_point_inside_clip_volume(cam + 0x140, d[1]) || is_point_inside_clip_volume(cam + 0x140, d[2])) {
+    if (*(float *)(cam + 0x148) > 255.0f || is_point_in_cuboid(cam + 0x140, d[0]) ||
+        is_point_in_cuboid(cam + 0x140, d[1]) || is_point_in_cuboid(cam + 0x140, d[2])) {
         flag = 1;
     }
     if (flag) {

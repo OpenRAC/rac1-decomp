@@ -8,6 +8,12 @@ struct Moby;
 /* HitMessage.push.w when the sender chose the push. A number nothing else has. */
 #define HIT_PUSH_MARK 5627.9248f
 
+/* HitInfo.flags: who sends it. MobyGetHitMessage takes a mask of these bits. */
+#define HIT_FROM_MOBY 0x10000
+#define HIT_FROM_BLAST 0x810000
+#define HIT_FROM_HERO 0x830000
+#define HIT_CRATE_TOUCHED 0x1000000 /* not a hit: something only touched it */
+
 /* A hit as its sender describes it, for coll_line, coll_sphere_mobys and others: HitMessage from push on. */
 typedef struct HitInfo {
     Vec4 push; /* 0x00: which way it pushes; w is HIT_PUSH_MARK */
@@ -25,9 +31,7 @@ typedef struct HitInfo {
 
 /* What MobyGetHitMessage returns: the hit linked from the moby's hit_slot. */
 struct HitMessage {
-    f32 unk_00; /* 0x00 */
-    f32 unk_04; /* 0x04 */
-    u8 pad_08[8];
+    Vec4 place; /* 0x00 */
     Vec4 push; /* 0x10: which way it pushes; w is HIT_PUSH_MARK or 0 */
     char *source; /* 0x20: the moby that sent it */
     s32 flags; /* 0x24 */
@@ -37,7 +41,8 @@ struct HitMessage {
     f32 damage; /* 0x2C: passed to hero_change_health */
     s32 has_push; /* 0x30: bit 0: push is set */
     char *target; /* 0x34: the moby it is for */
-    u8 pad_38[8];
+    s32 unk38;
+    s32 pad_3C;
 };
 
 typedef struct HitMessage HitMessage;

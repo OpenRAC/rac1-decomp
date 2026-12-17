@@ -79,7 +79,7 @@ void update_hero_motion_and_collision_probes(void) {
                 fast_atan2(coll_hit_result.normal.f[2], vector_length_xy(&coll_hit_result.normal.f[0]));
             if (coll_hit_result.moby != 0) {
                 g_hero.wall_probe_hit_moby = 1;
-                if (is_moby_in_class_range_500_to_540(coll_hit_result.moby)) {
+                if (is_crate_moby(coll_hit_result.moby)) {
                     g_hero.wall_probe_moby_in_class_range = 1;
                 }
             }
@@ -405,7 +405,7 @@ void select_hero_grapple_swing_target(void) {
             continue;
         if (moby->visible == 0)
             score += 10.0f;
-        if (vars->clip_volume >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, vars->clip_volume) != 0)
+        if (vars->clip_volume >= 0 && is_point_in_cuboid(&g_hero.motion.pos, vars->clip_volume) != 0)
             continue;
         if (score < best_score) {
             best_score = score;
@@ -468,7 +468,7 @@ int select_hero_grapple_target(void) {
             continue;
         if (moby->visible == 0)
             score += 10.0f;
-        if (vars->clip_volume >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, vars->clip_volume) != 0)
+        if (vars->clip_volume >= 0 && is_point_in_cuboid(&g_hero.motion.pos, vars->clip_volume) != 0)
             continue;
         if (score < best_score) {
             best_score = score;
@@ -836,7 +836,7 @@ int HeroEnterMoveState(int state, int play_anim) {
             veldin1_look_stat_timer = scale_ticks(60);
             if (g_hero.item_anim_held == 0) {
                 anim = hero_idle_sequence(1);
-                if (g_hero.moby->prev_seq != anim && play_anim) {
+                if (g_hero.moby->next_seq != anim && play_anim) {
                     set_hero_animation(anim, 0, scale_ticks(18));
                 }
             }
@@ -1823,7 +1823,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     g_hero.crouch_swing_flip = g_hero.crouch_swing_flip == 0;
                     if (play_anim) {
                         int blend = scale_ticks(10);
-                        if (g_hero.moby->prev_seq == HERO_ANIM_CROUCH_SWING)
+                        if (g_hero.moby->next_seq == HERO_ANIM_CROUCH_SWING)
                             blend = scale_ticks(3);
                         if (g_hero.state.prev == HERO_STATE_LOOK)
                             blend = scale_ticks(17);
@@ -1883,7 +1883,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     int swing = 0;
                     if ((g_hero.state.prev_control_mode == HERO_MODE_ATTACK ||
                          (g_hero.state.prev2_control_mode == HERO_MODE_ATTACK &&
-                          (unsigned int)(g_hero.moby->prev_seq - CLANK_ANIM_ATTACK) < 2)) &&
+                          (unsigned int)(g_hero.moby->next_seq - CLANK_ANIM_ATTACK) < 2)) &&
                         attack->kind == 0 && g_hero.anim_frame < (float)attack->chain_frame) {
                         swing = (attack->swing + 1) % 2;
                     }
@@ -2333,7 +2333,7 @@ int HeroEnterMoveState(int state, int play_anim) {
         case HERO_STATE_LOOK_RELEASE_WAIT:
             g_hero.camera_id = HERO_CAMERA_LOOK_END;
             g_hero.state.control_mode = HERO_MODE_IDLE;
-            if (return_hero_animation_id_unchanged(g_hero.moby->prev_seq) != hero_idle_sequence(1)) {
+            if (return_hero_animation_id_unchanged(g_hero.moby->next_seq) != hero_idle_sequence(1)) {
                 set_hero_animation(hero_idle_sequence(1), 0, scale_ticks(5));
             }
             break;
@@ -3036,7 +3036,7 @@ void update_hero_animation_for_movement_speed(void) {
                         AnimSeq *old_seq = g_hero.moby->pclass->seqs[old_anim];
                         int offset = ((int *)&l00_hero_speed_step_animation_frame_offsets + step)[old_step * 2];
                         int start_frame =
-                            (g_hero.moby->prev_frame * new_seq->nframes / old_seq->nframes + offset) % new_seq->nframes;
+                            (g_hero.moby->next_frame * new_seq->nframes / old_seq->nframes + offset) % new_seq->nframes;
                         set_hero_animation(anim, start_frame, (float)scale_ticks(8));
                     }
                 }

@@ -12,6 +12,6 @@ extern void audioDecEndPut(void *, int);
 extern void audioDecReset(void *);
 extern void audioDecSend(void *);
 extern void audioDecStart(void *);
-extern int func_0023C2B0(void *);
+extern int audio_dec_is_preset(void *);
 
 #endif /* GAME_MOVIE_AUDIODEC_H */

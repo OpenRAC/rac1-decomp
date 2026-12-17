@@ -201,7 +201,7 @@ struct BoltThiefPathVars {
 /* Path vehicle (pickup and taxi): follows a sampled path with an eased progress value. */
 struct PathVehicleVars {
     u8 pad_00[32];
-    u8 matrix[64]; /* 0x20: update_entity_matrix block */
+    u8 matrix[64]; /* 0x20: get_moby_ride_from_poses block */
     Vec4A pos; /* 0x60 */
     Vec4A rot; /* 0x70 */
     s32 slots[8]; /* 0x80: path indices per slot */
@@ -358,8 +358,8 @@ void homing_projectile_update(Moby *m) {
             random.quad = 0;
             random.f[2] = 0.02f;
             transform_vector_by_basis(random.f, random.f, matrix);
-            build_look_at_matrix(random.f, random.f, matrix, random_angle_radians());
-            spawn_burst(previous.f, random.f, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 20000.0f);
+            rotate_vector_around_axis(random.f, random.f, matrix, random_angle_radians());
+            spawn_spark_particle(previous.f, random.f, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 20000.0f);
             qcopy(previous.f, position);
             FastVecAdd(position, position, desired.f);
             if (m->pos.x < 2.0f || m->pos.y < 2.0f || m->pos.z < 2.0f)
@@ -448,7 +448,7 @@ void path_following_rocket_update(unsigned char *moby) {
             struct Hero *player = (struct Hero *)g_hero;
             if (player->state.control_mode != HERO_MODE_GRIND)
                 break;
-            if (is_point_inside_clip_volume(&player->motion.body_center, data->clip_volume)) {
+            if (is_point_in_cuboid(&player->motion.body_center, data->clip_volume)) {
                 m->state = 2;
                 data->triggered = 0;
             }
@@ -549,7 +549,7 @@ void reposition_moby_with_collision_check(Moby *m, void *p) {
     } else {
         d = (struct RepositionMobyVars *)m->pvars;
         d->unk_78 = 1.0f;
-        if (m->prev_seq != 2)
+        if (m->next_seq != 2)
             MobyBlendAnimation(m, 2, 0, 1);
         m->flags = (m->flags | 0x1000) & 0xFFBE;
         *(int *)&m->collision = *(int *)(*(char **)&m->pclass + 0x10);
@@ -620,7 +620,7 @@ void thrown_bomb_update(L16FallingMoby *m) {
                 m->state = 3;
             } else if (d->timer < scale_ticks(45) && d->timer % scale_ticks(10) == 0) {
                 d->reaction = 250;
-                RerollEffectCounter(m, (short *)d);
+                StartColorFade(m, (short *)d);
             }
             d->velocity[2] -= d->gravity;
             break;
@@ -629,7 +629,7 @@ void thrown_bomb_update(L16FallingMoby *m) {
                 m->state = 3;
             } else if (d->timer < scale_ticks(61) && d->timer % scale_ticks(20) == 0) {
                 d->reaction = 250;
-                RerollEffectCounter(m, (short *)d);
+                StartColorFade(m, (short *)d);
             }
             break;
         case 3:
@@ -792,7 +792,7 @@ void conveyor_belt_471_update(unsigned char *m) {
                 vec_scale_to_length(vec, &((Moby *)m)->rot_row0, d->speed);
                 update_conveyor_group_motion_transforms(((Moby *)m)->group, vec);
             }
-            if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, d->leave_volume))
+            if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, d->leave_volume))
                 ((Moby *)m)->state = one;
             AddDrawCallback(draw_conveyor_belt_strips, m);
             break;
@@ -803,7 +803,7 @@ void conveyor_belt_471_update(unsigned char *m) {
                 vec_scale_to_length(vec, &((Moby *)m)->rot_row0, d->speed);
                 update_conveyor_group_motion_transforms(((Moby *)m)->group, vec);
             }
-            if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, d->enter_volume))
+            if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, d->enter_volume))
                 ((Moby *)m)->state = 2;
             AddDrawCallback(draw_conveyor_belt_strips, m);
             break;
@@ -867,7 +867,7 @@ void update_conveyor_group_motion_transforms(int index, void *arg) {
         do {
             Moby *moby = (Moby *)(kalebo3_moby_array + ((*(unsigned short *)p & 0x7FFF) << 8));
             if (moby->oclass == MOBY_CLASS_CONVEYOR_BELT_471) {
-                update_entity_matrix(((char *)moby->pvars) + 0x20, arg, &moby->rot, &moby->rot);
+                get_moby_ride_from_poses(((char *)moby->pvars) + 0x20, arg, &moby->rot, &moby->rot);
             }
         } while (*p++ >= 0);
     }
@@ -1129,7 +1129,7 @@ void test_dummy_update(unsigned char *moby) {
                                    ((float *)(path + (dummy_data->node << 4)))[5] - ((struct Moby *)moby)->pos.y))) {
                     dummy_data->timer = scale_ticks(30);
                     ((struct Moby *)moby)->state = TEST_DUMMY_STATE_THROW_AT_TARGET;
-                    if (((struct Moby *)moby)->prev_seq != 21) {
+                    if (((struct Moby *)moby)->next_seq != 21) {
                         MobyBlendAnimation(moby, 21, 0, scale_ticks(30));
                     }
                     if (random_integer_below(2)) {
@@ -1147,7 +1147,7 @@ void test_dummy_update(unsigned char *moby) {
             } else {
                 qcopy(position_or_delta.f, dummy_data->target);
             }
-            if (is_value_within_interpolated_window(moby, 15.0f) && dummy_data->child) {
+            if (moby_anim_passes_frame(moby, 15.0f) && dummy_data->child) {
                 float speed = test_dummy_bomb_horizontal_launch_speed * g_frame_time;
                 float gravity = g_frame_time_sq * 10.0f;
                 position_or_delta.f[2] = probe_ground_height(position_or_delta.f, 0, 0.5f);
@@ -1156,16 +1156,16 @@ void test_dummy_update(unsigned char *moby) {
                 launch_velocity.f[2] = 0.0f;
                 vec_scale_to_length(launch_velocity.f, launch_velocity.f, speed);
                 launch_velocity.f[2] =
-                    jump_speed_4318(position_or_direction.f, position_or_delta.f, 0, speed, -gravity);
+                    get_jump_rise_speed(position_or_direction.f, position_or_delta.f, 0, speed, -gravity);
                 spawn_thrown_bomb_r((int)moby, position_or_direction.f, launch_velocity.f, gravity, scale_ticks(300));
             } else if (((struct Moby *)moby)->anim_flags & 2) {
                 dummy_data->node = (dummy_data->node + 1) & 1;
                 ((struct Moby *)moby)->state = TEST_DUMMY_STATE_APPROACH_THROW_NODE;
-                if (((struct Moby *)moby)->prev_seq != 23) {
+                if (((struct Moby *)moby)->next_seq != 23) {
                     MobyBlendAnimation(moby, 23, 0, scale_ticks(30));
                 }
             }
-            if (compute_interpolated_record_value(moby) < 15.0f) {
+            if (get_moby_anim_frame(moby) < 15.0f) {
                 position_or_direction.quad = *(u128 *)&((struct Moby *)moby)->pos;
                 move_test_dummy_toward_position_and_heading(
                     moby, position_or_direction.f,
@@ -1181,7 +1181,7 @@ void test_dummy_update(unsigned char *moby) {
             }
             break;
         case TEST_DUMMY_STATE_MOVE_ALONG_PATH: /* slider: move toward the node, emit, stop on arrival */
-            if (((struct Moby *)moby)->prev_seq == 10) {
+            if (((struct Moby *)moby)->next_seq == 10) {
                 if (((struct Moby *)moby)->anim_flags & 2) {
                     MobyBlendAnimation(moby, 11, 0, 1);
                 }
@@ -1198,7 +1198,7 @@ void test_dummy_update(unsigned char *moby) {
                     Moby_PlaySound_i(6, 0, moby);
                 }
                 if (FastVecLength(position_or_delta.f) < 0.0001f) {
-                    if (((struct Moby *)moby)->prev_seq != 9) {
+                    if (((struct Moby *)moby)->next_seq != 9) {
                         MobyBlendAnimation(moby, 9, 0, scale_ticks(20));
                     }
                     ((struct Moby *)moby)->state = TEST_DUMMY_STATE_TURN_TO_NEXT_PATH_NODE;
@@ -1220,7 +1220,7 @@ void test_dummy_update(unsigned char *moby) {
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
             if (fast_dec_timer(&dummy_data->timer)) {
                 dummy_data->node = next;
-                if (((struct Moby *)moby)->prev_seq != 10) {
+                if (((struct Moby *)moby)->next_seq != 10) {
                     MobyBlendAnimation(moby, 10, 0, scale_ticks(10));
                 }
                 ((struct Moby *)moby)->state = TEST_DUMMY_STATE_MOVE_ALONG_PATH;
@@ -1234,7 +1234,7 @@ void test_dummy_update(unsigned char *moby) {
                                                                 ((struct Moby *)moby)->rot.z)) {
                     dummy_data->timer = scale_ticks(30);
                     ((struct Moby *)moby)->state = TEST_DUMMY_STATE_SPRAY_FROM_CHILD;
-                    if (((struct Moby *)moby)->prev_seq != 1) {
+                    if (((struct Moby *)moby)->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(30));
                     }
                     if (random_integer_below(2)) {
@@ -1275,7 +1275,7 @@ void test_dummy_update(unsigned char *moby) {
             if (((struct Moby *)moby)->anim_flags & 2) {
                 dummy_data->node = (dummy_data->node + 1) & 1;
                 ((struct Moby *)moby)->state = TEST_DUMMY_STATE_APPROACH_SPRAY_NODE;
-                if (((struct Moby *)moby)->prev_seq != 3) {
+                if (((struct Moby *)moby)->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(30));
                 }
             }
@@ -1285,7 +1285,7 @@ void test_dummy_update(unsigned char *moby) {
             move_test_dummy_toward_position_and_heading(moby, position_or_delta.f, dummy_data->f10C);
             if (((struct Moby *)moby)->anim_flags & 2) {
                 ((struct Moby *)moby)->state = dummy_data->next_state;
-                if (((struct Moby *)moby)->prev_seq != dummy_data->next_anim) {
+                if (((struct Moby *)moby)->next_seq != dummy_data->next_anim) {
                     MobyBlendAnimation(moby, dummy_data->next_anim, 0, scale_ticks(20));
                 }
             }
@@ -1305,7 +1305,7 @@ void test_dummy_update(unsigned char *moby) {
                                kalebo3_zero_vec);
             qcopy(position_or_delta.f, position);
             position_or_delta.f[2] += 1.2f;
-            cart_burst(moby, position_or_delta.f, -1, 0.5f, 10.0f);
+            spawn_small_explosion(moby, position_or_delta.f, -1, 0.5f, 10.0f);
             SetDeathBits(moby, 0, -1);
             Moby_PlaySound_i(7, 0, moby);
             dummy_data->lives--;
@@ -1325,7 +1325,7 @@ void test_dummy_update(unsigned char *moby) {
             if (fast_dec_timer(&dummy_data->timer)) {
                 dummy_data->turn = 0.0f;
                 ((struct Moby *)moby)->state = TEST_DUMMY_STATE_APPROACH_FIRST_PATH_NODE;
-                if (((struct Moby *)moby)->prev_seq != 9) {
+                if (((struct Moby *)moby)->next_seq != 9) {
                     MobyBlendAnimation(moby, 9, 0, scale_ticks(10));
                 }
                 dummy_data->f20 = 2.0f;
@@ -1350,7 +1350,7 @@ typedef struct {
     char pad24[10];
     unsigned char substate; /* 0x2E: 2 asks for a respawn */
     char pad2F[49];
-    short reaction[3]; /* 0x60: record RerollEffectCounter and StepColorFade take */
+    short reaction[3]; /* 0x60: record StartColorFade and StepColorFade take */
     char pad66;
     unsigned char reaction_time; /* 0x67 */
     char pad68[96];
@@ -1447,14 +1447,14 @@ void update_test_dummy_damage_and_respawn(void *moby) {
                 record = 0;
             }
             d->reaction_time = 120;
-            RerollEffectCounter(m, d->reaction);
+            StartColorFade(m, d->reaction);
         }
     }
     m->opacity = 255;
     StepColorFade(m, d->reaction);
     if (d->child) {
         moby_point_position(m, test_dummy_hold_joint, d->child->position);
-        build_moby_bone_transform((char *)m, test_dummy_hold_joint, (char *)matrix);
+        get_moby_joint_matrix_in_level((char *)m, test_dummy_hold_joint, (char *)matrix);
         copy_matrix3x4(d->child->matrix[0], matrix);
         vec_scale_to_length(d->child->matrix[0], d->child->matrix[0], 1.0f);
         vec_scale_to_length(d->child->matrix[1], d->child->matrix[1], 1.0f);
@@ -2068,7 +2068,7 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
     if (d->timer != 0) {
         float duration;
         float acceleration;
-        if (m->prev_seq != 5 && scale_ticks(3) > d->timer) {
+        if (m->next_seq != 5 && scale_ticks(3) > d->timer) {
             DefaultVtbl_DeleteMoby(m, 5, 4, scale_ticks(5));
             d->sequence = -1;
         }
@@ -2079,7 +2079,7 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
             root0 > 0.0f) {
             duration = truncate_float_to_s32_r(root0);
         }
-        if (scale_ticks(7) < d->timer && scale_ticks(11) > d->timer && m->prev_seq == 5 &&
+        if (scale_ticks(7) < d->timer && scale_ticks(11) > d->timer && m->next_seq == 5 &&
             (float)scale_ticks(27) < duration) {
             short sequence;
             int chosen;
@@ -2089,8 +2089,8 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
             DefaultVtbl_DeleteMoby(m, sequence, 3, scale_ticks(7));
         }
         if (d->sequence != -1) {
-            if (m->seq == m->prev_seq) {
-                float frame = compute_interpolated_record_value(m);
+            if (m->seq == m->next_seq) {
+                float frame = get_moby_anim_frame(m);
                 if (frame > 7.0f && frame < 20.0f && duration != 0.0f) {
                     float speed = 30.0f / duration;
                     if (speed > 1.7f)
@@ -2110,16 +2110,16 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
                 }
             }
         }
-        if (m->seq == m->prev_seq && m->seq == 5 && duration != 0.0f) {
+        if (m->seq == m->next_seq && m->seq == 5 && duration != 0.0f) {
             float remaining;
             remaining = 50.0f;
-            remaining -= compute_interpolated_record_value(m);
+            remaining -= get_moby_anim_frame(m);
             remaining /= duration;
             m->anim_speed = remaining;
         }
     } else {
         m->anim_speed = 1.0f;
-        if ((m->anim_flags & 2) && m->prev_seq != 0) {
+        if ((m->anim_flags & 2) && m->next_seq != 0) {
             DefaultVtbl_DeleteMoby(m, 0, 0, scale_ticks(8));
         }
     }
@@ -2308,7 +2308,7 @@ void test_dummy_on_hoverboard_update(unsigned char *m) {
             if (n) {
                 FastVecScale(impact, delta, 7.0f);
                 for (i = 0; i < n; i++) {
-                    if (is_moby_in_class_range_500_to_540((int)kalebo3_coll_sphere_moby_hits[i])) {
+                    if (is_crate_moby((int)kalebo3_coll_sphere_moby_hits[i])) {
                         PostHitMessage(kalebo3_coll_sphere_moby_hits[i], (int)m, mask, &d->start_pos, impact, 1.0f);
                     }
                 }
@@ -2393,17 +2393,18 @@ void test_dummy_on_hoverboard_update(unsigned char *m) {
             if (*(short *)&d->unk_2F6 == 0) {
                 int ticks = random_int_between(scale_ticks(10), scale_ticks(13));
 
-                spawn_effect(impact, spray, hoverboard_dummy_spray_initial_color, hoverboard_dummy_spray_final_color,
-                             ticks, 15, 15, 1);
+                spawn_growing_spark_particle(impact, spray, hoverboard_dummy_spray_initial_color,
+                                             hoverboard_dummy_spray_final_color, ticks, 15, 15, 1);
             } else {
                 int ticks;
 
                 FastVecScale(dust, ahead, 0.92f);
                 ticks = random_int_between(scale_ticks(15), scale_ticks(18));
-                spawn_effect(impact, dust, 0x5032F0D2, hoverboard_dummy_spray_final_color, ticks, 30, 20, 1);
+                spawn_growing_spark_particle(impact, dust, 0x5032F0D2, hoverboard_dummy_spray_final_color, ticks, 30,
+                                             20, 1);
                 ticks = random_int_between(scale_ticks(8), scale_ticks(17));
-                spawn_burst(impact, spray, hoverboard_dummy_spray_initial_color, hoverboard_dummy_spray_final_color,
-                            ticks, 1, 15000.0f);
+                spawn_spark_particle(impact, spray, hoverboard_dummy_spray_initial_color,
+                                     hoverboard_dummy_spray_final_color, ticks, 1, 15000.0f);
             }
             break;
     }
@@ -2615,7 +2616,7 @@ void test_dummy_challenge_update(char *m) {
             break;
         case SCENE_STATE_WAIT_FOR_TRIGGER: {
             char *player = &((struct Hero *)g_hero)->motion.pos;
-            if (!is_point_inside_clip_volume(player, scene_data->trigger))
+            if (!is_point_in_cuboid(player, scene_data->trigger))
                 break;
             scene_data->timer = scale_ticks(60);
             moby->state = 2;
@@ -2663,7 +2664,7 @@ void test_dummy_challenge_update(char *m) {
         case SCENE_STATE_COMPLETE:
             break;
         case SCENE_STATE_HIDDEN_WAIT_FOR_TRIGGER:
-            if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, scene_data->trigger)) {
+            if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, scene_data->trigger)) {
                 activate_door_647_group_and_find_nearest(scene_data->helper, 0);
                 activate_test_dummy_group(scene_data->path);
                 moby->state = 6;
@@ -2671,7 +2672,7 @@ void test_dummy_challenge_update(char *m) {
             break;
         case SCENE_STATE_HIDDEN_WAIT_FOR_LINKED_MOBYS: {
             char *player = &((struct Hero *)g_hero)->motion.pos;
-            if (is_point_inside_clip_volume(player, scene_data->trigger) && scene_data->camera >= 0)
+            if (is_point_in_cuboid(player, scene_data->trigger) && scene_data->camera >= 0)
                 *(unsigned short *)(player + 0x225A) = *(unsigned short *)&scene_data->camera;
             if (!count_active_moby_group_members(scene_data->path, -1)) {
                 moby->state = 4;
@@ -2832,7 +2833,7 @@ void help_desk_lady_update(Moby *moby) {
         case HELP_DESK_POLL_DIALOGUE: {
             L16WatchPlayer *player = (L16WatchPlayer *)((char *)&hero_globals_base_watch + 0xE1D);
             if (player->disabled == 0 && player->mode != 15 && player->mode != 22) {
-                if (is_point_inside_clip_volume((char *)player->position, watch_data->activation_region) &&
+                if (is_point_in_cuboid((char *)player->position, watch_data->activation_region) &&
                     Npc_TryStartDialog(moby, activation))
                     moby->state = 2;
             }
@@ -2854,9 +2855,8 @@ void help_desk_lady_update(Moby *moby) {
             break;
     }
     flags = (L16WatchFlags *)((char *)&special_items_base_watch + 0x13B);
-    if (!flags->entered &&
-        is_point_inside_clip_volume(&((struct Hero *)((char *)&hero_globals_base_watch + 0xE1D))->motion.pos,
-                                    watch_data->entry_region))
+    if (!flags->entered && is_point_in_cuboid(&((struct Hero *)((char *)&hero_globals_base_watch + 0xE1D))->motion.pos,
+                                              watch_data->entry_region))
         flags->entered = 1;
     if (!((L16WatchFlags *)((char *)&special_items_base_watch + 0x13B))->mission &&
         ((L16WatchPlayer *)((char *)&hero_globals_base_watch + 0xE1D))->mode == 15)
@@ -2864,7 +2864,7 @@ void help_desk_lady_update(Moby *moby) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (moby->prev_seq == 0) {
+    if (moby->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_watch + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&moby->pos, player) < 8.0f &&
@@ -3097,7 +3097,7 @@ void CratePlatformUpdate(L16CrateMoby *m) {
             break;
         }
         case 2:
-            if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, d->trigger)) {
+            if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, d->trigger)) {
                 if (d->mode == 1) {
                     MobySetAnimation(m, 0, 0);
                 } else {
@@ -3174,7 +3174,7 @@ void CratePlatformUpdate(L16CrateMoby *m) {
             break;
         case 6:
             if (step_moby_motion(m, d->knock) & 3) {
-                cart_burst(m, m->position, -1, 1.0f, 13.0f);
+                spawn_small_explosion(m, m->position, -1, 1.0f, 13.0f);
                 DeleteMoby(m);
                 return;
             }
@@ -3360,7 +3360,7 @@ void PathPickup_Update(char *moby) {
         d->unk_AA = -1;
     }
     FastVecSub(v20, &((Moby *)moby)->pos, v00);
-    update_entity_matrix(d->matrix, v20, v10, &((Moby *)moby)->rot);
+    get_moby_ride_from_poses(d->matrix, v20, v10, &((Moby *)moby)->rot);
 }
 extern unsigned char item_available[];
 
@@ -3775,7 +3775,7 @@ void chomper_update(char *m) {
                 chomper_moby->flags |= 0x8000;
             qcopy(&chomper_data->last_pos, &chomper_moby->pos);
             chomper_moby->state = CHOMPER_WAIT_TO_APPROACH_TARGET;
-            if (chomper_moby->prev_seq != 2)
+            if (chomper_moby->next_seq != 2)
                 MobyBlendAnimation(chomper_moby, 2, 0, scale_ticks(20));
             chomper_data->unk_58 = truncate_float_to_s32_r(8.0f);
             chomper_data->unk_5A = truncate_float_to_s32_r(3.2f);
@@ -3783,7 +3783,7 @@ void chomper_update(char *m) {
         case CHOMPER_WAIT_TO_APPROACH_TARGET:
             if (chomper_data->mode != 2) {
                 chomper_moby->state = CHOMPER_APPROACH_TARGET;
-                if (chomper_moby->prev_seq != 0)
+                if (chomper_moby->next_seq != 0)
                     MobyBlendAnimation(chomper_moby, 0, 0, scale_ticks(20));
             }
             break;
@@ -3793,7 +3793,7 @@ void chomper_update(char *m) {
         case CHOMPER_APPROACH_TARGET:
             if (move_chomper_toward_position(chomper_moby, &chomper_data->target) < 1.25f) {
                 chomper_moby->state = CHOMPER_FACE_TARGET;
-                if (chomper_moby->prev_seq != 1)
+                if (chomper_moby->next_seq != 1)
                     MobyBlendAnimation(chomper_moby, 1, 0, scale_ticks(20));
             } else if (chomper_data->mode == 2)
                 chomper_moby->state = CHOMPER_RETURN_HOME;
@@ -3804,12 +3804,12 @@ void chomper_update(char *m) {
                 fast_atan2(chomper_data->target.x - chomper_moby->pos.x, chomper_data->target.y - chomper_moby->pos.y);
             SteerAngleWithVelocity(yaw, &chomper_data->turn_vel, angle, g_frame_time_sq * DEG(720),
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
-            if (is_value_within_interpolated_window(chomper_moby, 13.0f)) {
+            if (moby_anim_passes_frame(chomper_moby, 13.0f)) {
                 collect_mobies_in_sphere_at_moby_point_v(chomper_moby, 0, 1, 0.333f, 1.0f, 1.0f, 0, 1, 0);
             } else if ((chomper_moby->anim_flags & 2) &&
                        fast_vec_dist(&chomper_moby->pos, &chomper_data->target) > 1.5f) {
                 chomper_moby->state = CHOMPER_APPROACH_TARGET;
-                if (chomper_moby->prev_seq != 0)
+                if (chomper_moby->next_seq != 0)
                     MobyBlendAnimation(chomper_moby, 0, 0, scale_ticks(20));
             }
             break;
@@ -3817,7 +3817,7 @@ void chomper_update(char *m) {
         case CHOMPER_RETURN_HOME:
             if (move_chomper_toward_position(chomper_moby, &chomper_data->last_pos) < 1.0f) {
                 chomper_moby->state = CHOMPER_WAIT_TO_APPROACH_TARGET;
-                if (chomper_moby->prev_seq != 2)
+                if (chomper_moby->next_seq != 2)
                     MobyBlendAnimation(chomper_moby, 2, 0, scale_ticks(20));
             } else if (chomper_data->mode != 2)
                 chomper_moby->state = CHOMPER_APPROACH_TARGET;
@@ -3830,7 +3830,7 @@ void chomper_update(char *m) {
             break;
         case CHOMPER_KNOCKBACK:
             if (step_moby_motion(chomper_moby, chomper_data->carry) & 0x140) {
-                cart_burst(chomper_moby, &chomper_moby->pos, 6, 0.5f, 13.0f);
+                spawn_small_explosion(chomper_moby, &chomper_moby->pos, 6, 0.5f, 13.0f);
                 SetDeathBits(chomper_moby, 0, -1);
                 DeleteMoby(chomper_moby);
             }
@@ -3844,7 +3844,7 @@ extern float chomper_knockback_horizontal_speed SDATA(chomper_knockback_horizont
 
 typedef struct {
     char pad0[272];
-    short reaction[3]; /* 0x110: record RerollEffectCounter and StepColorFade take */
+    short reaction[3]; /* 0x110: record StartColorFade and StepColorFade take */
     char pad116;
     unsigned char reaction_time; /* 0x117 */
     char pad118[8];
@@ -3913,14 +3913,14 @@ void update_chomper_hit_reaction_and_target(void *chomper_instance) {
         pursuit_data->timer = g_frame_time * 2.0f;
         chomper_moby->flags &= ~0x1000;
         *(u128 *)scratch = *(u128 *)&hit->push;
-        trooper_knockback_arc(scratch, scratch + 4, &pursuit_data->jump_speed, &pursuit_data->turn_speed);
+        split_hit_push(scratch, scratch + 4, &pursuit_data->jump_speed, &pursuit_data->turn_speed);
         InitKnockback_v(chomper_moby, pursuit_data->knock, 5, 1, 0, scratch[4]);
         pursuit_data->f170 = 8.0f;
         pursuit_data->f174 = 16.0f;
         chomper_moby->state = 8;
         chomper_moby->i94 = 0;
         pursuit_data->reaction_time = 120;
-        RerollEffectCounter(chomper_moby, pursuit_data->reaction);
+        StartColorFade(chomper_moby, pursuit_data->reaction);
     }
     chomper_moby->bA4 = 255;
     StepColorFade(chomper_moby, pursuit_data->reaction);

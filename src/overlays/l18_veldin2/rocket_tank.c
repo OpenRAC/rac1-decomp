@@ -217,12 +217,11 @@ void rocket_tank_update(M1454 *m) {
             update_rocket_tank_path_movement_v(m);
             ApproachValue(&d->f130, 30.0f, g_frame_time * 6.0f);
             d->f134 = FastAddRots(d->f134, g_frame_time * DEG(360));
-            if (is_value_within_interpolated_window((char *)m, 4.0f) ||
-                is_value_within_interpolated_window((char *)m, 10.0f)) {
+            if (moby_anim_passes_frame((char *)m, 4.0f) || moby_anim_passes_frame((char *)m, 10.0f)) {
                 float v[4];
                 float w[4];
                 float s;
-                if (compute_interpolated_record_value(m) < 7.0f) {
+                if (get_moby_anim_frame(m) < 7.0f) {
                     moby_point_position(m, 1, w);
                     s = rocket_tank_shot_speed;
                 } else {
@@ -293,7 +292,7 @@ void update_rocket_tank_damage_and_aim(void *mv) {
             }
             return;
         }
-        RerollEffectCounter(m, &d->color_fade);
+        StartColorFade(m, &d->color_fade);
     }
     ((Moby *)m)->hit_slot = 255;
     if (FindNearestTargetMoby(m, (char *)&d->aim_pos, 30.0f) != 2) {

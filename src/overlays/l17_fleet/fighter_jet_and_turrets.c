@@ -229,8 +229,7 @@ void fleet_beam_update(char *m) {
             *(v128 *)beam_vars->p30 = *(v128 *)b;
             break;
         case BEAM_UPDATE_STATIONARY:
-            if (beam_vars->clip_volume == -1 ||
-                is_point_inside_clip_volume(&g_hero.motion.pos, beam_vars->clip_volume)) {
+            if (beam_vars->clip_volume == -1 || is_point_in_cuboid(&g_hero.motion.pos, beam_vars->clip_volume)) {
                 flag = 1;
             }
             break;
@@ -250,8 +249,7 @@ void fleet_beam_update(char *m) {
                 lerp_vector(&beam_moby->pos, beam_vars, fleet_camera_points + (beam_vars->path_index << 7) + 0x30,
                             beam_vars->osc_t);
             }
-            if (beam_vars->clip_volume == -1 ||
-                is_point_inside_clip_volume(&g_hero.motion.pos, beam_vars->clip_volume)) {
+            if (beam_vars->clip_volume == -1 || is_point_in_cuboid(&g_hero.motion.pos, beam_vars->clip_volume)) {
                 *(v128 *)beam_vector_scratch = 0;
                 beam_vector_scratch[0] = 13.0f;
                 transform_vector_by_basis(beam_vector_scratch, beam_vector_scratch, beam_moby->rot_row0);
@@ -283,11 +281,10 @@ void fleet_beam_update(char *m) {
         *(v128 *)beam_vars->p20 = *(v128 *)c;
     }
     if (flag) {
-        beam_vars->scale =
-            FastCos(FastAddRots(DEG(180), (compute_interpolated_record_value(beam_moby) - beam_vars->anim_start) /
-                                              beam_vars->anim_period)) *
-                0.02f +
-            0.09f;
+        beam_vars->scale = FastCos(FastAddRots(DEG(180), (get_moby_anim_frame(beam_moby) - beam_vars->anim_start) /
+                                                             beam_vars->anim_period)) *
+                               0.02f +
+                           0.09f;
         vec_scale_to_length(beam_vars->p10, beam_vector_scratch, 0.2f);
         FastVecSub(beam_endpoint_position_scratch, &beam_moby->pos, beam_vars->p10);
         *(v128 *)beam_vars->p10 = *(v128 *)beam_endpoint_position_scratch;
@@ -482,7 +479,7 @@ void dreks_fleet_turret_update(char *m) {
                 float turn;
                 float off;
 
-                transform_scaled_vertex_batch(m, 2, &fleet_turret_aim_vertex_indices, (char *)j);
+                get_moby_joint_places(m, 2, &fleet_turret_aim_vertex_indices, (char *)j);
                 FastVecScale(tmp, fleet_camera_points + (d->zone << 7), random_float_between(0.0f, 1.0f));
                 FastVecAdd(acc, tmp, fleet_camera_points + (d->zone << 7) + 0x30);
                 FastVecScale(tmp, fleet_camera_points + (d->zone << 7) + 0x10, random_float_between(0.0f, 1.0f));
@@ -508,7 +505,7 @@ void dreks_fleet_turret_update(char *m) {
                         vec_scale_to_length(j, dir, g_frame_time * 60.0f);
                         FastVecAdd(j + 4, j, j + 4);
                         qzero(zero);
-                        p = PartType27Spawn((char *)(j + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
+                        p = spawn_fading_particle((char *)(j + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
                         if (p != 0) {
                             p[9] = truncate_float_to_s32_r(4.0f) + 0x70;
                         }
@@ -536,7 +533,7 @@ void dreks_fleet_turret_update(char *m) {
                 float turn;
                 float off;
 
-                transform_scaled_vertex_batch(m, 2, &fleet_turret_aim_vertex_indices, (char *)j);
+                get_moby_joint_places(m, 2, &fleet_turret_aim_vertex_indices, (char *)j);
                 FindNearestTargetMoby(m, &aim, 512.0f);
                 FastVecSub(dir, aim.pos, j);
                 qcopy(from, j + 4);
@@ -556,7 +553,7 @@ void dreks_fleet_turret_update(char *m) {
                             FastVecSub(tmp, j + 4, j);
                             vec_scale_to_length(tmp, tmp, 250.0f);
                             FastVecAdd(tmp, tmp, j + 4);
-                            p = PartType27Spawn((char *)(j + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
+                            p = spawn_fading_particle((char *)(j + 4), (char *)zero, 0x80FF8F6F, 3, 1260000.0f);
                             if (p != 0) {
                                 p[9] = truncate_float_to_s32_r(4.0f) + 0x70;
                             }
@@ -577,7 +574,7 @@ void dreks_fleet_turret_update(char *m) {
                                fleet_zero_vec);
             SpawnBreakFragment(m, 1595, (float *)(m + 0x10), m + 0x40, 0, 0, 0.0f, fleet_zero_vec, fleet_zero_vec,
                                fleet_zero_vec);
-            cart_burst(m, m + 0x10, -1, 10.0f, 13.0f);
+            spawn_small_explosion(m, m + 0x10, -1, 10.0f, 13.0f);
             DeleteMoby(m);
             break;
     }
@@ -617,7 +614,7 @@ void process_dreks_fleet_turret_hits(char *m) {
                 *(short *)&((Moby *)m)->flags &= 0xEFFF;
             }
             d->flash = 240;
-            RerollEffectCounter(m, (short *)e);
+            StartColorFade(m, (short *)e);
         }
         ((Moby *)m)->hit_slot = 255;
         StepColorFade(m, e);
@@ -972,7 +969,7 @@ void floating_mine_update(char *m) {
                         t[2] = random_float_between(-0.5f, 2.0f);
                         *(u128 *)d = *(u128 *)t;
                         vec_scale_to_length(d, d, random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                        PartType34Spawn(m + 0x10, d, random_float_between(0.05f, 0.1f) * 210000.0f, yy);
+                        spawn_bubble_particle(m + 0x10, d, random_float_between(0.05f, 0.1f) * 210000.0f, yy);
                     } while (--i >= 0);
                     DeleteMoby(m);
                 }
@@ -1057,10 +1054,10 @@ void StopsPlatformUpdate(char *m) {
             }
             (d->sound_slot) = -1;
             if (absolute_float(((Moby *)m)->rot.x) < DEG(45) || g_hero.magnet_mode != 0) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, (d->clip_a)) == 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, (d->clip_a)) == 0) {
                     if ((d->trigger_moby) == -1)
                         break;
-                    if (is_point_inside_clip_volume(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)) == 0)
+                    if (is_point_in_cuboid(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)) == 0)
                         break;
                 }
                 if (*(int *)(*(char **)(m + 0x24) + 0x28) != 0 && voice_is_playing(m, (d->sound_slot)) == 0) {
@@ -1081,12 +1078,12 @@ void StopsPlatformUpdate(char *m) {
                 }
             }
             (d->sound_slot) = -1;
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, (d->clip_b)))
+            if (is_point_in_cuboid(&g_hero.motion.pos, (d->clip_b)))
                 break;
-            if (is_point_inside_clip_volume(fleet_camera_pos, (d->clip_b)))
+            if (is_point_in_cuboid(fleet_camera_pos, (d->clip_b)))
                 break;
             if ((d->trigger_moby) != -1 &&
-                is_point_inside_clip_volume(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)))
+                is_point_in_cuboid(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)))
                 break;
             if (*(int *)(*(char **)(m + 0x24) + 0x28) != 0 && voice_is_playing(m, (d->sound_slot)) == 0) {
                 (d->sound_slot) = Moby_PlaySound(0, 4, (int)m);
@@ -1097,10 +1094,10 @@ void StopsPlatformUpdate(char *m) {
             if (*(int *)(*(char **)(m + 0x24) + 0x28) != 0 && voice_is_playing(m, (d->sound_slot)) == 0) {
                 (d->sound_slot) = Moby_PlaySound(0, 4, (int)m);
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, (d->clip_a)) ||
-                is_point_inside_clip_volume(fleet_camera_pos, (d->clip_a)) ||
+            if (is_point_in_cuboid(&g_hero.motion.pos, (d->clip_a)) ||
+                is_point_in_cuboid(fleet_camera_pos, (d->clip_a)) ||
                 ((d->trigger_moby) != -1 &&
-                 is_point_inside_clip_volume(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)))) {
+                 is_point_in_cuboid(fleet_mobys + (d->trigger_moby) * 0x100 + 0x10, (d->clip_a)))) {
                 m[0x20] = 2;
                 break;
             }
@@ -2536,7 +2533,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     ApproachValue(&d->f130, 0.0f, g_frame_time * 4.0f);
                     fighter_jet_transition_fade_value = d->f130;
                 }
-                jet_animate((unsigned char *)moby, fleet_jet_idle_anim_speed * fighter_jet_scale);
+                add_ground_shadow((unsigned char *)moby, fleet_jet_idle_anim_speed * fighter_jet_scale);
                 break;
             }
             case 2: {
@@ -3039,7 +3036,7 @@ void magnet_elevator_update(char *moby) {
         }
     }
     FastVecAdd(delta, delta, moby + 0x10);
-    update_entity_matrix(state + 0x20, delta, rot, moby + 0x40);
+    get_moby_ride_from_poses(state + 0x20, delta, rot, moby + 0x40);
 }
 extern Hero g_hero;
 
@@ -3130,16 +3127,16 @@ void robot_dog_1382_update(unsigned char *m) {
     if (((Moby *)m)->state != 12) {
         a = d->c2B0;
         if (a != -1) {
-            r = is_point_inside_clip_volume(fleet_camera_pos, a) == 0;
+            r = is_point_in_cuboid(fleet_camera_pos, a) == 0;
             b = d->c2B4;
             if (b != -1) {
-                r &= is_point_inside_clip_volume(fleet_camera_pos, b) == 0;
+                r &= is_point_in_cuboid(fleet_camera_pos, b) == 0;
             }
         } else if (d->c2B8 != -1) {
-            r = is_point_inside_clip_volume(fleet_camera_pos, a);
+            r = is_point_in_cuboid(fleet_camera_pos, a);
             b = d->c2BC;
             if (b != -1) {
-                r |= is_point_inside_clip_volume(fleet_camera_pos, b);
+                r |= is_point_in_cuboid(fleet_camera_pos, b);
             }
         }
     }
@@ -3188,7 +3185,7 @@ void robot_dog_1382_update(unsigned char *m) {
         case 1:
             if (d->mode != 0 && random_integer_below(31) == 0) {
                 ((Moby *)m)->state = 2;
-                if (((Moby *)m)->prev_seq != 1) {
+                if (((Moby *)m)->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
             }
@@ -3198,23 +3195,23 @@ void robot_dog_1382_update(unsigned char *m) {
                 int s = d->mode;
                 if (s == 2) {
                     if (random_integer_below(3)) {
-                        if (((Moby *)m)->prev_seq != s) {
+                        if (((Moby *)m)->next_seq != s) {
                             MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                         }
                     } else if (hero_globals_base[0x2EC1] != 3) {
                         ((Moby *)m)->state = 7;
-                        if (((Moby *)m)->prev_seq != 8) {
+                        if (((Moby *)m)->next_seq != 8) {
                             MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                         }
                     } else {
                         ((Moby *)m)->state = 6;
-                        if (((Moby *)m)->prev_seq != 7) {
+                        if (((Moby *)m)->next_seq != 7) {
                             MobyBlendAnimation(m, 7, 0, scale_ticks(10));
                         }
                     }
                 } else {
                     ((Moby *)m)->state = 5;
-                    if (((Moby *)m)->prev_seq != 3) {
+                    if (((Moby *)m)->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                     }
                     d->t1E0 = scale_ticks(120);
@@ -3234,16 +3231,16 @@ void robot_dog_1382_update(unsigned char *m) {
                 SteerAngleWithVelocity(yaw, &d->yawvel, ang, turn, turn, g_frame_time * DEG(200));
                 if (absolute_float(d->yawvel) > g_frame_time * DEG(5)) {
                     if (d->yawvel < 0.0f) {
-                        if (((Moby *)m)->prev_seq != 4) {
+                        if (((Moby *)m)->next_seq != 4) {
                             MobyBlendAnimation(m, 4, 0, scale_ticks(10));
                         }
                     } else {
-                        if (((Moby *)m)->prev_seq != 5) {
+                        if (((Moby *)m)->next_seq != 5) {
                             MobyBlendAnimation(m, 5, 0, scale_ticks(10));
                         }
                     }
                 } else {
-                    if (((Moby *)m)->prev_seq != 3) {
+                    if (((Moby *)m)->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                     }
                 }
@@ -3251,23 +3248,23 @@ void robot_dog_1382_update(unsigned char *m) {
                 mode = d->mode;
                 if (mode == 2 && (FastDecTimer(&d->t1E2) || hero_globals_base[0x2EC1] != 3)) {
                     if (random_integer_below(3) == 0) {
-                        if (((Moby *)m)->prev_seq != mode) {
+                        if (((Moby *)m)->next_seq != mode) {
                             MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                         }
                     } else if (hero_globals_base[0x2EC1] != 3) {
                         ((Moby *)m)->state = 7;
-                        if (((Moby *)m)->prev_seq != 8) {
+                        if (((Moby *)m)->next_seq != 8) {
                             MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                         }
                     } else {
                         ((Moby *)m)->state = 6;
-                        if (((Moby *)m)->prev_seq != 7) {
+                        if (((Moby *)m)->next_seq != 7) {
                             MobyBlendAnimation(m, 7, 0, scale_ticks(10));
                         }
                     }
                 } else if (d->t1E0 == 0 && d->mode == 0) {
                     ((Moby *)m)->state = 3;
-                    if (((Moby *)m)->prev_seq != 0) {
+                    if (((Moby *)m)->next_seq != 0) {
                         a = random_integer_below(
                             *(unsigned char *)(*(char **)(*(char **)&((struct Moby *)m)->pclass + 0x48) + 0x10));
                         MobyBlendAnimation(m, 0, a, scale_ticks(10));
@@ -3275,7 +3272,7 @@ void robot_dog_1382_update(unsigned char *m) {
                 }
             } else if (random_integer_below(31) == 0) {
                 ((Moby *)m)->state = 3;
-                if (((Moby *)m)->prev_seq != 0) {
+                if (((Moby *)m)->next_seq != 0) {
                     a = random_integer_below(
                         *(unsigned char *)(*(char **)(*(char **)&((struct Moby *)m)->pclass + 0x48) + 0x10));
                     MobyBlendAnimation(m, 0, a, scale_ticks(10));
@@ -3285,7 +3282,7 @@ void robot_dog_1382_update(unsigned char *m) {
         case 3:
             if (((Moby *)m)->anim_flags & 2) {
                 ((Moby *)m)->state = 1;
-                if (((Moby *)m)->prev_seq != 0) {
+                if (((Moby *)m)->next_seq != 0) {
                     a = random_integer_below(
                         *(unsigned char *)(*(char **)(*(char **)&((struct Moby *)m)->pclass + 0x48) + 0x10) - 1);
                     MobyBlendAnimation(m, 0, a, scale_ticks(10));
@@ -3298,7 +3295,7 @@ void robot_dog_1382_update(unsigned char *m) {
             if (s != 2) {
                 if (random_integer_below(20) == 0) {
                     ((Moby *)m)->state = 5;
-                    if (((Moby *)m)->prev_seq != 3) {
+                    if (((Moby *)m)->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                     }
                     d->t1E2 = scale_ticks(120);
@@ -3310,21 +3307,21 @@ void robot_dog_1382_update(unsigned char *m) {
                                                     ((int **)fleet_paths)[d->path][0]) != 0) {
                 if (random_integer_below(20) == 0) {
                     ((Moby *)m)->state = 8;
-                    if (((Moby *)m)->prev_seq != 1) {
+                    if (((Moby *)m)->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
             } else if (((Moby *)m)->anim_flags & 2) {
                 if (random_integer_below(3) == 0) {
-                    if (((Moby *)m)->prev_seq != s) {
+                    if (((Moby *)m)->next_seq != s) {
                         MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                     }
                 } else if (random_integer_below(7) == 0) {
-                    if (((Moby *)m)->prev_seq != 8) {
+                    if (((Moby *)m)->next_seq != 8) {
                         MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                     }
                 } else {
-                    if (((Moby *)m)->prev_seq != 7) {
+                    if (((Moby *)m)->next_seq != 7) {
                         MobyBlendAnimation(m, 7, 0, scale_ticks(10));
                     }
                 }
@@ -3340,14 +3337,14 @@ void robot_dog_1382_update(unsigned char *m) {
                     if (point_in_path_xy(&g_hero.motion.pos, ((int **)fleet_paths)[d->path] + 4,
                                          ((int **)fleet_paths)[d->path][0]) == 0) {
                         ((Moby *)m)->state = 11;
-                        if (((Moby *)m)->prev_seq != 9) {
+                        if (((Moby *)m)->next_seq != 9) {
                             MobyBlendAnimation(m, 9, 0, scale_ticks(10));
                         }
                         break;
                     }
                 }
                 ((Moby *)m)->state = 9;
-                if (((Moby *)m)->prev_seq != 9) {
+                if (((Moby *)m)->next_seq != 9) {
                     MobyBlendAnimation(m, 9, 0, scale_ticks(10));
                 }
             }
@@ -3362,7 +3359,7 @@ void robot_dog_1382_update(unsigned char *m) {
                 ((Moby *)m)->state = 11;
             } else if (vec_distance_xy(&((struct Moby *)m)->pos, d->v180) < 1.8f) {
                 ((Moby *)m)->state = 10;
-                if (((Moby *)m)->prev_seq != 10) {
+                if (((Moby *)m)->next_seq != 10) {
                     MobyBlendAnimation(m, 10, 5, scale_ticks(10));
                 }
             } else if (fast_vec_dist(d->v180, &d->home) > 32.0f ||
@@ -3373,10 +3370,10 @@ void robot_dog_1382_update(unsigned char *m) {
         case 10:
             if (((Moby *)m)->anim_flags & 2) {
                 ((Moby *)m)->state = 11;
-                if (((Moby *)m)->prev_seq != 9) {
+                if (((Moby *)m)->next_seq != 9) {
                     MobyBlendAnimation(m, 9, 0, scale_ticks(10));
                 }
-            } else if (absolute_float(compute_interpolated_record_value(m) - 17.5f) <= 0.25f &&
+            } else if (absolute_float(get_moby_anim_frame(m) - 17.5f) <= 0.25f &&
                        absolute_float(d->v180[2] - ((Moby *)m)->pos.z) < 1.0f &&
                        FastDiffRots(fast_atan2(d->v180[0] - ((Moby *)m)->pos.x, d->v180[1] - ((Moby *)m)->pos.y),
                                     ((Moby *)m)->rot.z) < DEG(15) &&
@@ -3400,7 +3397,7 @@ void robot_dog_1382_update(unsigned char *m) {
             dist = vec_distance_xy(&((struct Moby *)m)->pos, &d->home);
             if ((dist < 1.4f && (((Moby *)m)->anim_flags & 2)) || dist < 0.3f) {
                 ((Moby *)m)->state = 5;
-                if (((Moby *)m)->prev_seq != 3) {
+                if (((Moby *)m)->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
                 d->t1E2 = scale_ticks(120);
@@ -3414,7 +3411,7 @@ void robot_dog_1382_update(unsigned char *m) {
                     if (point_in_path_xy(&g_hero.motion.pos, ((int **)fleet_paths)[d->path] + 4,
                                          ((int **)fleet_paths)[d->path][0]) != 0) {
                         ((Moby *)m)->state = 10;
-                        if (((Moby *)m)->prev_seq != 10) {
+                        if (((Moby *)m)->next_seq != 10) {
                             MobyBlendAnimation(m, 10, 0, scale_ticks(10));
                         }
                     }
@@ -3426,7 +3423,7 @@ void robot_dog_1382_update(unsigned char *m) {
             if (step_moby_motion(m, d->a120) & 0x60) {
                 clear_u64_value(tmp);
                 ((Moby *)m)->state = 5;
-                if (((Moby *)m)->prev_seq != 3) {
+                if (((Moby *)m)->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
                 d->t1E2 = scale_ticks(120);
@@ -3442,7 +3439,7 @@ void robot_dog_1382_update(unsigned char *m) {
                 float *zero;
                 clear_u64_value(tmp);
                 zero = fleet_zero_vec;
-                cart_burst(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
+                spawn_small_explosion(m, &((struct Moby *)m)->pos, -1, 0.5f, 13.0f);
                 SpawnBreakFragment((char *)m, 1742, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,
                                    zero, zero, zero);
                 SpawnBreakFragment((char *)m, 1743, &((struct Moby *)m)->pos.x, &((struct Moby *)m)->rot, 0, 0, 0.0f,

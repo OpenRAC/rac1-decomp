@@ -1,3 +1,9 @@
+/* What mobys need from frame to frame: their update, animations and the blend between two, random numbers, the ground
+   under them, what a hit does, values that go softly to a goal, quaternions, paths, help messages, and the counts of
+   gold bolts, gold weapons and skill points.
+   mobyutil.cpp in the original source; text 0x213A78-0x2161E0. Name and boundary from the NTSC split of this game,
+   mapped to PAL by matching function sizes -- see docs/history/decomp-progress.md. */
+
 #include "common.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -6,7 +12,14 @@
 #include "structs/misc.h"
 #include "game/math/fastfunc.h"
 #include "data/executable.h"
-#include "structs/anim.h"
+#include "structs/collision.h"
+#include "structs/cuboid.h"
+#include "structs/hit_message.h"
+#include "structs/hit_response.h"
+#include "structs/knockback.h"
+#include "structs/moby_anim.h"
+#include "structs/path.h"
+#include "structs/target_info.h"
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "game/ui/hud.h"
@@ -14,85 +27,72 @@
 #include "game/ui/vendor.h"
 #include "core/libc/printf_rand.h"
 
-/*
- * mobyutil.cpp in the original source; text 0x213A78-0x2161E0.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
-extern float resident_packed_direction[] NOT_SDA;
+extern float shadow_direction[] NOT_SDA; /* the way the shadows fall, of length 1 */
 
 ASM_FUNC("asm/handwritten/text", func_00213A78);
 
 LINKER_REMNANT("asm/remnants/text", func_00213BAC);
 
-typedef struct {
-    int key;
-    int a;
-    int b;
-} Rec0C;
-extern Rec0C resident_class_defaults[];
+/* A class of the executable itself. */
+typedef struct ResidentClassDefaults {
+    int oclass; /* -1 ends the table */
+    int update; /* address of its update function, 0 none */
+    void **callbacks;
+} ResidentClassDefaults;
+extern ResidentClassDefaults resident_class_defaults[];
 
-extern char *moby_class_resources[];
+extern MobyClass *moby_class_resources[];
 extern int resident_moby_class_count MACRO_ADDR;
 
-/* Looks arg0 up in the {key, a, b} table resident_class_defaults (ended by key -1).
-   resident_moby_class_count is read at every use, not cached in a local: CSE then
-   reproduces retail's load order and its surviving register copy. */
-struct Obj {
-    u8 pad_00[44];
-    s32 extra;                       /* 0x2C */
-};
-
-/* Looks id up in the {key, a, b} table resident_class_defaults (ended by key -1).
-   resident_moby_class_count is read at every use, not cached in a local: CSE then
-   reproduces retail's load order and its surviving register copy. */
-
-void assign_moby_class_data(int id) {
-    struct Obj *class_resource;
+/* Gives the class that is loaded next its update function and callbacks, from the table; a class that is not in it gets
+   those of the last row (no functions, assumed).
+   KEPT: reads resident_moby_class_count again at each use. */
+void assign_moby_class_data(int oclass) {
+    MobyClass *class;
     int i = 0;
 
-    class_resource = moby_class_resources[resident_moby_class_count];
-    while (resident_class_defaults[i].key != -1 && resident_class_defaults[i].key != id) {
+    class = moby_class_resources[resident_moby_class_count];
+    while (resident_class_defaults[i].oclass != -1 && resident_class_defaults[i].oclass != oclass) {
         i++;
     }
-    moby_class_updates[resident_moby_class_count] = resident_class_defaults[i].a;
-    if (class_resource != 0) {
-        ((struct Obj *)moby_class_resources[resident_moby_class_count])->extra = resident_class_defaults[i].b;
+    moby_class_updates[resident_moby_class_count] = resident_class_defaults[i].update;
+    if (class != 0) {
+        moby_class_resources[resident_moby_class_count]->callbacks = resident_class_defaults[i].callbacks;
     }
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00213C70);
 
-extern void *visible_moby_list MACRO_ADDR;
+extern Moby *visible_moby_list MACRO_ADDR;
 
+/* Updates the mobys of the executable that are near enough: their animation, their update function and their bounds. */
 void update_visible_resident_objects(void) {
-    char *m;
+    Moby *m;
 
     visible_moby_list = build_resident_visibility_list();
     m = visible_moby_list;
     if (m != 0) {
         while (1) {
-            if ((signed char)*(char *)&((Moby *)m)->state < 0) {
-                m = *(char **)&((Moby *)m)->next;
+            if ((s8)m->state < 0) { /* MOBY_GONE */
+                m = m->next;
             } else {
-                if (!(((Moby *)m)->flags & 0x40)) {
+                if (!(m->flags & MOBY_NO_ANIM)) {
                     advance_moby_animation(m);
                 }
-                /* inline asm: hook call (beq/move/jal with empty slots). The original used inline asm here too: GCC
-                   2.95 reorg leaves both slots empty only next to asm (see reorg.c stop_search_p). */
+                /* KEPT: if (m->update) m->update(m); in assembly, as the original must have it: GCC leaves the two
+                   delay slots empty only next to inline assembly. */
                 {
                     int r;
                     __asm__ volatile("beq %1,$0,1f\n\tmove $4,%2\n\tjal $31,%1\n1:"
                                      : "=r"(r)
-                                     : "r"(*(void (**)(void *))(m + 0x74)), "r"(m)
+                                     : "r"(m->update), "r"(m)
                                      : "$4", "$31", "memory");
                 }
-                if (((Moby *)m)->flags & 0x4) {
-                    m = *(char **)&((Moby *)m)->next;
+                if (m->flags & MOBY_NO_BOUNDS) {
+                    m = m->next;
                 } else {
                     refresh_moby_spatial_bounds(m);
-                    m = *(char **)&((Moby *)m)->next;
+                    m = m->next;
                 }
             }
             if (m == 0)
@@ -103,154 +103,143 @@ void update_visible_resident_objects(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_00213D10);
 
-/* Sets moby m's animation to sequence seq at frame (clamped to the
-   sequence's last frame), the next frame to frame + 1 (clamped the same
-   way, 0 if still out of range), refreshes the frame pointers
-   (update_moby_animation_state) and copies the first float of the new frame to +0x5C.
-   The frame count is re-read through the class at each test, as retail
-   reloads it after the byte stores. */
-void MobySetAnimation(MobyAnim *m, int seq, int frame) {
-    int n = m->pClass->seqs[seq]->nframes;
+/* Starts a sequence at once, at `frame` (the last one when it is past the end).
+   KEPT: reads the number of frames again through the class each time. */
+void MobySetAnimation(Moby *m, int seq, int frame) {
+    int nframes = m->pclass->seqs[seq]->nframes;
 
     m->seq = seq;
-    if (frame >= n) {
-        frame = n - 1;
+    if (frame >= nframes) {
+        frame = nframes - 1;
     }
     m->frame = frame;
-    m->nextFrame = frame + 1;
-    if (m->nextFrame > m->pClass->seqs[seq]->nframes - 1) {
-        m->nextFrame = m->pClass->seqs[seq]->nframes - 1;
+    m->next_frame = frame + 1;
+    if (m->next_frame > m->pclass->seqs[seq]->nframes - 1) {
+        m->next_frame = m->pclass->seqs[seq]->nframes - 1;
     }
-    m->prevSeq = seq;
-    if (m->nextFrame >= m->pClass->seqs[seq]->nframes) {
-        m->nextFrame = 0;
+    m->next_seq = seq;
+    if (m->next_frame >= m->pclass->seqs[seq]->nframes) {
+        m->next_frame = 0;
     }
     update_moby_animation_state(m);
-    m->unk5C = *m->frameData;
-    m->unk70 &= ~2;
+    m->blend_rate = m->cur_frame_data->rate;
+    m->anim_flags &= ~MOBY_ANIM_LOOPED;
 }
 
-extern char moby_blend_slot_poses[];
+extern VecQuad moby_blend_slot_poses[]; /* what Moby.unkF0 was when the pose was kept */
 
-/* As blend_moby_animation_ex below, for a plain sequence change: clamp the frame
-   to the sequence's last one; if the moby hasn't settled, park the
-   current pose in a moby_blend_slot_poses blend slot (seq 0xFF, frame = slot). Then
-   set the new sequence and frame and arm the blend timer from arg3. */
-void MobyBlendAnimation(MobyAnim *arg0, int arg1, int arg2, int arg3) {
-    int n = arg0->pClass->seqs[arg1]->nframes;
+/* The moby is between two frames, or something works on single joints of it. */
+#define ANIM_NOT_SETTLED(m) ((m)->anim_time > 0.025f || (m)->anim_slots != 0 || (m)->manips != 0)
+#define MOBY_POSE_KEPT 255 /* Moby.seq: the pose is row Moby.frame of the kept ones */
+
+/* Goes softly to `frame` of a sequence, in `frames` frames. When the moby is between two frames it keeps its pose now,
+   and blends from that. */
+void MobyBlendAnimation(Moby *m, int seq, int frame, int frames) {
+    int nframes = m->pclass->seqs[seq]->nframes;
     int slot;
-    unsigned char oldSeq;
-    float scale;
+    unsigned char old_seq;
+    float rate;
 
-    if (arg2 >= n) {
-        arg2 = n - 1;
+    if (frame >= nframes) {
+        frame = nframes - 1;
     }
-    if (*(float *)((char *)arg0 + 0x54) > 0.025f || *(int *)((char *)arg0 + 0x60) != 0 ||
-        *(int *)((char *)arg0 + 0x64) != 0) {
-        slot = find_or_allocate_moby_render_slot((int)arg0);
+    if (ANIM_NOT_SETTLED(m)) {
+        slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            capture_moby_blend_pose(arg0, slot | 0x300);
-            qcopy(moby_blend_slot_poses + slot * 16, (char *)arg0 + 0xF0);
-            oldSeq = arg0->seq;
-            if (oldSeq != 255) {
-                *(unsigned char *)((char *)arg0 + 0xA5) = oldSeq;
+            capture_moby_blend_pose(m, slot | 0x300);
+            qcopy(&moby_blend_slot_poses[slot], &m->unkF0);
+            old_seq = m->seq;
+            if (old_seq != MOBY_POSE_KEPT) {
+                m->default_anim = old_seq;
             }
-            arg0->seq = 255;
-            arg0->frame = slot;
+            m->seq = MOBY_POSE_KEPT;
+            m->frame = slot;
         }
     }
-    arg0->nextFrame = arg2;
-    arg0->prevSeq = arg1;
-    update_moby_animation_state(arg0);
-    *(float *)((char *)arg0 + 0x58) = 1.0f;
-    scale = 1.0f / IntToFloat(arg3);
-    *(float *)((char *)arg0 + 0x54) = 0.0f;
-    arg0->unk70 = (unsigned char)(arg0->unk70 & 0xFD);
-    arg0->unk5C = scale;
-    *(unsigned char *)((char *)arg0 + 0x7C) = *((unsigned char *)arg0->pClass->seqs[arg1] + 0x11);
+    m->next_frame = frame;
+    m->next_seq = seq;
+    update_moby_animation_state(m);
+    m->anim_speed = 1.0f;
+    rate = 1.0f / IntToFloat(frames);
+    m->anim_time = 0.0f;
+    m->anim_flags = (unsigned char)(m->anim_flags & ~MOBY_ANIM_LOOPED);
+    m->blend_rate = rate;
+    m->loop_sound = m->pclass->seqs[seq]->loop_sound;
 }
 
-/* Re-registers this MobyAnim in the shared slot table (moby_render_slots, via
-   find_or_allocate_moby_render_slot) when it hasn't settled yet (unk54 > 0.025, or unk60/unk64
-   nonzero) or the caller forces it (arg4 & 4): builds a flags byte from
-   arg4 bits 0/1 (0x100/0x200), hands it to capture_moby_blend_pose, snapshots this
-   moby's unkF0 vector into the matching moby_blend_slot_poses slot, remembers the
-   old seq in unkA5 (unless it was already 0xFF), then marks seq 0xFF and
-   frame = slot. Either way it then sets nextFrame/prevSeq from arg2/arg1,
-   refreshes frame pointers (update_moby_animation_state), arms the timer (unk58 = 1),
-   resets unk54, clears unk70 bit 1, stores 1/IntToFloat(arg3) into
-   unk5C, and copies a not-yet-named byte (offset 0x11) out of
-   pClass->seqs[arg1] into unk7C. */
-void blend_moby_animation_ex(MobyAnim *arg0, int arg1, int arg2, int arg3, int arg4) {
-    int slot;
-    int flags;
-    unsigned char oldSeq;
-    float scale;
+/* blend_moby_animation_ex flags */
+#define BLEND_WITH_SLOTS 1 /* keep what the second animations do to the pose (assumed) */
+#define BLEND_WITH_MANIPS 2 /* and what the manipulators do (assumed) */
+#define BLEND_ALWAYS_KEEP 4 /* keep the pose even when it is settled */
 
-    if (*(float *)((char *)arg0 + 0x54) > 0.025f || *(int *)((char *)arg0 + 0x60) != 0 ||
-        *(int *)((char *)arg0 + 0x64) != 0 || (arg4 & 4)) {
-        slot = find_or_allocate_moby_render_slot((int)arg0);
+/* As MobyBlendAnimation, but `frame` is not checked, and BLEND_* flags say what to keep of the pose. */
+void blend_moby_animation_ex(Moby *m, int seq, int frame, int frames, int flags) {
+    int slot;
+    int pose;
+    unsigned char old_seq;
+    float rate;
+
+    if (ANIM_NOT_SETTLED(m) || (flags & BLEND_ALWAYS_KEEP)) {
+        slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            flags = (arg4 & 1) ? (slot | 0x100) : slot;
-            capture_moby_blend_pose(arg0, (arg4 & 2) ? (flags | 0x200) : flags);
-            qcopy(moby_blend_slot_poses + slot * 16, (char *)arg0 + 0xF0);
-            oldSeq = arg0->seq;
-            if (oldSeq != 255) {
-                *(unsigned char *)((char *)arg0 + 0xA5) = oldSeq;
+            pose = (flags & BLEND_WITH_SLOTS) ? (slot | 0x100) : slot;
+            capture_moby_blend_pose(m, (flags & BLEND_WITH_MANIPS) ? (pose | 0x200) : pose);
+            qcopy(&moby_blend_slot_poses[slot], &m->unkF0);
+            old_seq = m->seq;
+            if (old_seq != MOBY_POSE_KEPT) {
+                m->default_anim = old_seq;
             }
-            arg0->seq = 255;
-            arg0->frame = slot;
+            m->seq = MOBY_POSE_KEPT;
+            m->frame = slot;
         }
     }
-    arg0->nextFrame = arg2;
-    arg0->prevSeq = arg1;
-    update_moby_animation_state(arg0);
-    *(float *)((char *)arg0 + 0x58) = 1.0f;
-    scale = 1.0f / IntToFloat(arg3);
-    *(float *)((char *)arg0 + 0x54) = 0.0f;
-    arg0->unk70 = (unsigned char)(arg0->unk70 & 0xFD);
-    arg0->unk5C = scale;
-    *(unsigned char *)((char *)arg0 + 0x7C) = *((unsigned char *)arg0->pClass->seqs[arg1] + 0x11);
+    m->next_frame = frame;
+    m->next_seq = seq;
+    update_moby_animation_state(m);
+    m->anim_speed = 1.0f;
+    rate = 1.0f / IntToFloat(frames);
+    m->anim_time = 0.0f;
+    m->anim_flags = (unsigned char)(m->anim_flags & ~MOBY_ANIM_LOOPED);
+    m->blend_rate = rate;
+    m->loop_sound = m->pclass->seqs[seq]->loop_sound;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214080);
 
-/* Returns a random integer from 0 to arg0 - 1. */
-int random_integer_below(int arg0) {
-    return ((func_001160D8() >> 16) & 0x7FFF) % arg0;
+/* A random number from 0 to count - 1. */
+int random_integer_below(int count) {
+    return ((func_001160D8() >> 16) & 0x7FFF) % count;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_002140F0);
 
-/* As random_angle_radians: the old note's C, with the mtc1 nop added by the
-   pipeline. */
+/* A random number from a up to b. */
 float random_float_between(float a, float b) {
     int v = func_001160D8();
-    float delta = b - a;
+    float range = b - a;
     v = (v >> 16) & 0x7FFF;
-    return a + (float)v * delta * 3.0517578125e-05f;
+    return a + (float)v * range * (1.0f / 32768.0f);
 }
 
-/* The C of the old revert note: the nop it lacked is ps2eeas's (after
-   an mtc1), which tools/ps2eeas_nops.py now adds. */
+/* A random angle from -180 to 180 degrees. */
 float random_angle_radians(void) {
-    int v = ((func_001160D8() >> 16) & 0xFFF) - 0x800;
-    return (float)v * DEG(180) * 0.00048828125f;
+    int v = ((func_001160D8() >> 16) & 4095) - 2048;
+    return (float)v * DEG(180) * (1.0f / 2048.0f);
 }
 
 extern float random_angle_radians(void);
 extern float random_float_between(float, float);
 extern void BuildSphericalOffset(void *, float, float, float);
 
-/* Writes a random offset with length between arg1 and arg2 in a random direction. */
-void random_spherical_offset(void *arg0, float arg1, float arg2) {
-    float r1 = random_angle_radians();
-    float r2 = random_angle_radians();
+/* Writes an offset of random length between min and max, in a random direction. */
+void random_spherical_offset(void *out, float min, float max) {
+    float yaw = random_angle_radians();
+    float pitch = random_angle_radians();
 
-    BuildSphericalOffset(arg0, random_float_between(arg1, arg2), r1, r2);
+    BuildSphericalOffset(out, random_float_between(min, max), yaw, pitch);
 }
 
-/* Cosine interpolation: a + (b - a) * ((1 - cos(t * pi)) * 0.5). */
+/* From a (t = 0) to b (t = 1), slow at both ends. */
 float cosine_interpolate(float a, float b, float t) {
     if (t == 0.0f) {
         return a;
@@ -263,21 +252,18 @@ float cosine_interpolate(float a, float b, float t) {
 
 LINKER_REMNANT("asm/remnants/text", func_002142B8);
 
-/* Builds two 16-byte copies of *arg0: one with byte offset 8 (a float)
-   forced to 0.01f, the other with its offset-8 float bumped by arg2.
-   Passes both to coll_line_fix (a collision/line test elsewhere in the
-   file's neighbours); returns coll_hit_pos's float at +8 on success, else
-   0.0f. */
-f32 probe_ground_height(void *arg0, s32 arg1, f32 arg2) {
-    char sp0[16];
-    char sp1[16];
+/* The height of the ground under a place, looking from `above` over it down to the bottom of the level; 0 when there is
+   none. */
+f32 probe_ground_height(Vec4 *pos, s32 flags, f32 above) {
+    Vec4 bottom;
+    Vec4 top;
 
-    qcopy(sp0, arg0);
-    *(f32 *)(sp0 + 8) = 0.01f;
-    qcopy(sp1, arg0);
-    *(f32 *)(sp1 + 8) = *(f32 *)(sp1 + 8) + arg2;
-    if (coll_line_fix(sp1, sp0, arg1 | 2, 0, 0) != 0) {
-        return *(f32 *)(coll_hit_pos + 8);
+    qcopy(&bottom, pos);
+    bottom.f[2] = 0.01f;
+    qcopy(&top, pos);
+    top.f[2] = top.f[2] + above;
+    if (coll_line_fix(&top, &bottom, flags | 2, 0, 0) != 0) {
+        return ((Vec4 *)coll_hit_pos)->f[2];
     }
     return 0.0f;
 }
@@ -286,418 +272,407 @@ LINKER_REMNANT("asm/remnants/text", func_002143D0);
 
 extern int occl_cell_count MACRO_ADDR;
 extern int local_surface_region_enabled MACRO_ADDR;
-extern float local_surface_region_center_x[4] MACRO_ADDR;
+extern float local_surface_region_center_x[4] MACRO_ADDR; /* a flat round surface: x, y, height, radius */
 
-/* Ground height under pos: sample_surface_height_map's answer when occl_cell_count is on
-   and it finds one (it writes the height through its first argument and
-   gets `out` as well); else, when local_surface_region_enabled is on and pos lies within
-   0.5 of the height of the disc local_surface_region_center_x (x, y, height, radius) and
-   inside its radius (vec_distance_xy is an XY distance), the disc's
-   height; else pos's own z. Whenever the answer is not sample_surface_height_map's,
-   a non-null `out` is reset by set_vector_unit_z. The disc is one MACRO_ADDR
-   array: its fields are symbol+offset accesses, which the compiler
-   counts as two instructions and so keeps out of delay slots, as retail
-   has them. */
-float resolve_camera_surface_height(float *pos, void *out) {
-    float h;
+/* The height of the surface (water) at a place, and its normal in `normal` when that is not 0: from the height map, or
+   the round surface when the place is within it and half a metre of its height, or else the height of the place. */
+float resolve_camera_surface_height(float *pos, void *normal) {
+    float height;
 
     if (occl_cell_count != 0) {
-        h = pos[2];
-        if (sample_surface_height_map(&h, out, pos[0], pos[1], h) != 0) {
-            return h;
+        height = pos[2];
+        if (sample_surface_height_map(&height, normal, pos[0], pos[1], height) != 0) {
+            return height;
         }
     }
     if (local_surface_region_enabled != 0 && absolute_float(pos[2] - local_surface_region_center_x[2]) < 0.5f &&
         vec_distance_xy(pos, local_surface_region_center_x) < local_surface_region_center_x[3]) {
-        if (out != 0) {
-            set_vector_unit_z(out);
+        if (normal != 0) {
+            set_vector_unit_z(normal);
         }
         return local_surface_region_center_x[2];
     }
-    if (out != 0) {
-        set_vector_unit_z(out);
+    if (normal != 0) {
+        set_vector_unit_z(normal);
     }
     return pos[2];
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214538);
 
-extern char coll_output[];
+extern CollisionHit coll_output NOT_SDA;
 
-/* Shadow range probe: cast a ray down (8 units) from the moby position
-   shifted against the light direction resident_packed_direction by its size, then a
-   second one along the light from just above; +0x84/+0x88 get the lower
-   and upper hit height (at most 4 apart), or 0 when nothing is below. */
-void update_moby_shadow_range(char *m) {
+/* Works out between which heights the shadow of a moby can fall (Moby.height_min and height_max, at most 4 apart): the
+   ground on the side of the light, and the ground where the shadow of its top falls. Both 0 when there is no ground. */
+void update_moby_shadow_range(Moby *m) {
     float dir[4];
-    float p[4];
-    float a[4];
-    float b[4];
-    float h2;
-    float h1;
-    float t;
-    char *hit;
+    float middle[4];
+    float from[4];
+    float to[4];
+    float far_ground;
+    float ground;
+    float max;
+    CollisionHit *hit;
 
-    qcopy(dir, resident_packed_direction);
+    qcopy(dir, shadow_direction);
     set_vector_length_xy(dir, dir, 1.0f);
-    FastVecScale(p, &((struct Moby *)m)->bsphere, 0.0009765625f);
-    qcopy(a, p);
-    a[0] -= dir[0] * ((struct Moby *)m)->bsphere.w * 0.000732421875f;
-    a[1] -= dir[1] * ((struct Moby *)m)->bsphere.w * 0.000732421875f;
-    qcopy(b, a);
-    b[2] -= 8.0f;
-    if (coll_line_fix(a, b, 0x22, 0, 0) != 0) {
-        qcopy(a, p);
-        hit = coll_output;
-        h1 = *(float *)(hit + 0x28);
-        a[2] = a[2] + ((struct Moby *)m)->bsphere.w * 0.00048828125f;
-        a[0] = a[0] + dir[0] * ((struct Moby *)m)->bsphere.w * 0.000732421875f;
-        a[1] = a[1] + dir[1] * ((struct Moby *)m)->bsphere.w * 0.000732421875f;
-        fast_vec_normalize(dir, dir, (a[2] - h1) / -dir[2]);
-        FastVecAdd(b, a, dir);
-        h2 = h1;
-        if (coll_line_fix(a, b, 0x22, 0, 0) != 0) {
-            h2 = *(float *)(hit + 0x28);
+    FastVecScale(middle, &m->bsphere, 1.0f / 1024.0f);
+    qcopy(from, middle);
+    from[0] -= dir[0] * m->bsphere.w * (0.75f / 1024.0f);
+    from[1] -= dir[1] * m->bsphere.w * (0.75f / 1024.0f);
+    qcopy(to, from);
+    to[2] -= 8.0f;
+    if (coll_line_fix(from, to, 0x22, 0, 0) != 0) {
+        qcopy(from, middle);
+        hit = &coll_output;
+        ground = hit->point.f[2];
+        from[2] = from[2] + m->bsphere.w * (0.5f / 1024.0f);
+        from[0] = from[0] + dir[0] * m->bsphere.w * (0.75f / 1024.0f);
+        from[1] = from[1] + dir[1] * m->bsphere.w * (0.75f / 1024.0f);
+        fast_vec_normalize(dir, dir, (from[2] - ground) / -dir[2]);
+        FastVecAdd(to, from, dir);
+        far_ground = ground;
+        if (coll_line_fix(from, to, 0x22, 0, 0) != 0) {
+            far_ground = hit->point.f[2];
         }
-        *(float *)(m + 0x84) = min_float(h1, h2) - 0.25f;
-        t = max_float(h1, h2) + 0.25f;
-        *(float *)(m + 0x88) = t;
-        if (*(float *)(m + 0x84) + 4.0f < t) {
-            *(float *)(m + 0x88) = *(float *)(m + 0x84) + 4.0f;
+        m->height_min = min_float(ground, far_ground) - 0.25f;
+        max = max_float(ground, far_ground) + 0.25f;
+        m->height_max = max;
+        if (m->height_min + 4.0f < max) {
+            m->height_max = m->height_min + 4.0f;
         }
     } else {
-        *(float *)(m + 0x84) = 0.0f;
-        *(float *)(m + 0x88) = 0.0f;
+        m->height_min = 0.0f;
+        m->height_max = 0.0f;
     }
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214770);
 
-extern short damage_class_131_a8_float_table;
-extern unsigned char damage_reaction_code_table[];
-extern char damage_reaction_scale_table[];
+extern short blaster_damage_by_weight; /* KEPT: float[HIT_WEIGHTS]; `short` reads it from $gp */
+extern unsigned char hit_response_table[][HIT_WEIGHTS]; /* HitResponse for each HitRow */
+extern float hit_push_scales[][8]; /* for each weight, by HitMessage.kind */
 extern unsigned char hero_globals_base[];
-extern char g_hero[];
-extern int get_moby_target_info(char *);
-extern int get_moby_hit_state(char *);
+extern Hero g_hero_v __asm__("D_0013F450");
+extern MobyTargetInfo *get_moby_target_info(Moby *);
+extern Knockback *get_moby_knockback(Moby *);
 
-typedef struct {
-    float v[4];
-} __attribute__((aligned(16))) Q_214778;
+/* What a hit does to a moby: returns a HitResponse, and writes a HitResult, the damage and the class of the weapon
+   through the last pointers (damage and weapon may be 0). It depends on the kind and strength of the hit and the weight
+   of the moby (or `weight`, when that is not HIT_WEIGHT_OF_TARGET). The same weapon does nothing again until hit_timer
+   has ended, but `flags` (HIT_AGAIN_*) can allow parts of it.
+   The push of the hit is changed too: by weight, and the wrench pushes away from the hero.
+   BUG: without a moby it writes to `info` even when that is 0. */
+int compute_hit_response(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned int flags, int *result, float *damage,
+                         int *weapon, int weight) {
+    Vec4A away;
+    Vec4A push;
+    int row;
+    int source_class;
+    int response;
+    unsigned int strength;
 
-/* Picks a moby's hit reaction from the damage record, scales the knockback; returns the reaction. */
-int select_damage_reaction(char *a, char *B, char *an, unsigned int btn, int *outA, float *outF, int *outI, int k) {
-    float v[4] __attribute__((aligned(16)));
-    float w[4] __attribute__((aligned(16)));
-    int s21;
-    int a22;
-    int u17;
-    unsigned int c;
+    *result = HIT_RESULT_NO_MOBY;
+    if (weapon != 0)
+        *weapon = -1;
 
-    *outA = 0;
-    if (outI != 0)
-        *outI = -1;
-
-    if (B != 0 && *(char **)(B + 0x20) != 0) {
-        int cls = *(short *)(*(char **)(B + 0x20) + 0xA6);
-        if ((cls == 305 || cls == 168) && an != 0)
-            *(float *)(B + 0x2C) = ((float *)&damage_class_131_a8_float_table)[(unsigned char)an[8]];
+    if (hit != 0 && hit->source != 0) {
+        int oclass = ((Moby *)hit->source)->oclass;
+        if ((oclass == MOBY_CLASS_BLASTER_SHOT || oclass == MOBY_CLASS_BLASTER) && info != 0)
+            hit->damage = ((float *)&blaster_damage_by_weight)[info->weight];
     }
 
-    if (a == 0) {
-        if (an != 0) {
-            *(short *)(an + 0x1C) = 0;
-            *(short *)(an + 0x14) = -1;
+    if (m == 0) {
+        if (info != 0) {
+            info->hit_timer = 0;
+            info->last_hit = -1;
         }
-        *(short *)(an + 0x16) = -1;
-        *outA = 0;
-        return 0;
+        info->hit_now = -1;
+        *result = HIT_RESULT_NO_MOBY;
+        return HIT_NOTHING;
     }
-    if (an == 0) {
-        an = (char *)get_moby_target_info(a);
-        if (an == 0) {
-            *outA = 0;
-            return 0;
+    if (info == 0) {
+        info = get_moby_target_info(m);
+        if (info == 0) {
+            *result = HIT_RESULT_NO_MOBY;
+            return HIT_NOTHING;
         }
     }
-    if (k == 4)
-        k = (unsigned char)an[8];
+    if (weight == HIT_WEIGHT_OF_TARGET)
+        weight = info->weight;
 
-    if (B == 0) {
-        if (an != 0) {
-            FastDecTimer(an + 0x1C);
-            *(short *)(an + 0x16) = -1;
+    if (hit == 0) {
+        if (info != 0) {
+            FastDecTimer(&info->hit_timer);
+            info->hit_now = -1;
         }
-        *outA = 1;
-        if (outF != 0)
-            *outF = 0;
-        return 11;
+        *result = HIT_RESULT_NONE;
+        if (damage != 0)
+            *damage = 0;
+        return HIT_IGNORED;
     }
 
-    if (*(float *)(B + 0x1C) == 5627.9248f) {
-        FastVecScale(B + 0x10, B + 0x10, *(float *)(damage_reaction_scale_table + (unsigned char)B[0x28] * 4 + k * 32));
-        a22 = *(unsigned short *)(B + 0x2A);
-        *(float *)(B + 0x1C) = 5627.9248f;
-        if (a22 == 71) {
-            struct Hero *h = (struct Hero *)g_hero;
+    if (hit->push.f[3] == HIT_PUSH_MARK) {
+        FastVecScale(&hit->push, &hit->push, hit_push_scales[weight][hit->kind]);
+        source_class = (u16)hit->source_class;
+        hit->push.f[3] = HIT_PUSH_MARK;
+        if (source_class == MOBY_CLASS_WRENCH) {
+            Hero *hero = &g_hero_v;
 
-            v[0] = FastCos(
-                fast_arc_tan(*(float *)(a + 0x10) - h->motion.pos.f[0], *(float *)(a + 0x14) - h->motion.pos.f[1]));
-            v[1] = FastSin(
-                fast_arc_tan(*(float *)(a + 0x10) - h->motion.pos.f[0], *(float *)(a + 0x14) - h->motion.pos.f[1]));
-            v[2] = 1.0f;
-            fast_vec_normalize(v, v, FastVecLength(B + 0x10) * 0.7f);
-            FastVecScale(B + 0x10, B + 0x10, 0.3f);
-            FastVecAdd(w, B + 0x10, v);
-            *(Q_214778 *)(B + 0x10) = *(Q_214778 *)w;
-            set_vector_length_xy((float *)(B + 0x10), (float *)(B + 0x10), 1.0f);
+            away.x = FastCos(fast_arc_tan(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]));
+            away.y = FastSin(fast_arc_tan(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]));
+            away.z = 1.0f;
+            fast_vec_normalize(&away, &away, FastVecLength(&hit->push) * 0.7f);
+            FastVecScale(&hit->push, &hit->push, 0.3f);
+            FastVecAdd(&push, &hit->push, &away);
+            *(Vec4A *)&hit->push = push;
+            set_vector_length_xy((float *)&hit->push, (float *)&hit->push, 1.0f);
         }
     } else {
-        if (*(char **)(B + 0x20) == 0) {
-            a22 = 71;
-            B[0x28] = 8;
+        if (hit->source == 0) {
+            source_class = MOBY_CLASS_WRENCH;
+            hit->kind = HIT_KIND_TOUCH;
         } else {
-            a22 = *(short *)(*(char **)(B + 0x20) + 0xA6);
-            B[0x28] = 8;
+            source_class = ((Moby *)hit->source)->oclass;
+            hit->kind = HIT_KIND_TOUCH;
         }
     }
 
-    switch ((unsigned char)B[0x28]) {
-        case 0:
-            if ((unsigned int)(*(unsigned short *)(B + 0x2A) - 1) < 2) {
-                *outA = 2;
-                s21 = 0;
+    switch (hit->kind) {
+        case HIT_KIND_WRENCH:
+            if ((unsigned int)((u16)hit->source_class - 1) < 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_HERO;
             } else {
-                *outA = 2;
-                s21 = 1;
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_WRENCH;
             }
             break;
-        case 1:
-            if ((unsigned char)B[0x29] < 2) {
-                *outA = 2;
-                s21 = 11;
-            } else if ((unsigned char)B[0x29] == 2) {
-                *outA = 2;
-                s21 = 5;
+        case HIT_KIND_SHOT:
+            if (hit->strength < 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_WEAK_SHOT;
+            } else if (hit->strength == 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_MEDIUM_SHOT;
             } else {
-                *outA = 2;
-                s21 = 9;
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_STRONG_SHOT;
             }
             break;
-        case 2:
-            if ((unsigned char)B[0x29] < 2) {
-                *outA = 2;
-                s21 = 8;
+        case HIT_KIND_BOMB:
+            if (hit->strength < 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_BOMB;
             } else {
-                *outA = 2;
-                s21 = 13;
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_STRONG_BOMB;
             }
             break;
-        case 3:
-            c = (unsigned char)B[0x29];
-            if (c < 2) {
-                *outA = 2;
-                s21 = 10;
-            } else if (c < 3) {
-                *outA = 2;
-                s21 = 15;
+        case HIT_KIND_BLAST:
+            strength = hit->strength;
+            if (strength < 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_BLAST;
+            } else if (strength < 3) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_MEDIUM_BLAST;
             } else {
-                *outA = 2;
-                s21 = 16;
-                *(short *)(an + 0x14) = -1;
-                *(short *)(an + 0x1C) = 0;
+                /* This one always counts. */
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_STRONG_BLAST;
+                info->last_hit = -1;
+                info->hit_timer = 0;
             }
             break;
-        case 4:
-            *outA = 2;
-            s21 = 14;
+        case HIT_KIND_4:
+            *result = HIT_RESULT_HIT;
+            row = HIT_ROW_KIND_4;
             break;
-        case 5:
-            if ((unsigned char)B[0x29] < 2) {
-                *outA = 3;
-                s21 = 4;
+        case HIT_KIND_FIRE:
+            if (hit->strength < 2) {
+                *result = HIT_RESULT_FIRE;
+                row = HIT_ROW_FIRE;
             } else {
-                *outA = 4;
-                s21 = 7;
+                *result = HIT_RESULT_STRONG_FIRE;
+                row = HIT_ROW_STRONG_FIRE;
             }
             break;
-        case 7:
-            if ((unsigned char)B[0x29] < 2) {
-                *outA = 2;
-                s21 = 12;
+        case HIT_KIND_7:
+            if (hit->strength < 2) {
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_KIND_7;
             } else {
-                *outA = 2;
-                s21 = 17;
+                *result = HIT_RESULT_HIT;
+                row = HIT_ROW_STRONG_KIND_7;
             }
             break;
         default:
-            *outA = 2;
-            s21 = 1;
+            *result = HIT_RESULT_HIT;
+            row = HIT_ROW_WRENCH;
             break;
     }
 
-    if (outI != 0)
-        *outI = a22;
+    if (weapon != 0)
+        *weapon = source_class;
 
-    u17 = damage_reaction_code_table[(unsigned char)an[8] + s21 * 4];
-    if (*(short *)(an + 0x14) != a22)
-        *(short *)(an + 0x1C) = 0;
+    response = hit_response_table[row][info->weight];
+    if (info->last_hit != source_class)
+        info->hit_timer = 0;
 
-    if (FastDecTimer(an + 0x1C) != 0) {
-        switch (s21) {
-            case 0:
-                *(short *)(an + 0x1C) = scale_game_frame_count(37);
+    /* The timer has ended: the hit counts, and this is how long the same weapon does nothing now. */
+    if (FastDecTimer(&info->hit_timer) != 0) {
+        switch (row) {
+            case HIT_ROW_HERO:
+                info->hit_timer = scale_game_frame_count(37);
                 break;
-            case 1:
-                *(short *)(an + 0x1C) = scale_game_frame_count(15);
+            case HIT_ROW_WRENCH:
+                info->hit_timer = scale_game_frame_count(15);
                 break;
-            case 4:
-                *(short *)(an + 0x1C) = scale_game_frame_count(60);
+            case HIT_ROW_FIRE:
+                info->hit_timer = scale_game_frame_count(60);
                 break;
-            case 7:
+            case HIT_ROW_STRONG_FIRE:
                 if (hero_globals_base[0] != 0)
-                    *(short *)(an + 0x1C) = scale_game_frame_count(45);
+                    info->hit_timer = scale_game_frame_count(45);
                 else
-                    *(short *)(an + 0x1C) = scale_game_frame_count(60);
+                    info->hit_timer = scale_game_frame_count(60);
                 break;
-            case 11:
-                *(short *)(an + 0x1C) = scale_game_frame_count(60);
+            case HIT_ROW_WEAK_SHOT:
+                info->hit_timer = scale_game_frame_count(60);
                 break;
             default:
-                *(short *)(an + 0x1C) = scale_game_frame_count(30);
+                info->hit_timer = scale_game_frame_count(30);
                 break;
         }
     } else {
-        switch (s21) {
-            case 0:
-            case 1:
-                if ((btn & 0x10) == 0)
-                    u17 = 0xB;
-                if ((btn & 0x20) == 0)
-                    *outA = 1;
-                *(float *)(B + 0x2C) = 0.0f;
+        switch (row) {
+            case HIT_ROW_HERO:
+            case HIT_ROW_WRENCH:
+                if ((flags & HIT_AGAIN_WRENCH_MOVES) == 0)
+                    response = HIT_IGNORED;
+                if ((flags & HIT_AGAIN_WRENCH_COUNTS) == 0)
+                    *result = HIT_RESULT_NONE;
+                hit->damage = 0.0f;
                 break;
-            case 4:
-                if ((btn & 1) == 0)
-                    u17 = 0xB;
-                if ((btn & 2) == 0)
-                    *outA = 1;
-                *(float *)(B + 0x2C) = 0.0f;
+            case HIT_ROW_FIRE:
+                if ((flags & HIT_AGAIN_FIRE_MOVES) == 0)
+                    response = HIT_IGNORED;
+                if ((flags & HIT_AGAIN_FIRE_COUNTS) == 0)
+                    *result = HIT_RESULT_NONE;
+                hit->damage = 0.0f;
                 break;
-            case 7:
-                if ((btn & 4) == 0)
-                    u17 = 0xB;
-                if ((btn & 8) == 0)
-                    *outA = 1;
-                *(float *)(B + 0x2C) = 0.0f;
+            case HIT_ROW_STRONG_FIRE:
+                if ((flags & HIT_AGAIN_STRONG_FIRE_MOVES) == 0)
+                    response = HIT_IGNORED;
+                if ((flags & HIT_AGAIN_STRONG_FIRE_COUNTS) == 0)
+                    *result = HIT_RESULT_NONE;
+                hit->damage = 0.0f;
                 break;
-            case 11:
-                u17 = 12;
+            case HIT_ROW_WEAK_SHOT:
+                response = HIT_AGAIN_WEAK_SHOT;
                 break;
             default:
-                *(float *)(B + 0x2C) = 0.0f;
-                u17 = 13;
+                hit->damage = 0.0f;
+                response = HIT_AGAIN;
                 break;
         }
     }
 
-    *(short *)(an + 0x14) = a22;
-    *(short *)(an + 0x16) = a22;
-    if (outF != 0)
-        *outF = *(float *)(B + 0x2C);
+    info->last_hit = source_class;
+    info->hit_now = source_class;
+    if (damage != 0)
+        *damage = hit->damage;
 
-    if (s21 == 4) {
-        char *p = (char *)get_moby_hit_state(a);
-        if (p != 0)
-            p[0x2E] = 1;
+    if (row == HIT_ROW_FIRE) {
+        Knockback *knockback = get_moby_knockback(m);
+        if (knockback != 0)
+            knockback->burns = 1;
     } else {
-        char *p = (char *)get_moby_hit_state(a);
-        if (p != 0)
-            p[0x2E] = 0;
+        Knockback *knockback = get_moby_knockback(m);
+        if (knockback != 0)
+            knockback->burns = 0;
     }
-    return u17;
+    return response;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214CF8);
 
-/* Steps *p toward target by at most maxstep; returns the distance still left. */
-float ApproachValue(float *p, float target, float maxstep) {
-    float d = target - *p;
-    if (maxstep < d) {
-        d = maxstep;
-    } else if (d < -maxstep) {
-        d = -maxstep;
+/* Moves a value to a goal by at most `step`; returns how far it is from it then. */
+float ApproachValue(float *value, float goal, float step) {
+    float change = goal - *value;
+    if (step < change) {
+        change = step;
+    } else if (change < -step) {
+        change = -step;
     }
-    *p = *p + d;
-    return absolute_float(target - *p);
+    *value = *value + change;
+    return absolute_float(goal - *value);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214D80);
 
-/* Moves *p1 toward `a` with velocity *p2: when *p2 heads away from the
-   target (or it is reached), the velocity eases to 0 by c
-   (ApproachValue) and is added. Otherwise, inside the braking distance
-   (*p2^2 / c / 2) it eases to 0 by c, or by 1.1c once |diff| + |*p2| no
-   longer exceeds that distance; outside it, it eases by b toward
-   +-min(square_root(2c * diff), d) (square_root is a square root).
-   Then, if |*p2| < |diff| the velocity is added and returned, else *p1
-   snaps to `a` and diff is returned. absolute_float is fabsf; the fabs
-   calls are made in retail's order through temporaries. */
-float ApproachWithVelocity(float *p1, float *p2, float a, float b, float c, float d) {
-    float diff = a - *p1;
+/* Moves a value to a goal with a velocity that gains `accel` a frame up to max_speed, and brakes by `braking` in time
+   to stop there. Returns what it moved by. KEPT: both absolute values of a test in variables of their own, so the calls
+   stay in order. */
+float ApproachWithVelocity(float *value, float *velocity, float goal, float accel, float braking, float max_speed) {
+    float way = goal - *value;
 
-    if (*p2 * diff >= 0.0f && diff != 0.0f) {
-        float half = *p2 * *p2 / c * 0.5f;
+    /* Not when it goes the wrong way, or is there. */
+    if (*velocity * way >= 0.0f && way != 0.0f) {
+        float stop_way = *velocity * *velocity / braking * 0.5f;
 
-        if (absolute_float(diff) < half) {
-            float s = absolute_float(diff);
-            s += absolute_float(*p2);
-            if (half < s) {
-                ApproachValue(p2, 0.0f, c);
+        if (absolute_float(way) < stop_way) {
+            float next_way = absolute_float(way);
+            next_way += absolute_float(*velocity);
+            if (stop_way < next_way) {
+                ApproachValue(velocity, 0.0f, braking);
             } else {
-                ApproachValue(p2, 0.0f, c * 1.1f);
+                ApproachValue(velocity, 0.0f, braking * 1.1f);
             }
         } else {
-            float speed = square_root((c + c) * diff);
+            float speed = square_root((braking + braking) * way);
 
-            if (d < speed) {
-                speed = d;
+            if (max_speed < speed) {
+                speed = max_speed;
             }
-            if (diff < 0.0f) {
-                ApproachValue(p2, -speed, b);
+            if (way < 0.0f) {
+                ApproachValue(velocity, -speed, accel);
             } else {
-                ApproachValue(p2, speed, b);
+                ApproachValue(velocity, speed, accel);
             }
         }
         {
-            float m1 = absolute_float(diff);
-            float m2 = absolute_float(*p2);
+            float way_left = absolute_float(way);
+            float step = absolute_float(*velocity);
 
-            if (m2 < m1) {
-                *p1 = *p1 + *p2;
-                return *p2;
+            if (step < way_left) {
+                *value = *value + *velocity;
+                return *velocity;
             }
-            *p1 = a;
-            return diff;
+            *value = goal;
+            return way;
         }
     }
-    ApproachValue(p2, 0.0f, c);
-    *p1 += *p2;
-    return *p2;
+    ApproachValue(velocity, 0.0f, braking);
+    *value += *velocity;
+    return *velocity;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00214F50);
 
-struct M2c_temp3 {
-    f32 values[3];
-    s32 pad;
-};
+/* KEPT: the length as a float argument after the pointers. */
 extern void fast_vec_normalize_r(f32 *, f32 *, f32) __asm__("func_001F9DC0");
-void normalize_vector_triplet(f32 *arg0);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/math/vectors/normalize_vector_triplet.c, normalize_vector_triplet. */
-void normalize_vector_triplet(f32 *arg0) {
-    struct M2c_temp3 scratch;
+/* Gives the three columns of a matrix (rows of 4 floats) length 1.
+   KEPT: loops that count down and go on by pointer.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/math/vectors/normalize_vector_triplet.c, normalize_vector_triplet. */
+void normalize_vector_triplet(f32 *matrix) {
+    struct {
+        f32 values[3];
+        s32 pad;
+    } column;
     f32 *base;
     f32 *src;
     f32 *dst;
@@ -707,13 +682,13 @@ void normalize_vector_triplet(f32 *arg0) {
     s32 next;
     s32 count;
 
-    base = arg0;
+    base = matrix;
     i = 0;
     do {
         next = i + 1;
         offset = i * 4;
-        scratch.pad = 0;
-        dst = scratch.values;
+        column.pad = 0;
+        dst = column.values;
         src = (f32 *)((u8 *)base + offset);
         count = 2;
         do {
@@ -723,9 +698,9 @@ void normalize_vector_triplet(f32 *arg0) {
             *dst = value;
             dst++;
         } while (count >= 0);
-        fast_vec_normalize_r(scratch.values, scratch.values, 1.0f);
+        fast_vec_normalize_r(column.values, column.values, 1.0f);
         dst = (f32 *)((u8 *)base + offset);
-        src = scratch.values;
+        src = column.values;
         count = 2;
         do {
             value = *src;
@@ -740,70 +715,68 @@ void normalize_vector_triplet(f32 *arg0) {
 
 LINKER_REMNANT("asm/remnants/text", func_00215038);
 
-/* A goto into the first `return 0` gives retail's backward beqz; the two
-   nops before it are short-loop padding (tools/ps2eeas_nops.py). */
-int get_moby_target_info(char *arg0) {
-    if (arg0 == 0) {
-    ret0:
+/* The block of a moby about hits and aiming, 0 when it has none.
+   KEPT: the goto into the first return. */
+MobyTargetInfo *get_moby_target_info(Moby *m) {
+    if (m == 0) {
+    none:
         return 0;
     }
-    if ((((Moby *)arg0)->flags & 0x20) == 0) {
-        goto ret0;
+    if ((m->flags & MOBY_HAS_BLOCKS) == 0) {
+        goto none;
     }
-    return *((int *)((Moby *)arg0)->pvars);
+    return ((MobyBlocks *)m->pvars)->info;
 }
 
-/* get_moby_target_info for the +0x10 field. */
-int get_moby_hit_state(char *arg0) {
-    if (arg0 == 0) {
-    ret0:
+/* The block of a moby about how a hit throws it, 0 when it has none.
+   KEPT: the goto into the first return. */
+Knockback *get_moby_knockback(Moby *m) {
+    if (m == 0) {
+    none:
         return 0;
     }
-    if ((((Moby *)arg0)->flags & 0x20) == 0) {
-        goto ret0;
+    if ((m->flags & MOBY_HAS_BLOCKS) == 0) {
+        goto none;
     }
-    return *(int *)(((char *)((Moby *)arg0)->pvars) + 0x10);
+    return ((MobyBlocks *)m->pvars)->knockback;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_002150A8);
 
-/* The {1, 2, 0} successor table of the quaternion extraction. */
+/* Which axis comes after each: 1, 2, 0. */
 typedef struct {
     int next[3];
 } QuatNext;
 
 extern QuatNext matrix_to_quaternion_next_axis_table;
 
-/* Rotation matrix (rows of four floats) to quaternion (x, y, z, w), by
-   Shoemake's method: from the trace when it is positive, else from the
-   largest diagonal element, working on a packed 3x3 copy. */
-void matrix_to_quaternion(void *arg0, void *arg1) {
-    float *q = arg0;
-    float (*m)[4] = arg1;
-    QuatNext n = matrix_to_quaternion_next_axis_table;
+/* Makes a quaternion (x, y, z, w) of a rotation matrix (rows of 4 floats), with Shoemake's method: from the sum of the
+   diagonal when that is above 0, else from the largest number on it. */
+void matrix_to_quaternion(float *quat, float (*matrix)[4]) {
+    QuatNext axes = matrix_to_quaternion_next_axis_table;
     float mat[3][3];
     float trace;
     float s;
     int i, j, k;
 
-    trace = m[0][0] + m[1][1] + m[2][2];
+    trace = matrix[0][0] + matrix[1][1] + matrix[2][2];
     if (trace > 0.0f) {
         s = square_root(trace + 1.0f);
-        q[3] = s * 0.5f;
+        quat[3] = s * 0.5f;
         s = 0.5f / s;
-        q[0] = (m[2][1] - m[1][2]) * s;
-        q[1] = (m[0][2] - m[2][0]) * s;
-        q[2] = (m[1][0] - m[0][1]) * s;
+        quat[0] = (matrix[2][1] - matrix[1][2]) * s;
+        quat[1] = (matrix[0][2] - matrix[2][0]) * s;
+        quat[2] = (matrix[1][0] - matrix[0][1]) * s;
     } else {
-        mat[0][0] = m[0][0];
-        mat[0][1] = m[0][1];
-        mat[0][2] = m[0][2];
-        mat[1][0] = m[1][0];
-        mat[1][1] = m[1][1];
-        mat[1][2] = m[1][2];
-        mat[2][0] = m[2][0];
-        mat[2][1] = m[2][1];
-        mat[2][2] = m[2][2];
+        mat[0][0] = matrix[0][0];
+        mat[0][1] = matrix[0][1];
+        mat[0][2] = matrix[0][2];
+        mat[1][0] = matrix[1][0];
+        mat[1][1] = matrix[1][1];
+        mat[1][2] = matrix[1][2];
+        mat[2][0] = matrix[2][0];
+        mat[2][1] = matrix[2][1];
+        mat[2][2] = matrix[2][2];
         i = 0;
         if (mat[1][1] > mat[0][0]) {
             i = 1;
@@ -811,83 +784,75 @@ void matrix_to_quaternion(void *arg0, void *arg1) {
         if (mat[2][2] > mat[i][i]) {
             i = 2;
         }
-        j = n.next[i];
-        k = n.next[j];
+        j = axes.next[i];
+        k = axes.next[j];
         s = square_root(mat[i][i] - (mat[j][j] + mat[k][k]) + 1.0f);
-        q[i] = s * 0.5f;
+        quat[i] = s * 0.5f;
         if (s != 0.0f) {
             s = 0.5f / s;
         }
-        q[3] = (mat[k][j] - mat[j][k]) * s;
-        q[j] = (mat[j][i] + mat[i][j]) * s;
-        q[k] = (mat[k][i] + mat[i][k]) * s;
+        quat[3] = (mat[k][j] - mat[j][k]) * s;
+        quat[j] = (mat[j][i] + mat[i][j]) * s;
+        quat[k] = (mat[k][i] + mat[i][k]) * s;
     }
 }
 
-extern void matrix_to_quaternion(void *, void *);
-
-/* copy_matrix_rotation takes two arguments: arg1 is passed on to it untouched,
-   which gives arg1 three references and retail's $s0. */
-void extract_matrix_rotation_quaternion(void *arg0, void *arg1) {
-    char buf[64];
-    copy_matrix_rotation(buf, arg1);
-    matrix_to_quaternion(arg0, buf);
-    copy_matrix3x4(arg1, buf);
+/* Makes a quaternion of the rotation of a matrix, without its scale, and takes the scale out of the matrix too
+   (assumed). */
+void extract_matrix_rotation_quaternion(float *quat, void *matrix) {
+    float rotation[4][4];
+    copy_matrix_rotation(rotation, matrix);
+    matrix_to_quaternion(quat, rotation);
+    copy_matrix3x4(matrix, rotation);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00215378);
 
-/* Axis-angle -> quaternion: the xyz part is axis scaled by sin(angle/2)
-   (done by FastVecScale, which writes through arg0), and w at +0xC is
-   cos(angle/2). Both trig calls take the same half-angle, which is why
-   it lives in $f20 across all three calls. */
-void build_quaternion_from_axis_angle(void *arg0, void *axis, float angle) {
+/* Makes the quaternion of a turn around an axis of length 1. */
+void build_quaternion_from_axis_angle(float *quat, void *axis, float angle) {
     float half = angle * 0.5f;
 
-    FastVecScale(arg0, axis, FastSin(half));
-    *(float *)((char *)arg0 + 0xC) = FastCos(half);
+    FastVecScale(quat, axis, FastSin(half));
+    quat[3] = FastCos(half);
 }
 
+/* Aligned, so a copy of it is four of 16 bytes. */
 typedef struct {
     float m[4][4];
 } __attribute__((aligned(16))) Mtx44;
 
-/* Matrix to Euler angles: on a copy of src with the translation cleared,
-   read the Z angle from row 0, undo it (euler_to_matrix builds the Z
-   rotation, multiply_matrix multiplies), read and undo Y the same way,
-   then read X from row 1; out = (x, y, z). The last undo vector is
-   filled but never used. The 16-byte aligned struct copy is retail's
-   four interleaved lq/sq. */
-void matrix_to_euler(Mtx44 *src, float *out) {
-    float rot[16];
+/* Reads the three angles of a rotation matrix: the one around z from its first row, then takes that turn out of the
+   matrix, then y in the same way, then x from the second row. */
+void matrix_to_euler(Mtx44 *matrix, float *rot) {
+    float undo[16];
     Mtx44 m;
-    float v[4];
+    float angles[4];
     float x;
     float y;
     float z;
 
-    m = *src;
+    m = *matrix;
     clear_u64_value(m.m[3]);
     m.m[3][3] = 1.0f;
     z = fast_arc_tan(m.m[0][0], m.m[0][1]);
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = -z;
-    euler_to_matrix(rot, v);
-    multiply_matrix(&m, rot, &m);
+    angles[0] = 0.0f;
+    angles[1] = 0.0f;
+    angles[2] = -z;
+    euler_to_matrix(undo, angles);
+    multiply_matrix(&m, undo, &m);
     y = fast_arc_tan(m.m[0][0], -m.m[0][2]);
-    v[0] = 0.0f;
-    v[2] = 0.0f;
-    v[1] = -y;
-    euler_to_matrix_ee(rot, v);
-    multiply_matrix(&m, rot, &m);
+    angles[0] = 0.0f;
+    angles[2] = 0.0f;
+    angles[1] = -y;
+    euler_to_matrix_ee(undo, angles);
+    multiply_matrix(&m, undo, &m);
     x = fast_arc_tan(m.m[1][1], m.m[1][2]);
-    v[1] = 0.0f;
-    v[0] = -x;
-    v[2] = 0.0f;
-    out[2] = z;
-    out[1] = y;
-    out[0] = x;
+    angles[1] = 0.0f;
+    angles[0] = -x;
+    angles[2] = 0.0f;
+    rot[2] = z;
+    rot[1] = y;
+    rot[0] = x;
 }
 
 /* 12 bytes of post-endlabel nop padding in retail -- see FontPrint. */
@@ -895,29 +860,23 @@ __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_00215518);
 
-typedef struct {
-    char pad[48];
-    float pos[4]; /* 0x30 */
-    float mtx[4][4]; /* 0x40 */
-} ViewBox;
-extern ViewBox *clip_volume_table MACRO_ADDR;
+extern LevelCuboid *resident_cuboids MACRO_ADDR;
 
-/* Is point arg0 inside box arg1 of the table at clip_volume_table? The offset
-   from the box's position, taken through its matrix, must lie in
-   [-1, 1] on every axis. 0 for arg1 == -1. */
-int is_point_inside_clip_volume(void *arg0, int arg1) {
-    float d[4];
-    float v[4];
-    ViewBox *m;
+/* Is a place in a box of the level? Not when the number is -1. */
+int is_point_in_cuboid(void *pos, int number) {
+    float offset[4];
+    float in_box[4];
+    LevelCuboid *cuboid;
 
-    if (arg1 == -1) {
+    if (number == -1) {
         return 0;
     }
-    m = &clip_volume_table[arg1];
-    FastVecSub(d, arg0, m->pos);
-    d[3] = 0.0f;
-    transform_vector_by_basis(v, d, m->mtx);
-    if (v[0] >= -1.0f && v[0] <= 1.0f && v[1] >= -1.0f && v[1] <= 1.0f && v[2] >= -1.0f && v[2] <= 1.0f) {
+    cuboid = &resident_cuboids[number];
+    FastVecSub(offset, pos, &cuboid->pos);
+    offset[3] = 0.0f;
+    transform_vector_by_basis(in_box, offset, cuboid->inverse);
+    if (in_box[0] >= -1.0f && in_box[0] <= 1.0f && in_box[1] >= -1.0f && in_box[1] <= 1.0f && in_box[2] >= -1.0f &&
+        in_box[2] <= 1.0f) {
         return 1;
     }
     return 0;
@@ -925,39 +884,31 @@ int is_point_inside_clip_volume(void *arg0, int arg1) {
 
 LINKER_REMNANT("asm/remnants/text", func_00215648);
 
-/* Conjugate-style sandwich: arg0 = arg2 * (arg1 with w = 0) * a, where
-   a is arg2 negated with its w kept (multiply_quaternions is the quaternion
-   multiply). The 16-byte copy of arg1 is qcopy's lq/sq. */
-void rotate_vector_by_quaternion(void *arg0, void *arg1, void *arg2) {
-    float a[4];
-    float b[4];
-    float c[4];
+/* Turns a vector by a quaternion: quat * vector * the opposite of quat. */
+void rotate_vector_by_quaternion(void *out, void *vector, float *quat) {
+    float opposite[4];
+    float v[4];
+    float half_done[4];
 
-    FastVecScale(a, arg2, -1.0f);
-    a[3] = ((float *)arg2)[3];
-    qcopy(b, arg1);
-    b[3] = 0.0f;
-    multiply_quaternions(c, arg2, b);
-    multiply_quaternions(arg0, c, a);
+    FastVecScale(opposite, quat, -1.0f);
+    opposite[3] = quat[3];
+    qcopy(v, vector);
+    v[3] = 0.0f;
+    multiply_quaternions(half_done, quat, v);
+    multiply_quaternions(out, half_done, opposite);
 }
 
-extern void build_quaternion_from_axis_angle(void *arg0, void *axis, float angle);
-extern void rotate_vector_by_quaternion(void *arg0, void *arg1, void *arg2);
-
-/* dst = vec rotated `angle` around axis. A tiny angle skips the rotation
-   (dst = vec); otherwise the axis is normalised to unit length and turned
-   into an axis-angle quaternion in a scratch buffer, which then rotates
-   vec into dst. */
-void build_look_at_matrix(void *dst, void *vec, void *axis, float angle) {
-    float q[4];
+/* Turns a vector around an axis of any length. */
+void rotate_vector_around_axis(void *out, void *vector, void *axis, float angle) {
+    float quat[4];
 
     if (absolute_float(angle) < 0.00001f) {
-        qcopy(dst, vec);
+        qcopy(out, vector);
         return;
     }
-    fast_vec_normalize(q, axis, 1.0f);
-    build_quaternion_from_axis_angle(q, q, angle);
-    rotate_vector_by_quaternion(dst, vec, q);
+    fast_vec_normalize(quat, axis, 1.0f);
+    build_quaternion_from_axis_angle(quat, quat, angle);
+    rotate_vector_by_quaternion(out, vector, quat);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00215788);
@@ -972,29 +923,28 @@ extern int frame_scale_fifths MACRO_ADDR;
 extern float frame_delta_time MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 
-/* The EE80 flag is written first in each arm. Its float store lands in
-   a delay slot, where check_macro_slots.py makes it $gp-relative. */
+/* Sets what depends on the frames per second: 60 (pal 0) or 50. Speeds are made for 60 and times frame_scale. */
 void set_video_timing(int pal) {
     if (pal == 0) {
         pal_mode = 0;
         frame_scale = 1.0f;
         g_frame_scale_sq = 1.0f;
         inv_frame_scale = 1.0f;
-        g_frame_time = 0.01666666753590106964111328125f;
+        g_frame_time = 1.0f / 60.0f;
         g_frame_time_sq = 0.000277777784503996372222900390625f;
         g_frame_time_cube = 0.00000462962952951784245669841766357421875f;
         frame_scale_fifths = 5;
-        frame_delta_time = 0.01666666753590106964111328125f;
+        frame_delta_time = 1.0f / 60.0f;
     } else {
         pal_mode = 1;
-        frame_scale = 1.2000000476837158203125f;
-        g_frame_scale_sq = 1.440000057220458984375f;
-        inv_frame_scale = 0.833333313465118408203125f;
+        frame_scale = 1.2f;
+        g_frame_scale_sq = 1.44f;
+        inv_frame_scale = 1.0f / 1.2f;
         g_frame_time = 0.02000000141561031341552734375f;
         g_frame_time_sq = 0.00040000001899898052215576171875f;
         g_frame_time_cube = 0.0000079999999798019416630268096923828125f;
         frame_scale_fifths = 6;
-        frame_delta_time = 0.0199999995529651641845703125f;
+        frame_delta_time = 0.02f;
     }
 }
 
@@ -1002,86 +952,76 @@ LINKER_REMNANT("asm/remnants/text", func_002158E0);
 
 extern int truncate_float_to_s32(float);
 
-/* Packs vector v into one RGBA word at *out (FastVectorToPackedChars converts a
-   float4 to bytes): its largest absolute component sets a scale n,
-   rounded (truncate_float_to_s32) from max * 10000 / 63 and clamped to 1..255,
-   which goes in w; x, y, z become v / (n / 10000) + 127. */
+/* Packs x, y and z into a byte each (127 is 0), and the scale they share into the fourth: 1 to 255 ten-thousandths, so
+   numbers up to about 1.6 fit. */
 void pack_vector_xyz_with_shared_scale(float *v, int *out) {
-    float buf[4];
-    float a = absolute_float(v[0]);
-    float b = absolute_float(v[1]);
-    float c = absolute_float(v[2]);
-    float m;
-    int n;
-    float s;
+    float bytes[4];
+    float x = absolute_float(v[0]);
+    float largest = absolute_float(v[1]);
+    float z = absolute_float(v[2]);
+    float max;
+    int scale;
+    float factor;
 
-    if (b < a) {
-        b = a;
+    if (largest < x) {
+        largest = x;
     }
-    m = (c < b) ? b : c;
-    n = truncate_float_to_s32(m * 10000.0f / 63.0f);
-    n = (n < 0x100) ? n : 255;
-    if (n <= 0) {
-        n = 1;
+    max = (z < largest) ? largest : z;
+    scale = truncate_float_to_s32(max * 10000.0f / 63.0f);
+    scale = (scale < 256) ? scale : 255;
+    if (scale <= 0) {
+        scale = 1;
     }
-    buf[3] = (float)n;
-    s = 1.0f / (buf[3] * 0.0001f);
-    buf[0] = v[0] * s + 127.0f;
-    buf[1] = v[1] * s + 127.0f;
-    buf[2] = v[2] * s + 127.0f;
-    *out = FastVectorToPackedChars(buf);
+    bytes[3] = (float)scale;
+    factor = 1.0f / (bytes[3] * 0.0001f);
+    bytes[0] = v[0] * factor + 127.0f;
+    bytes[1] = v[1] * factor + 127.0f;
+    bytes[2] = v[2] * factor + 127.0f;
+    *out = FastVectorToPackedChars(bytes);
 }
 
 typedef float FVec4[4] __attribute__((aligned(16)));
 
-/* Unpack the packed colour *arg1 into a float vector, centre its
-   channels on 127 and scale by alpha/10000 into arg0. The 127 vector is
-   a 16-byte aligned (sceVu0FVECTOR-style) local cleared by its
-   initializer (one por/sq), then filled. */
-void load_display_text_resource_entry(float *arg0, int *arg1) {
+/* The opposite of pack_vector_xyz_with_shared_scale. */
+void unpack_vector_xyz_with_shared_scale(float *out, int *packed) {
     float v[4];
-    FVec4 mid = {0};
+    FVec4 zero = {0};
     float scale;
 
-    mid[0] = 127.0f;
-    mid[1] = 127.0f;
-    mid[2] = 127.0f;
-    FastVectorFromPackedChars(v, *arg1);
+    zero[0] = 127.0f;
+    zero[1] = 127.0f;
+    zero[2] = 127.0f;
+    FastVectorFromPackedChars(v, *packed);
     scale = v[3] * 0.0001f;
-    FastVecSub(v, v, mid);
-    FastVecScale(arg0, v, scale);
+    FastVecSub(v, v, zero);
+    FastVecScale(out, v, scale);
 }
 
-/* Rounds arg1 to arg0 decimal places: round(arg1 * 10^arg0) / 10^arg0.
-   arg1 is updated in place throughout, so it stays in $f12 as retail
-   has it. The nops after the two mtc1s are ps2eeas's
-   (tools/ps2eeas_nops.py). */
-float round_float_to_decimal_places(int arg0, float arg1) {
-    int p = 1;
+/* Rounds a number to some places after the point. */
+float round_float_to_decimal_places(int places, float value) {
+    int power = 1;
     float scale;
 
-    if (arg0 > 0) {
+    if (places > 0) {
         do {
-            arg0--;
-            p *= 10;
-        } while (arg0 != 0);
+            places--;
+            power *= 10;
+        } while (places != 0);
     }
-    scale = (float)p;
-    arg1 += 1.0f / (scale + scale);
-    arg1 *= scale;
-    arg1 = (float)truncate_float_to_s32(arg1);
-    return arg1 / scale;
+    scale = (float)power;
+    value += 1.0f / (scale + scale);
+    value *= scale;
+    value = (float)truncate_float_to_s32(value);
+    return value / scale;
 }
 
-extern float round_float_to_decimal_places(int, float);
+/* Is this the one frame in which the animation of a moby reaches `frame`? */
+int moby_anim_passes_frame(Moby *m, float frame) {
+    float now = get_moby_anim_frame(m);
+    float past = round_float_to_decimal_places(4, now - frame);
+    float step = round_float_to_decimal_places(4, m->anim_speed * m->blend_rate);
 
-/* Returns 1 if the moby's current anim frame lies inside the one-frame window starting at arg1. */
-int is_value_within_interpolated_window(char *arg0, float arg1) {
-    float now = compute_interpolated_record_value(arg0);
-    float a = round_float_to_decimal_places(4, now - arg1);
-    float b = round_float_to_decimal_places(4, *(float *)(arg0 + 0x58) * *(float *)(arg0 + 0x5C));
-
-    if (arg1 <= now && a < b) {
+    if (frame <= now && past < step) {
         return 1;
     }
     return 0;
@@ -1089,91 +1029,82 @@ int is_value_within_interpolated_window(char *arg0, float arg1) {
 
 LINKER_REMNANT("asm/remnants/text", func_00215BA8);
 
-/* Spherical-to-cartesian: x is the radius, y and z the two angles.
-   FastCos is cos, FastSin sin (named in the comments at
-   func_00212xxx). Each product is spelled trig * r * trig so the two
-   calls are issued before the multiplies, the way retail does. */
-void BuildSphericalOffset(void *arg0, float r, float y, float z) {
-    float *out = (float *)arg0;
+/* An offset of a length in a direction: yaw around z, pitch up.
+   KEPT: both angles first, then the products. */
+void BuildSphericalOffset(void *offset, float length, float yaw, float pitch) {
+    float *out = (float *)offset;
 
-    out[0] = FastCos(y) * r * FastCos(z);
-    out[1] = FastSin(y) * r * FastCos(z);
-    out[2] = FastSin(z) * r;
+    out[0] = FastCos(yaw) * length * FastCos(pitch);
+    out[1] = FastSin(yaw) * length * FastCos(pitch);
+    out[2] = FastSin(pitch) * length;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00215CA0);
 
-typedef struct {
-    float v[4];
-} __attribute__((aligned(16))) PathPt;
-typedef struct {
-    int count;
-    char pad[12];
-    PathPt pts[1]; /* 0x10 */
-} Path;
+/* sample_camera_path flags */
+#define PATH_NO_ROTATION 1
 
-/* Samples a path of points at arg t: lerps the position between point
-   floor(t) and the next into pos and, unless flags bit 0 is set, writes
-   the rotation interpolated between the two segments' directions (and
-   the points' w as roll) into rot. Without wrap the last segment clamps. */
-void sample_camera_path(Path *path, int wrap, void *pos, float *rot, int flags, float t) {
-    PathPt a;
-    PathPt b;
-    PathPt c;
-    PathPt d;
+/* Where something is on a path: at t = 2.5 halfway between points 2 and 3. Also its rotation, from the directions of
+   this piece and the next, with the w of the points as roll, unless flags has PATH_NO_ROTATION. A path that does not go
+   round (loops = 0) ends at its last point. */
+void sample_camera_path(LevelPath *path, int loops, void *pos, float *rot, int flags, float t) {
+    Vec4A from;
+    Vec4A to;
+    Vec4A after;
+    Vec4A way;
     int i;
-    int j;
-    int k;
-    int clamp = 0;
-    float f;
+    int next;
+    int next2;
+    int at_end = 0;
+    float part;
     float yaw;
     float pitch;
-    float yaw2;
-    float pitch2;
+    float next_yaw;
+    float next_pitch;
     float roll;
-    float roll2;
+    float next_roll;
 
     i = truncate_float_to_s32(t);
-    if (!wrap && i >= path->count - 2) {
+    if (!loops && i >= path->count - 2) {
         i = path->count - 2;
-        clamp = 1;
+        at_end = 1;
     }
-    f = t - (float)i;
-    if (clamp && f > 1.0f) {
-        f = 1.0f;
+    part = t - (float)i;
+    if (at_end && part > 1.0f) {
+        part = 1.0f;
     }
-    j = i + 1;
-    k = i + 2;
-    if (k >= path->count) {
-        j = j % path->count;
-        k = k % path->count;
+    next = i + 1;
+    next2 = i + 2;
+    if (next2 >= path->count) {
+        next = next % path->count;
+        next2 = next2 % path->count;
     }
-    roll2 = 0.0f;
-    qcopy(&a, &path->pts[i]);
-    qcopy(&b, &path->pts[j]);
-    lerp_vector(pos, &a, &b, f);
-    if (flags & 1) {
+    next_roll = 0.0f;
+    qcopy(&from, &path->points[i]);
+    qcopy(&to, &path->points[next]);
+    lerp_vector(pos, &from, &to, part);
+    if (flags & PATH_NO_ROTATION) {
         return;
     }
-    FastVecSub(&d, &b, &a);
-    yaw = fast_arc_tan(d.v[0], d.v[1]);
-    pitch = fast_arc_tan(vector_length_xy(&d), d.v[2]);
-    roll = a.v[3];
-    if (clamp) {
-        yaw2 = yaw;
-        pitch2 = pitch;
+    FastVecSub(&way, &to, &from);
+    yaw = fast_arc_tan(way.x, way.y);
+    pitch = fast_arc_tan(vector_length_xy(&way), way.z);
+    roll = from.w;
+    if (at_end) {
+        next_yaw = yaw;
+        next_pitch = pitch;
         roll = 0.0f;
     } else {
-        qcopy(&c, &path->pts[k]);
-        FastVecSub(&d, &c, &b);
-        yaw2 = fast_arc_tan(d.v[0], d.v[1]);
-        pitch2 = fast_arc_tan(vector_length_xy(&d), d.v[2]);
-        roll2 = b.v[3];
+        qcopy(&after, &path->points[next2]);
+        FastVecSub(&way, &after, &to);
+        next_yaw = fast_arc_tan(way.x, way.y);
+        next_pitch = fast_arc_tan(vector_length_xy(&way), way.z);
+        next_roll = to.w;
     }
     rot[0] = 0.0f;
-    rot[1] = -FastAddRots(FastSubRots(pitch2, pitch) * f, pitch);
-    rot[2] = FastAddRots(FastSubRots(yaw2, yaw) * f, yaw);
-    rot[3] = -FastAddRots(FastSubRots(roll2, roll) * f, roll);
+    rot[1] = -FastAddRots(FastSubRots(next_pitch, pitch) * part, pitch);
+    rot[2] = FastAddRots(FastSubRots(next_yaw, yaw) * part, yaw);
+    rot[3] = -FastAddRots(FastSubRots(next_roll, roll) * part, roll);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00215F20);
@@ -1182,96 +1113,99 @@ extern int help_message_keepalive MACRO_ADDR;
 extern int help_message_owner MACRO_ADDR;
 extern int help_message_id MACRO_ADDR;
 
-/* Shows help message arg1 (copy_text_to_shared_buffer of its string) for requester
-   arg0: 2 if arg0 already holds the slot, 1 if the slot was free and
-   arg0 takes it, 0 if someone else holds it. The failure return goes
-   last, which lets the scheduler put `li $2,1` before the last store. */
-int try_set_help_message(int arg0, int arg1) {
-    int cur = help_message_owner;
+/* Shows a help message for `owner` (0 takes it away), unless another owner has one now. Each owner has to ask again
+   every frame or two, or the message goes. Returns 2 when the owner had it already, 1 when it has it now, else 0. */
+int try_set_help_message(int owner, int text) {
+    int owner_now = help_message_owner;
 
-    if (cur == arg0) {
-        if (arg1 != 0) {
-            copy_text_to_shared_buffer(msg_string(arg1));
+    if (owner_now == owner) {
+        if (text != 0) {
+            copy_text_to_shared_buffer(msg_string(text));
         }
-        help_message_id = arg1;
+        help_message_id = text;
         help_message_keepalive = 2;
         return 2;
     }
-    if (cur == 0) {
-        if (arg1 != 0) {
-            copy_text_to_shared_buffer(msg_string(arg1));
+    if (owner_now == 0) {
+        if (text != 0) {
+            copy_text_to_shared_buffer(msg_string(text));
         }
-        help_message_owner = arg0;
+        help_message_owner = owner;
         help_message_keepalive = 2;
-        help_message_id = arg1;
+        help_message_id = text;
         return 1;
     }
     return 0;
 }
 
-/* Sets a help message even when another one shows, and keeps it alive; returns 3 on success. */
-int force_help_message(int arg0, int arg1) {
-    int busy = try_set_help_message(arg0, arg1);
-    if (busy != 0) {
-        return busy;
+/* As try_set_help_message, but takes the place of the message of another owner; returns 3 then. */
+int force_help_message(int owner, int text) {
+    int shown = try_set_help_message(owner, text);
+    if (shown != 0) {
+        return shown;
     }
-    if (arg1 != 0) {
-        copy_text_to_shared_buffer(msg_string(arg1));
+    if (text != 0) {
+        copy_text_to_shared_buffer(msg_string(text));
     }
-    help_message_owner = arg0;
+    help_message_owner = owner;
     help_message_keepalive = 2;
-    help_message_id = arg1;
+    help_message_id = text;
     return 3;
 }
 
-/* Returns gold bolts collected minus four per gold weapon bought, clamped to 0..40. */
+#define GOLD_BOLTS 40
+#define GOLD_BOLTS_PER_LEVEL 4
+#define GOLD_WEAPONS 10
+#define GOLD_WEAPON_PRICE 4 /* gold bolts */
+
+/* How many gold bolts the player still has, 0 to 40. */
 int count_unspent_gold_bolts(void) {
-    int a = count_gold_bolts();
-    int b = count_gold_weapons();
-    int v = a - b * 4;
-    if (v < 0)
-        v = 0;
-    return (v < 41) ? v : 40;
+    int found = count_gold_bolts();
+    int weapons = count_gold_weapons();
+    int left = found - weapons * GOLD_WEAPON_PRICE;
+    if (left < 0)
+        left = 0;
+    return (left < GOLD_BOLTS + 1) ? left : GOLD_BOLTS;
 }
 
 extern unsigned char gold_bolts_collected[];
 
-/* Counts the gold bolts collected, capped at 40. */
+/* How many gold bolts the player found, 0 to 40. */
 int count_gold_bolts(void) {
     int count = 0;
-    int row;
-    for (row = 0; row < 20; row++) {
-        unsigned char *p = &gold_bolts_collected[row * 4];
-        int k;
-        for (k = 3; k >= 0; k--) {
-            if (*p != 0)
+    int level;
+    for (level = 0; level < 20; level++) {
+        unsigned char *found = &gold_bolts_collected[level * GOLD_BOLTS_PER_LEVEL];
+        int left;
+        for (left = GOLD_BOLTS_PER_LEVEL - 1; left >= 0; left--) {
+            if (*found != 0)
                 count = count + 1;
-            p++;
+            found++;
         }
     }
     if (count < 0)
         count = 0;
-    return (count < 41) ? count : 40;
+    return (count < GOLD_BOLTS + 1) ? count : GOLD_BOLTS;
 }
 
 extern unsigned char gold_weapon_purchased[];
 
-/* Counts the gold weapons bought, capped at 10. */
+/* How many gold weapons the player bought, 0 to 10. */
 int count_gold_weapons(void) {
     int count = 0;
-    int i;
-    for (i = 0; i < 37; i++) {
-        if (gold_weapon_purchased[i] != 0)
+    int item;
+    for (item = 0; item < 37; item++) {
+        if (gold_weapon_purchased[item] != 0)
             count = count + 1;
     }
     if (count < 0)
         count = 0;
-    return (count < 11) ? count : 10;
+    return (count < GOLD_WEAPONS + 1) ? count : GOLD_WEAPONS;
 }
 
 extern unsigned char gSkillPoints[];
 
-/* Counts the skill points earned, capped at 30. */
+/* How many skill points the player has, 0 to 30. */
 int count_skill_points(void) {
     int count = 0;
     int i;

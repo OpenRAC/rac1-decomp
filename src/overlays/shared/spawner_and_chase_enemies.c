@@ -178,7 +178,7 @@ void seeker_update(struct Moby *moby) {
             vars->unkD0 = truncate_float_to_s32_r(512.0f);
             vars->speed = g_frame_time_r * 7.75f;
             moby->state = 1;
-            if (moby->prev_seq != 1) {
+            if (moby->next_seq != 1) {
                 MobyBlendAnimation_r(moby, 1, 0, scale_ticks(10));
             }
             vars->voice = -1;
@@ -190,10 +190,10 @@ void seeker_update(struct Moby *moby) {
                                      g_frame_time_r * DEG(720));
             if (moby->anim_flags & 2) {
                 if (random_integer_below(19) == 0) {
-                    if (moby->prev_seq != 2) {
+                    if (moby->next_seq != 2) {
                         MobyBlendAnimation_r(moby, 2, 0, random_int_between(7, 12));
                     }
-                } else if (moby->prev_seq != 1) {
+                } else if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, random_int_between(7, 14));
                 }
                 moby->anim_speed = random_float_between(0.95f, 1.05f);
@@ -219,7 +219,7 @@ void seeker_update(struct Moby *moby) {
                 if (vars->voice == -1) {
                     vars->voice = Moby_PlaySound_r(1, 4, moby);
                 }
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     MobyBlendAnimation_r(moby, 4, 0, scale_ticks(10));
                 }
                 if (vars->timer == 0) {
@@ -283,7 +283,7 @@ void seeker_update(struct Moby *moby) {
             }
             if (dist < 6.0f && moby->state == 2) {
                 moby->state = 3;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation_r(moby, 3, 0, scale_ticks(10));
                 }
             }
@@ -314,7 +314,7 @@ void seeker_update(struct Moby *moby) {
             }
             vars->voice = -1;
             if (mine_fall_r(moby, &vars->vel) & 0x121) {
-                cart_burst(moby, &moby->pos, 0, 0.5f, 13.0f);
+                spawn_small_explosion(moby, &moby->pos, 0, 0.5f, 13.0f);
                 DeleteMoby_r(moby);
             }
             break;
@@ -429,7 +429,7 @@ void update_seeker_damage_and_target(Moby *m) {
     if (d->timer == scale_ticks(10) || d->timer == scale_ticks(20) || d->timer == scale_ticks(40) ||
         d->timer == scale_ticks(60) || d->timer == scale_ticks(120) || d->timer == scale_ticks(179)) {
         d->reactTime = 240;
-        RerollEffectCounter(m, d->react);
+        StartColorFade(m, d->react);
     }
     a1 = 0.0f;
     r = MobyGetHitMessage_r(m, 0x330000, 0);
@@ -464,7 +464,7 @@ void update_seeker_damage_and_target(Moby *m) {
                 d->f8C = 0.0f;
                 ang1 = fast_atan2(m->pos.x - r->owner->pos.x, m->pos.y - r->owner->pos.y);
                 *(Q_2C73D0 *)vec = r->pos;
-                trooper_knockback_arc(vec, &ang1, &d->f88, &d->f8C);
+                split_hit_push(vec, &ang1, &d->f88, &d->f8C);
                 InitKnockback(m, d->f70, ang1, 4, 1, 0);
                 m->state = 5;
                 if (m->group != 255) {
@@ -482,7 +482,7 @@ void update_seeker_damage_and_target(Moby *m) {
                 d->fC4 = 28.0f;
                 ang2 = fast_atan2(m->pos.x - r->owner->pos.x, m->pos.y - r->owner->pos.y);
                 *(Q_2C73D0 *)vec = r->pos;
-                trooper_knockback_arc(vec, &ang2, &d->f88, &d->f8C);
+                split_hit_push(vec, &ang2, &d->f88, &d->f8C);
                 InitKnockback(m, d->f70, ang2, 4, 1, 0);
                 SetDeathBits(m, 0, -1);
                 m->state = 6;
@@ -493,7 +493,7 @@ void update_seeker_damage_and_target(Moby *m) {
             default:
                 break;
         }
-        RerollEffectCounter(m, d->react);
+        StartColorFade(m, d->react);
     }
     m->hit_slot = 255;
     StepColorFade(m, d->react);
@@ -776,7 +776,7 @@ void ground_melee_enemy_update(Moby *m) {
             if (func_001160D8() & 1)
                 m->flags |= 0x8000;
             d->settings = &settings_2E39E0;
-            if (m->prev_seq != 2)
+            if (m->next_seq != 2)
                 animate_2E39E0(m, 2, 0, scale_ticks(random_int_between(10, 13)));
             ground = m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
             break;
@@ -785,7 +785,7 @@ void ground_melee_enemy_update(Moby *m) {
             if ((kind < 2 || FastVecLength(&step) < d->range + 4.0f) && absolute_float(m->pos.z - query.z) < 8.0f &&
                 !random_integer_below(19)) {
                 m->state = 2;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     animate_2E39E0(m, 4, 0, scale_ticks(random_int_between(10, 13)));
             } else if (m->command == 1 && !random_integer_below(19)) {
                 if (random_integer_below(0x100) & 1)
@@ -793,7 +793,7 @@ void ground_melee_enemy_update(Moby *m) {
                 d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
                 m->command = 0;
             }
@@ -813,7 +813,7 @@ void ground_melee_enemy_update(Moby *m) {
                 d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
                 m->command = 0;
             } else if (m->command == 1 && !random_integer_below(19)) {
@@ -822,11 +822,11 @@ void ground_melee_enemy_update(Moby *m) {
                 d->side = d->side_deg * DEG_TO_RAD;
                 d->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
                 m->command = 0;
             }
-            if (m->prev_seq == 4 && (m->anim_flags & 2))
+            if (m->next_seq == 4 && (m->anim_flags & 2))
                 animate_2E39E0(m, 2, 0, scale_ticks(random_int_between(10, 13)));
             break;
         case 3: {
@@ -851,7 +851,7 @@ void ground_melee_enemy_update(Moby *m) {
             FastVecSub(&away, &query, &d->home);
             if ((flags & 4) || (vec_distance_xy(&m->pos, &query) < 1.5f && !(flags & 2))) {
                 m->state = 4;
-                if (m->prev_seq != 1)
+                if (m->next_seq != 1)
                     animate_2E39E0(m, 1, 0, scale_ticks(random_int_between(10, 13)));
             } else if (d->f190 < g_frame_time_r2 || 1.0f < steep || (flags & 2)) {
                 d->home_timer = scale_ticks(50);
@@ -867,8 +867,8 @@ void ground_melee_enemy_update(Moby *m) {
         }
         case 4:
             MobySpringTurn_v(m, fast_atan2(query.x - m->pos.x, query.y - m->pos.y), d->turn, 0.05f, 0.3f, 0.2f);
-            if (m->seq == m->prev_seq && compute_interpolated_record_value(m) == 13.0f &&
-                absolute_float(m->pos.z - query.z) < 0.5f && vec_distance_xy(&m->pos, &query) < 2.0f &&
+            if (m->seq == m->next_seq && get_moby_anim_frame(m) == 13.0f && absolute_float(m->pos.z - query.z) < 0.5f &&
+                vec_distance_xy(&m->pos, &query) < 2.0f &&
                 FastDiffRots(fast_atan2(query.x - m->pos.x, query.y - m->pos.y), m->rot.z) < DEG(15)) {
                 step.x = FastCos(m->rot.z) * 0.2f;
                 step.y = FastSin(m->rot.z) * 0.2f;
@@ -879,7 +879,7 @@ void ground_melee_enemy_update(Moby *m) {
             }
             if ((m->anim_flags & 2) && vec_distance_xy(&m->pos, &query) > 1.5f) {
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             }
             ground = probe_ground_height(&m->pos, 0, 0.5f);
@@ -904,7 +904,7 @@ void ground_melee_enemy_update(Moby *m) {
             flags = MobySteerToward(m, &d->steer, &goal, &step, 1.0f);
             if (vec_distance_xy(&m->pos, &d->home) < 2.0f) {
                 m->state = 1;
-                if (m->prev_seq != 2)
+                if (m->next_seq != 2)
                     animate_2E39E0(m, 2, 0, scale_ticks(random_int_between(10, 13)));
             }
             FastVecSub(&away, &query, &d->home);
@@ -912,17 +912,17 @@ void ground_melee_enemy_update(Moby *m) {
                 if (m->group != 255)
                     alert_group_e81e0(m->group, 1);
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             } else if (expired && m->command == 1) {
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             } else if (flags & 2) {
                 m->pos.x = previous.x;
                 m->pos.y = previous.y;
                 m->state = 12;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     animate_2E39E0(m, 4, 0, scale_ticks(random_int_between(10, 13)));
             }
             m->command = 0;
@@ -931,7 +931,7 @@ void ground_melee_enemy_update(Moby *m) {
         case 6:
             if (knock_update_2E39E0(m, d->motion) & 1) {
                 m->state = 9;
-                if (m->prev_seq != 3)
+                if (m->next_seq != 3)
                     animate_2E39E0(m, 3, 0, scale_ticks(random_int_between(10, 13)));
                 return;
             }
@@ -943,15 +943,15 @@ void ground_melee_enemy_update(Moby *m) {
         case 7:
             if (CarriedMobyUpdate(m, d->motion)) {
                 m->state = 1;
-                if (m->prev_seq != 2)
+                if (m->next_seq != 2)
                     animate_2E39E0(m, 2, 0, 0);
                 d->fC8 = 0;
             }
             break;
         case 9:
-            if (compute_interpolated_record_value(m) > 29.0f) {
+            if (get_moby_anim_frame(m) > 29.0f) {
                 m->state = 3;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
                 return;
             }
@@ -959,7 +959,7 @@ void ground_melee_enemy_update(Moby *m) {
         case 99:
             if (knock_update_2E39E0(m, d->motion) & 0x40) {
                 clear_u64_value(&step);
-                cart_burst(m, &m->pos, 6, 0.5f, 13.0f);
+                spawn_small_explosion(m, &m->pos, 6, 0.5f, 13.0f);
                 delete_2E39E0(m);
                 return;
             }
@@ -986,15 +986,15 @@ void ground_melee_enemy_update(Moby *m) {
             FastVecSub(&away, &query, &d->home);
             if ((flags & 4) || (vec_distance_xy(&m->pos, &query) < 1.5f && steep <= 1.0f)) {
                 m->state = 4;
-                if (m->prev_seq != 1)
+                if (m->next_seq != 1)
                     animate_2E39E0(m, 1, 0, scale_ticks(random_int_between(10, 13)));
             } else if (steep <= 1.0f && !(flags & 2)) {
                 m->state = 5;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             } else if ((flags & 2) && expired) {
                 m->state = 1;
-                if (m->prev_seq != 2)
+                if (m->next_seq != 2)
                     animate_2E39E0(m, 2, 0, scale_ticks(random_int_between(10, 13)));
             } else if (m->anim_flags & 2) {
                 int a;
@@ -1007,7 +1007,7 @@ void ground_melee_enemy_update(Moby *m) {
         }
         case 13: {
             Moby *o;
-            if (m->seq != 0 && m->prev_seq != 0)
+            if (m->seq != 0 && m->next_seq != 0)
                 animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             step.x = FastCos(m->rot.z) * (d->speed * g_frame_time_r2);
             step.y = FastSin(m->rot.z) * (d->speed * g_frame_time_r2);
@@ -1040,7 +1040,7 @@ void ground_melee_enemy_update(Moby *m) {
             }
             if (d->anchor == 0 || vec_distance_xy(&m->pos, &d->anchor->pos) > IntToFloat(d->leash)) {
                 m->state = 5;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     animate_2E39E0(m, 0, 0, scale_ticks(random_int_between(10, 13)));
             }
             m->command = 0;
@@ -1050,7 +1050,7 @@ void ground_melee_enemy_update(Moby *m) {
     if (ground == -1.0f)
         ground = probe_ground_height(&m->pos, 0, 0.5f);
     if (ground != 0.0f && m->pos.z - ground < 0.1f && CollType() == GROUND_BURNING) {
-        cart_burst(m, &m->pos, 6, 0.5f, 13.0f);
+        spawn_small_explosion(m, &m->pos, 6, 0.5f, 13.0f);
         delete_2E39E0(m);
         return;
     }
@@ -1221,7 +1221,8 @@ void turret_shot_update(struct Moby *m) {
             vec_scale_to_length(&push, &push, FastVecLength(&r) * 0.5f);
             FastVecAdd(&push, &r, &push);
             vec_scale_to_length(&push, &push, random_float_between(g_frame_time_r * 3.0f, g_frame_time_r * 6.0f));
-            PartType27Spawn(&m->pos, &push, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)), 60000.0f);
+            spawn_fading_particle(&m->pos, &push, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
+                                  60000.0f);
         }
     }
     spawn_explosion_r(m, v, 0, 0.0f, 0.0f, 4, 3, 6, 1.1f, 0.6f, 1.0f, -1, 0.9f, 0.0f, 0, 1, -1, 0);
@@ -1302,7 +1303,7 @@ struct Moby *respawn_spawner_child(struct Moby *owner, Vec4 *pos) {
         if ((s16)left < 0)
             owner->unkB4 = 1;
         m->collision = m->pclass->collision;
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         moby_build_matrix_r2(m);
         result = m;
         data = get_moby_target_info_lvl(result);
@@ -1329,7 +1330,7 @@ void process_spawner_hit_record(char *moby, char *d) {
         *(float *)(d + 0x20) = v;
         if (v > 0.0f) {
             d[0x67] = 90;
-            RerollEffectCounter(moby, (short *)(d + 0x60));
+            StartColorFade(moby, (short *)(d + 0x60));
         } else {
             if (g_current_level_index == LEVEL_GEMLIK && absolute_float(g_hero.motion.pos.f[2] - 248.0f) < 4.0f) {
                 SetDeathBits(moby, 0x200, -1);
@@ -1338,7 +1339,7 @@ void process_spawner_hit_record(char *moby, char *d) {
             }
             moby[0x20] = 2;
             d[0x67] = 120;
-            RerollEffectCounter(moby, (short *)(d + 0x60));
+            StartColorFade(moby, (short *)(d + 0x60));
         }
     }
     ((unsigned char *)moby)[0xA4] = 255;
@@ -1512,7 +1513,7 @@ void spawner_1885_update(char *moby) {
                     vec_scale_to_length(arr, rot, 0.05f);
                     add_random_offset_to_vector_xyz(arr, 0.025f);
                     FastVecAdd(pos2, pos2, arr);
-                    rot[2] = jump_speed_4318(pos2, v, 0, f20, -(g_frame_time_sq_r2 * 9.8f));
+                    rot[2] = get_jump_rise_speed(pos2, v, 0, f20, -(g_frame_time_sq_r2 * 9.8f));
                 }
                 ((Sp *)((char *)d))->slots[last] = spawn_spawner_egg_r(
                     (int)moby, pos2, rot, (unsigned char)*(char *)&d->egg_kind, (unsigned char)last);
@@ -1706,7 +1707,7 @@ void spawner_egg_update(struct Moby *moby) {
             }
             break;
     }
-    jet_animate(moby, moby->scale * 0.3f / moby->pclass->scale);
+    add_ground_shadow(moby, moby->scale * 0.3f / moby->pclass->scale);
     if (moby->pos.z < 5.0f || moby->pos.z > 500.0f) {
         remove_spawner_egg(moby, (char *)vars);
         return;

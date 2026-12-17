@@ -87,8 +87,8 @@ unsigned char *create_type_47_particle(void *pos, float *p, float *c, int d, int
         ((struct PartBase *)r)->timer = f;
         pack_vector_xyz_with_shared_scale(p, q);
         pack_vector_xyz_with_shared_scale(c, q2);
-        load_display_text_resource_entry(t0, q);
-        load_display_text_resource_entry(t1, q2);
+        unpack_vector_xyz_with_shared_scale(t0, q);
+        unpack_vector_xyz_with_shared_scale(t1, q2);
         q[2] = d;
         q[3] = e;
         *(short *)(q + 4) = f;

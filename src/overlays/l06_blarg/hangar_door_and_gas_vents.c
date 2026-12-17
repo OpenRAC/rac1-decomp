@@ -418,7 +418,7 @@ void toxic_gas_vent_update(char *m) {
     struct GasVentVars *d = (struct GasVentVars *)((Moby *)m)->pvars;
     float s;
     if (d->clip_volume >= 0) {
-        if (is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {
+        if (is_point_in_cuboid(&g_hero.motion.pos, d->clip_volume) != 0) {
             float x = toxic_gas_vent_near_d50_value;
             float y = toxic_gas_vent_near_anim_time;
             d->near_value = x;
@@ -1590,7 +1590,7 @@ extern float MobyGetFrameValue_r(Moby *) __asm__("func_0020D830");
 extern void Moby_GetJointWorldPos_r(Moby *, int, void *) __asm__("func_L00_00250800");
 extern int coll_sphere_mobys_r(float, void *, int, Moby *, void *) __asm__("func_L00_001F2BE8");
 
-extern void spawn_color_swapped_explosion_burst_r(Moby *, void *, int, float, float) __asm__("func_L00_00260460");
+extern void spawn_small_gold_explosion_r(Moby *, void *, int, float, float) __asm__("func_L00_00260460");
 extern void spawn_moby_break_fragments_r(Moby *, int, int, int, int, int, int) __asm__("func_L00_00264EA8");
 extern float SteerAngleWithVelocity_r(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 extern void DeleteMoby_r(Moby *) __asm__("func_0020D678");
@@ -1659,7 +1659,7 @@ void alien_snapper_update(Moby *moby) {
             v->f1C8 = random_angle_radians();
             if (v->f1CC != 0) {
                 moby->state = 15;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation_r(moby, 2, 0, 0);
                 }
             } else if (v->f1C0 >= 0) {
@@ -1667,7 +1667,7 @@ void alien_snapper_update(Moby *moby) {
             } else if (v->f1B4 != 0) {
                 moby->state = 2;
                 v->timer = scale_ticks(1);
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation_r(moby, 0, 0, 0);
                 }
                 if (moby->group != 255) {
@@ -1675,7 +1675,7 @@ void alien_snapper_update(Moby *moby) {
                 }
             } else {
                 moby->state = 1;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation_r(moby, 0, 0, 0);
                 }
                 v->f1A0 = D_L06_00161F60_91A8;
@@ -1691,11 +1691,11 @@ void alien_snapper_update(Moby *moby) {
             }
             break;
         case 2:
-            if (moby->prev_seq == 0) {
+            if (moby->next_seq == 0) {
                 if (v->timer == 0) {
                     v->timer = truncate_float_to_s32(multiply_global_factor(random_float_between(0.0f, 20.0f)));
                 } else if (fast_dec_timer(&v->timer) != 0) {
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation_r(moby, 3, 0, scale_ticks(10));
                     }
                 }
@@ -1703,14 +1703,14 @@ void alien_snapper_update(Moby *moby) {
                 if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < D_L06_00161F60_91A8) {
                     moby->state = 8;
                     v->f194 = random_float_between(v->f198 * DEG_TO_RAD, -(v->f198 * DEG_TO_RAD));
-                    if (moby->prev_seq != 1) {
+                    if (moby->next_seq != 1) {
                         MobyBlendAnimation_r(moby, 1, 0, scale_ticks(10));
                     }
                 } else {
                     int frames = *((u8 *)moby->pclass->seqs[2] + 0x10);
 
                     moby->state = 6;
-                    if (moby->prev_seq != 2) {
+                    if (moby->next_seq != 2) {
                         n = random_float_between(0.0f, (float)frames - 1.0f);
                         MobyBlendAnimation_r(moby, 2, n, scale_ticks(30));
                     }
@@ -1719,9 +1719,9 @@ void alien_snapper_update(Moby *moby) {
             break;
         case 3:
             if (v->f1C0 >= 0) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, v->f1C0) != 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, v->f1C0) != 0) {
                     moby->state = 4;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation_r(moby, 3, 0, scale_ticks(5));
                     }
                 }
@@ -1729,7 +1729,7 @@ void alien_snapper_update(Moby *moby) {
             break;
         case 4:
             if (moby->anim_flags & 2) {
-                switch (moby->prev_seq) {
+                switch (moby->next_seq) {
                     case 3:
                         MobyBlendAnimation_r(moby, 6, 0, scale_ticks(5));
                         break;
@@ -1737,12 +1737,12 @@ void alien_snapper_update(Moby *moby) {
                         moby->state = 5;
                         qcopy(&v->home, &((Node_2F69D0 *)blarg_scene_points)[v->f1BC].v30);
                         v->f88 = vec_distance_xy(&moby->pos, &v->home) / (float)scale_ticks(60);
-                        v->f8C = jump_speed_4318(&moby->pos, &v->home, 0, v->f88, -v->f80);
+                        v->f8C = get_jump_rise_speed(&moby->pos, &v->home, 0, v->f88, -v->f80);
                         v->f94 = 5;
                         v->fAD = 3;
                         InitKnockback_r2(moby, v->f70, 7, 1, 0,
                                          fast_atan2(v->home.x - moby->pos.x, v->home.y - moby->pos.y));
-                        if (moby->prev_seq != 7) {
+                        if (moby->next_seq != 7) {
                             MobyBlendAnimation_r(moby, 7, 0, 5);
                         }
                         break;
@@ -1752,7 +1752,7 @@ void alien_snapper_update(Moby *moby) {
         case 5:
             if (step_moby_motion(moby, v->f70) & 1) {
                 moby->state = 6;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation_r(moby, 2, 0, 5);
                 }
             }
@@ -1765,7 +1765,7 @@ void alien_snapper_update(Moby *moby) {
                 v->timer = truncate_float_to_s32(random_float_between(0.0f, (float)v->f1B8));
             } else if (v->f1AC != 0) {
                 moby->state = 9;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -1802,12 +1802,12 @@ void alien_snapper_update(Moby *moby) {
                 moby->state = 12;
             } else if (near) {
                 moby->state = 10;
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation_r(moby, 5, 0, scale_ticks(10));
                 }
             } else if (vec_distance_xy(&moby->pos, &target->pos) < D_L06_00161F54_91A8) {
                 moby->state = 11;
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     MobyBlendAnimation_r(moby, 4, 0, scale_ticks(10));
                 }
             }
@@ -1816,7 +1816,7 @@ void alien_snapper_update(Moby *moby) {
         case 10:
             if (moby->anim_flags & 2) {
                 moby->state = 9;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -1825,7 +1825,7 @@ void alien_snapper_update(Moby *moby) {
             if (fast_dec_timer(&v->timer) != 0) {
                 moby->state = 8;
                 v->f194 = random_float_between(v->f198 * DEG_TO_RAD, -(v->f198 * DEG_TO_RAD));
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -1863,7 +1863,7 @@ void alien_snapper_update(Moby *moby) {
 
                     if (hero->invulnerable_frames < scale_ticks(10)) {
                         moby->state = 11;
-                        if (moby->prev_seq != 4) {
+                        if (moby->next_seq != 4) {
                             MobyBlendAnimation_r(moby, 4, 0, scale_ticks(10));
                         }
                     }
@@ -1889,7 +1889,7 @@ void alien_snapper_update(Moby *moby) {
                 coll_sphere_mobys_r(0.5f, buf, 0, moby, &u.bite);
             } else if (moby->anim_flags & 2) {
                 moby->state = 8;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -1910,11 +1910,11 @@ void alien_snapper_update(Moby *moby) {
                 moby->state = 11;
                 v->fF4 = g_frame_time * 5.0f;
                 if (D_L06_00161F6C_91A8 != 0) {
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         MobyBlendAnimation_r(moby, 4, D_L06_00161F70_91A8, scale_ticks(5));
                     }
                 } else {
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         MobyBlendAnimation_r(moby, 4, 10, scale_ticks(10));
                     }
                 }
@@ -1932,12 +1932,12 @@ void alien_snapper_update(Moby *moby) {
             resolve_point_path_segment_xy_clearance_r2(v->path, &moby->pos, &moby->pos, 0.5f);
             if (fast_vec_dist(&moby->pos, &v->home) < 1.0f) {
                 moby->state = 6;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation_r(moby, 2, 0, scale_ticks(20));
                 }
             } else if (v->f164 != 2) {
                 moby->state = 8;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -1951,7 +1951,7 @@ void alien_snapper_update(Moby *moby) {
                 &v->f190, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
             if (vec_distance_xy(&moby->pos, &hero->motion.pos) < 4.0f) {
                 moby->state = 16;
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     MobyBlendAnimation_r(moby, 4, 0, scale_ticks(20));
                 }
             }
@@ -1979,7 +1979,7 @@ void alien_snapper_update(Moby *moby) {
                 coll_line(buf, &moby->pos, 0, moby, &u.bite);
             } else if (moby->anim_flags & 2) {
                 moby->state = 15;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation_r(moby, 2, 0, scale_ticks(20));
                 }
             }
@@ -1995,7 +1995,7 @@ void alien_snapper_update(Moby *moby) {
                 }
                 moby->state = 13;
                 moby->anim_speed = 1.0f;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation_r(moby, 1, 0, scale_ticks(20));
                 }
                 v->timer = scale_ticks(30);
@@ -2005,7 +2005,7 @@ void alien_snapper_update(Moby *moby) {
         case 17:
             if (step_moby_motion(moby, v->f70) & 0x40) {
                 qcopy(u.m.dir, &moby->pos);
-                spawn_color_swapped_explosion_burst_r(moby, u.m.dir, -1, 1.5f, 10.0f);
+                spawn_small_gold_explosion_r(moby, u.m.dir, -1, 1.5f, 10.0f);
                 spawn_moby_break_fragments_r(moby, 1696, 2, 1695, 1, 5, 2);
                 DeleteMoby_r(moby);
             } else if (moby->pos.z < 2.0f) {
@@ -2136,7 +2136,7 @@ void update_alien_snapper_hit_response_and_targeting(Moby *moby) {
             case 11:
                 break;
         }
-        RerollEffectCounter(moby, data->f60);
+        StartColorFade(moby, data->f60);
     }
 
     moby->hit_slot = 255;
@@ -2390,7 +2390,7 @@ void alien_queen_update(unsigned char *moby) {
             ((Moby *)moby)->state = 2;
             *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
             ((Moby *)moby)->flags = (((Moby *)moby)->flags | 0x1000) & 0xFFFE;
-            if ((unsigned char)((Moby *)moby)->prev_seq != 8) {
+            if ((unsigned char)((Moby *)moby)->next_seq != 8) {
                 MobyBlendAnimation(moby, 8, 0, scale_ticks(1));
             }
             start_alien_queen_intro_q(moby);
@@ -2399,9 +2399,9 @@ void alien_queen_update(unsigned char *moby) {
             float g = g_frame_time_sq_q * 30.0f;
             ((Moby *)moby)->pos.z = ((Moby *)moby)->pos.z + data->vel_z;
             data->vel_z = data->vel_z - g;
-            if ((unsigned char)((Moby *)moby)->prev_seq == 8) {
+            if ((unsigned char)((Moby *)moby)->next_seq == 8) {
                 if (absolute_float((((Moby *)moby)->pos.z - data->home_z) / data->vel_z) <= 6.0f &&
-                    (unsigned char)((Moby *)moby)->prev_seq != 9) {
+                    (unsigned char)((Moby *)moby)->next_seq != 9) {
                     MobyBlendAnimation(moby, 9, 0, scale_ticks(5));
                 }
             } else {
@@ -2409,9 +2409,9 @@ void alien_queen_update(unsigned char *moby) {
                     ((Moby *)moby)->pos.z = data->home_z;
                 }
                 if (((Moby *)moby)->anim_time == 0.0f && (((Moby *)moby)->anim_flags & 2)) {
-                    if ((unsigned char)((Moby *)moby)->prev_seq == 9) {
+                    if ((unsigned char)((Moby *)moby)->next_seq == 9) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(30));
-                    } else if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                    } else if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(30));
                     }
                 }
@@ -2423,7 +2423,7 @@ void alien_queen_update(unsigned char *moby) {
             break;
         }
         case 3:
-            if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
+            if ((unsigned char)((Moby *)moby)->next_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 activate_listed_state_15_mobys_at_raised_positions_q(moby);
@@ -2435,7 +2435,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             break;
         case 5:
-            if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
+            if ((unsigned char)((Moby *)moby)->next_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 clear_moby_list_state_18_q(data->list_f4);
@@ -2456,7 +2456,7 @@ void alien_queen_update(unsigned char *moby) {
                  count_active_moby_group_members(data->list_f4, -1) == 0)) {
                 ((Moby *)moby)->state = 8;
                 data->timer = scale_ticks(1200);
-                if ((unsigned char)((Moby *)moby)->prev_seq != 3) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
                 }
             }
@@ -2465,7 +2465,7 @@ void alien_queen_update(unsigned char *moby) {
             if (data->phase == 2)
                 break;
             ((Moby *)moby)->state = 8;
-            if ((unsigned char)((Moby *)moby)->prev_seq == 3)
+            if ((unsigned char)((Moby *)moby)->next_seq == 3)
                 break;
             MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             return;
@@ -2504,7 +2504,7 @@ void alien_queen_update(unsigned char *moby) {
             if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
                 ((Moby *)moby)->state = 9;
                 ((Moby *)moby)->command = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 4) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                     return;
                 }
@@ -2517,7 +2517,7 @@ void alien_queen_update(unsigned char *moby) {
                 data->timer = scale_ticks(1200);
                 ((Moby *)moby)->state = 11;
                 ((Moby *)moby)->command = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 6) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(20));
                 }
             }
@@ -2529,7 +2529,7 @@ void alien_queen_update(unsigned char *moby) {
                                      g_frame_time_q * DEG(180));
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 10;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 5) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
                     return;
                 }
@@ -2539,7 +2539,7 @@ void alien_queen_update(unsigned char *moby) {
             QueenProbe probe;
             float buf[4];
             fast_dec_timer(&data->timer);
-            if (1.0f < compute_interpolated_record_value(moby) && compute_interpolated_record_value(moby) < 8.0f) {
+            if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
                 v[0] = FastCos(((Moby *)moby)->rot.z) * 0.45f;
                 v[1] = FastSin(((Moby *)moby)->rot.z) * 0.45f;
                 v[2] = 0.0f;
@@ -2568,7 +2568,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -2577,7 +2577,7 @@ void alien_queen_update(unsigned char *moby) {
         case 11:
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -2605,7 +2605,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             if (dist < 1.0f) {
                 ((Moby *)moby)->state = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
@@ -2624,7 +2624,7 @@ void alien_queen_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 15;
                 ((Moby *)moby)->visible = 0;
                 *(int *)&((Moby *)moby)->collision = 0;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
@@ -2634,12 +2634,12 @@ void alien_queen_update(unsigned char *moby) {
                 break;
             qcopy(v, &((struct Moby *)moby)->pos);
             v[2] = v[2] + 1.0f;
-            spawn_color_swapped_explosion_burst(moby, v, -1, 2.0f, 20.0f);
+            spawn_small_gold_explosion(moby, v, -1, 2.0f, 20.0f);
             spawn_moby_break_fragments(moby, 1698, 1, 1699, 3, 6, 2);
             set_moby_and_links_to_states_4_and_5_q(level_mobys_q_q + (data->door_b << 8));
             set_listed_class_16f_state_2_and_clear_data_28_q(data->list_16f);
             ((Moby *)moby)->state = 15;
-            if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+            if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
             }
             *(int *)&((Moby *)moby)->collision = 0;
@@ -2778,7 +2778,7 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
             }
         }
     hit_response_done:
-        RerollEffectCounter(moby, data->color_fade);
+        StartColorFade(moby, data->color_fade);
     }
     ((Moby *)moby)->hit_slot = 255;
     StepColorFade(moby, data->color_fade);
@@ -2887,7 +2887,7 @@ int update_alien_queen_intro_camera(char *moby) {
     float t;
     data = (struct AlienQueenVars *)((Moby *)moby)->pvars;
     clear_u64_value(m);
-    if (((Moby *)moby)->prev_seq == 8) {
+    if (((Moby *)moby)->next_seq == 8) {
         qcopy(v0, blarg_camera_pos);
         pos = moby + 0x10;
     } else {
@@ -2908,7 +2908,7 @@ int update_alien_queen_intro_camera(char *moby) {
            (1.0f - data->cam_t) * 30.0f * DEG_TO_RAD;
     set_camera_position(v0);
     set_camera_rotation(m);
-    if (data->cam_t >= 1.0f && ((Moby *)moby)->prev_seq == 1)
+    if (data->cam_t >= 1.0f && ((Moby *)moby)->next_seq == 1)
         return 1;
     return 0;
 }
@@ -2929,7 +2929,7 @@ int update_alien_queen_first_recovery_camera(char *moby) {
     float t;
     data = (struct AlienQueenVars *)((Moby *)moby)->pvars;
     clear_u64_value(m);
-    if (((Moby *)moby)->prev_seq == 6) {
+    if (((Moby *)moby)->next_seq == 6) {
         qcopy(v0, blarg_camera_pos);
         pos = moby + 0x10;
     } else {
@@ -2950,7 +2950,7 @@ int update_alien_queen_first_recovery_camera(char *moby) {
            (1.0f - data->cam_t) * 30.0f * DEG_TO_RAD;
     set_camera_position(v0);
     set_camera_rotation(m);
-    if (data->cam_t >= 1.0f && ((Moby *)moby)->prev_seq == 1)
+    if (data->cam_t >= 1.0f && ((Moby *)moby)->next_seq == 1)
         return 1;
     return 0;
 }
@@ -3003,9 +3003,9 @@ void update_alien_queen_orbit_movement(struct Moby *m) {
     else
         ApproachValue(&v->speed, 0.0f, (alien_queen_movement_acceleration_gp)*g_frame_time_sq);
     if (v->speed == 0.0f) {
-        if (m->prev_seq != 1)
+        if (m->next_seq != 1)
             MobyBlendAnimation(m, 1, 0, scale_ticks(20));
-    } else if (m->prev_seq != 0) {
+    } else if (m->next_seq != 0) {
         MobyBlendAnimation(m, 0, 0, scale_ticks(20));
     }
     FastVecSub(&step, &goal, &m->pos);
@@ -3082,7 +3082,7 @@ void split_door_update(char *moby) {
             moby[0x20] = 5;
             return;
         case 1:
-            if (!is_point_inside_clip_volume(&g_hero_r.motion.pos, data->clip_volume))
+            if (!is_point_in_cuboid(&g_hero_r.motion.pos, data->clip_volume))
                 return;
             if (data->mode == 1) {
                 moby[0x20] = 4;
@@ -3306,7 +3306,7 @@ void CallableLiftUpdate(Moby *moby) {
             set_moby_and_links_to_states_8_and_9(level_mobys_q + (d->f68 << 8));
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f70) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->f70) != 0) {
                 if (((Flags *)gSpecialItems)->f20 == 0) {
                     ((Flags *)gSpecialItems)->f20 = 1;
                 }
@@ -3324,7 +3324,7 @@ void CallableLiftUpdate(Moby *moby) {
             break;
         case 3:
         case 4:
-            if (fast_dec_timer(&d->f90) != 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d->f70) != 0) {
+            if (fast_dec_timer(&d->f90) != 0 && is_point_in_cuboid(&g_hero.motion.pos, d->f70) != 0) {
                 int ok;
                 if (g_hero.vehicle_mode == HERO_AS_CLANK) {
                     ok = try_set_help_message(9, TEXT_ASK_RETURN_TO_RATCHET) != 0;
@@ -3479,7 +3479,7 @@ void CallableLiftUpdate(Moby *moby) {
         moby->glow_color = FastTweenColor(l06_elevator_pulse_dim_color, l06_elevator_pulse_bright_color, f);
     }
     FastVecAdd(&v0, &v0, &moby->pos);
-    update_entity_matrix(d->f20, &v0, &v10, &moby->rot);
+    get_moby_ride_from_poses(d->f20, &v0, &v10, &moby->rot);
 }
 
 /* Registers the moby's draw callbacks, choosing by its four slot ids. */
@@ -3492,7 +3492,7 @@ void dual_texture_mesh_update(char *moby) {
     for (i = 0; i < 4; p++, i++) {
         if (*p < 0)
             continue;
-        if (is_point_inside_clip_volume(blarg_camera_pos, *p)) {
+        if (is_point_in_cuboid(blarg_camera_pos, *p)) {
             AddDrawCallback((void *)draw_dual_texture_50_quad_mesh, moby);
             break;
         }
@@ -3500,8 +3500,7 @@ void dual_texture_mesh_update(char *moby) {
     p = data + 0x10;
     for (i = 0; i < 4; p++, i++) {
         struct Hero *g = &g_hero;
-        if (g->state.control_mode == HERO_MODE_GRIND ||
-            (*p >= 0 && is_point_inside_clip_volume(blarg_camera_pos, *p))) {
+        if (g->state.control_mode == HERO_MODE_GRIND || (*p >= 0 && is_point_in_cuboid(blarg_camera_pos, *p))) {
             AddDrawCallback((void *)draw_dual_texture_864_quad_mesh, moby);
             return;
         }

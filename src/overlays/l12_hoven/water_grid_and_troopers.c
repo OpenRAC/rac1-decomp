@@ -271,7 +271,7 @@ void level_12_water_tile_update(char *moby) {
         if (hit != -1) {
             visible = 1.0f;
         }
-        if (data->clip_volume != -1 && is_point_inside_clip_volume(hoven_camera_pos, data->clip_volume) == 0) {
+        if (data->clip_volume != -1 && is_point_in_cuboid(hoven_camera_pos, data->clip_volume) == 0) {
             visible = 0.0f;
         }
         if (visible == 0.0f) {
@@ -408,15 +408,15 @@ void ease_hoven_anklebiter_height_to_ground(char *moby) {
 void select_hoven_anklebiter_pursuit_animation(Moby *moby) {
     switch (random_integer_below(2)) {
         case 0:
-            if (moby->prev_seq != 3)
+            if (moby->next_seq != 3)
                 MobyBlendAnimation(moby, 3, 0, scale_ticks(8));
             break;
         case 1:
-            if (moby->prev_seq != 15)
+            if (moby->next_seq != 15)
                 MobyBlendAnimation(moby, 15, 0, scale_ticks(8));
             break;
         default:
-            if (moby->prev_seq != 16)
+            if (moby->next_seq != 16)
                 MobyBlendAnimation(moby, 16, 0, scale_ticks(8));
             break;
     }
@@ -594,7 +594,7 @@ void hoven_anklebiter_update(Moby *m) {
             if (d->sleep) {
                 qcopy(d->home, &m->pos);
                 m->state = 9;
-                if (m->prev_seq != 12)
+                if (m->next_seq != 12)
                     MobyBlendAnimation(m, 12, 0, 3);
                 m->collision = 0;
                 m->flags = (m->flags | 0x41) & 0xEFFF;
@@ -606,7 +606,7 @@ void hoven_anklebiter_update(Moby *m) {
             } else {
                 qcopy(d->home, &m->pos);
                 m->state = 1;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, 3);
             }
             {
@@ -649,10 +649,10 @@ void hoven_anklebiter_update(Moby *m) {
             if (idle_distance < d->range && absolute_float(m->pos.z - target->pos.z) < 4.0f) {
                 m->state = 3;
                 if (idle_difference < DEG(55)) {
-                    if (m->prev_seq != 2)
+                    if (m->next_seq != 2)
                         MobyBlendAnimation(m, 2, 0, scale_ticks(5));
                     m->anim_speed = 1.55f;
-                } else if (m->prev_seq != 17)
+                } else if (m->next_seq != 17)
                     MobyBlendAnimation(m, 17, 0, scale_ticks(5));
             } else if (((m->command & 1) && random_integer_below(19) == 0) || m->command == 7) {
                 if (random_integer_below(256) & 1)
@@ -660,11 +660,11 @@ void hoven_anklebiter_update(Moby *m) {
                 d->circle_angle = d->circle_rate * DEG_TO_RAD;
                 d->circle_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 2)
+                if (m->next_seq != 2)
                     MobyBlendAnimation(m, 2, 0, scale_ticks(7));
                 m->command = 0;
             } else {
-                if (m->prev_seq != 15)
+                if (m->next_seq != 15)
                     MobyBlendAnimation(m, 15, 0, scale_ticks(14));
                 n = d->idle_timer;
                 if (n > scale_ticks(20))
@@ -702,7 +702,7 @@ void hoven_anklebiter_update(Moby *m) {
             } else if (!((m->command & 1) && FastDecTimer(&d->group_timer)) && m->command != 7)
                 break;
             m->state = 13;
-            if (m->prev_seq != 7)
+            if (m->next_seq != 7)
                 MobyBlendAnimation(m, 7, 0, 1);
             m->flags |= 0x1000;
             *(long long *)work.v10 = *(long long *)((float *)&m->pos);
@@ -739,7 +739,7 @@ void hoven_anklebiter_update(Moby *m) {
                 d->gravity = D_L12_0016195C_2E2EF0 * g_frame_time_sq_r;
                 d->launch_speed = D_L12_00161958_2E2EF0 * g_frame_time_r;
                 d->launch_time =
-                    jump_speed_4318(&m->pos, d->home, &trajectory, d->launch_speed, -D_L12_0016195C_2E2EF0);
+                    get_jump_rise_speed(&m->pos, d->home, &trajectory, d->launch_speed, -D_L12_0016195C_2E2EF0);
                 d->fall_mode = 5;
                 d->falling = 0;
                 setup_fall54(m->rot.z, (char *)m, d->fall, 8, 1, 0);
@@ -753,7 +753,7 @@ void hoven_anklebiter_update(Moby *m) {
         case 12:
             if (step_moby_motion(m, d->fall) & 1) {
                 m->state = 14;
-                if (m->prev_seq != 9)
+                if (m->next_seq != 9)
                     MobyBlendAnimation(m, 9, 8, scale_ticks(7));
                 return;
             }
@@ -801,7 +801,7 @@ void hoven_anklebiter_update(Moby *m) {
                 FastVecSub(work.v0, &target->pos, d->home);
                 if (vec_distance_xy(&m->pos, &target->pos) < 1.5f) {
                     m->state = 5;
-                    if (m->prev_seq != 4)
+                    if (m->next_seq != 4)
                         MobyBlendAnimation(m, 4, 0, scale_ticks(5));
                 } else if (FastVecLength(work.v0) < d->range + 5.5f &&
                            absolute_float(m->pos.z - target->pos.z) < 4.4f) {
@@ -819,7 +819,7 @@ void hoven_anklebiter_update(Moby *m) {
             (*(Moby **)&g_hero.moby)->anim_speed = 1.3f;
             angle = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
             MobySpringTurn_r((char *)m, &d->turn_velocity, angle, 0.05f, 0.3f, 0.2f);
-            if (m->seq == m->prev_seq && IsFrameWithinWindow_r((char *)m, 13.0f) &&
+            if (m->seq == m->next_seq && IsFrameWithinWindow_r((char *)m, 13.0f) &&
                 absolute_float(m->pos.z - target->pos.z) < 0.5f && vec_distance_xy(&m->pos, &target->pos) < 2.0f &&
                 FastDiffRots(fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y), m->rot.z) < DEG(15)) {
                 work.v0[0] = FastCos(m->rot.z) * 0.2f;
@@ -840,7 +840,7 @@ void hoven_anklebiter_update(Moby *m) {
             move_hoven_anklebiter_toward_heading_r((char *)m, fast_atan2(d->home[0] - m->pos.x, d->home[1] - m->pos.y));
             if (vec_distance_xy(&m->pos, d->home) < 2.0f) {
                 m->state = 1;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(7));
             }
             return_distance = fast_vec_dist(&target->pos, d->home);
@@ -873,7 +873,7 @@ void hoven_anklebiter_update(Moby *m) {
                 alert_group_e81e0(m->group, 1);
             if (step_moby_motion(m, d->fall) & 1) {
                 m->state = 10;
-                if (m->prev_seq != 13)
+                if (m->next_seq != 13)
                     MobyBlendAnimation(m, 13, 8, scale_ticks(8));
                 return;
             }
@@ -890,7 +890,7 @@ void hoven_anklebiter_update(Moby *m) {
             }
             break;
         case 10:
-            if (compute_interpolated_record_value(m) > 29.0f) {
+            if (get_moby_anim_frame(m) > 29.0f) {
                 m->state = 4;
                 d->blocked = 0;
                 select_hoven_anklebiter_pursuit_animation_r((unsigned char *)m);
@@ -899,7 +899,7 @@ void hoven_anklebiter_update(Moby *m) {
             break;
         case 99:
             hit = step_moby_motion(m, d->fall);
-            if ((hit & 0x40) || (compute_interpolated_record_value(m) > 37.0f && m->seq == m->prev_seq)) {
+            if ((hit & 0x40) || (get_moby_anim_frame(m) > 37.0f && m->seq == m->next_seq)) {
                 m->anim_speed = 0.0f;
                 SetDeathBits(m, 0, -1);
                 m->state = 15;
@@ -1116,7 +1116,7 @@ extern void ComputeHitResponse_r(struct Moby *, TrollHit *, f32 *, s32, s32 *, f
                                  s32) __asm__("func_L00_0025B4D0");
 extern void HeadingFromVector_r(void *, f32 *, f32 *, f32 *) __asm__("func_L00_0025BBA0");
 extern void InitKnockback_r(struct Moby *, void *, s32, s32, s32, f32) __asm__("func_L00_0025D5B0");
-extern void RerollEffectCounter_r(struct Moby *, void *) __asm__("func_L00_0025E4B0");
+extern void StartColorFade_r(struct Moby *, void *) __asm__("func_L00_0025E4B0");
 extern void StepColorFade_r(struct Moby *, void *) __asm__("func_L00_0025E590");
 extern void spawn_hoven_anklebiter_death_sparks(struct Moby *);
 
@@ -1182,7 +1182,7 @@ void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby) {
                 vars->unk174 = 18.0f;
                 moby->state = 99;
                 vars->unk117 = 120;
-                RerollEffectCounter_r(moby, vars->anim);
+                StartColorFade_r(moby, vars->anim);
             } else {
                 v.q = coll->pos.q;
                 HeadingFromVector_r(&v, &unused, &vars->unk138, &vars->unk13C);
@@ -1191,7 +1191,7 @@ void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby) {
                 moby->state = 7;
                 vars->unk117 = 250;
                 vars->stun_timer = scale_ticks(60);
-                RerollEffectCounter_r(moby, vars->anim);
+                StartColorFade_r(moby, vars->anim);
             }
             spawn_hoven_anklebiter_death_sparks(moby);
         }
@@ -1226,10 +1226,12 @@ void emit_platform_exhaust_effects(char *m) {
     p2[1] = -p2[1];
     transform_vector_by_basis(p2, p2, m + 0xC0);
     FastVecAdd(p2, p2, m + 0x10);
-    spawn_burst(p1, a, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(8), scale_ticks(17)), 1, 10000.0f);
-    PartType23Spawn(p1, 0.05f, 1.01f, 1.03f, 6, b, 30000.0f, 0x404040);
-    spawn_burst(p2, a, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(8), scale_ticks(17)), 1, 10000.0f);
-    PartType23Spawn(p2, 0.05f, 1.01f, 1.03f, 6, b, 30000.0f, 0x404040);
+    spawn_spark_particle(p1, a, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(8), scale_ticks(17)), 1,
+                         10000.0f);
+    spawn_drifting_glow_particle(p1, 0.05f, 1.01f, 1.03f, 6, b, 30000.0f, 0x404040);
+    spawn_spark_particle(p2, a, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(8), scale_ticks(17)), 1,
+                         10000.0f);
+    spawn_drifting_glow_particle(p2, 0.05f, 1.01f, 1.03f, 6, b, 30000.0f, 0x404040);
 }
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float platform_tilt_approach_divisor SDATA(platform_tilt_approach_divisor);
@@ -1567,7 +1569,7 @@ void HovenPlatformUpdate(Moby *moby) {
         }
     }
     FastVecSub(delta, (*(float (*)[4]) & moby->pos), oldPos);
-    update_entity_matrix(d->f60, delta, oldRot, (*(float (*)[4]) & moby->rot));
+    get_moby_ride_from_poses(d->f60, delta, oldRot, (*(float (*)[4]) & moby->rot));
 }
 
 extern void EaseManipulatorOffsets_r2(float, float, void *, void *, int) __asm__("func_L00_00263950");
@@ -1663,7 +1665,7 @@ void miner_update(Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_r2 + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(&m->pos, player) < 8.0f &&
@@ -1743,7 +1745,7 @@ void effects_draw_trigger_update(unsigned char *moby) {
             break;
         case 1: {
             int value = data->clip_volume;
-            if (value == -1 || is_point_inside_clip_volume(hoven_camera_pos, value)) {
+            if (value == -1 || is_point_in_cuboid(hoven_camera_pos, value)) {
                 AddDrawCallback((void *)draw_level_12_effects, moby);
             }
         } break;
@@ -1752,7 +1754,7 @@ void effects_draw_trigger_update(unsigned char *moby) {
 
 /* Forward the vendor parameters with fixed range and scale values. */
 void spawn_blarg_trooper_death_effects(void *a, void *b) {
-    spawn_color_swapped_explosion_burst(a, b, -1, 1.0f, 10.0f);
+    spawn_small_gold_explosion(a, b, -1, 1.0f, 10.0f);
 }
 
 /* Same reads, writes, calls and arguments as retail; the jump table is a switch, the shared exits are gotos, quad
@@ -1837,7 +1839,7 @@ void blarg_trooper_294_update(char *moby) {
         }
     }
     if (M_I(data, 0x270) != -1) {
-        if (((int (*)(void *, int))is_point_inside_clip_volume)(((char *)hoven_camera_pos), M_I(data, 0x270)) == 0) {
+        if (((int (*)(void *, int))is_point_in_cuboid)(((char *)hoven_camera_pos), M_I(data, 0x270)) == 0) {
         hide:
             M_U16(moby, 0x34) = M_U16(moby, 0x34) | 0x41;
             {
@@ -1948,7 +1950,7 @@ void blarg_trooper_294_update(char *moby) {
             r = test_point_within_moby_limits(moby, hero + 0x10, M_F(data, 0x230), 3.0f, 0.0f);
             if (r == 0) {
                 if (M_I(data, 0x25C) != -1) {
-                    if (((int (*)(void *, int))is_point_inside_clip_volume)(hero + 0x10, M_I(data, 0x25C)) == 0) {
+                    if (((int (*)(void *, int))is_point_in_cuboid)(hero + 0x10, M_I(data, 0x25C)) == 0) {
                         if (M_U8(moby, 0xBC) == 0) {
                             goto tail;
                         }
@@ -2031,7 +2033,7 @@ void blarg_trooper_294_update(char *moby) {
                         B = ((char *)hero_globals_base) + 0xE1D;
                         i = n;
                         do {
-                            if (is_moby_in_class_range_500_to_540(*pp) != 0) {
+                            if (is_crate_moby(*pp) != 0) {
                                 f = ((float (*)(float))absolute_float)(M_F(moby, 0x18) - M_F(*pp, 0x18));
                                 if (f < 0.7f) {
                                     ((void (*)(void *, void *, int, void *, void *, float))PostHitMessage)(
@@ -2097,7 +2099,7 @@ void blarg_trooper_294_update(char *moby) {
             ((void (*)(void *, void *))set_blarg_trooper_aim_yaw_offsets)(moby, hero + 0x10);
             ((void (*)(void *))ease_blarg_trooper_height_to_ground)(moby);
             if (M_P(data, 0x248) != 0) {
-                if (is_value_within_interpolated_window(moby, 0.0f) != 0) {
+                if (moby_anim_passes_frame(moby, 0.0f) != 0) {
                     ((void (*)(void *, int, void *))moby_point_position)(M_P(data, 0x248), 0, v50);
                     ((void (*)(void *, void *, void *))FastVecSub)(v60, buf + 8, v50);
                     f21 = ((float (*)(float, float))fast_atan2)(v60[0], v60[1]);
@@ -2334,7 +2336,7 @@ void process_blarg_trooper_damage_and_alerts(char *moby) {
         }
     }
     if (vars->volume != -1) {
-        if (is_point_inside_clip_volume(&g_hero.motion.pos, vars->volume) != 0) {
+        if (is_point_in_cuboid(&g_hero.motion.pos, vars->volume) != 0) {
             remove_blarg_trooper_and_attachment(moby);
             return;
         }
@@ -2366,13 +2368,13 @@ void process_blarg_trooper_damage_and_alerts(char *moby) {
                 vars->unk88 = p0;
                 vars->unk8C = p1;
                 help_direction_or_hit_position.q = coll->pos.q;
-                trooper_knockback_arc(help_direction_or_hit_position.f, &angle, &vars->unk88, &vars->unk8C);
+                split_hit_push(help_direction_or_hit_position.f, &angle, &vars->unk88, &vars->unk8C);
                 InitKnockback(moby, vars->fall, angle, 9, 1, 0);
                 vars->unkC0 = 10.0f;
                 vars->unkC4 = 19.0f;
                 ((struct Moby *)moby)->state = 9;
                 vars->unk67 = 120;
-                RerollEffectCounter(moby, vars->anim);
+                StartColorFade(moby, vars->anim);
             } else {
                 float d6 = g_frame_time;
                 float p0 = d6 * 4.7f;
@@ -2380,14 +2382,14 @@ void process_blarg_trooper_damage_and_alerts(char *moby) {
                 vars->unk88 = p0;
                 vars->unk8C = p1;
                 help_direction_or_hit_position.q = coll->pos.q;
-                trooper_knockback_arc(help_direction_or_hit_position.f, &unused, &vars->unk88, &vars->unk8C);
+                split_hit_push(help_direction_or_hit_position.f, &unused, &vars->unk88, &vars->unk8C);
                 InitKnockback(moby, vars->fall, unused, 6, 1, 0);
                 vars->unkC0 = 4.0f;
                 vars->unkC4 = 8.0f;
                 ((struct Moby *)moby)->state = 4;
                 vars->unk67 = 250;
                 vars->stun_timer = scale_ticks(60);
-                RerollEffectCounter(moby, vars->anim);
+                StartColorFade(moby, vars->anim);
             }
         }
     }
@@ -2724,7 +2726,7 @@ void blarg_helicopter_326_update(char *moby) {
                 }
             }
             n = M_I(data, 0x80);
-            if (n == -1 || is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, n) == 0) {
+            if (n == -1 || is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, n) == 0) {
                 if (r == 0) {
                     break;
                 }
@@ -2846,7 +2848,7 @@ void blarg_helicopter_326_update(char *moby) {
                         n = random_int_between(30, 70);
                         n = scale_ticks(n);
                         t = random_int_between(120, 170);
-                        spawn_effect(v70, vA0, col, 255, n, 30, t, 1);
+                        spawn_growing_spark_particle(v70, vA0, col, 255, n, 30, t, 1);
                     }
                     limit = 4;
                     if (M_I(data, 0xC0) != 0) {
@@ -3106,7 +3108,7 @@ typedef struct BlargHelicopterVars {
     u8 pad_00[32];
     f32 health; /* 0x20 */
     u8 pad_24[60];
-    s16 anim[3]; /* 0x60: passed to RerollEffectCounter as short * */
+    s16 anim[3]; /* 0x60: passed to StartColorFade as short * */
     u8 pad_66[1];
     u8 hit_timer; /* 0x67 */
     u8 pad_68[38];
@@ -3142,7 +3144,7 @@ void process_blarg_helicopter_hits(char *m) {
             moby->state = 6;
         } else if (hit_reaction_code != 11) {
             vars->hit_timer = 180;
-            RerollEffectCounter(moby, vars->anim);
+            StartColorFade(moby, vars->anim);
             if (hit_record->tag == 5627.925f && moby->state != 5) {
                 hit_to_moby_angle = fast_atan2(moby->pos.x - hit_record->x, moby->pos.y - hit_record->y);
                 hit_yaw_offset = FastSubRots(hit_to_moby_angle, moby->rot.z);
@@ -3233,9 +3235,9 @@ void edwina_update(char *m) {
     {
         char *v = level_object_states;
         if (*(int *)(v + 0x46C) == 0) {
-            if (moby->prev_seq != 1)
+            if (moby->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, 2);
-        } else if (moby->prev_seq != 0) {
+        } else if (moby->next_seq != 0) {
             MobyBlendAnimation(moby, 0, 0, 2);
         }
     }
@@ -3281,7 +3283,7 @@ void edwina_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (moby->prev_seq == 0) {
+        if (moby->next_seq == 0) {
             char *g = &g_hero.motion.pos;
             L16WatchPlayer *a_;
             doit = 1;
@@ -3532,7 +3534,7 @@ void crane_arm_update(Moby *m) {
     float dist = vec_distance_xy(&m->pos, &g_hero.motion.pos);
     switch (m->state) {
         case 0:
-            if (m->prev_seq != 0)
+            if (m->next_seq != 0)
                 MobyBlendAnimation(m, 0, 0, 0);
             m->state = 1;
             m->command = random_integer_below(scale_ticks(180));
@@ -3540,25 +3542,25 @@ void crane_arm_update(Moby *m) {
         case 1:
             if (m->seq == 0 && dist < 9.0f && m->command < 2)
                 m->command = 2;
-            if (dist < 12.0f && m->seq == m->prev_seq && m->seq != 0)
+            if (dist < 12.0f && m->seq == m->next_seq && m->seq != 0)
                 m->command = 0;
             if (fast_subtract_rotations_cf(&m->command)) {
                 switch (m->seq) {
                     case 0:
                         if (random_integer_below(0x100) & 1) {
-                            if (m->prev_seq != 3)
+                            if (m->next_seq != 3)
                                 MobyBlendAnimation(m, 3, 0, 0);
                         } else {
-                            if (m->prev_seq != 5)
+                            if (m->next_seq != 5)
                                 MobyBlendAnimation(m, 5, 0, 0);
                         }
                         break;
                     case 1:
-                        if (m->prev_seq != 4)
+                        if (m->next_seq != 4)
                             MobyBlendAnimation(m, 4, 0, 0);
                         break;
                     case 2:
-                        if (m->prev_seq != 6)
+                        if (m->next_seq != 6)
                             MobyBlendAnimation(m, 6, 0, 0);
                         break;
                 }
@@ -3569,16 +3571,16 @@ void crane_arm_update(Moby *m) {
             if (m->anim_flags & 2) {
                 switch (m->seq) {
                     case 3:
-                        if (m->prev_seq != 1)
+                        if (m->next_seq != 1)
                             MobyBlendAnimation(m, 1, 0, 0);
                         break;
                     case 4:
                     case 6:
-                        if (m->prev_seq != 0)
+                        if (m->next_seq != 0)
                             MobyBlendAnimation(m, 0, 0, 0);
                         break;
                     case 5:
-                        if (m->prev_seq != 2)
+                        if (m->next_seq != 2)
                             MobyBlendAnimation(m, 2, 0, 0);
                         break;
                 }

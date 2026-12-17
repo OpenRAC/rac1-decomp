@@ -28,7 +28,7 @@
 /* Moby that drags a child moby along with it. */
 struct ChildCarrierVars {
     u8 pad_00[32];
-    u8 matrix[64]; /* 0x20: update_entity_matrix block */
+    u8 matrix[64]; /* 0x20: get_moby_ride_from_poses block */
     Vec4A last_pos; /* 0x60 */
     Vec4A last_rot; /* 0x70 */
     s32 has_child_class; /* 0x80: nonzero allows a child to spawn */
@@ -403,7 +403,8 @@ void deplanetizer_effects_update(Moby *moby) {
                     for (i = 0; i < 32; i++) {
                         int r;
                         char *p;
-                        build_look_at_matrix(c, b, deplanetizer_camera_rotation_basis, IntToFloat(i) * 0.19634955f);
+                        rotate_vector_around_axis(c, b, deplanetizer_camera_rotation_basis,
+                                                  IntToFloat(i) * 0.19634955f);
                         vec_scale_to_length(c, c, deplanetizer_burst_velocity_scale_gp * frame_scale);
                         r = random_integer_below(16);
                         p = PartType23Spawn_c(a, random_integer_below(2) ? -r : r, c, 0.0f, 1.0f, 1.01f,
@@ -808,7 +809,7 @@ void child_carrier_update(char *moby) {
             break;
         case 1:
             FastVecSub(tmp, &((struct Moby *)moby)->pos, &data->last_pos);
-            update_entity_matrix(data->matrix, tmp, &data->last_rot, &((struct Moby *)moby)->rot);
+            get_moby_ride_from_poses(data->matrix, tmp, &data->last_rot, &((struct Moby *)moby)->rot);
             break;
     }
     if (((Moby *)moby)->command != 0 && data->has_child_class != 0 && *(int *)&data->child == 0) {
@@ -975,7 +976,7 @@ void gadgebot_1906_update(unsigned char *m) {
             if (((Moby *)m)->pos.z < r) {
                 ((Moby *)m)->pos.z = r;
                 ((Moby *)m)->state = 2;
-                if (((Moby *)m)->prev_seq)
+                if (((Moby *)m)->next_seq)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             } else if (((Moby *)m)->pos.z < a) {
                 ((Moby *)m)->state = 6;
@@ -994,7 +995,7 @@ void gadgebot_1906_update(unsigned char *m) {
                     break;
             }
             ((Moby *)m)->state = 3;
-            if (((Moby *)m)->prev_seq != 1)
+            if (((Moby *)m)->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             break;
         case 3: {
@@ -1003,13 +1004,13 @@ void gadgebot_1906_update(unsigned char *m) {
             f = fd9a0_c(m, tmp);
             if (e->mode == 2 && f < 5.0f) {
                 ((Moby *)m)->state = 2;
-                if (((Moby *)m)->prev_seq)
+                if (((Moby *)m)->next_seq)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 break;
             }
             if (f < 1.5f) {
                 ((Moby *)m)->state = 4;
-                if (((Moby *)m)->prev_seq != 2) {
+                if (((Moby *)m)->next_seq != 2) {
                     int v = (int)gadgebot_sequence_2_start_frame_gp;
                     MobyBlendAnimation(m, 2, v, scale_ticks(5));
                 }
@@ -1024,19 +1025,19 @@ void gadgebot_1906_update(unsigned char *m) {
             b = g_frame_time_sq * k;
             d = g_frame_time * k;
             SteerAngleWithVelocity((float *)s0, &e->turn_vel, r, b, b, d);
-            if (is_value_within_interpolated_window((char *)m, 14.0f))
-                collect_mobies_in_sphere_at_moby_point(m, 0.5f, 1.0f, 1.0f, 1, 1, 0, 1, 0);
+            if (moby_anim_passes_frame((char *)m, 14.0f))
+                hit_mobys_around_moby_point(m, 0.5f, 1.0f, 1.0f, 1, 1, 0, 1, 0);
             if (((Moby *)m)->anim_flags & 2) {
                 if (e->mode == 2) {
                     ((Moby *)m)->state = 2;
-                    if (((Moby *)m)->prev_seq)
+                    if (((Moby *)m)->next_seq)
                         MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                     break;
                 }
                 if (!(2.5f < vec_distance_xy(m + 0x10, &e->target_pos)))
                     break;
                 ((Moby *)m)->state = 3;
-                if (((Moby *)m)->prev_seq != 1)
+                if (((Moby *)m)->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 break;
             }
@@ -1051,7 +1052,7 @@ void gadgebot_1906_update(unsigned char *m) {
             ((float *)tmp)[2] += 0.5f;
             spawn_explosion(m, &e->unk_40, tmp, 0.0f, 0.0f, 5, 2, 4, 1.0f, 0.5f, 9.0f, 0.5f, 4, 0.0f, 0, 1, -1, 0);
             ((Moby *)m)->state = 8;
-            if (((Moby *)m)->prev_seq)
+            if (((Moby *)m)->next_seq)
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             *(int *)&((Moby *)m)->collision = 0;
             ((Moby *)m)->flags = (((Moby *)m)->flags | 0x41) & 0xEFFF;
@@ -1161,7 +1162,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
     if (hero.state.current == HERO_STATE_STAND_STILL || veldin2_cinematic_mode == 2) {
         if (moby->state != 7) {
             moby->state = 8;
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             }
             moby->collision = 0;
@@ -1197,14 +1198,14 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
                 sentry_vars->unkBC = g_frame_time + g_frame_time;
                 moby->flags &= ~0x1000;
                 v.q = *(u128 *)&coll->push;
-                trooper_knockback_arc(&v, &angle, &sentry_vars->unk88, &sentry_vars->unk8C);
+                split_hit_push(&v, &angle, &sentry_vars->unk88, &sentry_vars->unk8C);
                 InitKnockback_v(angle, moby, sentry_vars->fall, 3, 1, 0);
                 sentry_vars->unkC0 = 7.5f;
                 sentry_vars->unkC4 = 15.0f;
                 moby->state = 5;
                 moby->collision = 0;
                 sentry_vars->anim_flags = 0x78;
-                RerollEffectCounter(moby, sentry_vars->anim);
+                StartColorFade(moby, sentry_vars->anim);
             }
         }
     }
@@ -1435,7 +1436,7 @@ int gadgebot_1906_hit_check(char *a, void *pos, void *target, float h) {
 void hide_moby_and_clear_collision(unsigned char *arg) {
     u16 flags;
     ((struct Moby *)arg)->state = 8;
-    if (((struct Moby *)arg)->prev_seq != 0) {
+    if (((struct Moby *)arg)->next_seq != 0) {
         MobyBlendAnimation(arg, 0, 0, scale_ticks(10));
     }
     flags = ((struct Moby *)arg)->flags;

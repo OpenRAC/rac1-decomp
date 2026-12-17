@@ -53,7 +53,7 @@ void visibomb_update(Moby *m) {
                                         FastVecAdd(launch, launch, &m->pos);
                                     }
                                 }
-                                if (m->prev_seq != 3)
+                                if (m->next_seq != 3)
                                     MobyBlendAnimation(m, 3, 0, 0);
                                 jet_camera_mode();
                                 vars->missile = spawn_visibomb_missile(m, (Vec4 *)launch, yaw, pitch);
@@ -71,7 +71,7 @@ void visibomb_update(Moby *m) {
             }
         }
     }
-    if ((m->anim_flags & 2) != 0 && m->prev_seq != 1)
+    if ((m->anim_flags & 2) != 0 && m->next_seq != 1)
         MobyBlendAnimation(m, 1, 0, 0);
     m->flags |= MOBY_NO_BOUNDS;
 }

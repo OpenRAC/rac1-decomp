@@ -177,7 +177,7 @@ void ultramech_scientist_update(char *moby) {
             break;
         case ULTRAMECH_SCIENTIST_WAIT_FOR_DIALOGUE:
             hero_position = &g_hero.motion.pos;
-            if (is_point_inside_clip_volume(hero_position, data->clip_volume) == 0) {
+            if (is_point_in_cuboid(hero_position, data->clip_volume) == 0) {
                 break;
             }
             control_mode = *(int *)(hero_position + 0x200C);
@@ -463,7 +463,7 @@ void Moby1469Update(Moby *m) {
             if (t->npc[0] != -1) {
                 e = (Moby *)(quartu_moby_array_r + (t->npc[0] << 8));
                 if (e != 0 && e->oclass == 78 && e->state != 254 && e->state != 253 && e->state != 3 &&
-                    is_point_inside_clip_volume(&g_hero.motion.pos, t->zone[3]) != 0 &&
+                    is_point_in_cuboid(&g_hero.motion.pos, t->zone[3]) != 0 &&
                     (g_hero.state.control_mode < 2u || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1) {
@@ -509,8 +509,8 @@ void Moby1469Update(Moby *m) {
                 help_request(HELP_SENTRY_BOT_ALARM, 137);
                 quartu_pending_help_flag = 0;
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol54) != 0 &&
-                g_hero.vehicle_mode == HERO_AS_HOLOGUISE && g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, t->vol54) != 0 && g_hero.vehicle_mode == HERO_AS_HOLOGUISE &&
+                g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
                 *(unsigned short *)(help_stats_base + 0x78D) == 0) {
                 help_request(HELP_DESTROY_SENTRY_BOTS, 136);
             }
@@ -518,7 +518,7 @@ void Moby1469Update(Moby *m) {
             npc = -1;
             found = 0;
             for (i = 0; i < 1; i++) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, t->zone[i]) != 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, t->zone[i]) != 0) {
                     pick = t->zone[i];
                     npc = t->npc[i];
                     found = 1;
@@ -549,13 +549,12 @@ void Moby1469Update(Moby *m) {
             if (g_hero.moby->seq == 12 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
                 ((Items *)gSpecialItems)->f6F = 1;
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol1C) != 0 &&
-                g_hero.vehicle_mode == HERO_AS_GIANT_CLANK && ((Items *)gSpecialItems)->f6F == 0 &&
-                ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, t->vol1C) != 0 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK &&
+                ((Items *)gSpecialItems)->f6F == 0 && ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && *(int *)(help_stats_base + 0x751) >= 0) {
                 help_request(HELP_GIANT_CLANK_BLAST, 128);
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol20[0]) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, t->vol20[0]) != 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                 ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHeliPack[2] == 0 &&
                 !(*(unsigned int *)(help_stats_base + 0x761) & (1 << g_current_level_index_r))) {
@@ -564,7 +563,7 @@ void Moby1469Update(Moby *m) {
             pick = -1;
             found = 0;
             for (j = 0; j < 3; j++) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, t->vol20[j]) != 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, t->vol20[j]) != 0) {
                     found = 1;
                     if (t->last != t->vol20[j]) {
                         pick = t->vol20[j];
@@ -589,7 +588,7 @@ void Moby1469Update(Moby *m) {
                 t->last = pick;
                 t->hold38 = 0;
             }
-            if (((Items *)gSpecialItems)->f6E == 0 && is_point_inside_clip_volume(&g_hero.motion.pos, t->vol2C) != 0) {
+            if (((Items *)gSpecialItems)->f6E == 0 && is_point_in_cuboid(&g_hero.motion.pos, t->vol2C) != 0) {
                 ((Items *)gSpecialItems)->f6E = 1;
             }
             break;
@@ -821,19 +820,19 @@ int is_hero_in_moby_follow_camera_region(char *moby) {
     LookCameraInfo *e = CAMERA_INFO(LookCameraInfo, moby_slot_entry_table, moby);
     int r;
     int i;
-    if (e->keep_out >= 0 && test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e->keep_out)) {
+    if (e->keep_out >= 0 && is_point_in_cylinder(&g_hero.motion.pos, e->keep_out)) {
         return 0;
     }
     if (e->clip_volume >= 0) {
-        if (is_point_inside_clip_volume(&g_hero.motion.pos, e->clip_volume)) {
+        if (is_point_in_cuboid(&g_hero.motion.pos, e->clip_volume)) {
             return 1;
         }
     } else if (e->cylinder >= 0) {
-        if (test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, e->cylinder)) {
+        if (is_point_in_cylinder(&g_hero.motion.pos, e->cylinder)) {
             return 1;
         }
     } else if (e->sphere >= 0) {
-        if (test_point_in_transformed_unit_sphere((float *)(&g_hero.motion.pos), e->sphere)) {
+        if (is_point_in_sphere((float *)(&g_hero.motion.pos), e->sphere)) {
             return 1;
         }
     } else if (e->area_path >= 0) {

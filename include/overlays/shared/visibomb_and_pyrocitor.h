@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void func_L00_002B5428(int);
+extern void spawn_thruster_pack_flame(int);
 extern void terminate_visibomb_missile(void *, void *);
 
 #endif /* OVERLAYS_SHARED_VISIBOMB_AND_PYROCITOR_H */

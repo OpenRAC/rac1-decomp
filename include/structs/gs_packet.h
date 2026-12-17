@@ -8,6 +8,7 @@
 
 #define DMA_CNT(quadwords) (0x10000000 | (quadwords)) /* DMA tag: send the quadwords that follow */
 #define DMA_REF(quadwords) (0x30000000 | (quadwords)) /* DMA tag: send the quadwords at the address in the next word */
+#define DMA_NEXT 0x20000000 /* DMA tag: go on at the address in the next word */
 #define VIF_DIRECT(quadwords) (0x50000000 | (quadwords)) /* VIF code: give them to the GS */
 
 /* GIF tag in REGLIST mode: count registers, once. END is for the last tag of a packet. */

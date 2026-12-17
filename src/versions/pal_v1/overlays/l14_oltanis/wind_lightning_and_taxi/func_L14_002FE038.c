@@ -26,7 +26,7 @@ void rocket_strike_fighter_update(Moby *m) {
                 }
             }
             m->state = 3;
-            cart_burst(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
+            spawn_small_explosion(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
             m->flags |= 0x41;
             m->collision = 0;
             if (d->f6C != -1 && ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->owner == m &&
@@ -76,7 +76,7 @@ void rocket_strike_fighter_update(Moby *m) {
                 if (b == a) {
                     c = saved_mission_state_r[d->fA0 + (g_current_level_index_m << 4)];
                     if (c == b && g_hero.frames_off_ground.s == 0 && ((int)g_hero.ground_moby) == 0 &&
-                        is_point_inside_clip_volume((*(Vec_2FE038 *)&g_hero.motion.pos), d->fA4) != 0) {
+                        is_point_in_cuboid((*(Vec_2FE038 *)&g_hero.motion.pos), d->fA4) != 0) {
                         Moby *jet = (Moby *)(oltanis_mobys_r + (d->f8C << 8));
                         Moby *seat = (Moby *)(oltanis_mobys_r + (((struct Jet *)jet->pvars)->f4 << 8));
                         float pitch, yaw;

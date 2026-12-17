@@ -353,7 +353,7 @@ void equalizer_ammo_spawner_update(SparkMoby *moby) {
         int done;
         int i, k, m, n, rem;
         float have, max, ratio, at, a, b, v, c, near, step;
-        if (is_point_inside_clip_volume(&g_hero.motion.pos, d->vol) == 0) {
+        if (is_point_in_cuboid(&g_hero.motion.pos, d->vol) == 0) {
             return;
         }
         for (i = 0; (&D_L07_00161D30_31E6B0)[i] != -1; i++) {

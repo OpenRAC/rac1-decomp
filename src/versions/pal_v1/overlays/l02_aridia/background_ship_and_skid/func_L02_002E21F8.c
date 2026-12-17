@@ -24,8 +24,8 @@ void skids_agent_update(Moby *m) {
             d->f178->flags |= 0x100;
             break;
         case 1:
-            if (d->f8 == 1 && is_point_inside_clip_volume(
-                                  &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos, d->f154) != 0) {
+            if (d->f8 == 1 && is_point_in_cuboid(&((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos,
+                                                 d->f154) != 0) {
                 d->fC = 255.0f;
             } else {
                 d->fC = 3.7f;
@@ -58,12 +58,12 @@ void skids_agent_update(Moby *m) {
                     stats->f74 = stats->f74 | (1 << g_current_level_index) | 0x80000000;
                 }
             }
-            if (m->prev_seq == 0 && FastDecTimer((int *)&d->f172) != 0) {
+            if (m->next_seq == 0 && FastDecTimer((int *)&d->f172) != 0) {
                 d->f172 = truncate_float_to_s32(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
-                if (m->prev_seq != 1) {
+                if (m->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
-            } else if (m->prev_seq == 1 && (m->anim_flags & 2)) {
+            } else if (m->next_seq == 1 && (m->anim_flags & 2)) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
@@ -143,7 +143,7 @@ void skids_agent_update(Moby *m) {
     }
     if (d->f178 != 0) {
         moby_point_position(m, 2, ((float *)&d->f178->pos));
-        build_moby_bone_transform(m, 2, v0);
+        get_moby_joint_matrix_in_level(m, 2, v0);
         copy_matrix3x4(((char *)&d->f178->rot_row0), v0);
         transform_vector_by_basis(v4, &skids_agent_prop_offset, ((char *)&d->f178->rot_row0));
         FastVecAdd(((float *)&d->f178->pos), ((float *)&d->f178->pos), v4);
@@ -152,7 +152,7 @@ void skids_agent_update(Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(((float *)&m->pos), player) < 8.0f &&

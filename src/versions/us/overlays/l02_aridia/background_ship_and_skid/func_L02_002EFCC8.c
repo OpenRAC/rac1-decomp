@@ -3,8 +3,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     int *data = *(int **)(moby + 0x78);
     moby[0x30] = 255;
 
-    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x17]) != 0 &&
-        *(unsigned int *)(VIA_BASE(hero_pos) + 0x200C) < 2) {
+    if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x17]) != 0 && *(unsigned int *)(VIA_BASE(hero_pos) + 0x200C) < 2) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x278) == 0 && usage_stats_entry20_count == 0) {
             int count = 0;
@@ -24,7 +23,7 @@ void TutorialHintUpdate(unsigned char *moby) {
 
     switch (data[0x15]) {
         case 0:
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x12]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x12]) != 0) {
                 if (*(int *)(VIA_BASE(hero_pos) + 0x2004) == 44) {
                     data[0x15] = 1;
                 }
@@ -34,7 +33,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             char *h = VIA_BASE(g_hero);
             if (*(int *)(h + 0x300) != 0) {
                 data[0x15] = 0;
-            } else if (is_point_inside_clip_volume(h + 0x80, data[0x13]) != 0) {
+            } else if (is_point_in_cuboid(h + 0x80, data[0x13]) != 0) {
                 unsigned char *q = VIA_BASE(gSkillPoints);
                 if (q[1] == 0) {
                     q[1] = 1;
@@ -49,7 +48,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x60) == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[4]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[4]) != 0) {
                 int lvl = data[0];
                 if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = VIA_BASE(item_available);
@@ -64,7 +63,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         }
     }
 
-    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x10]) != 0) {
+    if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x10]) != 0) {
         data[0x16] = 1;
     }
     if (data[0x16] != 0) {
@@ -88,7 +87,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x68) == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[4]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[4]) != 0) {
                 int lvl = data[0];
                 if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = VIA_BASE(item_available);
@@ -104,7 +103,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x80) == 0) {
             char *h;
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[6]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[6]) != 0) {
                 *(unsigned short *)(b + 0x80) = 0xFFFF;
             }
             h = VIA_BASE(g_hero);
@@ -112,7 +111,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 data[0xC]++;
             }
             if (data[0xC] >= 2) {
-                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[7]) != 0) {
+                if (is_point_in_cuboid(VIA_BASE(hero_pos), data[7]) != 0) {
                     help_request(HELP_SWING_FARTHER, 16);
                 }
             }
@@ -120,7 +119,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     }
 
     if (((Flags_0013D5C8 *)VIA_BASE(item_available))->b[0xC] == 0) {
-        if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[5]) != 0) {
+        if (is_point_in_cuboid(VIA_BASE(hero_pos), data[5]) != 0) {
             char *b = VIA_BASE(help_records);
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x8A) * 600;
             if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x8A) * 600 == 0) {
@@ -134,7 +133,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         }
     }
     if (((Flags_0013D5C8 *)VIA_BASE(item_available))->b[0xC] != 0 &&
-        is_point_inside_clip_volume(VIA_BASE(hero_pos), data[5]) != 0) {
+        is_point_in_cuboid(VIA_BASE(hero_pos), data[5]) != 0) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x90) != 0) {
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x92) * 600;
@@ -155,7 +154,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             }
             *(int *)(b + 0x94) = *(int *)(b + 0x94) | (1 << g_current_level_index) | 0x80000000;
         }
-    } else if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[7]) != 0) {
+    } else if (is_point_in_cuboid(VIA_BASE(hero_pos), data[7]) != 0) {
         char *b = VIA_BASE(help_records);
         *(unsigned short *)(b + 0x90) = 0xFFFF;
     }
@@ -184,7 +183,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         unsigned char *g = VIA_BASE(gSpecialItems);
         if (g[0x14] == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x11]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x11]) != 0) {
                 g[0x14] = 1;
             }
         }

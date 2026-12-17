@@ -412,7 +412,7 @@ struct VendorVars {
     s32 unk04; /* 0x04 */
     u8 pad08[4];
     Moby *ring; /* 0x0C the ball with two rings that turns above it */
-    struct HeroManipulator ring_manip[2]; /* 0x10 */
+    Manip ring_manip[2]; /* 0x10 */
     f32 size; /* 0x90 0 to 1: of the rings and the light, as the machine opens */
 };
 
@@ -647,7 +647,7 @@ void vendor_update(Moby *moby) {
                 if (vec_distance_xy(&moby->pos, hero_pos) <= 16.0f) {
                     if (absolute_float(moby->pos.z - hero_pos->f[2]) <= 8.0f) {
                         moby->state = VENDOR_MACHINE_OPEN;
-                        if (moby->prev_seq != 1)
+                        if (moby->next_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, 10);
                         vars->ring->flags &= ~MOBY_HIDDEN;
                     }
@@ -679,7 +679,7 @@ void vendor_update(Moby *moby) {
             if ((level_frame_counter & 7) == 0) {
                 if (18.0f < distance || 10.0f < height) {
                     moby->state = VENDOR_MACHINE_CLOSED;
-                    if (moby->prev_seq != 0)
+                    if (moby->next_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, 10);
                     return;
                 }
@@ -861,10 +861,10 @@ void bolt_update(Moby *m) {
                 clear_u64_value(&vars->rest_rot);
                 vars->rest_rot.f[2] = fast_atan2(hit->normal.f[0], hit->normal.f[1]);
                 vars->rest_rot.f[1] = fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal));
-                if (((Moby *)hit->moby) != 0 && get_moby_pvars_link((Moby *)hit->moby) != 0) {
+                if (((Moby *)hit->moby) != 0 && get_moby_ride((Moby *)hit->moby) != 0) {
                     vars->carrier = (Moby *)hit->moby;
-                    convert_pose_to_reference_local(m, vars->carrier, &vars->rest_pos, &vars->rest_rot, &vars->rest_pos,
-                                                    &vars->rest_rot);
+                    pose_to_moby_space(m, vars->carrier, &vars->rest_pos, &vars->rest_rot, &vars->rest_pos,
+                                       &vars->rest_rot);
                 }
             } else {
                 qcopy(&vars->rest_pos, &m->pos);
@@ -952,10 +952,10 @@ void bolt_update(Moby *m) {
                     m->state = BOLT_LANDS;
                     vars->hop_frames = vars->hop_left =
                         truncate_float_to_s32(multiply_global_factor(random_float_between(30.0f, 40.0f)));
-                    if (((Moby *)hit->moby) != 0 && get_moby_pvars_link((Moby *)hit->moby) != 0) {
+                    if (((Moby *)hit->moby) != 0 && get_moby_ride((Moby *)hit->moby) != 0) {
                         vars->carrier = (Moby *)hit->moby;
-                        convert_pose_to_reference_local(m, vars->carrier, &vars->rest_pos, &vars->rest_rot,
-                                                        &vars->rest_pos, &vars->rest_rot);
+                        pose_to_moby_space(m, vars->carrier, &vars->rest_pos, &vars->rest_rot, &vars->rest_pos,
+                                           &vars->rest_rot);
                     }
                     matrix_to_euler(&m->rot_row0, work.ground.rot);
                     build_quaternion_from_axis_rotations(&vars->spin, work.ground.rot);
@@ -1175,7 +1175,7 @@ void update_bolt_grounded_pose(Moby *moby, void *pos, void *rot) {
     float roll_speed, tilt, height, offset, radius;
 
     if (vars->carrier != 0) {
-        transform_attachment_pose((int)moby, vars->carrier, &vars->rest_pos, &vars->rest_rot, place, slope);
+        pose_from_moby_space((int)moby, vars->carrier, &vars->rest_pos, &vars->rest_rot, place, slope);
     } else {
         qcopy(place, &vars->rest_pos);
         qcopy(slope, &vars->rest_rot);
@@ -1244,7 +1244,7 @@ void update_bolt_grounded_pose(Moby *moby, void *pos, void *rot) {
                 moby->state = BOLT_FALLS;
                 clear_u64_value(&vars->spin);
                 vars->spin.f[3] = 1.0f;
-                link = get_moby_pvars_link(vars->carrier);
+                link = get_moby_ride(vars->carrier);
                 if (link != 0) {
                     qcopy(&vars->velocity, link + 16);
                 } else {
@@ -1443,7 +1443,7 @@ void draw_wrench_swing_effect(void *moby) {
     if (vars->trail_frame == 0.0f)
         return;
     if (vars->trail_frame == 1.0f) {
-        if (g_hero.moby->seq != g_hero.moby->prev_seq) {
+        if (g_hero.moby->seq != g_hero.moby->next_seq) {
             vars->trail_frame = 0.0f;
             return;
         }
@@ -1543,7 +1543,7 @@ void update_wrench_animation_from_hero_state(Moby *m) {
     Hero *hero = &g_hero;
     int anim;
     if (hero->state.current == HERO_STATE_CRANK) {
-        int hero_anim = hero->moby->prev_seq;
+        int hero_anim = hero->moby->next_seq;
         anim = 11;
         if (hero_anim == 64)
             anim = 19;
@@ -1551,12 +1551,12 @@ void update_wrench_animation_from_hero_state(Moby *m) {
             anim = 18;
         if (anim >= 18 && anim <= 19) {
             m->seq = anim;
-            m->prev_seq = anim;
+            m->next_seq = anim;
             m->anim_time = hero->moby->anim_time;
             m->frame = hero->moby->frame;
-            m->prev_frame = hero->moby->prev_frame;
-            if (hero->moby->seq != hero->moby->prev_seq) {
-                m->frame = m->prev_frame;
+            m->next_frame = hero->moby->next_frame;
+            if (hero->moby->seq != hero->moby->next_seq) {
+                m->frame = m->next_frame;
             }
             update_moby_animation_state(m);
         } else {
@@ -1641,7 +1641,7 @@ void spawn_wrench_impact_effects(Moby *m) {
         BuildSphericalOffset(velocity, 0.2f, spark_yaw, spark_pitch);
         FastVecScale(pos, velocity, random_float_between(1.0f, 3.0f));
         FastVecAdd(pos, pos, collision_hit_point);
-        spawn_two_point_effect_particle(pos, velocity);
+        spawn_streak_particle(pos, velocity);
     }
     hit = &coll_hit_result;
     for (i = 9; i >= 0; i--) {
@@ -1652,7 +1652,7 @@ void spawn_wrench_impact_effects(Moby *m) {
         spark_yaw = FastAddRots(randf_sym(0.0f, DEG(180)), pitch);
         BuildSphericalOffset(velocity, 0.05f, spark_yaw, spark_pitch);
         frames = random_int_between(scale_ticks(10), scale_ticks(20));
-        spawn_burst(pos, velocity, 0x4F007FFF, 0x1FFFFFFF, frames, 1, 20000.0f);
+        spawn_spark_particle(pos, velocity, 0x4F007FFF, 0x1FFFFFFF, frames, 1, 20000.0f);
     }
     if (((WrenchVars *)m->pvars)->trail_anim == HERO_ANIM_WRENCH_SLAM)
         emit_randomized_sparkle_pairs(collision_hit_point, 10);
@@ -1682,7 +1682,7 @@ void process_mobies_near_returning_wrench(Moby *wrench) {
                         return;
                 }
             } else {
-                if (is_bomb_glove_ammo_cc_de_3ee_d6_e1_d5_or_df(m) != 0) {
+                if (is_ammo_moby(m) != 0) {
                     if (fast_vec_dist(&m->pos, &wrench->pos) < 2.7f) {
                         if (try_collect_ammo_pickup(m))
                             return;
@@ -1790,7 +1790,7 @@ void wrench_update(Moby *m) {
                 }
             }
             AddDrawCallback(draw_wrench_swing_effect, m);
-            anim = m->prev_seq;
+            anim = m->next_seq;
             if ((unsigned char)anim != 0) {
                 if ((unsigned char)anim == 14) {
                     if (m->anim_flags & 2)
@@ -1807,7 +1807,7 @@ void wrench_update(Moby *m) {
                     return;
                 }
             }
-            if ((m->anim_flags & 2) && get_hero()->state.current != HERO_STATE_CRANK && m->prev_seq != 1)
+            if ((m->anim_flags & 2) && get_hero()->state.current != HERO_STATE_CRANK && m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(5));
             update_wrench_animation_from_hero_state(m);
             {
@@ -1815,13 +1815,13 @@ void wrench_update(Moby *m) {
                 if (current_state != HERO_STATE_WRENCH_COMBO && current_state != HERO_STATE_ATTACK_BOUNCE &&
                     current_state != HERO_STATE_GRIND_ATTACK && current_state != HERO_STATE_MAGNET_ATTACK &&
                     current_state != HERO_STATE_WRENCH_SLAM) {
-                    int anim2 = m->prev_seq;
-                    if ((unsigned int)anim2 >= 3 && m->prev_seq < 6)
+                    int anim2 = m->next_seq;
+                    if ((unsigned int)anim2 >= 3 && m->next_seq < 6)
                         MobyBlendAnimation(m, 1, 0, scale_ticks(4));
                 }
             }
             hero_moby = get_hero()->moby;
-            if (hero_moby->prev_seq != hero_moby->seq || (int)hero_moby->prev_frame - hero_moby->frame >= 3)
+            if (hero_moby->next_seq != hero_moby->seq || (int)hero_moby->next_frame - hero_moby->frame >= 3)
                 vars->swing_count++;
             m->anim_speed = get_hero()->anim_speed;
             attack = &attack_records[get_hero()->attack_record];
@@ -1838,7 +1838,7 @@ void wrench_update(Moby *m) {
                 if (vars->trail_count != vars->swing_count) {
                     Moby *hero_moby2 = get_hero()->moby;
                     int swing = hero_moby2->seq;
-                    if (swing == hero_moby2->prev_seq) {
+                    if (swing == hero_moby2->next_seq) {
                         if (swing == HERO_ANIM_WRENCH_COMBO)
                             new_trail = 0.0f <= get_hero()->anim_frame;
                         else if (swing == HERO_ANIM_WRENCH_COMBO + 1)
@@ -1900,8 +1900,7 @@ void wrench_update(Moby *m) {
                 scale_wrench_collision_vector_by_heading(work.v[2]);
                 FastVecAdd(work.v[1], work.v[1], work.v[2]);
                 if (!hero_from_tip()->wrench_hit_latch && coll_line(work.v[0], work.v[1], 2, 0, 0) && CollType()) {
-                    if (!coll_hit_result.moby || is_nonnull_moby_outside_table_or_class_range_500_to_540_or_class_502(
-                                                     (char *)coll_hit_result.moby)) {
+                    if (!coll_hit_result.moby || is_not_breakable_crate((char *)coll_hit_result.moby)) {
                         hero_from_tip()->wrench_hit_latch = 1;
                         Moby_PlaySound(2, 0, (int)m);
                         spawn_wrench_impact_effects(m);
@@ -1941,9 +1940,9 @@ void wrench_update(Moby *m) {
                 work.swing_hit.strength = 1;
                 work.swing_hit.source_class = m->oclass;
                 work.swing_hit.kind = 0;
-                if (sweep_hit_segment(&get_hero()->wrench_handle, &get_hero()->wrench_tip,
-                                      &get_hero()->last_wrench_handle, &get_hero()->last_wrench_tip, get_hero()->moby,
-                                      &work, 5) &&
+                if (sweep_line_hits(&get_hero()->wrench_handle, &get_hero()->wrench_tip,
+                                    &get_hero()->last_wrench_handle, &get_hero()->last_wrench_tip, get_hero()->moby,
+                                    &work, 5) &&
                     coll_hit_result.moby) {
                     if (should_trigger_wrench_hit_reaction())
                         bounces = 1;
@@ -2037,7 +2036,7 @@ void wrench_update(Moby *m) {
                 length = FastVecLength(work.v[1]);
                 steps = vars->speed;
                 steps = length / steps;
-                if (steps < (float)scale_ticks(5) && m->prev_seq != 1)
+                if (steps < (float)scale_ticks(5) && m->next_seq != 1)
                     MobyBlendAnimation(m, 1, 0, scale_ticks(5));
                 if (length <= vars->speed) {
                     vars->speed = length;
@@ -2062,7 +2061,7 @@ void wrench_update(Moby *m) {
             }
             hit_wall = 0;
             if (coll_line(work.v[0], pos, 2, 0, 0) && CollType() &&
-                (!coll_hit_result.moby || !is_moby_in_class_range_500_to_540(coll_hit_result.moby)))
+                (!coll_hit_result.moby || !is_crate_moby(coll_hit_result.moby)))
                 hit_wall = coll_hit_result.unk1C != 0;
             if (hit_wall || vars->near_wall) {
                 vars->near_wall = 0;
@@ -2094,7 +2093,7 @@ void wrench_update(Moby *m) {
                 if (!get_hero()->wrench_hit_latch && coll_hit_result.moby &&
                     (!((Moby *)coll_hit_result.moby)->pclass || ((Moby *)coll_hit_result.moby)->pclass->type != 20)) {
                     MobyTargetInfo *info = get_moby_target_info_lvl(coll_hit_result.moby);
-                    if (!info || info->hit_count < 2 || info->last_hit != work.flight.hit.source_class) {
+                    if (!info || info->hit_timer < 2 || info->last_hit != work.flight.hit.source_class) {
                         work.q[7] = *(Vec4 *)&((Moby *)coll_hit_result.moby)->pos;
                         interpolate_vector(work.v[6], work.v[5], work.v[7], 0.5f);
                         emit_randomized_sparkle_pairs(work.v[6], 5);
@@ -2182,7 +2181,7 @@ char *spawn_giant_clank_missile(void *owner, void *pos, float aim_yaw, float aim
             qcopy(&m->pos, collision_hit_point);
         }
         moby_build_matrix(m);
-        append_unique_moby_index(m, active_homing_missiles, 31);
+        moby_index_list_add(m, active_homing_missiles, 31);
         m->scale += m->scale;
     }
     return (char *)m;
@@ -2466,7 +2465,7 @@ void initialize_moby_motion_at_position(Vec4 *pos, Moby *self, void *velocity) {
     vec_scale_to_length(off.f, off.f, random_float_between(g_frame_time * 0.01f, g_frame_time * 0.1f));
     FastVecAdd(&vars->velocity, &off, velocity);
     hero = &g_hero;
-    if (hero->ground_moby && get_moby_pvars_link(hero->ground_moby)) {
+    if (hero->ground_moby && get_moby_ride(hero->ground_moby)) {
         FastVecAdd(&vars->velocity, &vars->velocity, &hero->motion.displacement);
     }
     vars->fall_frames = scale_ticks(120);
@@ -2532,7 +2531,7 @@ int predict_mine_impact(MineVars *vars, Moby *mine, int mode) {
         FastVecAdd(pos, pos, &hero->motion.pos);
         pos[2] = pos[2] + 0.49082f;
         qcopy(velocity, &vars->velocity);
-        if (hero->ground_moby != 0 && get_moby_pvars_link(hero->ground_moby) != 0 && mode != PREDICT_MOVING_GROUND) {
+        if (hero->ground_moby != 0 && get_moby_ride(hero->ground_moby) != 0 && mode != PREDICT_MOVING_GROUND) {
             FastVecAdd(velocity, velocity, &hero->motion.displacement);
         }
         frames = scale_ticks(120);
@@ -2579,11 +2578,10 @@ int predict_mine_impact(MineVars *vars, Moby *mine, int mode) {
         if (mode == PREDICT_MOVING_GROUND) {
             if (g_coll_hit_moby == 0)
                 return 0;
-            if (get_moby_pvars_link(g_coll_hit_moby) == 0)
+            if (get_moby_ride(g_coll_hit_moby) == 0)
                 return 0;
         }
-        if (mode != PREDICT_HIDE_ON_MOVING_GROUND || g_coll_hit_moby == 0 ||
-            get_moby_pvars_link(g_coll_hit_moby) == 0) {
+        if (mode != PREDICT_HIDE_ON_MOVING_GROUND || g_coll_hit_moby == 0 || get_moby_ride(g_coll_hit_moby) == 0) {
             AddDrawCallback(draw_mine_predicted_impact_marker, mine);
         }
         {

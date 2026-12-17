@@ -116,9 +116,9 @@ on_track:
     if (g_hero.board_jump_frames != 0)
         goto landing;
     m = g_hero.moby;
-    if (m->prev_seq != HERO_ANIM_BOARD_AIR && m->prev_seq != HERO_ANIM_BOARD_AIR_ARMED)
+    if (m->next_seq != HERO_ANIM_BOARD_AIR && m->next_seq != HERO_ANIM_BOARD_AIR_ARMED)
         goto landing;
-    if (m->prev_frame < 13) {
+    if (m->next_frame < 13) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);
@@ -150,7 +150,7 @@ landing:
         l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
         return 1;
     }
-    if (g_hero.moby->prev_seq >= HERO_ANIM_BOARD_TRICK_1 && g_hero.moby->prev_seq <= HERO_ANIM_BOARD_TRICK_4) {
+    if (g_hero.moby->next_seq >= HERO_ANIM_BOARD_TRICK_1 && g_hero.moby->next_seq <= HERO_ANIM_BOARD_TRICK_4) {
         if (g_hero.anim_frame < (float)((int *)&hoverboard_trick_min_frames)[g_hero.air_pose_index]) {
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
@@ -172,14 +172,14 @@ landing:
     if (g_hero.state.current == HERO_STATE_HOVERBOARD_JUMP) {
         l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 0);
         ee = (int)g_hero.moby;
-        if (((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR && ((Moby *)ee)->prev_seq != HERO_ANIM_BOARD_AIR_ARMED) {
+        if (((Moby *)ee)->next_seq != HERO_ANIM_BOARD_AIR && ((Moby *)ee)->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
             int r = select_hero_hoverboard_animation_variant();
             int t = scale_ticks(7);
             set_hero_animation(r, 14, (float)t);
         }
         return 1;
     }
-    c = g_hero.moby->prev_seq;
+    c = g_hero.moby->next_seq;
     if (c != HERO_ANIM_BOARD_AIR && c != HERO_ANIM_BOARD_AIR_ARMED) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);

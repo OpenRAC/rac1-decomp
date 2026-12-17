@@ -880,12 +880,12 @@ void update_gameplay_frame(void) {
         actor = render_sequence.mobys[actor_index];
         frame = render_sequence.camera_frame >> 1;
         actor->frame = render_sequence.camera_frame >> 1;
-        actor->prev_frame = frame + 1;
+        actor->next_frame = frame + 1;
         update_moby_animation_state(actor);
         actor->anim_time = IntToFloat(render_sequence.camera_frame & 1) * 0.5f;
         positions = (Vec4 *)actor->pvars;
         FastVecScale(&first_position, &positions[actor->frame], 1.0f - actor->anim_time);
-        FastVecScale(&next_position, &positions[actor->prev_frame], actor->anim_time);
+        FastVecScale(&next_position, &positions[actor->next_frame], actor->anim_time);
         FastVecAdd(&actor->pos, &first_position, &next_position);
         actor->unk71 = 255;
         refresh_moby_spatial_bounds(actor);
@@ -959,7 +959,7 @@ void Transition_DefaultDraw(void) {
     FastMemSet(occl_visibility, -1, 128);
     Transition_UpdateMovieCamera();
     update_camera_view_matrices();
-    prune_moby_references();
+    free_moby_blend_slots();
     ResetGsRegisters();
     font_state = -1;
     if (level_sky_effect_data != 0) {

@@ -120,7 +120,7 @@ void spawner_1885_update(char *moby) {
                     vec_scale_to_length(arr, rot, 0.05f);
                     add_random_offset_to_vector_xyz(arr, 0.025f);
                     FastVecAdd(pos2, pos2, arr);
-                    rot[2] = jump_speed_4318(pos2, v, 0, f20, -(g_frame_time_sq_r2 * 9.8f));
+                    rot[2] = get_jump_rise_speed(pos2, v, 0, f20, -(g_frame_time_sq_r2 * 9.8f));
                 }
                 ((Sp *)((char *)d))->slots[last] = spawn_spawner_egg_r(
                     (int)moby, pos2, rot, (unsigned char)*(char *)&d->egg_kind, (unsigned char)last);

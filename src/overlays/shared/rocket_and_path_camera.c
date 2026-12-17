@@ -195,10 +195,10 @@ void rocket_819_update(Moby *m) {
                 BuildSphericalOffset_v(speed, m->rot.z, -m->rot.y, d);
             }
             clear_u64_value(c);
-            spawn_effect(p, c, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40, random_int_between(20, 35),
-                         1);
-            spawn_effect(p, c, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
-                         random_int_between(50, 75), 0);
+            spawn_growing_spark_particle(p, c, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
+                                         random_int_between(20, 35), 1);
+            spawn_growing_spark_particle(p, c, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
+                                         random_int_between(50, 75), 0);
             dist = fast_vec_dist(p, hero_pos);
             FastVecAdd(p, p, d);
             if (d->passed == 0 && d->came_closer != 0 && d->hero_dist < dist && dist < 5.0f) {
@@ -224,9 +224,9 @@ void rocket_819_update(Moby *m) {
             break;
         case 2:
             if (g_current_level_index != LEVEL_ORXON)
-                cart_burst(m, &m->pos, -1, 0.25f, 13.0f);
+                spawn_small_explosion(m, &m->pos, -1, 0.25f, 13.0f);
             else
-                cart_burst(m, &m->pos, -1, 0.25f, 0.0f);
+                spawn_small_explosion(m, &m->pos, -1, 0.25f, 0.0f);
             Sound_PlayClassSound(0, 0, m, 153);
             DeleteMoby(m);
             break;
@@ -434,13 +434,13 @@ int check_descriptor_hero_trigger(char *moby, char *unused) {
     PathCameraInfo *e = CAMERA_INFO(PathCameraInfo, l10_descriptor_table, moby);
 
     if (e->clip_volume >= 0) {
-        if (is_point_inside_clip_volume(hero_pos, e->clip_volume))
+        if (is_point_in_cuboid(hero_pos, e->clip_volume))
             return 1;
     } else if (e->cylinder >= 0) {
-        if (test_point_in_transformed_unit_cylinder(hero_pos, e->cylinder))
+        if (is_point_in_cylinder(hero_pos, e->cylinder))
             return 1;
     } else if (e->sphere >= 0) {
-        if (test_point_in_transformed_unit_sphere((float *)hero_pos, e->sphere))
+        if (is_point_in_sphere((float *)hero_pos, e->sphere))
             return 1;
     } else if (e->area_path >= 0) {
         int i = e->area_path;

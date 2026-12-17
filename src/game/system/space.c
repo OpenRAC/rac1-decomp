@@ -735,8 +735,8 @@ void update_level_gameplay_frame(void) {
             refresh_moby_spatial_bounds(object);
             object->selected_a = object->model->count - 1;
             object->selected_b = object->model->count - 1;
-            build_moby_bone_transform(object, 1, &first_transform);
-            build_moby_bone_transform(object, 2, &second_transform);
+            get_moby_joint_matrix_in_level(object, 1, &first_transform);
+            get_moby_joint_matrix_in_level(object, 2, &second_transform);
             ((*(LevelFrame_LRS *)&level_render_state)).history_index =
                 (((*(LevelFrame_LRS *)&level_render_state)).history_index + 1) & 0x1F;
             if (((*(LevelFrame_LRS *)&level_render_state)).history_count < 32) {
@@ -820,7 +820,7 @@ void render_level_frame(void) {
     s64 texture;
     append_gif_transfer_packet();
     update_camera_view_matrices();
-    prune_moby_references();
+    free_moby_blend_slots();
     ResetGsRegisters();
     saved_projection_scale = view_context.projection_scale;
     D_0015F704_305A0 = -1;
@@ -1445,7 +1445,7 @@ void update_resident_gameplay_state(void) {
             }
             sound_update();
             UpdateAllPointLights();
-            update_resident_packed_direction();
+            update_shadow_direction();
             noop_callback_h();
             break;
 
@@ -1674,7 +1674,7 @@ void update_resident_gameplay_state(void) {
             update_camera();
             sound_update();
             UpdateAllPointLights();
-            update_resident_packed_direction();
+            update_shadow_direction();
             noop_callback_h();
             break;
 
@@ -2631,7 +2631,7 @@ void render_environment_mapped_object(EnvironmentMappedObject *object) {
     colors[2] = color;
     colors[1] = color;
     colors[0] = color;
-    build_moby_bone_transform(object, 0, object_transform);
+    get_moby_joint_matrix_in_level(object, 0, object_transform);
     if (g_game_mode != 0 || (absolute_float(gCamera_r.pos.f[0] - object->position_x) < 16.0f &&
                              absolute_float(gCamera_r.pos.f[1] - object->position_y) < 16.0f)) {
         mapping_enabled = 1;

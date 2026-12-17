@@ -52,7 +52,6 @@
 #include "structs/usage_stats.h"
 #include "enums/game_mode.h"
 #include "structs/level_memory.h"
-#include "structs/anim.h"
 #include "enums/hud_icon.h"
 #include "structs/map.h"
 #include "structs/gs_packet.h"
@@ -2663,7 +2662,7 @@ int draw_menu_preview_objects(MenuScreen *screen) {
         }
         if (i == 7 && ((Moby **)screen->data.raw.slots)[7]->oclass == 74) {
             Moby *hero = ((Moby **)screen->data.raw.slots)[0];
-            if (hero->seq != hero->prev_seq) {
+            if (hero->seq != hero->next_seq) {
                 continue;
             }
         }
@@ -5794,9 +5793,9 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
 
 extern int clear_preview_animation_queue(void);
 extern int active_class_resource_index MACRO_ADDR;
-extern HeroManipulator class_pose_manipulator;
-extern HeroManipulator first_attachment_manipulator;
-extern HeroManipulator second_attachment_manipulator;
+extern Manip class_pose_manipulator;
+extern Manip first_attachment_manipulator;
+extern Manip second_attachment_manipulator;
 extern char level_init_cleared_block[];
 
 extern void gadget_moby_update_noop(void);
@@ -5975,9 +5974,9 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby->flags = 4;
             if (new_item == ITEM_WALLOPER) {
                 AttachManipulator((s32)screen->data.scene.ratchet, 0, &class_pose_manipulator);
-                class_pose_manipulator.scale3.f[0] = 0;
-                class_pose_manipulator.scale3.f[1] = 0;
-                class_pose_manipulator.scale3.f[2] = 0;
+                class_pose_manipulator.scale.f[0] = 0;
+                class_pose_manipulator.scale.f[1] = 0;
+                class_pose_manipulator.scale.f[2] = 0;
             }
         }
         screen->data.scene.hand_item = moby;
@@ -6019,9 +6018,9 @@ s32 LoadHandGadget(MenuScreen *screen) {
                 AttachManipulator((s32)screen->data.scene.ratchet, 22, &first_attachment_manipulator);
                 AttachManipulator((s32)screen->data.scene.ratchet, 23, &second_attachment_manipulator);
                 /* KEPT: in one line; apart the values are stored in another order. */
-                second_attachment_manipulator.scale3.f[2] = first_attachment_manipulator.scale3.f[2] =
-                    second_attachment_manipulator.scale3.f[1] = second_attachment_manipulator.scale3.f[0] =
-                        first_attachment_manipulator.scale3.f[1] = first_attachment_manipulator.scale3.f[0] = 0.01f;
+                second_attachment_manipulator.scale.f[2] = first_attachment_manipulator.scale.f[2] =
+                    second_attachment_manipulator.scale.f[1] = second_attachment_manipulator.scale.f[0] =
+                        first_attachment_manipulator.scale.f[1] = first_attachment_manipulator.scale.f[0] = 0.01f;
             }
         }
         screen->data.scene.left_boot = moby;
@@ -6048,7 +6047,7 @@ s32 LoadHandGadget(MenuScreen *screen) {
                 *(void **)&moby->update = update_menu_preview_animation_pose;
                 moby->flags = 4;
                 if (moby->oclass == MOBY_CLASS_HELIPACK) {
-                    if (moby->prev_seq != 6) {
+                    if (moby->next_seq != 6) {
                         MobyBlendAnimation(moby, 6, 0, 10);
                     }
                     moby->state = 8;
@@ -6181,9 +6180,9 @@ void update_menu_preview_class_pose(Moby *moby) {
     int i;
     int still;
     int was_attached;
-    HeroManipulator *arm;
+    Manip *arm;
 
-    if ((moby->anim_flags & 2) && moby->prev_seq != 1) {
+    if ((moby->anim_flags & 2) && moby->next_seq != 1) {
         MobyBlendAnimation(moby, 1, 0, 0);
     }
     for (i = 0; i < 37; i++) {
@@ -6191,7 +6190,7 @@ void update_menu_preview_class_pose(Moby *moby) {
             break;
         }
     }
-    build_moby_bone_transform(ratchet, item_info_table[i].joint, matrix);
+    get_moby_joint_matrix_in_level(ratchet, item_info_table[i].joint, matrix);
     qcopy(&moby->pos, &matrix[12]);
     refresh_moby_spatial_bounds(moby);
     still = item_info_table[i].hands == 0;
@@ -6210,15 +6209,15 @@ void update_menu_preview_class_pose(Moby *moby) {
         noop_callback_s(item_info_table_a, item_info_table_b, moby->pclass, 0, ratchet);
         moby->cur_frame_data = item_info_table_b;
         moby->anim_time = 0;
-        moby->prev_frame_data = item_info_table_b;
+        moby->next_frame_data = item_info_table_b;
         moby->anim_speed = 0;
         *(int *)&moby->frame = 0;
     }
     if (was_attached) {
         AttachManipulator(ratchet, 0, arm);
-        arm->scale3.f[0] = 0;
-        arm->scale3.f[1] = 0;
-        arm->scale3.f[2] = 0;
+        arm->scale.f[0] = 0;
+        arm->scale.f[1] = 0;
+        arm->scale.f[2] = 0;
     }
 }
 
@@ -6229,7 +6228,7 @@ void update_menu_preview_animation_transform(Moby *moby) {
 
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
-    build_moby_bone_transform(ratchet, 4, matrix);
+    get_moby_joint_matrix_in_level(ratchet, 4, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6242,7 +6241,7 @@ void update_menu_preview_animation_transform(Moby *moby) {
     *(int *)&moby->frame = 0;
     moby->cur_frame_data = item_info_table;
     moby->anim_time = 0;
-    moby->prev_frame_data = item_info_table;
+    moby->next_frame_data = item_info_table;
 }
 
 /* The update of a boot: it stays on his foot, and his own foot is made so small that it cannot be seen (assumed).
@@ -6258,7 +6257,7 @@ void update_menu_preview_pose_and_attachments(Moby *moby) {
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
     is_right = moby == (*vars)->data.scene.right_boot;
-    build_moby_bone_transform(ratchet, is_right ? 3 : 2, matrix);
+    get_moby_joint_matrix_in_level(ratchet, is_right ? 3 : 2, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6276,23 +6275,23 @@ void update_menu_preview_pose_and_attachments(Moby *moby) {
     if (!is_right) {
         noop_callback_s(item_info_table_a, item_info_table, moby->pclass, 0, ratchet);
         moby->cur_frame_data = item_info_table;
-        moby->prev_frame_data = item_info_table;
+        moby->next_frame_data = item_info_table;
     } else {
         noop_callback_s(item_info_table, item_info_table_a, moby->pclass, 0, ratchet);
         moby->cur_frame_data = item_info_table_a;
-        moby->prev_frame_data = item_info_table_a;
+        moby->next_frame_data = item_info_table_a;
     }
     if (right_was_attached) {
         AttachManipulator(ratchet, 23, &second_attachment_manipulator);
-        second_attachment_manipulator.scale3.f[0] = 0;
-        second_attachment_manipulator.scale3.f[1] = 0;
-        second_attachment_manipulator.scale3.f[2] = 0;
+        second_attachment_manipulator.scale.f[0] = 0;
+        second_attachment_manipulator.scale.f[1] = 0;
+        second_attachment_manipulator.scale.f[2] = 0;
     }
     if (left_was_attached) {
         AttachManipulator(ratchet, 22, &first_attachment_manipulator);
-        first_attachment_manipulator.scale3.f[0] = 0;
-        first_attachment_manipulator.scale3.f[1] = 0;
-        first_attachment_manipulator.scale3.f[2] = 0;
+        first_attachment_manipulator.scale.f[0] = 0;
+        first_attachment_manipulator.scale.f[1] = 0;
+        first_attachment_manipulator.scale.f[2] = 0;
     }
     moby->anim_time = 0;
     *(int *)&moby->frame = 0;
@@ -6307,20 +6306,20 @@ void update_menu_preview_animation_pose(Moby *moby) {
         if (moby->oclass == MOBY_CLASS_HELIPACK) {
             if (moby->seq == 6) {
                 if (--moby->state == 0) {
-                    if (moby->prev_seq != 1) {
+                    if (moby->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, 10);
                     }
-                } else if (moby->prev_seq != 6) {
+                } else if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, 0);
                 }
-            } else if (moby->prev_seq != 1) {
+            } else if (moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 0);
             }
-        } else if (moby->prev_seq != 1) {
+        } else if (moby->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, 0);
         }
     }
-    build_moby_bone_transform(ratchet, 5, matrix);
+    get_moby_joint_matrix_in_level(ratchet, 5, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6334,7 +6333,7 @@ void update_menu_preview_class_transform(Moby *moby) {
 
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
-    build_moby_bone_transform(ratchet, moby->oclass == MOBY_CLASS_PERSUADER ? 30 : 29, matrix);
+    get_moby_joint_matrix_in_level(ratchet, moby->oclass == MOBY_CLASS_PERSUADER ? 30 : 29, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6589,7 +6588,7 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                 case 1:
                 case 3:
                 case 5:
-                    if (moby->command == 0 && moby->seq == moby->prev_seq) {
+                    if (moby->command == 0 && moby->seq == moby->next_seq) {
                         continue_audio_stream_if_ready();
                         moby->command = 1;
                     }

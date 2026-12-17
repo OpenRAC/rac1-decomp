@@ -81,7 +81,7 @@ struct EscalatorVars {
     u8 pad_00[64];
     Vec4A velocity; /* 0x40 */
     u8 pad_50[16];
-    u8 entity_matrix[60]; /* 0x60: update_entity_matrix block */
+    u8 entity_matrix[60]; /* 0x60: get_moby_ride_from_poses block */
     u32 flags; /* 0x9C: bit 2 set at spawn */
     s32 timer; /* 0xA0: reverse delay countdown */
     s32 start_reversed; /* 0xA4 */
@@ -1490,7 +1490,7 @@ state3:
     data->velocity.y = FastSin(moby->rot.z) * -((escalator_max_speed)*g_frame_time);
     *(int *)&data->velocity.z = 0;
 move:
-    update_entity_matrix(data->entity_matrix, &data->velocity, &moby->rot, &moby->rot);
+    get_moby_ride_from_poses(data->entity_matrix, &data->velocity, &moby->rot, &moby->rot);
 }
 extern int aridia_mobys MACRO_ADDR;
 extern unsigned char help_stats_base[];
@@ -2634,21 +2634,21 @@ int test_moby_camera_control_activation(char *moby) {
         return fast_vec_dist(&g_hero.motion.pos, target + 0x10) < *(float *)(data + 0x24);
     }
     if (*(int *)(data + 0xc) >= 0) {
-        result = is_point_inside_clip_volume(&g_hero.motion.pos, *(int *)(data + 0xc));
+        result = is_point_in_cuboid(&g_hero.motion.pos, *(int *)(data + 0xc));
         if (result == 0) {
             goto rejected;
         }
         return 1;
     }
     if (*(int *)(data + 0x10) >= 0) {
-        result = test_point_in_transformed_unit_cylinder(&g_hero.motion.pos, *(int *)(data + 0x10));
+        result = is_point_in_cylinder(&g_hero.motion.pos, *(int *)(data + 0x10));
         if (result == 0) {
             goto rejected;
         }
         return 1;
     }
     if (*(int *)(data + 8) >= 0) {
-        result = test_point_in_transformed_unit_sphere(&g_hero.motion.pos, *(int *)(data + 8));
+        result = is_point_in_sphere(&g_hero.motion.pos, *(int *)(data + 8));
         if (result == 0) {
             goto rejected;
         }

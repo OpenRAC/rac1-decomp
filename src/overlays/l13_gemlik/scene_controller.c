@@ -122,7 +122,7 @@ void gemlik_scene_controller_update(Moby *moby) {
         case 4:
             if (((Flags *)gSpecialItems)->f65 == 0) {
                 if (data->f0 != -1) {
-                    if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f0) != 0) {
+                    if (is_point_in_cuboid(&g_hero.motion.pos, data->f0) != 0) {
                         ((Flags *)gSpecialItems)->f65 = 1;
                         if (data->f14 != -1) {
                             Moby *e = &gemlik_moby_array_start_r[data->f14];
@@ -680,7 +680,7 @@ void blarg_ship_1805_update(void *moby) {
                 } else {
                     data->health = a - b;
                     data->flash = 250;
-                    RerollEffectCounter(moby, (short *)p);
+                    StartColorFade(moby, (short *)p);
                 }
                 ((unsigned char *)m)[0xA4] = 255;
             }

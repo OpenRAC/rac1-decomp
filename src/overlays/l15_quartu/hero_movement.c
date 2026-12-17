@@ -383,7 +383,7 @@ void Hero_UpdateStatePhysicsL15(void) {
 
     moby = g_hero.moby;
     prevState = g_hero.state.step;
-    prevAnim = moby->prev_seq;
+    prevAnim = moby->next_seq;
     switch (g_hero.state.current) {
         case HERO_STATE_IDLE:
         case HERO_STATE_LOOK:
@@ -429,8 +429,8 @@ void Hero_UpdateStatePhysicsL15(void) {
             }
             if (g_hero.state.current == HERO_STATE_CROUCH ||
                 g_hero.state.current == HERO_STATE_ITEM_BUTTON_RELEASE_WAIT) {
-                if (g_hero.stick_magnitude > 0.2f || g_hero.moby->prev_seq == HERO_ANIM_TURN ||
-                    g_hero.moby->prev_seq == HERO_ANIM_TURN + 1) {
+                if (g_hero.stick_magnitude > 0.2f || g_hero.moby->next_seq == HERO_ANIM_TURN ||
+                    g_hero.moby->next_seq == HERO_ANIM_TURN + 1) {
                     if (g_hero.state.current == HERO_STATE_CROUCH) {
                         turn_to(0, g_frame_scale_sq * 0.002f, g_frame_scale_sq * 0.07f, g_frame_time * DEG(400));
                     } else if (g_hero.state.current == HERO_STATE_ITEM_BUTTON_RELEASE_WAIT) {
@@ -445,7 +445,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                             neg = 0;
                         }
                         anim = neg + HERO_ANIM_TURN;
-                        if (g_hero.moby->prev_seq != anim) {
+                        if (g_hero.moby->next_seq != anim) {
                             set_hero_animation(anim, 0, scale_ticks(5));
                         }
                         g_hero.anim_speed = absolute_float(g_hero.motion.yaw_rate) / (g_frame_time * DEG(190));
@@ -462,7 +462,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                         if (g_hero.state.current == HERO_STATE_ITEM_BUTTON_RELEASE_WAIT) {
                             anim = HelpL15_GetRecordValue(0);
                         }
-                        if (g_hero.moby->prev_seq != anim) {
+                        if (g_hero.moby->next_seq != anim) {
                             set_hero_animation(anim, 0, scale_ticks(7));
                         }
                     }
@@ -478,16 +478,16 @@ void Hero_UpdateStatePhysicsL15(void) {
                 }
                 speed = g_frame_time_sq * 12.0f * t;
                 g_hero.stop_decel = speed;
-                if (g_hero.moby->seq == g_hero.moby->prev_seq && g_hero.moby->seq != HERO_ANIM_RUN_END) {
+                if (g_hero.moby->seq == g_hero.moby->next_seq && g_hero.moby->seq != HERO_ANIM_RUN_END) {
                     float r;
 
                     r = g_hero.motion.flat_speed / speed;
-                    if (scale_ticks(5) < r && g_hero.moby->prev_frame < 5.5f) {
+                    if (scale_ticks(5) < r && g_hero.moby->next_frame < 5.5f) {
                         adjust_hero_animation_speed_for_target_frame(13.0f, r, 0.5f, -1.0f);
                         if (g_hero.anim_speed > 1.1f) {
                             g_hero.anim_speed = 1.1f;
                         }
-                    } else if (g_hero.moby->prev_frame > 6.5f) {
+                    } else if (g_hero.moby->next_frame > 6.5f) {
                         g_hero.anim_speed = 1.0f;
                     }
                 }
@@ -723,7 +723,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                 vec_scale_to_length(vec[2], vec[2], g_frame_time * 1.5f);
                 FastVecAdd(vec[1], vec[1], vec[2]);
                 vec[1][2] += g_frame_time * 2.0f;
-                PartType34Spawn(vec[0], vec[1], 25200.0f, -1.0f);
+                spawn_bubble_particle(vec[0], vec[1], 25200.0f, -1.0f);
                 if (random_integer_below(100) < 40.0f) {
                     g_hero.puff_timer = random_int_between(scale_ticks(4), scale_ticks(11));
                 } else {
@@ -752,7 +752,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                                                g_hero.motion.rot.f[1]);
                             g_hero.pack_particle_timer = truncate_float_to_s32(
                                 (g_frame_time * 7.0f - g_hero.ground_speed) / (g_frame_time * 7.0f) * scale_ticks(5));
-                            PartType34Spawn(vec[0], vec[1], random_float_between(6300.0f, 9450.0f), -1.0f);
+                            spawn_bubble_particle(vec[0], vec[1], random_float_between(6300.0f, 9450.0f), -1.0f);
                         }
                     }
                 }
@@ -867,7 +867,7 @@ void Hero_UpdateStatePhysicsL15(void) {
                 vec_scale_to_length(vec[2], vec[2], g_frame_time * 1.5f);
                 FastVecAdd(vec[1], vec[1], vec[2]);
                 vec[1][2] += g_frame_time * 2.0f;
-                PartType34Spawn(vec[0], vec[1], 25200.0f, -1.0f);
+                spawn_bubble_particle(vec[0], vec[1], 25200.0f, -1.0f);
                 if (g_hero.state_timer < scale_ticks(40)) {
                     g_hero.puff_timer = random_int_between(scale_ticks(2), scale_ticks(5)) + g_hero.state_timer / 5;
                 } else if (g_hero.state_timer > scale_ticks(70)) {
@@ -1052,7 +1052,7 @@ void Hero_UpdateStatePhysicsL15(void) {
             float oldz;
             int below;
 
-            if ((g_hero.anim_flags & MOBY_ANIM_LOOPED) && moby->prev_seq == HERO_ANIM_SWING) {
+            if ((g_hero.anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq == HERO_ANIM_SWING) {
                 set_hero_animation(HERO_ANIM_SWING_ON, 10, scale_ticks(12));
                 g_hero.anim_speed = 0.3f;
             }
@@ -1198,18 +1198,18 @@ void Hero_UpdateStatePhysicsL15(void) {
                     up = forward_component(vec[3]) > 0.0f;
                 }
                 if (up) {
-                    if (moby->prev_seq != HERO_ANIM_SWING_ON) {
+                    if (moby->next_seq != HERO_ANIM_SWING_ON) {
                         set_hero_animation(HERO_ANIM_SWING_ON, 6, scale_ticks(17));
                         g_hero.swing_anim_dir = 1;
-                    } else if (g_hero.moby->seq == g_hero.moby->prev_seq) {
+                    } else if (g_hero.moby->seq == g_hero.moby->next_seq) {
                         adjust_hero_animation_speed_for_target_frame(42.0f, a, 0.5f, -1.0f);
                         g_hero.swing_anim_dir = 0;
                     }
                 } else {
-                    if (moby->prev_seq != HERO_ANIM_SWING_ON) {
+                    if (moby->next_seq != HERO_ANIM_SWING_ON) {
                         set_hero_animation(HERO_ANIM_SWING_ON, 21, scale_ticks(9));
                         g_hero.swing_anim_dir = 2;
-                    } else if (g_hero.moby->seq == g_hero.moby->prev_seq) {
+                    } else if (g_hero.moby->seq == g_hero.moby->next_seq) {
                         adjust_hero_animation_speed_for_target_frame(12.0f, a, 0.5f, -1.0f);
                         g_hero.swing_anim_dir = 0;
                     }
@@ -2126,7 +2126,7 @@ void Hero_UpdateStatePhysicsL15(void) {
 
                         FastVecScale(vec[1], g_hero.motion.displacement.f, 7.0f);
                         for (i = 0; i < n; i++) {
-                            if (is_moby_in_class_range_500_to_540((int)quartu_coll_sphere_moby_hits[i])) {
+                            if (is_crate_moby((int)quartu_coll_sphere_moby_hits[i])) {
                                 PostHitMessage(quartu_coll_sphere_moby_hits[i], (int)g_hero.moby, 0x10000,
                                                g_hero.motion.pos.f, vec[1], 1.0f);
                             }
@@ -2553,7 +2553,7 @@ void Hero_UpdateStatePhysicsL15(void) {
     if (prevState != g_hero.state.step) {
         g_hero.step_frames = 0;
     }
-    if (prevAnim != moby->prev_seq) {
+    if (prevAnim != moby->next_seq) {
         g_hero.anim_seq_frames = 0;
     }
 }

@@ -282,7 +282,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
             if (other != 0 && other->transition_state == 0 && !(state[8] > other->priority)) {
                 return 0;
             }
-            if (is_point_inside_clip_volume(hero_pos, info->clip_volume)) {
+            if (is_point_in_cuboid(hero_pos, info->clip_volume)) {
                 return 1;
             }
             break;
@@ -411,7 +411,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
     out[0] = a0;
 
     /* The pitch is measured from the forward vector turned by that yaw. */
-    build_look_at_matrix(rotated, dir0, axis, a0);
+    rotate_vector_around_axis(rotated, dir0, axis, a0);
     d4 = FastVecDot(rotated, diff);
     lenDiff = FastVecLength(diff);
     if (lenDiff == 0.0f) {
@@ -644,10 +644,10 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     o->pitch = FastAddRots(o->pitch, dpitch * step);
     o->dist = o->dist + (ang.v[2] - o->dist) * step;
     fast_vec_normalize(&pos, &fwd, o->dist);
-    build_look_at_matrix(&pos, &pos, &up, o->yaw);
+    rotate_vector_around_axis(&pos, &pos, &up, o->yaw);
     FastVecCross(&side, &pos, &up);
     fast_vec_normalize(&side, &side, 1.0f);
-    build_look_at_matrix(&pos, &pos, &side, o->pitch);
+    rotate_vector_around_axis(&pos, &pos, &side, o->pitch);
     FastVecAdd(&o->pos, &target, &pos);
     if (occl_cam_state.control == 0) {
         qcopy(&gCamera.pos, &o->pos);
@@ -694,7 +694,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
         s2 = 1.0f;
     }
     yaw *= s2;
-    build_look_at_matrix(&r0, &r0, &r1, yaw * step);
+    rotate_vector_around_axis(&r0, &r0, &r1, yaw * step);
     /* Side and up are rebuilt from gravity, so the view never rolls. */
     fast_vec_normalize(&gCamera.matrix[0], &r0, 1.0f);
     FastVecCross(&gCamera.matrix[1], &gCamera.matrix[0], hero_gravity_dir);

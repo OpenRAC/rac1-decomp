@@ -115,7 +115,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     ApproachValue(&d->f130, 0.0f, g_frame_time * 4.0f);
                     fighter_jet_transition_fade_value = d->f130;
                 }
-                jet_animate((unsigned char *)moby, fleet_jet_idle_anim_speed * fighter_jet_scale);
+                add_ground_shadow((unsigned char *)moby, fleet_jet_idle_anim_speed * fighter_jet_scale);
                 break;
             }
             case 2: {

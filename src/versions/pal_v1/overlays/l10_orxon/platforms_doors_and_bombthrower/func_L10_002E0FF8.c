@@ -5,7 +5,7 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
     extern void MobyBlendAnimation(void *, int, int, int);
     extern int ComputeHitResponse_v(void *, void *, void *, int, int *, float *, int, int) __asm__("func_L00_0025B4D0");
     extern void InitKnockback(void *, void *, float, int, int, int);
-    extern void RerollEffectCounter(void *, void *);
+    extern void StartColorFade(void *, void *);
     extern void StepColorFade(void *, void *);
     extern void spawn_randomized_bolt_drop(void *, int, int, int, int);
     extern int FindNearestEligibleMoby(float, void *, void *, int, int, void *, int);
@@ -38,7 +38,7 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                 }
                 data->f20 = 0.0f;
                 moby->flags &= 0xEFFF;
-                if (moby->prev_seq != 5)
+                if (moby->next_seq != 5)
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 moby->state = 11;
                 data->f70 = g_frame_time_sq * 26.0f;
@@ -53,13 +53,13 @@ void update_screamer_hit_reactions_and_targeting(struct Moby *moby) {
                     ang = fast_atan2(moby->pos.x - r->x, moby->pos.y - r->y);
                 InitKnockback(moby, data->f60, ang, 5, 1, 0);
                 data->f117 = 120;
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
                 spawn_randomized_bolt_drop(moby, 1, 3, 0, -1);
             } else {
                 data->f20 = data->f20 - r->f2C;
                 data->f117 = 250;
                 data->f26 = scale_ticks(60);
-                RerollEffectCounter(moby, data->f110);
+                StartColorFade(moby, data->f110);
             }
             moby->hit_slot = 255;
         }

@@ -382,10 +382,10 @@ void HovenShotUpdate(struct Moby *moby) {
             vec_scale_to_length(side, vars, f20);
             vec_scale_to_length(back, vars, -0.2f);
             add_vectors(trail, back, &moby->pos);
-            spawn_effect(back, side, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
-                         random_int_between(20, 35), 1);
-            spawn_effect(back, side, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
-                         random_int_between(50, 75), 0);
+            spawn_growing_spark_particle(back, side, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
+                                         random_int_between(20, 35), 1);
+            spawn_growing_spark_particle(back, side, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
+                                         random_int_between(50, 75), 0);
             if (coll_line(&moby->pos, old_pos, 0, moby, 0) || coll_sphere_v(&moby->pos, 0, (struct Moby *)moby, f20)) {
                 if (hoven_coll_hit.moby != 0 && hoven_coll_hit.moby != (int)vars->owner) {
                     damage = 1;
@@ -420,7 +420,7 @@ void HovenShotUpdate(struct Moby *moby) {
                 *(float *)(camera + 0x160) = 0.025f;
                 *(int *)(camera + 0x168) = scale_ticks(20);
             } else {
-                cart_burst(moby, &moby->pos, 0, 0.25f, 13.0f);
+                spawn_small_explosion(moby, &moby->pos, 0, 0.25f, 13.0f);
             }
             DeleteMoby(moby);
             break;
@@ -453,7 +453,7 @@ void HovenChallengeUpdate(char *m) {
                 *(unsigned short *)(h + 0x36A) = scale_ticks(gameplay_event_frame_count_e) / 600;
             }
             *(unsigned int *)(h + 0x36C) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
-            if (is_point_inside_clip_volume(&q->motion, d[0])) {
+            if (is_point_in_cuboid(&q->motion, d[0])) {
                 help_request(HELP_HOVER, 109);
             }
         }
@@ -765,7 +765,7 @@ void oscillating_target_link_update(Moby *moby) {
                     return;
                 }
             }
-            if (data->f2330 != -1 && is_point_inside_clip_volume(hoven_camera_pos_r, data->f2330) != 0) {
+            if (data->f2330 != -1 && is_point_in_cuboid(hoven_camera_pos_r, data->f2330) != 0) {
                 return;
             }
             if (data->f2320 == 0) {
@@ -1002,7 +1002,7 @@ void hoven_turret_update(Moby *moby) {
             if (vec_distance_xy(((float *)&moby->pos), ((float *)&g_hero.moby->pos)) < 1.3f) {
                 if (scale_ticks(15) < g_hero.grounded_frames) {
                     jet_mount(((float *)&moby->pos), ((float *)&moby->rot), 1, 0, 0);
-                    if (moby->prev_seq != 5) {
+                    if (moby->next_seq != 5) {
                         MobySetAnimation(moby, 5, 0);
                     }
                     HeroL12_SetMoveState(HERO_STATE_RIDE, 1);
@@ -1052,7 +1052,7 @@ void hoven_turret_update(Moby *moby) {
                     if (d->b1 != 0) {
                         DetachManipulator(moby, d);
                     }
-                    if (moby->prev_seq != 0) {
+                    if (moby->next_seq != 0) {
                         MobySetAnimation(moby, 0, 0);
                     }
                     moby->pos.z = d->fA0;
@@ -1150,12 +1150,12 @@ void hoven_turret_update(Moby *moby) {
                         vec_scale_to_length(vel, vel, FastVecLength(dir) * (frame_scale * (0.65f - 1.0f) + 1.0f));
                         FastVecAdd(vel, dir, vel);
                         vec_scale_to_length(vel, vel, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                        PartType27Spawn(muz, vel, 0x5F2F4F6F, random_int_between(scale_ticks(5), scale_ticks(10)),
-                                        50000.0f);
+                        spawn_fading_particle(muz, vel, 0x5F2F4F6F, random_int_between(scale_ticks(5), scale_ticks(10)),
+                                              50000.0f);
                     }
                     vec_scale_to_length(dir, dir, g_frame_time * 0.5f);
-                    PartType27Spawn(muz, dir, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
-                                    500000.0f);
+                    spawn_fading_particle(muz, dir, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
+                                          500000.0f);
                 }
                 if (planetbuster_death_cam_active == 0) {
                     update_hoven_turret_camera((char *)moby);
@@ -1199,7 +1199,7 @@ void hoven_turret_update(Moby *moby) {
             }
             break;
         case 6:
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobySetAnimation(moby, 0, 0);
             }
             break;
@@ -1510,9 +1510,9 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             if (scale_ticks(15) < data->timer)
                 data->speed += (*(f32 *)&g_frame_time_sq_r) * 30.0f;
             if (scale_ticks(30) < data->timer) {
-                if (moby->prev_seq == 0)
+                if (moby->next_seq == 0)
                     MobyBlendAnimation_r(moby, 1, 0, 2);
-                if (moby->prev_seq == 1 && (moby->anim_flags & 2))
+                if (moby->next_seq == 1 && (moby->anim_flags & 2))
                     MobyBlendAnimation_r(moby, 2, 0, 2);
             }
             if (g_frame_time * 5.75f < data->speed)
@@ -1725,7 +1725,8 @@ void update_planetbuster_maximus_guns(char *moby) {
                                     c1 = random_int_between(110, 200);
                                     c1 = 0x7F000000 | (c1 << 8) | c0;
                                     life = scale_ticks(random_int_between(15, 30));
-                                    spawn_effect(v0, v3, c1, 255, life, 55, random_int_between(180, 270), 1);
+                                    spawn_growing_spark_particle(v0, v3, c1, 255, life, 55,
+                                                                 random_int_between(180, 270), 1);
                                 }
                             }
                             md->h9C = scale_ticks(7);
@@ -1813,7 +1814,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                             v1[1] = FastSin(ang) * s;
                             v1[2] = 0.0f;
                             v1[2] = random_float_between(g_frame_time, g_frame_time * 5.5f);
-                            spawn_effect_particle_with_target_scalar(v0, v1, 0x500A1414, 0xA0A0A, 420000.0f, c);
+                            spawn_growing_particle(v0, v1, 0x500A1414, 0xA0A0A, 420000.0f, c);
                         }
                         *(int *)&((Moby *)m)->collision = 0;
                         ((Moby *)m)->flags |= 0x41;
@@ -1843,8 +1844,8 @@ void update_planetbuster_maximus_guns(char *moby) {
                     v1[2] = 0.0f;
                     v1[2] = random_float_between(g_frame_time * 7.0f, g_frame_time * 17.0f) * IntToFloat(lvl) * 1.5f /
                             IntToFloat(5);
-                    spawn_effect_particle_with_target_scalar(v0, v1, (random_int_between(70, 205) << 8) | 0x460A00AA,
-                                                             0xA0A46, 420000.0f, c);
+                    spawn_growing_particle(v0, v1, (random_int_between(70, 205) << 8) | 0x460A00AA, 0xA0A46, 420000.0f,
+                                           c);
                 }
                 for (j = 0; j < 3; j++) {
                     int c;
@@ -1859,7 +1860,7 @@ void update_planetbuster_maximus_guns(char *moby) {
                     v1[1] = FastSin(ang) * s;
                     v1[2] = 0.0f;
                     v1[2] = random_float_between(g_frame_time * 2.4f, g_frame_time * 5.5f);
-                    spawn_effect_particle_with_target_scalar(v0, v1, 0x460A1414, 0xA0A0A, 504000.03f, c);
+                    spawn_growing_particle(v0, v1, 0x460A1414, 0xA0A0A, 504000.03f, c);
                 }
             }
         }
@@ -2116,7 +2117,7 @@ void planetbuster_maximus_part_update(char *moby) {
         case 1: {
             char *h;
             int r;
-            if (is_point_inside_clip_volume(hoven_camera_pos, d->clip_camera)) {
+            if (is_point_in_cuboid(hoven_camera_pos, d->clip_camera)) {
                 int i;
                 char *base = (char *)hoven_mobys_m;
                 ((Moby *)moby)->flags |= 0x41;
@@ -2136,14 +2137,14 @@ void planetbuster_maximus_part_update(char *moby) {
                 }
             }
             h = &g_hero.motion.pos;
-            r = is_point_inside_clip_volume(h, d->clip_hero_b);
+            r = is_point_in_cuboid(h, d->clip_hero_b);
             if (*(float *)(h + 8) > 52.0f && r == 0) {
                 ApproachValue((float *)(moby + 0x18), d->base_z, g_frame_time + g_frame_time);
             } else {
                 float add = 3.0f;
                 if (r)
                     add = 10.0f;
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_hero_a)) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, d->clip_hero_a)) {
                     d->timer = scale_ticks(90);
                 }
                 if (!fast_dec_timer(&d->timer))
@@ -2157,7 +2158,7 @@ void planetbuster_maximus_part_update(char *moby) {
                 planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time,
                 planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
             apply_linked_moby_relative_transforms(moby, ((char *)d), 17);
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_manned) || hoven_turret_manned_m) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->clip_manned) || hoven_turret_manned_m) {
                 int i;
                 planetbuster_engaged = 1;
                 for (i = 0; i < 5; i++) {
@@ -2343,8 +2344,7 @@ void spawn_next_linked_moby(char *moby) {
     moby_build_matrix(spawned_moby);
     spawned_moby->parent = spawner;
     for (i = 0; i < 14; i++) {
-        spawn_jittered_effect_particle_with_optional_basis(
-            random_float_between(g_frame_time * 3.0f, g_frame_time * 5.0f), &spawner->pos, 0);
+        spawn_small_cloud_particle(random_float_between(g_frame_time * 3.0f, g_frame_time * 5.0f), &spawner->pos, 0);
     }
     aim_height_data = (short *)get_moby_target_info_lvl(spawned_moby);
     if (aim_height_data != 0) {
@@ -2382,11 +2382,11 @@ void homing_mine_spawner_update(Moby *m) {
             }
             break;
         case 2:
-            if (m->prev_seq != 1) {
+            if (m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(2));
             }
             if (*(char *)&m->anim_flags & 2) {
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(2));
                 }
                 m->state = 3;
@@ -2407,11 +2407,11 @@ void homing_mine_spawner_update(Moby *m) {
             break;
         case 4:
             m->flags &= 0xEFFF;
-            if (m->prev_seq != 3) {
+            if (m->next_seq != 3) {
                 MobyBlendAnimation(m, 3, 0, scale_ticks(2));
             }
             if (*(char *)&m->anim_flags & 2) {
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(2));
                 }
                 m->state = 5;
@@ -2526,7 +2526,7 @@ void clip_volume_scene_trigger_update(char *moby) {
             return;
         }
         p = &g_hero.motion.pos;
-        if (is_point_inside_clip_volume(p, *(int *)data) != 0) {
+        if (is_point_in_cuboid(p, *(int *)data) != 0) {
             *(char *)(((struct TriggerSceneOnceInClipVolumeVars *)data)->unk_04 + base + 0x5C) = 1;
             qcopy(hoven_cutscene_hero_pos, p);
             q = hoven_cutscene_hero_pos - 0x10;
@@ -2618,7 +2618,7 @@ void draw_hoven_scrolling_texture_layers(char *m) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, 0x5360A);
-    if (is_point_inside_clip_volume(hoven_camera_pos, d[0])) {
+    if (is_point_in_cuboid(hoven_camera_pos, d[0])) {
         VU1_addGSregister(GS_REG_TEX0, GetEffectTex(44));
         for (i = 0; i < 10; i++) {
             add_uv_scroll_offset(hoven_scrolling_clipped_scrolled_uv_buffer, hoven_scrolling_clipped_base_uv_tables[i],

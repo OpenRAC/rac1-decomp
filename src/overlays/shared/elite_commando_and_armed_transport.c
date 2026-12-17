@@ -112,7 +112,7 @@ struct ArmedTransportVars {
     u8 pad_26[2];
     u8 unk_28; /* 0x28 */
     u8 pad_29[55];
-    s16 color_fade; /* 0x60: RerollEffectCounter block */
+    s16 color_fade; /* 0x60: StartColorFade block */
     u8 pad_62[5];
     u8 flash; /* 0x67: hit flash strength */
     u8 pad_68[8];
@@ -453,13 +453,13 @@ void blarg_elite_commando_update(char *m) {
             angle = fast_atan2(target[0] - ((Moby *)m)->pos.x, target[1] - ((Moby *)m)->pos.y);
             SteerAngleWithVelocity(heading, &d->turn_vel, angle, g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(720),
                                    g_frame_time * DEG(720));
-            if (is_value_within_interpolated_window(m, 2.0f) || is_value_within_interpolated_window(m, 17.0f) ||
-                is_value_within_interpolated_window(m, 32.0f)) {
+            if (moby_anim_passes_frame(m, 2.0f) || moby_anim_passes_frame(m, 17.0f) ||
+                moby_anim_passes_frame(m, 32.0f)) {
                 moby_point_position(m, 0, temp);
                 FastVecSub(delta, target, temp);
                 vec_scale_to_length(delta, delta, g_frame_time * 20.0f);
                 spawn_blarg_elite_commando_rocket(m, delta, (char *)temp);
-            } else if (is_value_within_interpolated_window(m, 10.0f)) {
+            } else if (moby_anim_passes_frame(m, 10.0f)) {
                 int count = d->count + 1;
                 d->count = count;
                 if ((short)count >= 3) {
@@ -664,7 +664,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     scratch.vector = *(unsigned long long *)(hit + 0x10);
                     scratch.angle = heading;
                 }
-                trooper_knockback_arc(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
+                split_hit_push(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.angle, m, d->knockback, 6, 1, 0);
                 ((struct Moby *)m)->state = 8;
                 d->animation = 120;
@@ -705,7 +705,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     scratch.vector = *(unsigned long long *)(hit + 0x10);
                     scratch.fatal_angle = heading;
                 }
-                trooper_knockback_arc(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
+                split_hit_push(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.fatal_angle, m, d->knockback, 7, 1, 0);
                 ((struct Moby *)m)->state = 9;
                 d->animation = 240;
@@ -717,7 +717,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
             default:
                 break;
         }
-        RerollEffectCounter(m, d->damage);
+        StartColorFade(m, d->damage);
     }
     ((struct Moby *)m)->hit_slot = 255;
     StepColorFade(m, d->damage);
@@ -755,7 +755,7 @@ void start_blarg_elite_commando_return_to_initial_position(char *moby, int arg) 
     struct EliteCommandoVars *d = (struct EliteCommandoVars *)((Moby *)moby)->pvars;
     if (((struct Moby *)moby)->state == 10) {
         ((struct Moby *)moby)->state = 1;
-        if (((struct Moby *)moby)->prev_seq != 1) {
+        if (((struct Moby *)moby)->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
         }
         ((struct Moby *)moby)->visible = 1;
@@ -985,7 +985,7 @@ void emit_blarg_elite_commando_joint_sparks(char *m) {
         int color1, color2, time1, time2, time3;
         if (random_float_between(0.0f, 1.0f) > 0.75f)
             continue;
-        build_moby_bone_transform(m, i + 4, matrix);
+        get_moby_joint_matrix_in_level(m, i + 4, matrix);
         speed = (random_float_between(-0.2f, 0.2f) + 1.0f) * -3.0f * g_frame_time;
         vec_scale_to_length(velocity, matrix + 8, speed);
         {
@@ -1278,7 +1278,7 @@ void update_armed_transport_damage_and_targeting(char *m) {
                 (d->flash) = 120;
             }
         }
-        RerollEffectCounter(m, &d->color_fade);
+        StartColorFade(m, &d->color_fade);
     }
     (*(unsigned char *)((char *)(m) + (164))) = 255;
     StepColorFade(m, &d->color_fade);

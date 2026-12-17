@@ -141,7 +141,7 @@ extern s32 resident_dialogue_before_timed_idle_restore_thresholds
     SDATA(resident_dialogue_before_timed_idle_restore_thresholds);
 extern s32 resident_dialogue_started MACRO_ADDR;
 extern s32 resident_stream_pending MACRO_ADDR;
-extern struct HeroManipulator resident_cheat_scale_manip;
+extern Manip resident_cheat_scale_manip;
 
 /* One frame of the shopkeeper robot in the vendor. It greets (states 10, 4), says something when nothing was picked
    for ten seconds (12, 5), reacts to the player (11, 6), and stands (0, 2, 3) in between. The talking animation waits
@@ -155,9 +155,9 @@ void update_resident_dialogue_animation_state(Moby *moby) {
         if (resident_cheat_scale_manip.attached == 0) {
             AttachManipulator(moby, 0, &resident_cheat_scale_manip);
         }
-        resident_cheat_scale_manip.scale3.f[0] = 2.37f;
-        resident_cheat_scale_manip.scale3.f[1] = 2.37f;
-        resident_cheat_scale_manip.scale3.f[2] = 2.37f;
+        resident_cheat_scale_manip.scale.f[0] = 2.37f;
+        resident_cheat_scale_manip.scale.f[1] = 2.37f;
+        resident_cheat_scale_manip.scale.f[2] = 2.37f;
     } else if (resident_cheat_scale_manip.attached != 0) {
         DetachManipulator(moby, &resident_cheat_scale_manip);
     }
@@ -169,7 +169,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 queued_dialogue_id = (remark * 3 + 1) * 6 + vendor_state.voice_language + 10000;
                 resident_dialogue_started = 1;
                 resident_stream_pending = 0;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
                 }
                 moby->state = 12;
@@ -179,7 +179,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             break;
         case 2:
             if (vendor_state.idle_timer > scale_game_frame_count(600)) {
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_game_frame_count(18));
                 }
                 moby->state = 3;
@@ -189,21 +189,21 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             break;
         case 3:
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(18));
                 }
                 moby->state = 0;
             }
             break;
         case 4:
-            if (is_value_within_interpolated_window(
+            if (moby_anim_passes_frame(
                     moby, (&resident_dialogue_after_completion_wait_thresholds)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
                 }
                 moby->state = 2;
@@ -211,14 +211,14 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             break;
         case 5:
-            if (is_value_within_interpolated_window(
-                    moby, (&resident_dialogue_after_start_wait_thresholds)[vendor_state.remark]) != 0 &&
+            if (moby_anim_passes_frame(moby, (&resident_dialogue_after_start_wait_thresholds)[vendor_state.remark]) !=
+                    0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
                 }
                 moby->state = 2;
@@ -226,14 +226,14 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             break;
         case 6:
-            if (is_value_within_interpolated_window(
+            if (moby_anim_passes_frame(
                     moby, (&resident_dialogue_before_timed_idle_restore_thresholds)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
                 }
                 moby->state = 2;
@@ -247,7 +247,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             if (moby->anim_flags & 2) {
                 anim = vendor_state.remark * 3 + 4;
-                if (moby->prev_seq != anim) {
+                if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(12));
                 }
                 moby->state = 4;
@@ -258,7 +258,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 resident_stream_pending = 1;
                 resident_dialogue_started = 0;
                 anim = vendor_state.remark * 3 + 5;
-                if (moby->prev_seq != anim) {
+                if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(18));
                 }
                 moby->state = 5;
@@ -269,7 +269,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 resident_stream_pending = 1;
                 resident_dialogue_started = 0;
                 anim = vendor_state.remark * 3 + 6;
-                if (moby->prev_seq != anim) {
+                if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(18));
                 }
                 moby->state = 6;

@@ -42,8 +42,9 @@ def c_functions(path: Path, overlay: bool = False) -> list[str]:
         m = pattern.match(line)
         if not m or line.rstrip().endswith(";") or m.group(1) in out:
             continue
-        nxt = next((l for l in lines[i + 1:] if l.strip()), "")
-        if "{" in line or nxt.lstrip().startswith("{"):
+        # A long head goes on over the next lines: a body has its "{" before any ";".
+        rest = " ".join(lines[i:i + 8])
+        if "{" in rest and "{" in rest.split(";")[0]:
             out.append(m.group(1))
     return out
 

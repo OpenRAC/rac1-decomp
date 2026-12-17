@@ -39,8 +39,7 @@ void snow_plow_update(VehicleMoby *m) {
                         d->speed = d->start_speed;
                 }
                 for (i = 0, trigger = d->paths; i < 4; i++, trigger++) {
-                    if (d->phase_timer == 0 && d->paths[i].id != -1 &&
-                        is_point_inside_clip_volume(&m->pos, d->paths[i].id)) {
+                    if (d->phase_timer == 0 && d->paths[i].id != -1 && is_point_in_cuboid(&m->pos, d->paths[i].id)) {
                         qcopy(&d->start_pos, &m->pos);
                         d->selected = trigger->token;
                         d->phase = 1;
@@ -219,10 +218,10 @@ void snow_plow_update(VehicleMoby *m) {
                     clear_u64_value(none);
                     moby_point_position(m, 0, &delta);
                     FastVecAdd(&delta, &delta, offset);
-                    cart_burst(m, &delta, -1, 1.0f, 13.0f);
+                    spawn_small_explosion(m, &delta, -1, 1.0f, 13.0f);
                     moby_point_position(m, 1, &delta);
                     FastVecAdd(&delta, &delta, offset);
-                    cart_burst(m, &delta, -1, 1.0f, 13.0f);
+                    spawn_small_explosion(m, &delta, -1, 1.0f, 13.0f);
                     FastVecAdd(&delta, offset, &m->pos);
                     spawn_explosion(m, none, &delta, 0.0f, 0.0f, 20, 5, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
                     Moby_PlaySound(1, 0, (s32)m);

@@ -84,7 +84,7 @@ void clank_cutscene_trigger_update(M *m) {
             break;
         case 1:
             if (e->s56) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, e->i60))
+                if (is_point_in_cuboid(&g_hero.motion.pos, e->i60))
                     e->f2c = 16.0f;
                 else
                     e->f2c = 3.0f;
@@ -148,13 +148,13 @@ void Moby1413Update(unsigned char *moby) {
     if (trig[0x18 / 2] == 0)
         help_request(3, 3);
     if (trig[0x3A0 / 2] == 0) {
-        if (is_point_inside_clip_volume((void *)&g_hero.motion.pos, vars[4]))
+        if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[4]))
             help_request(HELP_INTERRUPT_HELPDESK, 116);
     }
     {
         u16 *trig2 = (u16 *)help_records;
         if (trig2[0x48 / 2] == 0) {
-            if (is_point_inside_clip_volume((void *)&g_hero.motion.pos, vars[0])) {
+            if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[0])) {
                 if (*(unsigned short *)(help_stats_base_q + 0x235) == 0)
                     help_request(5, 9);
             }
@@ -163,12 +163,12 @@ void Moby1413Update(unsigned char *moby) {
     {
         u16 *trig3 = (u16 *)help_records;
         if (trig3[0x40 / 2] == 0 && *(unsigned short *)usage_stats == 0) {
-            if (is_point_inside_clip_volume((void *)&g_hero.motion.pos, vars[1]))
+            if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[1]))
                 help_request(4, 8);
         }
     }
     if (((u16 *)help_records)[0] == 0) {
-        if (is_point_inside_clip_volume((void *)&g_hero.motion.pos, vars[2]))
+        if (is_point_in_cuboid((void *)&g_hero.motion.pos, vars[2]))
             help_request(0, 0);
     }
     {
@@ -337,27 +337,27 @@ void veldin_robot_enemy_update(Moby *moby) {
                 }
                 qcopy(&moby->pos, &toad_paths[vars->pathIdx]->pts[0]);
                 moby->state = VELDIN_ROBOT_STATE_WAIT_TO_FOLLOW_PATH;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, 5);
             } else {
                 moby->state = VELDIN_ROBOT_STATE_FACE_TARGET;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, 5);
             }
             break;
         case VELDIN_ROBOT_STATE_WAIT_TO_FOLLOW_PATH:
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq == 1 && random_integer_below(4) == 0) {
-                    if (moby->prev_seq != 2)
+                if (moby->next_seq == 1 && random_integer_below(4) == 0) {
+                    if (moby->next_seq != 2)
                         MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
                 } else {
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
             if (vars->unk114 != 2) {
                 moby->state = VELDIN_ROBOT_STATE_FOLLOW_PATH;
-                if (moby->prev_seq != 9)
+                if (moby->next_seq != 9)
                     MobyBlendAnimation(moby, 9, 0, scale_ticks(10));
             }
             break;
@@ -375,7 +375,7 @@ void veldin_robot_enemy_update(Moby *moby) {
                 vars->pathPt++;
                 if (vars->pathPt == path->count) {
                     moby->state = VELDIN_ROBOT_STATE_FACE_TARGET;
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -387,15 +387,15 @@ void veldin_robot_enemy_update(Moby *moby) {
                 &moby->rot.z, fast_atan2(target->pos.f[0] - moby->pos.x, target->pos.f[1] - moby->pos.y),
                 &vars->turnVel, g_frame_time_sq * (DEG(720)), g_frame_time_sq * (DEG(720)), g_frame_time * DEG(720));
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 20.0f) {
-                if (moby->prev_seq != 4)
+                if (moby->next_seq != 4)
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
             } else if (moby->anim_flags & 2) {
-                if (moby->prev_seq != (random_integer_below(2) + 1))
+                if (moby->next_seq != (random_integer_below(2) + 1))
                     MobyBlendAnimation(moby, (random_integer_below(2) + 1), 0, scale_ticks(20));
             }
             if (vars->unk114 != 2 && register_beam_slot(moby, 0, 0) != 0) {
                 moby->state = VELDIN_ROBOT_STATE_WAIT_TO_START_COLLISION_PROBES;
-                if (moby->prev_seq != 5)
+                if (moby->next_seq != 5)
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
             }
             break;
@@ -406,7 +406,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             if (moby->anim_flags & 2) {
                 vars->timer = 0;
                 moby->state = VELDIN_ROBOT_STATE_PROCESS_COLLISION_PROBES;
-                if (moby->prev_seq != 6)
+                if (moby->next_seq != 6)
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
             }
             break;
@@ -422,7 +422,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             }
             SteerAngleWithVelocity_v(&moby->rot.z, desired_heading, &vars->turnVel, g_frame_time_sq * (DEG(90)),
                                      g_frame_time_sq * (DEG(90)), g_frame_time * DEG(720));
-            build_moby_bone_transform((char *)moby, 0, (char *)mtx);
+            get_moby_joint_matrix_in_level((char *)moby, 0, (char *)mtx);
             qcopy(&delta, &moby->rot_row0);
             delta.f[2] = 0.0f;
             vec_scale_to_length(&delta, &delta, veldin1_robot_beam_origin_offset);
@@ -439,7 +439,7 @@ void veldin_robot_enemy_update(Moby *moby) {
             query.unk8A = (*(u16 *)&moby->oclass);
             query.dir[2] = 1.0f;
             query.unk88 = 0;
-            if (moby->seq == moby->prev_seq && compute_interpolated_record_value(moby) > 1.0f) {
+            if (moby->seq == moby->next_seq && get_moby_anim_frame(moby) > 1.0f) {
                 hit = 1;
                 query.flags |= 1;
             }
@@ -449,7 +449,7 @@ void veldin_robot_enemy_update(Moby *moby) {
                 g_coll_hit_moby.moby == g_hero.moby) {
                 release_beam_slot_by_id(moby);
                 moby->state = VELDIN_ROBOT_STATE_WAIT_TO_RETURN_TO_FACE_TARGET;
-                if (moby->prev_seq != 7)
+                if (moby->next_seq != 7)
                     MobyBlendAnimation(moby, 7, 0, scale_ticks(10));
             }
             if (coll_line(&mtx[3], &dir, 0, (int)moby, (int)&query) != 0) {
@@ -457,7 +457,7 @@ void veldin_robot_enemy_update(Moby *moby) {
                 if (hit != 0 && g_coll_hit_moby.moby == g_hero.moby) {
                     release_beam_slot_by_id(moby);
                     moby->state = VELDIN_ROBOT_STATE_WAIT_TO_RETURN_TO_FACE_TARGET;
-                    if (moby->prev_seq != 7)
+                    if (moby->next_seq != 7)
                         MobyBlendAnimation(moby, 7, 0, scale_ticks(10));
                 }
             }
@@ -467,7 +467,7 @@ void veldin_robot_enemy_update(Moby *moby) {
                 if (vars->timer++ == lim) {
                     release_beam_slot_by_id(moby);
                     moby->state = VELDIN_ROBOT_STATE_WAIT_TO_RETURN_TO_FACE_TARGET;
-                    if (moby->prev_seq != 12)
+                    if (moby->next_seq != 12)
                         MobyBlendAnimation(moby, 12, 0, scale_ticks(10));
                 }
             }
@@ -479,20 +479,20 @@ void veldin_robot_enemy_update(Moby *moby) {
                 &vars->turnVel, g_frame_time_sq * (DEG(720)), g_frame_time_sq * (DEG(720)), g_frame_time * DEG(720));
             if (moby->anim_flags & 2) {
                 moby->state = VELDIN_ROBOT_STATE_FACE_TARGET;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             }
             break;
         case VELDIN_ROBOT_STATE_DAMAGE_KNOCKBACK:
             if (step_moby_motion(moby, vars->unk70) & 0x140) {
                 moby->state = VELDIN_ROBOT_STATE_FACE_TARGET;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             }
             break;
         case VELDIN_ROBOT_STATE_DEATH_KNOCKBACK:
             if (step_moby_motion(moby, vars->unk70) & 0x140) {
-                cart_burst(moby, &moby->pos, -1, 0.75f, 13.0f);
+                spawn_small_explosion(moby, &moby->pos, -1, 0.75f, 13.0f);
                 spawn_moby_break_fragments(moby, 1963, 1, 1963, 1, 4, 0);
                 SpawnBreakFragment((char *)moby, 1933, (float *)((Vec4 *)&moby->pos), &moby->rot, 0, 0, 0.0f,
                                    (float *)veldin1_zero_vec, (float *)veldin1_zero_vec, (float *)veldin1_zero_vec);
@@ -619,27 +619,27 @@ void update_veldin_robot_damage_and_targeting(void *mv) {
             vars->unk94 = 41;
             m->flags &= ~0x1000;
             v.q = coll->pos.q;
-            trooper_knockback_arc(&v, &angle, &vars->unk88, &vars->unk8C);
+            split_hit_push(&v, &angle, &vars->unk88, &vars->unk8C);
             InitKnockback(m, vars->unk70, angle, 11, 1, 0);
             vars->unkC0 = 7.0f;
             vars->unkC4 = 16.0f;
             m->state = 8;
             m->unk94 = 0;
             vars->unk67 = 120;
-            RerollEffectCounter(m, anim);
+            StartColorFade(m, anim);
             SetDeathBits(m, 0, -1);
         } else {
             pp = vars->unk70;
             vars->unk88 = veldin1_robot_hit_knock_speed * g_frame_time * 0.35f;
             vars->unk8C = veldin1_robot_hit_knock_lift * g_frame_time * 0.5f;
             v.q = coll->pos.q;
-            trooper_knockback_arc(&v, &unused, &vars->unk88, &vars->unk8C);
+            split_hit_push(&v, &unused, &vars->unk88, &vars->unk8C);
             InitKnockback(m, pp, fast_atan2(coll->pos.f[0], coll->pos.f[1]), 8, 1, 0);
             vars->unkC4 = vars->unkC0 = -1.0f;
             m->state = 7;
             vars->unk67 = 250;
             vars->unk26 = scale_ticks(60);
-            RerollEffectCounter(m, anim);
+            StartColorFade(m, anim);
         }
         release_beam_slot_by_id(m);
     }

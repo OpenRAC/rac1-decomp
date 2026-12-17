@@ -236,7 +236,7 @@ void l16_update_hero_ground_contact_and_surface_slopes(void) {
         goto d1;
     }
     if (kalebo3_coll_hit.moby != 0) {
-        if (is_moby_in_class_range_500_to_540(kalebo3_coll_hit.moby)) {
+        if (is_crate_moby(kalebo3_coll_hit.moby)) {
             g_hero.on_flagged_ground_moby = 1;
             /* The hoverboard floats a little above such a moby. */
             if ((u32)(g_hero.state.control_mode - HERO_MODE_HOVERBOARD_21) < 2) {

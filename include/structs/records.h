@@ -12,15 +12,21 @@ typedef struct {
 } DispatchRec;
 
 /* An animation sequence header. */
+/* A frame of an animation, as far as C code reads it. The rotations of the joints come after it. */
+typedef struct AnimFrame {
+    f32 rate; /* Moby.blend_rate from here to the next frame */
+    s16 number; /* its place in the sequence, in sixteenths of a frame */
+} AnimFrame;
+
 typedef struct AnimSeq {
     u8 _pad00[16];
     u8 nframes;
-    u8 unk11;
+    u8 loop_sound; /* 0x11: 255 none */
     u8 trigger_count;
     u8 _pad13;
     s32 f14;
     s32 _pad18;
-    void *frames[1];
+    AnimFrame *frames[1];
 } AnimSeq;
 
 /* Object (TIE) render class header. */

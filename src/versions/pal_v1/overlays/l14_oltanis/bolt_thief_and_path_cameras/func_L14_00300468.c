@@ -24,7 +24,7 @@ void sam_update(char *m) {
         }
         case 1:
             if (d->started == 1 &&
-                is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
+                is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
                 if ((VIA_BASE(saved_mission_state))[((Moby *)m)->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
                     jet_clear_persistent((unsigned char)*(char *)&((Moby *)m)->mission);
@@ -68,7 +68,7 @@ void sam_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (((Moby *)m)->prev_seq == 0) {
+        if (((Moby *)m)->next_seq == 0) {
             char *g = &((struct Hero *)VIA_BASE(g_hero))->motion.pos;
             char *a_;
             doit = 1;

@@ -1,3 +1,8 @@
+/* The mobys of the levels and of the executable: making and deleting them, the frame of their animation, the sound that
+   goes with it, the manipulators of their joints, and the drawing of the list of mobys.
+   mobyfunc.cpp in the original source; text 0x20D348-0x20E6B8. Name and boundary from the NTSC split of this game,
+   mapped to PAL by matching function sizes -- see docs/history/decomp-progress.md. */
+
 #include "common.h"
 #include "structs/moby.h"
 #include "callees.h"
@@ -12,47 +17,36 @@
 #include "game/system/stub.h"
 #include "game/ui/pause.h"
 #include "structs/gs_packet.h"
+#include "structs/manipulator.h"
+#include "structs/voice.h"
 
-/*
- * mobyfunc.cpp in the original source; text 0x20D348-0x20E6B8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+extern char voice_pool[]; /* SoundVoices */
 
-extern char voice_pool[];
+/* The mobys that the code makes are between these two; the ones of the level are before them. */
+extern Moby *moby_instance_end MACRO_ADDR;
+extern Moby *moby_instance_perm_end MACRO_ADDR;
+extern u8 *g_moby_vars MACRO_ADDR; /* MOBY_VARS_SIZE bytes for each of them */
 
-/* A moby instance: 0x100 bytes, in one array from moby_instance_end to
-   moby_instance_perm_end. state 0xFE is a free slot and 0xFF marks the free tail
-   (taking that slot moves the mark to the next one); a freed slot is not
-   reused before frame unk38 (DeleteMoby sets it two frames ahead). */
-typedef struct {
-    char _pad00[17];
-    unsigned char unk11; /* 0x11: copied to a moby's +0x7C */
-    unsigned char unk12; /* 0x12: copied to a moby's +0x7E */
-    char _pad13[0x1C - 0x13];
-    int frames[1]; /* 0x1C */
-} MobySeq;
-extern char *moby_instance_end MACRO_ADDR;
-extern char *moby_instance_perm_end MACRO_ADDR;
-extern char *g_moby_vars MACRO_ADDR;
+#define MOBY_VARS_SIZE 128
+#define MOBY_FREE 254
 extern int world_update_time MACRO_ADDR;
 extern int num_spawnable_mobys MACRO_ADDR;
 extern char s_tried_to_create_moby[];
 extern void InitMobyInstance(void *, int);
 
-/* CreateMoby. The failure message ("... Time: %d, oClass: %d") takes
-   oClass as its third argument, which is why retail keeps it in $a2. */
+/* Makes a moby of a class in the first free place, and returns it with its pvars cleared, or 0 when all places are
+   taken. A place can be used again only two frames after its moby was deleted. */
 Moby *CreateMoby(int oClass) {
     Moby *m;
 
-    for (m = (Moby *)moby_instance_end; m < (Moby *)moby_instance_perm_end; m++) {
-        if (m->state >= 254 && (unsigned int)world_update_time >= m->spawn_frame) {
-            if (m->state == 255) {
-                m[1].state = 255;
+    for (m = moby_instance_end; m < moby_instance_perm_end; m++) {
+        if (m->state >= MOBY_FREE && (unsigned int)world_update_time >= m->spawn_frame) {
+            if (m->state == MOBY_LIST_END) {
+                m[1].state = MOBY_LIST_END;
             }
             InitMobyInstance(m, oClass);
-            m->pvars = (u8 *)(g_moby_vars + (m - (Moby *)moby_instance_end) * 128);
-            FastMemSet((char *)m->pvars, 0, 128);
+            m->pvars = g_moby_vars + (m - moby_instance_end) * MOBY_VARS_SIZE;
+            FastMemSet((char *)m->pvars, 0, MOBY_VARS_SIZE);
             if (num_spawnable_mobys != 0) {
                 num_spawnable_mobys--;
             }
@@ -65,385 +59,280 @@ Moby *CreateMoby(int oClass) {
 
 extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 
-extern void *moby_class_resources[];
-extern int resident_object_pool MACRO_ADDR;
-extern void update_moby_animation_state_p(void *) __asm__("func_0020D6D0");
+extern MobyClass *moby_class_resources[];
+extern Moby *resident_object_pool MACRO_ADDR;
+extern void update_moby_animation_state(Moby *);
 
-typedef struct {
-    char _pad00[16];
-    unsigned char nframes; /* 0x10 */
-    signed char unk11;     /* 0x11 */
-} MobyISeq;
+/* Clears a moby and makes it one of a class: the light and the bounds that all mobys start with, and what its class
+   says. A class without an update function is not in the list of the mobys to update, unless its first animation has
+   more than one frame. A moby of an unknown class is not drawn.
+   KEPT: the order of the stores. */
+void InitMobyInstance(void *moby, int oClass) {
+    Moby *m = (Moby *)moby;
+    unsigned char slot;
+    int index;
+    MobyClass *class;
 
-typedef struct {
-    char _pad00[6];
-    unsigned char unk06; /* 0x06 */
-    char _pad07[5];
-    unsigned char unk0C; /* 0x0C */
-    char _pad0D;
-    unsigned char unk0E; /* 0x0E */
-    unsigned char unk0F; /* 0x0F */
-    int unk10;           /* 0x10 */
-    char _pad14[16];
-    float unk24;         /* 0x24 */
-    char _pad28[24];
-    int unk40;           /* 0x40 */
-    unsigned short unk44; /* 0x44 */
-    char _pad46[2];
-    MobyISeq *seq;       /* 0x48 */
-} MobyIClass;
-
-typedef struct {
-    char _pad00[33];
-    unsigned char unk21;   /* 0x21 */
-    unsigned char oClass;  /* 0x22 */
-    unsigned char unk23;   /* 0x23 */
-    MobyIClass *pClass;    /* 0x24 */
-    char _pad28[4];
-    float unk2C;           /* 0x2C */
-    char _pad30[4];
-    unsigned short flags;  /* 0x34 */
-    unsigned short unk36;  /* 0x36 */
-    unsigned long unk38;   /* 0x38 */
-    char _pad40[24];
-    float unk58;           /* 0x58 */
-    float unk5C;           /* 0x5C */
-    char _pad60[17];
-    unsigned char unk71;   /* 0x71 */
-    unsigned char unk72;   /* 0x72 */
-    unsigned char unk73;   /* 0x73 */
-    int unk74;             /* 0x74 */
-    char _pad78[4];
-    unsigned char unk7C;   /* 0x7C */
-    unsigned char unk7D;   /* 0x7D */
-    unsigned char unk7E;   /* 0x7E */
-    unsigned char unk7F;   /* 0x7F */
-    char _pad80[4];
-    int unk84;             /* 0x84 */
-    int unk88;             /* 0x88 */
-    char _pad8C[4];
-    int unk90;             /* 0x90 */
-    int unk94;             /* 0x94 */
-    char _pad98[8];
-    unsigned char unkA0;   /* 0xA0 */
-    unsigned char unkA1;   /* 0xA1 */
-    unsigned char unkA2;   /* 0xA2 */
-    unsigned char unkA3;   /* 0xA3 */
-    unsigned char unkA4;   /* 0xA4 */
-    char _padA5;
-    short unkA6;           /* 0xA6 */
-    int unkA8;             /* 0xA8 */
-    int unkAC;             /* 0xAC */
-    char _padB0[13];
-    unsigned char unkBD;   /* 0xBD */
-    char _padBE[66];
-} MobyI;
-
-/* InitMobyInstance: clears the 0x100-byte moby, fills its defaults (class
-   byte from resident_class_slot_by_id[oClass], colours, its slot index from the moby
-   array base resident_object_pool), flags a class with no moby_class_updates entry, then
-   copies the class record moby_class_resources[class] (or marks the moby dead when
-   there is none) and applies the animation-sequence rules after
-   update_moby_animation_state. The moby is a real struct so its non-byte stores are "in
-   struct" and resident_object_pool's load can move above them; the class load comes
-   first, and the default stores are ordered so that sched1's
-   register-pressure tie-break (stores that free a register go first)
-   reproduces retail's store order. */
-void InitMobyInstance(void *arg0, int oClass) {
-    MobyI *m = (MobyI *)arg0;
-    unsigned char c;
-    int idx;
-    MobyIClass *pClass;
-
-    FastMemSet(m, 0, 0x100);
-    c = resident_class_slot_by_id[oClass];
-    m->unk23 = 128;
-    m->oClass = c;
-    m->unkA4 = 255;
-    m->unk21 = 255;
+    FastMemSet(m, 0, sizeof(Moby));
+    slot = resident_class_slot_by_id[oClass];
+    m->alpha = 128;
+    m->class_slot = slot;
+    m->hit_slot = 255;
+    m->group = 255;
     m->unk71 = 255;
     m->unk72 = 255;
-    m->unkA6 = oClass;
-    m->unk38 = 0x40404000000000L;
-    m->unk36 = 0x7F80;
-    idx = ((char *)m - (char *)resident_object_pool) >> 8;
-    m->unkA8 = idx << 16;
-    m->unkAC = idx;
-    m->unk7E = 0;
-    m->unk7C = 255;
-    m->unkA0 = 127;
-    m->unkA2 = 128;
-    m->unk7D = 255;
-    m->unkA1 = 127;
-    m->unkA3 = 128;
-    m->unk74 = moby_class_updates[m->oClass];
-    if (m->unk74 == 0) {
-        m->flags |= 2;
+    m->oclass = oClass;
+    m->spawn_frame = 0x40404000000000L;
+    m->occlusion = 0x7F80;
+    index = ((char *)m - (char *)resident_object_pool) >> 8;
+    m->unkA8 = index << 16;
+    m->unkAC = index;
+    m->anim_trigger_count = 0;
+    m->loop_sound = 255;
+    m->grid_bounds[0] = 127;
+    m->grid_bounds[2] = 128;
+    m->sound_slot = 255;
+    m->grid_bounds[1] = 127;
+    m->grid_bounds[3] = 128;
+    m->update = (void (*)(Moby *))moby_class_updates[m->class_slot];
+    if (m->update == 0) {
+        m->flags |= MOBY_NO_UPDATE;
     }
-    pClass = (MobyIClass *)moby_class_resources[m->oClass];
-    if (pClass != 0) {
-        MobyIClass *p;
+    class = moby_class_resources[m->class_slot];
+    if (class != 0) {
+        MobyClass *c;
 
-        m->pClass = pClass;
-        m->unk72 = pClass->unk0E;
-        m->flags |= pClass->unk44;
-        m->unk94 = pClass->unk10;
-        m->unk2C = pClass->unk24;
-        m->unk58 = 1.0f;
-        m->unk5C = 1.0f;
-        if (pClass->unk40 != 0) {
-            m->flags |= 0x10;
-            m->unk90 = pClass->unk40;
+        m->pclass = class;
+        m->unk72 = class->unkE;
+        m->flags |= class->flags;
+        m->collision = class->collision;
+        m->scale = class->scale;
+        m->anim_speed = 1.0f;
+        m->blend_rate = 1.0f;
+        if (class->glow_color != 0) {
+            m->flags |= MOBY_GLOWS;
+            m->glow_color = class->glow_color;
         }
-        if (m->pClass->unk0F != 0) {
-            m->unk7F = 24;
-            m->flags |= 0x400;
-            m->unk84 = 0;
-            m->unk88 = 0;
+        if (m->pclass->has_shadow != 0) {
+            m->shadow_range = 24;
+            m->flags |= MOBY_HAS_SHADOW;
+            *(int *)&m->height_min = 0;
+            *(int *)&m->height_max = 0;
             m->unkBD = 0;
         }
-        if (m->pClass->unk06 != 0) {
+        if (m->pclass->unk06 != 0) {
             m->unk73 = 24;
         }
-        if (m->pClass->seq == 0) {
+        if (m->pclass->seqs[0] == 0) {
             return;
         }
-        update_moby_animation_state_p(m);
-        if (m->pClass->seq->nframes >= 2) {
-            m->flags &= 0xFFFD;
+        update_moby_animation_state(m);
+        if (m->pclass->seqs[0]->nframes >= 2) {
+            m->flags &= 0xFFFF & ~MOBY_NO_UPDATE;
         }
-        p = m->pClass;
-        if (p->unk0C == 1) {
-            if (p->seq->nframes < 2) {
-                m->unk58 = 0.0f;
-                if (p->seq->unk11 < 0) {
-                    m->flags |= 0x40;
+        /* One sequence of one frame: it stands still. */
+        c = m->pclass;
+        if (c->seq_count == 1) {
+            if (c->seqs[0]->nframes < 2) {
+                m->anim_speed = 0.0f;
+                if ((s8)c->seqs[0]->loop_sound < 0) {
+                    m->flags |= MOBY_NO_ANIM;
                 }
             }
         }
         return;
     }
-    m->pClass = 0;
-    m->flags |= 5;
-    m->unk94 = 0;
+    m->pclass = 0;
+    m->flags |= MOBY_NO_BOUNDS | MOBY_HIDDEN;
+    m->collision = 0;
 }
 
-typedef struct {
-    char _pad00[32];
-    unsigned char state; /* 0x20 */
-    char _pad21[0x38 - 0x21];
-    long unk38; /* 0x38 */
-} MobyDel;
-
-/* DeleteMoby */
-void DeleteMoby(MobyDel *m) {
-    if ((char *)m < moby_instance_end) {
+/* Takes a moby away: one of the level's own is gone for good (253), and the place of one that the code made is free
+   (254) from two frames later on. */
+void DeleteMoby(Moby *m) {
+    if (m < moby_instance_end) {
         m->state = 253;
     } else {
-        m->state = 254;
+        m->state = MOBY_FREE;
     }
-    m->unk38 = world_update_time + 2;
-    update_moby_grids(m, 0x80807F7F);
+    m->spawn_frame = (long)(world_update_time + 2);
+    update_moby_grids(m, 0x80807F7F); /* as Moby.grid_bounds of a new moby: in no cell */
 }
 
-/* Refresh a moby's animation frame pointers from its class's sequence
-   table: seq 0xFF (none) points frameData into debug_font_buffer instead.
-   Reaching the table as mc->seqs[i] (an array member behind a
-   class-pointer local) is load-bearing: CSE shares mc + 0x48 across the
-   three uses, the adds come out base-first, and local-alloc ties the
-   last one to that base, which puts it in $a0 and overwrites the
-   compare's copy of m->seq. With the value gone, reload_cse cannot turn
-   the three index loads into `andi`s of the compare register. */
+/* Finds the data of the two frames a moby is between, and the sound and the triggers of its sequence. A kept pose
+   (sequence 255) is in debug_font_buffer, 2048 bytes each.
+   KEPT: the sequences through `class`, as an array in it. */
 void update_moby_animation_state(Moby *m) {
-    MobyClass *mc;
+    MobyClass *class;
     if (m->seq != 255) {
-        mc = m->pclass;
-        m->cur_frame_data = (void *)(((MobySeq *)mc->seqs[m->seq])->frames[m->frame]);
-        m->anim_trigger_count = ((MobySeq *)mc->seqs[m->seq])->unk12;
-        m->unk7C = ((MobySeq *)mc->seqs[m->seq])->unk11;
+        class = m->pclass;
+        m->cur_frame_data = class->seqs[m->seq]->frames[m->frame];
+        m->anim_trigger_count = class->seqs[m->seq]->trigger_count;
+        m->loop_sound = class->seqs[m->seq]->loop_sound;
     } else {
-        m->unk7C = m->seq;
+        m->loop_sound = m->seq;
         m->anim_trigger_count = 0;
         m->cur_frame_data = (void *)((int)&debug_font_buffer[m->frame << 11]);
     }
-    m->prev_frame_data = (void *)(((MobySeq *)m->pclass->seqs[m->prev_seq])->frames[m->prev_frame]);
+    m->next_frame_data = m->pclass->seqs[m->next_seq]->frames[m->next_frame];
 }
 
-/* Drop this moby's sound handle (byte 0x7D) when its sound slot no longer
-   belongs to it or plays another sound than the wanted one (byte 0x7C);
-   with no handle, start the wanted one. Re-reading s[0x7D] inside the
-   branch is what gives retail's two registers: the compare keeps the
-   first load, the copy (live across blocks) becomes CSE's canonical
-   register for the index and the call. */
-void update_moby_voice(unsigned char *s) {
-    if (s[0x7D] != 255) {
-        int id = s[0x7D];
-        char *e = voice_pool + id * 112;
-        if (*(unsigned char **)(e + 0x88) != s) {
-            s[0x7D] = 255;
-        } else if (*(short *)(e + 0x7E) != s[0x7C]) {
-            release_voice_slot(id);
-            s[0x7D] = 255;
+/* Plays the sound that goes with the sequence of a moby: stops the old one when the sequence wants another, and starts
+   the new one a frame later. */
+void update_moby_voice(Moby *m) {
+    if (m->sound_slot != 255) {
+        int slot = m->sound_slot;
+        VoicePoolRow *voice = (VoicePoolRow *)(voice_pool + slot * sizeof(SoundVoice));
+        if (voice->owner != m) {
+            m->sound_slot = 255;
+        } else if (voice->linked_index != m->loop_sound) {
+            release_voice_slot(slot);
+            m->sound_slot = 255;
         }
-    } else if (s[0x7C] != 255) {
-        s[0x7D] = Moby_PlaySound(s[0x7C], 4, (int)s);
+    } else if (m->loop_sound != 255) {
+        m->sound_slot = Moby_PlaySound(m->loop_sound, 4, (int)m);
     }
 }
 
 LINKER_REMNANT("asm/remnants/text", func_0020D828);
 
-/* Animation-frame value of a moby (the short at +4 of its frame data,
-   1/16 units): the current frame's (the previous one's when no sequence
-   is set), plus the blend factor at +0x54 while a new sequence or frame
-   is starting, else blended between the current and previous frames by
-   that factor. Written `frame > prevFrame` so the two bytes load in
-   retail's order; prevFrameData is read before the first call. */
-float compute_interpolated_record_value(Moby *m) {
-    int fd;
+/* The frame of its animation that a moby shows, with the part after the point: between the two frames it is blended
+   from, unless the second is in another sequence or before the first (the sequence starts again). */
+float get_moby_anim_frame(Moby *m) {
+    AnimFrame *frame;
 
     if (m->seq != 255) {
-        fd = (int)m->cur_frame_data;
+        frame = m->cur_frame_data;
     } else {
-        fd = (int)m->prev_frame_data;
+        frame = m->next_frame_data;
     }
-    if (*(float *)((char *)m + 0x54) == 0.0f) {
-        return IntToFloat(*(short *)(fd + 4)) * 0.0625f;
+    if (m->anim_time == 0.0f) {
+        return IntToFloat(frame->number) * 0.0625f;
     }
-    if (m->seq != m->prev_seq || m->frame > m->prev_frame) {
-        return IntToFloat(*(short *)(fd + 4)) * 0.0625f + *(float *)((char *)m + 0x54);
+    if (m->seq != m->next_seq || m->frame > m->next_frame) {
+        return IntToFloat(frame->number) * 0.0625f + m->anim_time;
     } else {
-        int prev = (int)m->prev_frame_data;
-        float a = IntToFloat(*(short *)(fd + 4)) * (1.0f - *(float *)((char *)m + 0x54));
-        return (a + IntToFloat(*(short *)(prev + 4)) * *(float *)((char *)m + 0x54)) * 0.0625f;
+        AnimFrame *next = m->next_frame_data;
+        float part = IntToFloat(frame->number) * (1.0f - m->anim_time);
+        return (part + IntToFloat(next->number) * m->anim_time) * 0.0625f;
     }
 }
 __asm__(".section .text\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_0020D928);
 
-/* Attach a fresh node to arg0's list at +0x64, seeded with 1.0f scales. */
-/* AttachManipulator */
-void AttachManipulator(char *arg0, int arg1, unsigned char *arg2) {
-    unsigned char *e;
+/* Lets a manipulator work on a joint of a moby, with no turn and scale 1 to start with. Does nothing when it is
+   attached already. */
+void AttachManipulator(Moby *m, int joint, Manip *manip) {
+    unsigned char *list;
 
-    if (arg2[1] != 0) {
+    if (manip->attached != 0) {
         return;
     }
-    arg2[0] = (char)arg1;
-    arg2[1] = 1;
-    *(float *)(arg2 + 0x1C) = 1.0f;
-    *(float *)(arg2 + 0x20) = 1.0f;
-    *(float *)(arg2 + 0x24) = 1.0f;
-    *(float *)(arg2 + 0x28) = 1.0f;
+    manip->joint = joint;
+    manip->attached = 1;
+    manip->quat.f[3] = 1.0f;
+    manip->scale.f[0] = 1.0f;
+    manip->scale.f[1] = 1.0f;
+    manip->scale.f[2] = 1.0f;
 
-    e = *(unsigned char **)(*(char **)(*(char **)(arg0 + 0x24) + 0x1C) + arg2[0] * 4 + 4);
-    *(int *)(arg2 + 4) = e[*e + 4] * 0x40 + SCRATCHPAD;
+    /* The list of the joint says which of the matrices in the scratchpad is its own. */
+    list = ((unsigned char **)m->pclass->retarget_table)[manip->joint + 1];
+    manip->matrix = list[*list + 4] * 64 + SCRATCHPAD;
 
-    *(int *)(arg2 + 8) = *(int *)(arg0 + 0x64);
-    *(int *)(arg0 + 0x64) = (int)arg2;
+    manip->next = m->manips;
+    m->manips = manip;
 }
 
-/*
- * DetachManipulator: unlink `node` from the list at arg0+0x64 (next
- * pointer at +8), then clear it with FastMemSet(node, 0, 0x40).
- * The head is read twice, for the test and again for `cur`: the copy
- * that makes lands in the bnel's slot and leaves retail's two nops.
- */
-void DetachManipulator(void *arg0, void *arg1) {
-    char *base = (char *)arg0;
-    char *node = (char *)arg1;
-    char *cur;
+/* Takes a manipulator off a moby and clears it. */
+void DetachManipulator(Moby *m, Manip *manip) {
+    Manip *before;
 
-    if (node == 0) {
+    if (manip == 0) {
         return;
     }
-    if (*(char **)(base + 0x64) == node) {
-        *(char **)(base + 0x64) = *(char **)(node + 8);
+    if (m->manips == manip) {
+        m->manips = manip->next;
     } else {
-        cur = *(char **)(base + 0x64);
-        while (*(char **)(cur + 8) != 0 && *(char **)(cur + 8) != node) {
-            cur = *(char **)(cur + 8);
+        before = m->manips;
+        while (before->next != 0 && before->next != manip) {
+            before = before->next;
         }
-        if (*(char **)(cur + 8) == node) {
-            *(char **)(cur + 8) = *(char **)(node + 8);
+        if (before->next == manip) {
+            before->next = manip->next;
         }
     }
-    FastMemSet(node, 0, 64);
+    FastMemSet(manip, 0, sizeof(Manip));
 }
 
-extern int moby_render_slots[];
+#define MOBY_BLEND_SLOTS 16
+extern Moby *moby_blend_slots[MOBY_BLEND_SLOTS]; /* who uses each kept pose */
 
-/* Returns the render slot holding moby v, or claims a free one; -1 if all 16 are taken. */
-int find_or_allocate_moby_render_slot(int v) {
+/* The place where the kept pose of a moby goes: the one it has, or a free one. -1 when all are taken. */
+int find_moby_blend_slot(Moby *m) {
     int i = 0;
-    int *p = moby_render_slots;
+    Moby **slot = moby_blend_slots;
     do {
-        if (*p == 0 || *p == v) {
-            *p = v;
+        if (*slot == 0 || *slot == m) {
+            *slot = m;
             return i;
         }
         i++;
-        p++;
-    } while (i < 16);
+        slot++;
+    } while (i < MOBY_BLEND_SLOTS);
     return -1;
 }
 
-/* Clears render slots whose moby is dead or no longer in its expected state. */
-void prune_moby_references(void) {
-    int sentinel = 255;
-    char **p = (char **)moby_render_slots;
-    int i = 15;
+/* Frees the kept poses of mobys that are gone or do not show them any more. */
+void free_moby_blend_slots(void) {
+    int kept_pose = 255;
+    Moby **slot = moby_blend_slots;
+    int i = MOBY_BLEND_SLOTS - 1;
     do {
-        char *e = *p;
+        Moby *m = *slot;
         i--;
-        if (e != 0) {
-            if ((*(unsigned char *)(e + 0x20) & 0x80) != 0 || *(unsigned char *)(e + 0x52) != sentinel) {
-                *p = 0;
+        if (m != 0) {
+            if ((m->state & MOBY_GONE) != 0 || m->seq != kept_pose) {
+                *slot = 0;
             }
         }
-        p++;
+        slot++;
     } while (i >= 0);
 }
 
-/* copy_matrix_rotation is declared above with a single argument, for the
-   extract_matrix_rotation_quaternion site; this one passes a source as well. */
+/* Writes the matrix of a joint of a moby to out (4 rows): its axes in the level, and its place. */
+void get_moby_joint_matrix_in_level(Moby *m, int joint, float *out) {
+    char rotation[64];
+    int joints;
+    float *place;
+    float scale;
 
-/* Scale the single vertex block at arg2+0x30 by the object's 0x2C field
-   in 1/1024 units, then run it through the two per-object transforms at
-   arg0+0xC0 and arg0+0x10. 0x3A800000 is exactly 2^-10. */
-void build_moby_bone_transform(char *arg0, int arg1, char *arg2) {
-    char buf[64];
-    int n;
-    char *v;
-    float s;
-
-    s = *(float *)(arg0 + 0x2C) * 0.0009765625f;
-    n = arg1;
-    get_moby_joint_matrices(arg0, 1, &n, arg2);
-    v = arg2 + 0x30;
-    FastVecScale(v, v, s);
-    copy_matrix_rotation(buf, arg0 + 0xC0);
-    multiply_matrix(arg2, buf, arg2);
-    FastVecAdd(v, v, arg0 + 0x10);
+    scale = m->scale * (1.0f / 1024.0f);
+    joints = joint;
+    get_moby_joint_matrices(m, 1, &joints, out);
+    place = out + 12;
+    FastVecScale(place, place, scale);
+    copy_matrix_rotation(rotation, &m->rot_row0);
+    multiply_matrix(out, rotation, out);
+    FastVecAdd(place, place, &m->pos);
 }
 
-/* The many-vertex form of the same thing: arg1 blocks of 0x10 bytes
-   starting at arg3, each scaled and transformed in place. */
-void transform_scaled_vertex_batch(char *arg0, int arg1, void *arg2, char *arg3) {
-    char *v = arg3;
-    int n = arg1;
-    float s;
+/* Writes the places in the level of some joints of a moby, 16 bytes each. */
+void get_moby_joint_places(Moby *m, int count, void *joints, char *out) {
+    char *place = out;
+    int left = count;
+    float scale;
 
-    s = *(float *)(arg0 + 0x2C) * 0.0009765625f;
-    get_moby_joint_matrices_batch(arg0, arg1, arg2, arg3);
-    if (n > 0) {
+    scale = m->scale * (1.0f / 1024.0f);
+    get_moby_joint_matrices_batch(m, count, joints, out);
+    if (left > 0) {
         do {
-            FastVecScale(v, v, s);
-            n--;
-            transform_vector_by_basis(v, v, arg0 + 0xC0);
-            FastVecAdd(v, v, arg0 + 0x10);
-            v += 16;
-        } while (n != 0);
+            FastVecScale(place, place, scale);
+            left--;
+            transform_vector_by_basis(place, place, &m->rot_row0);
+            FastVecAdd(place, place, &m->pos);
+            place += 16;
+        } while (left != 0);
     }
 }
 
@@ -453,15 +342,13 @@ extern int moby_texture_tag_slot MACRO_ADDR;
 extern int g_render_packet_cursor MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 
-/* DmaMobyTextures: splices the texture uploads into the DMA chain with
-   "next" tags (0x20000000). g_render_packet_cursor is the packet write pointer and
-   moby_texture_tag_slot the tag slot DrawMobysSetup reserved. Every access goes
-   back to the globals, because each store through them could alias. */
+/* Puts the upload of the textures of the mobys into the list of what to send to the GS. The list jumps from the place
+   that DrawMobysSetup kept free to here, and from the end of the upload back to just after that place. */
 void DmaMobyTextures(void) {
-    int *p = (int *)g_render_packet_cursor;
+    int *jump_over = (int *)g_render_packet_cursor;
 
     g_render_packet_cursor += 16;
-    ((int *)moby_texture_tag_slot)[0] = 0x20000000;
+    ((int *)moby_texture_tag_slot)[0] = DMA_NEXT;
     ((int *)moby_texture_tag_slot)[1] = g_render_packet_cursor;
     ((int *)moby_texture_tag_slot)[2] = 0;
     ((int *)moby_texture_tag_slot)[3] = 0;
@@ -469,79 +356,66 @@ void DmaMobyTextures(void) {
         upload_used_moby_textures(g_gs_texture_allocation_cursor);
         VU1_texFlush();
     }
-    ((int *)g_render_packet_cursor)[0] = 0x20000000;
-    ((int *)g_render_packet_cursor)[1] = moby_texture_tag_slot + 0x10;
+    ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
+    ((int *)g_render_packet_cursor)[1] = moby_texture_tag_slot + 16;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
     g_render_packet_cursor += 16;
-    p[0] = 0x20000000;
-    p[1] = g_render_packet_cursor;
-    p[2] = 0;
-    p[3] = 0;
+    jump_over[0] = DMA_NEXT;
+    jump_over[1] = g_render_packet_cursor;
+    jump_over[2] = 0;
+    jump_over[3] = 0;
 }
 
-extern int moby_class_rectify[];
-extern short moby_gs_loc_stash[];
+extern int moby_class_rectify[]; /* the classes to patch; a negative number ends it */
 
-/* A class's joint records (the list at class+0x20): the joint's tag
-   bytes, 0xFF-terminated, then the address of its first 0x40-byte GIF
-   entry, whose sign bit marks the last joint. */
-typedef struct {
-    unsigned char tags[12];
-    int entry;
-} MobyJoint;
+/* One of the GIF packets of a moby class (MobyClass.gifs). */
+typedef struct GifEntry {
+    u8 textures[12]; /* which textures it uses; 255 ends them */
+    s32 registers; /* 0x0C address of 64 bytes for each texture; the top bit is set for the last packet */
+} GifEntry;
 
-/* PatchMobyGifs: for each class in the negative-terminated moby_class_rectify
-   list, walk its joints; each tag looks up two 14-bit values in
-   moby_gs_loc_stash and ORs the non-zero ones into the low bits of the +0x30 /
-   +0x40 words of successive GIF entries. The outer pointer is advanced
-   through a `next` named at the top of the body (retail computes p + 1
-   there), and the joint loop tests and breaks before its increment: in
-   a do/while the increment is an expression GCSE hoists to the loop top. */
-/* The class header's GIF table pointer (MobyClass.gifs at +0x20). The rest of the class is not read here. */
-typedef struct {
-    u8 pad_00[32];
-    MobyJoint *gifs;
-} MobyClassGifs;
+/* Where a texture is in GS memory now, in 256 byte blocks; 0: where it was. */
+typedef struct TextureMove {
+    s16 image;
+    s16 mipmap;
+} TextureMove;
+extern TextureMove moby_gs_loc_stash[];
 
-/* Texture index range used when patching GIF packets. */
-struct TexRemap {
-    s16 lo;
-    s16 hi;
-};
+#define GS_BLOCK_MASK 0x3FFF
 
-/* Patches the texture addresses in the GIF packets of moby classes listed for remapping. */
+/* Tells the GIF packets of the mobys in moby_class_rectify where their textures are now. */
 void PatchMobyGifs(void) {
-    s32 *id;
+    s32 *slot;
     s32 *next;
-    MobyJoint *gif_entry;
-    u8 *tex;
-    u32 *gif;
-    struct TexRemap *texture_remap;
+    GifEntry *gif;
+    u8 *texture;
+    u32 *registers;
+    TextureMove *move;
 
-    for (id = moby_class_rectify; *id >= 0; id = next) {
-        MobyClassGifs *cls;
+    for (slot = moby_class_rectify; *slot >= 0; slot = next) {
+        MobyClass *class;
 
-        next = id + 1;
-        cls = ((MobyClassGifs **)moby_class_resources)[*id];
-        gif_entry = cls->gifs;
-        for (;; gif_entry++) {
-            gif = (u32 *)(gif_entry->entry & 0x7FFFFFFF);
-            tex = gif_entry->tags;
-            if (*tex != 255) {
+        next = slot + 1;
+        class = moby_class_resources[*slot];
+        gif = class->gifs;
+        for (;; gif++) {
+            registers = (u32 *)(gif->registers & 0x7FFFFFFF);
+            texture = gif->textures;
+            if (*texture != 255) {
                 do {
-                    texture_remap = &((struct TexRemap *)moby_gs_loc_stash)[*tex];
-                    if (texture_remap->lo != 0) {
-                        gif[12] = (gif[12] & 0xFFFFC000) | texture_remap->lo;
+                    move = &moby_gs_loc_stash[*texture];
+                    if (move->image != 0) {
+                        registers[12] = (registers[12] & ~GS_BLOCK_MASK) | move->image; /* TEX0 */
                     }
-                    if (texture_remap->hi != 0) {
-                        gif[16] = (gif[16] & 0xFFFFC000) | texture_remap->hi;
+                    if (move->mipmap != 0) {
+                        registers[16] = (registers[16] & ~GS_BLOCK_MASK) | move->mipmap; /* MIPTBP1 */
                     }
-                    tex++;
-                    gif += 16;
-                } while (*tex != 255);
+                    texture++;
+                    registers += 16;
+                } while (*texture != 255);
             }
-            if (gif_entry->entry < 0) {
+            if (gif->registers < 0) {
                 break;
             }
         }
@@ -549,61 +423,58 @@ void PatchMobyGifs(void) {
 }
 
 extern int g_hero_moby NOT_SDA;
-extern float resident_packed_direction[] NOT_SDA;
+extern float shadow_direction[] NOT_SDA;
 
-/* Sets the shadow light direction from the light direction at the hero. */
-void update_resident_packed_direction(void) {
-    float buf[4];
-    float a;
+/* Lets the shadows fall away from the light on the hero, nearly straight down. */
+void update_shadow_direction(void) {
+    float light[4];
+    float yaw;
 
-    get_moby_light_direction((void *)g_hero_moby, buf);
-    a = fast_arc_tan(buf[0], buf[1]);
-    resident_packed_direction[0] = FastCos(a) * 0.14f;
-    resident_packed_direction[1] = FastSin(a) * 0.14f;
-    resident_packed_direction[2] = -0.99f;
+    get_moby_light_direction((void *)g_hero_moby, light);
+    yaw = fast_arc_tan(light[0], light[1]);
+    shadow_direction[0] = FastCos(yaw) * 0.14f;
+    shadow_direction[1] = FastSin(yaw) * 0.14f;
+    shadow_direction[2] = -0.99f;
 }
 
-extern int graphics_setup_dma_chain_enabled MACRO_ADDR;
-extern int graphics_setup_tag_slot MACRO_ADDR;
+extern int moby_shadows_enabled MACRO_ADDR;
+extern int moby_shadow_tag_slot MACRO_ADDR;
 extern char moby_shadow_callback_label[];
 extern char graphics_setup_command_stream[];
 
-/* The same splice as DmaMobyTextures, around build_shadow_command_stream/submit_graphics_setup_command_stream,
-   at the tag slot graphics_setup_tag_slot; with graphics_setup_dma_chain_enabled clear the slot becomes a
-   plain "cnt" tag (0x10000000) instead. The write pointer goes through
-   a temporary that is advanced in place (t += 0x10): that breaks CSE's
-   p == t equivalence, which is what keeps retail's `daddu $16,$2,$0`
-   copy. `p = g_render_packet_cursor; g_render_packet_cursor += 0x10;` is 4 bytes short. */
-void configure_graphics_setup_dma_chain(void) {
-    int *p;
-    int t;
+/* Puts the shadows of the mobys into the list of what to send to the GS, as DmaMobyTextures does with the textures.
+   Without shadows the place that was kept free for the jump does nothing.
+   KEPT: the cursor goes through `next`. */
+void add_moby_shadows_to_chain(void) {
+    int *jump_over;
+    int next;
 
-    if (graphics_setup_dma_chain_enabled == 0) {
-        ((int *)graphics_setup_tag_slot)[0] = 0x10000000;
-        ((int *)graphics_setup_tag_slot)[1] = 0;
-        ((int *)graphics_setup_tag_slot)[2] = 0;
-        ((int *)graphics_setup_tag_slot)[3] = 0;
+    if (moby_shadows_enabled == 0) {
+        ((int *)moby_shadow_tag_slot)[0] = DMA_CNT(0);
+        ((int *)moby_shadow_tag_slot)[1] = 0;
+        ((int *)moby_shadow_tag_slot)[2] = 0;
+        ((int *)moby_shadow_tag_slot)[3] = 0;
         return;
     }
-    t = g_render_packet_cursor;
-    p = (int *)t;
-    t += 16;
-    g_render_packet_cursor = t;
-    ((int *)graphics_setup_tag_slot)[0] = 0x20000000;
-    ((int *)graphics_setup_tag_slot)[1] = g_render_packet_cursor;
-    ((int *)graphics_setup_tag_slot)[2] = 0;
-    ((int *)graphics_setup_tag_slot)[3] = 0;
+    next = g_render_packet_cursor;
+    jump_over = (int *)next;
+    next += 16;
+    g_render_packet_cursor = next;
+    ((int *)moby_shadow_tag_slot)[0] = DMA_NEXT;
+    ((int *)moby_shadow_tag_slot)[1] = g_render_packet_cursor;
+    ((int *)moby_shadow_tag_slot)[2] = 0;
+    ((int *)moby_shadow_tag_slot)[3] = 0;
     build_shadow_command_stream();
     submit_graphics_setup_command_stream(graphics_setup_command_stream);
-    ((int *)g_render_packet_cursor)[0] = 0x20000000;
-    ((int *)g_render_packet_cursor)[1] = graphics_setup_tag_slot + 0x10;
+    ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
+    ((int *)g_render_packet_cursor)[1] = moby_shadow_tag_slot + 16;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
     g_render_packet_cursor += 16;
-    p[0] = 0x20000000;
-    p[1] = g_render_packet_cursor;
-    p[2] = 0;
-    p[3] = 0;
+    jump_over[0] = DMA_NEXT;
+    jump_over[1] = g_render_packet_cursor;
+    jump_over[2] = 0;
+    jump_over[3] = 0;
     noop_core_callback(moby_shadow_callback_label, 8);
 }
 
@@ -611,30 +482,32 @@ extern char normal_lut[];
 extern int render_packet_end MACRO_ADDR;
 extern int vu1_chain_safe_end MACRO_ADDR;
 
-/* ProcessMobyAnimData(void). Both globals are MACRO_ADDR: render_packet_end
-   loads with retail's one-register lui $4 / lw $4, and vu1_chain_safe_end's
-   load, scheduled into the jal delay slot, becomes $gp-relative. */
+/* Works out the skins of the mobys that moby_proc put in the list, with the table of normals in the scratchpad. */
 void ProcessMobyAnimData(void) {
     flush_cache(0);
-    FastMemCopy((void *)(SCRATCHPAD + 0x3800), normal_lut, 0x800);
+    FastMemCopy((void *)(SCRATCHPAD + 0x3800), normal_lut, 2048);
     MobyAnimProc(render_packet_end, vu1_chain_safe_end);
 }
 
-/* InitMobyClassDists(void) */
+/* While the mobys are drawn, the scratchpad has for each class the distance of its nearest moby (assumed). */
+#define CLASS_DISTANCES (SCRATCHPAD + 0x3A00)
+#define CLASS_DISTANCES_SIZE (224 * 4)
+
+/* No moby of any class yet: all distances at 2.0, as a float. */
 void InitMobyClassDists(void) {
-    FastMemSet((void *)(SCRATCHPAD + 0x3A00), (void *)0x40000000, 896);
+    FastMemSet((void *)CLASS_DISTANCES, (void *)0x40000000, CLASS_DISTANCES_SIZE);
 }
 
 extern char moby_backup_buffer[];
 
-/* StashMobyClassDists(void) */
+/* Keeps the distances while the scratchpad is used for something else. */
 void StashMobyClassDists(void) {
-    FastMemCopy(moby_backup_buffer, (void *)(SCRATCHPAD + 0x3A00), 896);
+    FastMemCopy(moby_backup_buffer, (void *)CLASS_DISTANCES, CLASS_DISTANCES_SIZE);
 }
 
-/* RestoreMobyClassDists(void) */
+/* Puts the distances back. */
 void RestoreMobyClassDists(void) {
-    FastMemCopy((void *)(SCRATCHPAD + 0x3A00), moby_backup_buffer, 896);
+    FastMemCopy((void *)CLASS_DISTANCES, moby_backup_buffer, CLASS_DISTANCES_SIZE);
 }
 
 extern unsigned short moby_vu1_data_qwc NOT_SDA;
@@ -646,35 +519,33 @@ extern char moby_texture_label[];
 extern int moby_anim_head MACRO_ADDR;
 extern int vu1_chain_limit MACRO_ADDR;
 
-/* DrawMobysSetup(void). What an older note here called a dead
-   `&moby_texture_label` and an unexplained `li $5,1` are the arguments of the
-   profiling marker noop_core_callback_secondary. The packet pointer goes through a
-   local advanced in place, as in DrawShrubs. VU1_addGSregister's second
-   parameter being `long` is what orders its arguments like retail. */
+/* Before the mobys are drawn: sends their VU programs, sets the alpha test, and keeps a place free for the jump to the
+   textures (DmaMobyTextures). */
 void DrawMobysSetup(void) {
-    int p;
+    int cursor;
 
     VU1_addDataRef(moby_vu1_data, moby_vu1_data_qwc);
     font_state = 6;
     VU0_loadMicroProgram(moby_draw_vu0_micro_program);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
-    p = g_render_packet_cursor;
-    moby_texture_tag_slot = p;
+    cursor = g_render_packet_cursor;
+    moby_texture_tag_slot = cursor;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 16;
-    g_render_packet_cursor = p;
+    cursor += 16;
+    g_render_packet_cursor = cursor;
     noop_core_callback_secondary(moby_texture_label, 1);
-    graphics_setup_tag_slot = 0;
-    vu1_chain_limit = vu1_chain_safe_end - 0x10000;
+    moby_shadow_tag_slot = 0;
+    vu1_chain_limit = vu1_chain_safe_end - 64 * 1024;
     moby_anim_head = render_packet_end;
 }
 
-/* DrawMobyList */
-void DrawMobyList(int arg0, int arg1) {
+/* Draws a list of mobys between DrawMobysSetup and DrawMobysCleanUp; `last` ends it (assumed: -1 for the mark in the
+   list itself). */
+void DrawMobyList(int list, int last) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     flush_cache(0);
     RestoreMobyClassDists();
-    moby_anim_head = moby_proc(arg0, moby_anim_head, arg1, 0);
+    moby_anim_head = moby_proc(list, moby_anim_head, last, 0);
     StashMobyClassDists();
     moby_anim_head -= 16;
 }
@@ -686,9 +557,7 @@ extern char moby_draw_callback_label[];
 extern char moby_skin_callback_label[];
 extern int moby_word_fill_table_bytes MACRO_ADDR;
 
-/* DrawMobysCleanUp. The empty profiling markers take (void *, int);
-   DmaMobyTextures and apply_moby_word_fill_table take nothing. With the arguments
-   right, moby_skin_callback_label is a plain array, not MACRO_ADDR. */
+/* After the mobys are drawn: their textures, their skins and their shadows. */
 void DrawMobysCleanUp(void) {
     noop_core_callback_secondary(moby_draw_callback_label, 3);
     DmaMobyTextures();
@@ -700,8 +569,8 @@ void DrawMobysCleanUp(void) {
         }
     }
     noop_core_callback(moby_skin_callback_label, 3);
-    if (draw_config[10] != 0 && graphics_setup_tag_slot != 0) {
-        configure_graphics_setup_dma_chain();
+    if (draw_config[10] != 0 && moby_shadow_tag_slot != 0) {
+        add_moby_shadows_to_chain();
     }
 }
 
@@ -710,12 +579,12 @@ extern char vu_chain_overflow_message[];
 extern void DrawMobysSetup(void);
 extern void DrawMobysCleanUp(void);
 
-/* DrawMobys */
+/* Draws all mobys of the executable. */
 void DrawMobys(void) {
     DrawMobysSetup();
     if (moby_draw_enabled != 0) {
         InitMobyClassDists();
-        moby_anim_head = moby_proc(resident_object_pool, moby_anim_head, -1, 1);
+        moby_anim_head = moby_proc((int)resident_object_pool, moby_anim_head, -1, 1);
         if (g_render_packet_cursor > vu1_chain_limit) {
             STUB_printf(vu_chain_overflow_message);
         }
@@ -725,11 +594,12 @@ void DrawMobys(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_0020E330);
 
-void pack_render_command_fields(u64 *command_words, u64 upper_field, u64 middle_field, u64 low_field, u64 tail_field);
-
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/commands/pack_render_command_fields.c, PackRenderCommandFields. */
+/* Puts four fields into one word of a render command: upper at bit 32, tail at 16, low at 8, middle at 0.
+   KEPT: the same shifts in both branches.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/commands/pack_render_command_fields.c, PackRenderCommandFields. */
 void pack_render_command_fields(u64 *command_words, u64 upper_field, u64 middle_field, u64 low_field, u64 tail_field) {
-    int command_word_index;
+    int word;
     if (middle_field) {
         upper_field <<= 32;
         low_field <<= 8;
@@ -740,12 +610,12 @@ void pack_render_command_fields(u64 *command_words, u64 upper_field, u64 middle_
         tail_field <<= 16;
     }
     {
-        u64 packed_command;
-        packed_command = upper_field | middle_field;
-        packed_command |= low_field;
-        packed_command |= tail_field;
-        command_word_index = 7;
-        command_words[command_word_index] = packed_command;
+        u64 packed;
+        packed = upper_field | middle_field;
+        packed |= low_field;
+        packed |= tail_field;
+        word = 7;
+        command_words[word] = packed;
     }
 }
 

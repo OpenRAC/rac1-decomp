@@ -169,7 +169,7 @@ void scoutbot_update(Moby *moby) {
             d->b58 = randomf_3DF8(15.0f);
             d->b5A = randomf_3DF8(9.6f);
             d->pD0 = &scoutbot_pvar_d0_data;
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, 0);
             }
             moby->state = 1;
@@ -188,7 +188,7 @@ void scoutbot_update(Moby *moby) {
             if (d->f1B4 != 2) {
                 d->f200 = 0.0f;
                 d->f208 = 0.1f;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 6);
                 }
                 moby->state = 2;
@@ -200,7 +200,7 @@ void scoutbot_update(Moby *moby) {
                 v30[1] = FastSin(a) * r;
                 v30[2] = 0.0f;
                 FastVecAdd(d->v1F0, d->v1C0, v30);
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 6);
                 }
                 moby->state = 7;
@@ -215,7 +215,7 @@ void scoutbot_update(Moby *moby) {
                 d->v40[1] += FastSin(moby->rot.z) * (dt_3DF8 * 12.0f);
             }
             if (vec_distance_xy(&moby->pos, d->v1F0) < 0.5f) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 3);
                 }
                 moby->state = 1;
@@ -237,7 +237,7 @@ void scoutbot_update(Moby *moby) {
             } else if (vec_distance_xy(tgt, d->v1C0) > 15.0f || absolute_float(d->v1C0[2] - tgt[2]) > 4.0f) {
                 d->f200 = 4.0f;
                 d->f208 = 0.5f;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 6);
                 }
                 moby->state = 3;
@@ -255,7 +255,7 @@ void scoutbot_update(Moby *moby) {
                 d->v40[1] += FastSin(moby->rot.z) * (dt_3DF8 * 12.0f);
             }
             if (vec_distance_xy(&moby->pos, d->v1C0) < 1.0f && absolute_float(d->v1C0[2] - moby->pos.z) >= 3.9f) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 3);
                 }
                 moby->state = 1;
@@ -267,8 +267,8 @@ void scoutbot_update(Moby *moby) {
             float t;
 
             MobySpringTurn_v(moby, a, &d->f210, 0.01f, 0.3f, 0.05f);
-            t = compute_interpolated_record_value(moby);
-            if (moby->seq == moby->prev_seq && t >= 9.0f && t <= 14.0f) {
+            t = get_moby_anim_frame(moby);
+            if (moby->seq == moby->next_seq && t >= 9.0f && t <= 14.0f) {
                 float u = (t - 9.0f) / 5.0f;
                 float r;
 
@@ -281,7 +281,7 @@ void scoutbot_update(Moby *moby) {
                 d->v1E0[2] = FastCos(r) * 0.25f * u;
                 AddDrawCallback(glow_3DF8, moby);
             }
-            if (is_value_within_interpolated_window(moby, 14.0f)) {
+            if (moby_anim_passes_frame(moby, 14.0f)) {
                 if (vec_distance_xy(&d->f1B0->pos, &moby->pos) < 3.0f &&
                     absolute_float(d->f218->pos.z - moby->pos.z) < 1.0f) {
                     v30[0] = FastCos(moby->rot.z) * 0.2f;
@@ -293,7 +293,7 @@ void scoutbot_update(Moby *moby) {
                 }
                 d->f200 = 4.0f;
                 d->f208 = 0.5f;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 3);
                 }
                 moby->state = 3;
@@ -305,7 +305,7 @@ void scoutbot_update(Moby *moby) {
 
             MobySpringTurn_v(moby, a, &d->f210, 0.01f, 0.3f, 0.05f);
             if (voice_is_playing(moby, d->h214) == 0) {
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, 3);
                 }
                 moby->state = 4;
@@ -316,7 +316,7 @@ void scoutbot_update(Moby *moby) {
             if (CarriedMobyUpdate(moby, d->f110)) {
                 d->f200 = 4.0f;
                 d->f208 = 0.5f;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, 3);
                 }
                 d->hC8 = 0;
@@ -764,9 +764,9 @@ char *spawn_turret_rocket(int owner, float *position, float *rotation, int value
                 velocity[3] = (moby_creation_particle_primary_motion_w_gp);
                 offset[3] = (moby_creation_particle_secondary_motion_w_gp);
                 i++;
-                spawn_burst(&((struct Moby *)moby)->pos, velocity_ptr, (moby_creation_initial_particle_word_gp),
-                            (moby_creation_second_particle_word_gp),
-                            random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
+                spawn_spark_particle(&((struct Moby *)moby)->pos, velocity_ptr,
+                                     (moby_creation_initial_particle_word_gp), (moby_creation_second_particle_word_gp),
+                                     random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
                 a = truncate_float_to_s32(multiply_global_factor(
                     random_float_between((float)(l08_turret_rocket_spark_first_frame_count_base),
                                          (float)(l08_turret_rocket_spark_first_frame_count_base) * 1.2f)));
@@ -1435,7 +1435,7 @@ void blarg_paratrooper_update(char *m) {
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
             SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
                                      g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
-            frame = compute_interpolated_record_value(m);
+            frame = get_moby_anim_frame(m);
             if (frame > 12.0f && frame < 23.0f &&
                 (*(unsigned char *)((char *)(m) + 0x52)) == (*(unsigned char *)((char *)(m) + 0x53))) {
                 float t = 1.0f - (23.0f - frame) / 11.0f;
@@ -1524,7 +1524,7 @@ void blarg_paratrooper_update(char *m) {
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
             SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
                                      g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
-            frame = compute_interpolated_record_value(m);
+            frame = get_moby_anim_frame(m);
             if (frame > 12.0f && frame < 23.0f && (*(float *)((char *)(m) + 0x54)) == 0.0f) {
                 FastVecSub(pos, l08_paths[d->f1D4] + 0x10, m + 0x10);
                 ClampVectorLength(pos, g_frame_time * 24.0f);
@@ -1545,7 +1545,7 @@ void blarg_paratrooper_update(char *m) {
                                  (*(float *)((char *)(target) + 0x14)) - (*(float *)((char *)(m) + 0x14)));
             SteerAngleWithVelocity_v(rotation, heading, (char *)d + 0x1E0, g_frame_time_sq * DEG(500),
                                      g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
-            frame = compute_interpolated_record_value(m);
+            frame = get_moby_anim_frame(m);
             if (frame > 16.5f && frame < 20.0f) {
                 moby_point_position(m, 4, pos);
                 FastVecSub(dir, pos, m + 0x10);
@@ -1599,7 +1599,7 @@ void blarg_paratrooper_update(char *m) {
                 clear_u64_value(pos);
                 color = batalia_zero_vec;
                 SetDeathBits(m, 0, -1);
-                cart_burst(m, m + 0x10, 0, 0.5f, 13.0f);
+                spawn_small_explosion(m, m + 0x10, 0, 0.5f, 13.0f);
                 rotation = m + 0x40;
                 SpawnBreakFragment(m, 1692, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
                 SpawnBreakFragment(m, 1693, m + 0x10, rotation, 0, 0, 0.0f, color, color, color);
@@ -1656,7 +1656,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
         ((Moby *)m)->flags |= 0x1000;
     } else {
         moby_point_position(m, 4, S);
-        build_moby_bone_transform(m, 4, (char *)P16);
+        get_moby_joint_matrix_in_level(m, 4, (char *)P16);
         copy_matrix3x4(((struct Paratrooper302618 *)d)->f1F8 + 0xC0, P16);
         Y2 = ((struct Paratrooper302618 *)d)->f1F8;
         qcopy(Y2 + 0x10, S);
@@ -1716,8 +1716,8 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                     f = fast_atan2(f12, f13);
                     *(VecQuad *)S = *(VecQuad *)(Y + 0x10);
                     q58 = f;
-                    trooper_knockback_arc(S, &q58, &((struct Paratrooper302618 *)d)->knock_dir_x,
-                                          &((struct Paratrooper302618 *)d)->knock_dir_y);
+                    split_hit_push(S, &q58, &((struct Paratrooper302618 *)d)->knock_dir_x,
+                                   &((struct Paratrooper302618 *)d)->knock_dir_y);
                     InitKnockback(m, ((struct Paratrooper302618 *)d)->knockback, q58, 8, 1, 0);
                     ((Moby *)m)->state = 10;
                     ((struct Paratrooper302618 *)d)->flash = 120;
@@ -1750,8 +1750,8 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                     f = fast_atan2(f12, f13);
                     *(VecQuad *)S = *(VecQuad *)(Y + 0x10);
                     q5c = f;
-                    trooper_knockback_arc(S, &q5c, &((struct Paratrooper302618 *)d)->knock_dir_x,
-                                          &((struct Paratrooper302618 *)d)->knock_dir_y);
+                    split_hit_push(S, &q5c, &((struct Paratrooper302618 *)d)->knock_dir_x,
+                                   &((struct Paratrooper302618 *)d)->knock_dir_y);
                     InitKnockback(m, ((struct Paratrooper302618 *)d)->knockback, q5c, 12, 1, 0);
                     ((Moby *)m)->state = 11;
                     ((struct Paratrooper302618 *)d)->flash = 240;
@@ -1761,7 +1761,7 @@ void update_blarg_paratrooper_damage_and_state(char *m) {
                     break;
             }
         }
-        RerollEffectCounter(m, &((struct Paratrooper302618 *)d)->color_fade);
+        StartColorFade(m, &((struct Paratrooper302618 *)d)->color_fade);
     }
     ((Moby *)m)->hit_slot = 255;
     StepColorFade(m, &((struct Paratrooper302618 *)d)->color_fade);
@@ -1857,7 +1857,8 @@ void fire_bolt_update(char *m) {
                 vec_scale_to_length(off, &d->vel, -0.1f);
                 add_vectors(tmp, off, m + 0x10);
                 a = scale_ticks(random_int_between(15, 20));
-                spawn_effect(off, sc, 0x6F00AFFF, 255, a, 40, scale_ticks(random_int_between(7, 10)), 1);
+                spawn_growing_spark_particle(off, sc, 0x6F00AFFF, 255, a, 40, scale_ticks(random_int_between(7, 10)),
+                                             1);
             }
             FastVecAdd(m + 0x10, m + 0x10, &d->vel);
             if (coll_line(m + 0x10, prev, 0x10, d->owner_group, 0) != 0) {
@@ -1874,9 +1875,9 @@ void fire_bolt_update(char *m) {
             break;
         case 2:
             if ((batalia_draw_frame_load < 0.85f && batalia_frame_cpu_load < 0.85f) || d->big_blast == 1) {
-                cart_burst(m, m + 0x10, -1, 0.25f, 13.0f);
+                spawn_small_explosion(m, m + 0x10, -1, 0.25f, 13.0f);
             } else {
-                cart_burst(m, m + 0x10, -1, 0.25f, 0.0f);
+                spawn_small_explosion(m, m + 0x10, -1, 0.25f, 0.0f);
             }
             DeleteMoby(m);
             break;
@@ -2216,7 +2217,7 @@ void update_ground_height_modulated_voice(char *m) {
     axis[1] = open;
     axis[2] = 1.0f;
     do {
-        build_look_at_matrix(p, off, axis, ang);
+        rotate_vector_around_axis(p, off, axis, ang);
         FastVecAdd(p, batalia_hero_pos, p);
         if (ground_height_at(p) < ((Cam *)(batalia_hero_pos - 0x140))->f148)
             open += 0.05f;

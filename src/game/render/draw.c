@@ -1644,7 +1644,7 @@ void DrawDebugProfiler(void) {
         append_gif_transfer_packet();
     }
     update_camera_view_matrices();
-    prune_moby_references();
+    free_moby_blend_slots();
     UpdateOcclusion();
     ResetGsRegisters();
     font_state = -1;

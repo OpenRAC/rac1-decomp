@@ -22,7 +22,7 @@ char *spawn_blarg_turret_child(char *parent) {
         d->unk_2A = 3;
         d->unk_30 = 0.9f;
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
     }
     return (char *)m;
 }

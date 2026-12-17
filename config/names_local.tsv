@@ -68,9 +68,9 @@ func_0020CA50	Mission_CollectObjectiveIds	lists current objectives not hidden/op
 func_0020CDA8	HasHologuise	returns whether the Hologuise is owned (comment)	
 func_0020CDE0	Map_RefreshIcons	map screen icon refresh: picks icon list, projects to map coords (comment)	
 func_0020D790	MobySyncVoice	drops or starts the moby's sound handle (bytes 0x7C/0x7D) depending on its sound slot (comment, body)	
-func_0020D830	MobyGetFrameValue	returns the animation-frame value of a moby, blended between current and previous frame (comment)	
-func_0020DAF8	MobyTransformScaledVertex	scales one vertex block by the 1/1024 field then runs it through two transforms (comment)	
-func_0020DB98	MobyTransformScaledVertexBatch	many-vertex form of func_0020DAF8, arg1 blocks scaled and transformed in place (comment)	
+func_0020D830	get_moby_anim_frame	returns the animation-frame value of a moby, blended between current and previous frame (comment)	
+func_0020DAF8	get_moby_joint_matrix_in_level	scales one vertex block by the 1/1024 field then runs it through two transforms (comment)	
+func_0020DB98	get_moby_joint_places	many-vertex form of func_0020DAF8, arg1 blocks scaled and transformed in place (comment)	
 func_00213D28	MobySetAnimation	sets sequence and frame (clamped) and next frame, refreshes frame pointers (comment)	
 func_00213DE0	MobyBlendAnimation	parks current pose in a blend slot on a sequence change (comment)	
 func_00213F28	MobyBlendAnimationEx	registers MobyAnim in the shared blend slot table, forced by arg4 (comment)	
@@ -237,14 +237,14 @@ func_L00_002592B0	MobySpringTurn	spring-damped turn of the angle at moby +0x48 (
 func_L00_002594C8	MoveKeepingOverGround	moves pos toward target keeping over ground and out of walls (comment)	
 func_L00_00259868	MoveMobyWithCollision	moves a moby position by a vector with ground collision steps (comment)	
 func_L00_0025A060	ClassifyTargetInCone	classifies target against moby cone and range (comment)	
-func_L00_0025B040	RecordMobyShadow	records shadow-like entry at ground height (comment)	
+func_L00_0025B040	add_ground_shadow	records shadow-like entry at ground height (comment)	
 func_L00_0025BA50	SendRadialMessageToMobys	sends message with angle and velocity to every moby in list but one (comment)	
 func_L00_0025C498	ThrownObjectStep	steps thrown object through wait/rise/fall/settle states (comment)	
 func_L00_0025E590	StepColorFade	steps two-phase colour fade record (comment)	
-func_L00_0025EB58	ProjectPointOnSegment	projects point on line through a,b clamped to segment (comment)	
-func_L00_0025ED30	NearestPointOnSegment	nearest point on segment a-b to p (comment)	
+func_L00_0025EB58	project_onto_path_piece_xy	projects point on line through a,b clamped to segment (comment)	
+func_L00_0025ED30	get_nearest_point_on_path_piece	nearest point on segment a-b to p (comment)	
 func_L00_00260FB0	FindNearestEligibleMoby	nearest eligible moby passing id list or volume test (comment)	
-func_L00_00261568	TransformToMobyLocal	transforms a point into moby local frame (comment)	
+func_L00_00261568	pose_from_moby_space	transforms a point into moby local frame (comment)	
 func_L00_00262BC0	SegmentCrossPolyline	tests whether segment a-b crosses polyline table entry idx, writes nearest crossing (comment)	
 func_L00_002633D8	PathSampleAtDistance	samples a path at a distance: stores segment, distance into it and the point (comment)	
 func_L00_002634F8	MobyRotateEuler	rotates the matrix at +0x40 by Euler angles x, y, z (comment)	
@@ -261,66 +261,66 @@ func_L00_00267C48	PadComboWithin	two buttons pressed within d frames of each oth
 func_L00_00269BE8	PartType00Update	particle type 00 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_00269DB0	PartType01Spawn	particle type 01 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
 func_L00_00269E88	PartType01Update	particle type 01 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026A130	PartType02Update	particle type 02 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026A398	PartType03Update	particle type 03 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026A7F8	PartType04Spawn	particle type 04 callback: index/type in the RegisterPartTypes table and the body (4spawn)	
-func_L00_0026A910	PartType04Update	particle type 04 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026AA10	PartType05Spawn	particle type 05 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
-func_L00_0026AB10	PartType05Update	particle type 05 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026B368	PartType08Spawn	particle type 08 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
-func_L00_0026B458	PartType08Update	particle type 08 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026B590	PartType09Update	particle type 09 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026B720	PartType10Update	particle type 10 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026B890	PartType11Spawn	particle type 11 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
-func_L00_0026BB18	PartType11Update	particle type 11 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026C0D0	PartType12Spawn	particle type 12 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
-func_L00_0026C3A0	PartType12Update	particle type 12 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026C630	PartType13Spawn	particle type 13 callback: index/type in the RegisterPartTypes table and the body (3spawn)	
-func_L00_0026C7B0	PartType13Update	particle type 13 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026C908	PartType14Update	particle type 14 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026CA10	PartType15Spawn	particle type 15 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
-func_L00_0026CB48	PartType15Update	particle type 15 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026CD70	PartType16Spawn	particle type 16 callback: index/type in the RegisterPartTypes table and the body (6spawn)	
-func_L00_0026CF28	PartType16Update	particle type 16 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026D270	PartType18Spawn	particle type 18 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
-func_L00_0026D3F8	PartType18Update	particle type 18 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026D588	PartType19Spawn	particle type 19 callback: index/type in the RegisterPartTypes table and the body (9spawn)	
-func_L00_0026D690	PartType19Update	particle type 19 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026D700	PartType20Update	particle type 20 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026DA50	PartType21Spawn	particle type 21 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
-func_L00_0026DB50	PartType21Update	particle type 21 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026DD70	PartType22Spawn	particle type 22 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
-func_L00_0026DEA0	PartType23Spawn	particle type 23 callback: index/type in the RegisterPartTypes table and the body (3spawn)	
-func_L00_0026E050	PartType23Update	particle type 23 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026E310	PartType24Update	particle type 24 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026E438	PartType25Spawn	particle type 25 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
-func_L00_0026E5A0	PartType25Update	particle type 25 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026E940	PartType26Spawn	particle type 26 callback: index/type in the RegisterPartTypes table and the body (6spawn)	
-func_L00_0026EA80	PartType26Update	particle type 26 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026EBC0	PartType27Spawn	particle type 27 callback: index/type in the RegisterPartTypes table and the body (7spawn)	
-func_L00_0026ECA0	PartType27Update	particle type 27 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026ED30	PartType28Spawn	particle type 28 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
-func_L00_0026EFF0	PartType28Update	particle type 28 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026F248	PartType29Update	particle type 29 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026F510	PartType30Update	particle type 30 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026FA28	PartType31Update	particle type 31 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026FBC8	PartType32Spawn	particle type 32 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
-func_L00_0026FCE8	PartType32Update	particle type 32 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026FEE8	PartType33Update	particle type 33 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_0026FF20	PartType34Spawn	particle type 34 callback: index/type in the RegisterPartTypes table and the body (4spawn)	
-func_L00_00270120	PartType34Update	particle type 34 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002703E8	PartType35Spawn	particle type 35 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
-func_L00_00270500	PartType35Update	particle type 35 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_00270738	PartType36Update	particle type 36 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002708A0	PartType37Update	particle type 37 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002709A0	PartType38Update	particle type 38 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_00270AD8	PartType39Update	particle type 39 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_00270BC8	PartType40Spawn	particle type 40 callback: index/type in the RegisterPartTypes table and the body (0spawn)	
-func_L00_00270DB0	PartType40Update	particle type 40 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002715B0	PartType41Update	particle type 41 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_002715F8	PartType42Spawn	particle type 42 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
-func_L00_002717E8	PartType42Update	particle type 42 callback: index/type in the RegisterPartTypes table and the body (update)	
-func_L00_00271F40	PartType43Update	particle type 43 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026A130	update_three_phase_particle	particle type 02 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026A398	update_wind_dust_particle	particle type 03 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026A7F8	spawn_growing_spark_particle	particle type 04 callback: index/type in the RegisterPartTypes table and the body (4spawn)	
+func_L00_0026A910	update_growing_spark_particle	particle type 04 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026AA10	spawn_flash_particle	particle type 05 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
+func_L00_0026AB10	update_flash_particle	particle type 05 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026B368	spawn_smoke_particle	particle type 08 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
+func_L00_0026B458	update_smoke_particle	particle type 08 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026B590	update_rotating_gray_particle	particle type 09 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026B720	update_blue_shift_particle	particle type 10 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026B890	spawn_fire_particle	particle type 11 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
+func_L00_0026BB18	update_fire_particle	particle type 11 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026C0D0	spawn_flame_particle	particle type 12 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
+func_L00_0026C3A0	update_flame_particle	particle type 12 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026C630	spawn_twinkle_particle	particle type 13 callback: index/type in the RegisterPartTypes table and the body (3spawn)	
+func_L00_0026C7B0	update_twinkle_particle	particle type 13 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026C908	update_attached_particle	particle type 14 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026CA10	spawn_falling_spark_particle	particle type 15 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
+func_L00_0026CB48	update_falling_spark_particle	particle type 15 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026CD70	spawn_debris_particle	particle type 16 callback: index/type in the RegisterPartTypes table and the body (6spawn)	
+func_L00_0026CF28	update_debris_particle	particle type 16 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026D270	spawn_sinking_dust_particle	particle type 18 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
+func_L00_0026D3F8	update_sinking_dust_particle	particle type 18 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026D588	spawn_streak_particle	particle type 19 callback: index/type in the RegisterPartTypes table and the body (9spawn)	
+func_L00_0026D690	update_streak_particle	particle type 19 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026D700	update_spiraling_particle	particle type 20 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026DA50	spawn_spark_particle	particle type 21 callback: index/type in the RegisterPartTypes table and the body (1spawn)	
+func_L00_0026DB50	update_spark_particle	particle type 21 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026DD70	spawn_growing_particle	particle type 22 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
+func_L00_0026DEA0	spawn_drifting_glow_particle	particle type 23 callback: index/type in the RegisterPartTypes table and the body (3spawn)	
+func_L00_0026E050	update_drifting_glow_particle	particle type 23 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026E310	update_halo_particle	particle type 24 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026E438	spawn_sticking_spark_particle	particle type 25 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
+func_L00_0026E5A0	update_sticking_spark_particle	particle type 25 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026E940	spawn_glow_on_moby_particle	particle type 26 callback: index/type in the RegisterPartTypes table and the body (6spawn)	
+func_L00_0026EA80	update_glow_on_moby_particle	particle type 26 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026EBC0	spawn_fading_particle	particle type 27 callback: index/type in the RegisterPartTypes table and the body (7spawn)	
+func_L00_0026ECA0	update_fading_particle	particle type 27 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026ED30	spawn_small_cloud_particle	particle type 28 callback: index/type in the RegisterPartTypes table and the body (8spawn)	
+func_L00_0026EFF0	update_small_cloud_particle	particle type 28 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026F248	update_animated_glow_on_moby_particle	particle type 29 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026F510	update_string_particle	particle type 30 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026FA28	update_pulled_streak_particle	particle type 31 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026FBC8	spawn_moby_heat_particle	particle type 32 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
+func_L00_0026FCE8	update_moby_heat_particle	particle type 32 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026FEE8	update_timed_particle	particle type 33 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_0026FF20	spawn_bubble_particle	particle type 34 callback: index/type in the RegisterPartTypes table and the body (4spawn)	
+func_L00_00270120	update_bubble_particle	particle type 34 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002703E8	spawn_drop_particle	particle type 35 callback: index/type in the RegisterPartTypes table and the body (5spawn)	
+func_L00_00270500	update_drop_particle	particle type 35 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00270738	update_pulsing_particle	particle type 36 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002708A0	update_pulse_at_place_particle	particle type 37 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002709A0	update_slowing_particle	particle type 38 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00270AD8	update_animated_particle_on_moby	particle type 39 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00270BC8	spawn_fire_breath_particle	particle type 40 callback: index/type in the RegisterPartTypes table and the body (0spawn)	
+func_L00_00270DB0	update_fire_breath_particle	particle type 40 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002715B0	update_optionally_timed_particle	particle type 41 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_002715F8	spawn_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (2spawn)	
+func_L00_002717E8	update_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (update)	
+func_L00_00271F40	update_rising_cloud_particle	particle type 43 callback: index/type in the RegisterPartTypes table and the body (update)	
 func_L00_00284410	PauseCheatEntry	cheat-code entry on the pause screen (comment)	
 func_L00_00285698	QueueRecord	appends one 13-argument record to an 8-entry queue (comment)	
 func_L00_0028A198	SkyInitParticles	fills the sky particle list with specks and sparks (comment)	
@@ -1003,16 +1003,16 @@ func_00208C38	WorldToMapCoords	body: looks up a row of D_0019EA70 by level and c
 func_00208D38	DrawMapMarkers	body: loops map markers, converts with WorldToMapCoords, draws square or icon sprite at the screen position	
 func_00208FA0	Map_CopyObjectPositions	body: copies three floats of each of the level's objects in D_00199578 into 16-byte slots of D_0013D6B8	
 func_00209DC0	RestoreGameFromStream	body: reads save blob via stream, keeps stereo/volume globals, calls memcard_RestoreGame	
-func_0020DA68	AnimSlot_Register	finds the pointer in the 16-entry table D_001B2F40 or takes a free entry, returns the index or -1	
-func_0020DAB0	AnimSlot_ReleaseStale	clears table entries whose moby has flag 0x80 set or whose byte 0x52 is not 0xFF	
-func_0020DE20	UpdateLightDirection	writes unit-ish vector (cos*0.14, sin*0.14, -0.99) from camera yaw into D_001CAE00	
-func_0020DEB0	SpliceShadowDma	splices DMA tags around the shadow draw (func_00228A58) at tag slot D_00160040; called at end of DrawMobysCleanUp	
+func_0020DA68	find_moby_blend_slot	finds the pointer in the 16-entry table D_001B2F40 or takes a free entry, returns the index or -1	
+func_0020DAB0	free_moby_blend_slots	clears table entries whose moby has flag 0x80 set or whose byte 0x52 is not 0xFF	
+func_0020DE20	update_shadow_direction	writes unit-ish vector (cos*0.14, sin*0.14, -0.99) from camera yaw into D_001CAE00	
+func_0020DEB0	add_moby_shadows_to_chain	splices DMA tags around the shadow draw (func_00228A58) at tag slot D_00160040; called at end of DrawMobysCleanUp	
 func_00213BB8	SetMobyClassEntry	body: looks key up in {key,a,b} table and stores a/b into per-slot class data	
 func_00215048	Moby_GetPvarFirstWord	body: returns first int of pvars if moby flag 0x20 set, else 0	
-func_00215078	Moby_GetPvarWord4	body: returns pvars int at +0x10 if moby flag 0x20 set, else 0	
+func_00215078	get_moby_knockback	body: returns pvars int at +0x10 if moby flag 0x20 set, else 0	
 func_002157C0	SetVideoModeTiming	body: sets frame-time scale constants D_0015EE60..7C for NTSC (0) or PAL (1)	
 func_002158E8	PackVectorScaled	body: scales vector by its max component to bytes and packs into one RGBA word	
-func_00215B18	IsFrameWithinWindow	body: frame value now vs arg1 and moby +0x58*+0x5C window, rounded to 4 places	
+func_00215B18	moby_anim_passes_frame	body: frame value now vs arg1 and moby +0x58*+0x5C window, rounded to 4 places	
 func_00216290	Music_PlayId60000	body: sound id arg0-60000 looked up in toc ids60000, fills music state at D_001517D0 and starts stream	
 func_00216368	Music_PlayId50000	body: same as the 60000 variant but table ids50000 indexed by language D_0015EE88	
 func_00216450	Music_PlayId40000	body: same start sequence through toc ids40000 table	
@@ -1362,25 +1362,25 @@ func_L00_00259B08	MoveMobyScaledStep	comment+body: forwards to MoveMobyWithColli
 func_L00_00259B88	MobySteerToward	body: accelerates/damps speed toward a target vector, moves moby, collision and ground height checks	
 func_L00_0025A208	GroupMobyIter_Start	body: looks up group list idx in D_001ABBC0, sets current entry and first moby, optionally advances	
 func_L00_0025A2F0	GroupMobyIter_Next	body: finds given moby in its group list and steps to the next live entry	
-func_L00_0025A468	Particle_FadeAlpha	body: subtracts b from the top byte of a packed word, clamps at 0, returns whether zero	
-func_L00_0025A4A0	PredictBallisticHeight	body: n=b.z/f steps; height a.z + b.z*n - tri(n)*f; optional out step count	
+func_L00_0025A468	count_down_top_byte	body: subtracts b from the top byte of a packed word, clamps at 0, returns whether zero	
+func_L00_0025A4A0	predict_fall_height	body: n=b.z/f steps; height a.z + b.z*n - tri(n)*f; optional out step count	
 func_L00_0025A540	PredictBallisticPos	body: a = b + c*d - gravity f*tri(d) on z; position after d steps	
 func_L00_0025A5D8	SolveQuadratic	body: discriminant b*b-4ac, returns root count, roots sorted into r0>=r1	
 func_L00_0025A778	IsPointInPolygon	body: ray crossing test over 16-byte vertices in the XY plane	
 func_L00_0025A890	InitHitQuery	body: fills descriptor mask/flags/damage fields, type 0, clears direction	
 func_L00_0025A8C0	InitDirectionalHitQuery	body: fills descriptor mask/flags/scale, type 1, copies direction vector	
 func_L00_0025A8E8	MobySphereHitDirectional	body: builds directional hit descriptor from moby heading and calls coll_sphere_mobys at position	
-func_L00_0025AA20	MobySphereHitAtPoint	body: gets moby point position via func_L00_00250800 then MobySphereHitDirectional	
+func_L00_0025AA20	hit_mobys_around_moby_point	body: gets moby point position via func_L00_00250800 then MobySphereHitDirectional	
 func_L00_0025AAC0	PostHitMessageFromRecord	body: copies a hit record into ring slot D_00178200[i&0x3F] unless owner has fresher one; links via m[0xA4]	
 func_L00_0025AC00	PostHitMessage	body: ring-buffer hit entry from mask args/pos/vel unless fresher entry exists; stores index in m[0xA4]	
-func_L00_0025AD38	PostHitMessageAtPoint	body: wrapper calling PostHitMessage with global zero vector as velocity	
-func_L00_0025AD60	SweepSegmentCheck	body: interpolates two moving segments n steps and line-checks each, returns 1 on first hit	
+func_L00_0025AD38	post_hit_message_without_push	body: wrapper calling PostHitMessage with global zero vector as velocity	
+func_L00_0025AD60	sweep_line_hits	body: interpolates two moving segments n steps and line-checks each, returns 1 on first hit	
 func_L00_0025AFA8	BuildEulerMatrix	body: three axis rotation matrices (func_L00_001FFED8) multiplied into one matrix from xyz angles	
 func_L00_0025B178	set_ground_height_band	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 func_L00_0025B478	MobyGetHitMessage	comment: returns hit record linked from moby byte 0xA4 when flags match mask	
 func_L00_0025B4D0	ComputeHitResponse	comment: picks moby animation/reaction index from hit record, health and state; callers switch on it	
-func_L00_0025BBA0	HeadingFromVector	body: Atan2 of vector xy into angle; scales two speeds by length when w marker is set	
-func_L00_0025BC48	ComputeLaunchVelocityZ	body: time = distance/speed; returns vertical velocity to cover height difference under gravity g	
+func_L00_0025BBA0	split_hit_push	body: Atan2 of vector xy into angle; scales two speeds by length when w marker is set	
+func_L00_0025BC48	get_jump_rise_speed	body: time = distance/speed; returns vertical velocity to cover height difference under gravity g	
 func_L00_0025C700	Lerp	body: a + (b-a)*t	
 func_L00_0025C710	LerpVec4	body: calls Lerp on each of the four vector components	
 func_L00_0025C7A8	LerpAngle	body: FastAddRots(a, FastSubRots(b,a)*c); wrapped angle lerp	
@@ -1399,24 +1399,24 @@ func_L00_0025D390	get_moby_target_info_lvl	comment: returns first pvars word whe
 func_L00_0025D3F0	SpawnPointParticles	comment: one PartType04 particle per point from func_L00_0025BCF8 at random offset	
 func_L00_0025D5B0	InitKnockback	comment: initialises effect record from angle (velocity, timer 300), blends moby animation	
 func_L00_0025D6F0	StepMobyPhysics	comment: steps moby motion from state; gravity, drag, ground probe, returns flag bits	
-func_L00_0025E4B0	RerollEffectCounter	comment: re-rolls a counter from its range or picks three color bytes when the previous one has run out	
+func_L00_0025E4B0	StartColorFade	comment: re-rolls a counter from its range or picks three color bytes when the previous one has run out	
 func_L00_0025E7F8	StepTableIndex	body: index+delta with modulo wrap or clamp to [0,*limit-1]	
 func_L00_0025E860	Spline_AdvanceByDistance	body: moves idx/t along spline points by signed distance, loop or stop at end, writes interpolated point	
 func_L00_0025EAC8	DistanceWithHeightTolerance	body: uses VecDistance2 when |dz| < r else FastVecDist on copied points	
 func_L00_0025F368	WrapAngle	body: ((a+pi)/2pi fractional part)*2pi - pi	
-func_L00_0025F410	IsMobyClass500To540	body: moby pointer within array bounds and oclass-0x1F4 < 0x29	
-func_L00_00260108	SpawnExplosionFx	body: 3 PartType11 particles, shock rings, camera shake near hero, class sound, optional light	
-func_L00_00260460	SpawnExplosionFxSwapped	body: same effect as SpawnExplosionFx without sound, colours permuted with PermuteColorChannels	
+func_L00_0025F410	is_crate_moby	body: moby pointer within array bounds and oclass-0x1F4 < 0x29	
+func_L00_00260108	spawn_small_explosion	body: 3 PartType11 particles, shock rings, camera shake near hero, class sound, optional light	
+func_L00_00260460	spawn_small_gold_explosion	body: same effect as SpawnExplosionFx without sound, colours permuted with PermuteColorChannels	
 func_L00_002607A8	ClampVectorLength	body: if FastVecLength(a) > x, rescales a to length x	
-func_L00_002607F8	MobyList_AddUnique	body: stores moby index in short list [count,...] unless present or full	
+func_L00_002607F8	moby_index_list_add	body: stores moby index in short list [count,...] unless present or full	
 func_L00_00260878	MobyList_Remove	body: finds moby in short list, replaces with last entry, decrements count	
-func_L00_002608F0	FindMobyByPvarId	body: scans moby index list D_001B0AF0 for moby whose pvars id equals given id	
+func_L00_002608F0	find_homing_missile_by_target	body: scans moby index list D_001B0AF0 for moby whose pvars id equals given id	
 func_L00_00260958	JitterVector	body: adds random_float_between(-s,s) to each of xyz	
-func_L00_00260AB0	IsPointInCylinderVolume	body: point into volume-local space via matrix, XY length < 1 and |z| <= 1	
-func_L00_00260B68	IsPointInSphereVolume	body: point into volume-local space via matrix, vector length < 1	
+func_L00_00260AB0	is_point_in_cylinder	body: point into volume-local space via matrix, XY length < 1 and |z| <= 1	
+func_L00_00260B68	is_point_in_sphere	body: point into volume-local space via matrix, vector length < 1	
 func_L00_00261478	RotateWithMoby	comment: transforms point into local space of moby matrix and back; composes rotation	
-func_L00_002616E0	RotateIntoMobySpace	body: point and euler rotation expressed relative to moby's pvars-flagged transform	
-func_L00_002617B0	CarryRiders	candidate: body composes rotation matrices of old/new rot and writes euler + delta position	
+func_L00_002616E0	pose_to_moby_space	body: point and euler rotation expressed relative to moby's pvars-flagged transform	
+func_L00_002617B0	get_moby_ride_from_poses	candidate: body composes rotation matrices of old/new rot and writes euler + delta position	
 func_L00_00261848	UnlockPlanet	body: sets planet unlocked flag, appends to galaxy list, shows banner if not current	
 func_L00_002618D8	GiveItem	comment: gives item, plays sound, raises count and records it in slot lists	
 func_L00_002623D0	SetUpdateModeTiming	comment: selects timing constants for the active update mode	
@@ -3055,8 +3055,8 @@ func_L00_0024BA70	CardMenu_AdvanceOnSaveByte	Menu state 3 while save byte 7 set,
 func_L00_0024BF30	CardMenu_NextStateOnCounters	State 21 with flags 0x440 or state 1, chosen from the save counters	
 func_L00_0025A868	Moby_HasLinkedRecord	True when the pointer at moby+0x94 is non-null and its word at +8 is nonzero	
 func_L00_0025E290	Vec4_AdjustNegativeComponents	Per negative component of v recomputes it through vector helpers against src	
-func_L00_0025F3C0	IsMobyClass502OrOutsideRange	0 for null, 1 outside classes 500..540, else class==0x1F6 (502)	
-func_L00_0025F450	IsMobyScatterClass	True for class in {0xE2,0xCC,0xDE,0x3EE,0xD6,0xE1,0xD5,0xDF}; used by ScatterMobyFromHazards	
+func_L00_0025F3C0	is_not_breakable_crate	0 for null, 1 outside classes 500..540, else class==0x1F6 (502)	
+func_L00_0025F450	is_ammo_moby	True for class in {0xE2,0xCC,0xDE,0x3EE,0xD6,0xE1,0xD5,0xDF}; used by ScatterMobyFromHazards	
 func_L00_00260D30	FindNearestTargetMoby	Scans mobs of class 0xCB/0x76C in state 3 for the nearest to a, within best; fills record	
 func_L00_002666C8	Music_SetActiveTrackValue	Writes v into three channel records whose flag 0x8000 is set; called by EndCutscene	
 func_L00_00267290	Npc_TryStartDialog	Range/facing checks, then starts dialog or cutscene for the NPC's table entry; called by NPC updates	
@@ -3428,11 +3428,11 @@ func_L00_00273868	spawn_type58_particle	partupd_00272158.c: create_part(0x3A) at
 func_L10_002F6F18	initialize_path_camera	vendor_00299AF0.c: resets path camera run state, collects FOV stops and segment lengths of its path.	
 func_L00_002D99C0	spawn_nanotech_rings	vendor_002D9438.c: called by nanotech_ball_update; spawns two type-59 particles for each of 4 timed rings toward the camera.	
 func_L00_0025A748	probe_ground_height_flag20	mobyutil_00258BC8.c: ProbeGroundHeight(pos, 0x20, 0.5f) wrapper; callers use the height.	
-func_L00_0025E210	copy_hero_spawn_frame	mobyutil_00258BC8.c: copies the 64-bit spawn_frame (+0x38) of the moby D_001414D0 points at into the given moby.	
+func_L00_0025E210	copy_hero_light	mobyutil_00258BC8.c: copies the 64-bit spawn_frame (+0x38) of the moby D_001414D0 points at into the given moby.	
 func_L00_0025EFC0	find_nearest_path_point	mobyutil_00258BC8.c: steps along a path to find the closest segment, then projects the point onto it.	
 func_L00_0025F4A8	spawn_explosion	mobyutil_00258BC8.c: optional radial damage message, then n random spark particles at pos and distance-based effects.	
 func_L05_0030F358	draw_electric_gate_beams	vendor_0030EB68.c: draw callback from electric_gate_update; builds pulsing coloured quads and draws them on each 0x346 gate post.	
-func_00214778	select_damage_reaction	mobyutil.c: picks a hit reaction from damage type/level (+0x28/+0x29) via D_001CC400, with per-reaction cooldown timers.	
+func_00214778	compute_hit_response	mobyutil.c: picks a hit reaction from damage type/level (+0x28/+0x29) via D_001CC400, with per-reaction cooldown timers.	
 func_L06_00303858	queue_moby_dialogue_line	vendor_002FE5D0.c: picks a per-language line id by mode (fixed or random unused) and writes id+20000 to queued_dialogue_id.	
 func_L00_00200598	setup_fs_aa_buffer_level	fastfunc_001FEF78.c: overlay copy of SetupFS_AA_buffer; fills fs_aa_buffer, frame/draw regs and AA packets.	
 func_L06_0024A0A0	draw_segmented_hud_meter	hud_0024A080.c: draws a 3-7 segment bar whose fill (p+0x74 / p+8) tweens red to yellow to green.	
@@ -3646,7 +3646,7 @@ D_0013D668	max_map_coverage_size	menu.c save_map_coverage: per-level int array k
 D_L00_0015F6BC	skip_frame	level_runtime_and_menus.c: cleared each main loop pass, and when set the rest of the frame is skipped; set by level reset, death, ship mode and pause actions.	
 D_001D5F74	current_menu_page	pause.c: pointer to the active menu page, focus menu read at +0x40, +0x84 cleared; follows menu_system at D_001D5F70.	
 D_L16_00160098	kalebo3_moby_array	elite_commando_and_armed_transport.c: base of the level moby array, index << 8 gives a moby.	
-D_001CAE00	shadow_light_dir	mobyfunc.c update_resident_packed_direction writes cos/sin*0.14,-0.99; mobyutil.c update_moby_shadow_range casts shadow rays along it.	
+D_001CAE00	shadow_direction	mobyfunc.c update_resident_packed_direction writes cos/sin*0.14,-0.99; mobyutil.c update_moby_shadow_range casts shadow rays along it.	
 D_00161314	movie_play_step	movie.c: Movie_Play/read_mpeg store 0,1,2,3 to record the playback step reached.	
 D_L06_0016016C	blarg_scene_points	hangar_door_and_gas_vents.c: 0x80-stride point records with position at +0x30, indexed by moby data, like L07 scene_points.	
 D_L00_001B0830	level_paths	level_gameplay_loading.c fills it from the gameplay header path block; moby_path_and_manipulators.c reads ->count and ->points.	
@@ -3757,7 +3757,7 @@ D_L11_00161FB0	pokitaru_class_481_mobys	resort_owner_and_water.c update_child_se
 D_L12_001B0C30	hoven_paths	water_grid_and_troopers.c, reservoir_turret_planetbuster.c: indexed by path id to get path points; other levels' copies are <planet>_paths.	
 D_L16_0017C298	kalebo3_hero_speed_steps	hero_movement.c, hero_hud_and_actions.c: S17BEB8 speed thresholds fC/f8/f18 compared with g_hero.target_speed; L00 copy is hero_speed_bands.	
 D_L18_0017C838	veldin2_hero_speed_steps	hero_items_and_hud.c, hero_ground_movement.c: speed thresholds fC/f8/f18 against g_hero.target_speed; L00 copy is hero_speed_bands.	
-D_00160040	graphics_setup_tag_slot	mobyfunc.c configure_graphics_setup_dma_chain: pointer to the DMA tag it writes as cnt or a jump to the setup stream; cleared in DrawMobysSetup.	
+D_00160040	moby_shadow_tag_slot	mobyfunc.c configure_graphics_setup_dma_chain: pointer to the DMA tag it writes as cnt or a jump to the setup stream; cleared in DrawMobysSetup.	
 D_L05_0015FBB8	trick_combo_score	numeric_hud_sprites.c: trick value from the table divided by repeats, printed, then added to hero counters when the combo ends.	
 D_L00_001B0AF0	active_homing_missiles	bolts_and_wrench.c, mine_bomb_and_debris.c: count-prefixed moby index list (max 0x1F) of homing bolts/devastator missiles, searched by target.	
 D_L00_00161924	morphoray_chicken_next_slot	morphoray_chicken_and_drones.c SpawnMoby270: ring index (mod 20) into the chicken moby and slot tables.	
@@ -7298,7 +7298,7 @@ D_L00_001602C4	offset_particle_color	color written to the camera-offset particle
 D_L00_001602C8	offset_particle_camera_offset	distance from the target toward the camera	
 D_L00_001602CC	offset_particle_spin_step	added to the particle rotation byte each frame	
 D_L00_001B249C	part_type39_textures	entry 39 of the texture-list table, cycled by frame	
-func_L00_0026ABC0	update_colliding_effect_particle	particle type 6 update (register_part_types slot 6); moves with coll_line and coll_hit_normal, kills on timer	
+func_L00_0026ABC0	update_configured_particle	particle type 6 update (register_part_types slot 6); moves with coll_line and coll_hit_normal, kills on timer	
 D_L15_0015F050	quartu_camera_descriptors	32-byte entries indexed by moby+0x84, +0x1C sub data; same slot as the other levels' camera_descriptors	
 D_L15_00162280	quartu_ripple_vertex_scale	scales the 46 template vertices of the ripple mesh	
 D_L15_001622F0	quartu_ripple88_vertex_scale	scales the template vertices of the 88-vertex ripple mesh	
@@ -7598,10 +7598,10 @@ D_0015F6B0	help_message_keepalive	set to 2 whenever try/force_help_message shows
 D_0015F6B4	help_message_owner	requester id holding the help message slot	
 D_00161388	help_message_id	message id shown by try/force_help_message	
 D_001B2F80	moby_blend_slot_poses	16-byte per-slot pose vector copied from moby+0xF0 in MobyBlendAnimation	
-D_001CC400	damage_reaction_code_table	byte table [an[8] + reaction*4] in select_damage_reaction	
-D_001CC448	damage_reaction_scale_table	float [k][B+0x28] scaling the hit vector in select_damage_reaction	
+D_001CC400	hit_response_table	byte table [an[8] + reaction*4] in select_damage_reaction	
+D_001CC448	hit_push_scales	float [k][B+0x28] scaling the hit vector in select_damage_reaction	
 D_001600D8	quat_next_axis_table	{1,2,0} successor table in MatrixToQuaternion	
-D_00160134	clip_volume_table	ViewBox array tested by is_point_inside_clip_volume	
+D_00160134	resident_cuboids	ViewBox array tested by is_point_inside_clip_volume	
 D_L13_0015F6A8	gemlik_game_mode	same global as other levels' game_mode; 2 stops robosquawker, 3-4 freezes jet lock timer	
 D_L13_0015F4FC	gemlik_fade_level	set from the jet's blend (0.99 on enter/exit); other levels name it fade level	
 D_L13_0016CE70	gemlik_view_tan_half_fov	tan(fov/2) written by the jet camera, read back as jet aim limit	
@@ -8482,9 +8482,9 @@ D_L01_002083F8	novalis_env_mesh_normals	draw_level01_environment_mapped_meshes: 
 D_L01_00208410	novalis_env_mesh_colors	draw_level01_environment_mapped_meshes: per-vertex color list per mesh for draw_env_overlay_mesh	
 D_L00_0016E180	ground_shadow_entries	jet_animate: up to 32 records of ground pos and coll_hit_normal, counted by ground_shadow_count	
 D_L00_001601D4	moby_group_iter_moby	get_first_moby_in_group: current moby of the group walk	
-D_L00_00160140	hit_damage_by_reaction_class	ComputeHitResponse: float per target reaction class (+8 byte) set as hit damage for classes 0x131/0xA8	
-D_L00_001B0548	hit_push_scale_table	ComputeHitResponse: [reaction class][hit state] scale applied to the hit push vector	
-D_L00_001B0500	hit_reaction_table	ComputeHitResponse: [response row][reaction class] result value	
+D_L00_00160140	blaster_damage_by_weight_lvl	ComputeHitResponse: float per target reaction class (+8 byte) set as hit damage for classes 0x131/0xA8	
+D_L00_001B0548	hit_push_scales_lvl	ComputeHitResponse: [reaction class][hit state] scale applied to the hit push vector	
+D_L00_001B0500	hit_response_table_lvl	ComputeHitResponse: [response row][reaction class] result value	
 D_L00_001E93B0	color_swapped_burst_colors	spawn_color_swapped_explosion_burst: 6 start colors for PartType11Spawn	
 D_L00_001E93C8	color_swapped_burst_fade_colors	spawn_color_swapped_explosion_burst: 6 end colors for PartType11Spawn	
 D_L00_001B06C0	item_pickup_banner_ids	grant_inventory_item: banner text id per item (+0x25 when already available); -1 means none	
@@ -9023,7 +9023,7 @@ D_L02_0016015C	l02_flame_far_spread	EffectSlots_Fire: rand_vec spread at full di
 D_L02_00160160	l02_flame_near_spread	EffectSlots_Fire: rand_vec spread at zero travel	
 func_L00_0028D958	sky_point_screen_cull	handwritten VU0: points (stride 0x20) through sky_shell_matrix, writes a visible byte per point	
 func_L00_00254218	moby_joints_to_scratchpad	handwritten: builds moby joint transforms up to the given joint into scratchpad 0x70000000; callers then read joint vectors there	
-func_L00_002689B0	update_color_fade_velocity_particle	handwritten: life-1 at +0xA, pos += vel, colour lerp of +0x30/+0x34 by life, size += growth; at 0 kills	
+func_L00_002689B0	update_growing_particle	handwritten: life-1 at +0xA, pos += vel, colour lerp of +0x30/+0x34 by life, size += growth; at 0 kills	
 func_L01_00262BB0	novalis_debug_trap	handwritten: two unconditional teq traps then return	
 D_L08_001B2B80	batalia_span_particle_textures_ptr	byte table it points to gives the span particle texture, indexed by kind	
 D_L15_0017A140	quartu_item_defs	0x4C-byte records indexed by hero slot-0 item id, +0x24 idle anim (as item_defs)	
@@ -9834,7 +9834,7 @@ D_001D6860	scene_state_buffer_0	first 0xC60-byte buffer zeroed by clear_scene_st
 D_001D74C0	scene_state_buffer_1	second 0xC60-byte buffer zeroed by clear_scene_state_buffers	
 D_001D6760	scene_state_buffer_2	0x100-byte buffer zeroed by clear_scene_state_buffers	
 D_0015EE78	frame_scale_fifths	set_video_timing stores 5 (NTSC) or 6 (PAL), frame_scale * 5	
-D_001600C8	damage_class_131_a8_float_table	floats indexed by the damage byte +8, stored to +0x2C for classes 0x131/0xA8	
+D_001600C8	blaster_damage_by_weight	floats indexed by the damage byte +8, stored to +0x2C for classes 0x131/0xA8	
 D_001CE35C	particle_texture_ptrs_23	particle_texture_ptrs[0x17], the default texture of PartType02Spawn	
 func_0022D6B4	sky_queue_texture_upload	handwritten: sky_build_gif_textured jumps to it; builds a TEX0 word and adds a pending_texture_uploads entry	
 D_0018CC54	render_sequence_time	render_sequence+0x34 is time (space.c ResidentPlaybackState)	
@@ -11173,7 +11173,7 @@ D_L00_00161694	tesla_beam_side_offset_scale	side offset length = this * cos(side
 D_L00_001616B4	tesla_beam_wave_jitter_min	lower bound of randf_sym added to the wave height	
 D_L00_001616B8	tesla_beam_wave_jitter_max	upper bound of randf_sym added to the wave height	
 D_L00_00161833	morphoray_pulse_start_alpha	loaded as alpha when a tesla pulse is activated	
-func_L00_00261448	moby_get_ride_transform	returns pvar word 2 if flag 0x20; RotateWithMoby uses it as euler+pos transform	
+func_L00_00261448	get_moby_ride	returns pvar word 2 if flag 0x20; RotateWithMoby uses it as euler+pos transform	
 D_L18_0016215A	electric_bolt_branch_period_1_r	init writes 4; element after branch_periods_r[0]	
 D_L18_0016215C	electric_bolt_branch_period_2_r	init writes 8; same array as branch_periods_r	
 D_L18_0016215E	electric_bolt_branch_period_3_r	init writes 4; same array as branch_periods_r	
@@ -11237,7 +11237,7 @@ func_L18_002D8140	set_thruster_pack_lock_green_list_data_fields	class name from 
 func_L18_002FDB28	launch_first_idle_group_gadgebot_1906_moby	class name from tools/extract/moby_classes.tsv, was launch_first_idle_group_class_0772_moby	clash
 func_L18_002FDF58	draw_group_gadgebot_1906_joint_glows	class name from tools/extract/moby_classes.tsv, was draw_group_class_0772_joint_glows	clash
 func_L18_002FE070	gadgebot_1906_hit_check	class name from tools/extract/moby_classes.tsv, was Moby1906HitCheck	clash
-func_L00_0025F450	is_bomb_glove_ammo_cc_de_3ee_d6_e1_d5_or_df	class name from tools/extract/moby_classes.tsv, was is_moby_class_e2_cc_de_3ee_d6_e1_d5_or_df	clash
+func_L00_0025F450	is_ammo_moby	class name from tools/extract/moby_classes.tsv, was is_moby_class_e2_cc_de_3ee_d6_e1_d5_or_df	clash
 func_L04_002D48B8	spawn_axe_moby	class name from tools/extract/moby_classes.tsv, was spawn_class_23a_moby	clash
 func_L18_002FDCC4	count_listed_gadgebot_1906_mobys_in_state_8	class name from tools/extract/moby_classes.tsv, was count_listed_class_0772_mobys_in_state_8	clash
 D_L16_00161B40	door_647_group_activation_value	class name from tools/extract/moby_classes.tsv, was class_0287_group_activation_value	clash

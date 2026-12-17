@@ -333,7 +333,7 @@ INCLUDE_ASM("asm/overlays", func_L00_00250700);
 /* Scale the object's local vertex (built via get_moby_joint_matrices into a local
    0x40-byte scratch buffer) by arg0+0x2C in 1/1024 units, writing the
    scaled result to arg2, then run arg2 through the two per-object
-   transforms at arg0+0xC0 and arg0+0x10.  Same family as build_moby_bone_transform in
+   transforms at arg0+0xC0 and arg0+0x10.  Same family as get_moby_joint_matrix_in_level in
    src/game/moby/mobyfunc.c, but the scaling target here is a caller-supplied
    vec4 (arg2) rather than a field of a caller-supplied 0x40-byte struct.
    0x3A800000 is exactly 2^-10. */

@@ -9,7 +9,7 @@ void render_level_frame(void) {
     s64 texture;
     append_gif_transfer_packet();
     update_camera_view_matrices();
-    prune_moby_references();
+    free_moby_blend_slots();
     ResetGsRegisters();
     saved_projection_scale = view_context.projection_scale;
     D_0015F704_305A0 = -1;

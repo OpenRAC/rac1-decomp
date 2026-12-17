@@ -156,7 +156,7 @@ void devastator_update(Moby *m) {
     if (cinematic_mode != GAME_MODE_CUTSCENE && !vars->cooldown && !g_hero.item_use_locked && m->seq < 2 &&
         (g_controller_state.held & g_hero.items[0].button_mask) && scale_ticks(22) < g_hero.items[0].ready_frames) {
         velocity.q = 0;
-        if (m->prev_seq == 0)
+        if (m->next_seq == 0)
             MobyBlendAnimation(m, 1, 0, scale_ticks(4));
         if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
             velocity.f[2] = g_frame_time * 10.0f;
@@ -236,7 +236,7 @@ void devastator_update(Moby *m) {
                                         nearest = distance;
                                         pitch = -target_pitch;
                                         yaw = target_yaw;
-                                        if (!find_listed_moby_by_data_id(best)) {
+                                        if (!find_homing_missile_by_target(best)) {
                                             height = 0.5f;
                                             vars->target = best;
                                             if (info)
@@ -332,7 +332,7 @@ void devastator_update(Moby *m) {
         vars->light = -1;
         vars->flash_timer = 0;
     }
-    if (m->prev_seq == 2) {
+    if (m->next_seq == 2) {
         release_point_light_slot(vars->light);
         vars->light = -1;
         vars->flash_timer = 0;
@@ -404,7 +404,7 @@ void visibomb_update(Moby *m) {
                                         FastVecAdd(launch, launch, &m->pos);
                                     }
                                 }
-                                if (m->prev_seq != 3)
+                                if (m->next_seq != 3)
                                     MobyBlendAnimation(m, 3, 0, 0);
                                 jet_camera_mode();
                                 vars->missile = spawn_visibomb_missile(m, (Vec4 *)launch, yaw, pitch);
@@ -422,7 +422,7 @@ void visibomb_update(Moby *m) {
             }
         }
     }
-    if ((m->anim_flags & 2) != 0 && m->prev_seq != 1)
+    if ((m->anim_flags & 2) != 0 && m->next_seq != 1)
         MobyBlendAnimation(m, 1, 0, 0);
     m->flags |= MOBY_NO_BOUNDS;
 }
@@ -570,10 +570,10 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
     quad.clamp = GS_CLAMP_REPEAT;
     if (vars->nozzle != 0) {
         joints = joint_beam_alt_joint_ids;
-        transform_scaled_vertex_batch(pack, 2, &joints, joint_pos);
+        get_moby_joint_places(pack, 2, &joints, joint_pos);
     } else {
         joints = joint_beam_joint_ids;
-        transform_scaled_vertex_batch(pack, 2, &joints, joint_pos);
+        get_moby_joint_places(pack, 2, &joints, joint_pos);
     }
     ((Vec4 *)&up)->q = 0;
     up.y = 1.0f;
@@ -686,10 +686,10 @@ void emit_beam_trail_particles(Moby *moby) {
     qcopy(&place, &moby->pos);
     if (g_hero.state.current == HERO_STATE_THRUSTER_HOVER) {
         if (level_frame_counter % 3 == 0) {
-            spawn_burst(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
+            spawn_spark_particle(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
         }
     } else {
-        spawn_burst(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
+        spawn_spark_particle(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
     }
     if (vars->has_last_pos) {
         gap = fast_vec_dist(&vars->last_pos, &place) * 0.5f;
@@ -697,7 +697,7 @@ void emit_beam_trail_particles(Moby *moby) {
         for (i = 1; i < 2; i++) {
             vec_scale_to_length(&between, &back, gap * (f32)i);
             FastVecAdd(&between, &place, &between);
-            spawn_burst(&between, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
+            spawn_spark_particle(&between, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
         }
     }
     vars->timer = random_integer_below(scale_ticks(10));
@@ -780,7 +780,7 @@ void thruster_pack_flame_update(Moby *moby) {
         if (moby->state == FLAME_OFF || moby->state == FLAME_ON) {
             state = g_hero.state.current;
             if ((u32)(state - HERO_STATE_HIGH_JUMP) < 4 ||
-                (state == HERO_STATE_LEDGE_JUMP && g_hero.moby->seq == g_hero.moby->prev_seq &&
+                (state == HERO_STATE_LEDGE_JUMP && g_hero.moby->seq == g_hero.moby->next_seq &&
                  g_hero.anim_frame >= 6.0f && g_hero.anim_frame <= 16.0f)) {
                 if (!g_hero.past_jump_apex)
                     burns = 1;
@@ -1012,7 +1012,7 @@ void blaster_update(Moby *m) {
     fast_dec_timer(&vars->cooldown);
     if (g_hero.state.current == HERO_STATE_LOOK)
         HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
-    if (m->prev_seq == 0 && m->prev_frame < 3)
+    if (m->next_seq == 0 && m->next_frame < 3)
         vars->cooldown = scale_ticks(7);
     if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
         copy_matrix3x4(w.rotation, &gCameraLvl);
@@ -1126,14 +1126,14 @@ void blaster_update(Moby *m) {
                     FastVecAdd(&w.spray.velocity, &velocity, &w.spray.velocity);
                     vec_scale_to_length(&w.spray.velocity, &w.spray.velocity,
                                         random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                    PartType27Spawn(&launch, &w.spray.velocity, 0x5F2F4F6F,
-                                    random_int_between(scale_ticks(5), scale_ticks(10)), 10000.0f);
+                    spawn_fading_particle(&launch, &w.spray.velocity, 0x5F2F4F6F,
+                                          random_int_between(scale_ticks(5), scale_ticks(10)), 10000.0f);
                 }
                 vec_scale_to_length(&velocity, &velocity, g_frame_time * 0.5f);
-                PartType27Spawn(&launch, &velocity, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
-                                200000.0f);
+                spawn_fading_particle(&launch, &velocity, 0x2F4F7F7F,
+                                      random_int_between(scale_ticks(4), scale_ticks(7)), 200000.0f);
             }
-            if (m->prev_seq != 4)
+            if (m->next_seq != 4)
                 MobyBlendAnimation(m, 4, 0, scale_ticks(7));
             usage = (MoveUsage *)VIA_BASE(item_usage);
             COUNT_USE(usage[ITEM_BLASTER]);
@@ -1142,9 +1142,9 @@ void blaster_update(Moby *m) {
     if (!(((g_controller_state.held & g_hero.items[0].button_mask) && get_ammo(-1)) ||
           (!(scale_ticks(9) < g_hero.item_anim_frames) && g_hero.item_anim_active)) ||
         g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
-        if ((m->prev_seq != 0 || (m->anim_flags & 2)) && g_hero.state.current != HERO_STATE_STAND_STILL &&
+        if ((m->next_seq != 0 || (m->anim_flags & 2)) && g_hero.state.current != HERO_STATE_STAND_STILL &&
             cinematic_mode != GAME_MODE_CUTSCENE) {
-            if (m->prev_seq != 1)
+            if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(7));
         } else if (g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
             MobySetAnimation(m, 1, 0);
@@ -1211,7 +1211,7 @@ typedef struct VisibombMissileVars {
     f32 turn_x; /* 0x18 the stick, smoothed */
     f32 turn_y;
     Moby *flame; /* 0x20 */
-    HeroManipulator *fin[2]; /* 0x24 they turn the two fins (assumed) */
+    Manip *fin[2]; /* 0x24 they turn the two fins (assumed) */
     s32 sound; /* 0x2C voice of the engine, -1 none */
     f32 fog_near; /* 0x30 the fog of the level, to bring it back at the end */
     f32 fog_far;
@@ -1324,7 +1324,7 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
         qcopy(&m->pos, start);
         vars->unk08 = 0;
         vars->unk0C = 0;
-        if (hero->ground_moby && get_moby_pvars_link(hero->ground_moby))
+        if (hero->ground_moby && get_moby_ride(hero->ground_moby))
             vars->speed = FastVecLength(&hero->motion.displacement);
         else
             *(int *)&vars->speed = 0;
@@ -1347,7 +1347,7 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
             vars->flame = flame;
             vars->wanted_speed = speed;
         }
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         vars->sound = Moby_PlaySound(0, 4, (int)m);
         from.q = ((Vec4 *)&gun->pos)->q;
         from.f[2] = start->f[2];
@@ -1443,9 +1443,9 @@ void spawn_moby_particle_and_glow_burst(Moby *moby, int sparks) {
 
     qcopy(place, &moby->pos);
     place[2] += 0.3f;
-    spawn_spinning_fade_in_out_effect_particle(place, 1, 0x40808080, 0.3f, 1.01f, 1.075f, 0.05f, 50000.0f);
+    spawn_twinkle_particle(place, 1, 0x40808080, 0.3f, 1.01f, 1.075f, 0.05f, 50000.0f);
     for (j = 4; j >= 0; j--) {
-        spawn_spinning_fade_in_out_effect_particle(place, 1, 0x40808080, 0.3f, 1.01f, 1.07f, 0.05f, 50000.0f);
+        spawn_twinkle_particle(place, 1, 0x40808080, 0.3f, 1.01f, 1.07f, 0.05f, 50000.0f);
     }
     if (sparks != 0) {
         FastVecSub(to_camera, g_debug_camera, &moby->pos);
@@ -1583,7 +1583,7 @@ void visibomb_missile_update(Moby *m) {
                 m->rot.y = -1.56979632f;
             }
             m->rot.z = FastSubRots(m->rot.z, vars->turn_x * (frame_scale * 0.0122718466f));
-            jet_animate(m, 0.2f);
+            add_ground_shadow(m, 0.2f);
         }
     }
     BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
@@ -1847,7 +1847,7 @@ void taunter_update(Moby *m) {
         return;
     if (vars->range == 0.0f)
         vars->range = 30.0f;
-    if (m->prev_seq == 2)
+    if (m->next_seq == 2)
         m->state = TAUNTER_GONE;
     taunter_effect_emission_disabled = 1;
     if (m->state == TAUNTER_NEW) {
@@ -1865,7 +1865,7 @@ void taunter_update(Moby *m) {
     }
     if ((u8)state != TAUNTER_READY)
         goto end;
-    if (m->prev_seq == 3 && g_hero.item_use_locked == 0) {
+    if (m->next_seq == 3 && g_hero.item_use_locked == 0) {
         taunter_effect_emission_disabled = 0;
         vars->playing_frames++;
     } else {
@@ -1887,7 +1887,7 @@ void taunter_update(Moby *m) {
             }
             item_usage[ITEM_TAUNTER].level_mask |= 1 << g_current_level_index;
             item_usage[ITEM_TAUNTER].level_mask |= 0x80000000;
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(3));
             vars->voice = Moby_PlaySound(vars->sound, 1, (int)m);
             next = vars->sound + 1;
@@ -1907,7 +1907,7 @@ void taunter_update(Moby *m) {
                 vars->held_frames++;
             else
                 vars->held_frames = 0;
-            if (m->prev_seq != 1)
+            if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(5));
             goto end;
         }
@@ -1918,7 +1918,7 @@ void taunter_update(Moby *m) {
                 goto call_again;
         }
     }
-    if (m->prev_seq != 1)
+    if (m->next_seq != 1)
         MobyBlendAnimation(m, 1, 0, scale_ticks(5));
     voice = vars->voice;
     if (voice != -1) {
@@ -2143,8 +2143,8 @@ void pyrocitor_update(Moby *moby) {
                 moby->state = PYROCITOR_READY;
             if (moby->seq != 0)
                 break;
-            if (compute_interpolated_record_value(moby) > 10.0f &&
-                (g_controller_state.held & g_hero.items[0].button_mask) && moby->prev_seq != 1)
+            if (get_moby_anim_frame(moby) > 10.0f && (g_controller_state.held & g_hero.items[0].button_mask) &&
+                moby->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(5));
             break;
         case PYROCITOR_READY:
@@ -2236,7 +2236,7 @@ void pyrocitor_update(Moby *moby) {
                         flags = 1;
                     else
                         flags = 0;
-                    particle = spawn_spinning_and_fading_effect_particle(&particle_pos, &random_vec, flags | 4, length);
+                    particle = spawn_flame_particle(&particle_pos, &random_vec, flags | 4, length);
                     if (i == 2 && burns)
                         register_pyrocitor_flame_effect(moby, (s32)particle);
                 }
@@ -2265,7 +2265,7 @@ void pyrocitor_update(Moby *moby) {
                 random_vector((float *)&random_vec, 0.0f, g_frame_time + g_frame_time);
                 FastVecScale(&particle_pos, &dir, random_float_between(0.5f, 0.1f));
                 FastVecAdd(&particle_pos, &particle_pos, &random_vec);
-                spawn_color_decaying_effect_particle(&start, &particle_pos, gold_weapon_purchased[ITEM_PYROCITOR]);
+                spawn_sticking_spark_particle(&start, &particle_pos, gold_weapon_purchased[ITEM_PYROCITOR]);
             }
             if (level_frame_counter % scale_ticks(pyrocitor_ammo_use_interval_frames_gp) == 0)
                 use_ammo(-1, 1);
@@ -2306,7 +2306,7 @@ void update_pyrocitor_usage_and_cleanup(Moby *m) {
     MoveUsage *usage;
     VoicePoolRow *row;
     int voice, frames;
-    if (m->prev_seq == 2) {
+    if (m->next_seq == 2) {
         m->state = PYROCITOR_GONE;
         if (vars->glow)
             DeleteMoby(vars->glow);

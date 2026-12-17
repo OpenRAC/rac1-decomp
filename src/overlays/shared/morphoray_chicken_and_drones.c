@@ -3,6 +3,7 @@
    (was vendor_002C96D0.c). */
 #include "common.h"
 #include "enums/item_id.h"
+#include "structs/knockback.h"
 #include "structs/records.h"
 #include "structs/hit_message.h"
 #include "callees.h"
@@ -87,7 +88,6 @@ extern int truncate_float_to_s32(float);
 #define IS_GONE(moby) ((moby) == 0 || (moby)->state == 254 || (moby)->state == 253)
 
 /* HitInfo.flags of what the hero sends. */
-#define HIT_FROM_HERO 0x830000
 
 /* A way in any direction: each part from -1 to 1. */
 #define RANDOM_WAY(way)                             \
@@ -107,7 +107,7 @@ void release_glove_of_doom_held_moby(Vec4 *pos, Moby *ball, Vec4 *new_velocity) 
     Vec4 from, away;
     qcopy(velocity, new_velocity);
     hero = &g_hero;
-    if (hero->ground_moby && get_moby_pvars_link(hero->ground_moby)) {
+    if (hero->ground_moby && get_moby_ride(hero->ground_moby)) {
         FastVecAdd(velocity, velocity, &hero->motion.displacement);
     }
     ball_pos = &ball->pos;
@@ -155,7 +155,7 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
         qcopy(&velocity, &vars->velocity);
         if (g_hero.state.control_mode == HERO_MODE_GRIND)
             FastVecAdd(&velocity, &velocity, &g_hero.motion.displacement);
-        if (g_hero.ground_moby && get_moby_pvars_link(g_hero.ground_moby) && mode != PREDICT_MOVING_GROUND)
+        if (g_hero.ground_moby && get_moby_ride(g_hero.ground_moby) && mode != PREDICT_MOVING_GROUND)
             FastVecAdd(&velocity, &velocity, &g_hero.motion.displacement);
         frames = scale_ticks(300);
     } else {
@@ -219,10 +219,10 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
     if (mode == PREDICT_MOVING_GROUND) {
         if (HIT_MOBY == 0)
             return 0;
-        if (get_moby_pvars_link(HIT_MOBY) == 0)
+        if (get_moby_ride(HIT_MOBY) == 0)
             goto not_moving_ground;
     }
-    if (mode != PREDICT_HIDE_ON_MOVING_GROUND || HIT_MOBY == 0 || !get_moby_pvars_link(HIT_MOBY))
+    if (mode != PREDICT_HIDE_ON_MOVING_GROUND || HIT_MOBY == 0 || !get_moby_ride(HIT_MOBY))
         AddDrawCallback(draw_bomb_landing_marker, ball);
     /* A bit towards the camera, so that the ground does not hide the mark. */
     vars->landing_normal.q = coll_hit_normal.q;
@@ -274,7 +274,7 @@ void doom_bot_spawner_update(Moby *m) {
     if (vars->owner->oclass == MOBY_CLASS_GLOVE_OF_DOOM && vars->released == 0 &&
         FastVecLength(&vars->velocity) > 0.0f) {
         Hero *hero2 = &g_hero;
-        if (hero2->ground_moby == 0 || get_moby_pvars_link(hero2->ground_moby) == 0) {
+        if (hero2->ground_moby == 0 || get_moby_ride(hero2->ground_moby) == 0) {
             predict_doom_bot_spawner_landing(vars, m, PREDICT_ANY);
         } else if (predict_doom_bot_spawner_landing(vars, m, PREDICT_MOVING_GROUND) == 0) {
             predict_doom_bot_spawner_landing(vars, m, PREDICT_HIDE_ON_MOVING_GROUND);
@@ -300,7 +300,7 @@ void doom_bot_spawner_update(Moby *m) {
                 vars->spark_timer = scale_ticks(4);
                 hero2 = &g_hero;
                 if (hero2->hide_hero == 0) {
-                    spawn_moby_bound_effect_particle(m);
+                    spawn_moby_heat_particle(m);
                 }
             }
             {
@@ -329,7 +329,7 @@ void doom_bot_spawner_update(Moby *m) {
             }
             if (fast_dec_timer(&vars->spark_timer) != 0) {
                 vars->spark_timer = scale_ticks(4);
-                spawn_moby_bound_effect_particle(m);
+                spawn_moby_heat_particle(m);
             }
             vars->velocity.f[2] = vars->velocity.f[2] - g_frame_time_sq * DOOM_BALL_GRAVITY;
             FastVecAdd(&next, &m->pos, &vars->velocity);
@@ -379,7 +379,7 @@ void doom_bot_spawner_update(Moby *m) {
             }
             if (hero->ground_moby == 0)
                 goto move_on;
-            if (get_moby_pvars_link(hero->ground_moby) != 0) {
+            if (get_moby_ride(hero->ground_moby) != 0) {
                 float speed = FastVecLength(&vars->velocity);
                 /* KEPT: g_hero.motion.displacement */
                 if (speed < frame_scale * small + FastVecLength(carry - 64)) {
@@ -397,7 +397,7 @@ void doom_bot_spawner_update(Moby *m) {
         }
         add_ground_speed:
             base = (char *)&g_hero;
-            if (((Hero *)base)->ground_moby != 0 && get_moby_pvars_link(((Hero *)base)->ground_moby) != 0) {
+            if (((Hero *)base)->ground_moby != 0 && get_moby_ride(((Hero *)base)->ground_moby) != 0) {
                 FastVecAdd(&vars->velocity, &vars->velocity, &((Hero *)base)->motion.displacement);
             }
         move_on:
@@ -439,7 +439,7 @@ void doom_bot_spawner_update(Moby *m) {
                     speed = speed * ground;
                     line_from.f[1] = speed;
                     line_from.f[2] = frame_scale * 0.02f;
-                    if (hero2->ground_moby != 0 && get_moby_pvars_link(hero2->ground_moby) != 0) {
+                    if (hero2->ground_moby != 0 && get_moby_ride(hero2->ground_moby) != 0) {
                         FastVecAdd(&line_from, &line_from, &hero2->motion.displacement);
                     }
                     FastVecAdd(&next, &line_from, &m->pos);
@@ -454,7 +454,7 @@ void doom_bot_spawner_update(Moby *m) {
             if (vars->bot_count < 2) {
                 if (fast_dec_timer(&vars->spark_timer) != 0) {
                     vars->spark_timer = scale_ticks(4);
-                    spawn_moby_bound_effect_particle(m);
+                    spawn_moby_heat_particle(m);
                 }
             }
             break;
@@ -527,7 +527,7 @@ extern void PartType05Spawn_v(void *, float, int, int, int, int, float) __asm__(
 
 extern Moby *morphoray_chicken_slots[];
 extern SuckRecord l00_morphoray_chicken_slot_records[];
-extern char morphoray_chicken_slot_buffers[][96];
+extern Knockback morphoray_chicken_slot_buffers[];
 extern int morphoray_chicken_next_slot SDATA(morphoray_chicken_next_slot);
 extern u8 morphoray_chicken_ai_params;
 
@@ -546,9 +546,9 @@ char *spawn_morphoray_chicken(Moby *enemy) {
     Moby *old;
     int *hit;
     SuckRecord *record2;
-    char *turn2;
+    Knockback *knockback2;
     SuckRecord *record;
-    char *turn;
+    Knockback *knockback;
     float ground;
     float zero;
     int is_gold;
@@ -608,18 +608,18 @@ char *spawn_morphoray_chicken(Moby *enemy) {
                 m->flags &= ~MOBY_HAS_BLOCKS;
             } else if (vars->gold == 0) {
                 record = &l00_morphoray_chicken_slot_records[morphoray_chicken_next_slot];
-                turn = morphoray_chicken_slot_buffers[morphoray_chicken_next_slot];
+                knockback = &morphoray_chicken_slot_buffers[morphoray_chicken_next_slot];
                 vars->blocks.suck_record = record;
-                vars->blocks.turn = turn;
+                vars->blocks.knockback = knockback;
                 m->flags |= MOBY_IS_TARGET | MOBY_HAS_BLOCKS;
                 ((SuckRecord *)vars->blocks.suck_record)->anims = &morphoray_chicken_ai_params;
             }
             ((ChickenVars *)morphoray_chicken_slots[morphoray_chicken_next_slot]->pvars)->life = 1;
         } else if (vars->gold == 0) {
             record2 = &l00_morphoray_chicken_slot_records[morphoray_chicken_next_slot];
-            turn2 = morphoray_chicken_slot_buffers[morphoray_chicken_next_slot];
+            knockback2 = &morphoray_chicken_slot_buffers[morphoray_chicken_next_slot];
             vars->blocks.suck_record = record2;
-            vars->blocks.turn = turn2;
+            vars->blocks.knockback = knockback2;
             m->flags |= MOBY_IS_TARGET | MOBY_HAS_BLOCKS;
             ((SuckRecord *)vars->blocks.suck_record)->anims = &morphoray_chicken_ai_params;
         }
@@ -750,8 +750,8 @@ void morphoray_chicken_update(Moby *m) {
                 radius = random_float_between(g_frame_time * 0.1f, g_frame_time) * size;
                 angle = random_angle_radians();
                 BuildSphericalOffset(&velocity, radius, angle, random_angle_radians());
-                spawn_effect_particle_with_target_scalar(&way, &velocity, 0x3F7F7F7F, 0x2F2F2F, size * 150000.0f,
-                                                         random_int_between(scale_ticks(30), scale_ticks(57)));
+                spawn_growing_particle(&way, &velocity, 0x3F7F7F7F, 0x2F2F2F, size * 150000.0f,
+                                       random_int_between(scale_ticks(30), scale_ticks(57)));
             }
         } else {
             *(VecQuad *)&way = 0;
@@ -937,7 +937,7 @@ void morphoray_chicken_update(Moby *m) {
             }
             break;
         case CHICKEN_CARRIED:
-            if (CarriedMobyUpdate(m, vars->blocks.turn) != 0) {
+            if (CarriedMobyUpdate(m, vars->blocks.knockback) != 0) {
                 m->state = CHICKEN_STARTS;
                 ((SuckRecord *)vars->blocks.suck_record)->state = SUCK_FREE;
             }
@@ -1177,7 +1177,7 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
                 alpha = scale_ticks(10);
                 life = scale_ticks(15);
                 longest = random_int_between(alpha, life);
-                PartType27Spawn(&m->pos, (char *)way, SHOT_SPARK_COLOR, longest, 30000.0f);
+                spawn_fading_particle(&m->pos, (char *)way, SHOT_SPARK_COLOR, longest, 30000.0f);
             } while (k >= 0);
             gold = (unsigned char *)VIA_BASE(gold_weapon_purchased);
             if (gold[ITEM_BLASTER] == 0) {
@@ -1197,8 +1197,7 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
             m->rot.y = -fast_atan2(length, velocity[2]);
             return (char *)m;
         } else {
-            spawn_source_attached_fading_effect_particle(m, 0x2F4F7F7F, vars->life, -1,
-                                                         *(float *)&homing_shot_attached_particle_size);
+            spawn_glow_on_moby_particle(m, 0x2F4F7F7F, vars->life, -1, *(float *)&homing_shot_attached_particle_size);
             /* The trail gets smaller and paler towards its end. */
             for (i = 0; i < SHOT_TRAIL + 1; i++) {
                 particle = (struct PartBase *)spawn_random_size_rotated_particle((char *)&m->pos,
@@ -1317,8 +1316,8 @@ void homing_shot_update(Moby *m) {
                 vec_scale_to_length(&part, &part, FastVecLength(&way) * 0.5f);
                 FastVecAdd(&way, &way, &part);
                 vec_scale_to_length(&way, &way, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                PartType27Spawn(&m->pos, &way, SHOT_SPARK_COLOR, random_int_between(scale_ticks(10), scale_ticks(15)),
-                                30000.0f);
+                spawn_fading_particle(&m->pos, &way, SHOT_SPARK_COLOR,
+                                      random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
             }
             if (gold_weapon_purchased[ITEM_BLASTER] == 0) {
                 clear_homing_shot_trail_and_spawn_end_effects(m, 0);
@@ -1385,14 +1384,14 @@ void homing_shot_update(Moby *m) {
         return;
     }
     FastVecCross(&way, &step, &player_camera_up_axis);
-    build_look_at_matrix(&way, &way, &step, randf_sym(0.0f, DEG(180)));
+    rotate_vector_around_axis(&way, &way, &step, randf_sym(0.0f, DEG(180)));
     length = FastVecLength(&way);
     if (length == 0.0f) {
         return;
     }
     FastVecScale(&velocity, &way, random_float_between(g_frame_time * 0.5f, g_frame_time + g_frame_time) / length);
-    PartType27Spawn(&m->pos, &velocity, SHOT_SPARK_COLOR, random_int_between(scale_ticks(10), scale_ticks(15)),
-                    30000.0f);
+    spawn_fading_particle(&m->pos, &velocity, SHOT_SPARK_COLOR, random_int_between(scale_ticks(10), scale_ticks(15)),
+                          30000.0f);
 }
 
 extern u8 *PartType23Spawn_v(void *, s32, f32, f32, void *, u32, f32, f32) __asm__("func_L00_0026DEA0");
@@ -1428,7 +1427,7 @@ void clear_homing_shot_trail_and_spawn_end_effects(Moby *m, s32 with_sparks) {
             vectors[0].q = vectors[1].q;
             vec_scale_to_length(vector, &vectors[0], random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
             life = random_int_between(scale_ticks(10), scale_ticks(15));
-            PartType27Spawn(pos, vector, SHOT_SPARK_COLOR, life, 35000.0f);
+            spawn_fading_particle(pos, vector, SHOT_SPARK_COLOR, life, 35000.0f);
         }
     }
 
@@ -1523,7 +1522,7 @@ char *spawn_feather_moby(void *unused, void *pos, float *velocity) {
         }
         vars->fall_speed = random_float_between(-1.2f, -0.4f) * g_frame_time;
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
     }
     return (char *)m;
 }
@@ -2097,7 +2096,8 @@ void ryno_rocket_update(Moby *m) {
     FastVecAdd(&smoke_pos, &smoke_pos, &m->pos);
     {
         int life = scale_ticks(random_int_between(28, 40));
-        spawn_effect(&smoke_pos, &u.v.way, 0x6F00AFFF, 0x100000FF, life, 40, random_int_between(40, 70), 1);
+        spawn_growing_spark_particle(&smoke_pos, &u.v.way, 0x6F00AFFF, 0x100000FF, life, 40, random_int_between(40, 70),
+                                     1);
     }
     qcopy(&last_pos, &m->pos);
     FastVecAdd(&vars->path_pos, &vars->path_pos, &velocity);
@@ -2385,7 +2385,7 @@ void *spawn_hero_drone(void *unused, void *pos) {
         hero = &g_hero;
         hero->drone_count++;
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         vars->yaw = fast_atan2(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]);
         vars->pitch = fast_atan2(vec_distance_xy(&hero->motion.pos, &m->pos), m->pos.z - hero->motion.pos.f[2]);
         vars->radius = vec_distance_xy(&m->pos, &hero->motion.pos);
@@ -2706,11 +2706,10 @@ ends: {
     return;
 }
 update_effects:
-    jet_animate(m, 0.17f);
+    add_ground_shadow(m, 0.17f);
 }
 
 /* HitMessage.flags */
-#define HIT_CRATE_TOUCHED 0x1000000 /* not a hit: something only touched it */
 #define HIT_BY_BLAST 0x20000 /* breaks metal (assumed) */
 
 /* A hit message whose source and flags are also read as one word of 64 bits. */
@@ -2766,12 +2765,12 @@ void crate_update(Moby *m) {
 
     vars = (CrateVars *)m->pvars;
     if (vars->above != 0) {
-        if (is_moby_in_class_range_500_to_540(vars->above) == 0) {
+        if (is_crate_moby(vars->above) == 0) {
             vars->above = 0;
         }
     }
     if (vars->below != 0) {
-        if (is_moby_in_class_range_500_to_540(vars->below) == 0) {
+        if (is_crate_moby(vars->below) == 0) {
             vars->below = 0;
         }
     }

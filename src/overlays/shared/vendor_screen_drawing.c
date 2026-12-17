@@ -144,7 +144,7 @@ void draw_vendor_inset_quads(char *m) {
         idx[0] = i * 4;
         idx[1] = i * 4 + 1;
         idx[2] = i * 4 + 2;
-        transform_scaled_vertex_batch(m, 3, idx, (char *)P);
+        get_moby_joint_places(m, 3, idx, (char *)P);
         qcopy(C, P[0]);
         FastVecSub(A, P[1], P[0]);
         FastVecSub(B, P[2], P[0]);
@@ -212,7 +212,7 @@ void draw_vendor_purchase_panel(void *m) {
     int x, y, w, h;
     float len;
     ids = vendor_purchase_panel_joint_ids;
-    transform_scaled_vertex_batch(m, 3, &ids, out);
+    get_moby_joint_places(m, 3, &ids, out);
     qcopy(base, out);
     FastVecSub(d1, &out[1], out);
     FastVecSub(d2, &out[2], out);

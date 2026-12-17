@@ -17,6 +17,7 @@
  */
 
 #include "common.h"
+#include "structs/manipulator.h"
 #include "structs/moby_motion.h"
 #include "structs/vector.h"
 #include "enums/hero_state.h"
@@ -103,26 +104,12 @@ struct HeroEase {
     f32 scale; /* 0xAC: reset to 1 every frame */
 };
 
-/* A manipulator record: an eased transform attached to one of the hero's
-   joints while rand_timer runs (update_hero_rotation_targets_and_random_manipulators). */
 /* A sound the hero makes after some frames (queue_hero_sound). */
 struct HeroDelayedSound {
     s16 used;
     s16 sound;
     s16 delay;
     s16 flags; /* for Moby_PlaySound */
-};
-
-struct HeroManipulator {
-    u8 anim_joint; /* 0x00 */
-    u8 attached; /* 0x01 */
-    u8 unk2; /* 0x02 */
-    u8 absolute; /* 0x03 */
-    u8 pad_4[8];
-    f32 blend; /* 0x0C */
-    Vec4 quat; /* 0x10 */
-    Vec4 scale3; /* 0x20 */
-    Vec4 translation; /* 0x30 */
 };
 
 /* Values of Hero.vehicle_mode. */
@@ -727,9 +714,9 @@ struct Hero {
     u8 pad_D18[8];
     f32 height_probe_pitch; /* 0xD20: angle the shadow probe goes down at */
     u8 pad_D24[12];
-    struct HeroManipulator manipulators
+    struct Manip manipulators
         [7]; /* 0xD30: attached by update_hero_rotation_targets_and_random_manipulators while rand_timer runs */
-    struct HeroManipulator clank_manipulators[4]; /* 0xEF0: the same for Clank on the back */
+    struct Manip clank_manipulators[4]; /* 0xEF0: the same for Clank on the back */
     struct HeroRandTimer rand_timer; /* 0xFF0 */
     s16 clank_blink_delay; /* 0xFFC: frames to the next time clank_manipulators run */
     s16 clank_blink_phase; /* 0xFFE: 0 off, else how far it is */
@@ -803,7 +790,7 @@ struct Hero {
     f32 stick_y; /* 0x1D24 */
     u8 pad_1D28[40];
     Vec4 glow_pos[4]; /* 0x1D50: three points of the Hologuise; [3] the pack or the antenna */
-    struct HeroManipulator slot5_spin; /* 0x1D90: manipulator record (animate_hero_slot4_and_slot5_visuals) */
+    struct Manip slot5_spin; /* 0x1D90: manipulator record (animate_hero_slot4_and_slot5_visuals) */
     Vec4 draw_queue_vec[8]; /* 0x1DD0: quad positions */
     s32 draw_queue_val[8]; /* 0x1E50: colors/values */
     f32 draw_queue_f0[8]; /* 0x1E70: size/param0 */
@@ -814,7 +801,7 @@ struct Hero {
     MobyWalk bot_walk; /* 0x1EC0: of the Doom Bot that gets its turn */
     MobyHop bot_hop; /* 0x1F10 */
     u8 pad_1F50[16];
-    struct HeroManipulator visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile (assumed) */
+    struct Manip visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile (assumed) */
     u8 *visibomb_missile; /* 0x1FE0: the missile that the player steers */
     u8 pad_1FE4[16];
     u8 drones_updated; /* 0x1FF4: how many had their turn this frame */
@@ -937,7 +924,6 @@ typedef struct Hero Hero;
 typedef struct HeroState HeroState;
 typedef struct HeroMotion HeroMotion;
 typedef struct HeroItemSlot HeroItemSlot;
-typedef struct HeroManipulator HeroManipulator;
 typedef struct HeroRandTimer HeroRandTimer;
 typedef struct HeroHealth HeroHealth;
 typedef struct HeroEase HeroEase;

@@ -76,11 +76,11 @@ void *spawn_blarg_trooper_projectile(void *owner_moby, void *pos, void *velocity
         vars->comes_closer = 0;
         vars->sound_played = 0;
         if (owner->oclass == BIG_SHOT_OWNER) {
-            spawn_source_attached_fading_effect_particle(m, 0x2F7F4F4F, life * 5 / 4, -1, 100000.0f);
-            spawn_source_attached_fading_effect_particle(m, 0x4F7F7F7F, life * 5 / 4, -1, 40000.0f);
+            spawn_glow_on_moby_particle(m, 0x2F7F4F4F, life * 5 / 4, -1, 100000.0f);
+            spawn_glow_on_moby_particle(m, 0x4F7F7F7F, life * 5 / 4, -1, 40000.0f);
         } else {
-            spawn_source_attached_fading_effect_particle(m, 0x2F4F7F7F, life * 5 / 4, -1, 100000.0f);
-            spawn_source_attached_fading_effect_particle(m, 0x4F6F7F7F, life * 5 / 4, -1, 40000.0f);
+            spawn_glow_on_moby_particle(m, 0x2F4F7F7F, life * 5 / 4, -1, 100000.0f);
+            spawn_glow_on_moby_particle(m, 0x4F6F7F7F, life * 5 / 4, -1, 40000.0f);
         }
         moby_build_matrix(m);
     }
@@ -175,8 +175,8 @@ void blarg_trooper_projectile_update(struct Moby *m) {
             FastVecAdd(&spark_velocity, &random, &spark_velocity);
             vec_scale_to_length(&spark_velocity, &spark_velocity,
                                 random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-            PartType27Spawn(&m->pos, &spark_velocity, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
-                            30000.0f);
+            spawn_fading_particle(&m->pos, &spark_velocity, 0x7F2F4F6F,
+                                  random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
         }
     }
     DeleteMoby(m);

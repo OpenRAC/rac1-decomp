@@ -275,14 +275,14 @@ void heavy_gunship_update(struct Moby *moby) {
                 struct Moby *part = vars->parts[i].moby;
                 if (part != 0) {
                     Vec4 *drift = (Vec4 *)part->pvars;
-                    cart_burst(moby, &part->pos, -1, 3.0f, 13.0f);
+                    spawn_small_explosion(moby, &part->pos, -1, 3.0f, 13.0f);
                     FastVecSub(drift, &part->pos, &moby->pos);
                     vec_scale_to_length(drift, drift, g_frame_time_r * 5.0f);
                     part->state = 1;
                     vars->parts[i].moby = 0;
                 }
             }
-            cart_burst(moby, &moby->pos, -1, 5.0f, 13.0f);
+            spawn_small_explosion(moby, &moby->pos, -1, 5.0f, 13.0f);
             DeleteMoby(moby);
             break;
     }
@@ -1005,7 +1005,7 @@ void draw_flickering_mesh_effect(M45 *moby) {
                     if (scratch == 0 && i < 0)
                         data->puff_timer = 0;
                     FastVecScale(&scratch[0], &scratch[0], one - data->puff_blend + fshape * data->puff_blend);
-                    spawn_effect_particle_with_target_scalar(&scratch[1], &scratch[0], c0, c1, fsize, flife);
+                    spawn_growing_particle(&scratch[1], &scratch[0], c0, c1, fsize, flife);
                 }
             }
             if (data->sound_index != -1) {
@@ -1230,7 +1230,7 @@ void commando_update(char *m) {
     switch (moby->state) {
         case COMMANDO_INITIALIZE:
             moby->update_dist = 255;
-            if (moby->prev_seq != 1)
+            if (moby->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
             if (level_available_base[7] != 0 &&
                 (VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
@@ -1262,7 +1262,7 @@ void commando_update(char *m) {
             break;
         case COMMANDO_DIALOGUE_AFTER_REPOSITION:
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != random_integer_below(2) + 1) {
+                if (moby->next_seq != random_integer_below(2) + 1) {
                     int a = random_integer_below(2) + 1;
                     MobyBlendAnimation(m, a, 0, scale_ticks(20));
                 }
@@ -1295,7 +1295,7 @@ void commando_update(char *m) {
         float rate = 0.02f;
         float head_rate = 0.3f;
         int tracking = 0;
-        if (moby->prev_seq == 1) {
+        if (moby->next_seq == 1) {
             char *player = &((struct Hero *)g_hero)->motion.pos;
             char *a_;
             tracking = 1;
@@ -1435,7 +1435,7 @@ void batalia_deserter_update(char *m) {
     }
     switch (moby->state) {
         case 0:
-            if (moby->prev_seq != 1)
+            if (moby->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(20));
             if (level_available_base[6] != 0 &&
                 (VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
@@ -1456,7 +1456,7 @@ void batalia_deserter_update(char *m) {
             break;
         case 2:
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != random_integer_below(2) + 1) {
+                if (moby->next_seq != random_integer_below(2) + 1) {
                     int a = random_integer_below(2) + 1;
                     MobyBlendAnimation(m, a, 0, scale_ticks(20));
                 }
@@ -1483,7 +1483,7 @@ void batalia_deserter_update(char *m) {
         float rate = 0.02f;
         float head_rate = 0.3f;
         int tracking = 0;
-        if (moby->prev_seq == 1) {
+        if (moby->next_seq == 1) {
             char *player = &((struct Hero *)g_hero)->motion.pos;
             char *hero_base;
             tracking = 1;
@@ -1665,7 +1665,7 @@ void the_plumber_batalia_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (((struct Moby *)m)->prev_seq == 0) {
+        if (((struct Moby *)m)->next_seq == 0) {
             char *g = &((struct Hero *)g_hero)->motion.pos;
             Hero *a_;
             doit = 1;
@@ -1788,14 +1788,13 @@ void Moby1349Update(char *m) {
 
     switch (data->state) {
         case 0:
-            if (is_point_inside_clip_volume(&hero_p.motion.pos, data->third) &&
-                hero_p.state.control_mode == HERO_MODE_GRIND)
+            if (is_point_in_cuboid(&hero_p.motion.pos, data->third) && hero_p.state.control_mode == HERO_MODE_GRIND)
                 data->state = 1;
             break;
         case 1:
             if (hero_p.state.current == HERO_STATE_GRIND_COLLISION_RECOVERY) {
                 data->state = 0;
-            } else if (is_point_inside_clip_volume(&hero_p.motion.pos, data->fourth) && unl_p[0xB] == 0) {
+            } else if (is_point_in_cuboid(&hero_p.motion.pos, data->fourth) && unl_p[0xB] == 0) {
                 unl_p[0xB] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
@@ -1803,7 +1802,7 @@ void Moby1349Update(char *m) {
             break;
     }
     if (ia_p[29] == 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->first)) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->first)) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[48].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[48].best * 600 == 0) {
                 help_request(HELP_NEED_GRINDBOOTS, 48);
@@ -1815,7 +1814,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[29] != 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->first) && alt_p[0x2F] == 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->first) && alt_p[0x2F] == 0) {
             if (HR[49].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[49].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[49].best * 600 == 0) {
@@ -1835,7 +1834,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[28] == 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[50].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[50].best * 600 == 0) {
                 help_request(HELP_NEED_MAGNEBOOTS, 50);
@@ -1848,7 +1847,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[28] != 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
             if (HR[112].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[112].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[112].best * 600 == 0) {

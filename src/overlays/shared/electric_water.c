@@ -166,7 +166,7 @@ void electric_water_update(Moby *m) {
     unsigned short save_id;
     float distance, yaw, pitch, radius;
 
-    if (m->state != ELECTRIC_WATER_STARTS && is_point_inside_clip_volume(hero_pos, vars->area) == 0) {
+    if (m->state != ELECTRIC_WATER_STARTS && is_point_in_cuboid(hero_pos, vars->area) == 0) {
         if (vars->sound_moby != 0) {
             STOP_WATER_SOUNDS
         }
@@ -218,7 +218,7 @@ void electric_water_update(Moby *m) {
                 }
             }
             for (area = 0; area < 12; area++) {
-                if (is_point_inside_clip_volume(hero_pos, vars->water[area]) != 0) {
+                if (is_point_in_cuboid(hero_pos, vars->water[area]) != 0) {
                     is_in_water = 1;
                     break;
                 }
@@ -432,8 +432,8 @@ void electric_water_update(Moby *m) {
             }
             vars->switch_is_free = switch_is_free;
             if (FastDecTimer(&vars->off_timer) == 0) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos.q, vars->exit) == 0 || g_hero.air_frames.s != 0) {
-                    if (is_point_inside_clip_volume(&g_hero.motion.pos.q, vars->exit2) == 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos.q, vars->exit) == 0 || g_hero.air_frames.s != 0) {
+                    if (is_point_in_cuboid(&g_hero.motion.pos.q, vars->exit2) == 0) {
                         break;
                     }
                 }
@@ -457,7 +457,7 @@ void electric_water_update(Moby *m) {
         char *pos = hero_pos;
         Hero *hero = (Hero *)(pos - 128); /* KEPT: g_hero, from the place of the hero */
         for (swim = 0; swim < 4; swim++) {
-            if (is_point_inside_clip_volume(pos, vars->swim_water[swim]) != 0 && hero_is_in_special_state() != 0) {
+            if (is_point_in_cuboid(pos, vars->swim_water[swim]) != 0 && hero_is_in_special_state() != 0) {
                 hero->water_surface_z = QUARTU_CUBOID(vars->swim_water[swim])->pos.f[2];
             }
         }
@@ -630,7 +630,7 @@ void update_water_bolt(Moby *m) {
     FastVecSub(&work[0], &vars->bolt_end, &vars->bolt_start);
     vec_scale_to_length(&work[0], &work[0], 1.0f);
     FastVecCross(&work[1], &work[0], hero_gravity_dir);
-    build_look_at_matrix(&work[0], &work[0], &work[1], DEG(10));
+    rotate_vector_around_axis(&work[0], &work[0], &work[1], DEG(10));
     FastVecScale(&work[3], &work[0], spacing);
     qcopy(water_bolt_points[0], &vars->bolt_start);
     qcopy(water_bolt_points[1], &vars->bolt_start);
@@ -726,8 +726,8 @@ void update_water_bolt(Moby *m) {
             spacing = randf_sym(DEG(30), DEG(60));
             turn = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&work[5], &work[0], length);
-            build_look_at_matrix(&work[5], &work[5], &work[6], turn);
-            build_look_at_matrix(&work[5], &work[5], &work[7], spacing);
+            rotate_vector_around_axis(&work[5], &work[5], &work[6], turn);
+            rotate_vector_around_axis(&work[5], &work[5], &work[7], spacing);
             qcopy(&water_bolt_branch_points[k][0], &work[8]);
             FastVecAdd(&water_bolt_branch_points[k][1], &work[8], &work[5]);
             length = 1.0f; /* from here on the sign of the turn */
@@ -735,7 +735,7 @@ void update_water_bolt(Moby *m) {
                 FastVecSub(&work[9], &water_bolt_branch_points_prev[k].before[j - 1], quartu_camera_pos_r);
                 turn = random_float_between(DEG(10), DEG(55)) * length;
                 length = -length;
-                build_look_at_matrix(&work[5], &work[5], &work[9], turn);
+                rotate_vector_around_axis(&work[5], &work[5], &work[9], turn);
                 FastVecAdd(&water_bolt_branch_points[k][j], &water_bolt_branch_points_prev[k].before[j - 1], &work[5]);
             }
         } else {
@@ -771,8 +771,8 @@ void update_water_bolt(Moby *m) {
     spacing = randf_sym(DEG(30), DEG(60));
     turn = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&work[5], &work[0], water_bolt_spark_speed * frame_scale);
-    build_look_at_matrix(&work[5], &work[5], &work[6], turn);
-    build_look_at_matrix(&work[5], &work[5], &work[7], spacing);
+    rotate_vector_around_axis(&work[5], &work[5], &work[6], turn);
+    rotate_vector_around_axis(&work[5], &work[5], &work[7], spacing);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
@@ -961,7 +961,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
         m->rot.z = fast_atan2(way[0], way[1]);
         m->rot.y = -fast_atan2(vector_length_xy(way), way[2]);
         moby_build_matrix(m);
-        spawn_source_attached_fading_effect_particle(m, 0x600040FF, 128, -1, 170000.0f);
+        spawn_glow_on_moby_particle(m, 0x600040FF, 128, -1, 170000.0f);
     }
     return (char *)m;
 }

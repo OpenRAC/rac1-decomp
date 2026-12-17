@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int func_L00_002016D0(void);
+extern int GetDebugOverlayMode(void);
 
 #endif /* OVERLAYS_SHARED_GLOBAL_STATE_POINTER_H */

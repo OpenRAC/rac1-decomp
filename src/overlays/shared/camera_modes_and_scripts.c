@@ -178,10 +178,10 @@ void update_hero_aligned_camera_from_input(Camera *o) {
                                             (hero_aligned_camera_input_damping_gp),
                                             (hero_aligned_camera_input_step_limit_gp), &st->yaw_vel);
     if (r != 0.0f)
-        build_look_at_matrix(o->basis, o->basis, &up, k * r);
+        rotate_vector_around_axis(o->basis, o->basis, &up, k * r);
     /* The view turns with the platform the hero stands on. */
     if (g_hero_r.motion.platform_carry.f[3] != 0.0f && g_hero_r.magnet_mode == 0)
-        build_look_at_matrix(o->basis, o->basis, &up, g_hero_r.motion.platform_carry.f[3]);
+        rotate_vector_around_axis(o->basis, o->basis, &up, g_hero_r.motion.platform_carry.f[3]);
     /* Pitch, in the same order. A hero who was running has the stick pushed, so it waits for the blend to end. */
     t = -g_controller_state.analog[3];
     if (t == 0.0f)
@@ -231,7 +231,7 @@ void update_hero_aligned_camera_from_input(Camera *o) {
                 m = -DEG(84);
             a = FastSubRots(m, st->pitch);
         }
-        build_look_at_matrix(o->basis, o->basis, &side, a);
+        rotate_vector_around_axis(o->basis, o->basis, &side, a);
         st->pitch = FastAddRots(st->pitch, a);
     }
     vec_scale_to_length(o->basis, o->basis, 1.0f);
@@ -1141,7 +1141,7 @@ void turn_camera_view_toward_hero(Camera *m) {
         ang = rope_spring_turn(s, 0.0f, t, 0.02f, 0.175f, 0.0f);
     }
     FastVecCross(c, b, m->type_data);
-    build_look_at_matrix(m->basis, m->type_data, c, ang);
+    rotate_vector_around_axis(m->basis, m->type_data, c, ang);
     vec_scale_to_length(m->type_data, m, 1.0f);
     qcopy(m->basis, m->type_data);
     FastVecCross(&m->basis[1], m, camera_view_up_axis);
@@ -1293,16 +1293,13 @@ s32 volume_camera_swing_active(Camera *cam) {
     } else if ((s16)w == 4 && hero_requested_camera_mode[0] == 3) {
         always = 0 < params->timer;
     }
-    if (params->volumes.clip_volume >= 0 &&
-        (always || is_point_inside_clip_volume(&hero_pos[0], params->volumes.clip_volume)))
+    if (params->volumes.clip_volume >= 0 && (always || is_point_in_cuboid(&hero_pos[0], params->volumes.clip_volume)))
         return 1;
-    if (params->clip_volume2 >= 0 && (always || is_point_inside_clip_volume(&hero_pos[0], params->clip_volume2)))
+    if (params->clip_volume2 >= 0 && (always || is_point_in_cuboid(&hero_pos[0], params->clip_volume2)))
         return 1;
-    if (params->volumes.cylinder >= 0 &&
-        (always || test_point_in_transformed_unit_cylinder(&hero_pos[0], params->volumes.cylinder)))
+    if (params->volumes.cylinder >= 0 && (always || is_point_in_cylinder(&hero_pos[0], params->volumes.cylinder)))
         return 1;
-    if (params->volumes.sphere >= 0 &&
-        (always || test_point_in_transformed_unit_sphere(&hero_pos[0], params->volumes.sphere)))
+    if (params->volumes.sphere >= 0 && (always || is_point_in_sphere(&hero_pos[0], params->volumes.sphere)))
         return 1;
     if (params->path >= 0 &&
         (always || point_in_path_xy(&hero_pos[0], toad_paths[params->path] + 0x10, *(s32 *)toad_paths[params->path])))
@@ -1602,15 +1599,15 @@ int volume_camera_aim_active(void *arg) {
             return 0;
     }
     if (params->volumes.clip_volume >= 0) {
-        if (is_point_inside_clip_volume((char *)&hero_pos, params->volumes.clip_volume) != 0)
+        if (is_point_in_cuboid((char *)&hero_pos, params->volumes.clip_volume) != 0)
             return 1;
     }
     if (params->volumes.cylinder >= 0) {
-        if (test_point_in_transformed_unit_cylinder((char *)&hero_pos, params->volumes.cylinder) != 0)
+        if (is_point_in_cylinder((char *)&hero_pos, params->volumes.cylinder) != 0)
             return 1;
     }
     if (params->volumes.sphere >= 0) {
-        if (test_point_in_transformed_unit_sphere((float *)(&hero_pos), params->volumes.sphere) != 0)
+        if (is_point_in_sphere((float *)(&hero_pos), params->volumes.sphere) != 0)
             return 1;
     }
     params->done = 1;

@@ -23,7 +23,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     FastVecSub(&s[0], data + 0x10, (char *)moby + 0x10);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
-    build_look_at_matrix(&s[0], &s[0], &s[1], DEG(10));
+    rotate_vector_around_axis(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_bolt_points[0], (char *)moby + 0x10);
     qcopy(electric_bolt_points[1], (char *)moby + 0x10);
@@ -116,8 +116,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             scale = randf_sym(DEG(30), DEG(60));
             f20 = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&s[5], &s[0], t);
-            build_look_at_matrix(&s[5], &s[5], &s[6], f20);
-            build_look_at_matrix(&s[5], &s[5], &s[7], scale);
+            rotate_vector_around_axis(&s[5], &s[5], &s[6], f20);
+            rotate_vector_around_axis(&s[5], &s[5], &s[7], scale);
             qcopy(&l18_electric_bolt_side_arc_points[k].p[0], &s[8]);
             FastVecAdd(&l18_electric_bolt_side_arc_points[k].p[1], &s[8], &s[5]);
             t = 1.0f;
@@ -125,7 +125,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
                 FastVecSub(&s[9], &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], veldin2_camera_pos);
                 f20 = random_float_between(DEG(10), DEG(55)) * t;
                 t = -t;
-                build_look_at_matrix(&s[5], &s[5], &s[9], f20);
+                rotate_vector_around_axis(&s[5], &s[5], &s[9], f20);
                 FastVecAdd((l18_electric_bolt_side_arc_points[k].p + j),
                            &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], &s[5]);
             }
@@ -161,8 +161,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     scale = randf_sym(DEG(30), DEG(60));
     f20 = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&s[5], &s[0], electric_bolt_particle_direction_scale_gp * frame_scale);
-    build_look_at_matrix(&s[5], &s[5], &s[6], f20);
-    build_look_at_matrix(&s[5], &s[5], &s[7], scale);
+    rotate_vector_around_axis(&s[5], &s[5], &s[6], f20);
+    rotate_vector_around_axis(&s[5], &s[5], &s[7], scale);
     r = random_int_between(1, 8);
     if (random_integer_below(2))
         r = -r;

@@ -540,7 +540,7 @@ void render_vendor_capture_pass_sequence(char *m) {
         VecQuad b[1];
         float sx, sy, sw, sh;
         float x, y, w, h;
-        transform_scaled_vertex_batch(m, 3, ids, (char *)out);
+        get_moby_joint_places(m, 3, ids, (char *)out);
         qcopy(base, out);
         FastVecSub(d1, &out[1], out);
         FastVecSub(d2, &out[2], out);
@@ -827,7 +827,7 @@ void update_instance_attachment_points_and_lengths(Moby *moby) {
     AttachedRectVars *vars = (AttachedRectVars *)moby->pvars;
 
     joints = attachment_point_indices;
-    transform_scaled_vertex_batch(moby, 4, &joints, vars);
+    get_moby_joint_places(moby, 4, &joints, vars);
     FastVecSub(side_x, &vars->corner_x, vars);
     FastVecSub(side_y, &vars->corner_y, vars);
     vars->width = FastVecLength(side_x);

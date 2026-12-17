@@ -201,7 +201,7 @@ void plasmabot_update(char *m) {
         if (((unsigned char *)hero_globals_base)[0x2EC1] != 2) {
             ((Moby *)m)->flags |= 0x41;
             *(int *)&((Moby *)m)->collision = 0;
-            if (((Moby *)m)->prev_seq == 5) {
+            if (((Moby *)m)->next_seq == 5) {
                 release_beam_slot_by_id(m);
                 SetDeathBits(m, 0, -1);
                 {
@@ -344,10 +344,10 @@ void plasmabot_update(char *m) {
             return;
         }
         case 2:
-            if (compute_interpolated_record_value(m) >= 3.0f) {
+            if (get_moby_anim_frame(m) >= 3.0f) {
                 follow_plasmabot_path(m);
             }
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
+            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
                 ((Moby *)m)->state = 3;
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 ((Moby *)m)->anim_speed = 1.0f;
@@ -357,7 +357,7 @@ void plasmabot_update(char *m) {
             float *p = (float *)l14_paths[data->path_a];
             Spring(&((Moby *)m)->pos.x, &data->spring_x, p[4], 0.01f, 0.2f, 0.0f);
             Spring(&((Moby *)m)->pos.y, &data->spring_y, p[5], 0.01f, 0.2f, 0.0f);
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
+            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 ((Moby *)m)->state = 1;
                 ((Moby *)m)->anim_speed = 1.0f;
@@ -421,7 +421,7 @@ void plasmabot_update(char *m) {
                 if (data->path_a == -1)
                     break;
                 ((Moby *)m)->state = 8;
-                if (((Moby *)m)->prev_seq != 3) {
+                if (((Moby *)m)->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(20));
                 }
                 {
@@ -462,7 +462,7 @@ void plasmabot_update(char *m) {
             ang = fast_atan2(owner->pos.x - ((Moby *)m)->pos.x, owner->pos.y - ((Moby *)m)->pos.y);
             update_plasmabot_aim_quaternion(m, 0, FastSubRots(ang, l14_plasmabot_aim_sweep_half_angle));
             update_plasmabot_aim_joint_rotation(m, ang);
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
+            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
                 MobyBlendAnimation(m, 5, 0, scale_ticks(10));
                 ((Moby *)m)->state = 6;
             }
@@ -487,7 +487,7 @@ void plasmabot_update(char *m) {
             }
             update_plasmabot_aim_quaternion(m, flag, f);
             update_plasmabot_aim_joint_rotation(m, ang);
-            build_moby_bone_transform(m, 0, mat);
+            get_moby_joint_matrix_in_level(m, 0, mat);
             qcopy(v, mat[1]);
             if (flag == 0) {
                 v[2] = 0.0f;
@@ -519,14 +519,14 @@ void plasmabot_update(char *m) {
             break;
         }
         case 7:
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
+            if ((*(char *)&((Moby *)m)->anim_flags & 2) && ((Moby *)m)->seq == ((Moby *)m)->next_seq) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 ((Moby *)m)->state = 4;
             }
             break;
         case 10: {
             long n = ((Moby *)m)->seq;
-            if ((*(char *)&((Moby *)m)->anim_flags & 2) && (unsigned char)n == ((Moby *)m)->prev_seq) {
+            if ((*(char *)&((Moby *)m)->anim_flags & 2) && (unsigned char)n == ((Moby *)m)->next_seq) {
                 if ((unsigned char)n != 7)
                     goto check_next;
                 goto idle;
@@ -534,7 +534,7 @@ void plasmabot_update(char *m) {
             if ((unsigned char)n == 7)
                 break;
         check_next:
-            if (((Moby *)m)->prev_seq == 7)
+            if (((Moby *)m)->next_seq == 7)
                 break;
         idle:
             MobyBlendAnimation(m, 0, 0, 10);
@@ -921,7 +921,7 @@ void process_plasmabot_hit_reaction(char *m) {
             case 11:
                 break;
         }
-        RerollEffectCounter(m, &d->effect_counter);
+        StartColorFade(m, &d->effect_counter);
     }
     ((Moby *)m)->hit_slot = 255;
     StepColorFade(m, &d->effect_counter);
@@ -1347,8 +1347,8 @@ void plasmabot_death_debris_update(struct MobyDf *moby) {
         DeleteMoby((struct Moby *)moby);
         return;
     }
-    spawn_burst(&moby->pos, oltanis_zero_vector, 0x4F007FFF, 0x1FFFFFFF,
-                random_int_between(scale_ticks(10), scale_ticks(20)), 1, 60000.0f);
+    spawn_spark_particle(&moby->pos, oltanis_zero_vector, 0x4F007FFF, 0x1FFFFFFF,
+                         random_int_between(scale_ticks(10), scale_ticks(20)), 1, 60000.0f);
     for (i = 0; i < 2; i++) {
         n = random_integer_below(6);
         if (random_integer_below(2) != 0)
@@ -1356,8 +1356,9 @@ void plasmabot_death_debris_update(struct MobyDf *moby) {
         size = random_float_between(40000.0f, 100000.0f);
         color = random_int_between(48, 255);
         alpha = 0x60000000;
-        particle = (unsigned char *)PartType23Spawn(&moby->pos, 0.025f, 1.0f, 1.0f, n, oltanis_zero_vector, size,
-                                                    color | ((color << 16) | ((color << 8) | alpha)));
+        particle =
+            (unsigned char *)spawn_drifting_glow_particle(&moby->pos, 0.025f, 1.0f, 1.0f, n, oltanis_zero_vector, size,
+                                                          color | ((color << 16) | ((color << 8) | alpha)));
         if (particle != 0) {
             particle[3] = 68;
             fade = particle + 0x20;
@@ -1396,7 +1397,7 @@ unsigned char *spawn_plasmabot_death_debris(char *owner, char *pos) {
             vec, vec,
             random_float_between(plasmabot_debris_min_speed * frame_scale, plasmabot_debris_max_speed * frame_scale));
         FastVecCross(vec + 4, g, vec);
-        build_look_at_matrix(&d->bsphere, vec, g, randf_sym(DEG(20), DEG(60)));
+        rotate_vector_around_axis(&d->bsphere, vec, g, randf_sym(DEG(20), DEG(60)));
         d->bsphere.z =
             random_float_between(plasmabot_debris_min_spin * frame_scale, plasmabot_debris_max_spin * frame_scale);
         d->pos.x = randf_sym(0.0f, DEG(0.5));
@@ -1549,7 +1550,7 @@ unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mod
                 random_float_between(path_debris_min_speed * frame_scale, path_debris_max_speed * frame_scale));
             FastVecCross(vec + 4, hero_pos + 0x210, vec);
             angle = randf_sym(DEG(33), DEG(80));
-            build_look_at_matrix(d + 0x30, vec, hero_pos + 0x210, angle);
+            rotate_vector_around_axis(d + 0x30, vec, hero_pos + 0x210, angle);
             *(float *)(d + 0x38) =
                 random_float_between(path_debris_min_spin * frame_scale, path_debris_max_spin * frame_scale);
             *(float *)(d + 0x20) = randf_sym(0.0f, DEG(0.5));
@@ -1591,8 +1592,8 @@ extern Particle_2E17B8 *spawn_mode_controlled_rotating_alpha_fade_particle_r2(vo
                                                                               Moby *) __asm__("func_L00_002757E8");
 
 extern void PartType21Spawn_r(void *, void *, int, int, int, int, float) __asm__("func_L00_0026DA50");
-extern Particle_2E17B8 *PartType23Spawn_r(void *, float, float, float, int, void *, float,
-                                          int) __asm__("func_L00_0026DEA0");
+extern Particle_2E17B8 *spawn_drifting_glow_particle_r(void *, float, float, float, int, void *, float,
+                                                       int) __asm__("func_L00_0026DEA0");
 extern unsigned char oltanis_zero_vector_r2[] __asm__("D_L14_0015F660") MACRO_ADDR;
 extern float frame_scale_r __asm__("D_0015EE60") MACRO_ADDR;
 
@@ -1670,7 +1671,7 @@ void emit_debris_trail_particles(Moby *m) {
     size = random_float_between(60000.0f, 140000.0f);
     c = random_int_between(48, 255);
     alpha = 0x60000000;
-    e = PartType23Spawn_r(&pos, 0.025f, 1.0f, 1.0f, n, &vel, size, c | ((c << 16) | ((c << 8) | alpha)));
+    e = spawn_drifting_glow_particle_r(&pos, 0.025f, 1.0f, 1.0f, n, &vel, size, c | ((c << 16) | ((c << 8) | alpha)));
     if (e != 0) {
         ParticleFade_2E17B8 *ef;
         ef = &e->fade;
@@ -1779,8 +1780,8 @@ void emit_moby_offset_particles(Moby *m) {
         P_eca8 *part;
         T_eca8 *tail;
         n = random_integer_below(16);
-        part = PartType23Spawn(pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? n : -n, oltanis_zero_vector,
-                               100000.0f, (offset_particles_color));
+        part = spawn_drifting_glow_particle(pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? n : -n,
+                                            oltanis_zero_vector, 100000.0f, (offset_particles_color));
         if (part) {
             tail = &part->tail;
             part->hA = scale_ticks(12);
@@ -1799,7 +1800,7 @@ void emit_moby_offset_particles(Moby *m) {
     for (j = 0; j < 3; j++) {
         P_eca8 *part;
         T_eca8 *tail;
-        part = PartType23Spawn(pos, 0.05f, 1.0f, 1.0f, n, oltanis_zero_vector, size, 0x7FFFFFFF);
+        part = spawn_drifting_glow_particle(pos, 0.05f, 1.0f, 1.0f, n, oltanis_zero_vector, size, 0x7FFFFFFF);
         if (part) {
             tail = &part->tail;
             part->hA = life;

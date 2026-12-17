@@ -64,7 +64,7 @@ void elevator_685_update(char *moby) {
             update_elevator_idle_glow_r(moby);
             v = data->call_a;
             if (v >= 0) {
-                if (is_point_inside_clip_volume(hero_pos, v) != 0) {
+                if (is_point_in_cuboid(hero_pos, v) != 0) {
                     ((unsigned char *)moby)[0xBC] = 0;
                     data->dir = -1.0f;
                     data->point = 0;
@@ -72,14 +72,14 @@ void elevator_685_update(char *moby) {
                 }
             }
             v = data->call_b;
-            if (v >= 0 && is_point_inside_clip_volume(hero_pos, v) != 0) {
+            if (v >= 0 && is_point_in_cuboid(hero_pos, v) != 0) {
                 ((unsigned char *)moby)[0xBC] = 0;
                 data->point = *(int *)oltanis_paths_r2[data->path_from] - 2;
                 data->point_dist = *(float *)(oltanis_paths_r2[data->path_from] + (data->point << 4) + 0x1C);
                 data->dir = 1.0f;
             }
             v = data->call_c;
-            if (v >= 0 && is_point_inside_clip_volume(hero_pos, v) != 0) {
+            if (v >= 0 && is_point_in_cuboid(hero_pos, v) != 0) {
                 ((unsigned char *)moby)[0xBC] = 1;
                 data->point = *(int *)oltanis_paths_r2[data->path_to] - 2;
                 data->point_dist = *(float *)(oltanis_paths_r2[data->path_to] + (data->point << 4) + 0x1C);
@@ -128,7 +128,7 @@ void elevator_685_update(char *moby) {
             }
             rebuild_elevator_world_path_r(moby);
             FastVecSub(v20, moby + 0x10, v0);
-            update_entity_matrix_r(data->entity, v20, v10, moby + 0x40);
+            get_moby_ride_from_poses_r(data->entity, v20, v10, moby + 0x40);
             break;
         case 3:
             ft = FastVecLength(&data->pos_vel_x);
@@ -180,7 +180,7 @@ void elevator_685_update(char *moby) {
             settle_elevator_at_path_endpoint_r(moby);
             if (g_hero_ground_moby == moby) {
                 FastVecSub(v20, moby + 0x10, v0);
-                update_entity_matrix_r(data->entity, v20, v10, moby + 0x40);
+                get_moby_ride_from_poses_r(data->entity, v20, v10, moby + 0x40);
             }
         }
     }

@@ -181,7 +181,7 @@ void let_nanotech_ball_fall(Moby *m) {
     }
     if (hit) {
         if (HIT_MOBY != 0) {
-            if (is_moby_in_class_range_500_to_540((void *)HIT_MOBY)) {
+            if (is_crate_moby((void *)HIT_MOBY)) {
                 m->pos.x = vars->center.x = HIT_MOBY->pos.x;
                 m->pos.y = vars->center.y = HIT_MOBY->pos.y;
                 vars->center.z = (m->pos.z = coll_hit_result.point.f[2]) + 0.5f;
@@ -895,12 +895,12 @@ void draw_nanotech_ball(Moby *m) {
 #define PLAY_SUCK_ANIM(moby, record, anim, ticks)                         \
     {                                                                     \
         u8 *anims = record->anims;                                        \
-        if (moby->prev_seq != anims[anim])                                \
+        if (moby->next_seq != anims[anim])                                \
             MobyBlendAnimation(moby, anims[anim], 0, scale_ticks(ticks)); \
     }
 /* KEPT: the same, but it reads the number of the animation once more. */
 #define PLAY_SUCK_ANIM_2(moby, record, anim, ticks)           \
-    if (moby->prev_seq != record->anims[anim]) {              \
+    if (moby->next_seq != record->anims[anim]) {              \
         u8 seq = record->anims[anim];                         \
         MobyBlendAnimation(moby, seq, 0, scale_ticks(ticks)); \
     }
@@ -1227,7 +1227,7 @@ void suckcannon_update(Moby *m) {
             }
             break;
         case CANNON_SUCKS:
-            if (m->prev_seq != CANNON_ANIM_SUCK && (m->prev_seq != 0 || ANIM_ENDED(m)))
+            if (m->next_seq != CANNON_ANIM_SUCK && (m->next_seq != 0 || ANIM_ENDED(m)))
                 PLAY_CANNON_ANIM(CANNON_ANIM_SUCK, 5)
             fast_dec_timer(&vars->wait);
             /* it goes on as long as something flies in */
@@ -1320,7 +1320,7 @@ void suckcannon_update(Moby *m) {
             break;
         case CANNON_FIRES:
             shot = 0;
-            if (!(0.0f <= compute_interpolated_record_value(m)))
+            if (!(0.0f <= get_moby_anim_frame(m)))
                 break;
             for (i = 0; i < SUCK_CANNON_ROOM; i++) {
                 if (g_hero.suction_mobys[i]) {
@@ -1573,13 +1573,13 @@ int launch_suck_cannon_projectile(Moby *m, float *velocity, Moby *target, float 
         m->flags &= 0xFFFF & ~(MOBY_HIDDEN | MOBY_NO_UPDATE);
         anims = record->anims;
         if (velocity[3] == SUCK_ROLLS_AT_ONCE) {
-            if (m->prev_seq != anims[SUCK_ANIM_ROLL]) {
+            if (m->next_seq != anims[SUCK_ANIM_ROLL]) {
                 MobyBlendAnimation(m, anims[SUCK_ANIM_ROLL], 0, scale_ticks(20));
             }
             m->collision_disable = record->shot_collision_disable;
             record->state = SUCK_ROLLS;
         } else {
-            if (m->prev_seq != anims[SUCK_ANIM_SHOT]) {
+            if (m->next_seq != anims[SUCK_ANIM_SHOT]) {
                 MobyBlendAnimation(m, anims[SUCK_ANIM_SHOT], 0, scale_ticks(0));
             }
             record->state = SUCK_SHOT;
@@ -1772,7 +1772,7 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
             size = scale * 400000.0f;
             time_1 = random_int_between(scale_ticks(15), scale_ticks(20));
             time_2 = random_int_between(scale_ticks(25), scale_ticks(30));
-            PartType11Spawn(&m->pos, rise, color_a, color_b, size, time_1, time_2, 0, 0, speed);
+            spawn_fire_particle(&m->pos, rise, color_a, color_b, size, time_1, time_2, 0, 0, speed);
         } while (--bursts);
     }
     if (distance > 9.0f) {
@@ -2082,7 +2082,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                 if (FastVecLength(&record->velocity) < frame_scale * 0.01f)
                     END_SHOT(1)
                 record->velocity.f[2] = record->velocity.f[2] - g_frame_scale_sq * 0.00925f;
-                spawn_effect_particle_with_transformed_random_offset(&m->pos, &m->rot_row0);
+                spawn_sinking_dust_particle(&m->pos, &m->rot_row0);
                 break;
             }
             case SUCK_FALLS - 1: {
@@ -2515,8 +2515,8 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
                         }
                         lerp_vector(&work, suck_beam_points, POINT(point), amount);
                         size = random_float_between(60000.0f, 180000.0f);
-                        spark = PartType23Spawn(&before, 0.0f, 1.0f, 1.03f, random_integer_below(5) + 1, &wanted, size,
-                                                0x404040);
+                        spark = spawn_drifting_glow_particle(&before, 0.0f, 1.0f, 1.03f, random_integer_below(5) + 1,
+                                                             &wanted, size, 0x404040);
                         if (spark) {
                             SuckSparkData *data = (SuckSparkData *)spark->data;
                             FastVecSub(&motion, &before, &work);
@@ -2530,7 +2530,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
                     size = random_float_between(60000.0f, 180000.0f);
                     {
                         struct PartBase *inner =
-                            PartType23Spawn(&before, 0.0f, 1.0f, 1.0f, 6, &wanted, size, 0x7F404040);
+                            spawn_drifting_glow_particle(&before, 0.0f, 1.0f, 1.0f, 6, &wanted, size, 0x7F404040);
                         SPARK.part = inner;
                         if (inner) {
                             SuckSparkData *data = (SuckSparkData *)inner->data;
@@ -2669,7 +2669,7 @@ void collect_drop_in_suck_beam(Moby *m) {
     if (random_integer_below(10))
         return;
     if (m->pclass == 0 || m->pclass->type != MOBY_TYPE_BOLT) {
-        if (!is_bomb_glove_ammo_cc_de_3ee_d6_e1_d5_or_df(m))
+        if (!is_ammo_moby(m))
             return;
     }
     if (!(fast_vec_dist(&m->pos, pos = (char *)&g_hero.motion.pos) < 30.0f))
@@ -2794,7 +2794,7 @@ enum VendorOrbState { VENDOR_ORB_STARTS = 0, VENDOR_ORB_TURNS = 1 };
 
 /* The orb of the vendor */
 typedef struct VendorOrbVars {
-    struct HeroManipulator spin; /* 0x00 of its joint 1 */
+    Manip spin; /* 0x00 of its joint 1 */
     f32 angle; /* 0x40 of that joint */
 } VendorOrbVars;
 

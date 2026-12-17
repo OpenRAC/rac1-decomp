@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_001E94A8(void);
+extern void reset_gs_texture_allocation(void);
 
 #endif /* GAME_GAMEPLAY_ACTUATOR_H */

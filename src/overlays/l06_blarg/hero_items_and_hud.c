@@ -88,7 +88,7 @@ void l06_hero_update_transitions(void) {
     moby = g_hero.moby;
     prevSub = g_hero.state.control_mode;
     prevState = g_hero.state.step;
-    prevAnim = moby->prev_seq;
+    prevAnim = moby->next_seq;
     if (HeroL06_TryApplyHitKnockback(1) == 0) {
         if (g_hero.health.hp <= 0 && g_hero.state.control_mode != HERO_MODE_DYING &&
             (g_hero.state.current == HERO_STATE_IDLE || g_hero.state.current == HERO_STATE_RUN)) {
@@ -171,33 +171,33 @@ void l06_hero_update_transitions(void) {
 
                             flag = 1;
                             if (hero_slot_item_id(0) == ITEM_METAL_DETECTOR) {
-                                if (g_hero.moby->prev_seq != l06_hero_idle_sequence(0)) {
+                                if (g_hero.moby->next_seq != l06_hero_idle_sequence(0)) {
                                     set_hero_animation(l06_hero_idle_sequence(0), 0, -2.0f);
                                 }
                                 flag = 0;
                             }
                             if (g_hero.items[3].state == 2) {
                                 m = g_hero.items[3].moby;
-                                if (m != 0 && (m->anim_flags & MOBY_ANIM_LOOPED) && m->prev_seq != 1) {
+                                if (m != 0 && (m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                                 m = g_hero.items[3].moby2;
-                                if (m != 0 && (m->anim_flags & MOBY_ANIM_LOOPED) && m->prev_seq != 1) {
+                                if (m != 0 && (m->anim_flags & MOBY_ANIM_LOOPED) && m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
                             if (DEG(35) < blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] ||
                                 blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] > DEG(25)) {
                                 m = g_hero.items[3].moby;
-                                if (m != 0 && m->prev_seq != 1) {
+                                if (m != 0 && m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
                                 }
                                 m = g_hero.items[3].moby2;
-                                if (m != 0 && m->prev_seq != 1) {
+                                if (m != 0 && m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(12));
                                 }
                             }
-                            r = return_hero_animation_id_unchanged(moby->prev_seq);
+                            r = return_hero_animation_id_unchanged(moby->next_seq);
                             if (r == l06_hero_idle_sequence(0) && flag) {
                                 int fidget;
 
@@ -217,7 +217,7 @@ void l06_hero_update_transitions(void) {
                             } else if (g_hero.anim_flags & MOBY_ANIM_LOOPED) {
                                 int keep = 0;
                                 if (g_hero.item_anim_active != 0 && g_hero.item_anim_held != 0) {
-                                    if (g_hero.moby->prev_seq == g_hero.item_hold_anim ||
+                                    if (g_hero.moby->next_seq == g_hero.item_hold_anim ||
                                         g_hero.held_item_anim_blend[0] != 0) {
                                         keep = 1;
                                     }
@@ -233,7 +233,7 @@ void l06_hero_update_transitions(void) {
                             }
                         }
                         if (scale_ticks(10) < g_hero.state_timer) {
-                            if (g_hero.items[3].moby2 != 0 && g_hero.items[3].moby2->prev_seq == 1) {
+                            if (g_hero.items[3].moby2 != 0 && g_hero.items[3].moby2->next_seq == 1) {
                                 if (fast_dec_timer(&g_hero.slot3_anim_timer)) {
                                     if (DEG(32) > blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[2] &&
                                         blarg_hero_joint_eases[HERO_JOINT_HEAD].rot.f[1] < DEG(20) &&
@@ -252,7 +252,7 @@ void l06_hero_update_transitions(void) {
                                 cancel_hero_item_animation();
                             } else {
                                 int anim = blarg_item_defs[id].idle_anim;
-                                if (g_hero.moby->prev_seq != anim) {
+                                if (g_hero.moby->next_seq != anim) {
                                     if (g_hero.held_item_anim_blend[0] != 0) {
                                         g_hero.item_anim_fade = 1;
                                     }
@@ -309,7 +309,7 @@ void l06_hero_update_transitions(void) {
                             }
                         }
                         if ((g_controller_state.held & (PAD_R2 | PAD_R1)) && g_hero.grounded_frames != 0) {
-                            if (g_hero.moby->prev_seq != HERO_ANIM_CROUCH_SWING || !(g_hero.anim_frame < 108.0f)) {
+                            if (g_hero.moby->next_seq != HERO_ANIM_CROUCH_SWING || !(g_hero.anim_frame < 108.0f)) {
                                 HeroL06_TrySetMoveState(HERO_STATE_CROUCH, 1);
                                 break;
                             }
@@ -410,12 +410,12 @@ void l06_hero_update_transitions(void) {
                         if (g_hero.vehicle_mode == 0) {
                             if (g_hero.item_anim_held == 0 || g_hero.hide_hero != 0) {
                                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
-                                    if (g_hero.moby->prev_seq != HERO_ANIM_CROUCH) {
+                                    if (g_hero.moby->next_seq != HERO_ANIM_CROUCH) {
                                         set_hero_animation(HERO_ANIM_CROUCH, 0, scale_ticks(8));
                                     }
                                 } else {
                                     int a = l06_hero_idle_sequence(1);
-                                    if (g_hero.moby->prev_seq != a) {
+                                    if (g_hero.moby->next_seq != a) {
                                         set_hero_animation(a, 0, scale_ticks(8));
                                     }
                                 }
@@ -445,7 +445,7 @@ void l06_hero_update_transitions(void) {
                         HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
                         {
                             int a = l06_hero_idle_sequence(1);
-                            if (g_hero.moby->prev_seq != a) {
+                            if (g_hero.moby->next_seq != a) {
                                 set_hero_animation(a, 0, scale_ticks(8));
                             }
                         }
@@ -466,7 +466,7 @@ void l06_hero_update_transitions(void) {
                         if (g_hero.item_release_timer != 0) {
                             break;
                         }
-                        if (g_hero.moby->prev_seq == HERO_ANIM_ITEM_RELEASE) {
+                        if (g_hero.moby->next_seq == HERO_ANIM_ITEM_RELEASE) {
                             HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
                             break;
                         }
@@ -808,7 +808,7 @@ void l06_hero_update_transitions(void) {
                             set_hero_animation(l06_hero_idle_sequence(0), 0, scale_ticks(30));
                             break;
                         }
-                        if (g_hero.moby->prev_seq == HERO_ANIM_FALL_LOW) {
+                        if (g_hero.moby->next_seq == HERO_ANIM_FALL_LOW) {
                             HeroL06_TrySetMoveState(HERO_STATE_FALL, 0);
                         } else {
                             HeroL06_TrySetMoveState(HERO_STATE_FALL, 0);
@@ -975,12 +975,12 @@ void l06_hero_update_transitions(void) {
                             }
                             if (g_hero.grind_pose == -1) {
                                 int a = g_hero.grind_anim_variant + HERO_ANIM_GRIND;
-                                if (g_hero.moby->prev_seq != a) {
+                                if (g_hero.moby->next_seq != a) {
                                     set_hero_animation(a, 0, scale_ticks(12));
                                 }
                             } else {
                                 int a = g_hero.grind_pose + HERO_ANIM_GRIND_POSE;
-                                if (g_hero.moby->prev_seq != a) {
+                                if (g_hero.moby->next_seq != a) {
                                     set_hero_animation(a, 0, scale_ticks(12));
                                 }
                             }
@@ -991,12 +991,12 @@ void l06_hero_update_transitions(void) {
 
                                     HeroL06_TrySetMoveState(HERO_STATE_GRIND_JUMP, 1);
                                     g_hero.rail_gap_jump = 1;
-                                    h = jump_speed_4318(g_hero.motion.pos.f, g_hero.jump_target_pos.f, 0,
-                                                        g_hero.motion.flat_speed, -g_hero.jump_gravity);
+                                    h = get_jump_rise_speed(g_hero.motion.pos.f, g_hero.jump_target_pos.f, 0,
+                                                            g_hero.motion.flat_speed, -g_hero.jump_gravity);
                                     *(u128 *)v0 = 0;
                                     *(u128 *)v1 = 0;
                                     v1[2] = h;
-                                    t = calculate_triangular_corrected_scalar(v0, v1, 0, g_hero.jump_gravity);
+                                    t = predict_fall_height(v0, v1, 0, g_hero.jump_gravity);
                                     g_hero.jump_height_max = t + 0.05f;
                                     g_hero.jump_height = t;
                                     g_hero.jump_gravity = g_hero.rail_jump_gravity;
@@ -1194,7 +1194,7 @@ void l06_hero_update_transitions(void) {
                         float ledge_yaw;
 
                         if ((g_hero.anim_flags & MOBY_ANIM_LOOPED) &&
-                            g_hero.moby->prev_seq == HERO_ANIM_LEDGE_HANG_ENTRY) {
+                            g_hero.moby->next_seq == HERO_ANIM_LEDGE_HANG_ENTRY) {
                             set_hero_animation(HERO_ANIM_LEDGE_HANG, 0, scale_ticks(6));
                         }
                         stick_target_v(0, 1.0f);
@@ -1714,14 +1714,14 @@ void l06_hero_update_transitions(void) {
                                 configure_hero_point_effect_emission(0.016f, 0.002f, 5, 2, 0, 1);
                                 fr = truncate_float_to_s32(g_hero.jump_land_anim_frame) + 2;
                                 if (g_hero.target_anim_frame - 1.5f > g_hero.anim_frame) {
-                                    set_hero_animation(return_hero_animation_id_unchanged(moby->prev_seq), fr,
+                                    set_hero_animation(return_hero_animation_id_unchanged(moby->next_seq), fr,
                                                        scale_ticks(7));
                                 }
                             }
                             if (g_hero.rail_land_frames != 0) {
                                 g_hero.anim_speed = 1.0f;
                             } else if (g_hero.past_jump_apex != 0) {
-                                if (moby->prev_frame < truncate_float_to_s32(g_hero.jump_land_anim_frame)) {
+                                if (moby->next_frame < truncate_float_to_s32(g_hero.jump_land_anim_frame)) {
                                     if (g_hero.state.current == HERO_STATE_DOUBLE_JUMP && g_hero.anim_frame < 37.0f) {
                                         ApproachValue(&g_hero.anim_speed, 1.0f, g_frame_scale_sq * 0.15f);
                                     } else {
@@ -1735,7 +1735,7 @@ void l06_hero_update_transitions(void) {
                                     if (!isNear) {
                                         int fr = truncate_float_to_s32(g_hero.jump_land_anim_frame) + 2;
                                         if (g_hero.anim_speed > 1.8f) {
-                                            set_hero_animation(return_hero_animation_id_unchanged(moby->prev_seq), fr,
+                                            set_hero_animation(return_hero_animation_id_unchanged(moby->next_seq), fr,
                                                                g_hero.frames_to_land + 3);
                                         }
                                     }
@@ -1750,7 +1750,7 @@ void l06_hero_update_transitions(void) {
                                     g_hero.target_anim_frame - g_hero.anim_frame > 6.0f &&
                                     (return_hero_animation_id_unchanged(moby->seq) == HERO_ANIM_RUN_JUMP ||
                                      return_hero_animation_id_unchanged(moby->seq) == 9) &&
-                                    moby->seq == moby->prev_seq &&
+                                    moby->seq == moby->next_seq &&
                                     blarg_hero_speed_steps[1].speed * g_frame_time * 0.1f > g_hero.target_speed &&
                                     g_frame_time * 2.5f > g_hero.motion.flat_speed) {
                                     float sp = (float)scale_ticks(9) / g_hero.anim_speed;
@@ -1928,7 +1928,7 @@ void l06_hero_update_transitions(void) {
                             break;
                         }
                         if (g_hero.antenna_flash_timer == 0 && (g_hero.anim_flags & MOBY_ANIM_LOOPED)) {
-                            if (g_hero.moby->prev_seq != CLANK_ANIM_IDLE) {
+                            if (g_hero.moby->next_seq != CLANK_ANIM_IDLE) {
                                 set_hero_animation(CLANK_ANIM_IDLE, 0, scale_ticks(12));
                             } else if (random_float_between(0.0f, 1.0f) < 0.5f) {
                                 set_hero_animation(CLANK_ANIM_IDLE_FIDGET, 0, scale_ticks(8));
@@ -1959,7 +1959,7 @@ void l06_hero_update_transitions(void) {
                             HeroL06_TrySetMoveState(HERO_STATE_CLANK_RUN, 1);
                             break;
                         }
-                        if (g_hero.antenna_flash_timer == 0 && g_hero.moby->prev_seq == CLANK_ANIM_ANTENNA_FLASH) {
+                        if (g_hero.antenna_flash_timer == 0 && g_hero.moby->next_seq == CLANK_ANIM_ANTENNA_FLASH) {
                             set_hero_animation(CLANK_ANIM_IDLE, 0, scale_ticks(12));
                         }
                         break;
@@ -2027,13 +2027,13 @@ void l06_hero_update_transitions(void) {
                             g_hero.rail_land_frames = scale_ticks(1);
                             fr = truncate_float_to_s32(g_hero.target_anim_frame) + 3;
                             if (g_hero.anim_frame < g_hero.target_anim_frame) {
-                                set_hero_animation(moby->prev_seq, fr, scale_ticks(6));
+                                set_hero_animation(moby->next_seq, fr, scale_ticks(6));
                             }
                         }
                         if (g_hero.rail_land_frames != 0) {
                             g_hero.anim_speed = 1.0f;
                         } else if (g_hero.past_jump_apex != 0) {
-                            if (moby->prev_frame < truncate_float_to_s32(g_hero.target_anim_frame)) {
+                            if (moby->next_frame < truncate_float_to_s32(g_hero.target_anim_frame)) {
                                 int r = truncate_float_to_s32(
                                     l06_predict_hero_trajectory_intercept_time(60.0f, g_hero.jump_gravity, -1.0f));
                                 int fr;
@@ -2042,7 +2042,7 @@ void l06_hero_update_transitions(void) {
                                 adjust_hero_animation_speed_for_target_frame(g_hero.target_anim_frame, r, 0.5f, -1.0f);
                                 fr = truncate_float_to_s32(g_hero.target_anim_frame) + 1;
                                 if (g_hero.anim_speed > 1.8f) {
-                                    set_hero_animation(moby->prev_seq, fr, g_hero.frames_to_land + 2);
+                                    set_hero_animation(moby->next_seq, fr, g_hero.frames_to_land + 2);
                                 }
                                 if (g_hero.anim_speed < 0.2f) {
                                     g_hero.anim_speed = 0.2f;
@@ -2179,26 +2179,26 @@ void l06_hero_update_transitions(void) {
                         }
                         if (g_hero.state.current == HERO_STATE_CLANK_RUN) {
                             if (g_hero.anim_changing == 0 && g_frame_time * 3.0f * 0.5f > g_hero.motion.speed_xy &&
-                                g_hero.moby->prev_seq != CLANK_ANIM_WALK) {
+                                g_hero.moby->next_seq != CLANK_ANIM_WALK) {
                                 Moby *m = g_hero.moby;
                                 int fr =
-                                    (m->prev_frame * m->pclass->seqs[2]->nframes / m->pclass->seqs[3]->nframes + 1) %
+                                    (m->next_frame * m->pclass->seqs[2]->nframes / m->pclass->seqs[3]->nframes + 1) %
                                     m->pclass->seqs[2]->nframes;
 
                                 set_hero_animation(CLANK_ANIM_WALK, fr, scale_ticks(8));
                             } else if (g_hero.anim_changing == 0 &&
                                        g_frame_time * 3.0f * 0.6f < g_hero.motion.speed_xy &&
-                                       g_hero.moby->prev_seq != CLANK_ANIM_RUN) {
+                                       g_hero.moby->next_seq != CLANK_ANIM_RUN) {
                                 Moby *m = g_hero.moby;
                                 int fr =
-                                    (m->prev_frame * m->pclass->seqs[3]->nframes / m->pclass->seqs[2]->nframes + 7) %
+                                    (m->next_frame * m->pclass->seqs[3]->nframes / m->pclass->seqs[2]->nframes + 7) %
                                     m->pclass->seqs[3]->nframes;
 
                                 set_hero_animation(CLANK_ANIM_RUN, fr, scale_ticks(8));
                             }
-                            if (g_hero.moby->prev_seq == CLANK_ANIM_WALK) {
+                            if (g_hero.moby->next_seq == CLANK_ANIM_WALK) {
                                 g_hero.anim_speed = g_hero.motion.speed_xy * 90.0f;
-                            } else if (g_hero.moby->prev_seq == CLANK_ANIM_RUN) {
+                            } else if (g_hero.moby->next_seq == CLANK_ANIM_RUN) {
                                 g_hero.anim_speed = g_hero.motion.speed_xy * 20.0f;
                             }
                         } else {
@@ -2327,7 +2327,7 @@ void l06_hero_update_transitions(void) {
                         break;
                     case HERO_STATE_HOLOGUISE_IDLE:
                         if (g_hero.anim_flags & MOBY_ANIM_LOOPED) {
-                            if (g_hero.moby->prev_seq != HOLOGUISE_ANIM_IDLE) {
+                            if (g_hero.moby->next_seq != HOLOGUISE_ANIM_IDLE) {
                                 set_hero_animation(HOLOGUISE_ANIM_IDLE, 0, scale_ticks(12));
                             } else if (random_float_between(0.0f, 1.0f) < 0.5f) {
                                 set_hero_animation(HOLOGUISE_ANIM_IDLE_FIDGET, 0, scale_ticks(8));
@@ -2461,12 +2461,12 @@ void l06_hero_update_transitions(void) {
                         if (g_hero.vehicle_mode == 0) {
                             if (g_hero.item_anim_held == 0 || g_hero.hide_hero != 0) {
                                 if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
-                                    if (g_hero.moby->prev_seq != HERO_ANIM_CROUCH) {
+                                    if (g_hero.moby->next_seq != HERO_ANIM_CROUCH) {
                                         set_hero_animation(HERO_ANIM_CROUCH, 0, scale_ticks(8));
                                     }
                                 } else {
                                     int a = l06_hero_idle_sequence(1);
-                                    if (g_hero.moby->prev_seq != a) {
+                                    if (g_hero.moby->next_seq != a) {
                                         set_hero_animation(a, 0, scale_ticks(8));
                                     }
                                 }
@@ -2480,7 +2480,7 @@ void l06_hero_update_transitions(void) {
 
                             HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
                             a = l06_hero_idle_sequence(1);
-                            if (g_hero.moby->prev_seq != a) {
+                            if (g_hero.moby->next_seq != a) {
                                 set_hero_animation(a, 0, scale_ticks(8));
                             }
                         }
@@ -2518,7 +2518,7 @@ void l06_hero_update_transitions(void) {
     if (prevState != g_hero.state.step) {
         g_hero.step_frames = 0;
     }
-    if (prevAnim != moby->prev_seq) {
+    if (prevAnim != moby->next_seq) {
         g_hero.anim_seq_frames = 0;
     }
 }

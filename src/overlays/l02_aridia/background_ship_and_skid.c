@@ -77,7 +77,7 @@ struct SkidMcMarxVars {
 /* Aridia lift platform: index of the driver moby. */
 struct LiftcarVars {
     u8 pad_00[96];
-    u8 entity_matrix[64]; /* 0x60: update_entity_matrix block */
+    u8 entity_matrix[64]; /* 0x60: get_moby_ride_from_poses block */
     s32 driver; /* 0xA0 */
     s32 voice; /* 0xA4: sound slot of the loop sound, -1 when none */
 };
@@ -183,8 +183,8 @@ void skids_agent_update(Moby *m) {
             d->f178->flags |= 0x100;
             break;
         case 1:
-            if (d->f8 == 1 && is_point_inside_clip_volume(
-                                  &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos, d->f154) != 0) {
+            if (d->f8 == 1 && is_point_in_cuboid(&((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos,
+                                                 d->f154) != 0) {
                 d->fC = 255.0f;
             } else {
                 d->fC = 3.7f;
@@ -217,12 +217,12 @@ void skids_agent_update(Moby *m) {
                     stats->f74 = stats->f74 | (1 << g_current_level_index) | 0x80000000;
                 }
             }
-            if (m->prev_seq == 0 && FastDecTimer((int *)&d->f172) != 0) {
+            if (m->next_seq == 0 && FastDecTimer((int *)&d->f172) != 0) {
                 d->f172 = truncate_float_to_s32(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
-                if (m->prev_seq != 1) {
+                if (m->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
-            } else if (m->prev_seq == 1 && (m->anim_flags & 2)) {
+            } else if (m->next_seq == 1 && (m->anim_flags & 2)) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
@@ -302,7 +302,7 @@ void skids_agent_update(Moby *m) {
     }
     if (d->f178 != 0) {
         moby_point_position(m, 2, ((float *)&d->f178->pos));
-        build_moby_bone_transform(m, 2, v0);
+        get_moby_joint_matrix_in_level(m, 2, v0);
         copy_matrix3x4(((char *)&d->f178->rot_row0), v0);
         transform_vector_by_basis(v4, &skids_agent_prop_offset, ((char *)&d->f178->rot_row0));
         FastVecAdd(((float *)&d->f178->pos), ((float *)&d->f178->pos), v4);
@@ -311,7 +311,7 @@ void skids_agent_update(Moby *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (m->prev_seq == 0) {
+    if (m->next_seq == 0) {
         char *player = &((struct Hero *)((char *)&hero_globals_base_r + 0xE1D))->motion.pos;
         tracking = 1;
         if (vec_distance_xy(((float *)&m->pos), player) < 8.0f &&
@@ -405,7 +405,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
             init_moby_height_range(m);
             break;
         case 1:
-            if (d->unk_08 == 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {
+            if (d->unk_08 == 1 && is_point_in_cuboid(&g_hero.motion.pos, d->clip_volume) != 0) {
                 d->talk_range = 255.0f;
             } else {
                 d->talk_range = 2.5f;
@@ -423,15 +423,15 @@ void SkidMcMarxAridiaUpdate(char *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (((Moby *)m)->prev_seq == 0 && FastDecTimer((int *)&d->blink_timer)) {
+            if (((Moby *)m)->next_seq == 0 && FastDecTimer((int *)&d->blink_timer)) {
                 int mode;
                 d->blink_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
                 mode = 1;
                 if (random_integer_below(2) == 0)
                     mode = 2;
-                if (((Moby *)m)->prev_seq != mode)
+                if (((Moby *)m)->next_seq != mode)
                     MobyBlendAnimation(m, mode, 0, scale_ticks(10));
-            } else if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->prev_seq != 0) {
+            } else if ((((Moby *)m)->anim_flags & 2) && ((Moby *)m)->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             break;
@@ -453,7 +453,7 @@ void SkidMcMarxAridiaUpdate(char *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (((Moby *)m)->prev_seq == 0) {
+    if (((Moby *)m)->next_seq == 0) {
         p = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy(m + 0x10, p) < 8.0f &&
@@ -544,7 +544,7 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
     float yaw;
     char *table;
     if (data->state == 1) {
-        if (is_point_inside_clip_volume(hero_pos, data->clip_volume) == 0) {
+        if (is_point_in_cuboid(hero_pos, data->clip_volume) == 0) {
             data->state = 0;
             set_hud_element_flags(data->hud_bar_a, 0);
             data->hud_bar_a = -1;
@@ -585,7 +585,7 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
             data->unk08 = 1;
         }
     } else if (data->state == 0) {
-        if (is_point_inside_clip_volume(hero_pos, data->clip_volume) != 0) {
+        if (is_point_in_cuboid(hero_pos, data->clip_volume) != 0) {
             data->state = 1;
             data->hud_bar_b =
                 show_hud_element(HUD_SLOT_COUNTER_A | HUD_KEEP_VISIBLE, HUD_ICON_COUNTER_A, init_hud_counter_no_offset,
@@ -626,7 +626,7 @@ void liftcar_platform_update(struct Moby *moby) {
     qcopy(&moby->pos, &pos);
     switch (moby->state) {
         case 0:
-            build_moby_bone_transform(driver, 0, joint_mtx);
+            get_moby_joint_matrix_in_level(driver, 0, joint_mtx);
             moby->rot.z = fast_atan2(joint_mtx[0], joint_mtx[1]);
             moby->state = 1;
             MobyBlendAnimation(driver, 3, 0, 0);
@@ -664,7 +664,7 @@ void liftcar_platform_update(struct Moby *moby) {
             break;
         case 2:
         case 4:
-            build_moby_bone_transform(driver, 0, joint_mtx);
+            get_moby_joint_matrix_in_level(driver, 0, joint_mtx);
             moby->rot.z = fast_atan2(joint_mtx[0], joint_mtx[1]);
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 1.5f && g_hero.motion.pos.f[2] < moby->pos.z - 1.5f) {
                 driver->anim_speed = 0.0f;
@@ -711,7 +711,7 @@ void liftcar_platform_update(struct Moby *moby) {
             break;
     }
     FastVecAdd(&delta, &delta, &moby->pos);
-    update_entity_matrix(data->entity_matrix, &delta, &old_rot, &moby->rot);
+    get_moby_ride_from_poses(data->entity_matrix, &delta, &old_rot, &moby->rot);
 }
 extern int aridia_ocean_clip_culling_override MACRO_ADDR;
 
@@ -736,20 +736,17 @@ void func_L02_002EB480_r(Moby *m) {
 
     begin_animated_frame_rendering(0.0f, 260080.0f, 255.0f, 0.0f, 15, 15, 25, 30, 40, 64,
                                    aridia_ocean_animated_frame_packet);
-    if (aridia_ocean_clip_culling_override != 0 ||
-        (d[0] != -1 && is_point_inside_clip_volume(aridia_camera_pos, d[0]))) {
+    if (aridia_ocean_clip_culling_override != 0 || (d[0] != -1 && is_point_in_cuboid(aridia_camera_pos, d[0]))) {
         RefreshPointLight_r(aridia_ocean_first_clip_draw_data);
     }
-    if (aridia_ocean_clip_culling_override != 0 ||
-        (d[1] != -1 && is_point_inside_clip_volume(aridia_camera_pos, d[1]))) {
+    if (aridia_ocean_clip_culling_override != 0 || (d[1] != -1 && is_point_in_cuboid(aridia_camera_pos, d[1]))) {
         RefreshPointLight_r(aridia_ocean_middle_clip_first_draw_data);
         RefreshPointLight_r(aridia_ocean_zone1_part1);
         RefreshPointLight_r(aridia_ocean_zone1_part2);
         RefreshPointLight_r(aridia_ocean_zone1_part3);
         RefreshPointLight_r(aridia_ocean_middle_clip_last_draw_data);
     }
-    if (aridia_ocean_clip_culling_override != 0 ||
-        (d[2] != -1 && is_point_inside_clip_volume(aridia_camera_pos, d[2]))) {
+    if (aridia_ocean_clip_culling_override != 0 || (d[2] != -1 && is_point_in_cuboid(aridia_camera_pos, d[2]))) {
         RefreshPointLight_r(aridia_ocean_last_clip_draw_data);
     }
     prepare_scaled_table_on_stack_r();
@@ -893,8 +890,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     int *data = ((int *)((Moby *)moby)->pvars);
     ((Moby *)moby)->update_dist = 255;
 
-    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x17]) != 0 &&
-        *(unsigned int *)(VIA_BASE(hero_pos) + 0x200C) < 2) {
+    if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x17]) != 0 && *(unsigned int *)(VIA_BASE(hero_pos) + 0x200C) < 2) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x278) == 0 && usage_stats_entry20_count == 0) {
             int count = 0;
@@ -914,7 +910,7 @@ void TutorialHintUpdate(unsigned char *moby) {
 
     switch (data[0x15]) {
         case 0:
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x12]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x12]) != 0) {
                 if (*(int *)(VIA_BASE(hero_pos) + 0x2004) == 44) {
                     data[0x15] = 1;
                 }
@@ -924,7 +920,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
             if (h->grounded_frames != 0) {
                 data[0x15] = 0;
-            } else if (is_point_inside_clip_volume(&h->motion.pos, data[0x13]) != 0) {
+            } else if (is_point_in_cuboid(&h->motion.pos, data[0x13]) != 0) {
                 unsigned char *q = VIA_BASE(gSkillPoints);
                 if (q[1] == 0) {
                     q[1] = 1;
@@ -939,7 +935,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x60) == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[4]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[4]) != 0) {
                 int lvl = data[0];
                 if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = VIA_BASE(item_available);
@@ -954,7 +950,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         }
     }
 
-    if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x10]) != 0) {
+    if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x10]) != 0) {
         data[0x16] = 1;
     }
     if (data[0x16] != 0) {
@@ -978,7 +974,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x68) == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[4]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[4]) != 0) {
                 int lvl = data[0];
                 if (saved_mission_state[g_current_level_index][lvl] != 255) {
                     unsigned char *f = VIA_BASE(item_available);
@@ -994,7 +990,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x80) == 0) {
             struct Hero *h;
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[6]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[6]) != 0) {
                 *(unsigned short *)(b + 0x80) = 0xFFFF;
             }
             h = (struct Hero *)VIA_BASE(g_hero);
@@ -1003,7 +999,7 @@ void TutorialHintUpdate(unsigned char *moby) {
                 data[0xC]++;
             }
             if (data[0xC] >= 2) {
-                if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[7]) != 0) {
+                if (is_point_in_cuboid(VIA_BASE(hero_pos), data[7]) != 0) {
                     help_request(HELP_SWING_FARTHER, 16);
                 }
             }
@@ -1011,7 +1007,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     }
 
     if (((Flags_0013D5C8 *)VIA_BASE(item_available))->b[0xC] == 0) {
-        if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[5]) != 0) {
+        if (is_point_in_cuboid(VIA_BASE(hero_pos), data[5]) != 0) {
             char *b = VIA_BASE(help_records);
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x8A) * 600;
             if ((int)(scale_ticks(18) * 60.0f) < t || *(unsigned short *)(b + 0x8A) * 600 == 0) {
@@ -1025,7 +1021,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         }
     }
     if (((Flags_0013D5C8 *)VIA_BASE(item_available))->b[0xC] != 0 &&
-        is_point_inside_clip_volume(VIA_BASE(hero_pos), data[5]) != 0) {
+        is_point_in_cuboid(VIA_BASE(hero_pos), data[5]) != 0) {
         char *b = VIA_BASE(help_records);
         if (*(unsigned short *)(b + 0x90) != 0) {
             int t = scale_ticks(gameplay_event_frame_count) - *(unsigned short *)(b + 0x92) * 600;
@@ -1046,7 +1042,7 @@ void TutorialHintUpdate(unsigned char *moby) {
             }
             *(int *)(b + 0x94) = *(int *)(b + 0x94) | (1 << g_current_level_index) | 0x80000000;
         }
-    } else if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[7]) != 0) {
+    } else if (is_point_in_cuboid(VIA_BASE(hero_pos), data[7]) != 0) {
         char *b = VIA_BASE(help_records);
         *(unsigned short *)(b + 0x90) = 0xFFFF;
     }
@@ -1075,7 +1071,7 @@ void TutorialHintUpdate(unsigned char *moby) {
     {
         unsigned char *g = VIA_BASE(gSpecialItems);
         if (g[0x14] == 0) {
-            if (is_point_inside_clip_volume(VIA_BASE(hero_pos), data[0x11]) != 0) {
+            if (is_point_in_cuboid(VIA_BASE(hero_pos), data[0x11]) != 0) {
                 g[0x14] = 1;
             }
         }

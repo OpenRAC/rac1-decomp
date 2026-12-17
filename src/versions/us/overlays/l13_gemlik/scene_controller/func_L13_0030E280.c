@@ -31,7 +31,7 @@ void blarg_ship_1805_update(void *moby) {
                 } else {
                     *(float *)(data + 0x20) = a - b;
                     ((unsigned char *)data)[0x67] = 250;
-                    RerollEffectCounter(moby, (short *)p);
+                    StartColorFade(moby, (short *)p);
                 }
                 ((unsigned char *)m)[0xA4] = 255;
             }

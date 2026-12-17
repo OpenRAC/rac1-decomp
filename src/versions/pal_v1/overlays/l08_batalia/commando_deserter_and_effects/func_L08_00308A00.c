@@ -8,14 +8,13 @@ void Moby1349Update(char *m) {
 
     switch (data->state) {
         case 0:
-            if (is_point_inside_clip_volume(&hero_p.motion.pos, data->third) &&
-                hero_p.state.control_mode == HERO_MODE_GRIND)
+            if (is_point_in_cuboid(&hero_p.motion.pos, data->third) && hero_p.state.control_mode == HERO_MODE_GRIND)
                 data->state = 1;
             break;
         case 1:
             if (hero_p.state.current == HERO_STATE_GRIND_COLLISION_RECOVERY) {
                 data->state = 0;
-            } else if (is_point_inside_clip_volume(&hero_p.motion.pos, data->fourth) && unl_p[0xB] == 0) {
+            } else if (is_point_in_cuboid(&hero_p.motion.pos, data->fourth) && unl_p[0xB] == 0) {
                 unl_p[0xB] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
@@ -23,7 +22,7 @@ void Moby1349Update(char *m) {
             break;
     }
     if (ia_p[29] == 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->first)) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->first)) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[48].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[48].best * 600 == 0) {
                 help_request(HELP_NEED_GRINDBOOTS, 48);
@@ -35,7 +34,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[29] != 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->first) && alt_p[0x2F] == 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->first) && alt_p[0x2F] == 0) {
             if (HR[49].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[49].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[49].best * 600 == 0) {
@@ -55,7 +54,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[28] == 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
             elapsed = scale_ticks(gameplay_event_frame_count) - HR[50].best * 600;
             if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[50].best * 600 == 0) {
                 help_request(HELP_NEED_MAGNEBOOTS, 50);
@@ -68,7 +67,7 @@ void Moby1349Update(char *m) {
         }
     }
     if (ia_p[28] != 0) {
-        if (is_point_inside_clip_volume(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
+        if (is_point_in_cuboid(&hero_p.motion.pos, data->second) && level_available_base[7] != 0) {
             if (HR[112].count != 0) {
                 elapsed = scale_ticks(gameplay_event_frame_count) - HR[112].best * 600;
                 if ((int)((float)scale_ticks(18) * 60.0f) < elapsed || HR[112].best * 600 == 0) {

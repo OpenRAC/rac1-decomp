@@ -46,7 +46,7 @@ void vendor_update(Moby *moby) {
                 if (vec_distance_xy(&moby->pos, hero_pos) <= 16.0f) {
                     if (absolute_float(moby->pos.z - hero_pos->f[2]) <= 8.0f) {
                         moby->state = VENDOR_MACHINE_OPEN;
-                        if (moby->prev_seq != 1)
+                        if (moby->next_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, 10);
                         vars->ring->flags &= ~MOBY_HIDDEN;
                     }
@@ -78,7 +78,7 @@ void vendor_update(Moby *moby) {
             if ((level_frame_counter & 7) == 0) {
                 if (18.0f < distance || 10.0f < height) {
                     moby->state = VENDOR_MACHINE_CLOSED;
-                    if (moby->prev_seq != 0)
+                    if (moby->next_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, 10);
                     return;
                 }

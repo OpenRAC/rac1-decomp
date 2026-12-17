@@ -1738,7 +1738,7 @@ void update_world_object_animation(void *arg0) {
             idx = ((struct PartList *)mob->pclass)->used;
             ((struct PartList *)mob->pclass)->used = idx + 1;
             mob->seq = idx;
-            mob->prev_seq = idx;
+            mob->next_seq = idx;
             mob->draw_dist = 511;
             mob->flags |= 6;
             mob->unk72 = 255;

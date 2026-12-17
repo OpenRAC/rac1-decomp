@@ -66,7 +66,7 @@ void alien_queen_update(unsigned char *moby) {
             ((Moby *)moby)->state = 2;
             *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
             ((Moby *)moby)->flags = (((Moby *)moby)->flags | 0x1000) & 0xFFFE;
-            if ((unsigned char)((Moby *)moby)->prev_seq != 8) {
+            if ((unsigned char)((Moby *)moby)->next_seq != 8) {
                 MobyBlendAnimation(moby, 8, 0, scale_ticks(1));
             }
             start_alien_queen_intro_q(moby);
@@ -75,9 +75,9 @@ void alien_queen_update(unsigned char *moby) {
             float g = g_frame_time_sq_q * 30.0f;
             ((Moby *)moby)->pos.z = ((Moby *)moby)->pos.z + data->vel_z;
             data->vel_z = data->vel_z - g;
-            if ((unsigned char)((Moby *)moby)->prev_seq == 8) {
+            if ((unsigned char)((Moby *)moby)->next_seq == 8) {
                 if (absolute_float((((Moby *)moby)->pos.z - data->home_z) / data->vel_z) <= 6.0f &&
-                    (unsigned char)((Moby *)moby)->prev_seq != 9) {
+                    (unsigned char)((Moby *)moby)->next_seq != 9) {
                     MobyBlendAnimation(moby, 9, 0, scale_ticks(5));
                 }
             } else {
@@ -85,9 +85,9 @@ void alien_queen_update(unsigned char *moby) {
                     ((Moby *)moby)->pos.z = data->home_z;
                 }
                 if (((Moby *)moby)->anim_time == 0.0f && (((Moby *)moby)->anim_flags & 2)) {
-                    if ((unsigned char)((Moby *)moby)->prev_seq == 9) {
+                    if ((unsigned char)((Moby *)moby)->next_seq == 9) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(30));
-                    } else if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                    } else if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(30));
                     }
                 }
@@ -99,7 +99,7 @@ void alien_queen_update(unsigned char *moby) {
             break;
         }
         case 3:
-            if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
+            if ((unsigned char)((Moby *)moby)->next_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 activate_listed_state_15_mobys_at_raised_positions_q(moby);
@@ -111,7 +111,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             break;
         case 5:
-            if ((unsigned char)((Moby *)moby)->prev_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
+            if ((unsigned char)((Moby *)moby)->next_seq == 6 && ((Moby *)moby)->anim_time == 0.0f &&
                 (((Moby *)moby)->anim_flags & 2)) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 clear_moby_list_state_18_q(data->list_f4);
@@ -132,7 +132,7 @@ void alien_queen_update(unsigned char *moby) {
                  count_active_moby_group_members(data->list_f4, -1) == 0)) {
                 ((Moby *)moby)->state = 8;
                 data->timer = scale_ticks(1200);
-                if ((unsigned char)((Moby *)moby)->prev_seq != 3) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
                 }
             }
@@ -141,7 +141,7 @@ void alien_queen_update(unsigned char *moby) {
             if (data->phase == 2)
                 break;
             ((Moby *)moby)->state = 8;
-            if ((unsigned char)((Moby *)moby)->prev_seq == 3)
+            if ((unsigned char)((Moby *)moby)->next_seq == 3)
                 break;
             MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             return;
@@ -180,7 +180,7 @@ void alien_queen_update(unsigned char *moby) {
             if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
                 ((Moby *)moby)->state = 9;
                 ((Moby *)moby)->command = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 4) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                     return;
                 }
@@ -193,7 +193,7 @@ void alien_queen_update(unsigned char *moby) {
                 data->timer = scale_ticks(1200);
                 ((Moby *)moby)->state = 11;
                 ((Moby *)moby)->command = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 6) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(20));
                 }
             }
@@ -205,7 +205,7 @@ void alien_queen_update(unsigned char *moby) {
                                      g_frame_time_q * DEG(180));
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 10;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 5) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
                     return;
                 }
@@ -215,7 +215,7 @@ void alien_queen_update(unsigned char *moby) {
             QueenProbe probe;
             float buf[4];
             fast_dec_timer(&data->timer);
-            if (1.0f < compute_interpolated_record_value(moby) && compute_interpolated_record_value(moby) < 8.0f) {
+            if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
                 v[0] = FastCos(((Moby *)moby)->rot.z) * 0.45f;
                 v[1] = FastSin(((Moby *)moby)->rot.z) * 0.45f;
                 v[2] = 0.0f;
@@ -244,7 +244,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -253,7 +253,7 @@ void alien_queen_update(unsigned char *moby) {
         case 11:
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = ((Moby *)moby)->command;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -281,7 +281,7 @@ void alien_queen_update(unsigned char *moby) {
             }
             if (dist < 1.0f) {
                 ((Moby *)moby)->state = 7;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
@@ -300,7 +300,7 @@ void alien_queen_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 15;
                 ((Moby *)moby)->visible = 0;
                 *(int *)&((Moby *)moby)->collision = 0;
-                if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+                if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                     return;
                 }
@@ -310,12 +310,12 @@ void alien_queen_update(unsigned char *moby) {
                 break;
             qcopy(v, &((struct Moby *)moby)->pos);
             v[2] = v[2] + 1.0f;
-            spawn_color_swapped_explosion_burst(moby, v, -1, 2.0f, 20.0f);
+            spawn_small_gold_explosion(moby, v, -1, 2.0f, 20.0f);
             spawn_moby_break_fragments(moby, 1698, 1, 1699, 3, 6, 2);
             set_moby_and_links_to_states_4_and_5_q(level_mobys_q_q + (data->door_b << 8));
             set_listed_class_16f_state_2_and_clear_data_28_q(data->list_16f);
             ((Moby *)moby)->state = 15;
-            if ((unsigned char)((Moby *)moby)->prev_seq != 1) {
+            if ((unsigned char)((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
             }
             *(int *)&((Moby *)moby)->collision = 0;

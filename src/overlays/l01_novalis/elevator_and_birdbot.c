@@ -321,7 +321,7 @@ void spawn_birdbot_movement_particles(SplashMoby *m, u128 *origin) {
         c1 = &inner.c[random_integer_below(6)];
         c2 = &outer.c[random_integer_below(6)];
         size = random_float_between(105000.0f, 157500.0f);
-        spawn_effect_particle_with_target_scalar(&tmp, &vel, *c1, *c2, size, scale_ticks(random_int_between(5, 15)));
+        spawn_growing_particle(&tmp, &vel, *c1, *c2, size, scale_ticks(random_int_between(5, 15)));
     }
 }
 typedef u32 u128_E7B68 __attribute__((mode(TI), aligned(16)));
@@ -621,7 +621,7 @@ void birdbot_update(Moby *m) {
     res = 0;
     v = (PeVars *)m->pvars;
     idx = v->main.idx;
-    frame = compute_interpolated_record_value(m);
+    frame = get_moby_anim_frame(m);
     if (v->w38 != 0 || v->h1E2 != 0) {
         flag = 1;
     }
@@ -680,12 +680,12 @@ void birdbot_update(Moby *m) {
                 v->w94 = 1;
                 v->bAD = 0;
                 va = hit->pos;
-                trooper_knockback_arc(&va, &ang, &v->f88, &v->f8C);
+                split_hit_push(&va, &ang, &v->f88, &v->f8C);
                 InitKnockback_v(ang, m, v->x70, 9, scale_ticks(2), 0);
                 v->b67 = 180;
                 m->state = 14;
                 m->flags &= 0xEFFF;
-                RerollEffectCounter(m, (short *)v->x60);
+                StartColorFade(m, (short *)v->x60);
                 v->h26 = scale_ticks(60);
                 break;
             case 3:
@@ -701,13 +701,13 @@ void birdbot_update(Moby *m) {
                 v->fC4 = 10.0f;
                 v->bAD = 0;
                 va = hit->pos;
-                trooper_knockback_arc(&va, &ang, &v->f88, &v->f8C);
+                split_hit_push(&va, &ang, &v->f88, &v->f8C);
                 InitKnockback_v(ang, m, v->x70, 12, 6, 0);
-                if (m->prev_seq != 11) {
+                if (m->next_seq != 11) {
                     MobyBlendAnimation(m, 11, 0, scale_ticks(6));
                 }
                 m->state = 12;
-                RerollEffectCounter(m, (short *)v->x60);
+                StartColorFade(m, (short *)v->x60);
                 break;
             case 4:
             case 5:
@@ -721,10 +721,10 @@ void birdbot_update(Moby *m) {
                 v->fC4 = 13.5f;
                 v->bAD = 0;
                 va = hit->pos;
-                trooper_knockback_arc(&va, &ang, &v->f88, &v->f8C);
+                split_hit_push(&va, &ang, &v->f88, &v->f8C);
                 InitKnockback_v(ang, m, v->x70, 14, 6, 0);
                 m->state = 12;
-                RerollEffectCounter(m, (short *)v->x60);
+                StartColorFade(m, (short *)v->x60);
                 break;
         }
     }
@@ -787,7 +787,7 @@ void birdbot_update(Moby *m) {
             v->b28 = 1;
             clear_u64_value(&v->v40);
             v->w1C8 = -1;
-            if (m->prev_seq != 0) {
+            if (m->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(5));
             }
             v->h1E0 = (*(unsigned short *)&m->draw_dist);
@@ -820,7 +820,7 @@ void birdbot_update(Moby *m) {
                     v->h1A4 = 0;
                     v->f198 = 4.0f;
                     m->state = 6;
-                    if (m->prev_seq != 4) {
+                    if (m->next_seq != 4) {
                         MobyBlendAnimation(m, 4, 0, scale_ticks(6));
                     }
                     v->w190 = 0;
@@ -834,7 +834,7 @@ void birdbot_update(Moby *m) {
                         int i;
                         float f;
 
-                        if (m->prev_seq != 8) {
+                        if (m->next_seq != 8) {
                             MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                         }
                         i = idx;
@@ -854,8 +854,8 @@ void birdbot_update(Moby *m) {
             break;
         }
         case 2:
-            if (vec_distance_xy(&m->pos, &tgt) < v->f1A8 ||
-                is_point_inside_clip_volume(&g_hero.motion.pos, v->w1C0) != 0 || v->w1E8 != 0) {
+            if (vec_distance_xy(&m->pos, &tgt) < v->f1A8 || is_point_in_cuboid(&g_hero.motion.pos, v->w1C0) != 0 ||
+                v->w1E8 != 0) {
                 if (v->w1C4 != -1) {
                     char *p;
 
@@ -867,7 +867,7 @@ void birdbot_update(Moby *m) {
                 }
                 m->collision = (u32)(*(int *)(((char *)m->pclass) + 0x10));
                 m->flags &= 0xFFBE;
-                if (m->prev_seq != 8) {
+                if (m->next_seq != 8) {
                     MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                 }
                 m->state = 3;
@@ -888,7 +888,7 @@ void birdbot_update(Moby *m) {
                 path = s->path;
                 qcopy(&vb, &path->pts[next]);
                 if (s->idx == path->count - 1) {
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(5));
                     }
                     m->state = 1;
@@ -928,7 +928,7 @@ void birdbot_update(Moby *m) {
                 }
                 FastVecAdd(&m->pos, &m->pos, &v->v1D0);
                 if (fast_vec_dist(&m->pos, camera_points + (v->w1E4 << 7) + 0x30) < g_frame_time * 10.0f) {
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(5));
                     }
                     m->state = 1;
@@ -941,7 +941,7 @@ void birdbot_update(Moby *m) {
                 }
                 FastVecAdd(&m->pos, &m->pos, &va);
                 if (FastVecLength(&va) < g_frame_time) {
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(5));
                     }
                     m->state = 1;
@@ -975,7 +975,7 @@ void birdbot_update(Moby *m) {
                                              truncate_float_to_s32_r(multiply_global_factor(10.0f)));
                     v->h1A4++;
                 } else {
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(5));
                     }
                     m->state = 1;
@@ -985,7 +985,7 @@ void birdbot_update(Moby *m) {
             if (frame < 2.0f) {
                 if (v->h1A4 >= 4 || vec_distance_xy(&m->pos, &tgt) > (flag ? v->f1A0 * 2.0f : v->f1A0) ||
                     absolute_float((*(float *)&m->pos.z) - tgt.pos.f[2]) > 6.0f) {
-                    if (m->prev_seq != 5) {
+                    if (m->next_seq != 5) {
                         MobyBlendAnimation(m, 5, 5, scale_ticks(10));
                     }
                     m->anim_speed = 0.5f;
@@ -998,9 +998,9 @@ void birdbot_update(Moby *m) {
 
             a = fast_atan2(tgt.pos.f[0] - (*(float *)&m->pos.x), tgt.pos.f[1] - (*(float *)&m->pos.y));
             MobySpringTurn((char *)m, &v->f194, a, 0.02f, 0.3f, 0.1f);
-            if (m->prev_seq == 0) {
+            if (m->next_seq == 0) {
                 if (fast_dec_timer(&v->w190) != 0) {
-                    if (m->prev_seq != 5) {
+                    if (m->next_seq != 5) {
                         MobyBlendAnimation(m, 5, 0, scale_ticks(15));
                     }
                 }
@@ -1010,7 +1010,7 @@ void birdbot_update(Moby *m) {
                               absolute_float((*(float *)&m->pos.z) - tgt.pos.f[2]) < 6.0f)) &&
                     res != 0 && fast_vec_dist(&m->pos, (PeVec *)v->main.path + (idx + 1)) > 0.25f) {
                     v->main.idx = idx;
-                    if (m->prev_seq != 8) {
+                    if (m->next_seq != 8) {
                         MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                     }
                     m->anim_speed = birdbot_path_entry_animation_speed_gp;
@@ -1032,7 +1032,7 @@ void birdbot_update(Moby *m) {
                             v->h1A4 = 0;
                             v->f198 = 4.0f;
                             m->state = 6;
-                            if (m->prev_seq != 4) {
+                            if (m->next_seq != 4) {
                                 MobyBlendAnimation(m, 4, 0, scale_ticks(6));
                             }
                             v->w190 = 0;
@@ -1040,7 +1040,7 @@ void birdbot_update(Moby *m) {
                         }
                         v->w190 = scale_ticks(60);
                     }
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(5));
                     }
                     m->state = 1;
@@ -1128,15 +1128,15 @@ void birdbot_update(Moby *m) {
                     SpringTurn(&v->f1BC, (*(float *)&m->rot.y), v->f1B8 / k * DEG(30), g_frame_time_sq * DEG(360),
                                g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
             }
-            if (m->prev_seq != 10 && v->f1B8 <= 0.0f &&
+            if (m->next_seq != 10 && v->f1B8 <= 0.0f &&
                 FastDiffRots((*(float *)&m->rot.z), fast_atan2(tgt.pos.f[0] - (*(float *)&m->pos.x),
                                                                tgt.pos.f[1] - (*(float *)&m->pos.y))) < DEG(2)) {
                 v->f1B8 = 0.0f;
-                if (m->prev_seq != 10) {
+                if (m->next_seq != 10) {
                     MobyBlendAnimation(m, 10, 0, scale_ticks(3));
                 }
             } else if (m->seq == 10 && (m->anim_flags & 2)) {
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(6));
                 }
                 m->state = 1;
@@ -1149,7 +1149,7 @@ void birdbot_update(Moby *m) {
                     int i;
                     float f;
 
-                    if (m->prev_seq != 8) {
+                    if (m->next_seq != 8) {
                         MobyBlendAnimation(m, 8, 0, scale_ticks(10));
                     }
                     i = idx;
@@ -1159,7 +1159,7 @@ void birdbot_update(Moby *m) {
                     m->state = 9;
                     return;
                 }
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(6));
                 }
                 m->state = 1;
@@ -1376,24 +1376,24 @@ void peckbot_update(Moby *m) {
                 v->f138 = g_frame_time * 11.0f;
                 v->f13C = g_frame_time * 11.0f;
                 va = hit->pos;
-                trooper_knockback_arc(&va, &ang, &v->f138, &v->f13C);
+                split_hit_push(&va, &ang, &v->f138, &v->f13C);
                 InitKnockback_v(ang, m, v->x120, 7, 1, 0);
                 v->f170 = 11.0f;
                 v->f174 = 18.0f;
                 m->state = 99;
                 v->x110[7] = 120;
-                RerollEffectCounter(m, (short *)v->x110);
+                StartColorFade(m, (short *)v->x110);
                 SetDeathBits(m, 0, -1);
             } else {
                 va = hit->pos;
-                trooper_knockback_arc(&va, &ang, &v->f138, &v->f13C);
+                split_hit_push(&va, &ang, &v->f138, &v->f13C);
                 InitKnockback_v(ang, m, v->x120, 6, 1, 0);
                 v->f170 = 5.0f;
                 v->f174 = 10.0f;
                 m->state = 6;
                 *(unsigned char *)&v->x110[7] = 250;
                 v->h26 = scale_ticks(60);
-                RerollEffectCounter(m, (short *)v->x110);
+                StartColorFade(m, (short *)v->x110);
             }
         }
     }
@@ -1404,13 +1404,13 @@ void peckbot_update(Moby *m) {
             v->b29 = 0;
             if (v->h20A != 0) {
                 m->state = 1;
-                if (m->prev_seq != 4) {
+                if (m->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 0, 0);
                 }
             } else {
                 m->state = 14;
                 m->pos.z += 6.0f;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, 0);
                 }
             }
@@ -1484,8 +1484,8 @@ void peckbot_update(Moby *m) {
             g = probe_ground_height(&m->pos, 0, 0.5f);
             ApproachValue(&v->v40.f[2], -(g_frame_time * 8.0f), g_frame_time_sq * 10.8f);
             m->pos.z += v->v40.f[2];
-            if (m->prev_seq != 1 && m->pos.z - g <= g_frame_time * 8.0f * multiply_global_factor(45.0f) &&
-                m->prev_seq != 1) {
+            if (m->next_seq != 1 && m->pos.z - g <= g_frame_time * 8.0f * multiply_global_factor(45.0f) &&
+                m->next_seq != 1) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(5));
             }
             if (m->pos.z <= g) {
@@ -1497,7 +1497,7 @@ void peckbot_update(Moby *m) {
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
                 clear_u64_value(&v->v40);
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             }
@@ -1522,7 +1522,7 @@ void peckbot_update(Moby *m) {
             if (FastVecLength(&va) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
                 m->state = 2;
-                if (m->prev_seq != 5) {
+                if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             } else if (m->command == 1 && random_integer_below(19) == 0) {
@@ -1532,13 +1532,13 @@ void peckbot_update(Moby *m) {
                 v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
                 m->command = 0;
             } else if (FastVecLength(&va) > v->f1FC + 6.0f && v->h20A == 0) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             }
@@ -1549,7 +1549,7 @@ void peckbot_update(Moby *m) {
                 random_integer_below(19) == 0) {
                 m->state = 2;
                 m->pos.z += 1.0f;
-                if (m->prev_seq != 5) {
+                if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             }
@@ -1565,14 +1565,14 @@ void peckbot_update(Moby *m) {
                 if (m->group != 255) {
                     alert_group_e81e0(m->group, 2);
                 }
-                if (m->prev_seq != 6) {
+                if (m->next_seq != 6) {
                     MobyBlendAnimation(m, 6, 0, scale_ticks(3));
                 }
                 v->f134 = 0.0f;
                 v->f130 = peckbot_home_knockback_acceleration_gp;
                 v->f138 = peckbot_home_knockback_speed_gp * g_frame_time;
-                v->f13C = jump_speed_4318(&m->pos, &v->v1D0, &out, peckbot_home_knockback_speed_gp * g_frame_time,
-                                          -peckbot_home_knockback_acceleration_gp);
+                v->f13C = get_jump_rise_speed(&m->pos, &v->v1D0, &out, peckbot_home_knockback_speed_gp * g_frame_time,
+                                              -peckbot_home_knockback_acceleration_gp);
                 v->w144 = 13;
                 v->b15D = 0;
                 InitKnockback_v(m->rot.z, m, v->x120, 6, 1, 0);
@@ -1590,7 +1590,7 @@ void peckbot_update(Moby *m) {
                 }
                 v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 8, scale_ticks(3));
                 }
                 return;
@@ -1617,7 +1617,7 @@ void peckbot_update(Moby *m) {
                 v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
                 m->command = 0;
@@ -1628,17 +1628,17 @@ void peckbot_update(Moby *m) {
                 v->f1F4 = v->f1F8 * DEG_TO_RAD;
                 v->w210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
                 m->command = 0;
             } else if (FastVecLength(&va) > v->f1FC + 6.0f && v->h20A == 0) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             }
-            if (m->prev_seq == 5 && (m->anim_flags & 2)) {
+            if (m->next_seq == 5 && (m->anim_flags & 2)) {
                 MobyBlendAnimation(m, 4, 0, scale_ticks(3));
             }
             break;
@@ -1668,14 +1668,14 @@ void peckbot_update(Moby *m) {
             FastVecSub(&vc, &tgt, &v->v1D0);
             if (vec_distance_xy(&m->pos, &tgt) < 1.5f && !(res & 2)) {
                 m->state = 4;
-                if (m->prev_seq != 3) {
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(3));
                 }
             } else if (r > 1.0f || (res & 2)) {
                 m->pos.x = old.f[0];
                 m->pos.y = old.f[1];
                 m->state = 12;
-                if (m->prev_seq != 5) {
+                if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             } else if (FastVecLength(&vc) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f) {
@@ -1688,7 +1688,7 @@ void peckbot_update(Moby *m) {
             probe_ground_height(&m->pos, 0, 0.5f);
             if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             }
@@ -1701,7 +1701,7 @@ void peckbot_update(Moby *m) {
 
             a = fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y);
             MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
-            if (m->seq == m->prev_seq && compute_interpolated_record_value(m) == 13.0f &&
+            if (m->seq == m->next_seq && get_moby_anim_frame(m) == 13.0f &&
                 absolute_float(m->pos.z - tgt.pos.f[2]) < 0.5f && vec_distance_xy(&m->pos, &tgt) < 2.0f &&
                 FastDiffRots(fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y), m->rot.z) < DEG(15)) {
                 va.f[0] = FastCos(m->rot.z) * 0.2f;
@@ -1715,7 +1715,7 @@ void peckbot_update(Moby *m) {
             }
             if ((m->anim_flags & 2) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             }
@@ -1745,7 +1745,7 @@ void peckbot_update(Moby *m) {
             res = MobySteerToward(m, &v->w180, &va, &vb, 1.0f);
             if (vec_distance_xy(&m->pos, &v->v1D0) < 2.0f) {
                 m->state = 1;
-                if (m->prev_seq != 4) {
+                if (m->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(3));
                 }
             }
@@ -1755,26 +1755,26 @@ void peckbot_update(Moby *m) {
                     alert_group_e81e0(m->group, 1);
                 }
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             } else if (m->command == 1) {
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             } else if (res & 2) {
                 m->pos.x = old.f[0];
                 m->pos.y = old.f[1];
                 m->state = 12;
-                if (m->prev_seq != 5) {
+                if (m->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
             }
             probe_ground_height(&m->pos, 0, 0.5f);
             if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             }
@@ -1784,7 +1784,7 @@ void peckbot_update(Moby *m) {
         case 6:
             if (step_moby_motion(m, v->x120) & 1) {
                 m->state = 3;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
                 return;
@@ -1798,7 +1798,7 @@ void peckbot_update(Moby *m) {
             if (CarriedMobyUpdate(m, v->x120) != 0) {
                 m->state = 14;
                 v->w228 = scale_ticks(180);
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, 0);
                 }
                 v->hC8 = 0;
@@ -1812,7 +1812,7 @@ void peckbot_update(Moby *m) {
                 clear_u64_value(&va);
                 t = (int)((float)scale_ticks(1) * 60.0f);
                 if (reserve_expired_frame_slot(novalis_peckbot_explosion_slots, 3, t) >= 0) {
-                    cart_burst(m, &m->pos, 4, 0.5f, 13.0f);
+                    spawn_small_explosion(m, &m->pos, 4, 0.5f, 13.0f);
                 }
                 SpawnBreakFragment((char *)m, 1747, (float *)&m->pos, &m->rot, 0, 0, 0.0f, novalis_zero_vec,
                                    novalis_zero_vec, novalis_zero_vec);
@@ -1855,17 +1855,17 @@ void peckbot_update(Moby *m) {
             FastVecSub(&vc, &tgt, &v->v1D0);
             if (vec_distance_xy(&m->pos, &tgt) < 1.5f && r <= 1.0f) {
                 m->state = 4;
-                if (m->prev_seq != 3) {
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(3));
                 }
             } else if (r <= 1.0f && !(res & 2)) {
                 m->state = 5;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             } else if (vec_distance_xy(&m->pos, &tgt) > v->f1FC + 6.0f) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             } else if (m->anim_flags & 2) {
@@ -1881,7 +1881,7 @@ void peckbot_update(Moby *m) {
             probe_ground_height(&m->pos, 0, 0.5f);
             if (CollType() == GROUND_WATER || CollType() == GROUND_SLIPPERY) {
                 m->state = 16;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
             }
@@ -1892,7 +1892,7 @@ void peckbot_update(Moby *m) {
             GcOther *o;
             float g;
 
-            if (m->seq != 2 && m->prev_seq != 2) {
+            if (m->seq != 2 && m->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, scale_ticks(3));
             }
             va.f[0] = FastCos(m->rot.z) * (v->f204 * g_frame_time);
@@ -1938,7 +1938,7 @@ void peckbot_update(Moby *m) {
             }
             if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 0x10) > IntToFloat(v->h216)) {
                 m->state = 5;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
             }
@@ -2350,7 +2350,7 @@ void stationary_ship_update(Moby *m) {
     v = (CarrierVars *)((void *)m->pvars);
     n = v->volume;
     if (n == -1) {
-        if (m->prev_seq != 5) {
+        if (m->next_seq != 5) {
             MobyBlendAnimation(m, 5, 0, 0);
         }
         return;
@@ -2365,7 +2365,7 @@ void stationary_ship_update(Moby *m) {
             m->flags |= 0x41;
             return;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero_r.motion.pos, n) != 0) {
+            if (is_point_in_cuboid(&g_hero_r.motion.pos, n) != 0) {
                 v->state = 2;
                 m->flags &= ~0x41;
                 if (v->camera != -1) {
@@ -2404,7 +2404,7 @@ void stationary_ship_update(Moby *m) {
                 p = (PePath_F5D38 *)novalis_paths[v->path];
                 k = v->node;
                 if (k == v->stop && v->arrived == 0) {
-                    if (m->prev_seq != 2) {
+                    if (m->next_seq != 2) {
                         MobyBlendAnimation(m, 2, 0, scale_ticks(20));
                     }
                     v->timer = 0;
@@ -2461,7 +2461,7 @@ void stationary_ship_update(Moby *m) {
             return;
         }
     }
-    if (m->prev_seq != 0) {
+    if (m->next_seq != 0) {
         MobyBlendAnimation(m, 0, 0, scale_ticks(20));
     }
 }
@@ -2585,8 +2585,8 @@ BeamMoby *SpawnBeam(void *owner, u128_t *pos, u128_t *dir, u128_t *color, int ki
         qcopy(&v->color, pc);
         v->kind = kind;
         v->len = FastVecLength(pd);
-        spawn_source_attached_fading_effect_particle((char *)m, 0x2F4F7F7F, scale_ticks(120), -1, 420000.0f);
-        spawn_source_attached_fading_effect_particle((char *)m, 0x4F6F7F7F, scale_ticks(120), -1, 210000.0f);
+        spawn_glow_on_moby_particle((char *)m, 0x2F4F7F7F, scale_ticks(120), -1, 420000.0f);
+        spawn_glow_on_moby_particle((char *)m, 0x4F6F7F7F, scale_ticks(120), -1, 210000.0f);
         Moby_PlaySound(0, 0, (int)m);
         moby_build_matrix(m);
     }
@@ -2748,7 +2748,7 @@ void bomber_jet_update(Moby *m) {
             if (m->state == 0) {
                 gunship_follow_path((char *)m);
             }
-            if (d->timer == -1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->flag170)) {
+            if (d->timer == -1 && is_point_in_cuboid(&g_hero.motion.pos, d->flag170)) {
                 if (novalis_checkpoint_level_state_killed[(short)m->save_id] != 0 ||
                     (level_moby_killed[g_current_level_index][(short)m->save_id >> 5] >> (m->save_id & 0x1F)) & 1) {
                     for (j = 0; j < 4; j++) {
@@ -2830,7 +2830,7 @@ void bomber_jet_update(Moby *m) {
                 }
                 if (j == 0)
                     break;
-                if (is_point_inside_clip_volume(camera_pos, d->flag188))
+                if (is_point_in_cuboid(camera_pos, d->flag188))
                     break;
                 for (i = j - 1; i >= 0; i--) {
                     if (coll_line(camera_pos, camera_points + (a.v[i] << 7) + 0x30, 0x86, m, 0)) {
@@ -2859,7 +2859,7 @@ void bomber_jet_update(Moby *m) {
                     FastVecSub(&dir, camera_points + (i << 7) + 0x30, &pos);
                     vec_scale_to_length(&dir, &dir, g_frame_time * 160.0f);
                     col.q = *(u128 *)((i << 7) + (int)camera_points + 0x30);
-                    bm = spawn_beam_r(m, &pos, &dir, &col, is_point_inside_clip_volume(&g_hero.motion.pos, d->flag18C),
+                    bm = spawn_beam_r(m, &pos, &dir, &col, is_point_in_cuboid(&g_hero.motion.pos, d->flag18C),
                                       d->flag170 != -1);
                     if (bm != 0) {
                         int k = 0;
@@ -2874,8 +2874,8 @@ void bomber_jet_update(Moby *m) {
                                 if (o->oclass == 700) {
                                     Guard *g = (void *)o->pvars;
                                     if (g->f4 == 0 && g->f0 == 0 && random_integer_below(100) < 100 &&
-                                        is_point_inside_clip_volume(&g_hero.motion.pos, g->f8) &&
-                                        is_point_inside_clip_volume(camera_pos, g->f8)) {
+                                        is_point_in_cuboid(&g_hero.motion.pos, g->f8) &&
+                                        is_point_in_cuboid(camera_pos, g->f8)) {
                                         out[k] = d->guards[i];
                                         k++;
                                     }
@@ -3112,7 +3112,7 @@ void apply_falling_rock_camera_overrides(char *moby) {
     float rotated_vector[4];
     u8 *camera_record = camera_points + (((FallingRockVars *)((Moby *)moby)->pvars)->idx << 7);
 
-    build_look_at_matrix(rotated_vector, camera_record, camera_record + 0x20, novalis_falling_rock_cam_angle);
+    rotate_vector_around_axis(rotated_vector, camera_record, camera_record + 0x20, novalis_falling_rock_cam_angle);
     set_follow_camera_angle_blend_from_direction(rotated_vector, DEG(8), 0.0f);
     follow_camera_set_distance(novalis_falling_rock_cam_distance, novalis_falling_rock_cam_blend_speed, 0);
     follow_camera_set_height(novalis_falling_rock_cam_height, novalis_falling_rock_cam_blend_speed);
@@ -3352,5 +3352,5 @@ void piston_platform_update(Moby *m) {
     }
     dp = delta;
     FastVecSub(dp, &m->pos, old);
-    update_entity_matrix(v->x60, dp, &m->rot, &m->rot);
+    get_moby_ride_from_poses(v->x60, dp, &m->rot, &m->rot);
 }

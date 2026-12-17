@@ -984,7 +984,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
                 FastVecAdd(offset, offset, joint);
                 vec_scale_to_length(joint, moby->mat[2], random_float_between(-4.0f, 4.0f) * size_ratio);
                 FastVecAdd(offset, offset, joint);
-                cart_burst(moby, offset, -1, size_ratio * 1.6f, 13.0f);
+                spawn_small_explosion(moby, offset, -1, size_ratio * 1.6f, 13.0f);
             }
             emit_randomized_moby_joint_effects(moby, data);
             {
@@ -1367,7 +1367,7 @@ void spawn_forcefield_contact_effects(void *moby, void *data) {
     extern void matrix_from_basis_rows(void *, void *);
     extern void transform_vector(void *, void *, void *);
     extern int coll_sphere_mobys_b(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
-    extern void spawn_nearby_effect_without_direction(float, void *, void *, int, void *);
+    extern void post_hit_message_without_push(float, void *, void *, int, void *);
     extern void *libc_memcpy(void *, const void *, unsigned int);
     extern char sphere_hits_ed158[];
     float matrix[12];
@@ -1423,7 +1423,7 @@ void spawn_forcefield_contact_effects(void *moby, void *data) {
         hit_count = coll_sphere_mobys_b(probe, 0.7f, 0x10, moby, 0);
         for (j = 0; j < hit_count; j++) {
             if (((void **)sphere_hits_ed158)[j] == candidate)
-                spawn_nearby_effect_without_direction(1.0f, candidate, moby, 0x10001, probe);
+                post_hit_message_without_push(1.0f, candidate, moby, 0x10001, probe);
         }
     }
 }
@@ -1545,8 +1545,7 @@ void HelpVolumeUpdate(char *moby) {
                 *(unsigned int *)(q + 0x37C) = *(unsigned int *)(q + 0x37C) | (1 << g_current_level_index) | 0x80000000;
             } else {
             direct:
-                if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->clip_volume) !=
-                    0) {
+                if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->clip_volume) != 0) {
                     if (*(int *)(help_stats_base + 0x6C9) >= 0) {
                         help_request(HELP_FORCE_FIELD_TOWERS, 111);
                     }
@@ -1554,7 +1553,7 @@ void HelpVolumeUpdate(char *moby) {
             }
         }
     }
-    if (is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->hero_volume) != 0) {
+    if (is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, data->hero_volume) != 0) {
         (VIA_BASE(hero_pos))[0x224B] = 0;
     } else {
         (VIA_BASE(hero_pos))[0x224B] = 1;
@@ -2180,8 +2179,8 @@ void gemlik_projectile_update(struct Moby *moby) {
             FastVecAdd(&work.direction, &work.random_direction, &work.direction);
             vec_scale_to_length(&work.direction, &work.direction,
                                 random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-            PartType27Spawn(&moby->pos, &work.direction, 0x7F2F4F6F,
-                            random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
+            spawn_fading_particle(&moby->pos, &work.direction, 0x7F2F4F6F,
+                                  random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
         }
     }
     {
@@ -2333,7 +2332,7 @@ void spawn_poison_vessel_destruction_effects(void *moby, void *data) {
         lo5 = scale_ticks(25);
         hi = scale_ticks(30);
         duration2 = random_int_between(lo5, hi);
-        PartType11Spawn(pos, velocity, *color, *second_color, speed, duration, duration2, 0, 0, spread);
+        spawn_fire_particle(pos, velocity, *color, *second_color, speed, duration, duration2, 0, 0, spread);
     }
 
     if (9.0f < distance) {
@@ -2451,7 +2450,7 @@ void poison_vessel_1261_update(char *moby) {
                     m->flags &= 0xEFFF;
                     SetDeathBits(m, 0, -1);
                     vars->effect_level = 120;
-                    RerollEffectCounter(m, effects);
+                    StartColorFade(m, effects);
                     vars->timer = 0;
                     spawn_poison_vessel_destruction_effects(m, vars);
                     spawn_type_52_particle_near_moby(m);
@@ -2461,7 +2460,7 @@ void poison_vessel_1261_update(char *moby) {
                     *health = *health - hit->damage;
                     vars->effect_level = 250;
                     vars->effect_timer = scale_ticks(60);
-                    RerollEffectCounter(m, effects);
+                    StartColorFade(m, effects);
                     m->rot.x = random_float_between(-DEG(2), DEG(2));
                     m->rot.y = random_float_between(-DEG(2), DEG(2));
                 }
@@ -2617,24 +2616,24 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                                      fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y)) < DEG(15) &&
                         dist < 15.0f) {
                         moby->state = 2;
-                        if (moby->prev_seq != 3) {
+                        if (moby->next_seq != 3) {
                             MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                         }
                     } else {
                         moby->state = 7;
-                        if (moby->prev_seq != 1) {
+                        if (moby->next_seq != 1) {
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                         }
                     }
                 } else {
                     moby->state = 5;
-                    if (moby->prev_seq != 6) {
+                    if (moby->next_seq != 6) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                     }
                 }
             } else if (vars->unk184 != 0) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -2643,7 +2642,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (moby->anim_flags & 2) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }
             }
@@ -2653,13 +2652,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (vars->unk164 != 2 && dist < 15.0f) {
                     moby->state = 4;
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
                     }
                     vars->timer = scale_ticks(D_L13_00161F00_309330);
                 } else {
                     moby->state = 1;
-                    if (moby->prev_seq != 0) {
+                    if (moby->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                     }
                 }
@@ -2672,18 +2671,18 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (fast_dec_timer(&vars->timer) != 0) {
                 moby->state = 3;
                 initialize_gemlik_trail((char *)moby);
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(5));
                 }
             } else if (vec_distance_xy(&moby->pos, &target->pos) < D_L13_00161F04_309330) {
                 moby_point_position(moby, 0, &vars->unk1E0);
                 moby->state = 5;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             } else if (vars->unk184 != 0) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -2696,7 +2695,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             qcopy(&b, &moby->pos);
             b.f[2] += 0.3f;
             {
-                f32 frame = compute_interpolated_record_value(moby);
+                f32 frame = get_moby_anim_frame(moby);
                 if (frame >= 9.0f && frame <= 15.0f) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
@@ -2706,14 +2705,14 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     shot.unk18 = 0;
                     shot.unk19 = 1;
                     shot.oclass = moby->oclass;
-                    sweep_hit_segment(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
+                    sweep_line_hits(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
                 }
             }
             qcopy(&vars->unk1E0, &a);
             if (moby->anim_flags & 2) {
                 moby->state = 6;
                 moby->command = 1;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
             }
@@ -2721,7 +2720,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
         case 6:
             if (moby->anim_flags & 2) {
                 moby->state = moby->command;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
             }
@@ -2748,17 +2747,17 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 f32 dist = vec_distance_xy(&moby->pos, &target->pos);
                 if (dist < 15.0f) {
                     moby->state = 2;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 } else if (close != 0) {
                     moby->state = 2;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 } else if (dist < D_L13_00161F04_309330) {
                     moby->state = 5;
-                    if (moby->prev_seq != 6) {
+                    if (moby->next_seq != 6) {
                         MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                     }
                 }
@@ -2780,13 +2779,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                 moby->state = 13;
             } else if (near != 0) {
                 moby->state = 12;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             } else if (vec_distance_xy(&moby->pos, &target->pos) < D_L13_00161F04_309330) {
                 moby_point_position(moby, 0, &vars->unk1E0);
                 moby->state = 12;
-                if (moby->prev_seq != 6) {
+                if (moby->next_seq != 6) {
                     MobyBlendAnimation(moby, 6, 0, scale_ticks(10));
                 }
             }
@@ -2796,7 +2795,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             qcopy(&b, &moby->pos);
             b.f[2] += 1.5f;
             {
-                f32 frame = compute_interpolated_record_value(moby);
+                f32 frame = get_moby_anim_frame(moby);
                 if (frame >= 9.0f && frame <= 15.0f) {
                     c.f[0] = FastCos(moby->rot.z);
                     c.f[1] = FastSin(moby->rot.z);
@@ -2806,13 +2805,13 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
                     shot.unk18 = 0;
                     shot.unk19 = 1;
                     shot.oclass = moby->oclass;
-                    sweep_hit_segment(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
+                    sweep_line_hits(&a, &b, &vars->unk1E0, &b, moby, &shot, 5);
                 }
             }
             qcopy(&vars->unk1E0, &a);
             if (moby->anim_flags & 2) {
                 moby->state = 11;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
                 }
             }
@@ -2830,7 +2829,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             }
             if (fast_vec_dist(&vars->home, &moby->pos) < 1.0f) {
                 moby->state = 1;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
                 }
             }
@@ -2840,7 +2839,7 @@ void BlargSpaceCommandoUpdate(struct Moby *moby) {
             if (hit & 0x40) {
                 qzero(&vars->vel);
                 moby->state = 1;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             } else if (hit & 0x120) {
@@ -2985,7 +2984,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
                 SetDeathBits(moby, 0, -1);
             } break;
         }
-        RerollEffectCounter(moby, (short *)vars->flash);
+        StartColorFade(moby, (short *)vars->flash);
     }
     moby->hit_slot = 255;
     StepColorFade(moby, vars->flash);
@@ -3000,7 +2999,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
             absolute_float(moby->pos.z - vars->target[2]) > 3.0f) {
             vars->mode = 2;
         }
-        if (vars->target_moby != -1 && is_point_inside_clip_volume(vars->target, vars->target_moby) == 0) {
+        if (vars->target_moby != -1 && is_point_in_cuboid(vars->target, vars->target_moby) == 0) {
             vars->mode = 2;
         } else {
             vars->target_moby = -1;
@@ -3481,7 +3480,7 @@ extern char gemlik_camera_pos[];
 
 typedef struct LiftVarsA6D8 {
     u8 pad_00[32];
-    u8 path[64]; /* 0x20: matrix passed to update_entity_matrix */
+    u8 path[64]; /* 0x20: matrix passed to get_moby_ride_from_poses */
     f32 top; /* 0x60 */
     f32 bottom; /* 0x64 */
     f32 speed; /* 0x68 */
@@ -3682,7 +3681,7 @@ void Lift1270Update(char *mobyp) {
         }
     }
     FastVecAdd(delta, delta, &moby->pos);
-    update_entity_matrix(vars->path, delta, rot, &moby->rot);
+    get_moby_ride_from_poses(vars->path, delta, rot, &moby->rot);
 }
 
 extern char hero_globals_base[] NOT_SDA;
@@ -3752,7 +3751,7 @@ void GroupClearedSetState(Moby *moby) {
     base = (struct Hero *)g_hero;
     if (*(int *)&base->ship_moby != 0 && base->state.current == HERO_STATE_RIDE)
         return;
-    if (d->clip_volume != -1 && is_point_inside_clip_volume(&base->motion.pos, d->clip_volume) == 0)
+    if (d->clip_volume != -1 && is_point_in_cuboid(&base->motion.pos, d->clip_volume) == 0)
         return;
     if (d->state != -1)
         moby->state = *(char *)&d->state;

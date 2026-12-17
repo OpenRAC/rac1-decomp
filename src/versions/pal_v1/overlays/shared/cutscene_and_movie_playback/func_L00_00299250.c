@@ -136,7 +136,7 @@ void handle_pause_input(void) {
     sound_update();
     Profile_Mark_a(level_profile_mark_after_sound, 6);
     UpdateAllPointLights();
-    update_resident_packed_direction();
+    update_shadow_direction();
     update_hud_elements(1);
     Help_Update();
     if (RUNS(DEBUG_RUN_MOBYS))

@@ -66,7 +66,7 @@ void update_cutscene_playback(void) {
             actor = cutscene_state_r.mobys[i];
             frame = cutscene_state_r.camera_frame >> 1;
             actor->frame = frame;
-            actor->prev_frame = frame + 1;
+            actor->next_frame = frame + 1;
             update_moby_animation_state(actor);
             actor->anim_time = IntToFloat(cutscene_state_r.camera_frame & 1) * 0.5f;
             if (cut && (cutscene_state_r.camera_frame & 1)) {
@@ -74,7 +74,7 @@ void update_cutscene_playback(void) {
             }
             places = (Vec4 *)actor->pvars;
             FastVecScale(from, &places[actor->frame], 1.0f - actor->anim_time);
-            FastVecScale(to, &places[actor->prev_frame], actor->anim_time);
+            FastVecScale(to, &places[actor->next_frame], actor->anim_time);
             FastVecAdd(&actor->pos, from, to);
             actor->unk71 = 255;
             moby_build_matrix(actor);
@@ -94,7 +94,7 @@ void update_cutscene_playback(void) {
     sound_update();
     Profile_Mark_v(level_profile_mark_after_sound_r, 6);
     UpdateAllPointLights();
-    update_resident_packed_direction();
+    update_shadow_direction();
     if (SCENE_RUNS(DEBUG_RUN_MOBYS)) {
         update_game_frame_and_idle_counters();
     }

@@ -152,7 +152,7 @@ unsigned char *spawn_ship_pickup(char *position, int moby_class) {
         m->command = 0;
         qcopy(&m->pos, position);
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
     }
     return (unsigned char *)m;
 }
@@ -348,7 +348,7 @@ unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, void *target, vo
         *(int *)&vars->yaw_velocity = 0;
         *(int *)&vars->pitch_velocity = 0;
         BuildSphericalOffset(&vars->velocity, speed, ((Vec4f *)rot)->z, -((Vec4f *)rot)->y);
-        if (m->prev_seq != 1) {
+        if (m->next_seq != 1) {
             MobyBlendAnimation(m, 1, 0, 10);
         }
         FastVecAdd(&m->pos, &m->pos, &vars->velocity);
@@ -357,7 +357,7 @@ unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, void *target, vo
         }
         m->scale = CLASS_OF(m)->scale * (((Moby *)owner)->scale / CLASS_OF((Moby *)owner)->scale);
         moby_build_matrix(m);
-        spawn_source_attached_fading_effect_particle(m, 0x60808080, life, 0, 500000.0f);
+        spawn_glow_on_moby_particle(m, 0x60808080, life, 0, 500000.0f);
     }
     return (unsigned char *)m;
 }
@@ -417,8 +417,9 @@ void fighter_jet_rocket_update(Moby *m) {
         *(Quad128 *)&random = 0;
         random.z = 0.02f;
         transform_vector_by_basis(&random, &random, &m->rot_row0);
-        build_look_at_matrix(&random, &random, &m->rot_row0, random_angle_radians());
-        part = (struct PartBase *)spawn_burst(&work, &random, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 20000.0f);
+        rotate_vector_around_axis(&random, &random, &m->rot_row0, random_angle_radians());
+        part = (struct PartBase *)spawn_spark_particle(&work, &random, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1,
+                                                       20000.0f);
         if (part != 0) {
             part->blend = 72;
         }

@@ -482,7 +482,7 @@ void l15_update_hero_ground_contact_and_surface_slopes(void) {
     }
 
     if (quartu_coll_hit.moby != 0) {
-        if (is_moby_in_class_range_500_to_540(quartu_coll_hit.moby)) {
+        if (is_crate_moby(quartu_coll_hit.moby)) {
             g_hero.on_flagged_ground_moby = 1;
         }
         p = get_moby_target_info_r(quartu_coll_hit.moby);

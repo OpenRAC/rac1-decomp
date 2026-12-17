@@ -80,7 +80,7 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                 case 1:
                 case 3:
                 case 5:
-                    if (moby->command == 0 && moby->seq == moby->prev_seq) {
+                    if (moby->command == 0 && moby->seq == moby->next_seq) {
                         continue_audio_stream_if_ready();
                         moby->command = 1;
                     }

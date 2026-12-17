@@ -94,7 +94,7 @@ void forcefield_tower_update(char *moby) {
                     break;
             }
             if (s < 100.0f) {
-                if (is_value_within_interpolated_window(moby, s)) {
+                if (moby_anim_passes_frame(moby, s)) {
                     moby_point_position(moby, ((Moby *)moby)->command + 1, blk);
                     spawn_explosion_s(moby, vec, blk, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, -1, 20.0f, 1, 1,
                                       -1, 0);

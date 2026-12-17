@@ -21,15 +21,19 @@
 struct Manip;
 struct GifEntry;
 struct AnimSeq;
+struct AnimFrame;
+struct MobyAnimSlot;
 
 /* A moby class header, pointed to by Moby.pclass. Size unknown;
    only fields some matched function reads are named. */
 struct MobyClass {
-    u8 pad_0[12];
+    u8 pad_0[6];
+    u8 unk06; /* not 0: Moby.unk73 starts at 24 */
+    u8 pad_7[5];
     u8 seq_count;                     /* number of entries in seqs[] (menu previews clamp the sequence to it) */
     u8 unkD;
     u8 unkE; /* goes to Moby.unk72 */
-    u8 padF;
+    u8 has_shadow; /* sets MOBY_HAS_SHADOW */
     u32 collision;                    /* collision data; copied into Moby.collision when a moby is (re)classed */
     u8 pad_14[8];
     void *retarget_table;             /* word table, indexed id * 4 + 4 (0024eec0) */
@@ -37,7 +41,8 @@ struct MobyClass {
     f32 scale;                        /* default draw scale: copied into Moby.scale, divides it */
     s32 sound_defs;
     void **callbacks;                 /* function-pointer table, called with the moby */
-    u8 pad_30[20];
+    u8 pad_30[16];
+    s32 glow_color; /* not 0: sets MOBY_GLOWS and Moby.glow_color */
     u16 flags;                        /* initial Moby.flags */
     s16 type;                         /* class type; 5 (a creature) is tested by targeting code */
     struct AnimSeq *seqs[1];          /* animation sequences, indexed by Moby.seq */
@@ -51,12 +56,15 @@ enum MobyFlags {
     MOBY_GLOWS = 0x10, /* glow_color */
     MOBY_NO_ANIM = 0x40, /* its animation does not go on */
     MOBY_HIDDEN_BY_SCENE = 0x80, /* not drawn while a scene plays */
+    MOBY_OWN_MATRIX = 0x100, /* its code sets the matrix; rot is not used (assumed) */
     MOBY_HAS_SHADOW = 0x400,
     MOBY_IS_TARGET = 0x1000 /* weapons can aim at it */
 };
 
 /* Moby.state: from here on the moby is not there (any more), and 255 ends the list of the mobys. */
 #define MOBY_GONE 0x80
+#define MOBY_DELETED 253 /* one of the level's own: never used again */
+#define MOBY_FREE 254 /* CreateMoby may use it again from Moby.spawn_frame on */
 #define MOBY_LIST_END 255
 
 /* MobyClass.type of what lives and fights. */
@@ -77,25 +85,27 @@ struct Moby {
     s16 draw_dist; /* draw distance; 0xFF (0x7F for beams), set by spawners */
     u16 flags;
     u16 occlusion; /* occlusion bits; 0x7F80 set by spawners */
-    u64 spawn_frame; /* frame count at which it may respawn */
+    u64 spawn_frame; /* of a free moby: the frame from which it may be used again; else the light on it (assumed) */
     Vec4f rot; /* z: yaw (FUN_L00_00266448 compares it with atan2 to the hero) */
-    u8 frame; /* animation frame */
-    u8 prev_frame; /* frame index in prev_seq */
-    u8 seq; /* animation sequence id */
-    u8 prev_seq;
-    f32 anim_time;
+    /* The moby shows a pose between frame of seq and next_frame of next_seq. */
+    u8 frame;
+    u8 next_frame;
+    u8 seq; /* 255: a kept pose, and frame is the row of moby_blend_slot_poses (capture_moby_blend_pose) */
+    u8 next_seq; /* what it plays, or goes to */
+    f32 anim_time; /* 0 to 1: how far from frame to next_frame */
     f32 anim_speed;
-    u8 pad5C[8];
+    f32 blend_rate; /* 0x5C: what anim_time gains in a frame, before anim_speed */
+    struct MobyAnimSlot *anim_slots; /* 0x60: animations of some joints over its own */
     struct Manip *manips;
-    void *cur_frame_data;
-    void *prev_frame_data;
-    u8 anim_flags;
+    struct AnimFrame *cur_frame_data;
+    struct AnimFrame *next_frame_data;
+    u8 anim_flags; /* MOBY_ANIM_* (structs/moby_anim.h) */
     u8 unk71; /* set to 0xFF when a moby changes class */
     u8 unk72;
     u8 unk73;
     void (*update)(struct Moby *moby);
     u8 *pvars;
-    u8 unk7C;
+    u8 loop_sound; /* 0x7C: the sound that goes with the sequence, 255: none */
     u8 sound_slot; /* D_0013E550 slot of its looping sound, 0xFF: none (advance_hero_animation) */
     u8 anim_trigger_count;
     u8 shadow_range; /* shadow range in units of 1024; set to 0x17 by seeker_update near D_L09_00166F40 */
@@ -115,11 +125,13 @@ struct Moby {
     s32 glow_color; /* glow colour (class header + 0x40) */
     u32 collision; /* collision data, from the class header (MobyClass.collision) */
     s32 collision_disable; /* per-primitive collision disable bits; 1 while a carrier holds the moby (glove_of_doom_update) */
-    u8 pad9C[8];
+    u8 pad9C[4];
+    u8 grid_bounds[4]; /* 0xA0: the cells of the moby grid it is in: from x, y to x, y (assumed) */
     u8 hit_slot; /* hit-message slot (0xFF: none) */
     u8 default_anim; /* 0xA5: sequence that a blend to "255" goes to (resolve_moby_animation_id) */
     s16 oclass;
-    u8 padA8[8];
+    s32 unkA8; /* unkAC << 16 to start with */
+    s32 unkAC; /* its place in the array of mobys */
     u8 mission; /* 0xB0: index into the level's D_0014C050 row (0xFF: not spawned) */
     u8 unkB1; /* set from the level's moby records (func_L00_002422D8) */
     u16 save_id; /* index into the level collected[]/killed[] tables and save bits D_0014C290[level][id >> 5] */
@@ -132,7 +144,7 @@ struct Moby {
     Vec4f rot_row0; /* 0xC0: rows of the matrix built from rot (FUN_001fa030) */
     Vec4f rot_row1;
     Vec4f rot_row2;
-    u8 padF0[16];
+    Vec4f unkF0; /* 0xF0 kept with the pose of a blend */
 };
 
 typedef struct Moby Moby;

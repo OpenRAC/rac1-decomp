@@ -292,8 +292,7 @@ void snow_plow_update(VehicleMoby *m) {
                         d->speed = d->start_speed;
                 }
                 for (i = 0, trigger = d->paths; i < 4; i++, trigger++) {
-                    if (d->phase_timer == 0 && d->paths[i].id != -1 &&
-                        is_point_inside_clip_volume(&m->pos, d->paths[i].id)) {
+                    if (d->phase_timer == 0 && d->paths[i].id != -1 && is_point_in_cuboid(&m->pos, d->paths[i].id)) {
                         qcopy(&d->start_pos, &m->pos);
                         d->selected = trigger->token;
                         d->phase = 1;
@@ -472,10 +471,10 @@ void snow_plow_update(VehicleMoby *m) {
                     clear_u64_value(none);
                     moby_point_position(m, 0, &delta);
                     FastVecAdd(&delta, &delta, offset);
-                    cart_burst(m, &delta, -1, 1.0f, 13.0f);
+                    spawn_small_explosion(m, &delta, -1, 1.0f, 13.0f);
                     moby_point_position(m, 1, &delta);
                     FastVecAdd(&delta, &delta, offset);
-                    cart_burst(m, &delta, -1, 1.0f, 13.0f);
+                    spawn_small_explosion(m, &delta, -1, 1.0f, 13.0f);
                     FastVecAdd(&delta, offset, &m->pos);
                     spawn_explosion(m, none, &delta, 0.0f, 0.0f, 20, 5, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
                     Moby_PlaySound(1, 0, (s32)m);
@@ -630,7 +629,7 @@ void FloatingPlatformUpdate(char *m) {
         }
         case 1: {
             float off = 0.0f;
-            float bob = FastCos(FastNormalizeAngle(compute_interpolated_record_value(m) * DEG(360) / 118.0f)) * 0.75f;
+            float bob = FastCos(FastNormalizeAngle(get_moby_anim_frame(m) * DEG(360) / 118.0f)) * 0.75f;
             int i;
             for (i = 0; i < 3; i++) {
                 float *p = &((struct FloatingPlatformUpdateVars *)d)->unk_224 + i;
@@ -653,7 +652,7 @@ void FloatingPlatformUpdate(char *m) {
         }
     }
     FastVecSub(delta, m + 0x10, old);
-    update_entity_matrix((char *)&((struct FloatingPlatformUpdateVars *)d)->unk_60, delta, m + 0x40, m + 0x40);
+    get_moby_ride_from_poses((char *)&((struct FloatingPlatformUpdateVars *)d)->unk_60, delta, m + 0x40, m + 0x40);
 }
 /* Transport ship update: deletes the moby at once. */
 void transport_ship_update(void *m) {
@@ -786,7 +785,7 @@ void woodcut_bot_update(Moby *m) {
     }
     adiff = FastDiffRots(m->rot.z, fast_atan2(tgt[0] - m->pos.x, tgt[1] - m->pos.y));
     dist = vec_distance_xy(pos, tgt);
-    hd = compute_interpolated_record_value(m);
+    hd = get_moby_anim_frame(m);
     qcopy(v60, pos);
     qcopy(v70, pos);
     FastDecTimer(&d->t3C4);
@@ -843,14 +842,14 @@ void woodcut_bot_update(Moby *m) {
                     d->fD8 = g_frame_time * 7.0f;
                     d->fDC = g_frame_time * 13.0f;
                     *(w128 *)v = *(w128 *)(p + 0x10);
-                    trooper_knockback_arc(v, &angle, &d->fD8, &d->fDC);
+                    split_hit_push(v, &angle, &d->fD8, &d->fDC);
                     InitKnockback_v(angle, m, d->fC0, 8, 1, 0);
                     d->f110 = 14.0f;
                     d->f114 = 24.0f;
                     m->state = 11;
                     SetDeathBits(m, 0, -1);
                     d->fB7 = 120;
-                    RerollEffectCounter(m, d->fB0);
+                    StartColorFade(m, d->fB0);
                     d->f3E4 = (2.0f / multiply_global_factor(15.0f)) * 2.0f;
                     break;
                 case 3:
@@ -870,9 +869,9 @@ void woodcut_bot_update(Moby *m) {
                             d->f3E4 = 2.0f / multiply_global_factor(15.0f);
                         }
                         *(w128 *)v = *(w128 *)(p + 0x10);
-                        trooper_knockback_arc(v, &angle, &d->f3E4, &one);
+                        split_hit_push(v, &angle, &d->f3E4, &one);
                         d->fB7 = 120;
-                        RerollEffectCounter(m, d->fB0);
+                        StartColorFade(m, d->fB0);
                         d->t3C4 = scale_ticks(15);
                         d->t3C6 = scale_ticks(240);
                     }
@@ -884,10 +883,10 @@ void woodcut_bot_update(Moby *m) {
                     m->state = 1;
                     d->f3E4 = 2.0f / multiply_global_factor(15.0f);
                     *(w128 *)v = *(w128 *)(p + 0x10);
-                    trooper_knockback_arc(v, &angle, &d->f3E4, &one);
+                    split_hit_push(v, &angle, &d->f3E4, &one);
                     m->rot.z = FastAddRots(DEG(180), angle);
                     d->fB7 = 120;
-                    RerollEffectCounter(m, d->fB0);
+                    StartColorFade(m, d->fB0);
                     d->t3C4 = scale_ticks(30);
                     d->t3C2 = scale_ticks(180);
                     d->t3C6 = scale_ticks(240);
@@ -922,7 +921,7 @@ void woodcut_bot_update(Moby *m) {
             FastVecSub(&s, &g_hero.motion.pos, pos);
             vec_scale_to_length(&s, &s, g_frame_time * 5.0f);
             s.f20 = 1;
-            transform_scaled_vertex_batch(m, 6, &joints, pts);
+            get_moby_joint_places(m, 6, &joints, pts);
             for (i = 0; i < 5; i++)
                 coll_line(pts[i], pts[i + 1], 9, m, &s);
             FastVecAdd(mid, pts[0], pts[4]);
@@ -1016,7 +1015,7 @@ void woodcut_bot_update(Moby *m) {
                 MobyBlendAnimation(m, 12, 0, scale_ticks(10));
                 m->anim_speed = random_float_between(0.8f, 1.2f);
             }
-            if (is_value_within_interpolated_window(m, 36.0f) != 0) {
+            if (moby_anim_passes_frame(m, 36.0f) != 0) {
                 int i;
 
                 for (i = 0; i < 20; i++) {
@@ -1186,7 +1185,7 @@ void woodcut_bot_update(Moby *m) {
             }
             break;
         case 9:
-            if (m->prev_seq != 5 || (m->seq == 5 && (m->anim_flags & 2))) {
+            if (m->next_seq != 5 || (m->seq == 5 && (m->anim_flags & 2))) {
                 if (m->command & 4) {
                     m->command &= ~4;
                     if (d->f3DC == -1) {
@@ -1383,14 +1382,14 @@ void translation_delta_matrix_update(char *m) {
     struct UpdateMobyTranslationDeltaMatrixVars *d = (struct UpdateMobyTranslationDeltaMatrixVars *)((Moby *)m)->pvars;
     float v[4];
     FastVecSub(v, m + 0x10, &d->unk_A0);
-    update_entity_matrix((char *)&d->unk_60, v, m + 0x40, m + 0x40);
+    get_moby_ride_from_poses((char *)&d->unk_60, v, m + 0x40, m + 0x40);
     qcopy(&d->unk_A0, m + 0x10);
     if (((Moby *)m)->state == 0) {
         d->unk_20 = 0;
         d->unk_24 = 0;
         d->unk_28 = 4;
         d->unk_3E = 13;
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         m[0x20] = 1;
     }
 }
@@ -1846,7 +1845,7 @@ void lieutenant_update(char *m) {
             DialogRequest_Init(m, data);
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, ((struct LieutenantUpdateVars *)data)->unk_140) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, ((struct LieutenantUpdateVars *)data)->unk_140) != 0) {
                 ((struct LieutenantUpdateVars *)data)->unk_0C = 255.0f;
             } else {
                 ((struct LieutenantUpdateVars *)data)->unk_0C = 1.0f;
@@ -1942,7 +1941,7 @@ void Moby1343Update(Moby *moby) {
             data->f14 = -1;
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f0) != 0 && eudora_help_popup_state[0] == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f0) != 0 && eudora_help_popup_state[0] == 0 &&
                 eudora_help_popup_state[9] == -1 &&
                 saved_mission_state[moby->mission + (g_current_level_index << 4)] != 255) {
                 if (data->f14 == -1) {
@@ -1976,8 +1975,8 @@ void Moby1343Update(Moby *moby) {
             {
                 Help_2E57F8 *b = (Help_2E57F8 *)help_records;
                 if (b[0x42].count < 4) {
-                    if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f34) != 0 ||
-                        is_point_inside_clip_volume(&g_hero.motion.pos, data->f38) != 0) {
+                    if (is_point_in_cuboid(&g_hero.motion.pos, data->f34) != 0 ||
+                        is_point_in_cuboid(&g_hero.motion.pos, data->f38) != 0) {
                         Hero *h = &g_hero;
                         if (h->state.prev == HERO_STATE_CRANK && h->state_timer == 0) {
                             Moby *m;
@@ -2006,7 +2005,7 @@ void Moby1343Update(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f3C) != 0 && usage_stats_entry31_count == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f3C) != 0 && usage_stats_entry31_count == 0 &&
                 eudora_help_popup_state[0] == 0 && eudora_help_popup_state[9] == -1) {
                 Help_2E57F8 *b = (Help_2E57F8 *)help_records;
                 if (b[0x77].count == 0) {
@@ -2037,7 +2036,7 @@ void Moby1343Update(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f4) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f4) != 0 &&
                 (((unsigned int)g_hero.state.control_mode) < 2 || ((unsigned int)g_hero.state.control_mode) == 9) &&
                 eudora_help_popup_state[0] == 0 && eudora_help_popup_state[9] == -1) {
                 if (item_available_26 == 0) {
@@ -2091,12 +2090,12 @@ void Moby1343Update(Moby *moby) {
                     }
                 }
             } else if (data->fC != 0) {
-                if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f4) == 0) {
+                if (is_point_in_cuboid(&g_hero.motion.pos, data->f4) == 0) {
                     data->fC = 0;
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f50) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f50) != 0 &&
                 (((unsigned int)g_hero.state.control_mode) < 2 || ((unsigned int)g_hero.state.control_mode) == 9) &&
                 eudora_help_popup_state[0] == 0 && eudora_help_popup_state[9] == -1) {
                 int t = scale_ticks(gameplay_event_frame_count) - g_help_play_time_offset * 600;
@@ -2115,7 +2114,7 @@ void Moby1343Update(Moby *moby) {
                     Moby *p;
                     if (h->state.current == HERO_STATE_STAND_STILL && (p = h->ground_moby) != 0 &&
                         p->oclass == MOBY_CLASS_TRESSPASSER_PAD &&
-                        is_point_inside_clip_volume((char *)h + 0x80, data->f4) != 0) {
+                        is_point_in_cuboid((char *)h + 0x80, data->f4) != 0) {
                         if (b[0x46].count == 0) {
                             help_request(HELP_INVINCO_LOCK, 70);
                         } else if (b[0x47].count == 0) {
@@ -2130,7 +2129,7 @@ void Moby1343Update(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f30) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f30) != 0) {
                 Help_2E57F8 *h = (Help_2E57F8 *)usage_stats;
                 if (h[0x19].count == 0 &&
                     (((unsigned int)g_hero.state.control_mode) < 2 || ((unsigned int)g_hero.state.control_mode) == 9)) {
@@ -2144,7 +2143,7 @@ void Moby1343Update(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f2C) != 0 && usage_stats_entry25_count == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f2C) != 0 && usage_stats_entry25_count == 0 &&
                 ((unsigned int)g_hero.state.control_mode) >= 2 && ((unsigned int)g_hero.state.control_mode) != 9 &&
                 data->f28 == 0) {
                 data->f24++;
@@ -2155,7 +2154,7 @@ void Moby1343Update(Moby *moby) {
                 }
             }
 
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f2C) != 0 && usage_stats_entry25_count == 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, data->f2C) != 0 && usage_stats_entry25_count == 0 &&
                 (((unsigned int)g_hero.state.control_mode) < 2 || ((unsigned int)g_hero.state.control_mode) == 9) &&
                 data->f24 >= 3 && eudora_help_popup_state[0] == 0 && eudora_help_popup_state[9] == -1) {
                 Help_2E57F8 *b = (Help_2E57F8 *)help_records;

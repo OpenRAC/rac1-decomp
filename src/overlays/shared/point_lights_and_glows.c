@@ -53,9 +53,9 @@ void glow_quads_draw(char *moby) {
     pk.l[2] = 0xFF9000000260L;
     pk.l[0] = 5;
     pk.l[3] = 0x8000000048L;
-    build_moby_bone_transform(moby, 0, (char *)m);
+    get_moby_joint_matrix_in_level(moby, 0, (char *)m);
     sc = 4.0f;
-    build_look_at_matrix(m[0], m[0], m[1], -DEG(20));
+    rotate_vector_around_axis(m[0], m[0], m[1], -DEG(20));
     FastVecCross(m[1], m[0], m[2]);
     vec_scale_to_length(m[1], m[1], 1.0f);
     FastVecCross(m[2], m[1], m[0]);

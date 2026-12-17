@@ -21,7 +21,7 @@ void HovenChallengeUpdate(char *m) {
                 *(unsigned short *)(h + 0x36A) = scale_ticks(gameplay_event_frame_count_e) / 600;
             }
             *(unsigned int *)(h + 0x36C) = *(unsigned int *)(h + 0x36C) | (1 << g_current_level_index_e) | 0x80000000;
-            if (is_point_inside_clip_volume(q + 0x80, d[0])) {
+            if (is_point_in_cuboid(q + 0x80, d[0])) {
                 help_request(HELP_HOVER, 109);
             }
         }

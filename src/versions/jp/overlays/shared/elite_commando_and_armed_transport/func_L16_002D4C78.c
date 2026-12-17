@@ -54,7 +54,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     scratch.vector = *(unsigned long long *)(hit + 0x10);
                     scratch.angle = heading;
                 }
-                trooper_knockback_arc(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
+                split_hit_push(&scratch.vector, &scratch.angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.angle, m, d->knockback, 6, 1, 0);
                 m[0x20] = 8;
                 d->animation = 120;
@@ -95,7 +95,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
                     scratch.vector = *(unsigned long long *)(hit + 0x10);
                     scratch.fatal_angle = heading;
                 }
-                trooper_knockback_arc(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
+                split_hit_push(&scratch.vector, &scratch.fatal_angle, &d->forward_impulse, &d->lateral_impulse);
                 InitKnockback_v(scratch.fatal_angle, m, d->knockback, 7, 1, 0);
                 m[0x20] = 9;
                 d->animation = 240;
@@ -107,7 +107,7 @@ void update_blarg_elite_commando_damage_and_pursuit(char *m) {
             default:
                 break;
         }
-        RerollEffectCounter(m, d->damage);
+        StartColorFade(m, d->damage);
     }
     ((unsigned char *)m)[0xA4] = 255;
     StepColorFade(m, d->damage);

@@ -319,7 +319,7 @@ int HeroEnterMoveState(int state, int play_anim) {
             veldin1_look_stat_timer = scale_ticks(60);
             if (g_hero.item_anim_held == 0) {
                 anim = hero_idle_sequence(1);
-                if (g_hero.moby->prev_seq != anim && play_anim) {
+                if (g_hero.moby->next_seq != anim && play_anim) {
                     set_hero_animation(anim, 0, scale_ticks(18));
                 }
             }
@@ -1308,7 +1308,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     g_hero.crouch_swing_flip = g_hero.crouch_swing_flip == 0;
                     if (play_anim) {
                         int blend = scale_ticks(10);
-                        if (g_hero.moby->prev_seq == HERO_ANIM_CROUCH_SWING)
+                        if (g_hero.moby->next_seq == HERO_ANIM_CROUCH_SWING)
                             blend = scale_ticks(3);
                         if (g_hero.state.prev == HERO_STATE_LOOK)
                             blend = scale_ticks(17);
@@ -1368,7 +1368,7 @@ int HeroEnterMoveState(int state, int play_anim) {
                     int swing = 0;
                     if ((g_hero.state.prev_control_mode == HERO_MODE_ATTACK ||
                          (g_hero.state.prev2_control_mode == HERO_MODE_ATTACK &&
-                          (unsigned int)(g_hero.moby->prev_seq - CLANK_ANIM_ATTACK) < 2)) &&
+                          (unsigned int)(g_hero.moby->next_seq - CLANK_ANIM_ATTACK) < 2)) &&
                         attack->kind == 0 && g_hero.anim_frame < (float)attack->chain_frame) {
                         swing = (attack->swing + 1) % 2;
                     }
@@ -1810,7 +1810,7 @@ int HeroEnterMoveState(int state, int play_anim) {
         case HERO_STATE_LOOK_RELEASE_WAIT:
             g_hero.camera_id = HERO_CAMERA_LOOK_END;
             g_hero.state.control_mode = HERO_MODE_IDLE;
-            if (return_hero_animation_id_unchanged(g_hero.moby->prev_seq) != hero_idle_sequence(1)) {
+            if (return_hero_animation_id_unchanged(g_hero.moby->next_seq) != hero_idle_sequence(1)) {
                 set_hero_animation(hero_idle_sequence(1), 0, scale_ticks(5));
             }
             break;

@@ -7,9 +7,10 @@
 
 /* coll_hit_result: what the last collision test hit. */
 struct CollisionHit {
-    u8 pad0[24];
+    u8 pad0[20];
+    s32 next_message; /* 0x14: moby_hits is a ring, this one is used next */
     s32 moby;     /* 0x18: the moby hit, or 0 */
-    s32 unk1C;    /* 0x1C: > 0 means there is a hit */
+    s32 unk1C;    /* 0x1C: > 0 means there is a hit of the level itself (assumed) */
     Vec4 point;   /* 0x20: collision_hit_point */
     Vec4 pushed;  /* 0x30: coll_hit_position, the position after push-out */
     Vec4 normal;  /* 0x40: the surface normal */

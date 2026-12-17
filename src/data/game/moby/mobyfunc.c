@@ -27,7 +27,7 @@ u32 normal_lut[] DATA_SECTION(D_00165600) = {
 
 int moby_draw_enabled[4] DATA_SECTION(D_0018A3D8) = {0};
 
-int moby_render_slots[16] DATA_SECTION(D_001B2F40) = {0};
+int moby_blend_slots[16] DATA_SECTION(D_001B2F40) = {0};
 
 u32 moby_backup_buffer[224] DATA_SECTION(D_001B3200) = {0};
 

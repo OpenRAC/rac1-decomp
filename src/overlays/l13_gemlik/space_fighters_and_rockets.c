@@ -134,7 +134,7 @@ unsigned char *spawn_level_13_homing_rocket(char *src, char *pos, char *target, 
         *(int *)&data->yawv = 0;
         *(int *)&data->pitchv = 0;
         qcopy(&data->vel, ((char *)((Moby *)src)->pvars) + 0xC0);
-        if (((Moby *)moby)->prev_seq != 1) {
+        if (((Moby *)moby)->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, 10);
         }
         FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, &data->vel);
@@ -143,7 +143,7 @@ unsigned char *spawn_level_13_homing_rocket(char *src, char *pos, char *target, 
         }
         ((Moby *)moby)->scale = *(float *)(*(char **)&((struct Moby *)moby)->pclass + 0x24);
         moby_build_matrix(moby);
-        spawn_source_attached_fading_effect_particle((char *)moby, 0x60808080, arg, 0, 500000.0f);
+        spawn_glow_on_moby_particle((char *)moby, 0x60808080, arg, 0, 500000.0f);
     }
     return moby;
 }
@@ -218,8 +218,8 @@ void level_13_homing_rocket_update(Moby *m) {
         *(Q_2C27B0 *)&dir = 0;
         dir.z = 0.02f;
         transform_vector_by_basis(&dir, &dir, &m->rot_row0);
-        build_look_at_matrix(&dir, &dir, &m->rot_row0, random_angle_radians());
-        spawn_burst(&tmp, &dir, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 40000.0f);
+        rotate_vector_around_axis(&dir, &dir, &m->rot_row0, random_angle_radians());
+        spawn_spark_particle(&tmp, &dir, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 40000.0f);
     }
     if (d->target != 0 && d->target->state != 254 && d->target->state != 253 &&
         fast_vec_dist(&d->tpos, &d->target->pos) < 3.0f) {
@@ -340,11 +340,11 @@ unsigned char *spawn_mine_83_projectile(char *owner, char *pos, char *vec) {
         data->unk_30 = 0.5f;
         data->unk_29 = 1;
         data->timer = scale_ticks(360);
-        if (((Moby *)moby)->prev_seq != 1) {
+        if (((Moby *)moby)->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, 10);
         }
         moby_build_matrix(moby);
-        copy_hero_moby_field_38(moby);
+        copy_hero_light(moby);
     }
     return moby;
 }
@@ -389,7 +389,7 @@ void update_level_13_mine_83_projectile(char *moby_raw) {
     moby->scale = scale;
 
     if (moby->anim_flags & 2) {
-        if (moby->seq != 2 && moby->prev_seq != 2) {
+        if (moby->seq != 2 && moby->next_seq != 2) {
             MobyBlendAnimation(moby, 2, 0, 10);
         }
     }
@@ -551,7 +551,7 @@ void hovering_rocket_attacker_update(char *m) {
             d->hover_flag = 0;
             moby->draw_dist = 255;
             moby->pos.z = moby->pos.z + 1.0f;
-            if (moby->prev_seq) {
+            if (moby->next_seq) {
                 MobyBlendAnimation(moby, 0, 0, 10);
             }
             moby->command = 0;
@@ -591,7 +591,7 @@ void hovering_rocket_attacker_update(char *m) {
             if (!(d->approach_vel < 0.01f)) {
                 return;
             }
-            if (moby->prev_seq) {
+            if (moby->next_seq) {
                 MobyBlendAnimation(moby, 0, 0, 10);
             }
             moby->command = 0;
@@ -607,7 +607,7 @@ void hovering_rocket_attacker_update(char *m) {
             }
             d->shot_range = 15.0f;
             moby->command = 1;
-            if (moby->prev_seq != 1) {
+            if (moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 0);
             }
             moby->state = 4;
@@ -623,7 +623,7 @@ void hovering_rocket_attacker_update(char *m) {
                         return;
                     }
                     moby->command = 2;
-                    if (moby->prev_seq != 2) {
+                    if (moby->next_seq != 2) {
                         MobyBlendAnimation(moby, 2, 0, 2);
                     }
                     d->shot_timer = 0;
@@ -633,7 +633,7 @@ void hovering_rocket_attacker_update(char *m) {
                         return;
                     }
                     moby->command = 3;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, 2);
                     }
                     return;
@@ -673,7 +673,7 @@ void hovering_rocket_attacker_update(char *m) {
                     if (d->target_status != 2) {
                         return;
                     }
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         MobyBlendAnimation(moby, 4, 0, 2);
                     }
                     moby->command = 4;
@@ -683,20 +683,20 @@ void hovering_rocket_attacker_update(char *m) {
                         return;
                     }
                     moby->command = 5;
-                    if (moby->prev_seq != 5) {
+                    if (moby->next_seq != 5) {
                         MobyBlendAnimation(moby, 5, 0, 2);
                     }
                     return;
                 case 5:
                     if (d->target_status == 2) {
-                        if (moby->prev_seq != 6) {
+                        if (moby->next_seq != 6) {
                             MobyBlendAnimation(moby, 6, 0, 2);
                         }
                         moby->command = 6;
                         return;
                     }
                     moby->command = 2;
-                    if (moby->prev_seq != 2) {
+                    if (moby->next_seq != 2) {
                         MobyBlendAnimation(moby, 2, 0, 2);
                     }
                     return;
@@ -706,12 +706,12 @@ void hovering_rocket_attacker_update(char *m) {
                     }
                     if (d->target_status != 2) {
                         moby->command = 1;
-                        if (moby->prev_seq != 1) {
+                        if (moby->next_seq != 1) {
                             MobyBlendAnimation(moby, 1, 0, 2);
                         }
                         return;
                     }
-                    if (moby->prev_seq) {
+                    if (moby->next_seq) {
                         MobyBlendAnimation(moby, 0, 0, 2);
                     }
                     moby->state = 2;
@@ -719,7 +719,7 @@ void hovering_rocket_attacker_update(char *m) {
                     return;
                 case 0:
                     moby->command = 1;
-                    if (moby->prev_seq != 1) {
+                    if (moby->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, 2);
                     }
                     return;
@@ -742,7 +742,7 @@ void hovering_rocket_attacker_update(char *m) {
             if (!(moby->anim_flags & 2)) {
                 return;
             }
-            if (moby->prev_seq != moby->command) {
+            if (moby->next_seq != moby->command) {
                 MobyBlendAnimation(moby, moby->command, 0, 10);
             }
             moby->state = 4;
@@ -759,7 +759,7 @@ extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");
 
 extern char *MobyGetHitMessage_r2(void *, int, int) __asm__("func_L00_0025B478");
 
-extern void RerollEffectCounter_r(void *m, short *p) __asm__("func_L00_0025E4B0");
+extern void StartColorFade_r(void *m, short *p) __asm__("func_L00_0025E4B0");
 
 extern int coll_line_r(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
 extern int gemlik_frame_count_r __asm__("D_L13_0015F6B0") MACRO_ADDR;
@@ -843,23 +843,25 @@ void update_hovering_rocket_attacker_common(unsigned char *moby) {
     moby_point_position(m, 2, point_2_position);
     moby_point_position(m, 3, point_3_position);
     if (gemlik_frame_count_r & 1) {
-        spawn_effect(point_2_position, downward_effect_vector, 0xCF0000FF, 207, scale_ticks(random_int_between(18, 22)),
-                     50, -0xA, 1);
-        spawn_effect(point_3_position, downward_effect_vector, 0xCF0000FF, 207, scale_ticks(random_int_between(18, 22)),
-                     50, -0xA, 1);
+        spawn_growing_spark_particle(point_2_position, downward_effect_vector, 0xCF0000FF, 207,
+                                     scale_ticks(random_int_between(18, 22)), 50, -0xA, 1);
+        spawn_growing_spark_particle(point_3_position, downward_effect_vector, 0xCF0000FF, 207,
+                                     scale_ticks(random_int_between(18, 22)), 50, -0xA, 1);
     } else {
-        spawn_effect(point_2_position, downward_effect_vector, 0x6000FFFF, 128, scale_ticks(random_int_between(20, 24)),
-                     100, -0xA, 1);
-        spawn_effect(point_3_position, downward_effect_vector, 0x6000FFFF, 128, scale_ticks(random_int_between(20, 24)),
-                     100, -0xA, 1);
+        spawn_growing_spark_particle(point_2_position, downward_effect_vector, 0x6000FFFF, 128,
+                                     scale_ticks(random_int_between(20, 24)), 100, -0xA, 1);
+        spawn_growing_spark_particle(point_3_position, downward_effect_vector, 0x6000FFFF, 128,
+                                     scale_ticks(random_int_between(20, 24)), 100, -0xA, 1);
     }
     {
         int ra = random_int_between(10, 25);
         int rb = random_int_between(10, 15);
-        spawn_effect(point_2_position, downward_effect_vector, 0xEFFF7F4F, 0xFF0000, scale_ticks(rb), ra, -ra, 1);
+        spawn_growing_spark_particle(point_2_position, downward_effect_vector, 0xEFFF7F4F, 0xFF0000, scale_ticks(rb),
+                                     ra, -ra, 1);
         ra = random_int_between(10, 25);
         rb = random_int_between(10, 15);
-        spawn_effect(point_3_position, downward_effect_vector, 0xEFFF7F4F, 0xFF0000, scale_ticks(rb), ra, -ra, 1);
+        spawn_growing_spark_particle(point_3_position, downward_effect_vector, 0xEFFF7F4F, 0xFF0000, scale_ticks(rb),
+                                     ra, -ra, 1);
     }
     m->scale = m->pclass->scale * D_L13_00161520_2C3FB8;
     damage_amount = 0.0f;
@@ -874,7 +876,7 @@ void update_hovering_rocket_attacker_common(unsigned char *moby) {
     }
     if (flag != 1) {
         moby_data->hp = moby_data->hp - damage_amount;
-        if (m->prev_seq != 7)
+        if (m->next_seq != 7)
             MobyBlendAnimation(m, 7, 0, 5);
         if (moby_data->hp <= 0.0f) {
             hit_reaction_code = HIT_REACTION_LETHAL;
@@ -905,7 +907,7 @@ void update_hovering_rocket_attacker_common(unsigned char *moby) {
             default:
                 break;
         }
-        RerollEffectCounter_r(m, moby_data->anim);
+        StartColorFade_r(m, moby_data->anim);
     }
     m->hit_slot = 255;
     StepColorFade(m, moby_data->anim);
@@ -961,13 +963,13 @@ void process_blarg_space_fighter_damage(unsigned char *moby, unsigned char *d, f
                 *fp = 0;
                 ((Moby *)moby)->flags &= 0xEFFF;
                 d[0x67] = 120;
-                RerollEffectCounter(moby, (short *)(d + 0x60));
+                StartColorFade(moby, (short *)(d + 0x60));
                 ((Moby *)moby)->state = 3;
             } else {
                 *fp = *fp - t->damage;
                 d[0x67] = 250;
                 *(short *)(d + 0x26) = scale_ticks(60);
-                RerollEffectCounter(moby, (short *)(d + 0x60));
+                StartColorFade(moby, (short *)(d + 0x60));
                 vec_scale_to_length(vec, &t->push, 0.1f);
                 FastVecAdd(&((Moby *)moby)->pos, &((Moby *)moby)->pos, vec);
                 random_vector(vec, -0.1f, 0.1f);
@@ -1740,9 +1742,9 @@ void emit_forcefield_tower_destruction_effects(unsigned char *a0, void *a1, int 
     *(u128z *)vA = *(u128z *)a1;
     qcopy(vB, pA);
     vB[2] = vB[2] + 0.3f;
-    spawn_spinning_fade_in_out_effect_particle(vB, 1, 0x40808080, 0.3f, 1.01f, 1.205f, 0.05f, 150000.0f);
+    spawn_twinkle_particle(vB, 1, 0x40808080, 0.3f, 1.01f, 1.205f, 0.05f, 150000.0f);
     for (k = 0; k < 5; k++) {
-        spawn_spinning_fade_in_out_effect_particle(vB, 1, 0x40808080, 0.3f, 1.01f, 1.1800001f, 0.05f, 150000.0f);
+        spawn_twinkle_particle(vB, 1, 0x40808080, 0.3f, 1.01f, 1.1800001f, 0.05f, 150000.0f);
     }
     for (k = 0; k < 4; k++) {
         *(u128z *)vC = 0;
@@ -1892,7 +1894,7 @@ void process_forcefield_tower_damage(char *m, char *d, float *hp) {
                     *(Q_2cff90 *)u = *(Q_2cff90 *)v;
                     SetDeathBits(m, 0, -1);
                     d[0x67] = 120;
-                    RerollEffectCounter(m, (short *)(d + 0x60));
+                    StartColorFade(m, (short *)(d + 0x60));
                     moby_point_position(m, 0, v);
                     spawn_explosion(m, u, v, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1, -1, 0);
                     if (mob->kind != 1)
@@ -1909,7 +1911,7 @@ void process_forcefield_tower_damage(char *m, char *d, float *hp) {
                     *hp = *hp - t->damage;
                     ((unsigned char *)d)[0x67] = 250;
                     *(short *)(d + 0x26) = scale_ticks(60);
-                    RerollEffectCounter(m, (short *)(d + 0x60));
+                    StartColorFade(m, (short *)(d + 0x60));
                 }
             }
         }
@@ -2026,7 +2028,7 @@ void forcefield_tower_update(char *moby) {
                     break;
             }
             if (s < 100.0f) {
-                if (is_value_within_interpolated_window(moby, s)) {
+                if (moby_anim_passes_frame(moby, s)) {
                     moby_point_position(moby, ((Moby *)moby)->command + 1, blk);
                     spawn_explosion_s(moby, vec, blk, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, -1, 20.0f, 1, 1,
                                       -1, 0);
@@ -2107,7 +2109,7 @@ char *spawn_asteroid_fragment(char *owner, char *pos, char *vec, int a3, float f
         moby->rot.y = random_angle_radians();
         moby->rot.z = random_angle_radians();
         moby_build_matrix(moby);
-        copy_hero_moby_field_38(moby);
+        copy_hero_light(moby);
     }
     return (char *)moby;
 }
@@ -2486,13 +2488,13 @@ int process_linked_switch_damage(Moby *m, char *arg, float *t) {
             fl = m->flags;
             m->flags = fl & 0xEFFF;
             *(unsigned char *)(arg + 0x67) = 120;
-            RerollEffectCounter(m, (short *)e);
+            StartColorFade(m, (short *)e);
             result = 1;
         } else {
             *t = *t - lim;
             *(unsigned char *)(arg + 0x67) = 250;
             *(short *)(arg + 0x26) = scale_ticks(60);
-            RerollEffectCounter(m, (short *)e);
+            StartColorFade(m, (short *)e);
         }
     }
     m->hit_slot = 255;
@@ -2684,7 +2686,7 @@ char *spawn_qwarks_starfighter_shield(char *owner) {
         data->unk_04 = 0;
         moby->flags |= 0x200;
         moby_build_matrix(moby);
-        copy_hero_moby_field_38(moby);
+        copy_hero_light(moby);
         moby->scale = *(float *)(*(char **)&moby->pclass + 0x24);
     }
     return (char *)moby;
@@ -2827,17 +2829,17 @@ void emit_gated_moby_joint_effects(struct Moby *m, char *d) {
             moby_point_position(m, gated_effect_joint_indices[i], a);
             if (gemlik_frame_count_r & 1) {
                 r = scale_ticks(random_int_between(15, 20));
-                spawn_effect(a, &zv, 0xCF0000FF, 207, r, truncate_float_to_s32_r2(s * 350.0f), -100, 1);
+                spawn_growing_spark_particle(a, &zv, 0xCF0000FF, 207, r, truncate_float_to_s32_r2(s * 350.0f), -100, 1);
             } else if (m->command == 0 ||
                        l13_starfighter_attachment_slot_indices_by_command[m->command - 1] !=
                            joint_effect_gate_slot_indices[i] ||
                        random_integer_below(9) == 0) {
                 r = scale_ticks(random_int_between(15, 22));
-                spawn_effect(a, &zv, 0x6000FFFF, 128, r, truncate_float_to_s32_r2(s * 600.0f), -100, 1);
+                spawn_growing_spark_particle(a, &zv, 0x6000FFFF, 128, r, truncate_float_to_s32_r2(s * 600.0f), -100, 1);
             }
             k = truncate_float_to_s32_r2(random_float_between(100.0f, 250.0f) * s);
             r = scale_ticks(random_int_between(8, 12));
-            spawn_effect(a, &zv, 0xEFFF7F4F, 0xFF0000, r, k, -k, 1);
+            spawn_growing_spark_particle(a, &zv, 0xEFFF7F4F, 0xFF0000, r, k, -k, 1);
         }
     }
 }
@@ -2864,7 +2866,7 @@ void emit_randomized_moby_joint_effects(Moby *moby) {
         if (gemlik_frame_count & 1) {
             r = scale_ticks(random_int_between(20, 60));
             k = truncate_float_to_s32_r_r(random_float_between(450.0f, 550.0f) * s);
-            spawn_effect(a, z, 0xDF000FFF, 207, r, k, -100, 1);
+            spawn_growing_spark_particle(a, z, 0xDF000FFF, 207, r, k, -100, 1);
         } else {
             if (moby->command != 0) {
                 if (random_integer_below(12) != 0)
@@ -2872,7 +2874,7 @@ void emit_randomized_moby_joint_effects(Moby *moby) {
             }
             r = scale_ticks(random_int_between(20, 50));
             k = truncate_float_to_s32_r_r(random_float_between(600.0f, 800.0f) * s);
-            spawn_effect(a, z, 0x8000FFFF, 128, r, k, -100, 1);
+            spawn_growing_spark_particle(a, z, 0x8000FFFF, 128, r, k, -100, 1);
         }
     }
 }
@@ -3106,7 +3108,7 @@ void detach_moby_joint_attachment(void *unused, char *p, int idx) {
         struct DetachedPartVars *data = (struct DetachedPartVars *)moby->pvars;
         float *v = &data->vel.x;
         float t, r0, r1, r2;
-        cart_burst(unused, &moby->pos, -1, 2.0f, 13.0f);
+        spawn_small_explosion(unused, &moby->pos, -1, 2.0f, 13.0f);
         FastVecScale(v, p + 0x70, 0.95f);
         add_random_offset_to_vector_xyz(v, g_frame_time * 30.0f);
         moby->state = 3;
@@ -3152,7 +3154,7 @@ void begin_starfighter_death_sequence(struct Moby *moby, char *vars, int *result
     moby->flags &= 0xEFFF;
     SetDeathBits_r2(moby, 0, -1);
     vars[0x67] = 120;
-    RerollEffectCounter(moby, (short *)(vars + 0x60));
+    StartColorFade(moby, (short *)(vars + 0x60));
     vars[0x13B] = 4;
     scale = g_frame_time * 10.0f;
     velocity = gemlik_scene_points + (*(int *)(vars + 0x130) << 7);
@@ -3320,7 +3322,7 @@ void process_moby_attachment_damage(Moby *m, Data_2EAE80 *d) {
                     d->b67 = 250;
                     mode = 1;
                     d->sub.h6 = scale_ticks(0);
-                    RerollEffectCounter(m, d->q60);
+                    StartColorFade(m, d->q60);
                     d->first->hit_slot = 255;
                 }
                 if (m->state == 7) {
@@ -3413,7 +3415,7 @@ void process_moby_attachment_damage(Moby *m, Data_2EAE80 *d) {
                 d->b67 = 250;
                 mode = 1;
                 d->sub.h6 = scale_ticks(0);
-                RerollEffectCounter(m, d->q60);
+                StartColorFade(m, d->q60);
                 d->list[i]->hit_slot = 255;
             }
             if (m->state == 7) {

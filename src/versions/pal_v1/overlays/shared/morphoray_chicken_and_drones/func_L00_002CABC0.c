@@ -89,8 +89,8 @@ void morphoray_chicken_update(Moby *m) {
                 radius = random_float_between(g_frame_time * 0.1f, g_frame_time) * size;
                 angle = random_angle_radians();
                 BuildSphericalOffset(&velocity, radius, angle, random_angle_radians());
-                spawn_effect_particle_with_target_scalar(&way, &velocity, 0x3F7F7F7F, 0x2F2F2F, size * 150000.0f,
-                                                         random_int_between(scale_ticks(30), scale_ticks(57)));
+                spawn_growing_particle(&way, &velocity, 0x3F7F7F7F, 0x2F2F2F, size * 150000.0f,
+                                       random_int_between(scale_ticks(30), scale_ticks(57)));
             }
         } else {
             *(VecQuad *)&way = 0;
@@ -276,7 +276,7 @@ void morphoray_chicken_update(Moby *m) {
             }
             break;
         case CHICKEN_CARRIED:
-            if (CarriedMobyUpdate(m, vars->blocks.turn) != 0) {
+            if (CarriedMobyUpdate(m, vars->blocks.knockback) != 0) {
                 m->state = CHICKEN_STARTS;
                 ((SuckRecord *)vars->blocks.suck_record)->state = SUCK_FREE;
             }

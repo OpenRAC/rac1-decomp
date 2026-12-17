@@ -83,7 +83,7 @@ void gold_bolt_update(Moby *moby) {
             set_camera_rotation(&look2);
             qcopy(&moby->pos, &hero_00309078.motion.pos);
             qcopy(&moby->rot, &hero_00309078.motion.rot);
-            if (moby->prev_seq != 1) {
+            if (moby->next_seq != 1) {
                 set_seq_00309078(moby, 1, 0, 0);
             }
             set_hero_animation_r(0.0f, 130, 0);
@@ -105,7 +105,7 @@ void gold_bolt_update(Moby *moby) {
                     spawn_gold_bolt_particles_r(moby);
                 }
                 if (moby->anim_flags & 2) {
-                    if (moby->prev_seq != 0) {
+                    if (moby->next_seq != 0) {
                         set_seq_00309078(moby, 0, 0, 0);
                     }
                     moby->visible = 0;

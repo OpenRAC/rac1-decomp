@@ -523,7 +523,7 @@ float score_hero_target_candidate(void *o_v, float yaw, float range, float ylim,
     if (0.0f < plim && plim < p)
         *out = 1;
     r = d + s * d;
-    if (is_moby_in_class_range_500_to_540(o))
+    if (is_crate_moby(o))
         r += 7.0f;
     return r;
 }
@@ -606,7 +606,7 @@ void update_hero_condition_animation(void) {
             flag = 1;
         }
         if (q->health.hp == 1) {
-            int u = q->moby->prev_seq;
+            int u = q->moby->next_seq;
             flag = 1;
             if (u == 84 || u == 130 || u == 90) {
                 struct Hero *b = &g_hero;
@@ -752,7 +752,7 @@ void update_hero_item_slot_blends(void) {
                 continue;
             }
             hr = h->moby;
-            diff = hr->seq != hr->prev_seq;
+            diff = hr->seq != hr->next_seq;
             if (*(int *)&h->held_item_anim_blend[0] != 0 && h->item_anim_fade == 0) {
                 ApproachValue(&o->weight, 0.0f, frame_scale * 0.1f);
             } else if (o->releasing == 0) {
@@ -765,14 +765,14 @@ void update_hero_item_slot_blends(void) {
             Hero *h = (Hero *)VIA_BASE(g_hero);
             if (h->anim_changing != 0) {
                 int a = return_hero_animation_id_unchanged(o->next_seq);
-                if (a != return_hero_animation_id_unchanged(h->moby->prev_seq)) {
+                if (a != return_hero_animation_id_unchanged(h->moby->next_seq)) {
                     w.v = o->seq != o->next_seq;
                 }
             }
         }
         o->seq_changed = w.v;
 
-        r = hero_get_state_aim_pitch(g->moby->prev_seq, &out);
+        r = hero_get_state_aim_pitch(g->moby->next_seq, &out);
         if (r != 0 || o->blending != 0) {
             if (out != 0.0f) {
                 float x = g_frame_scale_sq;
@@ -802,7 +802,7 @@ void update_hero_item_slot_blends(void) {
             if (r == 0) {
                 if (o->blend_started == 0) {
                     Moby *hr = g->moby;
-                    o->next_seq = resolve_moby_animation_id((char *)hr, hr->prev_seq);
+                    o->next_seq = resolve_moby_animation_id((char *)hr, hr->next_seq);
                     o->next_frame = 0;
                     o->blend_started = 1;
                     o->blend = 0.0f;
@@ -839,7 +839,7 @@ void update_hero_item_slot_blends(void) {
                         Moby *hr = h->moby;
                         unsigned char *p = &o->seq;
                         p[k] = resolve_moby_animation_id(
-                            (char *)hr, ((Moby *)((char *)hr + k))->seq /* KEPT: seq, then prev_seq */);
+                            (char *)hr, ((Moby *)((char *)hr + k))->seq /* KEPT: seq, then next_seq */);
                     }
                 }
             }
@@ -857,10 +857,10 @@ void update_hero_item_slot_blends(void) {
                 }
                 /* o is never null: same arms, jump merges them; keeps retail's registers. */
                 if (o) {
-                    o->next_frame = g->moby->prev_frame;
+                    o->next_frame = g->moby->next_frame;
                     o->blend = g->moby->anim_time;
                 } else {
-                    o->next_frame = g->moby->prev_frame;
+                    o->next_frame = g->moby->next_frame;
                     o->blend = g->moby->anim_time;
                 }
             }
@@ -984,7 +984,7 @@ void cancel_hero_item_animation(void) {
             g->item_anim_fade = 1;
         } else if (g->state.current == HERO_STATE_IDLE) {
             Moby *m = g->moby;
-            if (m->prev_seq == g->item_hold_anim) {
+            if (m->next_seq == g->item_hold_anim) {
                 int r = hero_idle_sequence(0);
                 set_hero_animation(r, 0, -2.0f);
             }
@@ -1523,7 +1523,7 @@ void update_hero_item_mobys(void) {
                             *(s32 *)&moby->anim_time = 0;
                             *(s32 *)&moby->frame = 0;
                             moby->cur_frame_data = l00_hero_item_10_17_20_25_packed_pose;
-                            moby->prev_frame_data = l00_hero_item_10_17_20_25_packed_pose;
+                            moby->next_frame_data = l00_hero_item_10_17_20_25_packed_pose;
                         } else if (second != 0) {
                             if (moby->oclass == MOBY_CLASS_SONIC_SUMMONER)
                                 pack_pose(source_bone4_joints_class1b1, source_bone4_pose_buffer, *(s32 *)&moby->pclass,
@@ -1533,7 +1533,7 @@ void update_hero_item_mobys(void) {
                                           0, 0);
                             *(s32 *)&moby->anim_time = 0;
                             moby->cur_frame_data = source_bone4_pose_buffer;
-                            moby->prev_frame_data = source_bone4_pose_buffer;
+                            moby->next_frame_data = source_bone4_pose_buffer;
                             *(s32 *)&moby->frame = 0;
                         } else if (third != 0) {
                             scratch.saved[0] = *((VecQuad *)l00_hero_item_pair_scale_state);
@@ -1548,12 +1548,12 @@ void update_hero_item_mobys(void) {
                                 pack_pose(l00_hero_item_28_29_primary_joint_selection,
                                           l00_hero_item_28_29_primary_packed_pose, *(s32 *)&moby->pclass, 0, 0);
                                 moby->cur_frame_data = l00_hero_item_28_29_primary_packed_pose;
-                                moby->prev_frame_data = l00_hero_item_28_29_primary_packed_pose;
+                                moby->next_frame_data = l00_hero_item_28_29_primary_packed_pose;
                             } else {
                                 pack_pose(l00_hero_item_28_29_secondary_joint_selection,
                                           l00_hero_item_28_29_secondary_packed_pose, *(s32 *)&moby->pclass, 0, 0);
                                 moby->cur_frame_data = l00_hero_item_28_29_secondary_packed_pose;
-                                moby->prev_frame_data = l00_hero_item_28_29_secondary_packed_pose;
+                                moby->next_frame_data = l00_hero_item_28_29_secondary_packed_pose;
                             }
                             *(s32 *)&moby->anim_time = 0;
                             *(s32 *)&moby->frame = 0;
@@ -1595,7 +1595,7 @@ void update_hero_item_mobys(void) {
                 if (p->items[3].glow_moby != 0) {
                     effect = p->items[3].glow_moby;
                     if (((effect->flags ^ 1) & 1) != 0) {
-                        build_moby_bone_transform(moby, 6, mtx);
+                        get_moby_joint_matrix_in_level(moby, 6, mtx);
                         qcopy(((u8 *)p) + 0x1d80, mtx[3]);
                         enqueue_hero_glow_draw_callback_once();
                         qcopy(&effect->pos, mtx[3]);
@@ -2064,7 +2064,7 @@ void hero_update_items(void) {
                             }
                         }
                     }
-                    if ((obj->anim_flags & 2) && obj->prev_seq == 0) {
+                    if ((obj->anim_flags & 2) && obj->next_seq == 0) {
                         MobyBlendAnimation(obj, 1, 0, 2);
                     }
                     break;
@@ -3052,7 +3052,7 @@ void update_hero_ground_contact_and_surface_slopes(void) {
         goto d1;
     }
     if (coll_hit_result.moby != 0) {
-        if (is_moby_in_class_range_500_to_540(coll_hit_result.moby)) {
+        if (is_crate_moby(coll_hit_result.moby)) {
             g_hero.on_flagged_ground_moby = 1;
         }
         p = get_moby_target_info_r(coll_hit_result.moby);

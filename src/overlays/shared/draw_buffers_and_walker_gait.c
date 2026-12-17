@@ -248,7 +248,7 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
             } else if (m->seq == d->anim[idx]->id) {
                 float t = (d->anim[7]->f08 + d->anim[0]->f08) * 0.375f;
                 if (speed > t && d->fC0 > t && !(d->bB6 & 0x3A)) {
-                    float cur = compute_interpolated_record_value(m);
+                    float cur = get_moby_anim_frame(m);
                     int r1 = truncate_float_to_s32(d->anim[idx]->f48 - cur + d->anim[idx]->f10) %
                              truncate_float_to_s32(d->anim[idx]->f10);
                     int r2 = truncate_float_to_s32(d->anim[idx]->f4C - cur + d->anim[idx]->f10) %
@@ -800,11 +800,11 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
             if (flags & 0x30) {
                 float dist = vec_distance_xy(&m->pos, d->v60);
                 STUB_printf(walker_jump_distance_debug_format, dist);
-                d->fD8 = jump_speed_4318((float *)&m->pos, d->v60, 0, d->fC0, -d->fDC);
+                d->fD8 = get_jump_rise_speed((float *)&m->pos, d->v60, 0, d->fC0, -d->fDC);
                 d->uEE |= 4;
                 d->f6C = fast_atan2(d->v60[0] - m->pos.x, d->v60[1] - m->pos.y);
             }
-            if (compute_interpolated_record_value(m) >= d->anim[11]->f0C + d->anim[11]->f10 - m->anim_speed) {
+            if (get_moby_anim_frame(m) >= d->anim[11]->f0C + d->anim[11]->f10 - m->anim_speed) {
                 MobyBlendAnimation(m, d->bB3, 0, 10);
                 reset_walker_gait_helpers((char *)d);
                 d->bB7 = 16;
@@ -830,11 +830,11 @@ void walker_update_gait(Moby *m, WalkData *d, int flags, float speed, float ang,
             if (flags & 0x30) {
                 float dist = fast_vec_dist(&m->pos, d->v60);
                 STUB_printf(walker_jump_distance_debug_format, dist);
-                d->fD8 = jump_speed_4318((float *)&m->pos, d->v60, 0, d->fC0, -d->fDC);
+                d->fD8 = get_jump_rise_speed((float *)&m->pos, d->v60, 0, d->fC0, -d->fDC);
                 d->uEE |= 4;
                 d->f6C = fast_atan2(d->v60[0] - m->pos.x, d->v60[1] - m->pos.y);
             }
-            if (compute_interpolated_record_value(m) >= d->anim[9]->f0C + d->anim[9]->f10 - m->anim_speed) {
+            if (get_moby_anim_frame(m) >= d->anim[9]->f0C + d->anim[9]->f10 - m->anim_speed) {
                 MobyBlendAnimation(m, d->bB3, 0, 10);
                 reset_walker_gait_helpers((char *)d);
                 d->bB7 = 16;

@@ -77,7 +77,7 @@ struct PathLightningVars {
 /* Elevator: rides a path out and back, springs towards the spline point. */
 struct ElevatorVars {
     u8 pad_00[96];
-    u8 entity[64]; /* 0x60: update_entity_matrix block */
+    u8 entity[64]; /* 0x60: get_moby_ride_from_poses block */
     s32 path_from; /* 0xA0: row of l14_paths */
     s32 point; /* 0xA4: spline segment */
     f32 point_dist; /* 0xA8: distance into the segment */
@@ -353,7 +353,7 @@ void register_hero_hit_in_clip_volume(char *moby) {
     char *base = &g_hero.motion.pos;
     Req r;
     struct Hero *q;
-    if (is_point_inside_clip_volume(base, ((struct HeroHitVolumeVars *)((Moby *)moby)->pvars)->clip_volume) != 0) {
+    if (is_point_in_cuboid(base, ((struct HeroHitVolumeVars *)((Moby *)moby)->pvars)->clip_volume) != 0) {
         r.flags = 0x200001;
         r.range = 100.0f;
         r.one = 1;
@@ -428,7 +428,7 @@ void PathLiftUpdate(struct Moby *m) {
     d = (L14LiftVars *)m->pvars;
     if (d == 0)
         return;
-    if (d->clip >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip) != 0) {
+    if (d->clip >= 0 && is_point_in_cuboid(&g_hero.motion.pos, d->clip) != 0) {
         COLL(m) = 0;
         FLAGS(m) |= 0x41;
         if (d->rider >= 0) {
@@ -480,7 +480,7 @@ void PathLiftUpdate(struct Moby *m) {
     d->angle = FastAddRots(d->angle, DEG(10));
     build_axis_rotation_quaternion(d->wobble, 0, d->angle);
     FastVecSub(&delta, &m->pos, &old);
-    update_entity_matrix((char *)d->spring, &delta, &rot, &m->rot);
+    get_moby_ride_from_poses((char *)d->spring, &delta, &rot, &m->rot);
     if (g_hero.state.control_mode == HERO_MODE_GRAPPLE && g_hero.grapple_target == rider) {
         if (d->riding == 0) {
             d->riding = 1;
@@ -594,7 +594,7 @@ void wind_control_update(Moby *m) {
             initialize_wind_spark_r(m, i, sv);
         }
     }
-    if (is_point_inside_clip_volume(&g_hero.motion.pos, d->vol500)) {
+    if (is_point_in_cuboid(&g_hero.motion.pos, d->vol500)) {
         Hero *h;
         wind_push_vector.x = FastCos(m->rot.z) * (D_L14_00161CD8_2EC3E8 * g_frame_time_r);
         wind_push_vector.y = FastSin(m->rot.z) * (D_L14_00161CD8_2EC3E8 * g_frame_time_r);
@@ -603,8 +603,7 @@ void wind_control_update(Moby *m) {
         update_wind_sparks_r(m);
         h = &g_hero;
         if (h->magnet_mode == 0 && h->camera_id != HERO_CAMERA_LEDGE &&
-            (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) &&
-            is_point_inside_clip_volume(&g_hero.motion.pos, d->vol0)) {
+            (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) && is_point_in_cuboid(&g_hero.motion.pos, d->vol0)) {
             float t;
             FastDecTimer(&d->timer2);
             t = (1.0f - IntToFloat(d->timer2) * d->rate2) * (d->speed * g_frame_time_r);
@@ -748,7 +747,7 @@ void update_wind_sparks(struct Moby *m) {
     dir[2] = 0.0f;
     qcopy(clip, &g_hero_r.motion.pos);
     clip[2] += 1.0f;
-    in_clip = is_point_inside_clip_volume(clip, d->i504);
+    in_clip = is_point_in_cuboid(clip, d->i504);
     i = 0;
     pos = d->pos[0];
     shade = d->n3E0;
@@ -1087,8 +1086,8 @@ void flying_bolt_update(struct Moby *m) {
                 vec_scale_to_length(&dir, &dir, FastVecLength(&spark) * 0.5f);
                 FastVecAdd(&dir, &spark, &dir);
                 vec_scale_to_length(&dir, &dir, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
-                PartType27Spawn((char *)&m->pos, (char *)&dir, 0x7F2F4F6F,
-                                random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
+                spawn_fading_particle((char *)&m->pos, (char *)&dir, 0x7F2F4F6F,
+                                      random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
             }
         }
         Moby_PlaySound(0, 0, m);
@@ -1637,7 +1636,7 @@ extern void update_elevator_idle_glow_r(char *) __asm__("func_L14_002F0B78");
 extern int advance_elevator_along_path_r(char *) __asm__("func_L14_002F05D8");
 extern void rebuild_elevator_world_path_r(char *) __asm__("func_L14_002F0AB8");
 
-extern void update_entity_matrix_r(char *, void *, void *, void *) __asm__("func_L00_002617B0");
+extern void get_moby_ride_from_poses_r(char *, void *, void *, void *) __asm__("func_L00_002617B0");
 
 extern float Spring_r(float *, float *, float, float, float, float) __asm__("func_L00_0025C918");
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
@@ -1733,7 +1732,7 @@ void elevator_685_update(char *moby) {
             update_elevator_idle_glow_r(moby);
             v = data->call_a;
             if (v >= 0) {
-                if (is_point_inside_clip_volume(hero_pos, v) != 0) {
+                if (is_point_in_cuboid(hero_pos, v) != 0) {
                     ((unsigned char *)moby)[0xBC] = 0;
                     data->dir = -1.0f;
                     data->point = 0;
@@ -1741,14 +1740,14 @@ void elevator_685_update(char *moby) {
                 }
             }
             v = data->call_b;
-            if (v >= 0 && is_point_inside_clip_volume(hero_pos, v) != 0) {
+            if (v >= 0 && is_point_in_cuboid(hero_pos, v) != 0) {
                 ((unsigned char *)moby)[0xBC] = 0;
                 data->point = *(int *)oltanis_paths_r2[data->path_from] - 2;
                 data->point_dist = *(float *)(oltanis_paths_r2[data->path_from] + (data->point << 4) + 0x1C);
                 data->dir = 1.0f;
             }
             v = data->call_c;
-            if (v >= 0 && is_point_inside_clip_volume(hero_pos, v) != 0) {
+            if (v >= 0 && is_point_in_cuboid(hero_pos, v) != 0) {
                 ((unsigned char *)moby)[0xBC] = 1;
                 data->point = *(int *)oltanis_paths_r2[data->path_to] - 2;
                 data->point_dist = *(float *)(oltanis_paths_r2[data->path_to] + (data->point << 4) + 0x1C);
@@ -1797,7 +1796,7 @@ void elevator_685_update(char *moby) {
             }
             rebuild_elevator_world_path_r(moby);
             FastVecSub(v20, moby + 0x10, v0);
-            update_entity_matrix_r(data->entity, v20, v10, moby + 0x40);
+            get_moby_ride_from_poses_r(data->entity, v20, v10, moby + 0x40);
             break;
         case 3:
             ft = FastVecLength(&data->pos_vel_x);
@@ -1849,7 +1848,7 @@ void elevator_685_update(char *moby) {
             settle_elevator_at_path_endpoint_r(moby);
             if (g_hero_ground_moby == moby) {
                 FastVecSub(v20, moby + 0x10, v0);
-                update_entity_matrix_r(data->entity, v20, v10, moby + 0x40);
+                get_moby_ride_from_poses_r(data->entity, v20, v10, moby + 0x40);
             }
         }
     }
@@ -2182,7 +2181,7 @@ void TaxiUpdate(Moby *moby) {
                 }
             } else {
                 if (taxi_vars->vol[0] >= 0 && taxi_vars->cur != 0 &&
-                    is_point_inside_clip_volume(&g_hero.motion.pos, taxi_vars->vol[0])) {
+                    is_point_in_cuboid(&g_hero.motion.pos, taxi_vars->vol[0])) {
                     if (oltanis_frame_count < scale_ticks(ticks)) {
                         taxi_vars->dst = 0;
                         taxi_vars->cur = 0;
@@ -2202,7 +2201,7 @@ void TaxiUpdate(Moby *moby) {
                     }
                 }
                 if (taxi_vars->vol[1] >= 0 && taxi_vars->cur != 1 &&
-                    is_point_inside_clip_volume(&g_hero.motion.pos, taxi_vars->vol[1])) {
+                    is_point_in_cuboid(&g_hero.motion.pos, taxi_vars->vol[1])) {
                     if (oltanis_frame_count < scale_ticks(ticks)) {
                         taxi_vars->dst = 1;
                         taxi_vars->cur = 1;
@@ -2218,7 +2217,7 @@ void TaxiUpdate(Moby *moby) {
                     }
                 }
                 if (taxi_vars->vol[2] >= 0 && taxi_vars->cur < 2 &&
-                    is_point_inside_clip_volume(&g_hero.motion.pos, taxi_vars->vol[2])) {
+                    is_point_in_cuboid(&g_hero.motion.pos, taxi_vars->vol[2])) {
                     if (oltanis_frame_count < scale_ticks(ticks)) {
                         taxi_vars->dst = 2;
                         taxi_vars->cur = 2;
@@ -2381,7 +2380,7 @@ void TaxiUpdate(Moby *moby) {
         taxi_vars->sound = -1;
     }
     FastVecSub(position_delta, (*(float (*)[4]) & moby->pos), previous_position);
-    update_entity_matrix(taxi_vars->f20, position_delta, previous_rotation, (*(float (*)[4]) & moby->rot));
+    get_moby_ride_from_poses(taxi_vars->f20, position_delta, previous_rotation, (*(float (*)[4]) & moby->rot));
 }
 struct L14PathPoint {
     char pad0[48];
@@ -2568,7 +2567,7 @@ void qwark_oltanis_update(char *m) {
             break;
         }
         case 1:
-            if (d->started == 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->clip_volume) != 0) {
+            if (d->started == 1 && is_point_in_cuboid(&g_hero.motion.pos, d->clip_volume) != 0) {
                 if ((help_stats_base_r + 0xAA35)[((Moby *)m)->mission + (g_current_level_index_m << 4)] != 255) {
                     char *t;
                     jet_clear_persistent((unsigned char)m[0xB0]);
@@ -2614,7 +2613,7 @@ void qwark_oltanis_update(char *m) {
         float sx = 0.02f;
         float sy = 0.3f;
         int doit = 0;
-        if (((Moby *)m)->prev_seq == 0) {
+        if (((Moby *)m)->next_seq == 0) {
             char *g = &g_hero.motion.pos;
             char *a_;
             doit = 1;
@@ -2812,7 +2811,8 @@ extern f32 enemy_fighter_exhaust_ring_row0_offset_gp SDATA(enemy_fighter_exhaust
 extern s32 enemy_fighter_exhaust_paired_puff_color_gp SDATA(enemy_fighter_exhaust_paired_puff_color_gp);
 extern char oltanis_zero_vector[] MACRO_ADDR;
 
-extern L14Puff_2FD870 *PartType23Spawn_r(void *, f32, f32, f32, int, void *, f32, int) __asm__("func_L00_0026DEA0");
+extern L14Puff_2FD870 *spawn_drifting_glow_particle_r(void *, f32, f32, f32, int, void *, f32,
+                                                      int) __asm__("func_L00_0026DEA0");
 
 /* Engine exhaust: two smoke puffs and three fading rings on each side of the moby.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l14/gameplay/entities/002df080.c, FUN_L14_002fc3e8. */
@@ -2839,8 +2839,9 @@ void spawn_enemy_fighter_exhaust(struct Moby *m) {
     FastVecAdd(&pos, &pos, &step);
     for (j = 0; j < 2; j++) {
         spin = random_integer_below(16);
-        puff = PartType23Spawn_r(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
-                                 oltanis_zero_vector, 200000.0f, (enemy_fighter_exhaust_paired_puff_color_gp));
+        puff = spawn_drifting_glow_particle_r(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
+                                              oltanis_zero_vector, 200000.0f,
+                                              (enemy_fighter_exhaust_paired_puff_color_gp));
         if (puff != 0) {
             L14PuffTail_2FD870 *tail = &puff->tail;
             puff->life = scale_ticks(12);
@@ -2856,7 +2857,7 @@ void spawn_enemy_fighter_exhaust(struct Moby *m) {
     FastVecAdd(&pos, &pos, &step);
     life = scale_ticks(2);
     for (i = 0; i < 3; i++) {
-        puff = PartType23Spawn_r(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
+        puff = spawn_drifting_glow_particle_r(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
         if (puff != 0) {
             L14PuffTail_2FD870 *tail = &puff->tail;
             puff->frame = (m->draw_dist >> 5 << 4) + truncate_float_to_s32(4.0f);
@@ -2874,8 +2875,9 @@ void spawn_enemy_fighter_exhaust(struct Moby *m) {
     FastVecSub(&pos, &base, &step);
     for (j = 0; j < 2; j++) {
         spin = random_integer_below(16);
-        puff = PartType23Spawn_r(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
-                                 oltanis_zero_vector, 200000.0f, (enemy_fighter_exhaust_paired_puff_color_gp));
+        puff = spawn_drifting_glow_particle_r(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
+                                              oltanis_zero_vector, 200000.0f,
+                                              (enemy_fighter_exhaust_paired_puff_color_gp));
         if (puff != 0) {
             L14PuffTail_2FD870 *tail = &puff->tail;
             puff->frame = (m->draw_dist >> 5 << 4) + truncate_float_to_s32(4.0f);
@@ -2891,7 +2893,7 @@ void spawn_enemy_fighter_exhaust(struct Moby *m) {
     FastVecAdd(&pos, &pos, &step);
     life = scale_ticks(2);
     for (i = 0; i < 3; i++) {
-        puff = PartType23Spawn_r(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
+        puff = spawn_drifting_glow_particle_r(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
         if (puff != 0) {
             L14PuffTail_2FD870 *tail = &puff->tail;
             puff->frame = (m->draw_dist >> 5 << 4) + truncate_float_to_s32(4.0f);
@@ -3073,7 +3075,7 @@ void rocket_strike_fighter_update(Moby *m) {
                 }
             }
             m->state = 3;
-            cart_burst(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
+            spawn_small_explosion(m, (*(Vec_2FE038 *)&m->pos), -1, 5.0f, 13.0f);
             m->flags |= 0x41;
             m->collision = 0;
             if (d->f6C != -1 && ((VoicePoolRow *)(voice_pool_r + d->f6C * 112))->owner == m &&
@@ -3123,7 +3125,7 @@ void rocket_strike_fighter_update(Moby *m) {
                 if (b == a) {
                     c = saved_mission_state_r[d->fA0 + (g_current_level_index_m << 4)];
                     if (c == b && g_hero.frames_off_ground.s == 0 && ((int)g_hero.ground_moby) == 0 &&
-                        is_point_inside_clip_volume((*(Vec_2FE038 *)&g_hero.motion.pos), d->fA4) != 0) {
+                        is_point_in_cuboid((*(Vec_2FE038 *)&g_hero.motion.pos), d->fA4) != 0) {
                         Moby *jet = (Moby *)(oltanis_mobys_r + (d->f8C << 8));
                         Moby *seat = (Moby *)(oltanis_mobys_r + (((struct Jet *)jet->pvars)->f4 << 8));
                         float pitch, yaw;
@@ -3253,8 +3255,9 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     FastVecAdd(&pos, &pos, &step);
     for (j = 0; j < 2; j++) {
         spin = random_integer_below(16);
-        puff = PartType23Spawn(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin, oltanis_zero_vector,
-                               200000.0f, (rocket_strike_fighter_exhaust_paired_puff_color_gp));
+        puff = spawn_drifting_glow_particle(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
+                                            oltanis_zero_vector, 200000.0f,
+                                            (rocket_strike_fighter_exhaust_paired_puff_color_gp));
         if (puff != 0) {
             L14PuffTail *tail = &puff->tail;
             puff->life = scale_ticks(12);
@@ -3269,7 +3272,7 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     spin = 16;
     life = scale_ticks(2);
     for (i = 0; i < 3; i++) {
-        puff = PartType23Spawn(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
+        puff = spawn_drifting_glow_particle(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
         if (puff != 0) {
             L14PuffTail *tail = &puff->tail;
             puff->life = life;
@@ -3290,8 +3293,8 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     if (random_integer_below(3) != 0) {
         L14Puff *p;
         spin = random_integer_below(4);
-        p = PartType23Spawn(&pos, 0.05f, 1.0f, 1.0f, random_integer_below(2) == 0 ? spin : -spin, oltanis_zero_vector,
-                            size, grey);
+        p = spawn_drifting_glow_particle(&pos, 0.05f, 1.0f, 1.0f, random_integer_below(2) == 0 ? spin : -spin,
+                                         oltanis_zero_vector, size, grey);
         if (p != 0) {
             L14PuffTail *tail = &p->tail;
             p->life = scale_ticks(60);
@@ -3306,8 +3309,9 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     FastVecSub(&pos, &base, &step);
     for (j = 0; j < 2; j++) {
         spin = random_integer_below(16);
-        puff = PartType23Spawn(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin, oltanis_zero_vector,
-                               200000.0f, (rocket_strike_fighter_exhaust_paired_puff_color_gp));
+        puff = spawn_drifting_glow_particle(&pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
+                                            oltanis_zero_vector, 200000.0f,
+                                            (rocket_strike_fighter_exhaust_paired_puff_color_gp));
         if (puff != 0) {
             L14PuffTail *tail = &puff->tail;
             puff->life = scale_ticks(12);
@@ -3322,7 +3326,7 @@ void spawn_rocket_strike_fighter_exhaust(struct Moby *m) {
     spin = 16;
     life = scale_ticks(2);
     for (i = 0; i < 3; i++) {
-        puff = PartType23Spawn(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
+        puff = spawn_drifting_glow_particle(&pos, 0.05f, 1.0f, 1.0f, spin, oltanis_zero_vector, size, 0x7FFFFFFF);
         if (puff != 0) {
             L14PuffTail *tail = &puff->tail;
             puff->life = life;

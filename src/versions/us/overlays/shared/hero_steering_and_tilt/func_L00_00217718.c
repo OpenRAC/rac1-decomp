@@ -25,7 +25,7 @@ void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
     reset_hero_easing_records();
     if (state != -1)
         HeroEnterMoveState(state, 1);
-    HeroStartSequenceInBank(g_hero.moby->prev_seq, g_hero.moby->prev_frame);
+    HeroStartSequenceInBank(g_hero.moby->next_seq, g_hero.moby->next_frame);
     if (g_hero.state.control_mode == HERO_MODE_SWIM)
         hero_control_mode_11_flag = 1;
     else

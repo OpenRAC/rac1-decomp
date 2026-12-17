@@ -309,7 +309,7 @@ void update_tesla_beam(Moby *m) {
     vec_scale_to_length(&direction, &direction, 1.0f);
     if (vars->target || vars->target2) {
         FastVecCross(&way, &direction, &player->gravity_dir);
-        build_look_at_matrix(&direction, &direction, &way, DEG(10));
+        rotate_vector_around_axis(&direction, &direction, &way, DEG(10));
     }
     hit_result = 0;
     collided_count = 0;
@@ -483,8 +483,8 @@ void update_tesla_beam(Moby *m) {
             phase = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&target_delta, &direction, arc_length);
             rows = (Vec4 *)&g_hero.basis[1];
-            build_look_at_matrix(&target_delta, &target_delta, rows, phase);
-            build_look_at_matrix(&target_delta, &target_delta, rows + 1, angle);
+            rotate_vector_around_axis(&target_delta, &target_delta, rows, phase);
+            rotate_vector_around_axis(&target_delta, &target_delta, rows + 1, angle);
             qcopy(&TESLA_ARCS[i][0], &effects.first.origin);
             FastVecAdd(&TESLA_ARCS[i][1], &effects.first.origin, &target_delta);
             sign = 1.0f;
@@ -492,7 +492,7 @@ void update_tesla_beam(Moby *m) {
                 FastVecSub(&effects.first.hit0, &TESLA_ARCS[i][-1] + corner, g_debug_camera);
                 phase = random_float_between(DEG(10), DEG(55)) * sign;
                 sign = -sign;
-                build_look_at_matrix(&target_delta, &target_delta, &effects.first.hit0, phase);
+                rotate_vector_around_axis(&target_delta, &target_delta, &effects.first.hit0, phase);
                 FastVecAdd(&TESLA_ARCS[i][corner], &TESLA_ARCS[i][-1] + corner, &target_delta);
             }
         } else {
@@ -519,8 +519,8 @@ void update_tesla_beam(Moby *m) {
     angle = randf_sym(DEG(30), DEG(60));
     phase = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&target_delta, &direction, tesla_spark_speed * frame_scale);
-    build_look_at_matrix(&target_delta, &target_delta, &g_hero.basis[1], phase);
-    build_look_at_matrix(&target_delta, &target_delta, &g_hero.basis[2], angle);
+    rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[1], phase);
+    rotate_vector_around_axis(&target_delta, &target_delta, &g_hero.basis[2], angle);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
@@ -897,7 +897,7 @@ void walloper_update(Moby *m) {
     int n;
     int any;
 
-    if (hero->moby->prev_seq != 130) {
+    if (hero->moby->next_seq != 130) {
         held_weapon_tesla_walloper_factor = 0.1f;
     }
     switch (m->state) {
@@ -913,7 +913,7 @@ void walloper_update(Moby *m) {
             break;
         case WALLOPER_READY:
             if (hero->state.current == HERO_STATE_HELD_ITEM_ATTACK) {
-                float frame = compute_interpolated_record_value(m);
+                float frame = get_moby_anim_frame(m);
                 if (6.0f <= frame) {
                     punching = 1;
                     if (fast_dec_timer(&walloper_fade_in_timer) == 0) {
@@ -969,7 +969,7 @@ void walloper_update(Moby *m) {
                     FastVecSub(axis, walloper_arc_previous_points[i].point[k - 1], g_debug_camera);
                     angle = random_float_between(DEG(10), DEG(45)) * side;
                     side = -side;
-                    build_look_at_matrix(way, way, axis, angle);
+                    rotate_vector_around_axis(way, way, axis, angle);
                     FastVecAdd(ARC(i)[k], walloper_arc_previous_points[i].point[k - 1], way);
                 }
             } else {
@@ -1366,7 +1366,7 @@ void morphoray_update(Moby *m) {
         morphoray_light_fade_timer = 0;
     }
     ready = 1;
-    if (m->prev_seq == 0 && compute_interpolated_record_value(m) < 6.0f) {
+    if (m->next_seq == 0 && get_moby_anim_frame(m) < 6.0f) {
         ready = 0;
     }
     FastDecTimer(&vars->shot_timer);
@@ -1686,7 +1686,7 @@ void update_morphoray_beam(Moby *m) {
                 Vec4A node;
 
                 for (j = 0; j < RING_POINTS; j++) {
-                    build_look_at_matrix(&ring, &side, &way, (float)j * morphoray_ring_angle_step);
+                    rotate_vector_around_axis(&ring, &side, &way, (float)j * morphoray_ring_angle_step);
                     FastVecAdd(&morphoray_ring_vertices[i][j], &ring, &morphoray_nodes[i]);
                 }
                 qcopy(&node, &morphoray_nodes[i]);
@@ -1726,9 +1726,9 @@ void update_morphoray_beam(Moby *m) {
             colors = morphoray_spark_colors;
             color = colors.color[random_integer_below(5)];
             w = randf_sym(0.0f, morphoray_spark_spread);
-            build_look_at_matrix(&velocity, &way, &g_hero.gravity_dir, randf_sym(0.0f, morphoray_spark_spread));
+            rotate_vector_around_axis(&velocity, &way, &g_hero.gravity_dir, randf_sym(0.0f, morphoray_spark_spread));
             FastVecCross(&up, &way, &g_hero.gravity_dir);
-            build_look_at_matrix(&velocity, &velocity, &up, w);
+            rotate_vector_around_axis(&velocity, &velocity, &up, w);
             n = truncate_float_to_s32(reach * 1.2f / (morphoray_spark_speed * frame_scale));
             if (vars->target != 0) {
                 n = n * 3;
@@ -2513,7 +2513,7 @@ void initialize_moby_hop_trajectory(Moby *m, MobyHop *hop, void *goal) {
     if (hop->max_speed < speed)
         hop->speed = hop->max_speed;
     hop->yaw = fast_atan2(hop->target.f[0] - m->pos.x, hop->target.f[1] - m->pos.y);
-    rise = jump_speed_4318(&m->pos, &hop->target, 0, hop->speed, -hop->gravity);
+    rise = get_jump_rise_speed(&m->pos, &hop->target, 0, hop->speed, -hop->gravity);
     max_rise = g_frame_time * 7.0f;
     hop->rise_speed = rise;
     if (max_rise < rise)
@@ -2621,7 +2621,7 @@ Moby *spawn_doom_bot(Moby *owner, void *pos, void *velocity) {
         qcopy(&vars->velocity, velocity);
         vars->owner = owner;
         moby_build_matrix(m);
-        copy_hero_moby_field_38(m);
+        copy_hero_light(m);
         m->scale = m->pclass->scale * 0.1f;
     }
     return m;

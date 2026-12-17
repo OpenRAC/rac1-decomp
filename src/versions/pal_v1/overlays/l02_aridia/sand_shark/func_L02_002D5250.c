@@ -67,13 +67,13 @@ void sand_shark_update(unsigned char *moby) {
                 *(int *)&((Moby *)moby)->collision = 0;
                 ((Moby *)moby)->flags |= 1;
                 ((Moby *)moby)->flags &= 0xEFFF;
-                if (((Moby *)moby)->prev_seq != 0) {
+                if (((Moby *)moby)->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                 }
             } else if (d->i278 >= 0) {
                 d->f18C = 0.2f;
                 ((Moby *)moby)->state = 3;
-                if (((Moby *)moby)->prev_seq != 2) {
+                if (((Moby *)moby)->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(3));
                 }
             } else if (d->i258 >= 0) {
@@ -83,7 +83,7 @@ void sand_shark_update(unsigned char *moby) {
                 ((Moby *)moby)->flags &= 0xEFFF;
             } else {
                 ((Moby *)moby)->state = 1;
-                if (((Moby *)moby)->prev_seq != 2) {
+                if (((Moby *)moby)->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(3));
                 }
             }
@@ -108,7 +108,7 @@ void sand_shark_update(unsigned char *moby) {
         case 1:
             FastVecSub(v0, &g_hero.motion.pos, moby + 0x10);
             ((Moby *)moby)->state = 18;
-            if (((Moby *)moby)->prev_seq != 0) {
+            if (((Moby *)moby)->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
             }
             break;
@@ -139,14 +139,14 @@ void sand_shark_update(unsigned char *moby) {
                 }
                 ((Moby *)moby)->state = 21;
                 Moby_PlaySound(4, 0, (int)moby);
-                if (((Moby *)moby)->prev_seq != 0) {
+                if (((Moby *)moby)->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 0);
                 }
                 d->i274 = -1;
                 break;
             }
             if (d->i274 >= 0) {
-                if (is_point_inside_clip_volume(d->tgt, d->i274) == 0 || d->t25E != 0) {
+                if (is_point_in_cuboid(d->tgt, d->i274) == 0 || d->t25E != 0) {
                     if (random_integer_below(9) == 0) {
                         d->i274 = -1;
                     }
@@ -165,7 +165,7 @@ void sand_shark_update(unsigned char *moby) {
             d->i260 = scale_ticks((int)random_float_between(30.0f, 90.0f));
             d->f1A4 = g_frame_time * 4.0f;
             ((Moby *)moby)->state = 17;
-            if (((Moby *)moby)->prev_seq != 12) {
+            if (((Moby *)moby)->next_seq != 12) {
                 MobyBlendAnimation(moby, 12, 0, scale_ticks(3));
             }
             break;
@@ -173,11 +173,11 @@ void sand_shark_update(unsigned char *moby) {
             if (d->i214 == 2) {
                 break;
             }
-            if (is_point_inside_clip_volume(d->tgt, d->i278) == 0) {
+            if (is_point_in_cuboid(d->tgt, d->i278) == 0) {
                 break;
             }
             ((Moby *)moby)->state = 5;
-            if (((Moby *)moby)->prev_seq != 0) {
+            if (((Moby *)moby)->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
             }
             break;
@@ -201,14 +201,14 @@ void sand_shark_update(unsigned char *moby) {
             }
             if (hit) {
                 ((Moby *)moby)->state = 15;
-                if (((Moby *)moby)->prev_seq != 5) {
+                if (((Moby *)moby)->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }
                 break;
             }
             if (vec_distance_xy(moby + 0x10, v1) < 1.5f) {
                 ((Moby *)moby)->state = 6;
-                if (((Moby *)moby)->prev_seq != 1) {
+                if (((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
                 break;
@@ -217,7 +217,7 @@ void sand_shark_update(unsigned char *moby) {
                 break;
             }
             ((Moby *)moby)->state = 5;
-            if (((Moby *)moby)->prev_seq != 0) {
+            if (((Moby *)moby)->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(15));
             }
             break;
@@ -232,7 +232,7 @@ void sand_shark_update(unsigned char *moby) {
             }
             if (vec_distance_xy(moby + 0x10, d->tgt) < 1.5f) {
                 ((Moby *)moby)->state = 6;
-                if (((Moby *)moby)->prev_seq != 1) {
+                if (((Moby *)moby)->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
                 break;
@@ -241,7 +241,7 @@ void sand_shark_update(unsigned char *moby) {
                 break;
             }
             ((Moby *)moby)->state = 5;
-            if (((Moby *)moby)->prev_seq != 0) {
+            if (((Moby *)moby)->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(15));
             }
             break;
@@ -257,7 +257,7 @@ void sand_shark_update(unsigned char *moby) {
             v0[2] = g;
             ApproachValue((float *)(moby + 0x18), g, g_frame_time * 4.0f);
             if (g == ((Moby *)moby)->pos.z) {
-                if (((Moby *)moby)->prev_seq != 12) {
+                if (((Moby *)moby)->next_seq != 12) {
                     MobyBlendAnimation(moby, 12, 0, scale_ticks(5));
                 }
                 if (((Moby *)moby)->state == 17) {
@@ -282,19 +282,19 @@ void sand_shark_update(unsigned char *moby) {
             if (ApproachValue((float *)(moby + 0x18), z + sand_shark_sink_depth, g_frame_time * 4.0f) == 0.0f) {
                 if (((Moby *)moby)->state == 19) {
                     ((Moby *)moby)->state = 5;
-                    if (((Moby *)moby)->prev_seq != 0) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                     }
                 } else if (((Moby *)moby)->state == 20) {
                     ((Moby *)moby)->state = 7;
-                    if (((Moby *)moby)->prev_seq != 0) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                     }
                 } else {
                     d->f294 = random_float_between(2.0f, 3.5f);
                     d->f1A4 = g_frame_time * 4.0f;
                     ((Moby *)moby)->state = 14;
-                    if (((Moby *)moby)->prev_seq != 0) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                     }
                 }
@@ -325,7 +325,7 @@ void sand_shark_update(unsigned char *moby) {
                 ((Moby *)moby)->pos.z -= sand_shark_sink_depth;
             }
             if (d->i214 != 2) {
-                if (d->i278 >= 0 && is_point_inside_clip_volume(d->tgt, d->i278) == 0) {
+                if (d->i278 >= 0 && is_point_in_cuboid(d->tgt, d->i278) == 0) {
                     ((Moby *)moby)->state = 7;
                     break;
                 }
@@ -333,14 +333,14 @@ void sand_shark_update(unsigned char *moby) {
                 if (vec_distance_xy(moby + 0x10, v3) < 12.0f && ((Moby *)moby)->state == 22) {
                     ((Moby *)moby)->state = 19;
                     Moby_PlaySound(4, 0, (int)moby);
-                    if (((Moby *)moby)->prev_seq != 0) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                     }
                     break;
                 }
                 if (vec_distance_xy(moby + 0x10, v3) < 1.5f && ((Moby *)moby)->state == 5) {
                     ((Moby *)moby)->state = 6;
-                    if (((Moby *)moby)->prev_seq != 1) {
+                    if (((Moby *)moby)->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(3));
                     }
                 }
@@ -357,8 +357,7 @@ void sand_shark_update(unsigned char *moby) {
         case 6:
             a = fast_atan2(d->tgt[0] - ((Moby *)moby)->pos.x, d->tgt[1] - ((Moby *)moby)->pos.y);
             MobySpringTurn_v((char *)moby, a, &d->f240, 0.05f, 0.3f, 0.2f);
-            if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq &&
-                is_value_within_interpolated_window((char *)moby, 13.0f)) {
+            if (((Moby *)moby)->seq == ((Moby *)moby)->next_seq && moby_anim_passes_frame((char *)moby, 13.0f)) {
                 vec_scale_to_length(v0, moby + 0xC0, 0.75f);
                 FastVecAdd(v0, v0, moby + 0x10);
                 v0[2] += 0.5f;
@@ -367,7 +366,7 @@ void sand_shark_update(unsigned char *moby) {
             if (((Moby *)moby)->anim_flags & 2) {
                 if (vec_distance_xy(moby + 0x10, d->tgt) > 1.5f) {
                     ((Moby *)moby)->state = 5;
-                    if (((Moby *)moby)->prev_seq != 0) {
+                    if (((Moby *)moby)->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                     }
                 }
@@ -407,20 +406,20 @@ void sand_shark_update(unsigned char *moby) {
                 if (((Moby *)moby)->state == 7) {
                     if (d->i278 >= 0) {
                         ((Moby *)moby)->state = 3;
-                        if (((Moby *)moby)->prev_seq != 2) {
+                        if (((Moby *)moby)->next_seq != 2) {
                             MobyBlendAnimation(moby, 2, 0, scale_ticks(3));
                         }
                     } else {
                         ((Moby *)moby)->state = 18;
                         d->f1A4 = g_frame_time * 1.5f;
-                        if (((Moby *)moby)->prev_seq != 0) {
+                        if (((Moby *)moby)->next_seq != 0) {
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                         }
                     }
                 } else {
                     ((Moby *)moby)->state = 2;
                     d->f1A4 = g_frame_time * 1.5f;
-                    if (((Moby *)moby)->prev_seq != 12) {
+                    if (((Moby *)moby)->next_seq != 12) {
                         MobyBlendAnimation(moby, 12, 0, scale_ticks(5));
                     }
                 }
@@ -429,7 +428,7 @@ void sand_shark_update(unsigned char *moby) {
                 if (d->i214 != 2) {
                     FastVecSub(v2, d->tgt, d->home);
                     if (d->i278 >= 0) {
-                        if (is_point_inside_clip_volume(d->tgt, d->i278)) {
+                        if (is_point_in_cuboid(d->tgt, d->i278)) {
                             ((Moby *)moby)->state = 5;
                             d->f1A4 = d->f254 * g_frame_time;
                         }
@@ -442,7 +441,7 @@ void sand_shark_update(unsigned char *moby) {
                             ((Moby *)moby)->state = 22;
                         }
                         d->f1A4 = d->f254 * g_frame_time;
-                        if (((Moby *)moby)->prev_seq != 0) {
+                        if (((Moby *)moby)->next_seq != 0) {
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(3));
                         }
                     }
@@ -456,7 +455,7 @@ void sand_shark_update(unsigned char *moby) {
                 }
                 ((Moby *)moby)->state = 21;
                 Moby_PlaySound(4, 0, (int)moby);
-                if (((Moby *)moby)->prev_seq != 0) {
+                if (((Moby *)moby)->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 0);
                 }
                 d->i274 = -1;
@@ -468,7 +467,7 @@ void sand_shark_update(unsigned char *moby) {
         case 8:
             if (step_moby_motion(moby, d->knock) & 1) {
                 ((Moby *)moby)->state = 11;
-                if (((Moby *)moby)->prev_seq != 4) {
+                if (((Moby *)moby)->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 8, scale_ticks(3));
                 }
                 return;
@@ -487,10 +486,10 @@ void sand_shark_update(unsigned char *moby) {
             break;
         case 12: {
             int in;
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->i26C)) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->i26C)) {
                 in = 1;
             } else {
-                in = is_point_inside_clip_volume(&g_hero.motion.pos, d->i270) != 0;
+                in = is_point_in_cuboid(&g_hero.motion.pos, d->i270) != 0;
             }
             if (in) {
                 float dz, vz, ft, k;
@@ -507,7 +506,7 @@ void sand_shark_update(unsigned char *moby) {
                 *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)(moby + 0x24) + 0x10);
                 ((Moby *)moby)->flags &= 0xFFFE;
                 ((Moby *)moby)->flags |= 0x1000;
-                if (((Moby *)moby)->prev_seq != 11) {
+                if (((Moby *)moby)->next_seq != 11) {
                     MobyBlendAnimation(moby, 11, 0, 0);
                 }
                 ((Moby *)moby)->state = 13;
@@ -520,8 +519,8 @@ void sand_shark_update(unsigned char *moby) {
             FastVecAdd(v0, v1, moby + 0x10);
             FastVecScale(v1, v1, g_frame_time * 5.0f);
             n = scale_ticks(random_int_between(20, 40));
-            spawn_effect(moby + 0x10, v1, sand_shark_puff_start_color, sand_shark_puff_end_color, n, 100,
-                         random_int_between(120, 150), 0);
+            spawn_growing_spark_particle(moby + 0x10, v1, sand_shark_puff_start_color, sand_shark_puff_end_color, n,
+                                         100, random_int_between(120, 150), 0);
         }
             /* fall through */
         case 13: {
@@ -536,7 +535,7 @@ void sand_shark_update(unsigned char *moby) {
                 ((Moby *)moby)->pos.z = d->home[2] - lim;
                 ((Moby *)moby)->state = 23;
                 ((Moby *)moby)->rot.y = 0.0f;
-                if (((Moby *)moby)->prev_seq != 12) {
+                if (((Moby *)moby)->next_seq != 12) {
                     MobyBlendAnimation(moby, 12, 0, scale_ticks(1));
                 }
                 break;

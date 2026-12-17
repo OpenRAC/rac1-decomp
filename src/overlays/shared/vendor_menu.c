@@ -154,7 +154,7 @@ extern struct {
 typedef u32 Q_pv __attribute__((mode(TI), aligned(16)));
 
 
-extern HeroManipulator vendor_slot_manipulators[4];
+extern Manip vendor_slot_manipulators[4];
 extern CameraSystem gCameraLvl;
 extern s32 l00_vendor_close_pending MACRO_ADDR;
 extern s32 l00_vendor_opening_countdown_active MACRO_ADDR;
@@ -189,7 +189,7 @@ void open_vendor_menu(Moby *moby) {
     s32 half;
     s32 sel;
     s32 k;
-    HeroManipulator *door;
+    Manip *door;
 
     FastMemSet(&vendor_menu, 0, sizeof(VendorState));
     FastMemSet(vendor_extra, 0, 64);
@@ -502,7 +502,7 @@ void handle_vendor_auxiliary_moby_event(int event) {
             vendor_auxiliary_reaction_started = event;
             vendor_auxiliary_reaction_reset_flag = 0;
             queued_dialogue_id = greeting * 18 + vendor->voice_language + 10000;
-            if (shopkeeper->prev_seq != event)
+            if (shopkeeper->next_seq != event)
                 MobyBlendAnimation(shopkeeper, 1, 0, 10);
             shopkeeper->state = 10;
             break;
@@ -570,7 +570,7 @@ void initialize_vendor_selected_item_mobys(void) {
         MobySetAnimation(&MODEL(screen2, ITEM), 1, 0);
     }
     *(int *)&MODEL(screen2, ITEM).anim_speed = 0;
-    MODEL(screen2, ITEM).prev_frame = 0;
+    MODEL(screen2, ITEM).next_frame = 0;
     update_moby_animation_state(&MODEL(screen2, ITEM));
     pack_render_command_fields(&MODEL(screen2, ITEM), 0x202020, 14, 14, 0);
     ammo_place = vendor_item_slot2_placement;
@@ -597,7 +597,7 @@ void initialize_vendor_selected_item_mobys(void) {
         MobySetAnimation(&MODEL(hologram, ITEM_HOLOGRAM), 1, 0);
     }
     *(int *)&MODEL(hologram, ITEM_HOLOGRAM).anim_speed = 0;
-    MODEL(hologram, ITEM_HOLOGRAM).prev_frame = 0;
+    MODEL(hologram, ITEM_HOLOGRAM).next_frame = 0;
     update_moby_animation_state(&MODEL(hologram, ITEM_HOLOGRAM));
     MODEL(hologram, ITEM_HOLOGRAM).flags |= 0x100;
     pack_render_command_fields(&MODEL(hologram, ITEM_HOLOGRAM), 0x202020, 14, 14, 0);
@@ -631,7 +631,7 @@ void update_vendor_purchase(void) {
         MobySetAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 0, 0);
         if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].pclass->seqs[0]->nframes < 2) {
             vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = 0;
-            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_frame = 0;
+            vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_frame = 0;
             update_moby_animation_state(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         }
         moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
@@ -718,7 +718,7 @@ void update_vendor_purchase(void) {
             moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
         } else {
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
-            if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+            if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_seq == 0 &&
                 (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL], 1, 0, 1);
             }
@@ -726,7 +726,7 @@ void update_vendor_purchase(void) {
         }
     } else if (vendor_menu.buy_step == VENDOR_BUY_ANSWERED) {
         MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_BUY_PANEL]);
-        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].prev_seq == 0 &&
+        if (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].next_seq == 0 &&
             (vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_flags & 2)) {
             vendor_menu.models[VENDOR_MODEL_BUY_PANEL].anim_speed = -1.0f;
             vendor_menu.buy_step = VENDOR_BUY_FINISH;
@@ -882,7 +882,7 @@ void update_vendor_menu(void) {
     f32 roll;
     f32 yaw_speed;
     f32 yaw;
-    HeroManipulator *door;
+    Manip *door;
     CutsceneState *scene;
     CutsceneCameraKey *cam;
     f32 *rot;
@@ -1018,7 +1018,7 @@ void update_vendor_menu(void) {
             moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
             vendor_item_spin_angle = FastAddRots(vendor_item_spin_angle, multiply_global_factor(yaw_speed));
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM]);
-            if (!vendor_menu.models[VENDOR_MODEL_ITEM].prev_seq &&
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM].next_seq &&
                 (vendor_menu.models[VENDOR_MODEL_ITEM].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM], 1, 0, 8);
             }
@@ -1053,7 +1053,7 @@ void update_vendor_menu(void) {
                 vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
             vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.z = vendor_item_spin_angle;
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
-            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].prev_seq &&
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].next_seq &&
                 (vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1, 0, 8);
             }
@@ -1287,7 +1287,7 @@ void update_vendor_menu(void) {
             for (i = 0; i < cutscene_state.moby_count; i++) {
                 moby = cutscene_state.mobys[i];
                 id = cutscene_state.camera_frame >> 1;
-                moby->prev_frame = id + 1;
+                moby->next_frame = id + 1;
                 moby->frame = id;
                 update_moby_animation_state(moby);
                 moby->anim_time = IntToFloat(cutscene_state.camera_frame & 1) * 0.5f;
@@ -1296,7 +1296,7 @@ void update_vendor_menu(void) {
                 }
                 path = (Vec4 *)moby->pvars;
                 FastVecScale(&a, &path[moby->frame], 1.0f - moby->anim_time);
-                FastVecScale(&b, &path[moby->prev_frame], moby->anim_time);
+                FastVecScale(&b, &path[moby->next_frame], moby->anim_time);
                 FastVecAdd(&moby->pos, &a, &b);
                 transform_vector_by_basis(&moby->pos, &moby->pos, vendor_menu.scene_axes);
                 FastVecAdd(&moby->pos, &moby->pos, &vendor_menu.scene_pos);

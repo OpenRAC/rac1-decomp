@@ -30,7 +30,7 @@ void shuttle_1448_update(unsigned char *m) {
             ((Moby *)m)->draw_dist = 128;
             *(long *)(m + 0x38) = *(long *)(*(char **)&g_hero.moby + 0x38);
             ((Moby *)m)->state = 1;
-            if (((Moby *)m)->prev_seq != 2) {
+            if (((Moby *)m)->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, 0);
             }
             {
@@ -43,7 +43,7 @@ void shuttle_1448_update(unsigned char *m) {
             }
             break;
         case 1:
-            if (((Moby *)m)->prev_seq == 2 && (((Moby *)m)->anim_flags & 2) && v->sfx == 0) {
+            if (((Moby *)m)->next_seq == 2 && (((Moby *)m)->anim_flags & 2) && v->sfx == 0) {
                 Moby_PlaySound(1, 0, (int)m);
                 v->sfx = 0;
             }
@@ -82,7 +82,7 @@ void shuttle_1448_update(unsigned char *m) {
                 remove_help_message_for_selector(10);
                 ((Moby *)m)->state = 2;
                 Moby_PlaySound(2, 0, (int)m);
-                if (((Moby *)m)->prev_seq != 0) {
+                if (((Moby *)m)->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, 0);
                 }
                 FadeToBlack(scale_ticks(10));
@@ -148,7 +148,7 @@ void shuttle_1448_update(unsigned char *m) {
             break;
         case 3:
             ((Moby *)m)->state = 1;
-            if (((Moby *)m)->prev_seq != 2) {
+            if (((Moby *)m)->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, scale_ticks(30));
             }
             Moby_PlaySound(0, 0, (int)m);
@@ -156,5 +156,5 @@ void shuttle_1448_update(unsigned char *m) {
             break;
     }
     FastVecSub(delta, m + 0x10, old_pos);
-    update_entity_matrix(v->area, delta, old_rot, m + 0x40);
+    get_moby_ride_from_poses(v->area, delta, old_rot, m + 0x40);
 }

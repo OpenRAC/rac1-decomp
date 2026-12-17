@@ -23,7 +23,7 @@ for i,c in enumerate('xyzw'):
     add(0xC0+4*i,f'rot_row0.{c}','f32'); add(0xD0+4*i,f'rot_row1.{c}','f32'); add(0xE0+4*i,f'rot_row2.{c}','f32')
 for off,n,t in [(0x20,'state','u8'),(0x21,'group','u8'),(0x22,'class_slot','u8'),(0x23,'alpha','u8'),(0x2C,'scale','f32'),
  (0x30,'update_dist','u8'),(0x31,'visible','u8'),(0x32,'draw_dist','s16'),(0x34,'flags','u16'),(0x36,'occlusion','u16'),
- (0x50,'frame','u8'),(0x51,'prev_frame','u8'),(0x52,'seq','u8'),(0x53,'prev_seq','u8'),(0x54,'anim_time','f32'),(0x58,'anim_speed','f32'),
+ (0x50,'frame','u8'),(0x51,'next_frame','u8'),(0x52,'seq','u8'),(0x53,'next_seq','u8'),(0x54,'anim_time','f32'),(0x58,'anim_speed','f32'),
  (0x6C+4,'anim_flags','u8'),(0x71,'unk71','u8'),(0x72,'unk72','u8'),(0x73,'unk73','u8'),(0x7C,'unk7C','u8'),(0x7D,'sound_slot','u8'),
  (0x7E,'anim_trigger_count','u8'),(0x7F,'shadow_range','u8'),(0x80,'unk80','s32'),(0x86,'unk86','s16'),(0x90,'glow_color','s32'),
  (0x94,'collision','u32'),(0x98,'collision_disable','s32'),(0xA4,'hit_slot','u8'),(0xA6,'oclass','s16'),(0xB0,'mission','u8'),

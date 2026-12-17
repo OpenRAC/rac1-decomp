@@ -370,7 +370,7 @@ void alien_snapper_spawner_update(char *m) {
     int *d = ((int *)((Moby *)m)->pvars);
     switch (((unsigned char *)m)[0x20]) {
         case 0:
-            if (d[1] >= 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d[1])) {
+            if (d[1] >= 0 && is_point_in_cuboid(&g_hero.motion.pos, d[1])) {
                 m[0x20] = 1;
                 if (((unsigned char *)m)[0x53] != 1) {
                     MobyBlendAnimation(m, 1, 0, 5);
@@ -919,7 +919,7 @@ void fred_update(Moby *moby) {
             if (*(race_gates_base + 8) != 0)
                 goto del;
             if (race_gates_47_flag == 0) {
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
                 fred_vars->f176 = 1;
@@ -940,7 +940,7 @@ void fred_update(Moby *moby) {
             DialogRequest_Init(moby, fred_vars);
             break;
         case UPDATE_FRED_DIALOGUE:
-            if (fred_vars->f8 == 1 && is_point_inside_clip_volume((char *)&g_hero.motion.pos, fred_vars->f168) != 0) {
+            if (fred_vars->f8 == 1 && is_point_in_cuboid((char *)&g_hero.motion.pos, fred_vars->f168) != 0) {
                 fred_vars->fC = 16.0f;
             } else {
                 fred_vars->fC = 3.7f;
@@ -964,7 +964,7 @@ void fred_update(Moby *moby) {
             break;
         case HANDLE_FRED_DIALOGUE_RESULT:
             if (level_game_mode_q != 2) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
                 if (fred_vars->f4 < 2) {
@@ -1054,7 +1054,7 @@ void fred_update(Moby *moby) {
         Vec_3024C8 target;
         Vec_3024C8 eye;
         Vec_3024C8 delta;
-        if (moby->prev_seq == 0) {
+        if (moby->next_seq == 0) {
             char *player = (char *)&g_hero.motion.pos;
             tracking = 1;
             if (vec_distance_xy(((float *)&moby->pos), player) < 8.0f &&
@@ -1461,7 +1461,7 @@ void ShuttleUpdate(Moby *moby) {
             moby->draw_dist = 128;
             *(long *)&moby->spawn_frame = *(long *)&(*(Moby **)&g_hero.moby)->spawn_frame;
             moby->state = 1;
-            if (moby->prev_seq != 2) {
+            if (moby->next_seq != 2) {
                 MobyBlendAnimation(moby, 2, 0, 0);
             }
             d->sel = 0;
@@ -1522,21 +1522,21 @@ void ShuttleUpdate(Moby *moby) {
                     }
                 }
             } else if (d->go == 0) {
-                if (d->sel == 0 && is_point_inside_clip_volume(&g_hero.motion.pos, d->zone[0]) != 0) {
+                if (d->sel == 0 && is_point_in_cuboid(&g_hero.motion.pos, d->zone[0]) != 0) {
                     int base = (int)blarg_scene_points;
                     int ofs = d->cam[2] << 7;
                     qcopy(((float *)&moby->pos), (char *)(ofs + base + 0x30));
                     qcopy(((float *)&moby->rot), (char *)(ofs + base + 0x70));
                     d->sel = 2;
                     blarg_shuttle_at_second_stop = 0;
-                } else if (d->sel == 2 && is_point_inside_clip_volume(&g_hero.motion.pos, d->zone[1]) != 0) {
+                } else if (d->sel == 2 && is_point_in_cuboid(&g_hero.motion.pos, d->zone[1]) != 0) {
                     int ofs = d->cam[0] << 7;
                     int base = (int)blarg_scene_points;
                     qcopy(((float *)&moby->pos), (char *)(ofs + base + 0x30));
                     qcopy(((float *)&moby->rot), (char *)(ofs + base + 0x70));
                     d->sel = 0;
                     blarg_shuttle_at_second_stop = 0;
-                } else if (d->sel != 1 && is_point_inside_clip_volume(&g_hero.motion.pos, d->zone[2]) != 0) {
+                } else if (d->sel != 1 && is_point_in_cuboid(&g_hero.motion.pos, d->zone[2]) != 0) {
                     int base = (int)blarg_scene_points;
                     int ofs = d->cam[1] << 7;
                     qcopy(((float *)&moby->pos), (char *)(ofs + base + 0x30));
@@ -1552,7 +1552,7 @@ void ShuttleUpdate(Moby *moby) {
                 d->go = 0;
                 moby->state = 3;
                 remove_help_message_for_selector(10);
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 0);
                 }
                 FadeToBlack(scale_ticks(10));
@@ -1604,7 +1604,7 @@ void ShuttleUpdate(Moby *moby) {
                     initialize_moby_particle_effect_state(level_mobys_q + (d->f10C << 8));
                     d->f114 = 0;
                     moby->state = 6;
-                    if (moby->prev_seq != 2) {
+                    if (moby->next_seq != 2) {
                         MobyBlendAnimation(moby, 2, 0, scale_ticks(30));
                     }
                 }
@@ -1628,7 +1628,7 @@ void ShuttleUpdate(Moby *moby) {
             }
             break;
         case 2:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->fF0) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->fF0) != 0) {
                 d->side = 2;
                 d->fC4 = shuttle_second_stop_ride_scale_multiplier_gp;
                 d->fC8 = shuttle_scale;
@@ -1640,7 +1640,7 @@ void ShuttleUpdate(Moby *moby) {
             break;
         case 4:
             moby->state = 1;
-            if (moby->prev_seq != 2) {
+            if (moby->next_seq != 2) {
                 MobyBlendAnimation(moby, 2, 0, scale_ticks(30));
             }
             break;
@@ -1672,7 +1672,7 @@ void ShuttleUpdate(Moby *moby) {
             break;
     }
     FastVecSub(delta, ((float *)&moby->pos), old_pos);
-    update_entity_matrix(d->area, delta, old_rot, ((float *)&moby->rot));
+    get_moby_ride_from_poses(d->area, delta, old_rot, ((float *)&moby->rot));
 }
 extern unsigned short help_records_83_count NOT_SDA;
 
@@ -1899,7 +1899,7 @@ void spawn_shuttle_explosion_effect(float f, struct Moby *a0, void *a1, void *a2
     float q3, q5, q7, q8;
     float t1, t2;
 
-    cart_burst(a0, a1, -1, 2.0f, 13.0f);
+    spawn_small_explosion(a0, a1, -1, 2.0f, 13.0f);
     *(P24 *)A = *(P24 *)scatter_explode_spark_colors_start;
     *(P24 *)B = *(P24 *)scatter_explode_spark_colors_end;
 
@@ -1908,8 +1908,8 @@ void spawn_shuttle_explosion_effect(float f, struct Moby *a0, void *a1, void *a2
         p17 = B + random_integer_below(6);
         g = f * 400000.0f;
         r19 = random_int_between(scale_ticks(15), scale_ticks(20));
-        PartType11Spawn(a1, a2, *p18, *p17, g, r19, random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0,
-                        g_frame_time * 10.0f * f);
+        spawn_fire_particle(a1, a2, *p18, *p17, g, r19, random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0,
+                            g_frame_time * 10.0f * f);
     }
 
     {
@@ -2332,8 +2332,8 @@ void emit_red_button_particle_burst(int unused, void *obj) {
             pb = b.v + random_integer_below(6);
             f = red_button_burst_scale * 400000.0f;
             r1 = random_int_between(scale_ticks(15), scale_ticks(20));
-            PartType11Spawn(obj, pos, *pa, *pb, f, r1, random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0,
-                            s * red_button_burst_scale);
+            spawn_fire_particle(obj, pos, *pa, *pb, f, r1, random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0,
+                                s * red_button_burst_scale);
         } while (i < red_button_particle_emission_count_gp);
     }
 }
@@ -2633,7 +2633,7 @@ void Level6_UpdateHelpHints(struct Moby *moby) {
     int i;
     int j;
     int elapsed;
-    if (help_records[0x2A].count == 0 && is_point_inside_clip_volume(&g_hero.motion.pos, vars[9])) {
+    if (help_records[0x2A].count == 0 && is_point_in_cuboid(&g_hero.motion.pos, vars[9])) {
         help_request(HELP_HOLD_JUMP_TO_GLIDE, 42);
     }
     if (help_records[0x29].count == 0) {
@@ -2669,7 +2669,7 @@ void Level6_UpdateHelpHints(struct Moby *moby) {
             }
         }
     }
-    if (is_point_inside_clip_volume(&g_hero.motion.pos, vars[8]) && count_active_moby_group_members(vars[6], -1) == 0) {
+    if (is_point_in_cuboid(&g_hero.motion.pos, vars[8]) && count_active_moby_group_members(vars[6], -1) == 0) {
         for (j = 0; j < 6; j++) {
             m = (struct Moby *)(level_mobys_q + (vars[j] << 8));
             if (vars[j] != -1 && m != 0 && m->state != 254 && m->state != 253 && m->state != 1) {
@@ -2779,7 +2779,7 @@ void spark_emitter_update(Moby *m) {
             break;
         case 2:
             if (fast_dec_timer(&d->f28)) {
-                cart_burst(m, &*(Vec4A *)&m->pos, -1, 0.333f, 13.0f);
+                spawn_small_explosion(m, &*(Vec4A *)&m->pos, -1, 0.333f, 13.0f);
                 if (d->f0 != 0) {
                     m->state = 4;
                 } else {

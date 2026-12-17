@@ -83,7 +83,7 @@ struct BomberTankVars {
     u8 pad_59[1];
     u8 unk_5A; /* 0x5A */
     u8 pad_5B[5];
-    u8 entity_matrix[144]; /* 0x60: update_entity_matrix block */
+    u8 entity_matrix[144]; /* 0x60: get_moby_ride_from_poses block */
     Moby *target; /* 0xF0 */
     s32 target_mode; /* 0xF4: 2 when no target */
     u8 pad_F8[8];
@@ -169,7 +169,7 @@ void initialize_bolt_pickup(char *moby) {
     d->fC = random_float_between(a, b);
     d->ticks = 0;
     d->f8 = ((Moby *)moby)->pos.z;
-    copy_hero_moby_field_38(moby);
+    copy_hero_light(moby);
     *(int *)&d->target = spawn_moby_offset_effect(moby);
 }
 
@@ -396,7 +396,7 @@ void moby_248_update(char *moby) {
                 *(v128_36F8 *)t80 = *(v128_36F8 *)t90;
                 vec_scale_to_length(t80, t80, g_frame_time_r);
                 q = (int *)t70.b + random_integer_below(4);
-                spawn_effect((moby + 0x10), t80, *q, 0x4FFF, scale_ticks(45), 50, 120, 1);
+                spawn_growing_spark_particle((moby + 0x10), t80, *q, 0x4FFF, scale_ticks(45), 50, 120, 1);
             }
             qcopy(c.r.start, moby + 0x10);
             f20 = 0.16f;
@@ -470,7 +470,7 @@ void moby_248_update(char *moby) {
                 ((Moby *)moby)->state = 99;
             } else if (d->timer == scale_ticks(60) || d->timer == scale_ticks(40) || d->timer == scale_ticks(20)) {
                 d->flash = 250;
-                RerollEffectCounter(moby, &d->color_fade);
+                StartColorFade(moby, &d->color_fade);
             }
             StepColorFade(moby, &d->color_fade);
             break;
@@ -496,12 +496,12 @@ void moby_248_update(char *moby) {
             clear_u64_value(&c.p);
             c.p.st = 0;
             coll_sphere_mobys_v(p, 1.0f, 0x10, moby, &c.p);
-            cart_burst(moby, p, -1, 0.5f, 13.0f);
+            spawn_small_explosion(moby, p, -1, 0.5f, 13.0f);
             DeleteMoby(moby);
             return;
         }
     }
-    jet_animate(moby, 0.2f);
+    add_ground_shadow(moby, 0.2f);
 }
 
 extern char special_items_base[] NOT_SDA;
@@ -584,7 +584,7 @@ void bomber_tank_update(Moby *moby) {
                 moby->collision = 0;
                 d->part_a->collision = 0;
                 d->part_b->collision = 0;
-                if (moby->prev_seq != 0)
+                if (moby->next_seq != 0)
                     MobyBlendAnimation(moby, 0, 0, 0);
             } else if (d->unk_144 > 0) {
                 if (menu_item_enabled_25[9] == 0) {
@@ -595,19 +595,19 @@ void bomber_tank_update(Moby *moby) {
                     moby->collision = 0;
                     d->part_a->collision = 0;
                     d->part_b->collision = 0;
-                    if (moby->prev_seq != 0)
+                    if (moby->next_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, 0);
                 } else {
                     remove_bomber_tank_linked_debris_r(moby);
                     qcopy(&moby->pos, (char *)l08_paths[d->path] + 0x10);
                     moby->state = 6;
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, 0);
                 }
             } else {
                 qcopy(&moby->pos, (char *)l08_paths[d->path] + 0x10);
                 moby->state = 6;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, 0);
             }
             clear_u64_value(&d->explosion);
@@ -631,7 +631,7 @@ void bomber_tank_update(Moby *moby) {
                     help_request(HELP_BUY_DEVASTATOR, 90);
                 }
                 moby->state = 3;
-                if (moby->prev_seq != 2)
+                if (moby->next_seq != 2)
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
             }
             break;
@@ -639,14 +639,13 @@ void bomber_tank_update(Moby *moby) {
             advance_bomber_tank_along_path_r(moby, d->path);
             if (d->target_mode == 2 || vec_distance_xy(&moby->pos, &target->pos) > 22.0f) {
                 moby->state = 6;
-                if (moby->prev_seq != 1)
+                if (moby->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             }
-            if (is_value_within_interpolated_window((char *)moby, 4.0f) != 0 ||
-                is_value_within_interpolated_window((char *)moby, 10.0f) != 0) {
+            if (moby_anim_passes_frame((char *)moby, 4.0f) != 0 || moby_anim_passes_frame((char *)moby, 10.0f) != 0) {
                 float k;
                 char *shot;
-                if (compute_interpolated_record_value(moby) == 4.0f) {
+                if (get_moby_anim_frame(moby) == 4.0f) {
                     moby_point_position(moby, 1, tmp);
                 } else {
                     moby_point_position(moby, 2, tmp);
@@ -675,7 +674,7 @@ void bomber_tank_update(Moby *moby) {
                 moby->flags |= 0x1000;
                 if (d->target_mode != 2) {
                     moby->state = 6;
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -699,7 +698,7 @@ void bomber_tank_update(Moby *moby) {
                 moby->flags |= 0x1000;
                 if (d->target_mode != 2) {
                     moby->state = 6;
-                    if (moby->prev_seq != 1)
+                    if (moby->next_seq != 1)
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -709,7 +708,7 @@ void bomber_tank_update(Moby *moby) {
         case 99: {
             float f;
             advance_bomber_tank_along_path_r(moby, d->path);
-            f = compute_interpolated_record_value(moby);
+            f = get_moby_anim_frame(moby);
             if ((59.0f <= f && f <= 60.0f) || (119.0f <= f && f <= 120.0f)) {
                 spawn_bomber_tank_joint_particles((char *)moby, 4, 10);
             } else if ((29.0f <= f && f <= 30.0f) || (89.0f <= f && f <= 90.0f)) {
@@ -719,7 +718,7 @@ void bomber_tank_update(Moby *moby) {
         }
     }
     FastVecSub(vel, &moby->pos, old);
-    update_entity_matrix(d->entity_matrix, vel, &moby->rot, rot);
+    get_moby_ride_from_poses(d->entity_matrix, vel, &moby->rot, rot);
 }
 typedef struct {
     char pad0[32];
@@ -845,7 +844,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 d->tint = 230;
                 d->timer = scale_ticks(30);
             }
-            if (m->state == 12 && m->prev_seq != 1) {
+            if (m->state == 12 && m->next_seq != 1) {
                 animate_2D5FA8(m, 1, 0, 0);
             }
         } else {
@@ -866,7 +865,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
                 spawn_2D5FA8(m, 1732, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                if (m->prev_seq != one)
+                if (m->next_seq != one)
                     animate_2D5FA8(m, 1, 0, 3);
                 m->state = dead;
                 d->health = 6.0f;
@@ -1086,7 +1085,7 @@ void spawn_bomber_tank_joint_particles(char *moby, int a1, int count) {
     float s, t;
 
     moby_point_position(moby, a1, t50);
-    build_moby_bone_transform(moby, a1, t10);
+    get_moby_joint_matrix_in_level(moby, a1, t10);
     for (i = 0; i < count; i++) {
         float *vp = v90;
 
@@ -1379,7 +1378,7 @@ void water_surface_update(struct Moby *moby) {
         v.f[1] = FastSin(ang) * k;
         v.f[2] = random_float_between(g_frame_time_r2 * 3.0f, g_frame_time_r2 * 6.5f);
         n = random_int_between(90, 120);
-        PartType35Spawn(&pos, &v, random_integer_below(2), n);
+        spawn_drop_particle(&pos, &v, random_integer_below(2), n);
     }
     for (i = 0; i < 16; i++) {
         unsigned char *q;
@@ -1429,8 +1428,9 @@ void spawn_particle_line_effect(struct Moby *moby, void *from, void *to, int cou
         grey = random_int_between(48, 127);
         grey |= (grey << 16) | (grey << 8);
         size = random_float_between(1.0f, 1.02f);
-        puff = PartType23Spawn(&pos, (line_puff_position_jitter_range_end_gp), 1.0f, size, random_int_between(-2, 2),
-                               &vel, grow + size0 * 210000.0f, (alpha << 24) | grey);
+        puff = spawn_drifting_glow_particle(&pos, (line_puff_position_jitter_range_end_gp), 1.0f, size,
+                                            random_int_between(-2, 2), &vel, grow + size0 * 210000.0f,
+                                            (alpha << 24) | grey);
         if (puff) {
             tail = puff + 0x20;
             if (random_integer_below(2)) {
@@ -1449,12 +1449,14 @@ void spawn_particle_line_effect(struct Moby *moby, void *from, void *to, int cou
     vel.f[1] = FastSin(random_angle_radians()) * 0.05f;
     vel.f[2] = 0.0f;
     vel.f[2] = random_float_between(0.01f, 0.03f);
-    spawn_burst(from, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 10000.0f);
+    spawn_spark_particle(from, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1,
+                         10000.0f);
     vel.f[0] = FastCos(random_angle_radians()) * 0.05f;
     vel.f[1] = FastSin(random_angle_radians()) * 0.05f;
     vel.f[2] = 0.0f;
     vel.f[2] = random_float_between(0.01f, 0.03f);
-    spawn_burst(to, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
+    spawn_spark_particle(to, &vel, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1,
+                         20000.0f);
 }
 
 /* Picks the best candidate moby from the moby's list by heading and distance.
@@ -1679,7 +1681,7 @@ void blarg_bombthrower_update(Moby *moby) {
             d->p120 = (Moby *)select_blarg_bombthrower_waypoint((char *)moby);
             d->p120->command = 1;
             d->i128 = scale_ticks(180);
-            if (moby->prev_seq != 4) {
+            if (moby->next_seq != 4) {
                 animate_2D5FA8(moby, 4, 0, 0);
             }
             moby->state = 1;
@@ -1691,7 +1693,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 if (FastDiffRots(moby->rot.z, fast_atan2(d->p120->pos.x - moby->pos.x, d->p120->pos.y - moby->pos.y)) <
                     DEG(15)) {
                     if (6.0f < vec_distance_xy(&moby->pos, &target->pos)) {
-                        if (moby->prev_seq != 5) {
+                        if (moby->next_seq != 5) {
                             animate_2D5FA8(moby, 5, 0, 10);
                         }
                         moby->state = 6;
@@ -1727,7 +1729,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 animate_2D5FA8(d->p120, 1, 0, scale_ticks(6));
                 qcopy(&moby->pos, &d->p120->pos);
                 moby->pos.z -= 0.1f;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     animate_2D5FA8(moby, 1, 0, 10);
                 }
                 moby->state = 3;
@@ -1752,7 +1754,7 @@ void blarg_bombthrower_update(Moby *moby) {
             }
         attack:
             animate_2D5FA8(d->p120, 1, 0, scale_ticks(6));
-            if (moby->prev_seq != 2) {
+            if (moby->next_seq != 2) {
                 animate_2D5FA8(moby, 2, 0, scale_ticks(7));
             }
             moby->state = 4;
@@ -1779,13 +1781,13 @@ void blarg_bombthrower_update(Moby *moby) {
                     }
                     old->command = 0;
                     d->p120->command = 1;
-                    if (moby->prev_seq != 4) {
+                    if (moby->next_seq != 4) {
                         animate_2D5FA8(moby, 4, 0, scale_ticks(7));
                     }
                     moby->state = 1;
                     d->i134 = scale_ticks(240);
                 } else {
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         animate_2D5FA8(moby, 3, 0, scale_ticks(6));
                     }
                     moby->state = 5;
@@ -1795,7 +1797,7 @@ void blarg_bombthrower_update(Moby *moby) {
         case 5:
             MobySpringTurn_x(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), moby, d->blk12C,
                              0.02f, 0.3f, 0.2f);
-            if (moby->seq == moby->prev_seq && MobyGetFrameValue_x(moby) == 19.0f) {
+            if (moby->seq == moby->next_seq && MobyGetFrameValue_x(moby) == 19.0f) {
                 float len, t;
                 char *p;
                 FastVecSub(v70, &target->pos, &moby->pos);
@@ -1813,7 +1815,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 moby_point_position(moby, 9, v50);
                 FastVecSub(v60, &target->pos, v50);
                 vec_set_length_xy(v60, v60, t);
-                v60[2] = jump_speed_4318(v50, v70, &out, t, -(g_frame_time_sq * 15.0f));
+                v60[2] = get_jump_rise_speed(v50, v70, &out, t, -(g_frame_time_sq * 15.0f));
                 p = spawn_bomb_with_velocity((int)moby, (char *)v50, (char *)v60);
                 d->p124 = (Moby *)p;
                 if (p != 0) {
@@ -1829,7 +1831,7 @@ void blarg_bombthrower_update(Moby *moby) {
             }
             if (moby->anim_flags & 2) {
                 moby->state = 1;
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     animate_2D5FA8(moby, 4, 0, 3);
                 }
                 d->i134 = scale_ticks(240);
@@ -1837,7 +1839,7 @@ void blarg_bombthrower_update(Moby *moby) {
             break;
         case 91:
             if (moby->anim_flags & 2) {
-                if (moby->prev_seq != 7) {
+                if (moby->next_seq != 7) {
                     animate_2D5FA8(moby, 7, 0, 3);
                 }
                 moby->state = 93;
@@ -1854,7 +1856,7 @@ void blarg_bombthrower_update(Moby *moby) {
                     old->command = 0;
                     d->p120->command = 1;
                 }
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     animate_2D5FA8(moby, 4, 0, 10);
                 }
                 moby->state = 1;
@@ -1899,7 +1901,7 @@ extern void update_shuttle_stop_world_points(char *moby);
  * player stands on it; at the end of the path it can hand over to the cutscene state. */
 typedef struct LiftVars {
     char pad_00[32];
-    char motion[64]; /* 0x20 update_entity_matrix destination */
+    char motion[64]; /* 0x20 get_moby_ride_from_poses destination */
     Vec4 home_pos; /* 0x60 */
     Vec4 home_rot; /* 0x70 */
     s32 path; /* 0x80 -1 when the platform has no route */
@@ -1999,7 +2001,7 @@ void RoutePlatformUpdate(char *m) {
         update_shuttle_stop_world_points(m);
     }
     FastVecSub(delta, &moby->pos, old_pos);
-    update_entity_matrix(vars->motion, delta, rp, &moby->rot);
+    get_moby_ride_from_poses(vars->motion, delta, rp, &moby->rot);
 }
 extern char shuttle_stop_local_points[];
 
@@ -2348,15 +2350,15 @@ void bomber_tank_bomb_update(struct Moby *moby) {
                         color = scale_ticks(60);
                         color2 = scale_ticks(120);
                         alpha = random_int_between(color, color2);
-                        mine_debris(record.pos, position, 0x1f101820, 0x101010, size, alpha, 0);
+                        spawn_debris_particle(record.pos, position, 0x1f101820, 0x101010, size, alpha, 0);
                     } break;
                     case 2: {
                         int color, color2, alpha;
                         color = random_integer_below(100) < 40 ? 0x5ff8f8f8 : 0x2f486078;
                         color2 = scale_ticks(30);
                         alpha = scale_ticks(45);
-                        mine_debris(record.pos, position, color, 0x0f000020, 150000.0f,
-                                    random_int_between(color2, alpha), 2);
+                        spawn_debris_particle(record.pos, position, color, 0x0f000020, 150000.0f,
+                                              random_int_between(color2, alpha), 2);
                     } break;
                     case 3: {
                         int color, color2, alpha;
@@ -2367,7 +2369,7 @@ void bomber_tank_bomb_update(struct Moby *moby) {
                         radius = random_float_between(150000.0f, 200000.0f);
                         alpha = scale_ticks(60);
                         alpha = random_int_between(alpha, scale_ticks(120));
-                        mine_debris(record.pos, position, color, color2, radius, alpha, 3);
+                        spawn_debris_particle(record.pos, position, color, color2, radius, alpha, 3);
                     } break;
                     case 1:
                         break;
@@ -2464,7 +2466,7 @@ void GuidedRocketUpdate(M46 *m) {
     D46 *d = m->data;
     if (MobyGetHitMessage(m, 0x210000, 0) && m->state != 4) {
         Moby_PlaySound(0, 0, m);
-        cart_burst(m, m->position, -1, 0.5f, 13.0f);
+        spawn_small_explosion(m, m->position, -1, 0.5f, 13.0f);
         DeleteMoby(m);
         return;
     }
@@ -2520,8 +2522,8 @@ void GuidedRocketUpdate(M46 *m) {
             life = scale_ticks(rocket_guidance_effect_frame_count_gp);
             size0 = truncate_float_to_s32_r_r(rocket_guidance_effect_velocity_w_gp);
             size1 = truncate_float_to_s32_r_r(rocket_guidance_effect_auxiliary_vector_w_gp);
-            spawn_effect(m->position, effect, rocket_guidance_effect_initial_color_gp,
-                         rocket_guidance_effect_second_color_gp, life, size0, size1, 1);
+            spawn_growing_spark_particle(m->position, effect, rocket_guidance_effect_initial_color_gp,
+                                         rocket_guidance_effect_second_color_gp, life, size0, size1, 1);
             return;
         }
         case 2: {
@@ -2558,8 +2560,8 @@ void GuidedRocketUpdate(M46 *m) {
             life = scale_ticks(rocket_guidance_effect_frame_count_gp);
             size0 = truncate_float_to_s32_r_r(rocket_guidance_effect_velocity_w_gp);
             size1 = truncate_float_to_s32_r_r(rocket_guidance_effect_auxiliary_vector_w_gp);
-            spawn_effect(m->position, effect, rocket_guidance_effect_initial_color_gp,
-                         rocket_guidance_effect_second_color_gp, life, size0, size1, 1);
+            spawn_growing_spark_particle(m->position, effect, rocket_guidance_effect_initial_color_gp,
+                                         rocket_guidance_effect_second_color_gp, life, size0, size1, 1);
             return;
         }
         case 3:
@@ -2603,7 +2605,7 @@ void GuidedRocketUpdate(M46 *m) {
                 ClampVectorLength(accel, g_frame_time + g_frame_time);
                 life0 = scale_ticks(random_int_between(30, 45));
                 size1 = random_int_between(40, 70);
-                spawn_effect(m->position, accel, 0x6F00AFFF, 255, life0, 40, size1, 1);
+                spawn_growing_spark_particle(m->position, accel, 0x6F00AFFF, 255, life0, 40, size1, 1);
                 *(Q46 *)aux = (Q46)0;
                 aux[0] = random_float_between(-1.0f, 1.0f);
                 aux[1] = random_float_between(-1.0f, 1.0f);
@@ -2612,7 +2614,7 @@ void GuidedRocketUpdate(M46 *m) {
                 ClampVectorLength(effect, g_frame_time + g_frame_time);
                 life1 = scale_ticks(random_int_between(60, 120));
                 size1 = random_int_between(100, 150);
-                spawn_effect(m->position, effect, 0x1FFFFFFF, 0x4F4F4F, life1, 40, size1, 0);
+                spawn_growing_spark_particle(m->position, effect, 0x1FFFFFFF, 0x4F4F4F, life1, 40, size1, 0);
                 return;
             } else {
                 short *p = batalia_moby_groups[m->group];

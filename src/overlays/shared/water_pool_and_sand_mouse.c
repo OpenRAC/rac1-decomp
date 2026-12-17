@@ -653,14 +653,13 @@ void novalis_elevator_update(unsigned char *moby) {
     }
     path = novalis_paths[data->path_idx];
     if (data->clip_volume != -1) {
-        if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, data->clip_volume) == 0) {
+        if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, data->clip_volume) == 0) {
             ((Moby *)moby)->update_dist = 255;
             *(int *)&((Moby *)moby)->collision = 0;
             ((Moby *)moby)->flags |= 0x41;
             return;
         }
-        if (data->clip_volume != -1 &&
-            is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, data->clip_volume)) {
+        if (data->clip_volume != -1 && is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, data->clip_volume)) {
             ((Moby *)moby)->flags &= 0xFFBE;
             *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((Moby *)moby)->pclass + 0x10);
             data->clip_volume = -1;
@@ -668,7 +667,7 @@ void novalis_elevator_update(unsigned char *moby) {
     }
     if (data->trigger_idx != -1) {
         unsigned short id;
-        if (is_point_inside_clip_volume(&((struct Hero *)g_hero)->motion.pos, data->trigger_idx) ||
+        if (is_point_in_cuboid(&((struct Hero *)g_hero)->motion.pos, data->trigger_idx) ||
             novalis_checkpoint_level_state.collected[(short)(id = ((Moby *)moby)->save_id)] != 0 ||
             (*(int *)(level_moby_killed + (((short)id >> 5) * 4 + (g_current_level_index_m << 8))) >> (id & 0x1F)) &
                 1) {
@@ -809,7 +808,7 @@ void novalis_elevator_update(unsigned char *moby) {
             break;
     }
     FastVecSub(delta, ((unsigned char *)&((Moby *)moby)->pos), orig);
-    update_entity_matrix((char *)&data->unk_60, delta, &((Moby *)moby)->rot, &((Moby *)moby)->rot);
+    get_moby_ride_from_poses((char *)&data->unk_60, delta, &((Moby *)moby)->rot, &((Moby *)moby)->rot);
     if (!is_hero_on_moby(moby)) {
         if (2.0f < vec_distance_xy(((unsigned char *)&((Moby *)moby)->pos), (&((struct Hero *)g_hero)->motion.pos))) {
             if (data->wait_timer == 0) {
@@ -839,7 +838,7 @@ void spawn_collision_particle_bursts(void) {
         BuildSphericalOffset(v, 0.2f, y, x);
         FastVecScale(p, v, random_float_between(1.0f, 3.0f));
         FastVecAdd(p, p, novalis_coll_hit_point);
-        spawn_two_point_effect_particle((char *)p, (char *)v);
+        spawn_streak_particle((char *)p, (char *)v);
     }
     for (i = 9; i >= 0; i--) {
         float x, y;
@@ -849,7 +848,8 @@ void spawn_collision_particle_bursts(void) {
         x = FastAddRots(randf_sym(0.0f, DEG(180)), a);
         y = FastAddRots(randf_sym(0.0f, DEG(180)), a);
         BuildSphericalOffset(v, 0.05f, y, x);
-        spawn_burst(p, v, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
+        spawn_spark_particle(p, v, 0x4F007FFF, 0x1FFFFFFF, random_int_between(scale_ticks(10), scale_ticks(20)), 1,
+                             20000.0f);
     }
 }
 typedef int OvlQuad __attribute__((mode(TI)));
@@ -1509,7 +1509,7 @@ typedef struct {
     char pad21[16];
     unsigned char visible;
     char pad32[33];
-    unsigned char prev_seq;
+    unsigned char next_seq;
     char pad54[4];
     float anim_speed;
     char pad5C[20];
@@ -1552,13 +1552,13 @@ void update_hover_moby_steering(M_4BA8 *m, char *p) {
                              g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
             if (m->anim_flags & 2) {
                 m->anim_speed = 1.0f;
-                if (m->prev_seq != func_001160D8() % 3) {
+                if (m->next_seq != func_001160D8() % 3) {
                     int seq = func_001160D8() % 3;
                     MobyBlendAnimation(m, seq, 0, scale_ticks(20));
                 }
             }
             if (1.3f < d) {
-                if (m->prev_seq != 5)
+                if (m->next_seq != 5)
                     MobyBlendAnimation(m, 5, 0, scale_ticks(10));
                 m->command = 2;
             }
@@ -1607,7 +1607,7 @@ void update_hover_moby_steering(M_4BA8 *m, char *p) {
         ground = probe_ground_height(m->pos, 0, 0.5f);
         if ((hit & 2) || m->pos[2] - ground < hover_ground_animation_height_threshold_gp) {
             if (len < 0.005f) {
-                if (m->prev_seq >= 3 && m->prev_seq != func_001160D8() % 3) {
+                if (m->next_seq >= 3 && m->next_seq != func_001160D8() % 3) {
                     int seq = func_001160D8() % 3;
                     MobyBlendAnimation(m, seq, 0, scale_ticks(10));
                 }
@@ -1615,17 +1615,17 @@ void update_hover_moby_steering(M_4BA8 *m, char *p) {
                 goto animation3;
             }
         } else {
-            if (m->prev_seq != 5)
+            if (m->next_seq != 5)
                 MobyBlendAnimation(m, 5, 0, scale_ticks(7));
         }
     } else {
         ground = probe_ground_height(m->pos, 0, 0.5f);
         if (m->pos[2] - ground < hover_ground_animation_height_threshold_gp) {
         animation3:
-            if (m->prev_seq != 3)
+            if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(11));
         } else {
-            if (m->prev_seq != 5)
+            if (m->next_seq != 5)
                 MobyBlendAnimation(m, 5, 0, scale_ticks(7));
             *(short *)(p + 0x4a) = 0;
         }
@@ -1752,7 +1752,7 @@ void sand_mouse_update(Moby *moby) {
             qzero(d->vel);
             d->s4A = 0;
             d->timer = 0;
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             }
             moby->update_dist = 255;
@@ -1806,12 +1806,12 @@ void sand_mouse_update(Moby *moby) {
                 d->count = 0;
                 d->t60 = scale_ticks(sand_mouse_follow_duration_frames_gp);
                 if (moby->visible != 0 && (moby->anim_flags & 2)) {
-                    if (moby->prev_seq != func_001160D8() % 3) {
+                    if (moby->next_seq != func_001160D8() % 3) {
                         MobyBlendAnimation(moby, func_001160D8() % 3, 0, scale_ticks(10));
                     }
                 }
                 if (d->parent != -1) {
-                    if (is_point_inside_clip_volume(((Hero *)g_hero)->motion.pos.f, d->vol)) {
+                    if (is_point_in_cuboid(((Hero *)g_hero)->motion.pos.f, d->vol)) {
                         novalis_mobys_r[d->parent].command = 3;
                     } else {
                         novalis_mobys_r[d->parent].command = 1;
@@ -1826,7 +1826,7 @@ void sand_mouse_update(Moby *moby) {
                     va[2] = va[2] + 0.5f;
                     qcopy(vb, ((Hero *)g_hero)->motion.pos.f);
                     vb[2] = vb[2] + 0.2f;
-                    if (is_point_inside_clip_volume(((Hero *)g_hero)->motion.pos.f, d->vol)) {
+                    if (is_point_in_cuboid(((Hero *)g_hero)->motion.pos.f, d->vol)) {
                         if (!coll_line_t(va, vb, 0, moby, 0) ||
                             novalis_coll_hit_moby == ((void *)((Hero *)g_hero)->moby)) {
                             compute_sand_mouse_approach_target((int)moby, d);
@@ -1877,7 +1877,7 @@ void sand_mouse_update(Moby *moby) {
             }
             if (vec_distance_xy(((float *)&moby->pos), d->home) > 0.4f && d->timer == 0) {
                 *(float *)((char *)&sand_mouse_move_ctl + 4) = 0.7f;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(3));
                 }
             }
@@ -1904,7 +1904,7 @@ void sand_mouse_update(Moby *moby) {
                 sand_mouse_compute_target((char *)moby, (char *)d);
                 update_hover_moby_steering_r(moby, d);
             } else {
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }
                 qzero(d->vel);
@@ -1976,7 +1976,7 @@ void sand_mouse_update(Moby *moby) {
             r = ClassifyTargetInCone(moby, &sand_mouse_move_ctl, d->target, d->vel);
             moby->pos.z = z;
             if (r & 4) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(6));
                 }
                 novalis_mobys_r[d->parent].command = 1;
@@ -1987,7 +1987,7 @@ void sand_mouse_update(Moby *moby) {
         case 21:
             break;
     }
-    jet_animate(moby, 0.3f);
+    add_ground_shadow(moby, 0.3f);
     if (d->parent != -1) {
         *(int *)&novalis_mobys_r[d->parent].collision = ((Class_E5298 *)novalis_mobys_r[d->parent].pclass)->i10;
     }
@@ -2032,10 +2032,10 @@ void smoke_trail_projectile_update(char *moby) {
             FastVecAdd(&mb->pos, &mb->pos, moby_vars);
             mb->rot.z = fast_atan2(moby_vars->vel_x, moby_vars->vel_y);
             clear_u64_value(z);
-            spawn_effect(&mb->pos, z, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
-                         random_int_between(20, 35), 1);
-            spawn_effect(&mb->pos, z, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
-                         random_int_between(50, 75), 0);
+            spawn_growing_spark_particle(&mb->pos, z, 0x6F00AFFF, 255, scale_ticks(random_int_between(15, 22)), 40,
+                                         random_int_between(20, 35), 1);
+            spawn_growing_spark_particle(&mb->pos, z, 0x1FFFFFFF, 0x4F4F4F, scale_ticks(random_int_between(30, 60)), 40,
+                                         random_int_between(50, 75), 0);
             gz = mb->pos.z - probe_ground_height(&mb->pos, 0, 0.5f);
             if (gz < moby_vars->floor_offset) {
                 mb->pos.z = mb->pos.z + (moby_vars->floor_offset - gz);
@@ -2063,7 +2063,7 @@ void smoke_trail_projectile_update(char *moby) {
                 mb->state = 2;
             break;
         case BURST_AND_REMOVE:
-            cart_burst(moby, &mb->pos, -1, 0.25f, 13.0f);
+            spawn_small_explosion(moby, &mb->pos, -1, 0.25f, 13.0f);
             DeleteMoby(moby);
             break;
     }
@@ -2175,7 +2175,7 @@ void large_amoeboid_update(unsigned char *moby) {
                                              &((Moby *)moby)->pos, &target->pos, move);
                     if (path_hit != 0) {
                         ((Moby *)moby)->state = 4;
-                        if (((Moby *)moby)->prev_seq != 1)
+                        if (((Moby *)moby)->next_seq != 1)
                             MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                         clear_u64_value(&data->stun_state);
                         data->wander_angle = random_float_between(-DEG(20), DEG(20));
@@ -2186,12 +2186,12 @@ void large_amoeboid_update(unsigned char *moby) {
             }
             if (data->timer != 0 && data->mode == 2) {
                 ((Moby *)moby)->state = 15;
-                if (((Moby *)moby)->prev_seq != 1)
+                if (((Moby *)moby)->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, 5);
                 return;
             }
             data->turn_rate = data->turn_speed * 0.5f * g_frame_time;
-            if (((Moby *)moby)->prev_seq != 1)
+            if (((Moby *)moby)->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, 5);
             ((Moby *)moby)->state = 2;
             break;
@@ -2209,7 +2209,7 @@ void large_amoeboid_update(unsigned char *moby) {
                                          &target->pos, hit);
                 if (path_hit != 0) {
                     ((Moby *)moby)->state = 3;
-                    if (((Moby *)moby)->prev_seq != 0)
+                    if (((Moby *)moby)->next_seq != 0)
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                     clear_u64_value(&data->stun_state);
                     angle = random_float_between(-DEG(20), DEG(20));
@@ -2222,7 +2222,7 @@ void large_amoeboid_update(unsigned char *moby) {
             }
             if (data->timer != 0 && data->mode == 2) {
                 ((Moby *)moby)->state = 15;
-                if (((Moby *)moby)->prev_seq != 1)
+                if (((Moby *)moby)->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, 5);
             }
             spawn_amoeboid_movement_particles(moby);
@@ -2243,11 +2243,11 @@ void large_amoeboid_update(unsigned char *moby) {
                 ((Moby *)moby)->state = 5;
             } else if (blocked) {
                 ((Moby *)moby)->state = 16;
-                if (((Moby *)moby)->prev_seq != 0)
+                if (((Moby *)moby)->next_seq != 0)
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             } else if (vec_distance_xy(&((Moby *)moby)->pos, &target->pos) < 2.0f) {
                 ((Moby *)moby)->state = 6;
-                if (((Moby *)moby)->prev_seq != 2)
+                if (((Moby *)moby)->next_seq != 2)
                     MobyBlendAnimation(moby, 2, 5, scale_ticks(10));
                 return;
             }
@@ -2256,7 +2256,7 @@ void large_amoeboid_update(unsigned char *moby) {
             if (!(((Moby *)moby)->anim_flags & 2) || data->timer != 0)
                 return;
             ((Moby *)moby)->state = 5;
-            if (((Moby *)moby)->prev_seq != 1)
+            if (((Moby *)moby)->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
             return;
         case 4: {
@@ -2267,7 +2267,7 @@ void large_amoeboid_update(unsigned char *moby) {
             if (distance < (large_amoeboid_path_lunge_distance_threshold_gp)) {
                 ((Moby *)moby)->state = 6;
                 data->turn_rate = (data->turn_speed + data->turn_speed) * g_frame_time;
-                if (((Moby *)moby)->prev_seq != 2)
+                if (((Moby *)moby)->next_seq != 2)
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 return;
             } else {
@@ -2304,8 +2304,8 @@ void large_amoeboid_update(unsigned char *moby) {
             angle = fast_atan2(target->pos.x - ((Moby *)moby)->pos.x, target->pos.y - ((Moby *)moby)->pos.y);
             SteerAngleWithVelocity(rotation, &data->steer_vel, angle, g_frame_time_sq * DEG(720),
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(1440));
-            distance = compute_interpolated_record_value(moby);
-            if (((Moby *)moby)->seq == ((Moby *)moby)->prev_seq && 10.0f <= distance && distance <= 16.0f) {
+            distance = get_moby_anim_frame(moby);
+            if (((Moby *)moby)->seq == ((Moby *)moby)->next_seq && 10.0f <= distance && distance <= 16.0f) {
                 move[0] = FastCos(*rotation);
                 move[0] += move[0];
                 move[1] = FastSin(*rotation);
@@ -2327,7 +2327,7 @@ void large_amoeboid_update(unsigned char *moby) {
             }
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 7;
-                if (((Moby *)moby)->prev_seq != 3)
+                if (((Moby *)moby)->next_seq != 3)
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 data->turn_rate = data->turn_speed * g_frame_time;
             }
@@ -2338,7 +2338,7 @@ void large_amoeboid_update(unsigned char *moby) {
             if (!(((Moby *)moby)->anim_flags & 2))
                 return;
             ((Moby *)moby)->state = 4;
-            if (((Moby *)moby)->prev_seq != 1)
+            if (((Moby *)moby)->next_seq != 1)
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
             return;
         case 5: {
@@ -2367,7 +2367,7 @@ void large_amoeboid_update(unsigned char *moby) {
                 move[2] = 0.0f;
                 MobySteerToward(moby, &data->move_ctl, move, &data->stun_state, 1.0f);
             }
-            if (data->mode != 2 && (((Moby *)moby)->state = 4, ((Moby *)moby)->prev_seq != 1))
+            if (data->mode != 2 && (((Moby *)moby)->state = 4, ((Moby *)moby)->next_seq != 1))
                 MobyBlendAnimation(moby, 1, 0, scale_ticks(3));
             spawn_amoeboid_movement_particles(moby);
             return;
@@ -2381,7 +2381,7 @@ void large_amoeboid_update(unsigned char *moby) {
                     Moby_PlaySound(4, 0, (char *)moby);
                     data->turn_rate = data->turn_speed * g_frame_time;
                     ((Moby *)moby)->state = 9;
-                    if (((Moby *)moby)->prev_seq != 5)
+                    if (((Moby *)moby)->next_seq != 5)
                         MobyBlendAnimation(moby, 5, 4, scale_ticks(10));
                     qcopy(&data->target_pos, &((Moby *)moby)->pos);
                     return;
@@ -2396,7 +2396,7 @@ void large_amoeboid_update(unsigned char *moby) {
         case 9:
             if (((Moby *)moby)->anim_flags & 2) {
                 ((Moby *)moby)->state = 4;
-                if (((Moby *)moby)->prev_seq != 1)
+                if (((Moby *)moby)->next_seq != 1)
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 clear_u64_value(&data->stun_state);
                 angle = random_float_between(-DEG(20), DEG(20));
@@ -2407,7 +2407,7 @@ void large_amoeboid_update(unsigned char *moby) {
             break;
         case 13:
             ((Moby *)moby)->flags |= 1;
-            if (is_point_inside_clip_volume(g_hero_body_center, data->unk_25C) != 0) {
+            if (is_point_in_cuboid(g_hero_body_center, data->unk_25C) != 0) {
                 u16 flags;
                 float distance;
                 int result;
@@ -2544,7 +2544,7 @@ void process_amoeboid_hits_and_update_targeting(char *m) {
                 q->unk_B0 = f7;
                 q->unk_B4 = 13.0f;
                 v.q = *(u128_2F0040 *)(t + 0x10);
-                trooper_knockback_arc(&v, &a1, &q->unk_78, &q->unk_7C);
+                split_hit_push(&v, &a1, &q->unk_78, &q->unk_7C);
                 a1 = FastSubRots(a1, DEG(45));
                 InitKnockback(t2, &q->carry_state, a1, 4, 8, 0);
                 t2->state = 8;
@@ -2566,7 +2566,7 @@ void process_amoeboid_hits_and_update_targeting(char *m) {
                 q->unk_B0 = f7;
                 q->unk_B4 = 13.0f;
                 v.q = *(u128_2F0040 *)(t + 0x10);
-                trooper_knockback_arc(&v, &a2, &q->unk_78, &q->unk_7C);
+                split_hit_push(&v, &a2, &q->unk_78, &q->unk_7C);
                 a2 = FastAddRots(a2, DEG(45));
                 InitKnockback(t2, &q->carry_state, a2, 4, 8, 0);
                 t2->state = 8;
@@ -3005,7 +3005,7 @@ void sandmouse_house_update(unsigned char *m) {
     }
     switch (((Moby *)m)->state) {
         case 0:
-            if (((Moby *)m)->prev_seq != 0) {
+            if (((Moby *)m)->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(0));
             }
             ((Moby *)m)->state = 1;
@@ -3013,7 +3013,7 @@ void sandmouse_house_update(unsigned char *m) {
             break;
         case 1:
             if ((unsigned char)(((Moby *)m)->command - 3) < 3) {
-                if (((Moby *)m)->prev_seq != 1) {
+                if (((Moby *)m)->next_seq != 1) {
                     MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                 }
                 ((Moby *)m)->state = 2;
@@ -3021,7 +3021,7 @@ void sandmouse_house_update(unsigned char *m) {
             break;
         case 2:
             if (((Moby *)m)->anim_flags & 2) {
-                if (((Moby *)m)->prev_seq != 2) {
+                if (((Moby *)m)->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 3;
@@ -3029,12 +3029,12 @@ void sandmouse_house_update(unsigned char *m) {
             break;
         case 3:
             if ((unsigned char)(((Moby *)m)->command - 4) < 2) {
-                if (((Moby *)m)->prev_seq != 3) {
+                if (((Moby *)m)->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 4;
             } else if (((Moby *)m)->command == 7 || ((Moby *)m)->command == 1) {
-                if (((Moby *)m)->prev_seq != 6) {
+                if (((Moby *)m)->next_seq != 6) {
                     MobyBlendAnimation(m, 6, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 7;
@@ -3042,7 +3042,7 @@ void sandmouse_house_update(unsigned char *m) {
             break;
         case 4:
             if (((Moby *)m)->anim_flags & 2) {
-                if (((Moby *)m)->prev_seq != 4) {
+                if (((Moby *)m)->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 5;
@@ -3051,7 +3051,7 @@ void sandmouse_house_update(unsigned char *m) {
         case 5:
             if (((Moby *)m)->command == 3 || ((Moby *)m)->command == 6 || ((Moby *)m)->command == 7 ||
                 ((Moby *)m)->command == 1) {
-                if (((Moby *)m)->prev_seq != 5) {
+                if (((Moby *)m)->next_seq != 5) {
                     MobyBlendAnimation(m, 5, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 6;
@@ -3060,12 +3060,12 @@ void sandmouse_house_update(unsigned char *m) {
         case 6:
             if (((Moby *)m)->anim_flags & 2) {
                 if (((Moby *)m)->command == 7 || ((Moby *)m)->command == 1) {
-                    if (((Moby *)m)->prev_seq != 6) {
+                    if (((Moby *)m)->next_seq != 6) {
                         MobyBlendAnimation(m, 6, 0, scale_ticks(3));
                     }
                     ((Moby *)m)->state = 7;
                 } else {
-                    if (((Moby *)m)->prev_seq != 2) {
+                    if (((Moby *)m)->next_seq != 2) {
                         MobyBlendAnimation(m, 2, 0, scale_ticks(3));
                     }
                     ((Moby *)m)->state = 3;
@@ -3074,7 +3074,7 @@ void sandmouse_house_update(unsigned char *m) {
             break;
         case 7:
             if (((Moby *)m)->anim_flags & 2) {
-                if (((Moby *)m)->prev_seq != 0) {
+                if (((Moby *)m)->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(3));
                 }
                 ((Moby *)m)->state = 1;
@@ -3154,7 +3154,7 @@ void buried_bolts_update(struct Moby *m) {
             goto in_range;
         }
     }
-    if (v->area.s.volume != -1 && is_point_inside_clip_volume(&target, v->area.s.volume)) {
+    if (v->area.s.volume != -1 && is_point_in_cuboid(&target, v->area.s.volume)) {
         goto in_range;
     }
     if (v->area.both != -1) {

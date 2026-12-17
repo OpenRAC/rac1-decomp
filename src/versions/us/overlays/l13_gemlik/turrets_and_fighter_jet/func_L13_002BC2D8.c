@@ -106,7 +106,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 (VIA_BASE(saved_mission_state))[m->persistent + (g_current_level_index << 4)] == 255)
                 m->state = 9;
             else if (d->trigger != -1 &&
-                     is_point_inside_clip_volume(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->trigger)) {
+                     is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->trigger)) {
                 d->blend = 0.99f;
                 gemlik_fade_level = 0.99f;
                 enter = 1;
@@ -135,7 +135,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 ApproachValue(&d->blend, 0.0f, g_frame_time * 4.0f);
                 gemlik_fade_level = d->blend;
             }
-            jet_animate((unsigned char *)m, 1.5f);
+            add_ground_shadow((unsigned char *)m, 1.5f);
             break;
         }
         case 2:

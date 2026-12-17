@@ -87,7 +87,7 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
         float angle;
         int sign, life;
         angle = rand_jitter(DEG(7.5));
-        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)i * DEG(15) + angle);
+        rotate_vector_around_axis(vec, moby + 0xE0, moby + 0xC0, (float)i * DEG(15) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         sign = rand_spin();
         if (coin_flip())
@@ -100,11 +100,11 @@ void emit_radial_particle_burst(char *moby, float *position, void *extra) {
     for (j = 0; j < truncate_float_to_s32(6.0f); j++) {
         int n;
         float angle = random_float_between(0.0f, DEG(45));
-        build_look_at_matrix(vec, moby + 0xE0, moby + 0xC0, (float)j * DEG(60) + angle);
+        rotate_vector_around_axis(vec, moby + 0xE0, moby + 0xC0, (float)j * DEG(60) + angle);
         vec_scale_to_length(vec, vec, rand_speed());
         n = rand_ticks(20, 60);
         if (extra)
             add_vectors(tmp, vec, extra);
-        spawn_burst(p, vec, 0x4F007FFF, 0x1FFFFFFF, n, 1, 10000.0f);
+        spawn_spark_particle(p, vec, 0x4F007FFF, 0x1FFFFFFF, n, 1, 10000.0f);
     }
 }

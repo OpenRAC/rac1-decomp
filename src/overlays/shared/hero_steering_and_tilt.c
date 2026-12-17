@@ -881,7 +881,7 @@ void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
     reset_hero_easing_records();
     if (state != -1)
         HeroEnterMoveState(state, 1);
-    HeroStartSequenceInBank(g_hero.moby->prev_seq, g_hero.moby->prev_frame);
+    HeroStartSequenceInBank(g_hero.moby->next_seq, g_hero.moby->next_frame);
     if (g_hero.state.control_mode == HERO_MODE_SWIM)
         hero_control_mode_11_flag = 1;
     else
@@ -986,7 +986,7 @@ void spawn_hero_radial_particle_burst(void) {
         BuildSphericalOffset(&velocity, speed, yaw, pitch);
         pos.f[0] += FastCos(yaw) * radius;
         pos.f[1] += FastSin(yaw) * radius;
-        spawn_effect(&pos, &velocity, 0x7000C0F0, 0x70F0, life, start_size, end_size, 1);
+        spawn_growing_spark_particle(&pos, &velocity, 0x7000C0F0, 0x70F0, life, start_size, end_size, 1);
     } while (i >= 0);
     /* FAKEMATCH: the empty test keeps yaw alive after the loop, which puts i-- where retail has it. */
     if (!yaw) {

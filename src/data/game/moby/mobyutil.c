@@ -33,11 +33,11 @@ float D_001612A8[14] DATA_SECTION(D_001612A8) = {0};
 
 u32 moby_blend_slot_poses[64] DATA_SECTION(D_001B2F80) = {0};
 
-u8 damage_reaction_code_table[] DATA_SECTION(D_001CC400) = {
+u8 hit_response_table[] DATA_SECTION(D_001CC400) = {
 #include "data_inc/D_001CC400.inc"
 };
 
-u32 damage_reaction_scale_table[] DATA_SECTION(D_001CC448) = {
+u32 hit_push_scales[] DATA_SECTION(D_001CC448) = {
 #include "data_inc/D_001CC448.inc"
 };
 

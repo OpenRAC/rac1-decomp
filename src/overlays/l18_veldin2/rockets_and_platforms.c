@@ -103,7 +103,7 @@ struct ThrusterLockVars {
 /* Floating platform: sinks when stood on, tilts and bobs. */
 struct FloatingPlatformVars {
     u8 pad_00[32];
-    u8 entity[60]; /* 0x20: update_entity_matrix block */
+    u8 entity[60]; /* 0x20: get_moby_ride_from_poses block */
     s32 flags; /* 0x5C */
     f32 base_z; /* 0x60 */
     f32 z; /* 0x64 */
@@ -276,7 +276,7 @@ void rocket_tank_rocket_update(char *moby) {
         *(QVa840 *)f = (QVa840){{0.0f, 0.0f, 0.0f, 0.0f}};
         f[2] = 0.02f;
         transform_vector_by_basis(f, f, moby + 0xC0);
-        spawn_burst(e, f, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 20000.0f);
+        spawn_spark_particle(e, f, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 20000.0f);
     }
 }
 
@@ -441,7 +441,7 @@ void spawn_rocket_trail_effects(void *mobyp, void *vec) {
     *(long long *)a20 = 0;
     a20[2] = 0.02f;
     transform_vector_by_basis(a20, a20, moby + 0xC0);
-    spawn_burst(v10, a20, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(20), 1, 20000.0f);
+    spawn_spark_particle(v10, a20, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(20), 1, 20000.0f);
 }
 typedef struct {
     float v[4];
@@ -576,7 +576,7 @@ void update_mine_568_moby(unsigned char *raw) {
             v[2] = 0.0f;
             FastVecAdd(&moby->pos, &moby->pos, v);
             if (data->vel_z == 0.0f) {
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(12));
                 }
                 moby->state = 3;
@@ -585,7 +585,7 @@ void update_mine_568_moby(unsigned char *raw) {
             break;
         }
         case 3:
-            if (moby->prev_seq == 1 && (moby->anim_flags & 2)) {
+            if (moby->next_seq == 1 && (moby->anim_flags & 2)) {
                 MobyBlendAnimation(moby, 2, 0, scale_ticks(12));
             }
             if (moby->visible) {
@@ -683,7 +683,7 @@ char *launch_mine_568_moby_from_list(float f, int a0, int idx, float *p6, float 
         ((Moby *)moby)->flags = (((Moby *)moby)->flags & 0xFFBE) | 0x1000;
         ((struct Moby *)moby)->command = 0;
         *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
-        if (((struct Moby *)moby)->prev_seq != 0) {
+        if (((struct Moby *)moby)->next_seq != 0) {
             MobyBlendAnimation(moby, 0, 0, 1);
         }
         qcopy(&((struct Moby *)moby)->pos, p6);
@@ -701,7 +701,7 @@ char *launch_mine_568_moby_from_list(float f, int a0, int idx, float *p6, float 
         vec_scale_to_length(&data->vel_x, &data->vel_x, f);
         g = g_frame_time_sq * 10.0f;
         data->state_pause = 0;
-        data->vel_z = jump_speed_4318(p6, v, 0, f, -g);
+        data->vel_z = get_jump_rise_speed(p6, v, 0, f, -g);
         ((Moby *)moby)->rot.z = fast_atan2(data->vel_x, data->vel_y);
         data->timer = a8;
         data->launcher = a0;
@@ -801,7 +801,7 @@ void hide_moby_and_disable_collision(unsigned char *arg) {
     struct Moby *moby = (struct Moby *)arg;
     u16 flags;
     moby->state = 5;
-    if (moby->prev_seq != 0) {
+    if (moby->next_seq != 0) {
         MobyBlendAnimation(arg, 0, 0, scale_ticks(10));
     }
     flags = moby->flags;
@@ -1507,7 +1507,7 @@ void SinkingPlatformUpdate(struct Moby *moby) {
     }
     func_L18_002D9B00_D96B0(moby);
     FastVecAdd(delta, delta, &moby->pos);
-    update_entity_matrix(data->entity, delta, old_rot, &moby->rot);
+    get_moby_ride_from_poses(data->entity, delta, old_rot, &moby->rot);
 }
 extern float g_frame_time MACRO_ADDR;
 extern float floating_platform_bob_speed SDATA(floating_platform_bob_speed);
@@ -1758,7 +1758,7 @@ void drek_boss_ring_projectile_update(char *moby) {
             if (((struct Moby *)moby)->pos.z < 10.0f) {
                 DeleteMoby(moby);
             } else {
-                jet_animate((unsigned char *)moby, 1.0f);
+                add_ground_shadow((unsigned char *)moby, 1.0f);
             }
             break;
         }
@@ -2453,8 +2453,8 @@ void destructible_scenery_update(char *moby) {
                         int *b2 = u.s2.b;
                         cb = b2 + random_integer_below(6);
                     }
-                    spawn_particle_alt_9768(u.s2.pos, u.s2.vel, *ca, *cb,
-                                            random_int_between(scale_ticks(30), scale_ticks(45)), 500000.0f);
+                    spawn_smoke_particle(u.s2.pos, u.s2.vel, *ca, *cb,
+                                         random_int_between(scale_ticks(30), scale_ticks(45)), 500000.0f);
                 }
                 DeleteMoby(moby);
                 return;
@@ -2480,7 +2480,7 @@ void destructible_scenery_update(char *moby) {
             FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, data + 4);
             if (((struct Moby *)moby)->pos.z < data[7] - 16.0f ||
                 coll_sphere(1.0f, &((struct Moby *)moby)->pos, 2, moby) != 0) {
-                cart_burst(moby, &((struct Moby *)moby)->pos, -1, 1.5f, 0.0f);
+                spawn_small_explosion(moby, &((struct Moby *)moby)->pos, -1, 1.5f, 0.0f);
                 DeleteMoby(moby);
             }
             break;
@@ -2978,7 +2978,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     FastVecSub(&s[0], &data->target, (char *)moby + 0x10);
     vec_scale_to_length(&s[0], &s[0], 1.0f);
     FastVecCross(&s[1], &s[0], hero_gravity_dir);
-    build_look_at_matrix(&s[0], &s[0], &s[1], DEG(10));
+    rotate_vector_around_axis(&s[0], &s[0], &s[1], DEG(10));
     FastVecScale(&s[3], &s[0], scale);
     qcopy(electric_bolt_points[0], (char *)moby + 0x10);
     qcopy(electric_bolt_points[1], (char *)moby + 0x10);
@@ -3071,8 +3071,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
             scale = randf_sym(DEG(30), DEG(60));
             f20 = random_float_between(-DEG(60), DEG(10));
             FastVecScale(&s[5], &s[0], t);
-            build_look_at_matrix(&s[5], &s[5], &s[6], f20);
-            build_look_at_matrix(&s[5], &s[5], &s[7], scale);
+            rotate_vector_around_axis(&s[5], &s[5], &s[6], f20);
+            rotate_vector_around_axis(&s[5], &s[5], &s[7], scale);
             qcopy(&l18_electric_bolt_side_arc_points[k].p[0], &s[8]);
             FastVecAdd(&l18_electric_bolt_side_arc_points[k].p[1], &s[8], &s[5]);
             t = 1.0f;
@@ -3080,7 +3080,7 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
                 FastVecSub(&s[9], &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], veldin2_camera_pos);
                 f20 = random_float_between(DEG(10), DEG(55)) * t;
                 t = -t;
-                build_look_at_matrix(&s[5], &s[5], &s[9], f20);
+                rotate_vector_around_axis(&s[5], &s[5], &s[9], f20);
                 FastVecAdd((l18_electric_bolt_side_arc_points[k].p + j),
                            &l18_electric_bolt_side_arc_predecessor_view[k].p[j - 1], &s[5]);
             }
@@ -3116,8 +3116,8 @@ void update_electric_bolt_geometry_and_particles(void *moby) {
     scale = randf_sym(DEG(30), DEG(60));
     f20 = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&s[5], &s[0], electric_bolt_particle_direction_scale_gp * frame_scale);
-    build_look_at_matrix(&s[5], &s[5], &s[6], f20);
-    build_look_at_matrix(&s[5], &s[5], &s[7], scale);
+    rotate_vector_around_axis(&s[5], &s[5], &s[6], f20);
+    rotate_vector_around_axis(&s[5], &s[5], &s[7], scale);
     r = random_int_between(1, 8);
     if (random_integer_below(2))
         r = -r;

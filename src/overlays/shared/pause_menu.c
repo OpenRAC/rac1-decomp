@@ -53,7 +53,7 @@
 #include "structs/level_memory.h"
 #include "structs/checkpoint.h"
 #include "structs/camera.h"
-#include "structs/anim.h"
+#include "structs/records.h"
 extern int frame_size;
 extern u8 gSkillPoints[];
 extern u8 gSpecialItems[];

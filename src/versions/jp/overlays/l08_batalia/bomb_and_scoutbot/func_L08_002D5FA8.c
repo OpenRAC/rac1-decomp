@@ -47,7 +47,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                 d->tint = 230;
                 d->timer = scale_ticks(30);
             }
-            if (m->state == 12 && m->prev_seq != 1) {
+            if (m->state == 12 && m->next_seq != 1) {
                 animate_2D5FA8(m, 1, 0, 0);
             }
         } else {
@@ -68,7 +68,7 @@ void update_bomber_tank_damage_and_aim(Moby *m) {
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
                 spawn_2D5FA8(m, 1732, (float *)&m->pos, (float *)&m->rot, 0, 0, 0.0f, batalia_zero_vec_r2,
                              batalia_zero_vec_r2, batalia_zero_vec_r2);
-                if (m->prev_seq != one)
+                if (m->next_seq != one)
                     animate_2D5FA8(m, 1, 0, 3);
                 m->state = dead;
                 d->health = 6.0f;

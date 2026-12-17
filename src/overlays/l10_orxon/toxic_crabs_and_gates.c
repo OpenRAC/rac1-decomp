@@ -193,8 +193,7 @@ void toxic_crab_update(Moby *m) {
         !(to[0] < 2.0f || 1021.0f < to[0] || to[1] < 2.0f || 1021.0f < to[1] || to[2] < 2.0f || 1021.0f < to[2])) {
         see = coll_line(from, to, 2, m, 0) == 0;
     }
-    if (!see || (!(absolute_float(t->pos.z - m->pos.z) < 1.0f) &&
-                 is_moby_in_class_range_500_to_540(*(int *)&g_hero.ground_moby) == 0)) {
+    if (!see || (!(absolute_float(t->pos.z - m->pos.z) < 1.0f) && is_crate_moby(*(int *)&g_hero.ground_moby) == 0)) {
         see = 0;
     }
     switch (m->state) {
@@ -241,7 +240,7 @@ void toxic_crab_update(Moby *m) {
                 }
             }
             m->state = 1;
-            if (m->prev_seq != 0) {
+            if (m->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, 0);
             }
             d->f1A0 = toxic_crab_aggro_radius;
@@ -272,16 +271,16 @@ void toxic_crab_update(Moby *m) {
             }
             break;
         case 2:
-            if (m->prev_seq == 0) {
+            if (m->next_seq == 0) {
                 if (d->i1A8 == 0) {
                     d->i1A8 = truncate_float_to_s32(multiply_global_factor(random_float_between(0.0f, 20.0f)));
                 } else if (fast_dec_timer(&d->i1A8)) {
                     if (d->i1B4 != 0) {
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     } else {
-                        if (m->prev_seq != 2) {
+                        if (m->next_seq != 2) {
                             MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                         }
                     }
@@ -295,12 +294,12 @@ void toxic_crab_update(Moby *m) {
                     d->fF4 = 0.0f;
                     x = d->f198 * DEG_TO_RAD;
                     d->f194 = random_float_between(x, -x);
-                    if (m->prev_seq != 3) {
+                    if (m->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(5));
                     }
                 } else {
                     m->state = 3;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
@@ -324,7 +323,7 @@ void toxic_crab_update(Moby *m) {
                 d->fF4 = 0.0f;
                 x = d->f198 * DEG_TO_RAD;
                 d->f194 = random_float_between(x, -x);
-                if (m->prev_seq != 3) {
+                if (m->next_seq != 3) {
                     MobyBlendAnimation(m, 3, 0, scale_ticks(5));
                 }
             }
@@ -389,7 +388,7 @@ void toxic_crab_update(Moby *m) {
                                 fast_vec_dist(from2, h + 0x20) < toxic_crab_obstacle_pause_distance_gp) {
                                 m->state = 6;
                                 d->i1A8 = scale_ticks(60);
-                                if (m->prev_seq != 1) {
+                                if (m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
                             }
@@ -408,10 +407,10 @@ void toxic_crab_update(Moby *m) {
                                 diff <= toxic_crab_pursuit_heading_threshold_degrees_gp * DEG_TO_RAD) {
                                 m->state = 6;
                                 d->i1A8 = scale_ticks(60);
-                                if (m->prev_seq != 1) {
+                                if (m->next_seq != 1) {
                                     MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                                 }
-                            } else if (m->prev_seq == 1) {
+                            } else if (m->next_seq == 1) {
                                 MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                             }
                             qcopy(d->v1C0, &m->pos);
@@ -420,16 +419,16 @@ void toxic_crab_update(Moby *m) {
                         d->i1D8 = 0;
                     }
                     if (m->state == 5 && fast_dec_timer(&d->i1A8) && 0.0f < d->fF4 && d->i1D8 == 0 &&
-                        m->prev_seq == 1) {
+                        m->next_seq == 1) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                     }
                 } else {
                     if (absolute_float(d->f190) > g_frame_time * DEG(5)) {
-                        if (m->prev_seq != 3) {
+                        if (m->next_seq != 3) {
                             MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                         }
                     } else {
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(7));
                         }
                     }
@@ -510,10 +509,10 @@ void toxic_crab_update(Moby *m) {
             float fr;
             float ang;
 
-            fr = compute_interpolated_record_value(m);
+            fr = get_moby_anim_frame(m);
             ang = fast_atan2(t->pos.x - m->pos.x, t->pos.y - m->pos.y);
             MobySpringTurn((char *)m, &d->f190, ang, 0.03f, 0.3f, g_frame_time * DEG(360));
-            if (m->prev_seq >= 6 && m->prev_seq <= 7 && 4.0f <= fr && fr <= 7.0f) {
+            if (m->next_seq >= 6 && m->next_seq <= 7 && 4.0f <= fr && fr <= 7.0f) {
                 Hit2E30F8 hit;
                 float v[4];
                 float pos[4];
@@ -530,7 +529,7 @@ void toxic_crab_update(Moby *m) {
                 hit.b0 = 0;
                 hit.b1 = 1;
                 hit.id = (*(unsigned short *)&m->oclass);
-                if (m->prev_seq == 6) {
+                if (m->next_seq == 6) {
                     moby_point_position(m, 0, v);
                     coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
                     v[2] += 0.5f;
@@ -543,7 +542,7 @@ void toxic_crab_update(Moby *m) {
                     coll_sphere_mobys_v(v, 0.75f, 0, m, &hit);
                     coll_line(pos, v, 9, m, &hit);
                 }
-            } else if (m->prev_seq >= 6 && m->prev_seq <= 7 && (m->anim_flags & 2)) {
+            } else if (m->next_seq >= 6 && m->next_seq <= 7 && (m->anim_flags & 2)) {
                 float home = fast_vec_dist(&m->pos, d->v170);
                 if ((hero_globals_base[0x2EC1] == 1 ? 1.0f : 30.0f) < home || d->i164 == 2) {
                     m->state = 8;
@@ -553,7 +552,7 @@ void toxic_crab_update(Moby *m) {
                     d->i1D8 = 0;
                     qcopy(d->v1C0, &m->pos);
                     d->fF4 = 0.0f;
-                    if (m->prev_seq != 3) {
+                    if (m->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                     }
                 }
@@ -614,7 +613,7 @@ void toxic_crab_update(Moby *m) {
                 MobySteerToward(m, &d->iD0, dir, out, 1.0f);
                 if (fast_vec_dist(&m->pos, d->v170) < 1.0f) {
                     m->state = 3;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(20));
                     }
                 } else if (d->i164 != 2) {
@@ -622,7 +621,7 @@ void toxic_crab_update(Moby *m) {
                     d->i1D8 = 0;
                     qcopy(d->v1C0, &m->pos);
                     d->fF4 = 0.0f;
-                    if (m->prev_seq != 3) {
+                    if (m->next_seq != 3) {
                         MobyBlendAnimation(m, 3, 0, scale_ticks(7));
                     }
                 }
@@ -640,7 +639,7 @@ void toxic_crab_update(Moby *m) {
                 }
                 MobyBlendAnimation(m, anim, 0, scale_ticks(6));
             } else if (m->pos.z < d->v170[2] - 0.2f) {
-                if (m->prev_seq != 14) {
+                if (m->next_seq != 14) {
                     MobyBlendAnimation(m, 14, 0, scale_ticks(6));
                 }
                 m->state = 12;
@@ -677,7 +676,7 @@ void toxic_crab_update(Moby *m) {
                     d->fC4 = 13.0f;
                     InitKnockback_b(m, d->v70, 13, 1, 0, FastAddRots(m->rot.z, DEG(180)));
                     d->b67 = 250;
-                    RerollEffectCounter(m, (short *)d->q60);
+                    StartColorFade(m, (short *)d->q60);
                     SetDeathBits(m, 0, -1);
                     break;
                 }
@@ -691,7 +690,7 @@ void toxic_crab_update(Moby *m) {
                 spawn_type_52_particle_near_moby((char *)m);
                 emit_moby_particles(m);
                 emit_moby_particles(m);
-                spawn_color_swapped_explosion_burst(m, &m->pos, -1, 1.25f, 20.0f);
+                spawn_small_gold_explosion(m, &m->pos, -1, 1.25f, 20.0f);
                 SpawnBreakFragment((char *)m, 1909, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
                                    orxon_zero_vec, orxon_zero_vec);
                 SpawnBreakFragment((char *)m, 1914, (float *)&m->pos, (char *)m + 0x40, 0, 2, 0.0f, orxon_zero_vec,
@@ -726,7 +725,7 @@ void toxic_crab_update(Moby *m) {
                 m->pos.z = g;
             }
             if (g < d->v170[2] - 2.0f) {
-                if (m->prev_seq != 14) {
+                if (m->next_seq != 14) {
                     MobyBlendAnimation(m, 14, 0, scale_ticks(6));
                 }
                 m->state = 12;
@@ -968,7 +967,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
             B = 0.0f;
             v21 = 11;
         }
-        if ((unsigned int)(m->prev_seq - 6) < 2) {
+        if ((unsigned int)(m->next_seq - 6) < 2) {
             if (g_hero.vehicle_mode == HERO_AS_CLANK && r->f20 == g_hero.moby) {
                 B = 0.0f;
                 v21 = 11;
@@ -1026,7 +1025,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fx);
                 d->b67 = 250;
-                RerollEffectCounter(m, d->a60);
+                StartColorFade(m, d->a60);
                 break;
             case 4:
             case 5: {
@@ -1042,7 +1041,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
                 HeadingFromVector_r(&vA, &fx, &d->f88, &d->f8C);
                 InitKnockback_r(m, d->a70, 9, 1, 0, fast_atan2(r->pos.x, r->pos.y));
                 d->b67 = 250;
-                RerollEffectCounter(m, d->a60);
+                StartColorFade(m, d->a60);
                 break;
             }
             case 1:
@@ -1091,11 +1090,11 @@ void update_toxic_crab_hit_reactions_and_targeting(void *mv) {
         if (scale_ticks(300) < d->f1D4) {
             if (1.0f < fast_vec_dist(&m->pos, &d->a170)) {
                 m->state = 8;
-                if (m->prev_seq != 4)
+                if (m->next_seq != 4)
                     MobyBlendAnimation(m, 4, 0, scale_ticks(12));
             } else if (g_hero.vehicle_mode != HERO_AS_CLANK) {
                 m->state = 1;
-                if (m->prev_seq != 0)
+                if (m->next_seq != 0)
                     MobyBlendAnimation(m, 0, 0, scale_ticks(20));
             }
         }
@@ -1285,7 +1284,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 break;
             goto del;
         case 1:
-            if (!is_point_inside_clip_volume(&tgt->pos, d->i148))
+            if (!is_point_in_cuboid(&tgt->pos, d->i148))
                 break;
             m->state = 2;
             if (m->b53 != 1)
@@ -1333,7 +1332,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
             }
             break;
         case 4:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->i1B0)) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->i1B0)) {
                 m->state = 6;
                 break;
             }
@@ -1361,8 +1360,8 @@ void BlargShipUpdate(Ship_5E48 *m) {
                 m->f58 = blarg_ship_fire_anim_speed;
             }
             if (m->b52 == 3 && d->i114 != 2 && blarg_ship_locked_target == tgt) {
-                int near = is_value_within_interpolated_window((char *)m, 1.0f);
-                int far = is_value_within_interpolated_window((char *)m, 16.0f);
+                int near = moby_anim_passes_frame((char *)m, 1.0f);
+                int far = moby_anim_passes_frame((char *)m, 16.0f);
                 if (near || far) {
                     moby_point_position(m, far == 0, &C);
                     BuildSphericalOffset(&B, 1.0f, m->f48, -m->f44);
@@ -1394,7 +1393,7 @@ void BlargShipUpdate(Ship_5E48 *m) {
             }
             break;
         case 5:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->i1B0)) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->i1B0)) {
                 m->state = 6;
                 break;
             }
@@ -1531,17 +1530,17 @@ void update_blarg_ship_hit_reactions_and_targeting(char *m) {
         }
     stun:
         ((struct ShipD_5E48 *)d)->flash = 250;
-        RerollEffectCounter(m, &((struct ShipD_5E48 *)d)->color_fade);
+        StartColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
         goto finish;
     death:
         ((struct ShipD_5E48 *)d)->flash = 250;
-        RerollEffectCounter(m, &((struct ShipD_5E48 *)d)->color_fade);
+        StartColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
         m[0x20] = 8;
         goto finish;
     react:
         ((struct ShipD_5E48 *)d)->flash = 250;
         ((struct ShipD_5E48 *)d)->hit_timer = scale_ticks(60);
-        RerollEffectCounter(m, &((struct ShipD_5E48 *)d)->color_fade);
+        StartColorFade(m, &((struct ShipD_5E48 *)d)->color_fade);
         MobyBlendAnimation(m, 4, 0, scale_ticks(6));
         m[0xbc] = m[0x20];
         m[0x20] = 7;
@@ -1774,7 +1773,7 @@ void Moby1344Update(Moby *m) {
     int flag;
     int sub;
 
-    if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f1C)) {
+    if (is_point_in_cuboid(&g_hero.motion.pos, d->f1C)) {
         D_L10_00161FB8_2E9978 = 1;
     } else {
         D_L10_00161FB8_2E9978 = 0;
@@ -1785,13 +1784,13 @@ void Moby1344Update(Moby *m) {
             m->state = 1;
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f0) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->f0) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
                 ((Msg *)orxon_help_state_r)->f0 == 0 && ((Msg *)orxon_help_state_r)->f24 == -1 &&
                 *(unsigned short *)(help_stats_base_r + 0x4F5) == 0) {
                 help_request(HELP_TIPTOE, 53);
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f4) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->f4) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
                 ((Msg *)orxon_help_state_r)->f0 == 0 && ((Msg *)orxon_help_state_r)->f24 == -1) {
                 if (((Flags_2E9978 *)gSpecialItems)->f4 == 0) {
@@ -1808,7 +1807,7 @@ void Moby1344Update(Moby *m) {
                 ((Msg *)orxon_help_state_r)->f24 == -1 && *(unsigned short *)(help_stats_base_r + 0x4FD) == 0) {
                 help_request(HELP_MAGNEBOOTS_TOO_SMALL, 54);
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f8) != 0 &&
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->f8) != 0 &&
                 (((HeroPos *)(&g_hero.motion.pos))->f200C < 2 || ((HeroPos *)(&g_hero.motion.pos))->f200C == 9) &&
                 gHaveHeliPack_r[9] == 0 && ((Msg *)orxon_help_state_r)->f0 == 0 &&
                 ((Msg *)orxon_help_state_r)->f24 == -1 && *(unsigned short *)(help_stats_base_r + 0x62D) == 0) {
@@ -1828,7 +1827,7 @@ void Moby1344Update(Moby *m) {
             }
             if (flag == 0)
                 break;
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->f18) == 0)
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->f18) == 0)
                 break;
             if (d->f20 == -1)
                 break;
@@ -2087,7 +2086,7 @@ void gate_1_update(struct Moby *moby) {
                 moby->state = 3;
                 return;
             }
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, vars->clip_volume) == 0 && hoven_available[0] == 0)
+            if (is_point_in_cuboid(&g_hero.motion.pos, vars->clip_volume) == 0 && hoven_available[0] == 0)
                 return;
             if (vars->unk0 <= 0 || vars->sound <= 0)
                 return;
@@ -2095,7 +2094,7 @@ void gate_1_update(struct Moby *moby) {
             level_moby_killed[g_current_level_index][(short)save_id >> 5] |= 1 << (save_id & 31);
             save_id = moby->save_id;
             orxon_moby_killed[(short)save_id >> 5] |= 1 << (save_id & 31);
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, vars->clip_volume))
+            if (is_point_in_cuboid(&g_hero.motion.pos, vars->clip_volume))
                 activate_descriptor(vars->sound);
             vars->timer = truncate_float_to_s32(multiply_global_factor(90.0f));
             moby->state = 2;

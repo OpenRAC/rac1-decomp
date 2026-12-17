@@ -73,7 +73,7 @@ void visibomb_missile_update(Moby *m) {
                 m->rot.y = -1.56979632f;
             }
             m->rot.z = FastSubRots(m->rot.z, vars->turn_x * (frame_scale * 0.0122718466f));
-            jet_animate(m, 0.2f);
+            add_ground_shadow(m, 0.2f);
         }
     }
     BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);

@@ -44,7 +44,7 @@ extern float l02_flame_near_spread SDATA(l02_flame_near_spread); /* and when it 
 
 extern int truncate_float_to_s32(float);
 
-/* Flags of spawn_spinning_and_fading_effect_particle */
+/* Flags of spawn_flame_particle */
 #define FLAME_IS_CORE 1
 
 /* A frame of a flame from `position` in `direction`, that reaches `distance` metres or to the first wall. Every fourth
@@ -100,7 +100,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
             flags = FLAME_IS_CORE;
         else
             flags = 0;
-        shot = spawn_spinning_and_fading_effect_particle(start, velocity, flags, reach);
+        shot = spawn_flame_particle(start, velocity, flags, reach);
         if (i == 2 && keeps_shot) {
             int j;
             for (j = 0; j < FLAME_SHOTS; j++) {
@@ -119,7 +119,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
         FastVecScale(start, way, random_float_between(0.5f, 0.1f));
         FastVecAdd(start, start, velocity);
         start[3] = 0.0f;
-        spawn_color_decaying_effect_particle(position, start, 0);
+        spawn_sticking_spark_particle(position, start, 0);
     }
 }
 

@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int func_L00_0028EB98(void *, int);
+extern int voice_is_playing(void *, int);
 extern int Sound_PlayClassSound(int, int, int, int);
 extern int Sound_SetPitchBend(int, int);
 extern void Sound_StopSlot(int);

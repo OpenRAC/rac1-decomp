@@ -29,7 +29,7 @@ void bomb_update(Moby *m) {
         m->flags &= ~(MOBY_NO_ANIM | MOBY_HIDDEN);
     }
     if (vars->owner->oclass == MOBY_CLASS_BOMB_GLOVE && vars->released == 0 && FastVecLength(&vars->velocity) > 0.0f) {
-        if (g_hero.ground_moby == 0 || get_moby_pvars_link(g_hero.ground_moby) == 0) {
+        if (g_hero.ground_moby == 0 || get_moby_ride(g_hero.ground_moby) == 0) {
             predict_throw_landing(vars, m, PREDICT_ANY);
         } else if (predict_throw_landing(vars, m, PREDICT_MOVING_GROUND) == 0) {
             predict_throw_landing(vars, m, PREDICT_HIDE_ON_MOVING_GROUND);
@@ -107,7 +107,7 @@ void bomb_update(Moby *m) {
                     float surface = resolve_camera_surface_height((float *)&m->pos, &hit);
 
                     FastVecScale(&hit, &vars->velocity, 0.25f);
-                    PartType34Spawn(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                    spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
                 }
             }
             hit.source = m;
@@ -155,7 +155,7 @@ void bomb_update(Moby *m) {
                         vel.f[1] = FastSin(angle) * r;
                         vel.f[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
                         n = random_int_between(90, 120);
-                        PartType35Spawn(&p, &vel, random_integer_below(2), n);
+                        spawn_drop_particle(&p, &vel, random_integer_below(2), n);
                     }
                 } else if (vars->water_frames != 0 || CollType() != GROUND_WATER) {
                     if (HIT_MOBY != 0) {
@@ -284,13 +284,13 @@ void bomb_update(Moby *m) {
                         BlastColors colors = bomb_blast_colors;
                         BlastColors end_colors = bomb_blast_fade_colors;
 
-                        PartType11Spawn(&m->pos, &blast_velocity,
-                                        swap_packed_color_channels(colors.color[random_integer_below(6)],
-                                                                   gold_weapon_purchased[ITEM_BOMB_GLOVE]),
-                                        swap_packed_color_channels(end_colors.color[random_integer_below(6)],
-                                                                   gold_weapon_purchased[ITEM_BOMB_GLOVE]),
-                                        scale * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
-                                        random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed);
+                        spawn_fire_particle(&m->pos, &blast_velocity,
+                                            swap_packed_color_channels(colors.color[random_integer_below(6)],
+                                                                       gold_weapon_purchased[ITEM_BOMB_GLOVE]),
+                                            swap_packed_color_channels(end_colors.color[random_integer_below(6)],
+                                                                       gold_weapon_purchased[ITEM_BOMB_GLOVE]),
+                                            scale * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
+                                            random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed);
                     }
                     if (distance > 9.0f) {
                         int r;
@@ -341,7 +341,7 @@ void bomb_update(Moby *m) {
                             u.q = t.q;
                             vec_scale_to_length(&u, &u,
                                                 scale * random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                            PartType34Spawn(&m->pos, &u, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                            spawn_bubble_particle(&m->pos, &u, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
                         }
                     }
                 }
@@ -415,8 +415,8 @@ void bomb_update(Moby *m) {
                             velocity2.f[2] = water_z;
                             size = random_float_between(31500.002f, 52500.0f);
                             life = random_int_between(scale_ticks(90), scale_ticks(150));
-                            spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(
-                                &velocity2, &w, c0, c1, size, life, 1, part_type_textures[11][0], -1);
+                            spawn_falling_spark_particle(&velocity2, &w, c0, c1, size, life, 1,
+                                                         part_type_textures[11][0], -1);
                         }
                     }
                 }

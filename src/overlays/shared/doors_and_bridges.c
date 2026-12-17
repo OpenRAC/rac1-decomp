@@ -45,7 +45,7 @@ struct DoorVars {
 /* Bridge: same motion as the door, plus an entity matrix block. */
 struct BridgeVars {
     u8 pad_00[96];
-    u8 entity[64]; /* 0x60: update_entity_matrix block */
+    u8 entity[64]; /* 0x60: get_moby_ride_from_poses block */
     Vec3f closed_pos; /* 0xA0 */
     f32 travel; /* 0xAC */
     s32 trigger; /* 0xB0 */
@@ -476,5 +476,5 @@ void bridge_update(u8 *moby) {
             break;
     }
     FastVecAdd(delta, delta, moby + 0x10);
-    update_entity_matrix(data->entity, delta, old_rotation, moby + 0x40);
+    get_moby_ride_from_poses(data->entity, delta, old_rotation, moby + 0x40);
 }

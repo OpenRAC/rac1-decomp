@@ -287,7 +287,7 @@ void bob_update(char *m) {
             moby_vars->f0C = 3.7f;
             break;
         case 1:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, moby_vars->region) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, moby_vars->region) != 0) {
                 if (Npc_TryStartDialog(m, moby_vars) != 0) {
                     begin_dialogue_camera_transition(2.7f, m);
                     moby->state = 2;
@@ -312,7 +312,7 @@ void bob_update(char *m) {
         float rate = 0.02f;
         float head_rate = 0.3f;
         int tracking = 0;
-        if (moby->prev_seq == 0) {
+        if (moby->next_seq == 0) {
             char *player = &g_hero.motion.pos;
             char *a_;
             tracking = 1;
@@ -452,20 +452,20 @@ void update_resort_owner_state_actions(char *m) {
             break;
         }
         case 7: {
-            int launch = is_value_within_interpolated_window(m, 9.0f);
+            int launch = moby_anim_passes_frame(m, 9.0f);
             float *v = d->velocity;
             float *tgt;
             if (launch) {
                 tgt = d->target;
                 FastVecSub(v, tgt, m + 0x10);
                 FastVecScale(v, v, 1.0f / (float)scale_ticks(60));
-                d->velocity[2] = jump_speed_4318((float *)(m + 0x10), (float *)tgt, 0, vector_length_xy(v),
-                                                 -(g_frame_time_sq_d * 10.8f));
+                d->velocity[2] = get_jump_rise_speed((float *)(m + 0x10), (float *)tgt, 0, vector_length_xy(v),
+                                                     -(g_frame_time_sq_d * 10.8f));
                 boss->anim_speed = 0.6666667f;
             }
             if (0.0f < FastVecLength(v))
                 d->velocity[2] -= g_frame_time_sq_d * 10.8f;
-            if (is_value_within_interpolated_window(m, 29.0f)) {
+            if (moby_anim_passes_frame(m, 29.0f)) {
                 clear_u64_value(v);
                 boss->anim_speed = 1.0f;
             }
@@ -474,9 +474,9 @@ void update_resort_owner_state_actions(char *m) {
         case 9: {
             int k = (unsigned int)d->railSelect > 0;
             char *o = (char *)(pokitaru_mobys_d + (d->rail[k] << 8));
-            transform_attachment_pose(m, o, &l11_resort_owner_gate_attachment_local_x_offset,
-                                      &l11_resort_owner_gate_attachment_rotation, m + 0x10, m + 0x40);
-            if (try_activate_pokitaru_gate((unsigned char *)o) && boss->prev_seq != 5) {
+            pose_from_moby_space(m, o, &l11_resort_owner_gate_attachment_local_x_offset,
+                                 &l11_resort_owner_gate_attachment_rotation, m + 0x10, m + 0x40);
+            if (try_activate_pokitaru_gate((unsigned char *)o) && boss->next_seq != 5) {
                 MobyBlendAnimation(m, 5, 0, scale_ticks(20));
             }
             break;
@@ -829,7 +829,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
         case 11:
         case 12:
         case 14:
-            if (moby->prev_seq != 0)
+            if (moby->next_seq != 0)
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
             if (moby->state == 14)
                 d->unk_2C = 10.0f;
@@ -838,23 +838,23 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
                 d->unk_56 = 2;
             break;
         case 4:
-            if (moby->prev_seq != 2)
+            if (moby->next_seq != 2)
                 MobyBlendAnimation(moby, 2, 0, scale_ticks(20));
             d->move_speed = (resort_owner_walk_speed)*g_frame_time;
             break;
         case 5:
         case 6:
-            if (moby->prev_seq != 3)
+            if (moby->next_seq != 3)
                 MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             d->move_speed = (resort_owner_run_speed)*g_frame_time;
             break;
         case 7:
-            if (moby->prev_seq != 4)
+            if (moby->next_seq != 4)
                 MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
             clear_u64_value(&d->velocity);
             break;
         case 8:
-            if (moby->prev_seq != 3)
+            if (moby->next_seq != 3)
                 MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             {
                 int *tbl = &d->rail[0];
@@ -872,12 +872,12 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
             break;
         case 9:
         case 16:
-            if (moby->prev_seq != 0)
+            if (moby->next_seq != 0)
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
             clear_u64_value(&d->velocity);
             break;
         case 10:
-            if (moby->prev_seq != 3)
+            if (moby->next_seq != 3)
                 MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
             {
                 int *tbl = &d->rail[0];
@@ -999,7 +999,7 @@ int try_find_resort_owner_jump_target(char *m, float *out) {
     float collision_start_position[4];
     float landing_ground_height;
     for (i = 0; i < 2; i++) {
-        if (is_point_inside_clip_volume(&moby->pos, *clip_volume_index_ptr)) {
+        if (is_point_in_cuboid(&moby->pos, *clip_volume_index_ptr)) {
             found = 1;
             break;
         }
@@ -1177,7 +1177,7 @@ void fred_pokitaru_update(char *m) {
     switch (moby->state) {
         case 0:
             moby->state = 1;
-            if (moby->prev_seq != 1)
+            if (moby->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(20));
             if (race_gates_base[0xE] != 0) {
                 DeleteMoby(m);
@@ -1233,7 +1233,7 @@ void fred_pokitaru_update(char *m) {
     rate = 0.02f;
     head_rate = 0.3f;
     tracking = 0;
-    if (moby->prev_seq == 1) {
+    if (moby->next_seq == 1) {
         p = &g_hero.motion.pos;
         tracking = 1;
         if (vec_distance_xy((char *)&moby->pos, p) < 8.0f &&
@@ -1606,7 +1606,7 @@ unsigned char *spawn_ship_rocket(char *src, char *pos, char *target, char *vec, 
         data->unk_30 = 0;
         data->unk_34 = 0;
         BuildSphericalOffset(((char *)data), scale, *(float *)(vec + 8), -*(float *)(vec + 4));
-        if (((Moby *)moby)->prev_seq != 1) {
+        if (((Moby *)moby)->next_seq != 1) {
             MobyBlendAnimation(moby, 1, 0, 10);
         }
         FastVecAdd(&((struct Moby *)moby)->pos, &((struct Moby *)moby)->pos, ((char *)data));
@@ -1699,7 +1699,7 @@ void pokitaru_boat_update(Moby *m) {
             Path *b;
             int i;
             m->draw_dist = 255;
-            if (m->prev_seq != 1)
+            if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, 1);
             a = path_table_r[d->fA8];
             b = path_table_r[d->fAC];
@@ -1859,7 +1859,7 @@ void pokitaru_boat_update(Moby *m) {
         update_moby_rotation_oscillation(m, &d->fE8, &d->fEC, 0.0418879017f, t21, t20);
     }
     FastVecSub(&C, &m->pos, &A);
-    update_entity_matrix(d->a60, &C, &B, &m->rot);
+    get_moby_ride_from_poses(d->a60, &C, &B, &m->rot);
 }
 
 /* Activates the gate when in state 1 and the hero is using it; returns 1 if activated. */
@@ -1941,7 +1941,7 @@ void update_pokitaru_boat_joint_effects(struct Moby *moby) {
             vel[2] = 0.0f;
             vel[2] = random_float_between(-2.0f, 2.0f) * g_frame_time;
             life = random_float_between(6300.0f, 14700.0f);
-            PartType34Spawn(pos, vel, life, 222.5f);
+            spawn_bubble_particle(pos, vel, life, 222.5f);
         }
     }
 }
@@ -3008,7 +3008,7 @@ void seesaw_platform_update(struct Moby *m) {
     }
     m->rot.y = FastAddRots(m->rot.y, d->spin);
     FastVecAdd(&v, &v, &m->pos);
-    update_entity_matrix(d->unk20, &v, &rot, &m->rot);
+    get_moby_ride_from_poses(d->unk20, &v, &rot, &m->rot);
 }
 
 extern unsigned char menu_item_enabled_79 NOT_SDA;
@@ -3072,7 +3072,7 @@ char *spawn_moby_with_random_yaw(void *position, void *vector, int id) {
         ((Moby *)moby)->rot.z = angle;
         ((Moby *)moby)->rot.y = DEG(45);
         moby_build_matrix(moby);
-        copy_hero_moby_field_38(moby);
+        copy_hero_light(moby);
     }
     return moby;
 }
@@ -3265,7 +3265,7 @@ void ShipCollider_Update(struct Moby *pickup) {
     if (1003.0f < pickup->pos.z) {
         pickup->pos.z = 1003.0f;
     }
-    jet_animate(pickup, 0.5f);
+    add_ground_shadow(pickup, 0.5f);
 }
 /* Spawns the ship pickup child moby (class 0x4C3) at the owner's position and rotation. */
 char *spawn_ship_pickup_child(char *owner) {
@@ -3285,7 +3285,7 @@ char *spawn_ship_pickup_child(char *owner) {
             MobyBlendAnimation(moby, 2, 13, 0);
         }
         moby_build_matrix(moby);
-        copy_hero_moby_field_38(moby);
+        copy_hero_light(moby);
     }
     return moby;
 }
@@ -3324,8 +3324,8 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
                 *t = 0.0f;
                 m->flags &= 0xEFFF;
                 d[0x67] = 120;
-                RerollEffectCounter(m, d + 0x60);
-                if (m->prev_seq != 2) {
+                StartColorFade(m, d + 0x60);
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, 3);
                 }
                 s = *(unsigned char **)(d + 0x70);
@@ -3337,8 +3337,8 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
                 *t -= info->damage;
                 d[0x67] = 250;
                 *(short *)(d + 0x26) = scale_ticks(60);
-                RerollEffectCounter(m, d + 0x60);
-                if (m->prev_seq != 4) {
+                StartColorFade(m, d + 0x60);
+                if (m->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 0, 3);
                 }
             }
@@ -3360,7 +3360,7 @@ void owner_linked_moby_update(unsigned char *moby) {
     }
     switch (((Moby *)moby)->state) {
         case 0:
-            if (((Moby *)moby)->prev_seq != 1) {
+            if (((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 15);
             }
             ((Moby *)moby)->state = 1;
@@ -3373,7 +3373,7 @@ void owner_linked_moby_update(unsigned char *moby) {
             break;
         case 2:
             handle_owner_linked_moby_hits(moby, data, u);
-            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->prev_seq != 1) {
+            if ((((Moby *)moby)->anim_flags & 2) && ((Moby *)moby)->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 10);
             }
             break;
@@ -3381,7 +3381,7 @@ void owner_linked_moby_update(unsigned char *moby) {
             if (((Moby *)moby)->alpha != 0) {
                 ((Moby *)moby)->alpha--;
             }
-            if (compute_interpolated_record_value(moby) > 13.5f) {
+            if (get_moby_anim_frame(moby) > 13.5f) {
                 ((Moby *)moby)->state = 4;
             }
             break;
@@ -3462,7 +3462,7 @@ void psytcopus_update(Moby *moby) {
             data->f58 = truncate_float_to_s32_r2(8.0f);
             data->f5A = truncate_float_to_s32_r2(8.0f);
             moby->state = 3;
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             }
             if (data->f130 != 0) {
@@ -3471,7 +3471,7 @@ void psytcopus_update(Moby *moby) {
                 break;
             }
             moby->state = 3;
-            if (moby->prev_seq != 0) {
+            if (moby->next_seq != 0) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
             }
             break;
@@ -3485,7 +3485,7 @@ void psytcopus_update(Moby *moby) {
             if (data->f114 == 2)
                 break;
             moby->state = 4;
-            if (moby->prev_seq != 2) {
+            if (moby->next_seq != 2) {
                 MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
             }
             break;
@@ -3493,7 +3493,7 @@ void psytcopus_update(Moby *moby) {
             SteerAngleWithVelocity_r2(
                 &moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), data->f14C,
                 g_frame_time_sq_d * DEG(360), g_frame_time_sq_d * DEG(360), g_frame_time_d * DEG(360));
-            if (is_value_within_interpolated_window(moby, 15.0f)) {
+            if (moby_anim_passes_frame(moby, 15.0f)) {
                 vec_scale_to_length(v, &moby->rot_row0, D_L11_00162058_311648);
                 FastVecAdd(v, v, &moby->pos);
                 v[2] = v[2] + D_L11_0016205C_311648;
@@ -3502,7 +3502,7 @@ void psytcopus_update(Moby *moby) {
             }
             if (moby->anim_flags & 2) {
                 moby->state = 5;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 }
             }
@@ -3511,14 +3511,14 @@ void psytcopus_update(Moby *moby) {
             SteerAngleWithVelocity_r2(
                 &moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), data->f14C,
                 g_frame_time_sq_d * DEG(360), g_frame_time_sq_d * DEG(360), g_frame_time_d * DEG(360));
-            if (data->f160 != 0 && is_value_within_interpolated_window(moby, 33.0f)) {
+            if (data->f160 != 0 && moby_anim_passes_frame(moby, 33.0f)) {
                 vec_scale_to_length(v, &moby->rot_row0, g_frame_time_d * 30.0f);
                 set_moby_state_two_data_and_timer(data->f160, v);
                 data->f160 = 0;
             }
             if (moby->anim_flags & 2) {
                 moby->state = 6;
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 }
             }
@@ -3526,7 +3526,7 @@ void psytcopus_update(Moby *moby) {
         case 6:
             if (moby->anim_flags & 2) {
                 moby->state = 3;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             }
@@ -3537,7 +3537,7 @@ void psytcopus_update(Moby *moby) {
                 Path_311648 *p = path_table_r2[data->f13C];
                 if (point_in_path_xy(&moby->pos, p->pts, p->count)) {
                     moby->state = 3;
-                    if (moby->prev_seq != 0) {
+                    if (moby->next_seq != 0) {
                         MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                     }
                     break;
@@ -3546,13 +3546,13 @@ void psytcopus_update(Moby *moby) {
             }
             if (r & 0x120) {
                 SetDeathBits(moby, 0, -1);
-                spawn_color_swapped_explosion_burst(moby, &moby->pos, -1, 0.5f, 10.0f);
+                spawn_small_gold_explosion(moby, &moby->pos, -1, 0.5f, 10.0f);
                 DeleteMoby(moby);
             }
             break;
         case 8:
             if (step_moby_motion(moby, data->f70) & 0x160) {
-                spawn_color_swapped_explosion_burst(moby, &moby->pos, -1, 1.0f, 10.0f);
+                spawn_small_gold_explosion(moby, &moby->pos, -1, 1.0f, 10.0f);
                 SetDeathBits(moby, 0, -1);
                 DeleteMoby(moby);
             }
@@ -3677,7 +3677,7 @@ void handle_psytcopus_hits(Moby *moby) {
                 data->fC4 = 6.0f;
                 d1 = fast_atan2(moby->pos.x - info->moby->pos.x, moby->pos.y - info->moby->pos.y);
                 v.q = info->pos.q;
-                trooper_knockback_arc(&v, &d1, &data->f88, &data->f8C);
+                split_hit_push(&v, &d1, &data->f88, &data->f8C);
                 InitKnockback(moby, data->f70, d1, 5, 1, 0);
                 moby->state = 7;
                 data->f67 = 120;
@@ -3697,7 +3697,7 @@ void handle_psytcopus_hits(Moby *moby) {
                 data->fC4 = 10.0f;
                 d2 = fast_atan2(moby->pos.x - info->moby->pos.x, moby->pos.y - info->moby->pos.y);
                 v.q = info->pos.q;
-                trooper_knockback_arc(&v, &d2, &data->f88, &data->f8C);
+                split_hit_push(&v, &d2, &data->f88, &data->f8C);
                 InitKnockback(moby, data->f70, d2, 6, 1, 0);
                 moby->state = 8;
                 data->f67 = 240;
@@ -3711,7 +3711,7 @@ void handle_psytcopus_hits(Moby *moby) {
             case 11:
                 break;
         }
-        RerollEffectCounter(moby, data->f60);
+        StartColorFade(moby, data->f60);
     }
     moby->hit_slot = 255;
     StepColorFade(moby, data->f60);

@@ -7,9 +7,9 @@ void func_E1_L00_00232180(int seq, int frame) {
     Moby *p = D_E1_001413D0;
 
     p->frame = frame;
-    p->prev_frame = frame + 1;
+    p->next_frame = frame + 1;
     p->seq = seq;
-    p->prev_seq = seq;
+    p->next_seq = seq;
     *(int *)&p->anim_time = 0;
     func_0020D6D0(p);
 }

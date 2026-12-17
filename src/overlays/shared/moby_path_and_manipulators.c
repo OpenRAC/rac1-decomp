@@ -757,9 +757,9 @@ void update_moby_transform_history(struct TransformHistory *s, int dec) {
             o = s->trail[i];
             k = (s->head - t + 8) % 8;
             o->seq = s->src->seq;
-            o->prev_seq = s->src->prev_seq;
+            o->next_seq = s->src->next_seq;
             o->frame = s->src->frame;
-            o->prev_frame = s->src->prev_frame;
+            o->next_frame = s->src->next_frame;
             o->anim_time = s->src->anim_time;
             update_moby_animation_state(o);
             qcopy(&o->pos, &s->pos[k]);
@@ -1105,7 +1105,7 @@ void cutscene_set_camera_target(struct Moby *m) {
     s32 w24;
     Effect *effect;
     if (m->oclass == MOBY_CLASS_INFOBOT && m != 0) {
-        build_moby_bone_transform(m, 0, vectors);
+        get_moby_joint_matrix_in_level(m, 0, vectors);
         fraction = FastVecLength(vectors) / 1.026f;
         if (1.0f < fraction)
             fraction = 1.0f;
@@ -1124,7 +1124,8 @@ void cutscene_set_camera_target(struct Moby *m) {
                 n = random_integer_below(16);
                 if (random_integer_below(2) != 0)
                     n = -n;
-                effect = PartType23Spawn(&pos, size, 1.0f, 0.75f, n, veldin1_zero_vec_r, lifetime, 0x503030ff);
+                effect =
+                    spawn_drifting_glow_particle(&pos, size, 1.0f, 0.75f, n, veldin1_zero_vec_r, lifetime, 0x503030ff);
                 if (effect) {
                     EffectTail *tail = &effect->tail;
                     effect->hA = scale_ticks(6);
@@ -1146,7 +1147,8 @@ void cutscene_set_camera_target(struct Moby *m) {
             FastVecAdd(&pos, &vectors[3], &scaled);
             count = 4;
             do {
-                effect = PartType23Spawn(&pos, size, 1.0f, 1.0f, 16, veldin1_zero_vec_r, lifetime, 0x7fffffff);
+                effect =
+                    spawn_drifting_glow_particle(&pos, size, 1.0f, 1.0f, 16, veldin1_zero_vec_r, lifetime, 0x7fffffff);
                 if (effect) {
                     EffectTail *tail = &effect->tail;
                     effect->hA = scale_ticks(2);
@@ -1281,7 +1283,7 @@ void spawn_moby_break_fragments(char *m, int n, int cnt, int base, int range, in
             }
     }
     if (n > 0 && range > 0) {
-        k = generate_random_points_from_shape_entries(m, cnt2, buf, (void *)0xFFFF, 1000.0f);
+        k = get_random_points_in_moby(m, cnt2, buf, (void *)0xFFFF, 1000.0f);
         if (k) {
             for (i = 0; i < cnt2 && i < k; i++) {
                 clear_u64_value(v);

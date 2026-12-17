@@ -29,7 +29,7 @@ void snagglebeast_update(unsigned char *m) {
     apply_snagglebeast_big_head_cheat((char *)m);
     if (umbris_scene_state == 2)
         return;
-    if (d->unk_1A4 != -1 && !is_point_inside_clip_volume(g_hero + 0x80, d->unk_1A4))
+    if (d->unk_1A4 != -1 && !is_point_in_cuboid(g_hero + 0x80, d->unk_1A4))
         return;
     if (((Moby *)m)->visible != 0) {
         if (fast_vec_dist(&((Moby *)m)->pos, umbris_camera_pos) < 35.0f) {
@@ -231,7 +231,7 @@ void snagglebeast_update(unsigned char *m) {
             break;
         case 1:
             if (((Moby *)m)->anim_flags & 2) {
-                if (((Moby *)m)->prev_seq != (func_001160D8() & 1)) {
+                if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
                     int r1 = func_001160D8() & 1;
                     int r2 = random_int_between(0, 15);
                     MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
@@ -241,7 +241,7 @@ void snagglebeast_update(unsigned char *m) {
                 if (t19A) {
                     d->phase = 0;
                     d->phase_timer = 0;
-                    if (((Moby *)m)->prev_seq != 5) {
+                    if (((Moby *)m)->next_seq != 5) {
                         int r = random_int_between(0, 2);
                         MobyBlendAnimation(m, 5, r, random_int_between(18, 20));
                     }
@@ -250,7 +250,7 @@ void snagglebeast_update(unsigned char *m) {
                 if (t194) {
                     if (((Moby *)m)->state != 5 || random_integer_below(4) == 0) {
                         d->phase = 0;
-                        if (((Moby *)m)->prev_seq != 4) {
+                        if (((Moby *)m)->next_seq != 4) {
                             int r = random_int_between(0, 9);
                             MobyBlendAnimation(m, 4, r, random_int_between(20, 40));
                         }
@@ -259,7 +259,7 @@ void snagglebeast_update(unsigned char *m) {
                     }
                 }
                 if (a) {
-                    if (((Moby *)m)->prev_seq != 6) {
+                    if (((Moby *)m)->next_seq != 6) {
                         int r = random_int_between(0, 2);
                         MobyBlendAnimation(m, 6, r, random_int_between(15, 25));
                     }
@@ -271,7 +271,7 @@ void snagglebeast_update(unsigned char *m) {
                     d->voice = Moby_PlaySound(9, 4, (int)m);
                 }
                 if (b) {
-                    if (((Moby *)m)->prev_seq != 9) {
+                    if (((Moby *)m)->next_seq != 9) {
                         int r = random_int_between(0, 2);
                         MobyBlendAnimation(m, 9, r, random_int_between(17, 25));
                     }
@@ -279,7 +279,7 @@ void snagglebeast_update(unsigned char *m) {
                 }
             }
             if (see && ((Moby *)m)->state != 8) {
-                if (((Moby *)m)->prev_seq != 10) {
+                if (((Moby *)m)->next_seq != 10) {
                     int r = random_int_between(0, 4);
                     MobyBlendAnimation(m, 10, r, random_int_between(20, 30));
                 }
@@ -300,12 +300,12 @@ void snagglebeast_update(unsigned char *m) {
             MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * DEG(120),
                              g_frame_time_sq * DEG(40), g_frame_time * DEG(120));
             if (FastDiffRots(((Moby *)m)->rot.z, rot) > g_frame_time * DEG(10)) {
-                if (((Moby *)m)->prev_seq != 13) {
+                if (((Moby *)m)->next_seq != 13) {
                     int r = random_int_between(0, 1);
                     MobyBlendAnimation(m, 13, r, random_int_between(15, 22));
                 }
             } else {
-                if (((Moby *)m)->prev_seq != 9) {
+                if (((Moby *)m)->next_seq != 9) {
                     int r = random_int_between(0, 1);
                     MobyBlendAnimation(m, 9, r, random_int_between(15, 22));
                 }
@@ -324,8 +324,8 @@ void snagglebeast_update(unsigned char *m) {
         case 3:
             MobySpringTurn_v((char *)m, ang, (float *)&d->turn_vel, g_frame_time_sq * DEG(90),
                              g_frame_time_sq * DEG(40), g_frame_time * DEG(60));
-            if (is_value_within_interpolated_window(m, 31.0f) || is_value_within_interpolated_window(m, 67.0f) ||
-                is_value_within_interpolated_window(m, 101.0f)) {
+            if (moby_anim_passes_frame(m, 31.0f) || moby_anim_passes_frame(m, 67.0f) ||
+                moby_anim_passes_frame(m, 101.0f)) {
                 d->phase += 1;
                 qcopy(&va, &((Moby *)m)->pos);
                 d->turn_vel = 0;
@@ -345,7 +345,7 @@ void snagglebeast_update(unsigned char *m) {
                 }
                 camera_shake_by_distance((char *)m);
             }
-            if (d->phase >= 3 && is_value_within_interpolated_window(m, 51.0f)) {
+            if (d->phase >= 3 && moby_anim_passes_frame(m, 51.0f)) {
                 if (t19A) {
                     d->timer = 192;
                     d->phase_timer = 170;
@@ -356,7 +356,7 @@ void snagglebeast_update(unsigned char *m) {
                         d->unk_19A += scale_ticks(60);
                 }
                 ((Moby *)m)->anim_speed = 1.0f;
-                if (((Moby *)m)->prev_seq != (func_001160D8() & 1)) {
+                if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
                     int r1 = func_001160D8() & 1;
                     int r2 = random_int_between(0, 15);
                     MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
@@ -442,8 +442,7 @@ void snagglebeast_update(unsigned char *m) {
             collect_snagglebeast_navigation_ids(m, ((unsigned char *)d), &vc);
             if (!c) {
                 thr = 6.0f;
-                if (d->clip_volume != -1 && (d->unk_19C & 3) == 0 &&
-                    is_point_inside_clip_volume(&tgt, d->clip_volume)) {
+                if (d->clip_volume != -1 && (d->unk_19C & 3) == 0 && is_point_in_cuboid(&tgt, d->clip_volume)) {
                     qcopy(&vb, umbris_paths[d->path_idx2] +
                                    select_point_index_by_distance(&tgt, umbris_paths[d->path_idx2], 0.0f) * 16 + 0x10);
                     dd = vec_distance_xy(&((Moby *)m)->pos, &vb);
@@ -471,7 +470,7 @@ void snagglebeast_update(unsigned char *m) {
                 d->unk_1F6 = 10;
                 d->unk_1F5 = 1;
                 qcopy(&d->target_x, &va);
-                if (((Moby *)m)->prev_seq != 3) {
+                if (((Moby *)m)->next_seq != 3) {
                     int r = random_int_between(0, 1);
                     MobyBlendAnimation(m, 3, r, random_int_between(15, 22));
                 }
@@ -499,7 +498,7 @@ void snagglebeast_update(unsigned char *m) {
                     spd = 2.0f;
                 if (hit == 4 || !moving) {
                     d->unk_1F7 = scale_ticks(90);
-                    if (((Moby *)m)->prev_seq != (func_001160D8() & 1)) {
+                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
                         int r1 = func_001160D8() & 1;
                         int r2 = random_int_between(0, 9);
                         MobyBlendAnimation(m, r1, r2, random_int_between(20, 40));
@@ -508,7 +507,7 @@ void snagglebeast_update(unsigned char *m) {
                     ((Moby *)m)->state = 1;
                     break;
                 }
-                if (((Moby *)m)->prev_seq != 10) {
+                if (((Moby *)m)->next_seq != 10) {
                     if (!near && (((Moby *)m)->anim_flags & 2))
                         MobyBlendAnimation(m, 10, 5, random_int_between(10, 13));
                 } else {
@@ -520,7 +519,7 @@ void snagglebeast_update(unsigned char *m) {
                         d->phase = 0;
                         d->phase_timer = 0;
                         ((Moby *)m)->anim_speed = 1.0f;
-                        if (((Moby *)m)->prev_seq != 5) {
+                        if (((Moby *)m)->next_seq != 5) {
                             int r = random_int_between(0, 2);
                             MobyBlendAnimation(m, 5, r, random_int_between(20, 25));
                         }
@@ -528,7 +527,7 @@ void snagglebeast_update(unsigned char *m) {
                     }
                     if (t194) {
                         d->phase = 0;
-                        if (((Moby *)m)->prev_seq != 4) {
+                        if (((Moby *)m)->next_seq != 4) {
                             int r = random_int_between(0, 5);
                             MobyBlendAnimation(m, 4, r, random_int_between(20, 40));
                         }
@@ -546,7 +545,7 @@ void snagglebeast_update(unsigned char *m) {
                     }
                     if (a) {
                         ((Moby *)m)->anim_speed = 1.0f;
-                        if (((Moby *)m)->prev_seq != 6) {
+                        if (((Moby *)m)->next_seq != 6) {
                             int r = random_int_between(0, 2);
                             MobyBlendAnimation(m, 6, r, random_int_between(20, 25));
                         }
@@ -560,7 +559,7 @@ void snagglebeast_update(unsigned char *m) {
                 }
                 if (!see) {
                     ((Moby *)m)->anim_speed = 1.0f;
-                    if (((Moby *)m)->prev_seq != (func_001160D8() & 1)) {
+                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
                         int r1 = func_001160D8() & 1;
                         int r2 = random_int_between(0, 2);
                         MobyBlendAnimation(m, r1, r2, random_int_between(28, 40));
@@ -571,9 +570,9 @@ void snagglebeast_update(unsigned char *m) {
                     update_alternating_joint_emission_burst(m, (char *)((unsigned char *)d), (float *)&tgt);
             }
             if (((Moby *)m)->seq == 10 || ((Moby *)m)->seq == 12) {
-                if (is_value_within_interpolated_window(m, 27.5f))
+                if (moby_anim_passes_frame(m, 27.5f))
                     camera_shake_by_distance((char *)m);
-                if (is_value_within_interpolated_window(m, 73.0f))
+                if (moby_anim_passes_frame(m, 73.0f))
                     camera_shake_by_distance((char *)m);
             }
             break;
@@ -586,24 +585,24 @@ void snagglebeast_update(unsigned char *m) {
                                ((Moby *)m)->rot.z);
             if (!b && (((Moby *)m)->anim_flags & 2)) {
                 if (diff < 0.0001f) {
-                    if (((Moby *)m)->prev_seq != 3)
+                    if (((Moby *)m)->next_seq != 3)
                         MobyBlendAnimation(m, 3, 5, random_int_between(10, 13));
                 } else {
-                    if (((Moby *)m)->prev_seq != 14)
+                    if (((Moby *)m)->next_seq != 14)
                         MobyBlendAnimation(m, 14, 5, random_int_between(10, 13));
                 }
             }
             if (((Moby *)m)->seq == 3 || ((Moby *)m)->seq == 14 || ((Moby *)m)->seq == 13) {
-                float dz = compute_interpolated_record_value(m);
+                float dz = get_moby_anim_frame(m);
                 if (dz < 14.5f || (dz > 19.0f && dz < 35.5f) || dz > 40.5f) {
                     MobySpringTurn_v((char *)m,
                                      fast_atan2(d->target_x - ((Moby *)m)->pos.x, d->target_y - ((Moby *)m)->pos.y),
                                      (float *)&d->turn_vel, g_frame_time_sq * DEG(120), g_frame_time_sq * DEG(40),
                                      g_frame_time * DEG(120));
                 }
-                if (diff > 0.001f && ((Moby *)m)->prev_seq == 3) {
+                if (diff > 0.001f && ((Moby *)m)->next_seq == 3) {
                     MobyBlendAnimation(m, 14, 5, random_int_between(10, 13));
-                } else if (diff < 0.001f && ((Moby *)m)->prev_seq == 14) {
+                } else if (diff < 0.001f && ((Moby *)m)->next_seq == 14) {
                     MobyBlendAnimation(m, 3, 5, random_int_between(10, 13));
                 }
             } else {
@@ -613,7 +612,7 @@ void snagglebeast_update(unsigned char *m) {
                              fast_atan2(d->target_x - ((Moby *)m)->pos.x, d->target_y - ((Moby *)m)->pos.y)) <
                 d->turn_limit * 0.25f) {
                 qzero(d->move_vec);
-                if (((Moby *)m)->prev_seq != d->unk_1F6) {
+                if (((Moby *)m)->next_seq != d->unk_1F6) {
                     int anim = d->unk_1F6;
                     int r = random_int_between(0, 2);
                     MobyBlendAnimation(m, anim, r, random_int_between(15, 27));
@@ -621,14 +620,14 @@ void snagglebeast_update(unsigned char *m) {
                 ((Moby *)m)->state = d->unk_1F4;
             }
             if (((Moby *)m)->seq == 3 || ((Moby *)m)->seq == 14) {
-                if (is_value_within_interpolated_window(m, 16.0f))
+                if (moby_anim_passes_frame(m, 16.0f))
                     camera_shake_by_distance((char *)m);
-                if (is_value_within_interpolated_window(m, 37.0f))
+                if (moby_anim_passes_frame(m, 37.0f))
                     camera_shake_by_distance((char *)m);
             } else if (((Moby *)m)->seq == 13) {
-                if (is_value_within_interpolated_window(m, 13.0f))
+                if (moby_anim_passes_frame(m, 13.0f))
                     camera_shake_by_distance((char *)m);
-                if (is_value_within_interpolated_window(m, 34.0f))
+                if (moby_anim_passes_frame(m, 34.0f))
                     camera_shake_by_distance((char *)m);
             }
             break;
@@ -636,10 +635,10 @@ void snagglebeast_update(unsigned char *m) {
         case 12: {
             int k;
             if (d->health <= IntToFloat(d->hit_timer / 6)) {
-                if (((Moby *)m)->prev_seq != 8)
+                if (((Moby *)m)->next_seq != 8)
                     MobyBlendAnimation(m, 8, 53, random_int_between(10, 13));
             } else {
-                if (((Moby *)m)->prev_seq != 11)
+                if (((Moby *)m)->next_seq != 11)
                     MobyBlendAnimation(m, 11, 61, 1);
             }
             ((Moby *)m)->state = 13;
@@ -677,7 +676,7 @@ void snagglebeast_update(unsigned char *m) {
         }
         case 13: {
             int done = 0;
-            if (compute_interpolated_record_value(m) > 10.0f) {
+            if (get_moby_anim_frame(m) > 10.0f) {
                 moby_point_position(m, 10, &va);
                 va.f[2] = 34.6f;
                 if (random_integer_below(26) == 0)
@@ -692,7 +691,7 @@ void snagglebeast_update(unsigned char *m) {
                 if (((Moby *)m)->pos.z < d->unk_1B8)
                     done = 1;
             } else {
-                if (compute_interpolated_record_value(m) > 79.0f)
+                if (get_moby_anim_frame(m) > 79.0f)
                     done = 1;
             }
             if (done) {
@@ -706,17 +705,17 @@ void snagglebeast_update(unsigned char *m) {
         case 14:
             FastVecScale(d->move_vec, d->move_vec, 0.4f);
             FastVecAdd(&((Moby *)m)->pos, &((Moby *)m)->pos, d->move_vec);
-            if (compute_interpolated_record_value(m) < 168.0f) {
+            if (get_moby_anim_frame(m) < 168.0f) {
                 moby_point_position(m, 10, &va);
                 va.f[2] = 34.6f;
                 if (random_integer_below(26) == 0)
                     spawn_moving_resizing_height_snapped_alpha_fade_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
             }
-            if (is_value_within_interpolated_window(m, 168.0f)) {
+            if (moby_anim_passes_frame(m, 168.0f)) {
                 moby_point_position(m, 5, &va);
                 spawn_fading_ring_effect((int)m, &va, 58, 1.0f, 25.0f, 2.0f, g_frame_time * 8.0f, 1.0f);
             }
-            if (is_value_within_interpolated_window(m, 168.5f)) {
+            if (moby_anim_passes_frame(m, 168.5f)) {
                 moby_point_position(m, 6, &va);
                 spawn_fading_ring_effect((int)m, &va, 58, 1.0f, 25.0f, 2.0f, g_frame_time * 8.0f, 1.0f);
                 camera_shake_by_distance((char *)m);
@@ -726,10 +725,10 @@ void snagglebeast_update(unsigned char *m) {
                     d->phase -= 1;
                     *t20 -= 1.0f;
                     d->unk_67 = 250;
-                    RerollEffectCounter(m, &d->unk_60);
+                    StartColorFade(m, &d->unk_60);
                     if (*t20 <= 0.0f) {
                         *t20 = 0.0f;
-                        if (((Moby *)m)->prev_seq != 8)
+                        if (((Moby *)m)->next_seq != 8)
                             MobyBlendAnimation(m, 8, 0, random_int_between(10, 13));
                         if (d->unk_1F0 != -1) {
                             set_moby_dialogue_record_value(m, 1);
@@ -779,8 +778,8 @@ void snagglebeast_update(unsigned char *m) {
             break;
         case 15: {
             int iF0;
-            if (compute_interpolated_record_value(m) > 198.0f) {
-                if (((Moby *)m)->prev_seq != 10)
+            if (get_moby_anim_frame(m) > 198.0f) {
+                if (((Moby *)m)->next_seq != 10)
                     MobyBlendAnimation(m, 10, 0, 0);
                 moby_point_position(m, 10, &va);
                 qcopy(&d->target_x, &va);
@@ -920,7 +919,8 @@ void snagglebeast_update(unsigned char *m) {
                                 vb.f[2] = 0.0f;
                                 vec_scale_to_length(&vb, &vb, g_frame_time * 15.0f);
                                 FastVecAdd(&vc, &vc, g_hero + 0x80);
-                                vb.f[2] = jump_speed_4318(&vc, &ve, 0, g_frame_time * 15.0f, g_frame_time_sq * -9.8f);
+                                vb.f[2] =
+                                    get_jump_rise_speed(&vc, &ve, 0, g_frame_time * 15.0f, g_frame_time_sq * -9.8f);
                                 d->unk_1AC += random_float_between(0.7f, 2.0f);
                             }
                             Moby_PlaySound(11, 0, (int)m);
@@ -959,7 +959,7 @@ void snagglebeast_update(unsigned char *m) {
             }
             if (b) {
                 d->unk_196 = scale_ticks(30);
-                if (((Moby *)m)->prev_seq != 9) {
+                if (((Moby *)m)->next_seq != 9) {
                     int r = random_int_between(0, 2);
                     MobyBlendAnimation(m, 9, r, random_int_between(16, 25));
                 }
@@ -990,18 +990,18 @@ void snagglebeast_update(unsigned char *m) {
                              g_frame_time * DEG(120));
             switch (d->phase) {
                 case 0:
-                    if (((Moby *)m)->prev_seq != 7)
+                    if (((Moby *)m)->next_seq != 7)
                         MobyBlendAnimation(m, 7, 0, random_int_between(10, 13));
                     d->phase_timer = 0;
                     d->phase = 1;
                     break;
                 case 1:
                     if ((*(unsigned long *)&((Moby *)m)->frame & 0xFFFF0000) != 0x07070000 &&
-                        ((Moby *)m)->prev_seq != 7) {
+                        ((Moby *)m)->next_seq != 7) {
                         MobyBlendAnimation(m, 7, 0, random_int_between(10, 13));
                     }
                     if (((Moby *)m)->seq == 7) {
-                        if (compute_interpolated_record_value(m) >= 9.5f) {
+                        if (get_moby_anim_frame(m) >= 9.5f) {
                             moby_point_position(m, 0, &vb);
                             moby_point_position(m, 1, &vc);
                             FastVecAdd(&va, &vb, &vc);
@@ -1015,7 +1015,7 @@ void snagglebeast_update(unsigned char *m) {
                     break;
                 case 2:
                     if ((*(unsigned long *)&((Moby *)m)->frame & 0xFFFF0000) != 0x07070000 &&
-                        ((Moby *)m)->prev_seq != 7) {
+                        ((Moby *)m)->next_seq != 7) {
                         MobyBlendAnimation(m, 7, 0, random_int_between(7, 10));
                     }
                     if (fast_dec_timer(&d->phase_timer)) {
@@ -1023,7 +1023,7 @@ void snagglebeast_update(unsigned char *m) {
                         spawn_moby_point_offset_particle((char *)m, 0, 800000.0f, 5.0f);
                         spawn_moby_point_offset_particle((char *)m, 1, 800000.0f, 5.0f);
                     }
-                    if (compute_interpolated_record_value(m) >= 31.5f) {
+                    if (get_moby_anim_frame(m) >= 31.5f) {
                         d->rope_len = 0.0f;
                         d->phase = 3;
                         d->unk_11C = 0;
@@ -1055,7 +1055,7 @@ void snagglebeast_update(unsigned char *m) {
                     ((Moby *)m)->anim_speed = 1.0f;
                     d->phase = 0;
                     d->phase_timer = 0;
-                    if (((Moby *)m)->prev_seq != (func_001160D8() & 1)) {
+                    if (((Moby *)m)->next_seq != (func_001160D8() & 1)) {
                         int r1 = func_001160D8() & 1;
                         int r2 = random_int_between(0, 7);
                         MobyBlendAnimation(m, r1, r2, random_int_between(27, 45));
@@ -1113,6 +1113,6 @@ void snagglebeast_update(unsigned char *m) {
     }
     FastVecSub(d->move_vec, &((Moby *)m)->pos, &oldpos);
     if (((Moby *)m)->state < 10)
-        jet_animate(m, 2.5f);
+        add_ground_shadow(m, 2.5f);
     update_timed_point_light_color((char *)((unsigned char *)d));
 }

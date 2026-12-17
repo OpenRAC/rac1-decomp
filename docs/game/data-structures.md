@@ -55,14 +55,14 @@ One 0x100-byte record per live object. Lifecycle: [mobys.md](mobys.md).
 | 0x038 | `u64` | `spawn_frame` | frame count at which it may respawn |
 | 0x040 | `Vec4f` | `rot` | z: yaw (FUN_L00_00266448 compares it with atan2 to the hero) |
 | 0x050 | `u8` | `frame` | animation frame |
-| 0x051 | `u8` | `prev_frame` | frame index in prev_seq |
+| 0x051 | `u8` | `next_frame` | frame index in next_seq |
 | 0x052 | `u8` | `seq` | animation sequence id |
-| 0x053 | `u8` | `prev_seq` |  |
+| 0x053 | `u8` | `next_seq` |  |
 | 0x054 | `f32` | `anim_time` |  |
 | 0x058 | `f32` | `anim_speed` |  |
 | 0x064 | `struct Manip *` | `manips` |  |
 | 0x068 | `void *` | `cur_frame_data` |  |
-| 0x06C | `void *` | `prev_frame_data` |  |
+| 0x06C | `void *` | `next_frame_data` |  |
 | 0x070 | `u8` | `anim_flags` |  |
 | 0x071 | `u8` | `unk71` | set to 0xFF when a moby changes class |
 | 0x072 | `u8` | `unk72` |  |

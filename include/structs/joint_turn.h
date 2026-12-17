@@ -5,7 +5,7 @@
 
 /* Turns a joint of a moby softly to `goal` (update_joint_animation, manipulator_set_scale). The goal is for one frame. */
 typedef struct JointTurn {
-    HeroManipulator manipulator; /* 0x00 */
+    Manip manipulator; /* 0x00 */
     f32 rot[4]; /* 0x40 now */
     f32 velocity[4]; /* 0x50 */
     f32 roll; /* 0x60 the goal: around x */

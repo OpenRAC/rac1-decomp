@@ -43,7 +43,7 @@ extern Hero g_hero;
 
 typedef struct Train292890 {
     u8 pad_00[96];
-    char motion[64]; /* 0x60: passed to update_entity_matrix */
+    char motion[64]; /* 0x60: passed to get_moby_ride_from_poses */
     s32 iA0; /* 0xA0: next car id, -1 when none */
     u8 pad_A4[20];
     s32 iB8; /* 0xB8: index printed when the train is removed */
@@ -61,7 +61,7 @@ typedef struct Train292890 {
 
 typedef struct Car292890 {
     u8 pad_00[32];
-    char motion[128]; /* 0x20: passed to update_entity_matrix */
+    char motion[128]; /* 0x20: passed to get_moby_ride_from_poses */
     char prev_pos[16]; /* 0xA0: position as of the last frame */
     char prev_rot[16]; /* 0xB0: rotation as of the last frame */
     s32 iC0; /* 0xC0: next car id, -1 at the end */
@@ -129,7 +129,7 @@ struct RobotDogVars {
     u8 pad_24[20];
     s32 unk_38; /* 0x38 */
     u8 pad_3C[212];
-    s16 color_fade; /* 0x110: RerollEffectCounter block */
+    s16 color_fade; /* 0x110: StartColorFade block */
     u8 pad_112[5];
     u8 flash; /* 0x117: hit flash strength */
     u8 pad_118[8];
@@ -186,7 +186,7 @@ void place_metropolis_train(char *moby, float *pos, float heading) {
     ((struct Moby *)moby)->rot.z = FastAddRots(heading, DEG(180));
     ((struct Moby *)moby)->rot.y = 0.0f;
     FastVecSub(delta, &((struct Moby *)moby)->pos, old_pos);
-    update_entity_matrix(data->motion, delta, old_rot, &((struct Moby *)moby)->rot);
+    get_moby_ride_from_poses(data->motion, delta, old_rot, &((struct Moby *)moby)->rot);
     *(int *)&data->fCC = 0;
     *(int *)&data->fD0 = 0;
     offset[0] = FastCos(heading) * -data->fBC;
@@ -215,7 +215,7 @@ void place_metropolis_train(char *moby, float *pos, float heading) {
         ((struct Moby *)car)->flags |= 6;
         moby_point_position(car, 1, offset);
         FastVecSub(delta, &((struct Moby *)car)->pos, car_data->prev_pos);
-        update_entity_matrix(car_data->motion, delta, car_data->prev_rot, &((struct Moby *)car)->rot);
+        get_moby_ride_from_poses(car_data->motion, delta, car_data->prev_rot, &((struct Moby *)car)->rot);
         qcopy(car_data->prev_pos, &((struct Moby *)car)->pos);
         qcopy(car_data->prev_rot, &((struct Moby *)car)->rot);
         next_id = car_data->iC0;
@@ -304,14 +304,14 @@ void update_metropolis_train_motion(char *moby) {
             car->flags |= 6;
             moby_point_position(car, 1, front);
             FastVecSub(delta, &car->pos, car_data->prev_pos);
-            update_entity_matrix(car_data->motion, delta, car_data->prev_rot, &car->rot);
+            get_moby_ride_from_poses(car_data->motion, delta, car_data->prev_rot, &car->rot);
             qcopy(car_data->prev_pos, &car->pos);
             qcopy(car_data->prev_rot, &car->rot);
             id = car_data->iC0;
         } while (id != -1);
 
         FastVecSub(delta, &m->pos, old_pos);
-        update_entity_matrix(data->motion, delta, old_rot, &m->rot);
+        get_moby_ride_from_poses(data->motion, delta, old_rot, &m->rot);
     } else {
         STUB_printf(l03_train_engine_no_cars_warning_format, data->iB8);
         DeleteMoby(moby);
@@ -319,7 +319,7 @@ void update_metropolis_train_motion(char *moby) {
     }
     coupling->flags |= 6;
 }
-extern void update_entity_matrix_r(char *, void *, void *, void *) __asm__("func_L00_002617B0");
+extern void get_moby_ride_from_poses_r(char *, void *, void *, void *) __asm__("func_L00_002617B0");
 
 extern char kerwan_train_motion_error_msg_r[] __asm__("D_L03_001E2700");
 extern void STUB_printf_r(void *, int) __asm__("func_001E9730");
@@ -357,13 +357,13 @@ void update_metropolis_train_idle_motion(struct Moby *moby) {
             car_data = (Car292890 *)car->pvars;
             car->unk72 = 64;
             FastVecSub(delta, &car->pos, car_data->prev_pos);
-            update_entity_matrix_r(car_data->motion, delta, car_data->prev_rot, &car->rot);
+            get_moby_ride_from_poses_r(car_data->motion, delta, car_data->prev_rot, &car->rot);
             qcopy(car_data->prev_pos, &car->pos);
             qcopy(car_data->prev_rot, &car->rot);
             id = car_data->iC0;
         } while (id != -1);
         FastVecSub(dp, &moby->pos, old_pos);
-        update_entity_matrix_r(motion, dp, old_rot, &moby->rot);
+        get_moby_ride_from_poses_r(motion, dp, old_rot, &moby->rot);
     } else {
         STUB_printf_r(kerwan_train_motion_error_msg_r, data->iB8);
         DeleteMoby(moby);
@@ -525,7 +525,7 @@ void metropolis_train_locomotive_update(Moby *moby) {
             break;
         case 3:
             update_metropolis_train_idle_motion_r(moby);
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->fB4) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->fB4) != 0) {
                 if (d->f100 == -1) {
                     return;
                 }
@@ -693,7 +693,7 @@ void metropolis_train_locomotive_update(Moby *moby) {
                                   g_hero.motion.pos.f[2] - ((Cam *)l03_camera)->f140.z);
             break;
         case 6:
-            if (is_point_inside_clip_volume(&g_hero.motion.pos, d->fB0) != 0) {
+            if (is_point_in_cuboid(&g_hero.motion.pos, d->fB0) != 0) {
                 int i;
                 for (i = 0; i < 8; i++) {
                     Moby *m = &kerwan_mobys_r[d->fE0[i]];
@@ -751,7 +751,7 @@ extern int fast_dec_timer_r(int *) __asm__("func_001F9908");
 
 extern float ApproachValue_r(float *p, float target, float maxstep) __asm__("func_00214D28");
 
-extern void update_entity_matrix_r2(char *, void *, void *, void *) __asm__("func_L00_002617B0");
+extern void get_moby_ride_from_poses_r2(char *, void *, void *, void *) __asm__("func_L00_002617B0");
 extern Path_295DB0 *kerwan_paths_r2[] __asm__("D_L03_001B08B0");
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
@@ -890,7 +890,7 @@ void moving_platform_small_update(Moby *moby) {
             break;
     }
     FastVecAdd(v0, v0, &moby->pos);
-    update_entity_matrix_r2(d->f60, v0, v1, &moby->rot);
+    get_moby_ride_from_poses_r2(d->f60, v0, v1, &moby->rot);
 }
 
 // Update for a moby that tracks a position and orientation, initialising on state 0 and aiming each frame.
@@ -923,7 +923,7 @@ void metropolis_train_carriage_update(char *moby) {
             m->update_dist = m->draw_dist = 255;
         }
         FastVecSub(position_delta, current_position, previous_position);
-        update_entity_matrix(data->motion, position_delta, previous_rotation, current_rotation);
+        get_moby_ride_from_poses(data->motion, position_delta, previous_rotation, current_rotation);
         qcopy(previous_position, current_position);
         qcopy(previous_rotation, current_rotation);
     }
@@ -1021,7 +1021,7 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
                 BuildSphericalOffset(v2, g_frame_time * 0.15f, a, b);
                 FastVecAdd(v2, v2, vp);
                 r = scale_ticks(20);
-                spawn_effect_particle_with_target_scalar(v1, v2, 0x8040C0F0, 0x808080, 84000.0f, r);
+                spawn_growing_particle(v1, v2, 0x8040C0F0, 0x808080, 84000.0f, r);
             }
             return;
         case MOBY_CLASS_TEN_PARTICLE_BURST_EMITTER:
@@ -1042,7 +1042,7 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
                     BuildSphericalOffset(v2, g_frame_time * 0.6f, a, b);
                     FastVecAdd(v2, v2, vp);
                     r = scale_ticks(35);
-                    spawn_effect_particle_with_target_scalar(v1, v2, 0x80808080, 0x808080, 105000.0f, r);
+                    spawn_growing_particle(v1, v2, 0x80808080, 0x808080, 105000.0f, r);
                     n--;
                 } while (n >= 0);
             }
@@ -1065,7 +1065,7 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
                     BuildSphericalOffset(v2, g_frame_time * 1.2f, a, b);
                     FastVecAdd(v2, v2, vp);
                     r = scale_ticks(45);
-                    spawn_effect_particle_with_target_scalar(v1, v2, 0x80808080, 0x808080, 168000.0f, r);
+                    spawn_growing_particle(v1, v2, 0x80808080, 0x808080, 168000.0f, r);
                     n2--;
                 } while (n2 >= 0);
             }
@@ -1722,11 +1722,11 @@ void robot_dog_573_update(Moby *moby) {
             }
             data->pD0 = &kerwan_moby573_spawn_d0_record;
             if (data->i248 != -1 && data->i270 == -1) {
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 0);
                 }
                 moby->state = 2;
-            } else if (moby->prev_seq != 1) {
+            } else if (moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 0);
             }
             break;
@@ -1736,18 +1736,18 @@ void robot_dog_573_update(Moby *moby) {
                 *(OvlQuad_C6F80 *)&moby->pos = *(OvlQuad_C6F80 *)&p->n;
                 moby->rot.z = fast_atan2(p->n[1].x - p->n[0].x, p->n[1].y - p->n[0].y);
                 if ((random_integer_below(14) == 0 && is_point_inside_clip_volume_cf(moby->group)) ||
-                    is_point_inside_clip_volume(&tgt, data->i27C) ||
+                    is_point_in_cuboid(&tgt, data->i27C) ||
                     (fast_vec_dist(&tgt, &moby->pos) < data->f274 && absolute_float(tgt.pos[2] - moby->pos.z) < 4.0f)) {
                     data->i278 = 0;
                     moby->state = 5;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 }
             } else if (random_integer_below(14) == 0 && fast_vec_dist(&tgt, data->home) < data->f230 &&
                        absolute_float(tgt.pos[2] - moby->pos.z) < 3.0f) {
                 moby->state = 3;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
                 moby->anim_speed = 0.8780488f;
@@ -1761,7 +1761,7 @@ void robot_dog_573_update(Moby *moby) {
                     func_L03_002C8068_C6F80((struct Moby *)m)) {
                     data->i23C = scale_ticks((int)random_float_between(30.0f, 90.0f));
                     moby->state = 4;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 }
@@ -1773,7 +1773,7 @@ void robot_dog_573_update(Moby *moby) {
             if (moby->anim_flags & 2) {
                 data->i23C = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 moby->state = 4;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 }
             }
@@ -1792,7 +1792,7 @@ void robot_dog_573_update(Moby *moby) {
             if (d < data->f234 * g_frame_time * 0.5f * multiply_global_factor(40.0f) +
                         data->f234 * g_frame_time * multiply_global_factor(10.0f) + 1.5f) {
                 moby->state = 6;
-                if (moby->prev_seq != 5) {
+                if (moby->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, truncate_float_to_s32(multiply_global_factor(10.0f)));
                 }
             } else if (data->f230 < fast_vec_dist(&tgt, data->home) ||
@@ -1814,11 +1814,11 @@ void robot_dog_573_update(Moby *moby) {
                 } else {
                     data->i270 = -1;
                     moby->state = 1;
-                    if (moby->prev_seq != 1) {
+                    if (moby->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                     }
                     if (data->i248 != -1) {
-                        if (moby->prev_seq != 0) {
+                        if (moby->next_seq != 0) {
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                         }
                         moby->state = 2;
@@ -1833,7 +1833,7 @@ void robot_dog_573_update(Moby *moby) {
                     data->i270 = -1;
                     data->i23C = scale_ticks((int)random_float_between(30.0f, 90.0f));
                     moby->state = 4;
-                    if (moby->prev_seq != 3) {
+                    if (moby->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                     }
                 }
@@ -1849,7 +1849,7 @@ void robot_dog_573_update(Moby *moby) {
             if (moby->seq == 5) {
                 ApproachValue(&data->f1A4, 0.0f, data->f234 * g_frame_time / multiply_global_factor(40.0f));
             }
-            if (absolute_float(compute_interpolated_record_value(moby) - 25.0f) <= 0.25f &&
+            if (absolute_float(get_moby_anim_frame(moby) - 25.0f) <= 0.25f &&
                 absolute_float(tgt.pos[2] - moby->pos.z) < 1.0f &&
                 FastDiffRots(fast_atan2(tgt.pos[0] - moby->pos.x, tgt.pos[1] - moby->pos.y), moby->rot.z) < DEG(15) &&
                 tgt.obj != 0 && vec_distance_xy(&moby->pos, &tgt) < 2.0f) {
@@ -1862,7 +1862,7 @@ void robot_dog_573_update(Moby *moby) {
             } else if (moby->anim_flags & 2) {
                 data->f1A4 = data->f234 * g_frame_time;
                 moby->state = 7;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(3));
                 }
                 data->i244 = scale_ticks(120);
@@ -1877,7 +1877,7 @@ void robot_dog_573_update(Moby *moby) {
             MobySteerToward(moby, &data->i180, dir, push, 1.0f);
             if (vec_distance_xy(&moby->pos, data->home) < 1.0f) {
                 moby->state = 1;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(3));
                 }
             } else if (data->i244 == 0) {
@@ -1885,7 +1885,7 @@ void robot_dog_573_update(Moby *moby) {
                 if (d < data->f234 * g_frame_time * 0.5f * multiply_global_factor(40.0f) +
                             data->f234 * g_frame_time * multiply_global_factor(10.0f) + 1.5f) {
                     moby->state = 6;
-                    if (moby->prev_seq != 5) {
+                    if (moby->next_seq != 5) {
                         MobyBlendAnimation(moby, 5, 0, truncate_float_to_s32(multiply_global_factor(10.0f)));
                     }
                 }
@@ -1894,7 +1894,7 @@ void robot_dog_573_update(Moby *moby) {
         case 8:
             if (step_moby_motion(moby, data->m120) & 0x60) {
                 moby->state = 4;
-                if (moby->prev_seq != 3) {
+                if (moby->next_seq != 3) {
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
                 }
                 break;
@@ -1910,7 +1910,7 @@ void robot_dog_573_update(Moby *moby) {
             moby->flags &= 0xEFFF;
             if (step_moby_motion(moby, data->m120) & 0x60) {
                 clear_u64_value(dir);
-                cart_burst(moby, &moby->pos, -1, 0.5f, 13.0f);
+                spawn_small_explosion(moby, &moby->pos, -1, 0.5f, 13.0f);
                 SpawnBreakFragment_r((char *)moby, 1742, &moby->pos.x, &moby->rot, 0, 0, 0.0f, kerwan_zero_vec,
                                      kerwan_zero_vec, kerwan_zero_vec);
                 SpawnBreakFragment_r((char *)moby, 1743, &moby->pos.x, &moby->rot, 0, 0, 0.0f, kerwan_zero_vec,
@@ -1987,11 +1987,11 @@ void update_robot_dog_hit_reaction(unsigned char *moby) {
         data->unk_170 = 5.0f;
         data->unk_174 = 12.0f;
         *(L03Quad *)vector = hit->vec;
-        trooper_knockback_arc(vector, &angle, &data->hit_pitch, &data->hit_yaw);
+        split_hit_push(vector, &angle, &data->hit_pitch, &data->hit_yaw);
         InitKnockback_v(angle, moby, data->knockback, 4, 1, 0);
         ((struct Moby *)moby)->state = 21;
         data->flash = 240;
-        RerollEffectCounter(moby, &data->color_fade);
+        StartColorFade(moby, &data->color_fade);
     }
     ((struct Moby *)moby)->hit_slot = 255;
 }
@@ -2011,7 +2011,7 @@ int can_release_linked_robot_dog(unsigned char *moby) {
         return 0;
     if (((Moby *)moby)->oclass != 574)
         return 0;
-    if (((Moby *)moby)->seq == 10 && compute_interpolated_record_value(moby) >= 10.0f)
+    if (((Moby *)moby)->seq == 10 && get_moby_anim_frame(moby) >= 10.0f)
         return 1;
     if (((Moby *)moby)->state == 10 || ((Moby *)moby)->state == 13 || data->release_state == -1)
         return 1;
@@ -2063,7 +2063,7 @@ int try_start_kerwan_path_enemy_heading_turn(float ang, unsigned char *moby, cha
         }
         f20 = FastSubRots(ang, ((struct Moby *)moby)->rot.z);
         if (absolute_float(f20) >= DEG(45) && *(unsigned char *)(data + 0x263) == 0 &&
-            ((struct Moby *)moby)->prev_seq != 1) {
+            ((struct Moby *)moby)->next_seq != 1) {
             goto go;
         }
         if (absolute_float(f20) > DEG(90)) {
@@ -2323,12 +2323,12 @@ void kerwan_path_enemy_update(Moby *m) {
                 *(u128 *)(*(float (*)[4]) & m->pos) = *(u128 *)(np + 0x10);
                 (*(float (*)[4]) & m->rot)[2] = fast_atan2(*(float *)(np + 0x20) - *(float *)(np + 0x10),
                                                            *(float *)(np + 0x24) - *(float *)(np + 0x14));
-                if (is_point_inside_clip_volume_cf(m->group) || is_point_inside_clip_volume(&tgt, d->i29C) ||
+                if (is_point_inside_clip_volume_cf(m->group) || is_point_in_cuboid(&tgt, d->i29C) ||
                     (VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] == 255 ||
                     (dist < d->f294 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 4.0f)) {
                     d->i298 = 0;
                     m->state = 9;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
@@ -2347,13 +2347,13 @@ void kerwan_path_enemy_update(Moby *m) {
                     d->f27C = 0.0f;
                     d->s256 = 1;
                     m->state = 8;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
                 if (dist < 3.5f && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 3.0f) {
                     m->state = 6;
-                    if (m->prev_seq != 2) {
+                    if (m->next_seq != 2) {
                         MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                     }
                 } else if (dist < d->f270 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 10.0f &&
@@ -2363,7 +2363,7 @@ void kerwan_path_enemy_update(Moby *m) {
                                                 tgt.pos[1] - (*(float (*)[4]) & m->pos)[1])) < DEG(45)) {
                         if (m->visible != 0) {
                             m->state = 4;
-                            if (m->prev_seq != 3) {
+                            if (m->next_seq != 3) {
                                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                             }
                         }
@@ -2373,7 +2373,7 @@ void kerwan_path_enemy_update(Moby *m) {
             break;
         case 2:
             if (dist < d->f270 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 4.0f &&
-                m->prev_seq != 10) {
+                m->next_seq != 10) {
                 MobyBlendAnimation(m, 10, 0, scale_ticks(10));
                 break;
             }
@@ -2395,12 +2395,12 @@ void kerwan_path_enemy_update(Moby *m) {
             if (m->anim_flags & 2) {
                 m->state = 5;
                 d->b254 = 0;
-                if (m->prev_seq != 4) {
+                if (m->next_seq != 4) {
                     MobyBlendAnimation(m, 4, 0, 0);
                 }
             } else if (dist < 3.5f && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 3.0f) {
                 m->state = 6;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                 }
             } else if (dist < d->f278 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 10.0f) {
@@ -2409,21 +2409,21 @@ void kerwan_path_enemy_update(Moby *m) {
                     if (d2->pf.idx < *(int *)d2->pf.path - 1) {
                         d2->pf.idx++;
                         m->state = 7;
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     }
                 } else {
                     PickNextPathNode(m);
                     m->state = 7;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
             }
             break;
         case 5: {
-            if (is_value_within_interpolated_window((char *)m, 8.0f)) {
+            if (moby_anim_passes_frame((char *)m, 8.0f)) {
                 float a[4];
                 float b[4];
                 float c[4];
@@ -2460,7 +2460,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 if (dist < d->f27C && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 4.0f) {
                     d->f27C = 0.0f;
                     m->state = 8;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
@@ -2479,7 +2479,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 }
                 if (dist < 3.5f && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 3.0f) {
                     m->state = 6;
-                    if (m->prev_seq != 2) {
+                    if (m->next_seq != 2) {
                         MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                     }
                 }
@@ -2490,7 +2490,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     break;
                 }
                 m->state = 6;
-                if (m->prev_seq != 2) {
+                if (m->next_seq != 2) {
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                 }
             } else if (dist < d->f278 && absolute_float(tgt.pos[2] - (*(float (*)[4]) & m->pos)[2]) < 10.0f) {
@@ -2499,14 +2499,14 @@ void kerwan_path_enemy_update(Moby *m) {
                     if (d2->pf.idx < *(int *)d2->pf.path - 1) {
                         d2->pf.idx++;
                         m->state = 7;
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     }
                 } else {
                     PickNextPathNode(m);
                     m->state = 7;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
@@ -2519,7 +2519,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 Hit2C8398 hit;
                 float fr;
                 float ang;
-                fr = compute_interpolated_record_value(m);
+                fr = get_moby_anim_frame(m);
                 ang =
                     fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0], tgt.pos[1] - (*(float (*)[4]) & m->pos)[1]);
                 MobySpringTurn((char *)m, &d->f258, ang, 0.03f, 0.3f, 0.3f);
@@ -2550,12 +2550,12 @@ void kerwan_path_enemy_update(Moby *m) {
                         if (d2->pf.idx < *(int *)d2->pf.path - 1) {
                             d2->pf.idx++;
                             m->state = 7;
-                            if (m->prev_seq != 1) {
+                            if (m->next_seq != 1) {
                                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                             }
                         } else {
                             m->state = 1;
-                            if (m->prev_seq != 0) {
+                            if (m->next_seq != 0) {
                                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                             }
                             try_start_kerwan_path_enemy_heading_turn(
@@ -2566,7 +2566,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     } else {
                         PickNextPathNode(m);
                         m->state = 7;
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     }
@@ -2600,12 +2600,12 @@ void kerwan_path_enemy_update(Moby *m) {
                     if (d2->pf.idx < *(int *)d2->pf.path - 1) {
                         d2->pf.idx++;
                         m->state = 7;
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     } else {
                         m->state = 1;
-                        if (m->prev_seq != 0) {
+                        if (m->next_seq != 0) {
                             MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                         }
                         try_start_kerwan_path_enemy_heading_turn(fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
@@ -2615,13 +2615,13 @@ void kerwan_path_enemy_update(Moby *m) {
                 } else {
                     PickNextPathNode(m);
                     m->state = 7;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
             } else {
                 m->state = 1;
-                if (m->prev_seq != 0) {
+                if (m->next_seq != 0) {
                     MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                 }
                 try_start_kerwan_path_enemy_heading_turn(
@@ -2649,7 +2649,7 @@ void kerwan_path_enemy_update(Moby *m) {
                     pf->idx++;
                 } else {
                     m->state = 1;
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                     }
                     try_start_kerwan_path_enemy_heading_turn(fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
@@ -2679,7 +2679,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 } else {
                     d->i290 = -1;
                     m->state = 1;
-                    if (m->prev_seq != 0) {
+                    if (m->next_seq != 0) {
                         MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                     }
                     if (d->i284 != -1) {
@@ -2710,12 +2710,12 @@ void kerwan_path_enemy_update(Moby *m) {
                     if (d2->pf.idx < *(int *)d2->pf.path - 1) {
                         d2->pf.idx++;
                         m->state = 7;
-                        if (m->prev_seq != 1) {
+                        if (m->next_seq != 1) {
                             MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                         }
                     } else {
                         m->state = 1;
-                        if (m->prev_seq != 0) {
+                        if (m->next_seq != 0) {
                             MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                         }
                         try_start_kerwan_path_enemy_heading_turn(fast_atan2(tgt.pos[0] - (*(float (*)[4]) & m->pos)[0],
@@ -2725,7 +2725,7 @@ void kerwan_path_enemy_update(Moby *m) {
                 } else {
                     PickNextPathNode(m);
                     m->state = 7;
-                    if (m->prev_seq != 1) {
+                    if (m->next_seq != 1) {
                         MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                     }
                 }
@@ -2824,7 +2824,7 @@ void kerwan_path_enemy_update(Moby *m) {
         }
             /* fall through */
         case 12:
-            switch (m->prev_seq) {
+            switch (m->next_seq) {
                 case 1:
                     MobySpringTurn((char *)m, &d->f258, d->f28C, 0.09f, 0.27f, 0.15f);
                     if (FastDiffRots((*(float (*)[4]) & m->rot)[2], d->f28C) < DEG(2)) {
@@ -2834,13 +2834,13 @@ void kerwan_path_enemy_update(Moby *m) {
                                 PickNextPathNode(m);
                             }
                             m->state = m->command;
-                            if (m->prev_seq != 1) {
+                            if (m->next_seq != 1) {
                                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                             }
                             m->anim_speed = 1.0f;
                         } else {
                             m->state = 1;
-                            if (m->prev_seq != 0) {
+                            if (m->next_seq != 0) {
                                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                             }
                             d->s250 = scale_ticks(10);
@@ -2856,12 +2856,12 @@ void kerwan_path_enemy_update(Moby *m) {
                                 PickNextPathNode(m);
                             }
                             m->state = m->command;
-                            if (m->prev_seq != 1) {
+                            if (m->next_seq != 1) {
                                 MobyBlendAnimation(m, 1, 0, scale_ticks(10));
                             }
                         } else {
                             m->state = 1;
-                            if (m->prev_seq != 0) {
+                            if (m->next_seq != 0) {
                                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
                             }
                             d->s250 = scale_ticks(10);
@@ -2927,7 +2927,7 @@ void kerwan_path_enemy_update(Moby *m) {
         }
         case 14: {
             PathF2C8398 *pf = &d->pf;
-            if (m->prev_seq != 0) {
+            if (m->next_seq != 0) {
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             }
             m->flags &= 0xEFFF;
@@ -2996,7 +2996,7 @@ void kerwan_path_enemy_update(Moby *m) {
         (*(float (*)[4]) & m->pos)[2] = (*(float (*)[4]) & m->pos)[2] - 2.0f;
         if ((*(float (*)[4]) & m->pos)[2] < g) {
             char *h = kerwan_coll_hit;
-            if (*(int *)(h + 0x18) != 0 && get_moby_pvars_link(*(int *)(h + 0x18)) != 0) {
+            if (*(int *)(h + 0x18) != 0 && get_moby_ride(*(int *)(h + 0x18)) != 0) {
                 d->i280 = *(Moby **)(h + 0x18) - kerwan_mobys_r;
             } else if (d->i280 != -1) {
                 short cls = (*(unsigned short *)&kerwan_mobys_r[d->i280].oclass);
@@ -3062,7 +3062,7 @@ extern Hero g_hero;
 
 extern void HeadingFromVector_r(void *, float *, void *, void *) __asm__("func_L00_0025BBA0");
 extern void InitKnockback_r(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-extern void RerollEffectCounter_r(void *, short *) __asm__("func_L00_0025E4B0");
+extern void StartColorFade_r(void *, short *) __asm__("func_L00_0025E4B0");
 typedef struct {
     char p0[8];
     float f8;
@@ -3307,12 +3307,12 @@ void func_L03_002CA970_r(Moby *m) {
                 d->b67 = 250;
                 m->state = 13;
                 Moby_PlaySound(3, 0, (int)m);
-                if (m->prev_seq != 7) {
+                if (m->next_seq != 7) {
                     MobyBlendAnimation(m, 7, 0, scale_ticks(6));
                 }
                 break;
         }
-        RerollEffectCounter_r(m, (short *)((char *)d + 0x60));
+        StartColorFade_r(m, (short *)((char *)d + 0x60));
     }
     m->hit_slot = 255;
     StepColorFade(m, (char *)d + 0x60);

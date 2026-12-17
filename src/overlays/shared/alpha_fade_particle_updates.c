@@ -1150,8 +1150,7 @@ void update_gravity_floor_burst_particle(struct EmberParticle *p) {
         f = p->size;
         f *= 0.5f;
         n = random_int_between(scale_ticks(60), scale_ticks(120));
-        spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(&p->pos, &m->vel, p->color, m->color2, f, n,
-                                                                          0, p->tex, p->blend);
+        spawn_falling_spark_particle(&p->pos, &m->vel, p->color, m->color2, f, n, 0, p->tex, p->blend);
     } else {
         p->pos.f[2] = m->floor_z;
         m->vel.f[0] += random_float_between(-5.0f, 5.0f) * g_frame_time;
@@ -1160,8 +1159,7 @@ void update_gravity_floor_burst_particle(struct EmberParticle *p) {
         f = p->size;
         f *= 0.25f;
         n = random_int_between(scale_ticks(30), scale_ticks(60));
-        spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns(&p->pos, &m->vel, p->color, m->color2, f, n,
-                                                                          0, p->tex, p->blend);
+        spawn_falling_spark_particle(&p->pos, &m->vel, p->color, m->color2, f, n, 0, p->tex, p->blend);
     }
     if (g_current_level_index == LEVEL_ORXON) {
         if (!random_integer_below(19)) {
@@ -1183,7 +1181,7 @@ void update_gravity_floor_burst_particle(struct EmberParticle *p) {
             t.f[2] -= 1.5f;
             f = random_float_between(420000.0f, 630000.0f);
             n = random_int_between(scale_ticks(90), scale_ticks(150));
-            mine_debris(&t, &m->vel, c1, c2, f, n, 3);
+            spawn_debris_particle(&t, &m->vel, c1, c2, f, n, 3);
         }
     }
     KillPart(p);
@@ -1443,7 +1441,7 @@ void update_randomized_moby_point_attached_particle(char *m) {
     a = *(float *)(p + 8) * random_float_between(0.05f, 1.0f);
     b = *(float *)(m + 0x2C);
     moby_point_position(*(void **)(m + 0x30), p[4], &((struct PartBase *)m)->pos);
-    build_moby_bone_transform(*(void **)(m + 0x30), p[4], v);
+    get_moby_joint_matrix_in_level(*(void **)(m + 0x30), p[4], v);
     f = IntToFloat(p[5]);
     f = (random_float_between(-f, f) / 100.0f - 1.0f) * *(float *)(p + 0xC);
     vec_scale_to_length(v2, v, f);
@@ -1598,7 +1596,7 @@ void update_three_phase_motion_alpha_fade_particle(struct PartBase *m) {
     m->color = FastTweenColor(*(int *)(v + 8), *(int *)(v + 0xC), f);
     if (*(short *)(v + 0x10) != 0) {
         *(volatile int *)0x10000000 = 0;
-        load_display_text_resource_entry(x, (int *)v);
+        unpack_vector_xyz_with_shared_scale(x, (int *)v);
         FastVecAdd(&m->pos, &m->pos, x);
         f = IntToFloat(m->timer);
         f = f / IntToFloat(*(short *)(v + 0x10));
@@ -1611,8 +1609,8 @@ void update_three_phase_motion_alpha_fade_particle(struct PartBase *m) {
             m->timer = *(unsigned short *)(v + 0x12);
         }
     } else if (*(short *)(v + 0x12) != 0) {
-        load_display_text_resource_entry(y, (int *)v);
-        load_display_text_resource_entry(z, (int *)(v + 4));
+        unpack_vector_xyz_with_shared_scale(y, (int *)v);
+        unpack_vector_xyz_with_shared_scale(z, (int *)(v + 4));
         f = IntToFloat(m->timer);
         lerp_vector(x, z, y, f / IntToFloat(*(short *)(v + 0x12)));
         FastVecAdd(&m->pos, &m->pos, x);
@@ -1622,7 +1620,7 @@ void update_three_phase_motion_alpha_fade_particle(struct PartBase *m) {
         }
     } else {
         int c;
-        load_display_text_resource_entry(x, (int *)(v + 4));
+        unpack_vector_xyz_with_shared_scale(x, (int *)(v + 4));
         FastVecAdd(&m->pos, &m->pos, x);
         c = m->color & 0xFFFFFF;
         f = IntToFloat(m->timer);
@@ -1778,7 +1776,7 @@ void update_damped_moby_relative_color_size_tween_particle(struct PartBase *m) {
     }
 }
 
-extern int decrement_packed_countdown_r(void *, void *) __asm__("func_L00_0025A468");
+extern int count_down_top_byte_r(void *, void *) __asm__("func_L00_0025A468");
 
 /* particle type 75 update: move, damp, then fade or die */
 void update_gravity_damped_resizing_particle(struct PartBase *m) {
@@ -1798,7 +1796,7 @@ void update_gravity_damped_resizing_particle(struct PartBase *m) {
             m->size = 15000.0f;
         }
     } else {
-        if (decrement_packed_countdown_r(&m->color, *(void **)(v + 0x1C)) != 0) {
+        if (count_down_top_byte_r(&m->color, *(void **)(v + 0x1C)) != 0) {
             *(int *)&m->size = 0;
             KillPart(m);
         }
@@ -1808,7 +1806,7 @@ void update_gravity_damped_resizing_particle(struct PartBase *m) {
 extern void *timed_fade_particle_alpha_step SDATA(timed_fade_particle_alpha_step);
 /* Particle update: fade the packed alpha by a fixed step; kill when the timer ends. */
 void update_timed_alpha_fade_particle(struct PartBase *a) {
-    decrement_packed_countdown(&a->color, timed_fade_particle_alpha_step);
+    count_down_top_byte(&a->color, timed_fade_particle_alpha_step);
     if (FastDecTimer(&a->timer) != 0) {
         KillPart(a);
     }

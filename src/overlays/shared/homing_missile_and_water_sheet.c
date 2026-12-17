@@ -78,7 +78,7 @@ extern void libc_memset(void *, int, int);
 
 /* Goes over to the animation, unless it plays already. */
 #define BLEND_TO(moby, anim, ticks) \
-    if ((moby)->prev_seq != (anim)) \
+    if ((moby)->next_seq != (anim)) \
         MobyBlendAnimation(moby, anim, 0, scale_ticks(ticks));
 
 /* A random direction; the length is not even. */
@@ -266,8 +266,8 @@ void fighter_jet_missile_update(Moby *m) {
             vec_scale_to_length(&spark, &spark, FastVecLength(&way) * 0.5f);
             FastVecAdd(&spark, &way, &spark);
             vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 5.0f, g_frame_time * 9.0f));
-            PartType27Spawn(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
-                            90000.0f);
+            spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
+                                  90000.0f);
         }
         DeleteMoby(m);
         return;
@@ -340,8 +340,8 @@ void blarg_ship_shot_update(Moby *m) {
     random_vector(trail_pos, 0.0f, 0.1f);
     FastVecAdd(trail_pos, trail_pos, pos);
     FastVecScale(trail_way, &vars->velocity, *(float *)&projectile_trail_speed_scale);
-    PartType27Spawn(trail_pos, trail_way, color, scale_ticks(*(int *)&projectile_trail_life_ticks),
-                    (float)*(int *)&l11_projectile_trail_initial_particle_scalar);
+    spawn_fading_particle(trail_pos, trail_way, color, scale_ticks(*(int *)&projectile_trail_life_ticks),
+                          (float)*(int *)&l11_projectile_trail_initial_particle_scalar);
     FastVecAdd(pos, pos, &vars->velocity);
     make_hit_descriptor(&hit, m, HIT_BLAST, vars->damage, &vars->velocity);
     if (coll_line(old_pos, pos, 0, vars->owner, &hit)) {
@@ -353,8 +353,8 @@ void blarg_ship_shot_update(Moby *m) {
             vec_scale_to_length(&spark, &spark, FastVecLength(&way) * 0.5f);
             FastVecAdd(&spark, &way, &spark);
             vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 5.0f, g_frame_time * 9.0f));
-            PartType27Spawn(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
-                            90000.0f);
+            spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
+                                  90000.0f);
         }
         DeleteMoby(m);
         return;
@@ -417,8 +417,8 @@ void rocket_1034_update(Moby *m) {
         random.q = 0;
         random.f[2] = 0.02f;
         transform_vector_by_basis(&random, &random, &m->rot_row0);
-        build_look_at_matrix(&random, &random, &m->rot_row0, random_angle_radians());
-        spawn_burst(&offset, &random, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 20000.0f);
+        rotate_vector_around_axis(&random, &random, &m->rot_row0, random_angle_radians());
+        spawn_spark_particle(&offset, &random, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(5), 1, 20000.0f);
     }
     pos = &m->pos;
     target = vars->target;

@@ -1698,9 +1698,9 @@ u32 occl_fog_count[2] DATA_SECTION(D_00160030) = {0};
 
 int moby_word_fill_table_bytes DATA_SECTION(D_00160038) = {0};
 
-int graphics_setup_dma_chain_enabled DATA_SECTION(D_0016003C) = {0};
+int moby_shadows_enabled DATA_SECTION(D_0016003C) = {0};
 
-int graphics_setup_tag_slot DATA_SECTION(D_00160040) = {0};
+int moby_shadow_tag_slot DATA_SECTION(D_00160040) = {0};
 
 int active_class_resource_index DATA_SECTION(D_0016004C) = {0};
 
@@ -1716,7 +1716,7 @@ u32 D_001600B8[] DATA_SECTION(D_001600B8) = {
 #include "data_inc/D_001600B8.inc"
 };
 
-short damage_class_131_a8_float_table[] DATA_SECTION(D_001600C8) = {
+short blaster_damage_by_weight[] DATA_SECTION(D_001600C8) = {
 #include "data_inc/D_001600C8.inc"
 };
 

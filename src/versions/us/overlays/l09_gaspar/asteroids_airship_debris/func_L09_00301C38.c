@@ -31,7 +31,7 @@ void Moby1000Update(char *moby) {
             *(unsigned short *)(b + 0x2DA) = scale_ticks(gameplay_event_frame_count) / 600;
         }
         *(int *)(b + 0x2DC) = *(int *)(b + 0x2DC) | (1 << g_current_level_index_m) | 0x80000000;
-        if (is_point_inside_clip_volume(hero_pos, *data) != 0) {
+        if (is_point_in_cuboid(hero_pos, *data) != 0) {
             help_request(HELP_DEVASTATOR_FOR_PARATROOPERS, 91);
         }
     }

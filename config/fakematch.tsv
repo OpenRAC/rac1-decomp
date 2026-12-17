@@ -17,8 +17,22 @@ src/game/gameplay/freeze.c	update_mode_freeze	kept	each case has its own variabl
 src/game/gameplay/freeze.c	update_mode_freeze	kept	the step of the race box, and then the handle of a number on the screen
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
+src/game/moby/mobyfunc.c	-	kept	the same shifts in both branches
 src/game/moby/mobyfunc.c	-	padding	retail's padding between functions
+src/game/moby/mobyfunc.c	InitMobyInstance	kept	the order of the stores
+src/game/moby/mobyfunc.c	add_moby_shadows_to_chain	kept	the cursor goes through `next`
+src/game/moby/mobyfunc.c	update_moby_animation_state	kept	the sequences through `class`, as an array in it
+src/game/moby/mobyutil.c	-	kept	both absolute values of a test in variables of their own, so the calls
+src/game/moby/mobyutil.c	-	kept	float[HIT_WEIGHTS]; `short` reads it from $gp
+src/game/moby/mobyutil.c	-	kept	loops that count down and go on by pointer
+src/game/moby/mobyutil.c	-	kept	the length as a float argument after the pointers
 src/game/moby/mobyutil.c	-	padding	retail's padding between functions
+src/game/moby/mobyutil.c	BuildSphericalOffset	kept	both angles first, then the products
+src/game/moby/mobyutil.c	MobySetAnimation	kept	reads the number of frames again through the class each time
+src/game/moby/mobyutil.c	assign_moby_class_data	kept	reads resident_moby_class_count again at each use
+src/game/moby/mobyutil.c	get_moby_knockback	kept	the goto into the first return
+src/game/moby/mobyutil.c	get_moby_target_info	kept	the goto into the first return
+src/game/moby/mobyutil.c	update_visible_resident_objects	kept	if (m->update) m->update(m); in assembly, as the original must have it: GCC leaves the two
 src/game/render/draw.c	-	padding	retail's padding between functions
 src/game/render/draw.c	-	padding	retail's padding between functions
 src/game/render/draw.c	-	padding	retail's padding between functions
@@ -188,6 +202,14 @@ src/overlays/shared/cutscene_and_movie_playback.c	finish_cutscene	kept	back from
 src/overlays/shared/debug_menu_and_text.c	-	kept	the calls below pass the floats before the text. The registers are the same
 src/overlays/shared/debug_menu_and_text.c	draw_debug_menu	kept	&gold_weapon_purchased. VIA_BASE gives other registers
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
+src/overlays/shared/effect_particle_updates.c	-	kept	the data as bytes
+src/overlays/shared/effect_particle_updates.c	-	kept	the name of its symbol is that of another small function with the same code
+src/overlays/shared/effect_particle_updates.c	update_animated_glow_on_moby_particle	kept	alpha_step through a pointer
+src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a byte never has this bit, but the test gives both factors the registers they need
+src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a test of something that is not set, with the same in both branches. Without it GCC orders the code of
+src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	collision_hit_point, from the normal
+src/overlays/shared/effect_particle_updates.c	update_pulsing_particle	kept	the order of these arguments changes the code
+src/overlays/shared/effect_particle_updates.c	update_three_phase_particle	kept	sets timer 0 of the machine to 0, for a measurement (assumed)
 src/overlays/shared/electric_water.c	-	kept	a second symbol for the point before, as in points_prev[i] == points[i - 1]
 src/overlays/shared/electric_water.c	-	kept	gSpecialItems, from another symbol
 src/overlays/shared/electric_water.c	-	kept	two ways to the same moby or cuboid
@@ -215,7 +237,7 @@ src/overlays/shared/hero_animation_slots.c	turn_hero_toward_transformed_move_dir
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	no field yet
 src/overlays/shared/hero_animation_slots.c	update_hero_item_mobys	kept	the same
 src/overlays/shared/hero_animation_slots.c	update_hero_item_rotation_from_history	kept	fp[i], added the other way round
-src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then prev_seq
+src/overlays/shared/hero_animation_slots.c	update_hero_item_slot_blends	kept	seq, then next_seq
 src/overlays/shared/hero_animation_slots.c	update_hero_offset_rail_candidate	kept	the rail point of the hero (+0x5E0); pad2 goes from it
 src/overlays/shared/hero_gadget_use.c	-	kept	items[i] adds in another order
 src/overlays/shared/hero_gadget_use.c	compute_hero_hoverboard_respawn_transform	kept	the header of the path is as long as a point, and retail adds the index first, so this is the path
@@ -259,6 +281,21 @@ src/overlays/shared/mine_bomb_and_debris.c	gold_devastator_missile_update	kept	t
 src/overlays/shared/mine_bomb_and_debris.c	nanotech_crate_fragment_update	kept	coll_hit_result.pushed
 src/overlays/shared/mine_bomb_and_debris.c	predict_throw_landing	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
+src/overlays/shared/moby_ground_collision.c	-	kept	
+src/overlays/shared/moby_ground_collision.c	-	kept	`void`,
+src/overlays/shared/moby_ground_collision.c	-	kept	an int, and the goto into the
+src/overlays/shared/moby_ground_collision.c	-	kept	compute_directed_angle_delta with its arguments in this order
+src/overlays/shared/moby_ground_collision.c	-	kept	float[HIT_WEIGHTS]; `short` reads it from $gp
+src/overlays/shared/moby_ground_collision.c	-	kept	names for the same thing with other types, where the code needs them
+src/overlays/shared/moby_ground_collision.c	-	kept	no return, though callers use
+src/overlays/shared/moby_ground_collision.c	-	kept	not aligned, though it is copied as 16 bytes
+src/overlays/shared/moby_ground_collision.c	-	kept	reads the moby it stored back
+src/overlays/shared/moby_ground_collision.c	-	kept	the
+src/overlays/shared/moby_ground_collision.c	-	kept	the float first, and two names for nearly the same function
+src/overlays/shared/moby_ground_collision.c	-	kept	the users of this one do arithmetic with `a`, in places that no other code can have an alias to
+src/overlays/shared/moby_ground_collision.c	-	kept	variables with the same name in inner blocks
+src/overlays/shared/moby_ground_collision.c	get_moby_ride	kept	an int
+src/overlays/shared/moby_ground_collision.c	read_hit_slot	kept	the number is read through this, so it is read two times
 src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	coll_hit_result, for the slope
 src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	gold_weapon_purchased[ITEM_MORPH_O_RAY]
 src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	item_usage up to these rows, as structs; with an index the code is different

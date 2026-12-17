@@ -119,7 +119,7 @@ void process_blarg_space_commando_hits(char *m) {
             default:
                 break;
         }
-        RerollEffectCounter(m, (short *)(d + 0x110));
+        StartColorFade(m, (short *)(d + 0x110));
     }
     *(unsigned char *)(m + 0xA4) = 255;
     StepColorFade(m, d + 0x110);

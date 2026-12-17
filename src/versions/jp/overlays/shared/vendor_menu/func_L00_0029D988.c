@@ -13,7 +13,7 @@ void update_vendor_menu(void) {
     f32 roll;
     f32 yaw_speed;
     f32 yaw;
-    HeroManipulator *door;
+    Manip *door;
     CutsceneState *scene;
     CutsceneCameraKey *cam;
     f32 *rot;
@@ -149,7 +149,7 @@ void update_vendor_menu(void) {
             moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
             vendor_item_spin_angle = FastAddRots(vendor_item_spin_angle, multiply_global_factor(yaw_speed));
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM]);
-            if (!vendor_menu.models[VENDOR_MODEL_ITEM].prev_seq &&
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM].next_seq &&
                 (vendor_menu.models[VENDOR_MODEL_ITEM].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM], 1, 0, 8);
             }
@@ -184,7 +184,7 @@ void update_vendor_menu(void) {
                 vendor_item_slot3_placement[vendor_menu.rows[vendor_menu.selected].item].rot.f[1];
             vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].rot.z = vendor_item_spin_angle;
             MobyAnimAdvance(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM]);
-            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].prev_seq &&
+            if (!vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].next_seq &&
                 (vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM].anim_flags & 2)) {
                 MobyBlendAnimation(&vendor_menu.models[VENDOR_MODEL_ITEM_HOLOGRAM], 1, 0, 8);
             }
@@ -418,7 +418,7 @@ void update_vendor_menu(void) {
             for (i = 0; i < cutscene_state.moby_count; i++) {
                 moby = cutscene_state.mobys[i];
                 id = cutscene_state.camera_frame >> 1;
-                moby->prev_frame = id + 1;
+                moby->next_frame = id + 1;
                 moby->frame = id;
                 update_moby_animation_state(moby);
                 moby->anim_time = IntToFloat(cutscene_state.camera_frame & 1) * 0.5f;
@@ -427,7 +427,7 @@ void update_vendor_menu(void) {
                 }
                 path = (Vec4 *)moby->pvars;
                 FastVecScale(&a, &path[moby->frame], 1.0f - moby->anim_time);
-                FastVecScale(&b, &path[moby->prev_frame], moby->anim_time);
+                FastVecScale(&b, &path[moby->next_frame], moby->anim_time);
                 FastVecAdd(&moby->pos, &a, &b);
                 transform_vector_by_basis(&moby->pos, &moby->pos, vendor_menu.scene_axes);
                 FastVecAdd(&moby->pos, &moby->pos, &vendor_menu.scene_pos);

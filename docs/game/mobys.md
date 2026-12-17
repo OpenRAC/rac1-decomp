@@ -172,10 +172,10 @@ for (m = func_0020E6B8(); m != NULL; m = m->next) {   /* head also saved in a $g
 
 | Field | Off | |
 |---|---|---|
-| `frame`, `prev_frame` | 0x50, 0x51 | current frame / frame in `prev_seq` (blend source) |
-| `seq`, `prev_seq` | 0x52, 0x53 | sequence id into `pclass->seqs[]`; 0xFF = none (frame data then points at `D_001AAF40`) |
+| `frame`, `next_frame` | 0x50, 0x51 | current frame / frame in `next_seq` (blend source) |
+| `seq`, `next_seq` | 0x52, 0x53 | sequence id into `pclass->seqs[]`; 0xFF = none (frame data then points at `D_001AAF40`) |
 | `anim_time`, `anim_speed` | 0x54, 0x58 | `InitMobyInstance` sets 1.0, or `anim_speed = 0` for a still one-frame class |
-| `cur_frame_data`, `prev_frame_data` | 0x68, 0x6C | refreshed from the class's sequence table (`func_0020D6D0`) |
+| `cur_frame_data`, `next_frame_data` | 0x68, 0x6C | refreshed from the class's sequence table (`func_0020D6D0`) |
 | `anim_flags`, `anim_trigger_count` | 0x70, 0x7E | |
 | `manips` | 0x64 | joint manipulators |
 

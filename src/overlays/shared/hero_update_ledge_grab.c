@@ -202,7 +202,7 @@ void l06_update_hero_in_vehicle_mode(void) {
             qcopy(&g_hero.glow_pos[3], buf);
             enqueue_hero_glow_draw_callback_once();
             if (g_hero.antenna_moby != 0) {
-                build_moby_bone_transform(g_hero.moby, 7, &buf[4]);
+                get_moby_joint_matrix_in_level(g_hero.moby, 7, &buf[4]);
                 qcopy_nc(&g_hero.antenna_moby->pos, &buf[16]);
                 copy_matrix3x4(&g_hero.antenna_moby->rot_row0, &buf[4]);
                 *(u128_68C8 *)off = 0;
@@ -263,7 +263,7 @@ void l06_update_hero_in_vehicle_mode(void) {
             }
         }
         if (g_hero.clank_pack_moby != 0) {
-            build_moby_bone_transform(g_hero.moby, 5, buf);
+            get_moby_joint_matrix_in_level(g_hero.moby, 5, buf);
             qcopy_nc(&g_hero.clank_pack_moby->pos, &buf[12]);
             moby_build_matrix(g_hero.clank_pack_moby);
             clear_u64_value(&buf[16]);
@@ -273,10 +273,10 @@ void l06_update_hero_in_vehicle_mode(void) {
             copy_matrix3x4(&g_hero.clank_pack_moby->rot_row0, buf);
             g_hero.clank_pack_moby->spawn_frame = g_hero.moby->spawn_frame;
             if (g_hero.state.current == HERO_STATE_CLANK_LAND) {
-                if (g_hero.clank_pack_moby->prev_seq != 1) {
+                if (g_hero.clank_pack_moby->next_seq != 1) {
                     MobyBlendAnimation(g_hero.clank_pack_moby, 1, 0, scale_ticks(10));
                 }
-            } else if (g_hero.clank_pack_moby->prev_seq != 0) {
+            } else if (g_hero.clank_pack_moby->next_seq != 0) {
                 MobyBlendAnimation(g_hero.clank_pack_moby, 0, 0, scale_ticks(17));
             }
         }

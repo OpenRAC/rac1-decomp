@@ -7,7 +7,7 @@ void open_vendor_menu(Moby *moby) {
     s32 half;
     s32 sel;
     s32 k;
-    HeroManipulator *door;
+    Manip *door;
 
     FastMemSet(&vendor_menu, 0, sizeof(VendorState));
     FastMemSet(vendor_extra, 0, 64);

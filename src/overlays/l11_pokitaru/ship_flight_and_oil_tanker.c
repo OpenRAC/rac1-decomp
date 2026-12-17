@@ -1547,7 +1547,7 @@ void puffoid_update(struct Moby *moby) {
             }
             if (d->mode == 2) {
                 moby->state = 19;
-                if (moby->prev_seq != 4) {
+                if (moby->next_seq != 4) {
                     MobyBlendAnimation(moby, 4, 0, scale_ticks(10));
                 }
                 qcopy(&moby->pos, ((char **)l11_paths)[d->path] + 0x10);
@@ -1566,7 +1566,7 @@ void puffoid_update(struct Moby *moby) {
             } else {
                 moby->pos.z = probe_ground_height_flag20(&moby->pos);
                 moby->state = 2;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 5);
                 }
                 qcopy(d->home, &moby->pos);
@@ -1579,14 +1579,14 @@ void puffoid_update(struct Moby *moby) {
                                    g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             if (d->unk214 != 2 && random_integer_below(9) == 0) {
                 moby->state = 7;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, 5);
                 }
                 FastVecSub(d->vel, ((char **)l11_paths)[d->path] + 0x20, &moby->pos);
                 vec_set_length_xy(d->vel, d->vel, (puffoid_jump_horizontal_speed_gp)*g_frame_time);
-                d->vel[2] = jump_speed_4318(&moby->pos, ((char **)l11_paths)[d->path] + 0x20, 0,
-                                            (puffoid_jump_horizontal_speed_gp)*g_frame_time,
-                                            -((l11_puffoid_jump_gravity)*g_frame_time_sq));
+                d->vel[2] = get_jump_rise_speed(&moby->pos, ((char **)l11_paths)[d->path] + 0x20, 0,
+                                                (puffoid_jump_horizontal_speed_gp)*g_frame_time,
+                                                -((l11_puffoid_jump_gravity)*g_frame_time_sq));
             }
             break;
         }
@@ -1616,7 +1616,7 @@ void puffoid_update(struct Moby *moby) {
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
                             DEG_TO_RAD;
                 moby->state = 4;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if ((moby->anim_flags & 2) && random_integer_below(3) != 0 && moby->visible != 0 &&
@@ -1628,7 +1628,7 @@ void puffoid_update(struct Moby *moby) {
                 d->unk260[2] = 0.0f;
                 FastVecAdd(d->unk260, d->unk260, d->home);
                 moby->state = 3;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -1640,12 +1640,12 @@ void puffoid_update(struct Moby *moby) {
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
                             DEG_TO_RAD;
                 moby->state = 4;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if ((moby->anim_flags & 2) && random_integer_below(3) == 0) {
                 moby->state = 2;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             }
@@ -1654,7 +1654,7 @@ void puffoid_update(struct Moby *moby) {
             if ((moby->anim_flags & 2) &&
                 vec_distance_xy(&moby->pos, &target->pos) < (puffoid_spray_target_distance_metric_threshold_gp)) {
                 moby->state = 5;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
             } else {
@@ -1690,7 +1690,7 @@ void puffoid_update(struct Moby *moby) {
             if ((moby->anim_flags & 2) &&
                 (puffoid_spray_target_distance_metric_threshold_gp) < vec_distance_xy(&moby->pos, &target->pos)) {
                 moby->state = 4;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (d->unk214 == 2) {
@@ -1703,7 +1703,7 @@ void puffoid_update(struct Moby *moby) {
         case 6:
             if (vec_distance_xy(&moby->pos, d->home) < 1.0f) {
                 moby->state = 2;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
             } else if (d->unk214 != 2) {
@@ -1711,13 +1711,13 @@ void puffoid_update(struct Moby *moby) {
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
                             DEG_TO_RAD;
                 moby->state = 4;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else {
                 update_moby_target_heading_and_conditional_movement((char *)moby, d->home);
             }
-            if ((moby->anim_flags & 2) && moby->prev_seq != 1) {
+            if ((moby->anim_flags & 2) && moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 5);
             }
             break;
@@ -1735,7 +1735,7 @@ void puffoid_update(struct Moby *moby) {
                     return;
                 }
                 moby->state = 2;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
                 return;
@@ -1749,7 +1749,7 @@ void puffoid_update(struct Moby *moby) {
         case 11:
             if (step_moby_motion(moby, d->unk120) & 0x160) {
                 clear_u64_value(pos);
-                spawn_color_swapped_explosion_burst(moby, &moby->pos, -1, 0.5f, 10.0f);
+                spawn_small_gold_explosion(moby, &moby->pos, -1, 0.5f, 10.0f);
                 DeleteMoby(moby);
                 return;
             }
@@ -1776,7 +1776,7 @@ void puffoid_update(struct Moby *moby) {
                     transform_vector_by_basis(dest, dest, &c->rot_row0);
                     FastVecAdd(dest, dest, &c->pos);
                     moby->state = 13;
-                    if (moby->prev_seq != 1) {
+                    if (moby->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, 5);
                     }
                     FastVecSub(d->vel, dest, &moby->pos);
@@ -1787,8 +1787,9 @@ void puffoid_update(struct Moby *moby) {
                         moby->anim_speed = (float)n * kk / len;
                         vec_set_length_xy(d->vel, d->vel, kk);
                     }
-                    d->vel[2] = jump_speed_4318(&moby->pos, dest, 0, (puffoid_jump_horizontal_speed_gp)*g_frame_time,
-                                                -((l11_puffoid_jump_gravity)*g_frame_time_sq));
+                    d->vel[2] =
+                        get_jump_rise_speed(&moby->pos, dest, 0, (puffoid_jump_horizontal_speed_gp)*g_frame_time,
+                                            -((l11_puffoid_jump_gravity)*g_frame_time_sq));
                     moby->rot.z = fast_atan2(d->vel[0], d->vel[1]);
                 }
             }
@@ -1816,7 +1817,7 @@ void puffoid_update(struct Moby *moby) {
                                                  (puffoid_chase_heading_offset_limit_degrees_gp)) *
                             DEG_TO_RAD;
                 moby->state = 15;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             }
@@ -1827,7 +1828,7 @@ void puffoid_update(struct Moby *moby) {
             if ((moby->anim_flags & 2) &&
                 vec_distance_xy(&moby->pos, &target->pos) < (puffoid_spray_target_distance_metric_threshold_gp)) {
                 moby->state = 16;
-                if (moby->prev_seq != 2) {
+                if (moby->next_seq != 2) {
                     MobyBlendAnimation(moby, 2, 0, scale_ticks(10));
                 }
             }
@@ -1841,7 +1842,7 @@ void puffoid_update(struct Moby *moby) {
             if ((moby->anim_flags & 2) &&
                 (puffoid_spray_target_distance_metric_threshold_gp) < vec_distance_xy(&moby->pos, &target->pos)) {
                 moby->state = 15;
-                if (moby->prev_seq != 1) {
+                if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (d->unk214 == 2) {
@@ -1867,7 +1868,7 @@ void puffoid_update(struct Moby *moby) {
                     return;
                 }
                 moby->state = 14;
-                if (moby->prev_seq != 0) {
+                if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
                 return;
@@ -1882,7 +1883,7 @@ void puffoid_update(struct Moby *moby) {
             RotateWithMoby(moby, pokitaru_mobys + (d->carrier << 8), &moby->pos, &moby->rot, &moby->pos, &moby->rot);
             if (step_moby_motion(moby, d->unk120) & 0x160) {
                 clear_u64_value(pos);
-                spawn_color_swapped_explosion_burst(moby, &moby->pos, -1, 0.5f, 10.0f);
+                spawn_small_gold_explosion(moby, &moby->pos, -1, 0.5f, 10.0f);
                 DeleteMoby(moby);
                 return;
             }
@@ -1919,7 +1920,7 @@ void puffoid_update(struct Moby *moby) {
             }
             if (moby->anim_time == 0.0f) {
                 dist = vec_distance_xy(&moby->pos, hero_pos);
-                switch (moby->prev_seq) {
+                switch (moby->next_seq) {
                     case 4:
                         if (dist < 6.0f) {
                             MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
@@ -1967,7 +1968,7 @@ void puffoid_update(struct Moby *moby) {
                 vel[1] = FastSin(a) * s;
                 vel[2] = 0.0f;
                 vel[2] = random_float_between(-0.2f, 0.4f) * g_frame_time;
-                PartType34Spawn(pos, vel, random_float_between(2100.0f, 14700.0f), 222.5f);
+                spawn_bubble_particle(pos, vel, random_float_between(2100.0f, 14700.0f), 222.5f);
             }
         }
     }
@@ -2061,7 +2062,7 @@ void update_puffoid_damage_and_path_goal(Moby *m) {
     if (d->f254 != -1 && m->state != 11 && m->state != 9 && m->state != 18 && m->state != 17 && m->state != 0 &&
         m->state != 12 && m->state != 13) {
         if (m->pos.z < pokitaru_mobys_r[d->f254].pos.z + 0.5f) {
-            spawn_color_swapped_explosion_burst(m, &*(Vec4A *)&m->pos, -1, 0.5f, 10.0f);
+            spawn_small_gold_explosion(m, &*(Vec4A *)&m->pos, -1, 0.5f, 10.0f);
             DeleteMoby(m);
         }
     }
@@ -2113,7 +2114,7 @@ void update_puffoid_damage_and_path_goal(Moby *m) {
                 d->f174 = 11.0f;
                 ang = fast_atan2(m->pos.x - h->owner->pos.x, m->pos.y - h->owner->pos.y);
                 v = h->pos;
-                trooper_knockback_arc(&v, &ang, &d->f138, &d->f13C);
+                split_hit_push(&v, &ang, &d->f138, &d->f13C);
                 InitKnockback(m, d->knock, ang, 3, 1, 0);
                 if (m->state < 12) {
                     m->state = 9;
@@ -2134,7 +2135,7 @@ void update_puffoid_damage_and_path_goal(Moby *m) {
                 d->f174 = 11.0f;
                 ang = fast_atan2(m->pos.x - h->owner->pos.x, m->pos.y - h->owner->pos.y);
                 v = h->pos;
-                trooper_knockback_arc(&v, &ang, &d->f138, &d->f13C);
+                split_hit_push(&v, &ang, &d->f138, &d->f13C);
                 InitKnockback(m, d->knock, ang, 3, 1, 0);
                 if (m->state < 12) {
                     m->state = 11;
@@ -2148,14 +2149,14 @@ void update_puffoid_damage_and_path_goal(Moby *m) {
             case 11:
                 break;
         }
-        RerollEffectCounter(m, d->fx);
+        StartColorFade(m, d->fx);
     }
     m->hit_slot = 255;
     StepColorFade(m, d->fx);
     if (d->f244 != 0) {
         if (m->state == 2 || (m->state == 3 && (m->anim_flags & 2))) {
             m->state = 10;
-            if (m->prev_seq != 2) {
+            if (m->next_seq != 2) {
                 MobyBlendAnimation(m, 2, 0, scale_ticks(10));
             }
         }
@@ -2201,8 +2202,8 @@ void update_moby_target_heading_and_conditional_movement(char *m, float *p) {
     float dist;
     float b = g_frame_time_sq * DEG(500);
     SteerAngleWithVelocity((float *)(m + 0x48), &data->turn_vel, t, b, b, g_frame_time_r * DEG(720));
-    dist = compute_interpolated_record_value(m);
-    if (((Moby *)m)->seq == ((Moby *)m)->prev_seq) {
+    dist = get_moby_anim_frame(m);
+    if (((Moby *)m)->seq == ((Moby *)m)->next_seq) {
         if (8.0f < dist && dist < 22.0f) {
             data->walk_speed = l11_puffoid_horizontal_speed_limit * *(float *)&g_frame_time_s;
             v[0] = FastCos(((Moby *)m)->rot.z) * 2;
@@ -2374,7 +2375,7 @@ void two_door_gate_update(struct PMoby *moby) {
         }
         case 1:
             if (vec_distance_xy(&moby->pos.x, (float *)&hero_x.motion.pos) < 12.0f &&
-                is_point_inside_clip_volume(&hero_x.motion.pos, d->unk10) != 0) {
+                is_point_in_cuboid(&hero_x.motion.pos, d->unk10) != 0) {
                 d->t = 0.0f;
                 moby->state = 2;
                 Moby_PlaySound(0, 4, (int)d->left);
@@ -2811,7 +2812,7 @@ void process_oil_tanker_damage_and_destruction(void *moby_v) {
             FastVecScale(vec, &moby->rot_row0, D_L11_001623C0_19108 * frame_scale_r);
             vec[2] += frame_scale_r * 0.08f;
             Moby_PlaySound_r(2, 0, moby);
-            cart_burst(moby, p1, -1, 3.0f, 13.0f);
+            spawn_small_explosion(moby, p1, -1, 3.0f, 13.0f);
             SpawnBreakFragment_r((char *)moby, 1538, (float *)p1, p2, scale_ticks(90), 0, vec, dv,
                                  g_frame_time_sq_r2 * 12.0f, dv);
             SpawnBreakFragment_r((char *)moby, 1539, (float *)p1, p2, scale_ticks(90), 0, vec, dv,
@@ -2924,7 +2925,7 @@ void oil_tanker_link_update(Moby *m) {
             qcopy(&d->prev_pos, &m->pos);
             break;
         case 1:
-            cart_burst(m, &m->pos, -1, 5.0f, 13.0f);
+            spawn_small_explosion(m, &m->pos, -1, 5.0f, 13.0f);
             FastVecScale(v, &m->rot_row0, oil_tanker_link_fragment_velocity_scale_gp * frame_scale);
             v[2] += frame_scale * 0.08f;
             SpawnBreakFragment_s((char *)m, 1925, &m->pos, &m->rot, scale_ticks(90), 0, v, pokitaru_zero_vec,
@@ -3218,7 +3219,7 @@ void FlyingCraftUpdate(unsigned char *moby) {
             FastAddRots(moby_vars->unk70, moby_vars->unk74);
             update_moby_path_transform(moby);
             if (((Moby *)moby)->state == 2) {
-                cart_burst(moby, (char *)&((Moby *)moby)->pos, -1, 2.0f, 13.0f);
+                spawn_small_explosion(moby, (char *)&((Moby *)moby)->pos, -1, 2.0f, 13.0f);
                 if (random_integer_below(2)) {
                     spawn_moby_with_random_yaw((char *)&((Moby *)moby)->pos, pokitaru_zero_vec, 1220);
                 } else {
@@ -3245,7 +3246,7 @@ void FlyingCraftUpdate(unsigned char *moby) {
                     moby_vars->wait_frames += 1;
                     if (scale_ticks(60) < moby_vars->wait_frames) {
                         ((Moby *)moby)->state = 1;
-                        if (((Moby *)moby)->prev_seq) {
+                        if (((Moby *)moby)->next_seq) {
                             MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                         }
                         ((Moby *)moby)->flags &= 0xFFFE;
@@ -3351,7 +3352,7 @@ void FlyingCraftUpdate(unsigned char *moby) {
             FastVecSub(scratch_vector, &((Hero *)g_hero)->motion.pos, &moby_vars->hero_prev);
             qcopy(&moby_vars->hero_prev, &((Hero *)g_hero)->motion.pos);
             FastVecAdd((float *)&((Moby *)moby)->pos, (float *)&((Moby *)moby)->pos, scratch_vector);
-            cart_burst(moby, (char *)&((Moby *)moby)->pos, -1, 2.0f, 13.0f);
+            spawn_small_explosion(moby, (char *)&((Moby *)moby)->pos, -1, 2.0f, 13.0f);
             if (random_integer_below(2)) {
                 spawn_moby_with_random_yaw((char *)&((Moby *)moby)->pos, pokitaru_zero_vec, 1220);
             } else {
@@ -3416,7 +3417,7 @@ char *activate_listed_blarg_ship(int idx) {
             d->turn_speed = g_frame_time * 20.0f;
             d->unk_98 = 0;
             d->unk_94 = 5.0f;
-            if (m->prev_seq != 0)
+            if (m->next_seq != 0)
                 MobyBlendAnimation(m, 0, 0, scale_ticks(10));
             m->flags &= 0xFFFE;
             *(int *)&m->collision = *(int *)(*(char **)&m->pclass + 0x10);
@@ -3545,7 +3546,7 @@ void spawn_bubble_surface_effects(char *m, float *ground, int n1, int n2) {
         v[1] = FastSin(a) * r;
         v[2] = random_float_between(g_frame_time * 3.0f, g_frame_time * 6.5f);
         k = random_int_between(90, 120);
-        PartType35Spawn(m + 0x10, v, random_integer_below(2), k);
+        spawn_drop_particle(m + 0x10, v, random_integer_below(2), k);
     }
     for (i = 0; i < n2; i++) {
         char *e;

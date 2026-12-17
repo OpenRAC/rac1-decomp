@@ -21,7 +21,7 @@ void morphoray_update(Moby *m) {
         morphoray_light_fade_timer = 0;
     }
     ready = 1;
-    if (m->prev_seq == 0 && compute_interpolated_record_value(m) < 6.0f) {
+    if (m->next_seq == 0 && get_moby_anim_frame(m) < 6.0f) {
         ready = 0;
     }
     FastDecTimer(&vars->shot_timer);
