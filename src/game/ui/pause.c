@@ -1673,11 +1673,11 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 if (noop_callback_p(24) != 0 && menu_system.state == 3) {
                     next_columns = noop_callback_p(24);
                     g_hero.refill_drones = 1;
-                    total = g_hero.ammo_capacity + next_columns;
+                    total = g_hero.drones_ready + next_columns;
                     if (total > 6) {
                         total = 6;
                     }
-                    g_hero.ammo_capacity = total;
+                    g_hero.drones_ready = total;
                 }
             } else {
                 menu_system.equipped[slot] = entry->id;
@@ -6110,13 +6110,13 @@ s32 LoadHandGadget(MenuScreen *screen) {
     do {
         moby = *drone;
         old_other = moby != 0 ? moby->oclass : -1;
-        new_class = i < g_hero.ammo_capacity ? MOBY_CLASS_DRONE : -1;
+        new_class = i < g_hero.drones_ready ? MOBY_CLASS_DRONE : -1;
         if (old_other != new_class) {
             moby = delete_moby(moby);
             if (new_class != -1) {
                 moby = create_menu_preview_moby(new_class);
                 offset = i * 4;
-                *height = i < g_hero.ammo_used ? 0.0f : 3.0f;
+                *height = i < g_hero.drone_count ? 0.0f : 3.0f;
                 *(f32 *)((u8 *)ammo_preview_velocities + offset) = 0; /* KEPT: [i]; by its index the sum comes later. */
                 if (moby != 0) {
                     *(void **)moby->pvars = screen;

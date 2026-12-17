@@ -1,176 +1,167 @@
 /* The US version. The shared one, in src/overlays/shared/walloper_and_beam_effects.c, says what it does. */
 void morphoray_update(Moby *m) {
-    Vq v0;
-    Vq v[3];
-    Vq mt[4];
-    Ray *p;
-    int flag;
-    int near;
-    Moby *hit;
-    int r;
+    Vec4A way;
+    Vec4A v[3];
+    Vec4A view[4];
+    MorphorayVars *vars;
+    int put_away;
+    int ready;
+    Moby *target;
+    int now;
 
-    flag = 0;
-    if (((Hero *)g_hero_r)->items[0].state == 3) {
-        flag = 1;
+    put_away = 0;
+    if (g_hero.items[0].state == 3) {
+        put_away = 1;
     }
-    p = (struct Ray *)m->pvars;
-    if (m->state == 0) {
-        m->state = 1;
-        morphoray_light_slot_r = -1;
-        morphoray_beam_voice_r = -1;
-        morphoray_light_fade_timer_r = 0;
+    vars = (MorphorayVars *)m->pvars;
+    if (m->state == MORPHORAY_STARTS) {
+        m->state = MORPHORAY_READY;
+        morphoray_light_slot = -1;
+        morphoray_beam_voice = -1;
+        morphoray_light_fade_timer = 0;
     }
-    near = 1;
+    ready = 1;
     if (m->prev_seq == 0 && compute_interpolated_record_value(m) < 6.0f) {
-        near = 0;
+        ready = 0;
     }
-    FastDecTimer(&p->timer);
-    if ((((unsigned int)((Hero *)g_hero_r)->state.control_mode < 2 ||
-          ((Hero *)g_hero_r)->state.control_mode == HERO_MODE_CROUCH ||
-          ((Hero *)g_hero_r)->state.control_mode == HERO_MODE_JUMP ||
-          ((Hero *)g_hero_r)->state.control_mode == HERO_MODE_LAND)) &&
-        (*(int *)pad_held & ((Hero *)g_hero_r)->items[0].button_mask) != 0 && !flag && near) {
-        if (((Hero *)g_hero_r)->item_anim_active == 0) {
+    FastDecTimer(&vars->shot_timer);
+    if ((((unsigned int)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_CROUCH ||
+          g_hero.state.control_mode == HERO_MODE_JUMP || g_hero.state.control_mode == HERO_MODE_LAND)) &&
+        (pad_held[0] & g_hero.items[0].button_mask) != 0 && !put_away && ready) {
+        if (g_hero.item_anim_active == 0) {
             start_equipped_item_animation();
         }
-        if (p->seen == 0) {
-            p->seen = 1;
-            if (((Stats *)item_usage)->kills <= 0xFFFE) {
-                ((Stats *)item_usage)->kills++;
-            }
-            r = scale_ticks(gameplay_event_frame_count_r) / 600;
-            if (((Stats *)item_usage)->best < r) {
-                ((Stats *)item_usage)->best = scale_ticks(gameplay_event_frame_count_r) / 600;
-            }
-            ((Stats *)item_usage)->levels = ((Stats *)item_usage)->levels | (1 << g_current_level_index_r) | 0x80000000;
+        if (vars->counted == 0) {
+            vars->counted = 1;
+            COUNT_USE(((UsageTable *)item_usage)->item[ITEM_MORPH_O_RAY])
         }
-        if (p->timer == 0) {
-            p->timer = scale_ticks(15);
+        if (vars->shot_timer == 0) {
+            vars->shot_timer = scale_ticks(15);
         }
-        moby_point_position(m, 0, p);
-        if (((Hero *)g_hero_r)->state.current == HERO_STATE_LOOK) {
+        moby_point_position(m, 0, vars);
+        if (g_hero.state.current == HERO_STATE_LOOK) {
             HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
         }
-        *(u128_2BDAF0 *)&v0 = 0;
-        if (((Hero *)g_hero_r)->state.current == HERO_STATE_LOOK_RELEASE_WAIT &&
-            (*(unsigned short *)((char *)((Hero *)g_hero_r)->moby + 0x34) & 1)) {
-            copy_matrix3x4(v, player_camera_r);
-            matrix_from_basis_rows(mt, v);
-            v0.z = 1.0f;
-            transform_vector(&v0, &v0, mt);
-        } else if (((Hero *)g_hero_r)->item_near_wall == 1) {
-            FastVecScale(&v0, &m->rot_row1, -1.0f);
+        *(VecQuad *)&way = 0;
+        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
+            /* they look through the eyes of the hero */
+            copy_matrix3x4(v, &gCameraLvl);
+            matrix_from_basis_rows(view, v);
+            way.z = 1.0f;
+            transform_vector(&way, &way, view);
+        } else if (g_hero.item_near_wall == 1) {
+            FastVecScale(&way, &m->rot_row1, -1.0f);
         } else {
-            v0.x = 1.0f;
-            transform_vector_by_basis(&v0, &v0, ((Hero *)g_hero_r)->basis[0].f);
+            way.x = 1.0f;
+            transform_vector_by_basis(&way, &way, g_hero.basis[0].f);
         }
-        p->yaw = fast_atan2(v0.x, v0.y);
-        p->pitch = fast_atan2(vector_length_xy(&v0), v0.z);
-        *(u128_2BDAF0 *)&v[0] = *(u128_2BDAF0 *)p->pos;
-        hit = select_morphoray_target_and_adjust_aim_r(m, &v[0], &p->yaw, &p->pitch);
-        fast_dec_timer(&p->delay);
-        if (p->target != 0) {
-            if (p->target->state == 254) {
-                p->target = 0;
-                p->delay = 0;
-            } else if (p->target->state == 253) {
-                p->target = 0;
-                p->delay = 0;
+        vars->yaw = fast_atan2(way.x, way.y);
+        vars->pitch = fast_atan2(vector_length_xy(&way), way.z);
+        *(VecQuad *)&v[0] = *(VecQuad *)&vars->start;
+        target = select_morphoray_target_and_adjust_aim(m, (float *)&v[0], &vars->yaw, &vars->pitch);
+        fast_dec_timer(&vars->target_wait);
+        if (vars->target != 0) {
+            if (vars->target->state == 254) {
+                vars->target = 0;
+                vars->target_wait = 0;
+            } else if (vars->target->state == 253) {
+                vars->target = 0;
+                vars->target_wait = 0;
             }
         }
-        if (hit != 0 || p->delay != 0) {
-            if (hit != 0) {
-                float *s = get_moby_target_info_r(hit);
-                if (hit != p->target && p->delay == 0) {
-                    p->target = hit;
-                    p->total = IntToFloat(((short *)s)[2]);
-                    p->left = s[0];
-                    p->delay = scale_ticks(30);
-                    if (p->total <= 1.0f) {
-                        p->left = 0.0f;
+        if (target != 0 || vars->target_wait != 0) {
+            if (target != 0) {
+                MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
+                if (target != vars->target && vars->target_wait == 0) {
+                    vars->target = target;
+                    vars->full_health = IntToFloat(info->kind);
+                    vars->health_left = info->health;
+                    vars->target_wait = scale_ticks(30);
+                    if (vars->full_health <= 1.0f) {
+                        vars->health_left = 0.0f;
                     }
-                    p->snd = show_hud_element_r(4, 0x7533, hud_init_particles, hud_update_particles,
-                                                draw_uniform_size_hud_stars, &D_L00_001617BC_2BDAF0, 10000);
+                    vars->meter = show_hud_element_v(4, 30003, hud_init_particles, hud_update_particles,
+                                                     draw_uniform_size_hud_stars, &morphoray_meter, METER_FULL);
                 }
             }
             {
-                float a = IntToFloat(hero_globals_base_r[2]) * 0.33f + 1.0f;
-                float d = p->left - D_L00_001617B0_2BDAF0 * g_frame_time_r * a;
-                p->left = d;
-                if (d < 0.0f) {
-                    p->left = 0.0f;
+                float strength = IntToFloat(hero_globals_base[2]) * 0.33f + 1.0f; /* the gold one */
+                float left = vars->health_left - morphoray_drain_rate * g_frame_time * strength;
+                vars->health_left = left;
+                if (left < 0.0f) {
+                    vars->health_left = 0.0f;
                 }
             }
-            D_L00_001617BC_2BDAF0 = 10000 - truncate_float_to_s32_r2(p->left * 10000.0f / p->total);
+            morphoray_meter =
+                METER_FULL - truncate_float_to_s32(vars->health_left * (float)METER_FULL / vars->full_health);
         }
-        if (p->target != 0 && p->left <= 0.0f) {
-            if (g_current_level_index_r == LEVEL_RILGAR && p->target->oclass == MOBY_CLASS_EXTERMITANK &&
-                ((Skill_2BDAF0 *)gSkillPoints_r)->f8 == 0) {
-                ((Skill_2BDAF0 *)gSkillPoints_r)->f8 = 1;
+        if (vars->target != 0 && vars->health_left <= 0.0f) {
+            if (g_current_level_index == LEVEL_RILGAR && vars->target->oclass == MOBY_CLASS_EXTERMITANK &&
+                ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] == 0) {
+                ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
-            spawn_morphoray_chicken(p->target);
-            p->target = 0;
+            spawn_morphoray_chicken(vars->target);
+            vars->target = 0;
         }
-        update_beam_ring_rail_and_pulse_effects_r(m);
-        if (morphoray_light_slot_r == -1) {
-            morphoray_light_slot_r = allocate_packed_color_point_light_slot((float *)&m->pos, 7.5f, 0.0f, 0x207F7F);
+        update_morphoray_beam(m);
+        if (morphoray_light_slot == -1) {
+            morphoray_light_slot = allocate_packed_color_point_light_slot((float *)&m->pos, 7.5f, 0.0f, 0x207F7F);
         }
-        if (morphoray_light_slot_r >= 0) {
-            morphoray_light_fade_timer_r = scale_ticks(20);
+        if (morphoray_light_slot >= 0) {
+            morphoray_light_fade_timer = scale_ticks(20);
             vec_scale_to_length(&v[0], &m->rot_row1, -0.5f);
-            FastVecAdd(&v[1], p, &v[0]);
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[0] = v[1].x;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[1] = v[1].y;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[2] = v[1].z;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].radius = 7.5f;
+            FastVecAdd(&v[1], vars, &v[0]);
+            level_point_lights[morphoray_light_slot].pos.x = v[1].x;
+            level_point_lights[morphoray_light_slot].pos.y = v[1].y;
+            level_point_lights[morphoray_light_slot].pos.z = v[1].z;
+            level_point_lights[morphoray_light_slot].pos.w = 7.5f;
         }
-        if (voice_is_playing(m, morphoray_beam_voice_r) == 0) {
-            morphoray_beam_voice_r = Moby_PlaySound_r(0, 4, m);
+        if (voice_is_playing(m, morphoray_beam_voice) == 0) {
+            morphoray_beam_voice = Moby_PlaySound_v(0, 4, m);
         }
     } else {
-        p->target = 0;
-        p->seen = 0;
-        p->delay = 0;
-        if (p->snd != -1) {
-            remove_hud_item(p->snd);
-            p->snd = -1;
+        vars->target = 0;
+        vars->counted = 0;
+        vars->target_wait = 0;
+        if (vars->meter != -1) {
+            remove_hud_item(vars->meter);
+            vars->meter = -1;
         }
-        D_L00_0016188C_2BDAF0 = 1;
-        if (morphoray_light_slot_r >= 0) {
-            float f;
-            vec_scale_to_length(&v0, &m->rot_row1, -0.5f);
-            FastVecAdd(&v[0], p, &v0);
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[0] = v[0].x;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[1] = v[0].y;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].pos[2] = v[0].z;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].radius = 7.5f;
-            f = IntToFloat(morphoray_light_fade_timer_r) * 0.05f;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].col[0] = f;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].col[1] = f;
-            ((Light *)level_point_lights_r)[morphoray_light_slot_r].col[2] = f * 0.25f;
-            if (fast_dec_timer(&morphoray_light_fade_timer_r) != 0) {
-                release_point_light_slot(morphoray_light_slot_r);
-                morphoray_light_slot_r = -1;
+        morphoray_beam_is_new_gp = 1;
+        if (morphoray_light_slot >= 0) {
+            float bright;
+            vec_scale_to_length(&way, &m->rot_row1, -0.5f);
+            FastVecAdd(&v[0], vars, &way);
+            level_point_lights[morphoray_light_slot].pos.x = v[0].x;
+            level_point_lights[morphoray_light_slot].pos.y = v[0].y;
+            level_point_lights[morphoray_light_slot].pos.z = v[0].z;
+            level_point_lights[morphoray_light_slot].pos.w = 7.5f;
+            bright = IntToFloat(morphoray_light_fade_timer) * 0.05f;
+            level_point_lights[morphoray_light_slot].red = bright;
+            level_point_lights[morphoray_light_slot].green = bright;
+            level_point_lights[morphoray_light_slot].blue = bright * 0.25f;
+            if (fast_dec_timer(&morphoray_light_fade_timer) != 0) {
+                release_point_light_slot(morphoray_light_slot);
+                morphoray_light_slot = -1;
             }
         }
-        if (morphoray_light_slot_r >= 0 && morphoray_light_fade_timer_r == 0) {
-            release_point_light_slot(morphoray_light_slot_r);
-            morphoray_light_slot_r = -1;
+        if (morphoray_light_slot >= 0 && morphoray_light_fade_timer == 0) {
+            release_point_light_slot(morphoray_light_slot);
+            morphoray_light_slot = -1;
         }
-        if (morphoray_beam_voice_r >= 0) {
-            if (morphoray_beam_voice_r != -1 &&
-                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 112))->owner == m &&
-                ((VoicePoolRow *)(voice_pool_r + morphoray_beam_voice_r * 112))->state != 0) {
-                Sound_StopSlot(morphoray_beam_voice_r);
+        if (morphoray_beam_voice >= 0) {
+            if (morphoray_beam_voice != -1 && VOICE_ROW(morphoray_beam_voice)->owner == m &&
+                VOICE_ROW(morphoray_beam_voice)->state != 0) {
+                Sound_StopSlot(morphoray_beam_voice);
             }
-            morphoray_beam_voice_r = -1;
+            morphoray_beam_voice = -1;
         }
         cancel_hero_item_animation();
     }
-    if (flag && morphoray_light_slot_r >= 0) {
-        release_point_light_slot(morphoray_light_slot_r);
-        morphoray_light_slot_r = -1;
+    if (put_away && morphoray_light_slot >= 0) {
+        release_point_light_slot(morphoray_light_slot);
+        morphoray_light_slot = -1;
     }
 }

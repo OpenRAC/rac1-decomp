@@ -351,8 +351,8 @@ func_L00_002B6BC8	VisibombMissileSpawn	creates type 0xAC (172) moby, class of vi
 func_L00_002B6FF0	SpawnSparkBurstAtMoby	spawns sparks and glow flashes at a moby (comment)	
 func_L00_002B7430	VisibombMissileUpdate	visibomb_missile update class 172 (comment)	
 func_L00_002BA608	StartBeamWhenPending	starts beam, lays 19 points toward target (comment)	
-func_L00_002BD4A8	DrawBillboardQuad	builds a four-vector billboard quad around a point (comment)	
-func_L00_002BE3A8	TeslaClawArcDraw	Tesla claw arc: bends beam toward target, builds rails (comment)	
+func_L00_002BD4A8	draw_walloper_glow	builds a four-vector billboard quad around a point (comment)	
+func_L00_002BE3A8	update_morphoray_beam	Tesla claw arc: bends beam toward target, builds rails (comment)	
 func_L00_002C0B18	StepVectorToward	steps a vector by n additions of the normalised difference (comment)	
 func_L00_002C0BB8	UpdateHomingState	updates homing state block: turn rate, heading, clamped speed (comment)	
 func_L00_002C0CF8	TryMobyHop	tries a hop toward q, probing ground and path (comment)	
@@ -1612,22 +1612,22 @@ func_L00_002B8690	Moby175SlotsUpdate	comment: per-frame update of ten slot table
 func_L00_002B8860	DrawBillboardLitQuads	comment: draws ten billboard-lit quads around a moby using offset table	
 func_L00_002B9A90	SlotList_Add	body: stores val in first empty of 15 slots	
 func_L00_002B9AD8	Moby177Update	names.tsv UpdateMoby_177 all levels; gadget button pressed reach handling	
-func_L00_002BBC78	UpdateScrollingStrips	comment: scrolls texture offset and refreshes five scrolling-strip records of a moby	
-func_L00_002BBDE8	DrawScrollingRibbon	comment: ribbon of quads along a polyline, two passes, scrolled texture, colours from globals	
-func_L00_002BC3B8	DrawMobyGlowQuads	comment: builds and draws two layered glow quads around a moby	
-func_L00_002BC668	SpawnMoby179	body: CreateMoby(0xB3) storing the source moby as parent; update is UpdateMoby_179	
+func_L00_002BBC78	draw_tesla_beam	comment: scrolls texture offset and refreshes five scrolling-strip records of a moby	
+func_L00_002BBDE8	draw_tesla_ribbon	comment: ribbon of quads along a polyline, two passes, scrolled texture, colours from globals	
+func_L00_002BC3B8	draw_tesla_glow	comment: builds and draws two layered glow quads around a moby	
+func_L00_002BC668	spawn_trailing_flame	body: CreateMoby(0xB3) storing the source moby as parent; update is UpdateMoby_179	
 func_L00_002BC708	Moby179Update	role UpdateMoby_179; comment: follows parent's flag and spins	
 func_L00_002BC860	Moby180Update	role UpdateMoby_180; comment: scatters ten fading sparkle quads around the hero	
-func_L00_002BCE08	DrawRibbonSlots	body: draw callback; for each active slot of ten-entry table draws a ribbon then billboard	
-func_L00_002BCED0	DrawRibbonEdgeColored	comment: ribbon of quads along polyline, two passes with edge colouring (no scroll)	
+func_L00_002BCE08	draw_walloper_effect	body: draw callback; for each active slot of ten-entry table draws a ribbon then billboard	
+func_L00_002BCED0	draw_walloper_arc	comment: ribbon of quads along polyline, two passes with edge colouring (no scroll)	
 func_L00_002BDAF0	MorphorayUpdate	comment: Morphoray (moby class 185) update; role UpdateMoby_185	
-func_L00_002BEF58	DrawTexturedBand	comment: scrolls two texture accumulators and draws 10x20 band of textured quads	
-func_L00_002BF380	DrawScrollingRibbonColored	comment: ribbon along polyline, scrolled texture, colour parameter	
-func_L00_002BFB98	DrawMobyQuadTintedWhite	comment: draws textured quad twice, first tinted then white, from moby orientation	
-func_L00_002BFE98	Hero_SetMotionBlock	body: copies five fields from block a into hero struct at +0x1ED0..+0x1F08	
-func_L00_002BFED0	Hero_GetMotionBlock	body: copies five hero fields +0x1ED0..+0x1F08 into block a	
-func_L00_002BFF08	Hero_SetTargetBlock	body: copies fields from block a into hero struct at +0x1F10..+0x1F40	
-func_L00_002BFF50	Hero_GetTargetBlock	body: copies hero fields +0x1F20..+0x1F40 into block a	
+func_L00_002BEF58	draw_morphoray_beam	comment: scrolls two texture accumulators and draws 10x20 band of textured quads	
+func_L00_002BF380	draw_morphoray_rail	comment: ribbon along polyline, scrolled texture, colour parameter	
+func_L00_002BFB98	draw_morphoray_glow	comment: draws textured quad twice, first tinted then white, from moby orientation	
+func_L00_002BFE98	load_bot_walk	body: copies five fields from block a into hero struct at +0x1ED0..+0x1F08	
+func_L00_002BFED0	store_bot_walk	body: copies five hero fields +0x1ED0..+0x1F08 into block a	
+func_L00_002BFF08	load_bot_hop	body: copies fields from block a into hero struct at +0x1F10..+0x1F40	
+func_L00_002BFF50	store_bot_hop	body: copies hero fields +0x1F20..+0x1F40 into block a	
 func_L00_002C1110	SpawnMoby186	body: CreateMoby(0xBA) with owner, position and rotation	
 func_L00_002C2A20	Moby188Update	role UpdateMoby_188; runs func_L00_002C2A80 or sets +0xBC from pad mask	
 func_L00_002C2A80	Moby188_StateStep	body: state 0 snaps to ground, state 1 spins and checks hero proximity then triggers; called from Moby188Update	
@@ -3081,7 +3081,7 @@ func_L00_002B9730	EffectSlots_SparkUpdate	Own comment: updates 15 slots, spawns 
 func_L00_002BD6B8	Aim_FindAssistTarget	Picks aim-assist target by heading/pitch/angle scoring and collision; refines heading, pitch	
 func_L00_002BFDB8	Hero_ProbeSphereRaised	Nudges position up, coll_sphere test, lowers a global on success	
 func_L00_002BFF88	Ground_ProbeHeightBelow	Own comment: probe below point and return ground height offset or zero	
-func_L00_002C0098	Aim_PickBestTarget	Scores class-5 mobs within 40 by distance/angle/height; returns best	
+func_L00_002C0098	select_doom_bot_target	Scores class-5 mobs within 40 by distance/angle/height; returns best	
 func_L00_002C0358	Aim_SweepBestAngle	Sweeps angle arc in steps, returns best angle by hit distance	
 func_L00_002C11D0	Moby_ProbeGroundState	Own comment: probes between nudged points; state check may override default result with 11	
 func_L00_002C4E00	ThrownObject_TracePath	Same body as ProjectilePath_Trace taking ThrowVars; caller ThrownObjectUpdate	
@@ -5237,115 +5237,115 @@ D_L00_001C4128	debug_display_mode_names	draw_debug_menu: string table indexed by
 D_L00_00173180	timed_text_records	draw_framebuffer_with_timed_text: records drawn by draw_timed_text until a negative key	
 D_L00_001C3C10	effect3_font_metrics	print_text_with_texture_3: font metrics table passed to FontPrint, like normal_font_metrics	
 D_L00_0015F40C	level_globals_saved	Moby_SaveGlobalsState/RestoreGlobalsState: 1 while the fog and draw globals are saved in a moby	
-D_L00_001616BC	beam_arc_tex_scroll	draw_beam_and_arc_effects: texture offset lowered by speed*frame_scale, wraps at -8	
-D_L00_001616C0	beam_arc_tex_scroll_speed	draw_beam_and_arc_effects: rate subtracted from the arc texture scroll each frame	
-D_L00_001616C4	beam_arc_inner_color	draw_beam_and_arc_two_pass_quads: first-pass RGB, alpha arg OR'd in at bit 24	
-D_L00_001616C8	beam_arc_outer_color	draw_beam_and_arc_two_pass_quads: second-pass RGB, alpha arg OR'd in at bit 24	
-D_L00_00161708	beam_arc_inner_tex	draw_beam_and_arc_two_pass_quads: GetEffectTex id of the first pass	
-D_L00_0016170C	beam_arc_outer_tex	draw_beam_and_arc_two_pass_quads: GetEffectTex id of the second pass	
-D_L00_001616A4	beam_arc_main_inner_alpha	draw_beam_and_arc_effects: first-pass alpha for the main strip at 0x001DB8C0	
-D_L00_001616AC	beam_arc_main_outer_alpha	draw_beam_and_arc_effects: second-pass alpha for the main strip at 0x001DB8C0	
-D_L00_001616CC	beam_arc_main_half_width	draw_beam_and_arc_two_pass_quads: scales the camera-cross vector for the first-pass ribbon edges	
-D_L00_001616D0	beam_arc_main_outer_half_width	draw_beam_and_arc_effects: sy arg (second-pass edge scale) for the main strip	
-D_L00_00161700	beam_arc_main_end_extension	draw_beam_and_arc_effects: sz arg (end-segment extension) for the main strip	
-D_L00_001616D4	beam_arc_second_inner_alpha	draw_beam_and_arc_effects: first-pass alpha for the strip at 0x001DB8C0+0x140	
-D_L00_001616D8	beam_arc_second_outer_alpha	draw_beam_and_arc_effects: second-pass alpha for the strip at 0x001DB8C0+0x140	
-D_L00_001616DC	beam_arc_bolt_half_width	draw_beam_and_arc_effects: sx arg for the second strip and all four arc bolts	
-D_L00_001616E0	beam_arc_bolt_outer_half_width	draw_beam_and_arc_effects: sy arg for the second strip and all four arc bolts	
-D_L00_00161704	beam_arc_second_end_extension	draw_beam_and_arc_effects: sz arg for the strip at 0x001DB8C0+0x140	
-D_L00_001DBD20	beam_arc_bolt_points	draw_beam_and_arc_effects: four 5-point (0x50) bolt polylines drawn as ribbons	
-D_L00_00161730	beam_arc_bolt0_alpha	draw_beam_and_arc_effects: short alpha of bolt 0 (both passes)	
-D_L00_00161710	beam_anchor_quad_color	draw_beam_anchor_camera_facing_quads: colour of the first camera-facing quad	
-D_L00_00161718	beam_anchor_quad_size	draw_beam_anchor_camera_facing_quads: base scale (+random 0.025) of the first quad	
-D_L00_0016171C	beam_anchor_outer_quad_size	draw_beam_anchor_camera_facing_quads: base scale (+random 0.05) of the second quad	
-D_L00_001DB860	beam_anchor_quad_corners	draw_beam_anchor_camera_facing_quads: unit corner vectors scaled by the quad size	
-D_L00_001DB8A0	beam_anchor_quad_uvs	draw_beam_anchor_camera_facing_quads: per-corner u,v copied into the quad	
-func_L00_002BA7C8	build_beam_and_arc_points	called per frame before draw_beam_and_arc_effects is queued; its asm fills the 0x001DB8C0 strips and 0x001DBD20 bolt points	
+D_L00_001616BC	tesla_scroll	draw_beam_and_arc_effects: texture offset lowered by speed*frame_scale, wraps at -8	
+D_L00_001616C0	tesla_scroll_speed	draw_beam_and_arc_effects: rate subtracted from the arc texture scroll each frame	
+D_L00_001616C4	tesla_outer_color	draw_beam_and_arc_two_pass_quads: first-pass RGB, alpha arg OR'd in at bit 24	
+D_L00_001616C8	tesla_color	draw_beam_and_arc_two_pass_quads: second-pass RGB, alpha arg OR'd in at bit 24	
+D_L00_00161708	tesla_outer_texture	draw_beam_and_arc_two_pass_quads: GetEffectTex id of the first pass	
+D_L00_0016170C	tesla_inner_texture	draw_beam_and_arc_two_pass_quads: GetEffectTex id of the second pass	
+D_L00_001616A4	tesla_outer_alpha	draw_beam_and_arc_effects: first-pass alpha for the main strip at 0x001DB8C0	
+D_L00_001616AC	tesla_inner_alpha	draw_beam_and_arc_effects: second-pass alpha for the main strip at 0x001DB8C0	
+D_L00_001616CC	tesla_outer_half_width	draw_beam_and_arc_two_pass_quads: scales the camera-cross vector for the first-pass ribbon edges	
+D_L00_001616D0	tesla_inner_half_width	draw_beam_and_arc_effects: sy arg (second-pass edge scale) for the main strip	
+D_L00_00161700	tesla_inner_overlap	draw_beam_and_arc_effects: sz arg (end-segment extension) for the main strip	
+D_L00_001616D4	tesla_side_outer_alpha	draw_beam_and_arc_effects: first-pass alpha for the strip at 0x001DB8C0+0x140	
+D_L00_001616D8	tesla_side_inner_alpha	draw_beam_and_arc_effects: second-pass alpha for the strip at 0x001DB8C0+0x140	
+D_L00_001616DC	tesla_side_outer_half_width	draw_beam_and_arc_effects: sx arg for the second strip and all four arc bolts	
+D_L00_001616E0	tesla_side_inner_half_width	draw_beam_and_arc_effects: sy arg for the second strip and all four arc bolts	
+D_L00_00161704	tesla_side_inner_overlap	draw_beam_and_arc_effects: sz arg for the strip at 0x001DB8C0+0x140	
+D_L00_001DBD20	tesla_arc_points	draw_beam_and_arc_effects: four 5-point (0x50) bolt polylines drawn as ribbons	
+D_L00_00161730	tesla_arc_alpha_0	draw_beam_and_arc_effects: short alpha of bolt 0 (both passes)	
+D_L00_00161710	tesla_glow_color	draw_beam_anchor_camera_facing_quads: colour of the first camera-facing quad	
+D_L00_00161718	tesla_glow_outer_size	draw_beam_anchor_camera_facing_quads: base scale (+random 0.025) of the first quad	
+D_L00_0016171C	tesla_glow_inner_size	draw_beam_anchor_camera_facing_quads: base scale (+random 0.05) of the second quad	
+D_L00_001DB860	tesla_glow_corners	draw_beam_anchor_camera_facing_quads: unit corner vectors scaled by the quad size	
+D_L00_001DB8A0	tesla_glow_uvs	draw_beam_anchor_camera_facing_quads: per-corner u,v copied into the quad	
+func_L00_002BA7C8	update_tesla_beam	called per frame before draw_beam_and_arc_effects is queued; its asm fills the 0x001DB8C0 strips and 0x001DBD20 bolt points	
 D_L00_001DBEA0	walloper_arc_points	walloper_update: ten 5-point (0x50) arc polylines, rebuilt when an arc timer expires	
-D_L00_001DC1D8	walloper_arc_alpha	walloper_update: per-arc short alpha (0x40 new, 0x20 decaying, 0), scaled by the fade in draw	
+D_L00_001DC1D8	walloper_arc_alphas	walloper_update: per-arc short alpha (0x40 new, 0x20 decaying, 0), scaled by the fade in draw	
 D_L00_0016179C	walloper_fade_in_timer	walloper_update: countdown; fade = 1 - left/total while running	
 D_L00_001617A0	walloper_fade_out_timer	walloper_update: countdown after frame 12; fade = left/total while running	
-D_L00_00161778	walloper_fade_in_ticks	walloper_update: scale_ticks length loaded into the fade-in timer	
-D_L00_0016177C	walloper_fade_out_ticks	walloper_update: scale_ticks length loaded into the fade-out timer	
-D_L00_001617A4	walloper_effect_fade	walloper_update: 0..1 fade that scales arc and glow quad alpha	
-D_L00_00161774	walloper_arc_spread	walloper_update: radius passed to random_spherical_offset for new arc points	
-D_L00_00161760	walloper_arc_half_width	draw_walloper_arc_and_quad_effects: sx arg for each arc ribbon	
-D_L00_00161764	walloper_arc_outer_half_width	draw_walloper_arc_and_quad_effects: sy arg for each arc ribbon	
-D_L00_00161750	walloper_arc_inner_color	draw_walloper_arc_two_pass_quads: first-pass RGB, alpha OR'd in at bit 24	
-D_L00_00161754	walloper_arc_outer_color	draw_walloper_arc_two_pass_quads: second-pass RGB, alpha OR'd in at bit 24	
-D_L00_00161780	walloper_arc_inner_tex	draw_walloper_arc_two_pass_quads: GetEffectTex id of the first pass	
-D_L00_00161784	walloper_arc_outer_tex	draw_walloper_arc_two_pass_quads: GetEffectTex id of the second pass	
-D_L00_00161788	walloper_glow_quad_size	draw_walloper_camera_facing_quad: scales the corner vectors of the glow quad	
-D_L00_0016178C	walloper_glow_forward_offset	draw_walloper_camera_facing_quad: moby forward axis scale for the quad centre	
+D_L00_00161778	walloper_fade_in_time	walloper_update: scale_ticks length loaded into the fade-in timer	
+D_L00_0016177C	walloper_fade_out_time	walloper_update: scale_ticks length loaded into the fade-out timer	
+D_L00_001617A4	walloper_brightness	walloper_update: 0..1 fade that scales arc and glow quad alpha	
+D_L00_00161774	walloper_arc_step	walloper_update: radius passed to random_spherical_offset for new arc points	
+D_L00_00161760	walloper_arc_outer_half_width	draw_walloper_arc_and_quad_effects: sx arg for each arc ribbon	
+D_L00_00161764	walloper_arc_inner_half_width	draw_walloper_arc_and_quad_effects: sy arg for each arc ribbon	
+D_L00_00161750	walloper_arc_outer_color	draw_walloper_arc_two_pass_quads: first-pass RGB, alpha OR'd in at bit 24	
+D_L00_00161754	walloper_arc_inner_color	draw_walloper_arc_two_pass_quads: second-pass RGB, alpha OR'd in at bit 24	
+D_L00_00161780	walloper_arc_outer_texture	draw_walloper_arc_two_pass_quads: GetEffectTex id of the first pass	
+D_L00_00161784	walloper_arc_inner_texture	draw_walloper_arc_two_pass_quads: GetEffectTex id of the second pass	
+D_L00_00161788	walloper_glow_size	draw_walloper_camera_facing_quad: scales the corner vectors of the glow quad	
+D_L00_0016178C	walloper_glow_offset	draw_walloper_camera_facing_quad: moby forward axis scale for the quad centre	
 D_L00_00161790	walloper_glow_color	draw_walloper_camera_facing_quad: quad colour on 3 of 4 random picks	
-D_L00_00161794	walloper_glow_flicker_color	draw_walloper_camera_facing_quad: quad colour when random_integer_below(4) == 0	
-D_L00_00161798	walloper_glow_tex	draw_walloper_camera_facing_quad: GetEffectTex id of the glow quad	
+D_L00_00161794	walloper_glow_flash_color	draw_walloper_camera_facing_quad: quad colour when random_integer_below(4) == 0	
+D_L00_00161798	walloper_glow_texture	draw_walloper_camera_facing_quad: GetEffectTex id of the glow quad	
 D_L00_001DBE60	walloper_glow_quad_corners	draw_walloper_camera_facing_quad: four corner vectors scaled and transformed into the quad	
-D_L00_001617A8	aim_assist_cone_degrees	Aim_FindAssistTarget: degree limit (x pi/180) on a candidate's apparent angle	
-D_L00_001617AC	tesla_arc_range	Aim_FindAssistTarget search limit; TeslaClawArcDraw untargeted beam length and pulse travel	
+D_L00_001617A8	morphoray_aim_angle	Aim_FindAssistTarget: degree limit (x pi/180) on a candidate's apparent angle	
+D_L00_001617AC	morphoray_range	Aim_FindAssistTarget search limit; TeslaClawArcDraw untargeted beam length and pulse travel	
 D_L00_001617B0	morphoray_drain_rate	MorphorayUpdate: per-frame amount taken from the target's remaining morph time	
-D_L00_001617BC	morphoray_sound_value	MorphorayUpdate: 10000 - progress*10000, passed by pointer to the loop sound	
-D_L00_0016188C	tesla_chain_reset_pending	set by MorphorayUpdate when the beam drops; reset_beam_chain_and_pulse_state rebuilds the chain and clears it	
-D_L00_0016189C	tesla_chain_segment_length	reset/TeslaClawArcDraw: beam length times segment ratio, step between chain points	
-D_L00_001DC260	tesla_chain_points	TeslaClawArcDraw: 12 beam chain points from the moby to the target	
-D_L00_001617C0	tesla_chain_segment_ratio	TeslaClawArcDraw: beam length times this gives the segment length; also i*ratio blend factor	
-D_L00_001617C4	tesla_homing_start_segment	TeslaClawArcDraw: chain points past this index bend toward the target	
-D_L00_001617C8	tesla_rail_twist_speed	TeslaClawArcDraw: added to the twist phase each frame (angle-wrapped)	
-D_L00_001618A0	tesla_rail_twist_phase	TeslaClawArcDraw: running angle for the side-rail spiral; cleared on reset	
-D_L00_001617CC	tesla_rail_twist_per_segment	TeslaClawArcDraw: phase added per chain index for the rail offset angle	
-D_L00_001617D4	tesla_ring_angle_step	TeslaClawArcDraw: angle between the 20 vertices of each ring	
-D_L00_001617D8	tesla_ring_radius_start	TeslaClawArcDraw: ring radius at the beam start (lerp by t)	
-D_L00_001617DC	tesla_ring_radius_end	TeslaClawArcDraw: ring radius at the beam end (lerp by t)	
-D_L00_001617FC	tesla_rail_offset_start	TeslaClawArcDraw: side-rail distance at the beam start (lerp by t)	
-D_L00_00161800	tesla_rail_offset_end	TeslaClawArcDraw: side-rail distance at the beam end (lerp by t)	
-D_L00_00161804	tesla_spark_spacing	TeslaClawArcDraw: spark step along the beam; spark count = len*1.2/spacing	
-D_L00_0016180C	tesla_spark_spread_angle	TeslaClawArcDraw: max random angle for the spark direction	
-D_L00_00161810	tesla_spark_side_offset	TeslaClawArcDraw: moby side-axis scale for the spark start	
-D_L00_00161814	tesla_pulse_spawn_ticks	TeslaClawArcDraw: reload of the pulse spawn timer	
-D_L00_001618F4	tesla_pulse_spawn_timer	TeslaClawArcDraw: countdown; on expiry a free pulse slot is started	
-D_L00_0016181C	tesla_pulse_life_ticks	TeslaClawArcDraw: life timer given to a new pulse	
-D_L00_00161820	tesla_pulse_fade_ticks	TeslaClawArcDraw: below this life the pulse alpha drops each frame	
-D_L00_00161838	tesla_pulse_fade_step	TeslaClawArcDraw: alpha taken from a fading pulse each frame	
-D_L00_00161818	tesla_pulse_speed	TeslaClawArcDraw: distance a pulse moves per frame (x frame scale)	
-D_L00_0016182C	tesla_pulse_start_size	TeslaClawArcDraw: pulse size at spawn (lerp start)	
-D_L00_00161828	tesla_pulse_end_size	TeslaClawArcDraw: pulse size at full travel (lerp end)	
-D_L00_001618E8	tesla_pulse_active	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse in-use flags	
-D_L00_001618B8	tesla_pulse_alpha	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse alphas	
-D_L00_001618D8	tesla_pulse_size	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse quad sizes	
-D_L00_001DD3A0	tesla_pulse_pos	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse positions	
-D_L00_001DD3D0	tesla_pulse_dir	TeslaClawArcDraw: 3 pulse travel directions (unit first chain segment)	
-D_L00_001DC220	tesla_quad_corners	draw_beam_pulse_quads/draw_beam_origin_camera_facing_quads: four corner vectors scaled by quad size	
-D_L00_00161830	tesla_pulse_color	draw_beam_pulse_quads: pulse colour when the D_0013E633[2] byte is 0	
-D_L00_00161834	tesla_pulse_alt_color	draw_beam_pulse_quads: pulse colour when the D_0013E633[2] byte is set	
-D_L00_00161888	tesla_origin_quad_color	draw_beam_origin_camera_facing_quads: colour of the first origin quad	
-D_L00_00161884	tesla_origin_forward_offset	draw_beam_origin_camera_facing_quads: forward distance from the first chain point	
-D_L00_0016187C	tesla_origin_quad_size	draw_beam_origin_camera_facing_quads: corner scale of the coloured quad	
-D_L00_00161880	tesla_origin_core_quad_size	draw_beam_origin_camera_facing_quads: corner scale of the white quad	
-D_L00_0016185C	tesla_rail_tex_scroll	draw_beam_ring_and_rail_effects: rail texture offset, wraps at -8	
-D_L00_00161860	tesla_rail_tex_scroll_speed	draw_beam_ring_and_rail_effects: rate subtracted from the rail texture scroll	
-D_L00_0016183C	tesla_rail_inner_alpha	draw_beam_ring_and_rail_effects: first-pass alpha of both side rails	
-D_L00_00161840	tesla_rail_outer_alpha	draw_beam_ring_and_rail_effects: second-pass alpha of both side rails	
-D_L00_00161844	tesla_rail_half_width	DrawScrollingRibbonColored: first-pass edge scale of the rail ribbon	
-D_L00_00161848	tesla_rail_outer_half_width	draw_beam_ring_and_rail_effects: sy arg for both rails	
-D_L00_0016184C	tesla_rail_end_extension	draw_beam_ring_and_rail_effects: sz arg for both rails	
-D_L00_00161854	tesla_rail0_outer_color	draw_beam_ring_and_rail_effects: second-pass colour of rail 0	
-D_L00_00161858	tesla_rail1_outer_color	draw_beam_ring_and_rail_effects: second-pass colour of rail 1	
-D_L00_001DC320	tesla_rail0_points	TeslaClawArcDraw: 12 points offset to one side of the chain (+z offset)	
-D_L00_001DC3E0	tesla_rail1_points	TeslaClawArcDraw: 12 points mirrored to the other side (-z offset)	
-D_L00_00161850	tesla_rail_inner_color	DrawScrollingRibbonColored: first-pass RGB, alpha OR'd in at bit 24	
-D_L00_00161874	tesla_rail_inner_tex	DrawScrollingRibbonColored: GetEffectTex id of the first pass	
-D_L00_00161878	tesla_rail_outer_tex	DrawScrollingRibbonColored: GetEffectTex id of the second pass	
-D_L00_00161864	tesla_ring_color	draw_beam_ring_and_rail_effects: ring quad colour (alpha cleared on the last ring)	
-D_L00_00161868	tesla_ring_alt_color	draw_beam_ring_and_rail_effects: ring colour when byte D_0013E635 is set	
-D_L00_0016186C	tesla_ring_tex	draw_beam_ring_and_rail_effects: texture id of the ring quads	
-D_L00_001617E8	tesla_ring_tex_v_scroll	draw_beam_ring_and_rail_effects: ring v offset, wraps at -8; cleared on reset	
-D_L00_001617EC	tesla_ring_tex_v_scroll_speed	draw_beam_ring_and_rail_effects: rate taken from the ring v scroll	
-D_L00_001617F0	tesla_ring_tex_u_scroll_a	draw_beam_ring_and_rail_effects: first u offset, decreases, wraps at -7	
-D_L00_001617F4	tesla_ring_tex_u_scroll_b	draw_beam_ring_and_rail_effects: second u offset, increases, wraps at 5	
-D_L00_001617F8	tesla_ring_tex_u_scroll_speed	draw_beam_ring_and_rail_effects: rate applied to both ring u scrolls	
-D_L00_001617E4	tesla_ring_tex_u_step	draw_beam_ring_and_rail_effects: u width of one ring quad	
-D_L00_001617E0	tesla_ring_tex_v_step	draw_beam_ring_and_rail_effects: v height of one ring row	
-D_L00_001DC4A0	tesla_ring_vertices	TeslaClawArcDraw: 12 rings x 20 vertices around the chain points	
+D_L00_001617BC	morphoray_meter	MorphorayUpdate: 10000 - progress*10000, passed by pointer to the loop sound	
+D_L00_0016188C	morphoray_beam_is_new	set by MorphorayUpdate when the beam drops; reset_beam_chain_and_pulse_state rebuilds the chain and clears it	
+D_L00_0016189C	morphoray_segment_length	reset/TeslaClawArcDraw: beam length times segment ratio, step between chain points	
+D_L00_001DC260	morphoray_nodes	TeslaClawArcDraw: 12 beam chain points from the moby to the target	
+D_L00_001617C0	morphoray_segment_ratio	TeslaClawArcDraw: beam length times this gives the segment length; also i*ratio blend factor	
+D_L00_001617C4	morphoray_straight_segments	TeslaClawArcDraw: chain points past this index bend toward the target	
+D_L00_001617C8	morphoray_rail_turn_speed	TeslaClawArcDraw: added to the twist phase each frame (angle-wrapped)	
+D_L00_001618A0	morphoray_rail_angle	TeslaClawArcDraw: running angle for the side-rail spiral; cleared on reset	
+D_L00_001617CC	morphoray_rail_angle_step	TeslaClawArcDraw: phase added per chain index for the rail offset angle	
+D_L00_001617D4	morphoray_ring_angle_step	TeslaClawArcDraw: angle between the 20 vertices of each ring	
+D_L00_001617D8	morphoray_ring_start_radius	TeslaClawArcDraw: ring radius at the beam start (lerp by t)	
+D_L00_001617DC	morphoray_ring_end_radius	TeslaClawArcDraw: ring radius at the beam end (lerp by t)	
+D_L00_001617FC	morphoray_rail_start_radius	TeslaClawArcDraw: side-rail distance at the beam start (lerp by t)	
+D_L00_00161800	morphoray_rail_end_radius	TeslaClawArcDraw: side-rail distance at the beam end (lerp by t)	
+D_L00_00161804	morphoray_spark_speed	TeslaClawArcDraw: spark step along the beam; spark count = len*1.2/spacing	
+D_L00_0016180C	morphoray_spark_spread	TeslaClawArcDraw: max random angle for the spark direction	
+D_L00_00161810	morphoray_spark_offset	TeslaClawArcDraw: moby side-axis scale for the spark start	
+D_L00_00161814	morphoray_pulse_interval	TeslaClawArcDraw: reload of the pulse spawn timer	
+D_L00_001618F4	morphoray_pulse_spawn_timer	TeslaClawArcDraw: countdown; on expiry a free pulse slot is started	
+D_L00_0016181C	morphoray_pulse_lifetime	TeslaClawArcDraw: life timer given to a new pulse	
+D_L00_00161820	morphoray_pulse_fade_time	TeslaClawArcDraw: below this life the pulse alpha drops each frame	
+D_L00_00161838	morphoray_pulse_fade_step	TeslaClawArcDraw: alpha taken from a fading pulse each frame	
+D_L00_00161818	morphoray_pulse_speed	TeslaClawArcDraw: distance a pulse moves per frame (x frame scale)	
+D_L00_0016182C	morphoray_pulse_start_size	TeslaClawArcDraw: pulse size at spawn (lerp start)	
+D_L00_00161828	morphoray_pulse_end_size	TeslaClawArcDraw: pulse size at full travel (lerp end)	
+D_L00_001618E8	morphoray_pulse_active	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse in-use flags	
+D_L00_001618B8	morphoray_pulse_alphas	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse alphas	
+D_L00_001618D8	morphoray_pulse_sizes	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse quad sizes	
+D_L00_001DD3A0	morphoray_pulse_positions	TeslaClawArcDraw/draw_beam_pulse_quads: 3 pulse positions	
+D_L00_001DD3D0	morphoray_pulse_directions	TeslaClawArcDraw: 3 pulse travel directions (unit first chain segment)	
+D_L00_001DC220	morphoray_quad_corners	draw_beam_pulse_quads/draw_beam_origin_camera_facing_quads: four corner vectors scaled by quad size	
+D_L00_00161830	morphoray_pulse_color	draw_beam_pulse_quads: pulse colour when the D_0013E633[2] byte is 0	
+D_L00_00161834	morphoray_gold_pulse_color	draw_beam_pulse_quads: pulse colour when the D_0013E633[2] byte is set	
+D_L00_00161888	morphoray_glow_color	draw_beam_origin_camera_facing_quads: colour of the first origin quad	
+D_L00_00161884	morphoray_glow_offset	draw_beam_origin_camera_facing_quads: forward distance from the first chain point	
+D_L00_0016187C	morphoray_glow_outer_size	draw_beam_origin_camera_facing_quads: corner scale of the coloured quad	
+D_L00_00161880	morphoray_glow_inner_size	draw_beam_origin_camera_facing_quads: corner scale of the white quad	
+D_L00_0016185C	morphoray_rail_scroll	draw_beam_ring_and_rail_effects: rail texture offset, wraps at -8	
+D_L00_00161860	morphoray_rail_scroll_speed	draw_beam_ring_and_rail_effects: rate subtracted from the rail texture scroll	
+D_L00_0016183C	morphoray_rail_outer_alpha	draw_beam_ring_and_rail_effects: first-pass alpha of both side rails	
+D_L00_00161840	morphoray_rail_inner_alpha	draw_beam_ring_and_rail_effects: second-pass alpha of both side rails	
+D_L00_00161844	morphoray_rail_outer_half_width	DrawScrollingRibbonColored: first-pass edge scale of the rail ribbon	
+D_L00_00161848	morphoray_rail_inner_half_width	draw_beam_ring_and_rail_effects: sy arg for both rails	
+D_L00_0016184C	morphoray_rail_inner_overlap	draw_beam_ring_and_rail_effects: sz arg for both rails	
+D_L00_00161854	morphoray_rail_a_color	draw_beam_ring_and_rail_effects: second-pass colour of rail 0	
+D_L00_00161858	morphoray_rail_b_color	draw_beam_ring_and_rail_effects: second-pass colour of rail 1	
+D_L00_001DC320	morphoray_rail_a_points	TeslaClawArcDraw: 12 points offset to one side of the chain (+z offset)	
+D_L00_001DC3E0	morphoray_rail_b_points	TeslaClawArcDraw: 12 points mirrored to the other side (-z offset)	
+D_L00_00161850	morphoray_rail_outer_color	DrawScrollingRibbonColored: first-pass RGB, alpha OR'd in at bit 24	
+D_L00_00161874	morphoray_rail_outer_texture	DrawScrollingRibbonColored: GetEffectTex id of the first pass	
+D_L00_00161878	morphoray_rail_inner_texture	DrawScrollingRibbonColored: GetEffectTex id of the second pass	
+D_L00_00161864	morphoray_ring_color	draw_beam_ring_and_rail_effects: ring quad colour (alpha cleared on the last ring)	
+D_L00_00161868	morphoray_gold_ring_color	draw_beam_ring_and_rail_effects: ring colour when byte D_0013E635 is set	
+D_L00_0016186C	morphoray_ring_texture	draw_beam_ring_and_rail_effects: texture id of the ring quads	
+D_L00_001617E8	morphoray_ring_u_scroll	draw_beam_ring_and_rail_effects: ring v offset, wraps at -8; cleared on reset	
+D_L00_001617EC	morphoray_ring_u_speed	draw_beam_ring_and_rail_effects: rate taken from the ring v scroll	
+D_L00_001617F0	morphoray_ring_v_scroll_a	draw_beam_ring_and_rail_effects: first u offset, decreases, wraps at -7	
+D_L00_001617F4	morphoray_ring_v_scroll_b	draw_beam_ring_and_rail_effects: second u offset, increases, wraps at 5	
+D_L00_001617F8	morphoray_ring_v_speed	draw_beam_ring_and_rail_effects: rate applied to both ring u scrolls	
+D_L00_001617E4	morphoray_ring_v_step	draw_beam_ring_and_rail_effects: u width of one ring quad	
+D_L00_001617E0	morphoray_ring_u_step	draw_beam_ring_and_rail_effects: v height of one ring row	
+D_L00_001DC4A0	morphoray_ring_vertices	TeslaClawArcDraw: 12 rings x 20 vertices around the chain points	
 D_L00_0015F8FC	health_hud_cap_size	draw_health_hud_panel: width and height of the backing end-cap sprites	
 D_L00_0015F848	hud_stars_scale_x	draw_hud_stars/draw_morphoray_progress_hud: fraction of hud_stars_width used for the centre and margin	
 D_L00_0015F84C	hud_stars_scale_y	draw_hud_stars/draw_morphoray_progress_hud: fraction of hud_star_height used for the centre and margin	
@@ -9748,9 +9748,9 @@ D_L00_0017E620	texture_group5_upload_size	decompress_and_relocate_selected_group
 D_L00_00161890	morphoray_light_slot	MorphorayUpdate: point light slot from allocate_packed_color_point_light_slot, -1 none; freed when the fade ends	
 D_L00_00161894	morphoray_light_fade_timer	MorphorayUpdate: reloaded to 20 while firing, counts down and scales the light colour after	
 D_L00_00161898	morphoray_beam_voice	MorphorayUpdate: voice handle of the beam sound, restarted when not playing, stopped on release	
-D_L00_001618A8	tesla_pulse_timer	update_beam_ring_rail_and_pulse_effects: per-pulse (3) life countdown from tesla_pulse_life_ticks	
-D_L00_001618C8	tesla_pulse_travel	update_beam_ring_rail_and_pulse_effects: per-pulse distance along the chain, += tesla_pulse_speed each frame	
-D_L00_001E9E30	tesla_spark_colors	update_beam_ring_rail_and_pulse_effects: colour table, one picked at random (of 5) per spark burst	
+D_L00_001618A8	morphoray_pulse_timers	update_beam_ring_rail_and_pulse_effects: per-pulse (3) life countdown from tesla_pulse_life_ticks	
+D_L00_001618C8	morphoray_pulse_distances	update_beam_ring_rail_and_pulse_effects: per-pulse distance along the chain, += tesla_pulse_speed each frame	
+D_L00_001E9E30	morphoray_spark_colors	update_beam_ring_rail_and_pulse_effects: colour table, one picked at random (of 5) per spark burst	
 D_0013E633	hero_globals_base	fake base for address materialisation: +0xE1D is g_hero, +0xE9D gHeroPos, +0x1D voice_pool	
 D_0014171B	help_stats_base	fake base: +0x34D is help_records, +0x22D usage_stats, +0xAB75 level_moby_killed	
 D_0013A5E0	pad_globals_base	fake base: +0x2460 is g_controller_state, +0x2604 pad0_pressed, +0x2600 pad_held	
@@ -10295,31 +10295,31 @@ D_L00_001C8C20	vendor_item_slot1_placement_offset	vendor_item_slot1_placement + 
 D_L01_0015F500	novalis_white_fade_level	zeroed after novalis_fade_level at vendor screen start, same slot as L00 level_white_fade_level	
 D_L01_0017C840	novalis_hero_scale_manipulator	0x40-byte block cleared after the 0x1C0 cutscene block, as ship mode clears L00 hero_scale_manipulator	
 D_00141CD8	pyrocitor_help_shown_count	help_records + 0x4E*8 = help_records[0x4E].count; update_pyrocitor_usage_and_cleanup requests help 0x4E only while zero	
-D_L00_0016167C	tesla_beam_reset_short_a	short zeroed when initialize_tesla_claw_beam starts a beam, next to tesla_beam_length	
-D_L00_00161684	tesla_beam_reset_short_b	short zeroed when initialize_tesla_claw_beam starts a beam	
-D_L00_00161698	tesla_beam_reset_short_c	short zeroed when initialize_tesla_claw_beam starts a beam	
-D_L00_00161728	beam_arc_bolt_slots	short[4], one per arc bolt, set -1 at beam start and read by build_beam_and_arc_points	
-D_L00_00161738	beam_arc_bolt_params	short array reset to 8,4,8,4,4,2,4,2 at beam start, read by build_beam_and_arc_points	
-D_L00_0016173A	beam_arc_bolt_params_1	beam_arc_bolt_params + 2, reset to 4	
-D_L00_0016173C	beam_arc_bolt_params_2	beam_arc_bolt_params + 4, reset to 8	
-D_L00_0016173E	beam_arc_bolt_params_3	beam_arc_bolt_params + 6, reset to 4	
-D_L00_00161740	beam_arc_bolt_params_4	beam_arc_bolt_params + 8, reset to 4	
-D_L00_00161742	beam_arc_bolt_params_5	beam_arc_bolt_params + 0xA, reset to 2	
-D_L00_00161744	beam_arc_bolt_params_6	beam_arc_bolt_params + 0xC, reset to 4	
-D_L00_00161746	beam_arc_bolt_params_7	beam_arc_bolt_params + 0xE, reset to 2	
+D_L00_0016167C	tesla_wave_phase	short zeroed when initialize_tesla_claw_beam starts a beam, next to tesla_beam_length	
+D_L00_00161684	tesla_side_phase	short zeroed when initialize_tesla_claw_beam starts a beam	
+D_L00_00161698	tesla_side_size_phase	short zeroed when initialize_tesla_claw_beam starts a beam	
+D_L00_00161728	tesla_arc_timers	short[4], one per arc bolt, set -1 at beam start and read by build_beam_and_arc_points	
+D_L00_00161738	tesla_arc_lifetimes	short array reset to 8,4,8,4,4,2,4,2 at beam start, read by build_beam_and_arc_points	
+D_L00_0016173A	tesla_arc_lifetimes_1	beam_arc_bolt_params + 2, reset to 4	
+D_L00_0016173C	tesla_arc_lifetimes_2	beam_arc_bolt_params + 4, reset to 8	
+D_L00_0016173E	tesla_arc_lifetimes_3	beam_arc_bolt_params + 6, reset to 4	
+D_L00_00161740	tesla_arc_bright_times	beam_arc_bolt_params + 8, reset to 4	
+D_L00_00161742	tesla_arc_bright_times_1	beam_arc_bolt_params + 0xA, reset to 2	
+D_L00_00161744	tesla_arc_bright_times_2	beam_arc_bolt_params + 0xC, reset to 4	
+D_L00_00161746	tesla_arc_bright_times_3	beam_arc_bolt_params + 0xE, reset to 2	
 D_L00_0016174C	tesla_beam_reset_word	zeroed first when a tesla beam starts, after tesla_beam_scaled_initial_frame_count	
 D_L00_0016A0F8	level_draw_globals_live	0 in Moby_SaveGlobalsState's fixed screen setup, 1 again in Moby_RestoreGlobalsState	
 D_L00_001DB8B0	tesla_beam_points_base	[i] is tesla_beam_points[i-1] (tesla_beam_points - 0x10)	
-D_L00_001DBB40	tesla_beam_point_state_a	20 words per beam point zeroed at beam start, read by build_beam_and_arc_points	
-D_L00_001DBB90	tesla_beam_point_vectors	20 vectors per beam point cleared at beam start, used by build_beam_and_arc_points	
-D_L00_001DBCD0	tesla_beam_point_state_b	20 floats per beam point zeroed at beam start, written per frame by build_beam_and_arc_points	
+D_L00_001DBB40	tesla_beam_waves	20 words per beam point zeroed at beam start, read by build_beam_and_arc_points	
+D_L00_001DBB90	tesla_side_offsets	20 vectors per beam point cleared at beam start, used by build_beam_and_arc_points	
+D_L00_001DBCD0	tesla_side_waves	20 floats per beam point zeroed at beam start, written per frame by build_beam_and_arc_points	
 func_L02_00250C78	vu0_lerp_vertex_table_pairs	VU0 routine (handwritten): blends two pairs of 16-byte vertex tables by the float frac into a packet; callers pass frame a/b tables	
 D_0013E635	gGoldMorphORay	gold_weapon_purchased + 21 (morph-o-ray id; gHaveMorphORay is item_available + 0x15); picks tesla_ring_alt_color	
 D_L00_0017AFBC	held_weapon_tesla_walloper_factor	float set 0.9 each tesla claw update and 0.1 by walloper_update unless the hero anim is 0x82	
 D_L00_001DC1F0	walloper_arc_state_a	10 shorts after walloper_arc_alpha, set to 2 when walloper_update starts	
 D_L00_001DC208	walloper_arc_state_b	10 shorts after walloper_arc_state_a, set to 1 when walloper_update starts	
-D_L00_001DC250	tesla_chain_points_base	tesla_chain_points - 0x10: [k] is tesla_chain_points[k-1]	
-D_L00_001DC360	tesla_ring_vertices_base	tesla_ring_vertices - 0x140: [i] is ring i-1 of tesla_ring_vertices	
+D_L00_001DC250	morphoray_previous_nodes	tesla_chain_points - 0x10: [k] is tesla_chain_points[k-1]	
+D_L00_001DC360	morphoray_ring_vertices_base	tesla_ring_vertices - 0x140: [i] is ring i-1 of tesla_ring_vertices	
 D_0013D5CD	item_available_5	item_available + 5; sandmouse_house_update turns only while it is set	
 D_0013F520	g_hero_body_center	g_hero + 0xD0 = body_center (structs/hero.h); tested against the clip volume	
 D_001405A8	g_hero_items_2_item_id	g_hero + 0x1158 = items[2].item_id (structs/hero.h, 0x1090 + 2*0x50 + 0x28); sandmouse house checks == 5	
@@ -11158,20 +11158,21 @@ func_L17_002E4BA0	fleet_vendor_stack_epilogues_tail	asm: stack epilogues only (0
 func_L04_0027D6D0	eudora_linker_stack_epilogues_tail	asm: stack epilogues only in l04_eudora/linker_remnant.c	
 D_L00_00161668	tesla_target_max_hero_angle_diff	auto-aim: candidate skipped when FastDiffRots(atan2 to candidate, hero yaw) exceeds it	
 D_L00_0016166C	tesla_target_max_camera_angle_diff	auto-aim: skipped when camera-yaw difference exceeds it; also normalises the score	
+D_L00_001616F8	tesla_spark_speed	of the sparks at the start of the beam	
 D_L00_001616FC	tesla_target_angle_score_weight	auto-aim score = angle term * this + distance term	
 D_L00_00161670	tesla_beam_wave_phase_step	phase of segment n = phase_a + n * this, fed to FastSin	
 D_L00_00161674	tesla_beam_wave_amplitude_start	lerped with the _end value by seg*0.05 to get the wave factor	
 D_L00_00161678	tesla_beam_wave_amplitude_end	end of the per-segment wave amplitude lerp	
-D_L00_00161680	tesla_beam_phase_a_speed	added each frame to tesla_beam_reset_short_a with FastAddRots	
-D_L00_00161688	tesla_beam_phase_b_speed	subtracted each frame from tesla_beam_reset_short_b	
-D_L00_0016169C	tesla_beam_phase_c_speed	added each frame to tesla_beam_reset_short_c	
+D_L00_00161680	tesla_wave_speed	added each frame to tesla_beam_reset_short_a with FastAddRots	
+D_L00_00161688	tesla_side_speed	subtracted each frame from tesla_beam_reset_short_b	
+D_L00_0016169C	tesla_side_size_speed	added each frame to tesla_beam_reset_short_c	
 D_L00_0016168C	tesla_beam_side_phase_step	side_phase = phase_b + seg * this	
 D_L00_001616A0	tesla_beam_side_amplitude_phase_step	angle = phase_c + seg * this, sin gives side amplitude factor	
 D_L00_00161690	tesla_beam_side_wave_amplitude	multiplies FastSin(angle) for the side wave factor	
 D_L00_00161694	tesla_beam_side_offset_scale	side offset length = this * cos(side_phase)	
 D_L00_001616B4	tesla_beam_wave_jitter_min	lower bound of randf_sym added to the wave height	
 D_L00_001616B8	tesla_beam_wave_jitter_max	upper bound of randf_sym added to the wave height	
-D_L00_00161833	tesla_pulse_initial_alpha_r	loaded as alpha when a tesla pulse is activated	
+D_L00_00161833	morphoray_pulse_start_alpha	loaded as alpha when a tesla pulse is activated	
 func_L00_00261448	moby_get_ride_transform	returns pvar word 2 if flag 0x20; RotateWithMoby uses it as euler+pos transform	
 D_L18_0016215A	electric_bolt_branch_period_1_r	init writes 4; element after branch_periods_r[0]	
 D_L18_0016215C	electric_bolt_branch_period_2_r	init writes 8; same array as branch_periods_r	

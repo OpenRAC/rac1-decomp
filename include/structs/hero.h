@@ -17,6 +17,7 @@
  */
 
 #include "common.h"
+#include "structs/moby_motion.h"
 #include "structs/vector.h"
 #include "enums/hero_state.h"
 #include "structs/spline.h"
@@ -809,31 +810,20 @@ struct Hero {
     f32 draw_queue_f1[8]; /* 0x1E90: size/param1 */
     s16 draw_queue_count; /* 0x1EB0: queued quad count */
     s16 glow_draw_queued; /* 0x1EB2: once flag for queueing FUN_L00_00207d40 */
-    u8 pad_1EB4[28];
-    f32 unk1ED0; /* 0x1ED0 */
-    f32 unk1ED4; /* 0x1ED4 */
-    f32 unk1ED8; /* 0x1ED8 */
-    u8 pad_1EDC[8];
-    f32 unk1EE4; /* 0x1EE4 */
-    u8 pad_1EE8[32];
-    s32 unk1F08; /* 0x1F08 */
-    u8 pad_1F0C[4];
-    Vec4 unk1F10; /* 0x1F10 */
-    f32 unk1F20; /* 0x1F20 */
-    f32 unk1F24; /* 0x1F24 */
-    f32 unk1F28; /* 0x1F28 */
-    u8 pad_1F2C[19];
-    s8 unk1F3F; /* 0x1F3F */
-    f32 unk1F40; /* 0x1F40 */
-    u8 pad_1F44[28];
+    u8 pad_1EB4[12];
+    MobyWalk bot_walk; /* 0x1EC0: of the Doom Bot that gets its turn */
+    MobyHop bot_hop; /* 0x1F10 */
+    u8 pad_1F50[16];
     struct HeroManipulator visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile (assumed) */
     u8 *visibomb_missile; /* 0x1FE0: the missile that the player steers */
-    u8 pad_1FE4[17];
-    u8 refill_drones; /* 0x1FF5 */
-    u8 ammo_used; /* 0x1FF6 */
-    u8 ammo_capacity; /* 0x1FF7 */
-    u8 pad_1FF8[40];
-    u8 *unk2020[6]; /* 0x2020: six moby slots, filled at the index a moby carries at +0x54 */
+    u8 pad_1FE4[16];
+    u8 drones_updated; /* 0x1FF4: how many had their turn this frame */
+    u8 refill_drones; /* 0x1FF5: the Drone Device was used: make new ones */
+    u8 drone_count; /* 0x1FF6 */
+    u8 drones_ready; /* 0x1FF7: not fading out */
+    f32 drone_phase; /* 0x1FF8: the circle of drones turns */
+    struct Moby *drone_targets[9]; /* 0x1FFC: what they attack already */
+    struct Moby *drones[6]; /* 0x2020 */
     u8 pad_2038[8];
     struct Moby *metal_detector_target; /* 0x2040: nearest oclass 0x25D moby (metal_detector_update) */
     f32 detector_target_dist; /* 0x2044: distance to metal_detector_target; 100000 when none */

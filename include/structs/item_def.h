@@ -18,7 +18,11 @@ typedef struct ItemDef {
     s32 move_anim;   /* 0x28 the same while the hero moves */
     s32 crouch_anim; /* 0x2C */
     s32 anim_held;   /* 0x30 1: the animation goes on until the player lets go */
-    u8 pad34[10];
+    s16 pickup_text; /* 0x34 message "got some ammo" (text) */
+    s16 pickup_text_one; /* 0x36 the same for one piece */
+    u8 pad38[2];
+    s16 ammo_class; /* 0x3A class of its ammo that lies around, 0 or below: none */
+    u8 pad3C[2];
     s16 max_gold;    /* 0x3E how often the gold version can be bought (assumed) */
     u8 pad40[12];
 } ItemDef;

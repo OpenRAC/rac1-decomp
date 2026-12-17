@@ -734,7 +734,7 @@ void ground_melee_enemy_update(Moby *m) {
         if (vec_distance_xy(&m->pos, &g_hero.motion.pos) > 40.0f)
             return;
         if (d->hidden != 0) {
-            if ((*(unsigned char *)&((Hero *)(&g_hero.motion.pos))->unk2020[1]) != 2) {
+            if (g_hero.vehicle_mode != HERO_AS_GIANT_CLANK) {
                 m->update_dist = 255;
                 m->collision = 0;
                 m->flags = (m->flags | 0x41) & 0xEFFF;

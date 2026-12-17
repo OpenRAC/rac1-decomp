@@ -2031,7 +2031,7 @@ char *spawn_gemlik_projectile(float speed, float *pos, float *dir, void *arg) {
     char *m;
     struct GemlikProjectileVars *p;
     float d;
-    m = CreateMoby_m(1238);
+    m = CreateMoby_m(MOBY_CLASS_GEMLIK_SHOT);
     if (m != 0) {
         *(int *)&((Moby *)m)->rot.x = 0;
         ((Moby *)m)->update_dist = 255;
@@ -2069,7 +2069,7 @@ struct L13Ent00178480 {
 };
 extern struct L13Ent00178480 l13_moby_hit_entries[];
 
-// Gemlik moby (class 1238) update: moves along its velocity, hands its hit to a tracked target, sparks on impact
+// Gemlik shot update: moves along its velocity, hands its hit to a tracked target, sparks on impact
 struct UpdateGemlikProjectileVars {
     u8 pad_00[12];
     f32 unk_0C;
@@ -2104,7 +2104,7 @@ void gemlik_projectile_update(struct Moby *moby) {
     work.velocity.z = 1.0f;
     flags = 0x10001;
     base = (struct Hero *)g_hero;
-    if (base->ammo_used != 0 && ((struct UpdateGemlikProjectileVars *)data)->unk_0C != 31337.6015625f &&
+    if (base->drone_count != 0 && ((struct UpdateGemlikProjectileVars *)data)->unk_0C != 31337.6015625f &&
         fast_vec_dist(&moby->pos, &base->motion.pos) < 2.0f) {
         vec_scale_to_length(data, data, 0.5f);
         FastVecSub(&moby->pos, &moby->pos, data);
@@ -2113,7 +2113,7 @@ void gemlik_projectile_update(struct Moby *moby) {
         ((struct UpdateGemlikProjectileVars *)data)->unk_0C = 31337.6015625f;
         for (i = 0; i < 6; i++) {
             struct Hero *b = (struct Hero *)g_hero;
-            ent = ((char **)b->unk2020)[i];
+            ent = ((char **)b->drones)[i];
             if (ent != 0) {
                 int f2 = flags | 1;
                 make_hit_descriptor(work.hit, moby, f2, 1.0f, &work.velocity);

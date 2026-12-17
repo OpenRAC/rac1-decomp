@@ -28,7 +28,8 @@ struct MobyClass {
     u8 pad_0[12];
     u8 seq_count;                     /* number of entries in seqs[] (menu previews clamp the sequence to it) */
     u8 unkD;
-    u8 padE[2];
+    u8 unkE; /* goes to Moby.unk72 */
+    u8 padF;
     u32 collision;                    /* collision data; copied into Moby.collision when a moby is (re)classed */
     u8 pad_14[8];
     void *retarget_table;             /* word table, indexed id * 4 + 4 (0024eec0) */

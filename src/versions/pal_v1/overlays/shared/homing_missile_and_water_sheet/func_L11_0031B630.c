@@ -1,59 +1,50 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/homing_missile_and_water_sheet.c, says what it does. */
-void update_moby_hit_stats_and_state(char *m) {
-    char *d = *(char **)(m + 0x78);
-    char *info = MobyGetHitMessage(m, 0x330000, 0);
-    char *g;
-    ((unsigned char *)m)[0xA4] = 255;
-    g = (char *)&g_hero;
-    if (*(int *)(g + 0x2084) != 50) {
-        *(unsigned short *)(m + 0x34) &= 0xEFFF;
+void update_moby_hit_stats_and_state(Moby *m) {
+    BlargShipVars *vars = (BlargShipVars *)m->pvars;
+    HitMessage *message = (HitMessage *)MobyGetHitMessage(m, HIT_SHIP_MASK, 0);
+    Hero *hero;
+    m->hit_slot = 255;
+    hero = &g_hero;
+    if (hero->state.current != HERO_STATE_RIDE) {
+        m->flags &= ~MOBY_IS_TARGET;
     } else {
-        *(unsigned short *)(m + 0x34) |= 0x1000;
+        m->flags |= MOBY_IS_TARGET;
     }
-    if (info != 0) {
-        char *st = help_records;
-        int st2;
-        int cur;
-        if (*(unsigned short *)(st + 0x157E8) < 0xFFFF) {
-            *(unsigned short *)(st + 0x157E8) += 1;
-        }
-        if (scale_ticks(gameplay_event_frame_count) / 600 > *(unsigned short *)(st + 0x157EA)) {
-            *(unsigned short *)(st + 0x157EA) = scale_ticks(gameplay_event_frame_count) / 600;
-        }
-        *(int *)(st + 0x157EC) = *(int *)(st + 0x157EC) | (1 << g_current_level_index_r) | 0x80000000;
-        if (g_current_level_index_r == LEVEL_POKITARU && *(char **)(info + 0x20) != 0 &&
-            *(short *)(*(char **)(info + 0x20) + 0xA6) == 172) {
-            if (++skill_point_18_kill_count >= 3 && gSkillPoints[0x12] == 0) {
-                gSkillPoints[0x12] = 1;
+    if (message != 0) {
+        MoveUsage *records = help_records;
+        int new_state;
+        int state;
+        /* BUG: this is the number of the message, not its row in help_records, and far behind the end of them. */
+        COUNT_USE(records[HELP_JET_MISSILES])
+        if (g_current_level_index == LEVEL_POKITARU && message->source != 0 &&
+            ((Moby *)message->source)->oclass == MOBY_CLASS_VISIBOMB_MISSILE) {
+            if (++skill_point_18_kill_count >= 3 && gSkillPoints[SKILL_POINT_BLARG_SHIPS] == 0) {
+                gSkillPoints[SKILL_POINT_BLARG_SHIPS] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
-        if (*(int *)(d + 0x88) != 0) {
-            st2 = 6;
-            cur = ((unsigned char *)m)[0x20];
+        if (vars->hunter != 0) {
+            new_state = BLARG_SHIP_HUNTER_HIT;
+            state = m->state;
         } else {
-            cur = ((unsigned char *)m)[0x20];
-            st2 = 2;
+            state = m->state;
+            new_state = BLARG_SHIP_SHOT_DOWN;
         }
-        if (cur != st2) {
-            m[0x20] = st2;
-            if (((unsigned char *)m)[0x53] != 1) {
-                MobyBlendAnimation(m, 1, 0, scale_ticks(10));
-            }
+        if (state != new_state) {
+            m->state = new_state;
+            BLEND_TO(m, 1, 10)
         }
-    } else if (((unsigned char *)m)[0x20] == 5) {
-        char *g2 = (char *)&g_hero;
-        if (*(int *)(g2 + 0x2084) != 50) {
-            m[0x20] = 4;
-            *(int *)(m + 0x94) = 0;
-            *(unsigned short *)(m + 0x34) |= 1;
+    } else if (m->state == BLARG_SHIP_HUNTS) {
+        Hero *pilot = &g_hero;
+        if (pilot->state.current != HERO_STATE_RIDE) {
+            m->state = BLARG_SHIP_WAITS;
+            m->collision = 0;
+            m->flags |= MOBY_HIDDEN;
         }
-        if (coll_sphere(1.0f, m + 0x10, 0, m)) {
-            m[0x20] = 6;
-            if (((unsigned char *)m)[0x53] != 1) {
-                MobyBlendAnimation(m, 1, 0, scale_ticks(10));
-            }
+        if (coll_sphere(1.0f, &m->pos, 0, m)) {
+            m->state = BLARG_SHIP_HUNTER_HIT;
+            BLEND_TO(m, 1, 10)
         }
     }
 }

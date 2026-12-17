@@ -872,26 +872,24 @@ void draw_electric_water_bolt_effect(char *moby) {
     if (v <= -8.0f) {
         F(l15_electric_water_bolt_draw_wrapped_accumulator) = v + 8.0f;
     }
-    draw_beam_and_arc_two_pass_quads(electric_water_bolt_points, W(l15_electric_water_first_bolt_path_first_pass_alpha),
-                                     W(l15_electric_water_first_bolt_path_second_pass_alpha), 20,
-                                     F(quartu_beam_arc_main_half_width), F(quartu_beam_arc_main_outer_half_width),
-                                     F(quartu_beam_arc_main_end_extension));
-    draw_beam_and_arc_two_pass_quads(
-        electric_water_bolt_points + 0x140, W(l15_electric_water_second_bolt_path_first_pass_alpha),
-        W(l15_electric_water_second_bolt_path_second_pass_alpha), 20, F(quartu_beam_arc_bolt_half_width),
-        F(quartu_beam_arc_bolt_outer_half_width), F(quartu_beam_arc_second_end_extension));
-    draw_beam_and_arc_two_pass_quads(electric_water_side_arc_points, *(short *)&first_side_arc_fade_level,
-                                     *(short *)&first_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
-                                     F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
-    draw_beam_and_arc_two_pass_quads(electric_water_side_arc_points + 0x50, *(short *)&second_side_arc_fade_level,
-                                     *(short *)&second_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
-                                     F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
-    draw_beam_and_arc_two_pass_quads(electric_water_side_arc_points + 0xA0, *(short *)&third_side_arc_fade_level,
-                                     *(short *)&third_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
-                                     F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
-    draw_beam_and_arc_two_pass_quads(electric_water_side_arc_points + 0xF0, *(short *)&fourth_side_arc_fade_level,
-                                     *(short *)&fourth_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
-                                     F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
+    draw_tesla_ribbon(electric_water_bolt_points, W(l15_electric_water_first_bolt_path_first_pass_alpha),
+                      W(l15_electric_water_first_bolt_path_second_pass_alpha), 20, F(quartu_beam_arc_main_half_width),
+                      F(quartu_beam_arc_main_outer_half_width), F(quartu_beam_arc_main_end_extension));
+    draw_tesla_ribbon(electric_water_bolt_points + 0x140, W(l15_electric_water_second_bolt_path_first_pass_alpha),
+                      W(l15_electric_water_second_bolt_path_second_pass_alpha), 20, F(quartu_beam_arc_bolt_half_width),
+                      F(quartu_beam_arc_bolt_outer_half_width), F(quartu_beam_arc_second_end_extension));
+    draw_tesla_ribbon(electric_water_side_arc_points, *(short *)&first_side_arc_fade_level,
+                      *(short *)&first_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
+                      F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
+    draw_tesla_ribbon(electric_water_side_arc_points + 0x50, *(short *)&second_side_arc_fade_level,
+                      *(short *)&second_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
+                      F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
+    draw_tesla_ribbon(electric_water_side_arc_points + 0xA0, *(short *)&third_side_arc_fade_level,
+                      *(short *)&third_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
+                      F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
+    draw_tesla_ribbon(electric_water_side_arc_points + 0xF0, *(short *)&fourth_side_arc_fade_level,
+                      *(short *)&fourth_side_arc_fade_level, 5, F(quartu_beam_arc_bolt_half_width),
+                      F(quartu_beam_arc_bolt_outer_half_width), 0.2f);
     draw_electric_water_bolt_start_quads(moby);
 }
 typedef struct {

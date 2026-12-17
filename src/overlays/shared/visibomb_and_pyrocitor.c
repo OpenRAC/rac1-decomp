@@ -5,6 +5,7 @@
 #include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
+#include "pvars/tesla_claw.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
@@ -1341,7 +1342,7 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
         AttachManipulator(m, 0, vars->fin[0]);
         AttachManipulator(m, 1, vars->fin[1]);
         {
-            Moby *flame = (Moby *)spawn_linked_moby_from_basis(m);
+            Moby *flame = (Moby *)spawn_trailing_flame(m);
             float speed = visibomb_missile_default_speed_gp * g_frame_time;
             vars->flame = flame;
             vars->wanted_speed = speed;
@@ -2148,7 +2149,7 @@ void pyrocitor_update(Moby *moby) {
             break;
         case PYROCITOR_READY:
             if (vars->glow == 0) {
-                vars->glow = spawn_linked_moby_from_basis(moby);
+                vars->glow = spawn_trailing_flame(moby);
                 if (vars->glow != 0) {
                     vars->glow->flags |= 0x100;
                     ((MissileFlameVars *)vars->glow->pvars)->size = D_L00_001615E0;
@@ -2465,27 +2466,6 @@ void register_pyrocitor_flame_effect(Moby *moby, s32 particle) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_002B9AA8);
 
-/* Tesla Claw (item) */
-typedef struct TeslaClawVars {
-    Vec4 start; /* 0x00 of the beam */
-    Vec4 end; /* 0x10 */
-    Moby *target; /* 0x20 the beam bends to two targets at most */
-    float reach; /* 0x24 length of the beam; it grows while the button is held */
-    short hold_frames; /* 0x28 how long it has held target */
-    short hold_frames2;
-    int start_timer; /* 0x2C frames until it can be used */
-    int light; /* 0x30 point light, -1 none */
-    int brightness; /* 0x34 of the light, in frames */
-    Moby *target2; /* 0x38 */
-    short ammo_timer; /* 0x3C */
-    short unk3E;
-    short may_change; /* 0x40 1: target is lost, look for another one (assumed) */
-    short may_change2;
-    short timer44; /* 0x44 counts down when ammo is used */
-    short timer46;
-    int sound; /* 0x48 voice of the beam, -1 none */
-} TeslaClawVars;
-
 /* KEPT: usage_stats up to USAGE_LONG_BEAM, as a struct; with an index the code is different. */
 typedef struct UsageToLongBeam {
     MoveUsage before[USAGE_LONG_BEAM];
@@ -2535,8 +2515,8 @@ void tesla_claw_update(Moby *m) {
         if (vars->start_timer == 0) {
             if (ammo > 0) {
                 if (FastDecTimer(&vars->ammo_timer)) {
-                    FastDecTimer(&vars->timer44);
-                    FastDecTimer(&vars->timer46);
+                    FastDecTimer(&vars->hit_wait);
+                    FastDecTimer(&vars->hit_wait2);
                     use_ammo(-1, 1);
                     vars->ammo_timer = scale_ticks(10);
                 }
@@ -2628,15 +2608,15 @@ void tesla_claw_update(Moby *m) {
                     FastVecAdd(&vars->end, &vars->start, &vars->end);
                 }
                 initialize_tesla_claw_beam(m);
-                build_beam_and_arc_points(m);
-                AddDrawCallback(draw_beam_and_arc_effects, m);
+                update_tesla_beam(m);
+                AddDrawCallback(draw_tesla_beam, m);
             } else {
                 vars->target = 0;
                 vars->target2 = 0;
                 vars->may_change = 0;
                 vars->may_change2 = 0;
-                vars->timer44 = 0;
-                vars->timer46 = 0;
+                vars->hit_wait = 0;
+                vars->hit_wait2 = 0;
             }
         }
     } else {
@@ -2670,14 +2650,14 @@ void tesla_claw_update(Moby *m) {
             vars->light = allocate_packed_color_point_light_slot(&vars->start, 0.0f, 0.0f, 0);
             tesla_beam_start_pending = 1;
             m->state = TESLA_READY;
-            vars->unk3E = 20;
+            vars->point_count = 20;
             vars->sound = -1;
             vars->target2 = 0;
             vars->target = 0;
             vars->may_change = 0;
             vars->may_change2 = 0;
-            vars->timer46 = 0;
-            vars->timer44 = 0;
+            vars->hit_wait2 = 0;
+            vars->hit_wait = 0;
             break;
         case TESLA_READY:
             fast_dec_timer(&vars->start_timer);
@@ -2753,25 +2733,25 @@ void tesla_claw_update(Moby *m) {
 extern int tesla_beam_reset_word SDATA(tesla_beam_reset_word);
 extern int tesla_beam_initial_frame_count_gp SDATA(tesla_beam_initial_frame_count_gp);
 extern int tesla_beam_scaled_initial_frame_count MACRO_ADDR;
-extern int beam_arc_outer_color SDATA(beam_arc_outer_color);
+extern int tesla_color SDATA(tesla_color);
 extern float tesla_beam_length SDATA(tesla_beam_length);
-extern int tesla_beam_reset_short_a SDATA(tesla_beam_reset_short_a);
-extern int tesla_beam_reset_short_b SDATA(tesla_beam_reset_short_b);
-extern int tesla_beam_reset_short_c SDATA(tesla_beam_reset_short_c);
-extern short beam_arc_bolt_slots[] MACRO_ADDR;
-extern short beam_arc_bolt_params[] MACRO_ADDR;
-extern short beam_arc_bolt_params_1[] MACRO_ADDR;
-extern short beam_arc_bolt_params_2[] MACRO_ADDR;
-extern short beam_arc_bolt_params_3[] MACRO_ADDR;
-extern short beam_arc_bolt_params_4[] MACRO_ADDR;
-extern short beam_arc_bolt_params_5[] MACRO_ADDR;
-extern short beam_arc_bolt_params_6[] MACRO_ADDR;
-extern short beam_arc_bolt_params_7[] MACRO_ADDR;
+extern int tesla_wave_phase SDATA(tesla_wave_phase);
+extern int tesla_side_phase SDATA(tesla_side_phase);
+extern int tesla_side_size_phase SDATA(tesla_side_size_phase);
+extern short tesla_arc_timers[] MACRO_ADDR;
+extern short tesla_arc_lifetimes[] MACRO_ADDR;
+extern short tesla_arc_lifetimes_1[] MACRO_ADDR;
+extern short tesla_arc_lifetimes_2[] MACRO_ADDR;
+extern short tesla_arc_lifetimes_3[] MACRO_ADDR;
+extern short tesla_arc_bright_times[] MACRO_ADDR;
+extern short tesla_arc_bright_times_1[] MACRO_ADDR;
+extern short tesla_arc_bright_times_2[] MACRO_ADDR;
+extern short tesla_arc_bright_times_3[] MACRO_ADDR;
 extern Vec4 l00_tesla_beam_previous_point_window[];
 extern Vec4 tesla_beam_points[];
-extern int tesla_beam_point_state_a[];
-extern Vec4 tesla_beam_point_vectors[];
-extern int tesla_beam_point_state_b[];
+extern int tesla_beam_waves[];
+extern Vec4 tesla_side_offsets[];
+extern int tesla_side_waves[];
 
 #define TESLA_BEAM_POINTS 20
 
@@ -2791,28 +2771,28 @@ void initialize_tesla_claw_beam(Moby *moby) {
     tesla_beam_start_pending = 0;
     tesla_beam_reset_word = 0;
     tesla_beam_scaled_initial_frame_count = scale_ticks(tesla_beam_initial_frame_count_gp);
-    beam_arc_outer_color = 0x7F2020;
+    tesla_color = 0x7F2020;
     FastVecSub(&way, &vars->end, &vars->start);
     vec_scale_to_length(&step, &way, tesla_beam_length / (float)TESLA_BEAM_POINTS);
     qcopy(tesla_beam_points, &vars->start);
     for (i = 1; i < TESLA_BEAM_POINTS; i++) {
         FastVecAdd(&tesla_beam_points[i], &l00_tesla_beam_previous_point_window[i], &step);
-        tesla_beam_point_state_a[i] = 0;
-        clear_u64_value(&tesla_beam_point_vectors[i]);
-        tesla_beam_point_state_b[i] = 0;
+        tesla_beam_waves[i] = 0;
+        clear_u64_value(&tesla_side_offsets[i]);
+        tesla_side_waves[i] = 0;
     }
     for (j = 0; j < 4; j++) {
-        beam_arc_bolt_slots[j] = -1;
+        tesla_arc_timers[j] = -1;
     }
-    beam_arc_bolt_params[0] = 8;
-    beam_arc_bolt_params_2[0] = 8;
-    beam_arc_bolt_params_4[0] = 4;
-    beam_arc_bolt_params_1[0] = 4;
-    beam_arc_bolt_params_5[0] = 2;
-    beam_arc_bolt_params_6[0] = 4;
-    beam_arc_bolt_params_3[0] = 4;
-    beam_arc_bolt_params_7[0] = 2;
-    tesla_beam_reset_short_a = 0;
-    tesla_beam_reset_short_b = 0;
-    tesla_beam_reset_short_c = 0;
+    tesla_arc_lifetimes[0] = 8;
+    tesla_arc_lifetimes_2[0] = 8;
+    tesla_arc_bright_times[0] = 4;
+    tesla_arc_lifetimes_1[0] = 4;
+    tesla_arc_bright_times_1[0] = 2;
+    tesla_arc_bright_times_2[0] = 4;
+    tesla_arc_lifetimes_3[0] = 4;
+    tesla_arc_bright_times_3[0] = 2;
+    tesla_wave_phase = 0;
+    tesla_side_phase = 0;
+    tesla_side_size_phase = 0;
 }

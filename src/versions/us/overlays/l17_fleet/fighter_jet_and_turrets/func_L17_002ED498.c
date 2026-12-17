@@ -65,9 +65,9 @@ void DrawFleetHud(char *moby) {
     for (i = 0; i < n; i++) {
         g = (char *)&g_hero;
         if (i < g[0x15F6]) {
-            append_scaled_screen_triangle_strip(x, y, 0.5f, fleet_hud_ammo_pip_shape, 25, 0xFFFFF3, 0x50008F00);
+            append_scaled_screen_triangle_strip(fleet_hud_ammo_pip_shape, 25, x, y, 0xFFFFF3, 0x50008F00, 0.5f);
         } else {
-            append_scaled_screen_triangle_strip(x, y, 0.5f, fleet_hud_ammo_pip_shape, 25, 0xFFFFF3, 0x20004F00);
+            append_scaled_screen_triangle_strip(fleet_hud_ammo_pip_shape, 25, x, y, 0xFFFFF3, 0x20004F00, 0.5f);
         }
         n = g[0x15F7];
         if (i == n >> 1) {

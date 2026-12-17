@@ -1,24 +1,24 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/trespasser_and_throwing_gloves.c, says what it does. */
-char *spawn_glove_of_doom_held_moby(int a0, char *pos, char *vec) {
-    char *m = CreateMoby_m(230);
-    struct GloveHeldVars *d;
-    struct Hero *g;
+Moby *spawn_glove_of_doom_held_moby(Moby *owner, Vec4 *pos, Vec4 *velocity) {
+    Moby *m = (Moby *)CreateMoby(MOBY_CLASS_BOMB_230);
+    DoomBallVars *vars;
+    Hero *hero;
 
     if (m != 0) {
-        d = (struct GloveHeldVars *)((Moby *)m)->pvars;
-        ((Moby *)m)->update_dist = 255;
-        ((Moby *)m)->draw_dist = 255;
-        ((struct Moby *)m)->visible = 1;
-        ((struct Moby *)m)->state = 0;
-        qcopy(&((struct Moby *)m)->pos, pos);
-        qcopy(&d->velocity, vec);
-        d->owner = a0;
-        d->state = 0;
-        d->timer = 0;
-        ((Moby *)m)->scale = *(float *)(*(char **)&((struct Moby *)m)->pclass + 0x24) * 0.01f;
-        g = (struct Hero *)g_hero;
-        if (g->hide_hero != 0 || g->hide_item != 0) {
-            ((Moby *)m)->flags |= 0x41;
+        vars = (DoomBallVars *)m->pvars;
+        m->update_dist = 255;
+        m->draw_dist = 255;
+        m->visible = 1;
+        m->state = DOOM_BALL_STARTS;
+        qcopy(&m->pos, pos);
+        qcopy(&vars->velocity, velocity);
+        vars->owner = owner;
+        vars->spark_timer = 0;
+        vars->timer = 0;
+        m->scale = m->pclass->scale * 0.01f;
+        hero = &g_hero;
+        if (hero->hide_hero != 0 || hero->hide_item != 0) {
+            m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
     }
     return m;

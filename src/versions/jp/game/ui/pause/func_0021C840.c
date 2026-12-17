@@ -152,11 +152,11 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 if (noop_callback_p(24) != 0 && menu_system.state == 3) {
                     next_columns = noop_callback_p(24);
                     g_hero.refill_drones = 1;
-                    total = g_hero.ammo_capacity + next_columns;
+                    total = g_hero.drones_ready + next_columns;
                     if (total > 6) {
                         total = 6;
                     }
-                    g_hero.ammo_capacity = total;
+                    g_hero.drones_ready = total;
                 }
             } else {
                 menu_system.equipped[slot] = entry->id;

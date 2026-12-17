@@ -425,9 +425,9 @@ void draw_ship_hud(char *moby) {
         do {
             g = (struct Hero *)g_hero;
             if (i < g->ship_ammo) {
-                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 25, 0xFFFFF3, 0x50008F00);
+                append_scaled_screen_triangle_strip(ship_hud_missile_pip, 25, x, y, 0xFFFFF3, 0x50008F00, 0.5f);
             } else {
-                append_scaled_screen_triangle_strip(x, y, 0.5f, ship_hud_missile_pip, 25, 0xFFFFF3, 0x20004F00);
+                append_scaled_screen_triangle_strip(ship_hud_missile_pip, 25, x, y, 0xFFFFF3, 0x20004F00, 0.5f);
             }
             n = g->ship_ammo_max;
             if (i == n >> 1) {

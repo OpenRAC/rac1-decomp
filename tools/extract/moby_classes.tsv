@@ -69,6 +69,7 @@
 175	taunter
 176	pyrocitor
 177	tesla_claw
+179	trailing_flame
 180	walloper
 182	door
 183	door
@@ -123,6 +124,7 @@
 302	gadgebot_spawn_container
 303	gadgebot_spawn_pad
 304	gold_weapon_case
+305	blaster_shot
 309	platform
 318	teleporter
 326	blarg_helicopter
@@ -169,6 +171,7 @@
 424	shuttle
 425	bomb
 427	blarg_trooper
+428	feather
 432	eudora_bridge
 433	sonic_summoner
 434	platform_booster
@@ -179,7 +182,7 @@
 452	bolt_thief
 454	ryno
 455	spawner
-457	rocket
+457	ryno_rocket
 458	rocket
 459	birdbot
 462	shrub
@@ -388,9 +391,11 @@
 1005	tresspasser
 1006	blaster_ammo
 1007	camera_object
+1009	fighter_jet_missile
 1012	taxi
 1015	lab_door
 1016	hydrodisplacer
+1017	blarg_ship_shot
 1018	ocean_umbris
 1023	blarg_paratrooper
 1031	button
@@ -457,6 +462,7 @@
 1229	blarg_ship
 1231	psytcopus
 1233	rocket
+1238	gemlik_shot
 1242	jet_fighter
 1246	puffoid
 1249	drek

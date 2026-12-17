@@ -37,4 +37,17 @@ typedef struct MobyTargetInfo {
 #define MOBY_INFO_NO_WALK_GROUND 8 /* counts as on_flagged_ground_moby, as mobies of class 500 to 540 do */
 #define MOBY_INFO_MISSILE_COMES 0x80 /* a missile was fired at it */
 
+/* Moby.flags: its pvars start with pointers to the blocks that other code may read. 0: it has none of that kind. */
+#define MOBY_HAS_BLOCKS 0x20
+
+typedef struct MobyBlocks {
+    MobyTargetInfo *info; /* 0x00 */
+    void *unk04;
+    void *unk08;
+    u8 *color; /* 0x0C the colour of its light is at 4, 5 and 6 */
+    void *turn; /* 0x10 how it turns while the Suck Cannon has it (assumed) */
+    void *suck_record; /* 0x14 SuckRecord */
+    void *unk18[2];
+} MobyBlocks;
+
 #endif /* STRUCTS_TARGET_INFO_H */

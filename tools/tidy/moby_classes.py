@@ -54,7 +54,7 @@ def existing_enum(path=HEADER):
     """{class number: enum name} for what the header holds now."""
     if not path.exists():
         return {}
-    return {int(value, 16): name for name, value in re.findall(r"^\s*(\w+) = (0x[0-9A-Fa-f]+),?", path.read_text(), re.M)}
+    return {int(value, 0): name for name, value in re.findall(r"^\s*(\w+) = (0x[0-9A-Fa-f]+|[0-9]+),?", path.read_text(), re.M)}
 
 
 def enum_names(table, kept):
@@ -83,7 +83,7 @@ def header_text(names):
              " * class list. Some are from the NTSC decomp (Lombyte's project, GPL-3.0). Enumerations only: no layout,",
              " * no code. See THIRD_PARTY_NOTICES.md.", " *",
              " * A name that two classes share has its class number added.", " */", "", "enum MobyClassId {"]
-    lines += [f"    {names[number]} = 0x{number:X}," for number in sorted(names)]
+    lines += [f"    {names[number]} = {number}," for number in sorted(names)]
     lines += ["};", "", "#endif /* MOBY_CLASS_ID_H */", ""]
     return "\n".join(lines)
 

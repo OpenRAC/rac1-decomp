@@ -33,7 +33,7 @@ enum PoolEdgeRow {
 /* One square of a pool with waves (water_patches). */
 typedef struct PoolTile {
     f32 x, y; /* 0x00 */
-    s32 pad08;
+    f32 z; /* 0x08 */
     u8 neighbor[8]; /* 0x0C numbers of the tiles next to it, POOL_NO_NEIGHBOR none */
     u8 pad14[60];
     f32 height[2][POOL_ROWS][POOL_TILE_POINTS]; /* 0x50 how high the water stands, in this frame and in the last one */

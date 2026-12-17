@@ -1,69 +1,70 @@
-extern V4_30C728 D_E1_L11_001627C0 SDATA(D_E1_L11_001627C0);
+extern Vec4 D_E1_L11_001627C0 SDATA(D_E1_L11_001627C0);
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/homing_missile_and_water_sheet.c, says what it does. */
-void ocean_pokitaru_update(Moby *moby) {
-    OceanVars *d = (OceanVars *)moby->pvars;
-    float src[4];
-    float out[4];
-    int k;
+void ocean_pokitaru_update(Moby *m) {
+    OceanVars *vars = (OceanVars *)m->pvars;
+    float moved[4];
+    float shift[4];
+    int i;
 
-    if (moby->state == 0) {
-        moby->state = 1;
-        moby->update_dist = 255;
-        for (k = 0; k < 2; k++) {
-            wave_offset_r[k].u = 0.0f;
-            wave_offset_r[k].v = 0.0f;
+    if (m->state == OCEAN_STARTS) {
+        m->state = OCEAN_MOVES;
+        m->update_dist = 255;
+        for (i = 0; i < WAVE_LAYERS; i++) {
+            wave_offset[i].u = 0.0f;
+            wave_offset[i].v = 0.0f;
         }
-        qcopy(D_E1_L11_001627C0, camera_pos_b358_r);
-        pokitaru_ocean_base_height = d->level;
+        qcopy(&D_E1_L11_001627C0, camera_pos_b358);
+        pokitaru_ocean_base_height = vars->height;
         return;
     }
-    FastVecSub(src, ((Cam_30C728 *)pokitaru_player_camera_r)->pos, D_E1_L11_001627C0);
-    qcopy(D_E1_L11_001627C0, ((Cam_30C728 *)pokitaru_player_camera_r)->pos);
-    if (!(d->limit < ((Cam_30C728 *)pokitaru_player_camera_r)->pos[2])) {
+    FastVecSub(moved, &l11_camera.pos, &D_E1_L11_001627C0);
+    qcopy(&D_E1_L11_001627C0, &l11_camera.pos);
+    if (!(vars->lowest_camera < l11_camera.pos.f[2])) {
         return;
     }
-    for (k = 0; k < 2; k++) {
-        FastVecScale(out, src, (D_L11_00161E88_30C728[k] + D_L11_00161E88_30C728[k]) / (d->scale * 5.0f));
-        if (1.0f < out[0] || out[0] < 1.0f) {
-            out[0] = out[0] - IntToFloat(truncate_float_to_s32_r2(out[0]));
+    for (i = 0; i < WAVE_LAYERS; i++) {
+        FastVecScale(shift, moved, (wave_speed[i] + wave_speed[i]) / (vars->cell_size * 5.0f));
+        /* (BUG, harmless: the second test was meant to be < -1; like this it is done for every value but 1.) */
+        if (1.0f < shift[0] || shift[0] < 1.0f) {
+            shift[0] = shift[0] - IntToFloat(truncate_float_to_s32(shift[0]));
         }
-        if (1.0f < out[1] || out[1] < 1.0f) {
-            out[1] = out[1] - IntToFloat(truncate_float_to_s32_r2(out[1]));
+        if (1.0f < shift[1] || shift[1] < 1.0f) {
+            shift[1] = shift[1] - IntToFloat(truncate_float_to_s32(shift[1]));
         }
-        wave_offset_r[k].u = wave_offset_r[k].u + out[0];
-        wave_offset_r[k].v = wave_offset_r[k].v + out[1];
-        if (1.0f < wave_offset_r[k].u) {
-            wave_offset_r[k].u = wave_offset_r[k].u - 1.0f;
+        wave_offset[i].u = wave_offset[i].u + shift[0];
+        wave_offset[i].v = wave_offset[i].v + shift[1];
+        if (1.0f < wave_offset[i].u) {
+            wave_offset[i].u = wave_offset[i].u - 1.0f;
         }
-        if (wave_offset_r[k].u < -1.0f) {
-            wave_offset_r[k].u = wave_offset_r[k].u + 1.0f;
+        if (wave_offset[i].u < -1.0f) {
+            wave_offset[i].u = wave_offset[i].u + 1.0f;
         }
-        if (1.0f < wave_offset_r[k].v) {
-            wave_offset_r[k].v = wave_offset_r[k].v - 1.0f;
+        if (1.0f < wave_offset[i].v) {
+            wave_offset[i].v = wave_offset[i].v - 1.0f;
         }
-        if (wave_offset_r[k].v < -1.0f) {
-            wave_offset_r[k].v = wave_offset_r[k].v + 1.0f;
-        }
-    }
-    pokitaru_ocean_height_r =
-        pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame_r % 360) * 0.017444445f - 3.14f) * 0.25f;
-    for (k = 0; k < 2; k++) {
-        float sum = wave_offset_r[k].u + pokitaru_wave_scroll_speed[k].u * frame_delta_time;
-        wave_offset_r[k].u = sum;
-        if (1.0f < sum) {
-            wave_offset_r[k].u = sum - 1.0f;
-        }
-        if (wave_offset_r[k].u < -1.0f) {
-            wave_offset_r[k].u = wave_offset_r[k].u + 1.0f;
-        }
-        sum = wave_offset_r[k].v + pokitaru_wave_scroll_speed[k].v * frame_delta_time;
-        wave_offset_r[k].v = sum;
-        if (1.0f < sum) {
-            wave_offset_r[k].v = sum - 1.0f;
-        }
-        if (wave_offset_r[k].v < -1.0f) {
-            wave_offset_r[k].v = wave_offset_r[k].v + 1.0f;
+        if (wave_offset[i].v < -1.0f) {
+            wave_offset[i].v = wave_offset[i].v + 1.0f;
         }
     }
-    AddDrawCallback_r((void *)draw_pokitaru_ocean_r, moby);
+    pokitaru_ocean_height =
+        pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame % 360) * 0.017444445f - 3.14f) * 0.25f;
+    for (i = 0; i < WAVE_LAYERS; i++) {
+        float offset = wave_offset[i].u + pokitaru_wave_scroll_speed[i].u * frame_delta_time;
+        wave_offset[i].u = offset;
+        if (1.0f < offset) {
+            wave_offset[i].u = offset - 1.0f;
+        }
+        if (wave_offset[i].u < -1.0f) {
+            wave_offset[i].u = wave_offset[i].u + 1.0f;
+        }
+        offset = wave_offset[i].v + pokitaru_wave_scroll_speed[i].v * frame_delta_time;
+        wave_offset[i].v = offset;
+        if (1.0f < offset) {
+            wave_offset[i].v = offset - 1.0f;
+        }
+        if (wave_offset[i].v < -1.0f) {
+            wave_offset[i].v = wave_offset[i].v + 1.0f;
+        }
+    }
+    AddDrawCallback(draw_pokitaru_ocean, m);
 }

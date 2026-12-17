@@ -1,332 +1,353 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/morphoray_chicken_and_drones.c, says what it does. */
 void morphoray_chicken_update(Moby *m) {
-    Vec4A T;
-    Vec4A v;
-    Vec4A W;
-    Vec4A V;
-    Vars *d;
-    Hero *h;
-    float save58;
-    float ang;
-    float s;
+    Vec4A pos;
+    Vec4A step;
+    Vec4A velocity;
+    Vec4A way;
+    ChickenVars *vars;
+    Hero *hero;
+    float anim_speed;
+    float away;
+    float size;
     float speed;
-    float r;
-    float a;
-    int hit;
+    float radius;
+    float angle;
+    int blocked;
     int i;
     int j;
-    int n;
-    Moby *o;
+    int count;
+    HitMessage *message;
 
-    hit = 0;
-    h = (Hero *)g_hero_CB;
-    d = (Vars *)m->pvars;
-    save58 = m->anim_speed;
-    ang = fast_atan2(m->pos.x - h->motion.pos.f[0], m->pos.y - h->motion.pos.f[1]);
-    if (m->state == 0) {
-        m->state = 1;
-        d->h66 = 0;
-        d->i70 = -1;
-        d->h64 = random_int_between(scale_ticks(120), scale_ticks(300));
-        d->f78 = 1.0f;
+    blocked = 0;
+    hero = &g_hero;
+    vars = (ChickenVars *)m->pvars;
+    anim_speed = m->anim_speed;
+    away = fast_atan2(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]);
+    if (m->state == CHICKEN_STARTS) {
+        m->state = CHICKEN_STANDS;
+        vars->wait_timer = 0;
+        vars->life = -1;
+        vars->sound_timer = random_int_between(scale_ticks(120), scale_ticks(300));
+        vars->health = 1.0f;
     }
-    if (m->state == 6) {
+    if (m->state == CHICKEN_GONE) {
         return;
     }
-    if (hero_globals_base_CB[2] != 0) {
-        Manipulator_ApplyScale_v(m, G1920_CB, d->v20, 5.0f);
+    if (GOLD_MORPH_O_RAY != 0) {
+        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 5.0f);
     } else {
-        Manipulator_ApplyScale_v(m, G1920_CB, d->v20, 7.7f);
+        Manipulator_ApplyScale_v(m, chicken_head_joint, vars->head_scale, 7.7f);
     }
-    qcopy(&T, &m->pos);
-    if (d->i70 >= 0 && t32_CB(&d->i70) != 0 && m->visible == 0) {
-        del_CB(m);
+    qcopy(&pos, &m->pos);
+    /* One that has to go waits until nobody sees it. */
+    if (vars->life >= 0 && fast_dec_timer(&vars->life) != 0 && m->visible == 0) {
+        DeleteMoby(m);
         return;
     }
-    if (d->i70 >= 0) {
-        if ((0.9f < level_draw_frame_load || 0.9f < cpu_frame_load) && m->visible == 0 && d->i70 != -1) {
+    if (vars->life >= 0) {
+        if ((0.9f < level_draw_frame_load || 0.9f < cpu_frame_load) && m->visible == 0 && vars->life != -1) {
             if (random_integer_below(199) == 0) {
-                del_CB(m);
+                DeleteMoby(m);
                 return;
             }
-            d->i70 = random_int_between(20, 30);
+            vars->life = random_int_between(20, 30);
         }
         if (1.0f < level_draw_frame_load || 1.0f < cpu_frame_load) {
             if (m->visible != 0) {
                 if (random_integer_below(99) == 0) {
-                    d->f78 = 0.0f;
+                    vars->health = 0.0f;
                 } else {
-                    d->i70 = random_int_between(20, 30);
+                    vars->life = random_int_between(20, 30);
                 }
             } else if (random_integer_below(24) == 0) {
-                del_CB(m);
+                DeleteMoby(m);
                 return;
             }
         }
     }
-    if (d->i74 > 0) {
-        m->scale += ((IntToFloat(d->i74) * 3.0f + 1.0f) * m->pclass->scale - m->scale) * 0.1f;
+    if (vars->gold > 0) {
+        m->scale += ((IntToFloat(vars->gold) * 3.0f + 1.0f) * m->pclass->scale - m->scale) * 0.1f;
     }
-    s = m->scale / m->pclass->scale;
-    if (t32_CB(&d->i7C) != 0) {
-        o = contact_CB(m, -1, 0);
-        if (o != 0) {
-            sound_CB(1, 0, m);
-            d->f78 -= o->scale;
-            d->i7C = scale_ticks(25);
+    size = m->scale / m->pclass->scale;
+    if (fast_dec_timer(&vars->hurt_timer) != 0) {
+        message = (HitMessage *)MobyGetHitMessage(m, -1, 0);
+        if (message != 0) {
+            Moby_PlaySound(1, 0, m);
+            vars->health -= message->damage;
+            vars->hurt_timer = scale_ticks(25);
         }
     }
     m->hit_slot = 255;
-    if (d->f78 < 1.0f) {
-        if (d->i74 == 0) {
-            for (i = 0; i < ftoi_CB(s) * 20; i++) {
-                r = random_float_between(0.0f, 0.37f) * s;
-                a = random_angle_radians();
-                BuildSphericalOffset(&V, r, a, random_angle_radians());
-                V.z += random_float_between(0.25f, 0.5f) * s;
-                FastVecAdd(&V, &V, &T);
-                r = random_float_between(E6C_CB * 0.1f, E6C_CB) * s;
-                a = random_angle_radians();
-                BuildSphericalOffset(&W, r, a, random_angle_radians());
-                spawn_effect_particle_with_target_scalar(&V, &W, 0x3F7F7F7F, 0x2F2F2F, s * 150000.0f,
+    if (vars->health < 1.0f) {
+        if (vars->gold == 0) {
+            for (i = 0; i < truncate_float_to_s32(size) * 20; i++) {
+                radius = random_float_between(0.0f, 0.37f) * size;
+                angle = random_angle_radians();
+                BuildSphericalOffset(&way, radius, angle, random_angle_radians());
+                way.z += random_float_between(0.25f, 0.5f) * size;
+                FastVecAdd(&way, &way, &pos);
+                radius = random_float_between(g_frame_time * 0.1f, g_frame_time) * size;
+                angle = random_angle_radians();
+                BuildSphericalOffset(&velocity, radius, angle, random_angle_radians());
+                spawn_effect_particle_with_target_scalar(&way, &velocity, 0x3F7F7F7F, 0x2F2F2F, size * 150000.0f,
                                                          random_int_between(scale_ticks(30), scale_ticks(57)));
             }
         } else {
-            *(VecQuad *)&V = 0;
-            V.x = E60_CB * 0.5f;
-            V.z = E60_CB * 0.7f;
-            V.y = E60_CB * 0.5f;
-            *(VecQuad *)&W = *(VecQuad *)&V;
-            spawn_explosion(m, &W, 0, 0.0f, 2.0f, 0, 0, 0, 4.0f, 3.0f, 9.0f, 1.0f, -1, 12.0f, 1, 1, -1,
-                            (unsigned char)d->i74);
-            n = f1F2BE8_CB(&m->pos, 3.0f, 16, m, 0);
-            *(VecQuad *)&V = *(VecQuad *)&m->pos;
-            SendRadialMessageToMobys(m, &V, coll_sphere_moby_hits, n, 0, 0x830000, 2, 1, 1.0f, 1.0f, 1.0f);
+            *(VecQuad *)&way = 0;
+            way.x = frame_scale * 0.5f;
+            way.z = frame_scale * 0.7f;
+            way.y = frame_scale * 0.5f;
+            *(VecQuad *)&velocity = *(VecQuad *)&way;
+            spawn_explosion(m, &velocity, 0, 0.0f, 2.0f, 0, 0, 0, 4.0f, 3.0f, 9.0f, 1.0f, -1, 12.0f, 1, 1, -1,
+                            (unsigned char)vars->gold);
+            count = coll_sphere_mobys_v(&m->pos, 3.0f, 16, m, 0);
+            *(VecQuad *)&way = *(VecQuad *)&m->pos;
+            SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, 2, 1, 1.0f, 1.0f, 1.0f);
         }
-        n = random_int_between(5, 8);
+        count = random_int_between(5, 8);
         if (0.85f < cpu_frame_load || 0.85f < level_draw_frame_load) {
             if (1.0f < cpu_frame_load || 1.0f < level_draw_frame_load) {
-                n = 1;
+                count = 1;
             } else {
-                n /= 2;
+                count /= 2;
             }
         }
-        for (j = 0; j < n; j++) {
-            r = random_float_between(G1938_CB, G193C_CB) * s;
-            a = random_angle_radians();
-            BuildSphericalOffset(&V, r, a, random_angle_radians());
-            V.z += G1934_CB * s;
-            FastVecAdd(&V, &V, &T);
-            a = random_float_between(G192C_CB * E6C_CB, G1930_CB * E6C_CB);
-            BuildSphericalOffset(&W, a, random_angle_radians(), G1928_CB * DEG_TO_RAD);
-            W.z = random_float_between(3.5f, 5.5f) * E6C_CB;
-            debris_CB(m, &V, &W);
+        for (j = 0; j < count; j++) {
+            radius =
+                random_float_between(morphoray_chicken_feather_radius_min, morphoray_chicken_feather_radius_max) * size;
+            angle = random_angle_radians();
+            BuildSphericalOffset(&way, radius, angle, random_angle_radians());
+            way.z += morphoray_chicken_feather_lift * size;
+            FastVecAdd(&way, &way, &pos);
+            angle = random_float_between(morphoray_chicken_feather_speed_min * g_frame_time,
+                                         morphoray_chicken_feather_speed_max * g_frame_time);
+            BuildSphericalOffset(&velocity, angle, random_angle_radians(),
+                                 morphoray_chicken_feather_pitch_spread_degrees * DEG_TO_RAD);
+            velocity.z = random_float_between(3.5f, 5.5f) * g_frame_time;
+            spawn_feather_moby(m, &way, &velocity);
         }
-        sound_CB(1, 0, m);
-        if (d->i70 >= 0) {
-            del_CB(m);
+        Moby_PlaySound(1, 0, m);
+        if (vars->life >= 0) {
+            DeleteMoby(m);
             return;
         }
         m->collision = 0;
-        m->flags = (m->flags & 0xEFFF) | 0x41;
-        d->i74 = 0;
-        m->state = 6;
+        m->flags = (m->flags & ~MOBY_IS_TARGET) | (MOBY_HIDDEN | MOBY_NO_ANIM);
+        vars->gold = 0;
+        m->state = CHICKEN_GONE;
         m->command = 0;
         return;
     }
-    if (t16_CB(&d->h64) != 0) {
-        sound_CB(random_integer_below(100) >= 75, 0, m);
-        d->h64 = random_int_between(scale_ticks(120), scale_ticks(300));
+    if (FastDecTimer(&vars->sound_timer) != 0) {
+        Moby_PlaySound(random_integer_below(100) >= 75, 0, m);
+        vars->sound_timer = random_int_between(scale_ticks(120), scale_ticks(300));
     }
-    if (d->i70 >= 0) {
-        speed = (E6C_CB + E6C_CB) * s;
+    if (vars->life >= 0) {
+        speed = (g_frame_time + g_frame_time) * size;
     } else {
         speed = 0.333f;
     }
     switch (m->state) {
-        case 0:
+        case CHICKEN_STARTS:
             break;
-        case 1:
+        case CHICKEN_STANDS:
             if (m->anim_flags & 2) {
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
-            if (t16_CB(&d->h66) != 0 && vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f) {
-                v.x = FastCos(m->rot.z) * E6C_CB * s;
-                v.y = FastSin(m->rot.z) * E6C_CB * s;
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                if (hit != 0 || (FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) < DEG(90) &&
-                                 fast_vec_dist(&m->pos, &T) > s * 0.01f)) {
-                    m->state = 3;
+            if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
+                step.x = FastCos(m->rot.z) * g_frame_time * size;
+                step.y = FastSin(m->rot.z) * g_frame_time * size;
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                  DEG(15));
+                if (blocked != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
+                                     fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
+                    m->state = CHICKEN_WALKS;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 } else {
-                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+                    vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 }
-            } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f && DEG(30) < FastDiffRots(ang, m->rot.z)) {
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                m->state = 2;
+            } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f &&
+                       DEG(30) < FastDiffRots(away, m->rot.z)) {
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+                m->state = CHICKEN_TURNS;
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             } else {
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
             }
             break;
-        case 2:
-            MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
-            move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-            if (t16_CB(&d->h66) != 0 && vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 5.0f) {
-                v.x = FastCos(m->rot.z) * E6C_CB * s;
-                v.y = FastSin(m->rot.z) * E6C_CB * s;
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                if (absolute_float(probe_ground_height(&v, 0, 0.5f) - v.z) <= (E6C_CB + E6C_CB) * s) {
-                    m->state = 3;
+        case CHICKEN_TURNS:
+            MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                           g_frame_time * DEG(45));
+            move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+            if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
+                step.x = FastCos(m->rot.z) * g_frame_time * size;
+                step.y = FastSin(m->rot.z) * g_frame_time * size;
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                if (absolute_float(probe_ground_height(&step, 0, 0.5f) - step.z) <=
+                    (g_frame_time + g_frame_time) * size) {
+                    m->state = CHICKEN_WALKS;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
-            } else if (FastDiffRots(ang, m->rot.z) < DEG(5) || vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
-                m->state = 1;
-                d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+            } else if (FastDiffRots(away, m->rot.z) < DEG(5) ||
+                       vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 6.0f) {
+                m->state = CHICKEN_STANDS;
+                vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
             break;
-        case 3:
-            if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 6.0f) {
-                m->state = 1;
-                d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+        case CHICKEN_WALKS:
+            if (vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 6.0f) {
+                m->state = CHICKEN_STANDS;
+                vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
-                move_moby_xy_with_collision_constraints(m, &T, &T, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-            } else if (vec_distance_xy(&m->pos, g_hero_CB + 0x80) < s * 3.0f) {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
-                v.x = FastCos(m->rot.z) * (E6C_CB + E6C_CB);
-                v.y = FastSin(m->rot.z) * (E6C_CB + E6C_CB);
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
-                                 fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
-                    m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+            } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 3.0f) {
+                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                               g_frame_time * DEG(45));
+                step.x = FastCos(m->rot.z) * (g_frame_time + g_frame_time);
+                step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time);
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                  DEG(15));
+                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                    m->state = CHICKEN_STANDS;
+                    vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
-                    m->state = 4;
+                    m->state = CHICKEN_RUNS;
                     MobyBlendAnimation(m, 2, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
-                v.x = FastCos(m->rot.z) * E6C_CB * s;
-                v.y = FastSin(m->rot.z) * E6C_CB * s;
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
-                                 fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
-                    m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                               g_frame_time * DEG(45));
+                step.x = FastCos(m->rot.z) * g_frame_time * size;
+                step.y = FastSin(m->rot.z) * g_frame_time * size;
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                  DEG(15));
+                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                    m->state = CHICKEN_STANDS;
+                    vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 }
             }
             break;
-        case 4:
-            if (t16_CB(&d->h66) != 0 && vec_distance_xy(&m->pos, g_hero_CB + 0x80) > s * 4.0f) {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
-                v.x = FastCos(m->rot.z) * E6C_CB * s;
-                v.y = FastSin(m->rot.z) * E6C_CB * s;
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
-                                 fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
-                    m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+        case CHICKEN_RUNS:
+            if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 4.0f) {
+                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                               g_frame_time * DEG(45));
+                step.x = FastCos(m->rot.z) * g_frame_time * size;
+                step.y = FastSin(m->rot.z) * g_frame_time * size;
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                  DEG(15));
+                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                    m->state = CHICKEN_STANDS;
+                    vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 } else {
-                    m->state = 3;
+                    m->state = CHICKEN_WALKS;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 }
             } else {
-                MobySpringTurn(m, &d->f68, ang, E70_CB * DEG(45), E70_CB * DEG(90), E6C_CB * DEG(45));
-                v.x = FastCos(m->rot.z) * (E6C_CB + E6C_CB) * s;
-                v.y = FastSin(m->rot.z) * (E6C_CB + E6C_CB) * s;
-                v.z = 0.0f;
-                FastVecAdd(&v, &v, &T);
-                hit = move_moby_xy_with_collision_constraints(m, &T, &v, 0, s * 0.2f, s * 0.5f, speed, DEG(15));
-                if (hit == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(T.x - m->pos.x, T.y - m->pos.y)) ||
-                                 fast_vec_dist(&m->pos, &T) < s * 0.01f)) {
-                    m->state = 1;
-                    d->h66 = random_int_between(scale_ticks(60), scale_ticks(180));
+                MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
+                               g_frame_time * DEG(45));
+                step.x = FastCos(m->rot.z) * (g_frame_time + g_frame_time) * size;
+                step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time) * size;
+                step.z = 0.0f;
+                FastVecAdd(&step, &step, &pos);
+                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                  DEG(15));
+                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                    m->state = CHICKEN_STANDS;
+                    vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
                 }
             }
             break;
-        case 5:
-            if (CarriedMobyUpdate(m, d->p10) != 0) {
-                m->state = 0;
-                *(short *)(d->p14 + 0x68) = 0;
+        case CHICKEN_CARRIED:
+            if (CarriedMobyUpdate(m, vars->blocks.turn) != 0) {
+                m->state = CHICKEN_STARTS;
+                ((SuckRecord *)vars->blocks.suck_record)->state = SUCK_FREE;
             }
             if (random_integer_below(4) != 0) {
                 return;
             }
             {
-                Vec4A *pv;
-                Vec4A *pw;
-                pv = &V;
-                r = random_float_between(G1938_CB, G193C_CB) * s;
-                a = random_angle_radians();
-                BuildSphericalOffset(pv, r, a, random_angle_radians());
-                V.z += G1934_CB * s;
-                FastVecAdd(pv, pv, &T);
-                pw = &W;
-                a = random_float_between(G192C_CB * E6C_CB, G1930_CB * E6C_CB);
-                BuildSphericalOffset(pw, a, random_angle_radians(), G1928_CB * DEG_TO_RAD);
-                W.z = random_float_between(3.5f, 5.5f) * E6C_CB;
-                debris_CB(m, pv, pw);
+                Vec4A *way_at;
+                Vec4A *velocity_at;
+                way_at = &way;
+                radius =
+                    random_float_between(morphoray_chicken_feather_radius_min, morphoray_chicken_feather_radius_max) *
+                    size;
+                angle = random_angle_radians();
+                BuildSphericalOffset(way_at, radius, angle, random_angle_radians());
+                way.z += morphoray_chicken_feather_lift * size;
+                FastVecAdd(way_at, way_at, &pos);
+                velocity_at = &velocity;
+                angle = random_float_between(morphoray_chicken_feather_speed_min * g_frame_time,
+                                             morphoray_chicken_feather_speed_max * g_frame_time);
+                BuildSphericalOffset(velocity_at, angle, random_angle_radians(),
+                                     morphoray_chicken_feather_pitch_spread_degrees * DEG_TO_RAD);
+                velocity.z = random_float_between(3.5f, 5.5f) * g_frame_time;
+                spawn_feather_moby(m, way_at, velocity_at);
             }
             return;
     }
-    if (hit == 0) {
-        float len;
-        float max;
-        FastVecSub(&W, &T, &m->pos);
-        len = FastVecLength(&W);
-        max = E6C_CB * s;
-        if (max < len) {
-            vec_scale_to_length(&W, &W, max);
+    if (blocked == 0) {
+        float length;
+        float longest;
+        FastVecSub(&velocity, &pos, &m->pos);
+        length = FastVecLength(&velocity);
+        longest = g_frame_time * size;
+        if (longest < length) {
+            vec_scale_to_length(&velocity, &velocity, longest);
         }
-        FastVecAdd(&T, &m->pos, &W);
-        if (absolute_float(probe_ground_height_flag20(&T) - m->pos.z) <= E6C_CB * s) {
-            qcopy(&m->pos, &T);
+        FastVecAdd(&pos, &m->pos, &velocity);
+        if (absolute_float(probe_ground_height_flag20(&pos) - m->pos.z) <= g_frame_time * size) {
+            qcopy(&m->pos, &pos);
         }
     } else {
-        qcopy(&m->pos, &T);
+        qcopy(&m->pos, &pos);
     }
-    d->f6C += E70_CB * 9.8f;
-    m->pos.z -= d->f6C;
+    vars->fall_speed += g_frame_time_sq * 9.8f;
+    m->pos.z -= vars->fall_speed;
     {
-        float g = probe_ground_height(&m->pos, 0, 0.5f);
-        if (m->pos.z < g && g < m->pos.z + s * 0.25f) {
-            d->f6C = 0.0f;
-            m->pos.z = g;
+        float ground = probe_ground_height(&m->pos, 0, 0.5f);
+        if (m->pos.z < ground && ground < m->pos.z + size * 0.25f) {
+            vars->fall_speed = 0.0f;
+            m->pos.z = ground;
         }
     }
     if (CollType() == GROUND_WATER) {
-        d->f78 = 0.0f;
+        vars->health = 0.0f;
     }
-    if (m->state != 5) {
+    if (m->state != CHICKEN_CARRIED) {
         float pitch;
         float roll;
-        m->pos.z = coll_hit_result_CB[10];
-        qcopy(&W, &coll_hit_result_CB[16]);
-        V.x = W.x * FastCos(m->rot.z) + W.y * FastSin(m->rot.z);
-        V.y = W.y * FastCos(m->rot.z) - W.x * FastSin(m->rot.z);
-        V.z = W.z;
-        pitch = -fast_atan2(square_root(V.x * V.x + V.z * V.z), V.y);
-        roll = fast_atan2(V.z, V.x);
-        m->rot.x = FastAddRots(m->rot.x, FastSubRots(pitch, m->rot.x) * (E6C_CB * DEG(360)));
-        m->rot.y = FastAddRots(m->rot.y, FastSubRots(roll, m->rot.y) * (E6C_CB * DEG(360)));
+        m->pos.z = coll_hit_result_floats[10];
+        qcopy(&velocity, &coll_hit_result_floats[16]);
+        way.x = velocity.x * FastCos(m->rot.z) + velocity.y * FastSin(m->rot.z);
+        way.y = velocity.y * FastCos(m->rot.z) - velocity.x * FastSin(m->rot.z);
+        way.z = velocity.z;
+        pitch = -fast_atan2(square_root(way.x * way.x + way.z * way.z), way.y);
+        roll = fast_atan2(way.z, way.x);
+        m->rot.x = FastAddRots(m->rot.x, FastSubRots(pitch, m->rot.x) * (g_frame_time * DEG(360)));
+        m->rot.y = FastAddRots(m->rot.y, FastSubRots(roll, m->rot.y) * (g_frame_time * DEG(360)));
     }
     if (m->pos.z < 0.0f) {
-        del_CB(m);
+        DeleteMoby(m);
     } else {
-        m->anim_speed = save58;
+        m->anim_speed = anim_speed;
     }
 }

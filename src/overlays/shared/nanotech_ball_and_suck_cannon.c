@@ -86,7 +86,7 @@ typedef struct {
     char v8[4];
     float fC;
 } D_002d7f88;
-extern float tesla_arc_range MACRO_ADDR;
+extern float morphoray_range MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -97,8 +97,8 @@ void morphoray_target_effect_update(char *self) {
     Moby *o;
     void *linked_moby_data;
     f32 scale_coefficient;
-    moby_data->f4 += (tesla_arc_range + tesla_arc_range) * g_frame_time;
-    if (fast_dec_timer(moby_data->v8) != 0 || tesla_arc_range * 1.1f <= moby_data->f4)
+    moby_data->f4 += (morphoray_range + morphoray_range) * g_frame_time;
+    if (fast_dec_timer(moby_data->v8) != 0 || morphoray_range * 1.1f <= moby_data->f4)
         goto kill;
     o = (Moby *)moby_data->o;
     if (o == 0 || o->oclass != MOBY_CLASS_MORPHORAY_185 || o->state == 254 || o->state == 253) {
@@ -112,11 +112,11 @@ void morphoray_target_effect_update(char *self) {
     transform_vector_by_basis(&((Moby *)self)->pos, &((Moby *)self)->pos, &((Moby *)moby_data->o)->rot_row0);
     FastVecAdd(&((Moby *)self)->pos, &((Moby *)self)->pos, linked_moby_data);
     qcopy(&((Moby *)self)->rot, &((Moby *)moby_data->o)->rot);
-    if (moby_data->f4 > tesla_arc_range) {
-        ((Moby *)self)->alpha = truncate_float_to_s32_r((1.0f - (moby_data->f4 - tesla_arc_range) * 10.0f) * 127.0f);
+    if (moby_data->f4 > morphoray_range) {
+        ((Moby *)self)->alpha = truncate_float_to_s32_r((1.0f - (moby_data->f4 - morphoray_range) * 10.0f) * 127.0f);
     }
     scale_coefficient = moby_data->fC;
-    ((Moby *)self)->scale = scale_coefficient * 0.1f + scale_coefficient * moby_data->f4 / tesla_arc_range;
+    ((Moby *)self)->scale = scale_coefficient * 0.1f + scale_coefficient * moby_data->f4 / morphoray_range;
 }
 // True when the moby's state byte is 1.
 int is_moby_in_state_one(unsigned char *m) {

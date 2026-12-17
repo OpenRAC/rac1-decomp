@@ -241,6 +241,8 @@ src/overlays/shared/hero_vehicle_and_collision.c	-	kept	a small type, for the gp
 src/overlays/shared/hero_vehicle_and_collision.c	-	kept	the same variable, read through the gp here
 src/overlays/shared/hero_vehicle_and_collision.c	try_transition_hero_water_state	kept	declared as a function without a result, so the compiler does not merge this call with the one above
 src/overlays/shared/hero_wrench_and_grapple.c	l02_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
+src/overlays/shared/homing_missile_and_water_sheet.c	-	kept	colours, a number of ticks, a size and a factor, declared as shorts
+src/overlays/shared/homing_missile_and_water_sheet.c	-	kept	declared as shorts
 src/overlays/shared/level_runtime_and_menus.c	-	kept	the names that end in _r, with the symbol given apart. The compiler sorts the addresses by the spelling of the
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	both, with the test for 0 inside: the compiler makes other code of !IS_GONE, or of that test outside
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	one number with two names: it is compared as an int and subtracted as a byte
@@ -252,6 +254,23 @@ src/overlays/shared/mine_bomb_and_debris.c	gold_devastator_missile_update	kept	t
 src/overlays/shared/mine_bomb_and_debris.c	nanotech_crate_fragment_update	kept	coll_hit_result.pushed
 src/overlays/shared/mine_bomb_and_debris.c	predict_throw_landing	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	coll_hit_result, for the slope
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	gold_weapon_purchased[ITEM_MORPH_O_RAY]
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	item_usage up to these rows, as structs; with an index the code is different
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	the hit is put together on top of the two vectors `way` and `turned`. It is 4 bytes longer than they are
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	the next ones take their floats in another order than the headers say
+src/overlays/shared/morphoray_chicken_and_drones.c	-	kept	the next two take their floats in another order than the headers say
+src/overlays/shared/morphoray_chicken_and_drones.c	doom_bot_spawner_update	kept	g_hero.motion.displacement
+src/overlays/shared/morphoray_chicken_and_drones.c	doom_bot_spawner_update	kept	one variable for three addresses
+src/overlays/shared/morphoray_chicken_and_drones.c	drone_update	kept	.matrix[0]
+src/overlays/shared/morphoray_chicken_and_drones.c	drone_update	kept	gCameraLvl.matrix[2]
+src/overlays/shared/morphoray_chicken_and_drones.c	predict_doom_bot_spawner_landing	kept	the same as above, but the code has it twice
+src/overlays/shared/morphoray_chicken_and_drones.c	release_glove_of_doom_held_moby	kept	coll_hit_result.normal
+src/overlays/shared/morphoray_chicken_and_drones.c	ryno_update	kept	g_hero.items[0].switch_lock
+src/overlays/shared/morphoray_chicken_and_drones.c	spawn_morphoray_chicken	kept	.normal
+src/overlays/shared/morphoray_chicken_and_drones.c	spawn_morphoray_chicken	kept	.point.z
+src/overlays/shared/morphoray_chicken_and_drones.c	spawn_ryno_rocket	kept	as ints; the same for speed and width
+src/overlays/shared/morphoray_chicken_and_drones.c	spawn_ryno_rocket	kept	coll_hit_result.normal
 src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two
 src/overlays/shared/npc_dialog_and_pad_history.c	stream_slot_clear_state	kept	sh, jr, nop: probably a volatile field of a record not known yet
 src/overlays/shared/pause_menu.c	-	kept	states->entries[i]; by its name the 4 bytes before the entries are added later
@@ -262,6 +281,13 @@ src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_partic
 src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_particle	marked	volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it)
 src/overlays/shared/projectile_expiry_particles.c	spawn_moby_point_offset_particle	marked	volatile: store order unk_09, blend, unk_01, size (6/376 bytes differ without it)
 src/overlays/shared/rocket_and_path_camera.c	initialize_path_camera	kept	by offset. The plain index makes GCC count it in another way
+src/overlays/shared/trespasser_and_throwing_gloves.c	-	kept	addressed as if it were small
+src/overlays/shared/trespasser_and_throwing_gloves.c	-	kept	the hit is put together on top of the vectors `away` and `normal`
+src/overlays/shared/trespasser_and_throwing_gloves.c	aim_throw_arc	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
+src/overlays/shared/trespasser_and_throwing_gloves.c	decoy_update	kept	gold_weapon_purchased[ITEM_DECOY_GLOVE]
+src/overlays/shared/trespasser_and_throwing_gloves.c	decoy_update	kept	kind 1, strength 1
+src/overlays/shared/trespasser_and_throwing_gloves.c	doom_bot_update	kept	HOP_DONE is also DOOM_BOT_RUNS
+src/overlays/shared/trespasser_and_throwing_gloves.c	swingshot_hook_update	kept	g_hero.hide_item
 src/overlays/shared/trigger_switches_and_hoverboard.c	breakable_lamp_update	marked	the distance passes through a second variable; assigned directly,
 src/overlays/shared/vendor_menu.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	each is one byte, but as a byte the compiler would reach it in another way
@@ -270,7 +296,20 @@ src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	one block of the stack for w
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	the next two take their floats in another order than the headers say
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	usage_stats up to USAGE_LONG_BEAM, as a struct; with an index the code is different
 src/overlays/shared/visibomb_and_pyrocitor.c	update_taunter_effect_slots	kept	taunter_effect_lifetime_frames, as two words after the timer
-src/overlays/shared/walloper_and_beam_effects.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	a HitInfo without what comes after has_push
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	a row of a matrix, moved as one
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	as bytes
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	coll_hit_result.moby, as it is found from collision_hit_point
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	floats, declared as shorts
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	its alpha is a short, declared as an int
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	morphoray_ring_vertices[-1]
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	the height of the same point of the thinner beam, 20 points further
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	the points of an arc, seen from 16 bytes before them: [n - 1] is the one before point n
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	these two as structs; with an index the code is different
+src/overlays/shared/walloper_and_beam_effects.c	select_doom_bot_target	kept	g_hero.moby
+src/overlays/shared/walloper_and_beam_effects.c	select_morphoray_target_and_adjust_aim	kept	a Moby *, in an array of one
+src/overlays/shared/walloper_and_beam_effects.c	select_morphoray_target_and_adjust_aim	kept	not used
+src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
 src/overlays/shared/water_pool_and_sand_mouse.c	gunship_follow_path	marked	duplicating the reset preserves retail's voice-call argument scheduling
@@ -314,8 +353,10 @@ src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_0029925
 src/versions/pal_v1/overlays/shared/cutscene_and_movie_playback/func_L00_00299E70.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
 src/versions/pal_v1/overlays/shared/mine_bomb_and_debris/func_L00_002AEDD0.c	bomb_update	kept	the third argument of the splash, as a variable: it is one more instruction when GCSE sizes
 src/versions/pal_v1/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
+src/versions/pal_v1/overlays/shared/trespasser_and_throwing_gloves/func_L00_002C5688.c	decoy_update	kept	gold_weapon_purchased[ITEM_DECOY_GLOVE]
+src/versions/pal_v1/overlays/shared/trespasser_and_throwing_gloves/func_L00_002C5688.c	decoy_update	kept	kind 1, strength 1
 src/versions/pal_v1/overlays/shared/vendor_menu/func_L00_0029BA20.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
-src/versions/pal_v1/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
+src/versions/pal_v1/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	update_tesla_beam	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
 src/versions/us/game/system/pad/func_002181F0.c	func_002181F0_r	marked	a guess standing in for PAL's input lock test. `quiet` and these stores are invented:
 src/versions/us/game/ui/pause/func_002209A0.c	update_menu_stream_image	kept	both are the same in the game too
 src/versions/us/game/ui/pause/func_00220DF0.c	update_menu_resource_stream	kept	both are the same in the game too
@@ -329,4 +370,6 @@ src/versions/us/game/ui/vendor/func_0023A220.c	render_vendor_buy_label_pass	kept
 src/versions/us/overlays/shared/cutscene_and_movie_playback/func_L00_00299E70.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
 src/versions/us/overlays/shared/mine_bomb_and_debris/func_L00_002AEDD0.c	bomb_update	kept	the third argument of the splash, as a variable: it is one more instruction when GCSE sizes
 src/versions/us/overlays/shared/pause_menu/func_L00_00284410.c	process_unlock_code_input	marked	the number through memory; as a plain constant it is not kept in a register
-src/versions/us/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	build_beam_and_arc_points	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
+src/versions/us/overlays/shared/trespasser_and_throwing_gloves/func_L00_002C5688.c	decoy_update	kept	gold_weapon_purchased[ITEM_DECOY_GLOVE]
+src/versions/us/overlays/shared/trespasser_and_throwing_gloves/func_L00_002C5688.c	decoy_update	kept	kind 1, strength 1
+src/versions/us/overlays/shared/walloper_and_beam_effects/func_L00_002BA7C8.c	update_tesla_beam	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail

@@ -381,7 +381,7 @@ void deplanetizer_effects_update(Moby *moby) {
                         v->f4C = fast_atan2(vector_length_xy(&moby->rot_row1), moby->rot_row1.z);
                         save = beam_effect_default_length;
                         beam_effect_default_length = 24.0f;
-                        update_beam_ring_rail_and_pulse_effects(moby);
+                        update_morphoray_beam(moby);
                         beam_effect_default_length = save;
                         deplanetizer_beam_color_a = col0;
                         deplanetizer_beam_color_b = col1;

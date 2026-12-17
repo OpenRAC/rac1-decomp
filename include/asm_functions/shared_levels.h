@@ -60,7 +60,6 @@ extern unsigned long pack_vector_s16(int, float);
 extern void reset_smoke_fire_spawner_particle(void *, int);
 extern void scale_vector_xyz_in_place(void *, void *, float);
 extern void set_moby_color(void *, int, int, int);
-extern void *spawn_hero_drone(void *, void *);
 extern float split_float_fraction(void *, float);
 extern void update_vendor_menu(void);
 extern void vec3_sub_in_place_second_arg(void *, void *, void *);
