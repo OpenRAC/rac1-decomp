@@ -566,7 +566,7 @@ void initialize_path_camera(char *cam) {
     qcopy(m2, &((Camera *)source)->basis[2]);
 
     if (rec->keep_hero_state == 0) {
-        HeroEnterMoveState(114, 1);
+        HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
     }
 }
 extern char *l10_descriptor_table MACRO_ADDR;

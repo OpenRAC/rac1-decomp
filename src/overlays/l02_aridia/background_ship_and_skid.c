@@ -570,7 +570,7 @@ void update_skid_mcmarx_relocation_sequence(char *moby) {
         fx_pos[1] += FastSin(m->rot.z) * 1.5f;
         clear_u64_value(fx_rot);
         fx_rot[2] = FastAddRots(m->rot.z, 3.1415927f);
-        set_race_camera(fx_pos, fx_rot, 0, 1);
+        set_race_camera(fx_pos, fx_rot, HERO_STATE_IDLE, 1);
         {
             int i0 = data->slot_a;
             int i1 = data->slot_b;
@@ -1053,7 +1053,7 @@ void TutorialHintUpdate(unsigned char *moby) {
         unsigned short v = *(unsigned short *)(b + 0x230);
         if (v == 0 || *(unsigned short *)(b + 0x238) == 0) {
             struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
-            if (h->state.current == 114) {
+            if (h->state.current == HERO_STATE_STAND_STILL) {
                 char *p = *(char **)&h->ground_moby;
                 if (p != 0 && *(short *)(p + 0xA6) == 615) {
                     if (v == 0) {

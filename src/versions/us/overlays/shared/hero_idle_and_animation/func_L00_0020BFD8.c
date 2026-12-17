@@ -7,7 +7,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     ((Hero *)g)->ground_sound_class = keep;
     ((Hero *)g)->ground_type = -1;
     ((Hero *)g)->wading = 0;
-    ((Hero *)g)->unk308 = 0;
+    ((Hero *)g)->magnet_mode = 0;
     if (s == -1)
         return;
     if (s == 2) {
@@ -16,7 +16,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
             if (((Hero *)g)->vehicle_mode == 0) {
                 Moby *p = ((Hero *)g)->items[1].moby;
                 if (p != 0 && p->oclass == MOBY_CLASS_MAGNEBOOTS) {
-                    ((Hero *)g)->unk308 = 1;
+                    ((Hero *)g)->magnet_mode = 1;
                 }
             }
         }
@@ -102,18 +102,18 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         char *g = (char *)VIA_BASE(g_hero);
         if (((Hero *)g)->selector_1 != 0) {
             if (((Hero *)g)->grounded_frames != 0 && ((Hero *)g)->vehicle_mode == HERO_AS_CLANK &&
-                ((Hero *)g)->state.current != 125) {
-                HeroEnterMoveState(125, 1);
+                ((Hero *)g)->state.current != HERO_STATE_CLANK_SINK_DEATH) {
+                HeroEnterMoveState(HERO_STATE_CLANK_SINK_DEATH, 1);
                 return;
             }
             {
                 Hero *g = (Hero *)VIA_BASE(g_hero);
                 if (g->selector_1 != 0) {
                     if (g->grounded_frames != 0) {
-                        if (!(g->state.current == 60 && g->past_jump_apex == 0)) {
+                        if (!(g->state.current == HERO_STATE_SINK_JUMP && g->past_jump_apex == 0)) {
                             exit_hero_vehicle_mode_if_mode_three();
                             if (g->health.hp != 0) {
-                                HeroEnterMoveState(60, 1);
+                                HeroEnterMoveState(HERO_STATE_SINK_JUMP, 1);
                                 return;
                             }
                             HeroEnterMoveState(HERO_STATE_DEATH_DESCENT, 1);

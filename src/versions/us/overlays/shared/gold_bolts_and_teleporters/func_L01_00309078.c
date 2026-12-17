@@ -67,7 +67,7 @@ void gold_bolt_update(Moby *moby) {
             if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
             }
-            set_race_camera(&at, &look, 114, 0);
+            set_race_camera(&at, &look, HERO_STATE_STAND_STILL, 0);
             voice_00309078(0, 0, moby);
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
@@ -126,7 +126,7 @@ void gold_bolt_update(Moby *moby) {
             queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
-            set_race_camera(&h->motion.pos, &h->motion.rot, 0, 0);
+            set_race_camera(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
             jet_end_mount(0);
             save_00309078(0, -1);
             DeleteMoby(moby);

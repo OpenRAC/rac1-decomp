@@ -218,8 +218,8 @@ void update_resort_owner_state_transitions(void *mp) {
             }
             break;
         case 14:
-            if (saved_mission_state[d->f118 + (g_current_level_index << 4)] == 255 && g_hero.state.current != 50 &&
-                Npc_TryStartDialog(moby, d->f20)) {
+            if (saved_mission_state[d->f118 + (g_current_level_index << 4)] == 255 &&
+                g_hero.state.current != HERO_STATE_RIDE && Npc_TryStartDialog(moby, d->f20)) {
                 begin_dialogue_camera_transition(2.5f, moby);
                 set_resort_owner_state_r(moby, 15);
             }

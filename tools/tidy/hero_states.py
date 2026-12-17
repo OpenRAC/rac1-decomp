@@ -23,9 +23,10 @@ HEADER = ROOT / "include/enums/hero_state.h"
 INCLUDE = '#include "enums/hero_state.h"'
 NUMBER = r"(0[xX][0-9A-Fa-f]+|[0-9]+)"
 FIELD = r"(?:\.|->)state\.(?:current|prev2?)\b"
-COMPARE = re.compile(r"(" + FIELD + r"\s*(?:==|!=)\s*)" + NUMBER + r"\b")
+COMPARE = re.compile(r"(" + FIELD + r"\s*(?:==|!=|>=|<=)\s*)" + NUMBER + r"\b")
 ASSIGN = re.compile(r"(" + FIELD + r"\s*=\s*)" + NUMBER + r"(?=\s*;)")
 CALL = re.compile(r"(\b\w*MoveState\w*\s*\(\s*)" + NUMBER + r"(?=\s*[,)])")
+POSE_CALL = re.compile(r"(\bset_race_camera\w*\s*\([^;{}]*,\s*)" + NUMBER + r"(?=,\s*[0-2]\s*\))")
 SWITCH = re.compile(r"\bswitch\s*\([^(){};]*" + FIELD + r"\s*\)\s*\{")
 
 
@@ -47,7 +48,7 @@ def rewrite(text, table):
         return m.group(1) + table[number]
 
     def code(part):
-        for pattern in (COMPARE, ASSIGN, CALL):
+        for pattern in (COMPARE, ASSIGN, CALL, POSE_CALL):
             part = pattern.sub(one, part)
         return part
 

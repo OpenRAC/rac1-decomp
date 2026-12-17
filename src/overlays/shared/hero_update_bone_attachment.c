@@ -233,7 +233,7 @@ void restore_saved_hero_moby_and_clear_vehicle_mode(void) {
     *(int *)(m + 0x98) = 0;
     b->anim_frame_rate = 1.0f;
     clear_hero_queued_animation();
-    if (b->state.current != 100 || (quartu_game_mode != 2 && quartu_game_mode != 6)) {
+    if (b->state.current != HERO_STATE_CUTSCENE || (quartu_game_mode != 2 && quartu_game_mode != 6)) {
         HeroQuartu_TrySetMoveState(HERO_STATE_IDLE, 1);
     }
 }
@@ -703,10 +703,10 @@ void set_hero_state_for_vehicle_mode(void) {
             HeroQuartu_TrySetMoveState(HERO_STATE_IDLE, 1);
             break;
         case 2:
-            HeroQuartu_TrySetMoveState(HERO_STATE_VEHICLE_MODE_2_IDLE, 1);
+            HeroQuartu_TrySetMoveState(HERO_STATE_GIANT_CLANK_IDLE, 1);
             break;
         case 3:
-            HeroQuartu_TrySetMoveState(HERO_STATE_VEHICLE_MODE_3_IDLE, 1);
+            HeroQuartu_TrySetMoveState(HERO_STATE_HOLOGUISE_IDLE, 1);
             break;
     }
 }

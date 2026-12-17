@@ -599,7 +599,7 @@ void wind_control_update(Moby *m) {
         wind_push_vector.f10 = 1.0f;
         update_wind_sparks_r(m);
         h = &g_hero;
-        if (h->unk308 == 0 && h->unk2284 != 13 && (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) &&
+        if (h->magnet_mode == 0 && h->unk2284 != 13 && (h->on_ice_ground != 0 || h->frames_off_ground.s != 0) &&
             is_point_inside_clip_volume(&g_hero.motion.pos, d->vol0)) {
             float t;
             FastDecTimer(&d->timer2);
@@ -622,7 +622,7 @@ void wind_control_update(Moby *m) {
             d->timer2 = scale_ticks(d->ticks);
             d->rate2 = 1.0f / IntToFloat(d->timer2);
         }
-        if (g_hero.unk308 != 0 || g_hero.on_ice_ground == 0) {
+        if (g_hero.magnet_mode != 0 || g_hero.on_ice_ground == 0) {
             if (d->timer > scale_ticks(15)) {
                 d->timer = scale_ticks(15);
                 d->rate = 1.0f / (float)d->timer;

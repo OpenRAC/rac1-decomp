@@ -125,7 +125,7 @@ void hero_move_state_velocity(void) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
         if (scale_ticks(9) <= g_hero_s.state_timer) {
-            if (g_hero_s.unk308 == 0) {
+            if (g_hero_s.magnet_mode == 0) {
                 g_hero_s.motion.velocity.f[0] = FastCos(g_hero_s.motion.move_yaw) * (g_frame_time * 4.9f);
                 g_hero_s.motion.velocity.f[1] = FastSin(g_hero_s.motion.move_yaw) * (g_frame_time * 4.9f);
             } else {
@@ -167,7 +167,7 @@ void hero_move_state_velocity(void) {
         }
         if (g_hero_s.unk4A8 && g_hero_s.on_ice_ground) {
             arg = g_frame_time_sq * 0.17f;
-            if (g_hero_s.state.current == 15) {
+            if (g_hero_s.state.current == HERO_STATE_JUMP_15) {
                 stick_target_v(0, g_frame_time * 2.5f);
                 arg = g_frame_time_sq * 3.0f;
             }
@@ -223,18 +223,18 @@ void update_hero_transformed_negative_z_angle_parameters(void) {
     f32 *v = vec.f;
     f32 limit, x, y, pitch, z, lean;
     struct Hero *state = &g_hero_r;
-    if (state->unk308 == 0)
+    if (state->magnet_mode == 0)
         return;
     vec.q = 0;
     v[2] = -1.0f;
     transform_vector(v, v, (char *)state + 0x40);
     Hero_SetTiltSpringParams(g_frame_scale_sq * 0.013f, g_frame_scale_sq * 0.3f);
     limit = 0.43633232f;
-    if (state->state.current == 63)
+    if (state->state.current == HERO_STATE_MAGNET_RUN)
         limit = 0.29670596f;
-    else if (state->state.current == HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT)
+    else if (state->state.current == HERO_STATE_MAGNET_ATTACK)
         limit = 0.08726646f;
-    else if (state->state.current == HERO_STATE_ANIMATION_FRAME_EXIT_WAIT || state->state.current == HERO_STATE_CROUCH)
+    else if (state->state.current == HERO_STATE_MAGNET_JUMP || state->state.current == HERO_STATE_CROUCH)
         limit = 0.19198622f;
     if (g_hero_r.ground_moby != 0 && 0.15707964f < limit)
         limit = 0.15707964f;

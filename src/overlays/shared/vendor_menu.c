@@ -317,7 +317,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     *(f32 *)&gFadeLvl = 1.0f;
     *(s32 *)((char *)&skip_frame - 0x14) = 5;
     level_white_fade_level = 0;
-    HeroEnterMoveState(100, 1);
+    HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     {
         u8 *hp = (u8 *)(char *)&g_hero;
         hp[0x20AC] = 1;
@@ -416,10 +416,10 @@ void close_vendor_menu(int exit_cutscene_completed) {
         euler_rotation.y = 0.0f;
         euler_rotation.z = FastAddRots(*(float *)((char *)vendor_state_base->moby + 0x48), 3.1415927f);
         if (exit_cutscene_completed == 0) {
-            set_race_camera(&world_position, &euler_rotation, 0, 0);
+            set_race_camera(&world_position, &euler_rotation, HERO_STATE_IDLE, 0);
             jet_end_mount(2);
         } else {
-            set_race_camera(&world_position, &euler_rotation, 0, 1);
+            set_race_camera(&world_position, &euler_rotation, HERO_STATE_IDLE, 1);
         }
     }
     {
@@ -601,7 +601,7 @@ void restore_hero_after_vendor_exit_cutscene(void) {
     *(int *)&euler_rotation.x = 0;
     *(int *)&euler_rotation.y = 0;
     euler_rotation.z = FastAddRots(vendor_state_base->actor->yaw, -1.5707964f);
-    set_race_camera(&world_position, &euler_rotation, 0, 1);
+    set_race_camera(&world_position, &euler_rotation, HERO_STATE_IDLE, 1);
     decrement_resource_counter();
     mode_block = (MusicModeBlock *)(&cd_read_state);
     if (!(mode_block->mode >= 6 && mode_block->mode <= 7))

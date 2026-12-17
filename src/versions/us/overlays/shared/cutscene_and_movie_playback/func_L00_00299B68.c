@@ -39,7 +39,7 @@ void start_scene(int arg) {
     *(float *)&gFadeLvl = one;
     cinematic_mode = 2;
     level_white_fade_level = 0;
-    HeroEnterMoveState(100, 2);
+    HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
     *(char *)&d->unk20A5 = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)

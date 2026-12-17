@@ -370,7 +370,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 56: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 19;
+            p->state.control_mode = HERO_MODE_HYDRODISPLACER;
             p->unk2284 = 0;
             if (b)
                 set_hero_animation(70, 0, (float)scale_ticks(8));
@@ -378,7 +378,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 57: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 19;
+            p->state.control_mode = HERO_MODE_HYDRODISPLACER;
             p->unk2284 = 0;
             if (b)
                 set_hero_animation(71, 0, (float)scale_ticks(8));
@@ -386,7 +386,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 58: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 19;
+            p->state.control_mode = HERO_MODE_HYDRODISPLACER;
             p->unk2284 = 0;
             if (b)
                 set_hero_animation(72, 0, (float)scale_ticks(8));
@@ -477,11 +477,11 @@ int HeroEnterMoveState(int a, int b) {
                     t->unk3B4.i = 0;
                     t->state.current = HERO_STATE_RUN_CLEAR_VELOCITY_Z;
                     set_hero_animation(55, 0, (float)scale_ticks(8));
-                } else if (t->wading != 0 || t->state.current == 115) {
-                    t->state.current = 115;
+                } else if (t->wading != 0 || t->state.current == HERO_STATE_WADE) {
+                    t->state.current = HERO_STATE_WADE;
                     set_hero_animation(96, 0, (float)scale_ticks(8));
-                } else if (t->unk308 == 1 || t->state.current == 63) {
-                    t->state.current = 63;
+                } else if (t->magnet_mode == 1 || t->state.current == HERO_STATE_MAGNET_RUN) {
+                    t->state.current = HERO_STATE_MAGNET_RUN;
                     set_hero_animation(91, 0, (float)scale_ticks(8));
                 } else {
                     int n;
@@ -491,7 +491,7 @@ int HeroEnterMoveState(int a, int b) {
                     n = scale_ticks(8);
                     if (t->health.hp == 1)
                         n = scale_ticks(12);
-                    if (t->state.prev2 == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL)
+                    if (t->state.prev2 == HERO_STATE_THROW)
                         n = scale_ticks(15);
                     if (t->state.prev2 == HERO_STATE_FALL || t->state.prev2 == HERO_STATE_ITEM_RELEASE_FALL)
                         n = scale_ticks(18);
@@ -1045,7 +1045,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->can_chain_high_jump = 1;
                     u->can_double_jump = 1;
                     u->fall_gravity = u->jump_gravity * 1.17f;
-                } else if (u->state.current == 18) {
+                } else if (u->state.current == HERO_STATE_WATER_JUMP) {
                     u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(2);
                     u->jump_capsule_bottom = 0.6f;
@@ -1074,7 +1074,7 @@ int HeroEnterMoveState(int a, int b) {
                         struct Hero *w = (struct Hero *)g_hero;
                         w->item_select_blocked = 1;
                     }
-                } else if (u->state.current == 60) {
+                } else if (u->state.current == HERO_STATE_SINK_JUMP) {
                     u->jump_height = 5.5f;
                     u->takeoff_frame = scale_ticks(5);
                     u->jump_capsule_bottom = 0.6f;
@@ -1091,7 +1091,8 @@ int HeroEnterMoveState(int a, int b) {
                         return 0;
                     }
                     if (g_current_level_index != LEVEL_BLARG) {
-                        if (u->state.prev == 60 || u->state.prev2 == 60 || u->health.hp == 0) {
+                        if (u->state.prev == HERO_STATE_SINK_JUMP || u->state.prev2 == HERO_STATE_SINK_JUMP ||
+                            u->health.hp == 0) {
                             struct Hero *w = (struct Hero *)g_hero;
                             w->sink_jump_count = w->sink_jump_count + 1;
                             if (w->sink_jump_count >= 2 || w->health.hp == 0) {
@@ -1183,7 +1184,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->unk4AC = 1;
                     u->can_chain_high_jump = 1;
                     u->can_double_jump = 1;
-                } else if (u->state.current == 94) {
+                } else if (u->state.current == HERO_STATE_GIANT_CLANK_JUMP) {
                     u->jump_height = 4.2f;
                     u->takeoff_frame = scale_ticks(19);
                     u->jump_capsule_bottom = 0.6f;
@@ -1198,7 +1199,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->fall_gravity = g_frame_time_sq * 50.0f;
                     u->jump_anim_retime_scale = 2.0f;
                     u->air_stick_speed = g_frame_time * 4.0f;
-                } else if (u->state.current == 73) {
+                } else if (u->state.current == HERO_STATE_CLANK_JUMP) {
                     u->jump_height = 1.3f;
                     u->takeoff_frame = scale_ticks(5);
                     u->jump_capsule_bottom = 0.6f;
@@ -1266,7 +1267,7 @@ int HeroEnterMoveState(int a, int b) {
                     *(int *)&u->ledge_jump_speed = 0;
                     u->item_select_blocked = 1;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 76) {
+                } else if (u->state.current == HERO_STATE_CLANK_LEDGE_JUMP) {
                     u->jump_height = 1.55f;
                     u->takeoff_frame = scale_ticks(13);
                     u->jump_capsule_bottom = 0.85f;
@@ -1294,7 +1295,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->unk22B4 = 1;
                     u->item_select_blocked = 1;
                     u->unk4AC = 1;
-                } else if (u->state.current == 13) {
+                } else if (u->state.current == HERO_STATE_JUMP_13) {
                     char *x = (char *)&u->trail;
                     u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(9);
@@ -1319,7 +1320,7 @@ int HeroEnterMoveState(int a, int b) {
                     u->keyed_anim_target_frame = scale_ticks(45);
                     *(char **)&u->velocity_keys = hero_state_d_jump_velocity_keys;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 15) {
+                } else if (u->state.current == HERO_STATE_JUMP_15) {
                     u->jump_height = 1.9f;
                     u->takeoff_frame = scale_ticks(9);
                     u->jump_capsule_bottom = 0.6f;
@@ -1619,7 +1620,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case 81: {
+                case HERO_STATE_CLANK_ATTACK: {
                     struct Hero *q = (struct Hero *)g_hero;
                     T2C *e = &attack_records[q->attack_record];
                     int k = 0;
@@ -1645,7 +1646,7 @@ int HeroEnterMoveState(int a, int b) {
                     }
                     break;
                 }
-                case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL: {
+                case HERO_STATE_THROW: {
                     struct Hero *q;
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
@@ -1664,7 +1665,7 @@ int HeroEnterMoveState(int a, int b) {
             struct Hero *p = (struct Hero *)g_hero;
             p->state.control_mode = HERO_MODE_ATTACK;
             p->wrench_hit_latch = 0;
-            if (p->state.prev == HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT) {
+            if (p->state.prev == HERO_STATE_MAGNET_ATTACK) {
                 int v = 5;
                 if (attack_records[p->attack_record].b == 0)
                     v = 6;
@@ -1709,7 +1710,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 33: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->ground_speed = g_frame_time * 9.0f;
             if (b) {
@@ -1729,7 +1730,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 122: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->pushback_yaw = FastAddRots(p->motion.rot.f[2], 3.1415927f);
             p->ground_speed = g_frame_time * 9.0f;
@@ -1845,7 +1846,7 @@ int HeroEnterMoveState(int a, int b) {
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 0;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                HeroEnterMoveState(HERO_STATE_VEHICLE_MODE_1_SLIP, 1);
+                HeroEnterMoveState(HERO_STATE_CLANK_SLIP, 1);
                 return 0;
             }
             if (b)
@@ -1902,7 +1903,7 @@ int HeroEnterMoveState(int a, int b) {
         case 68: {
             struct Hero *p = (struct Hero *)g_hero;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                HeroEnterMoveState(HERO_STATE_VEHICLE_MODE_1_SLIP, 1);
+                HeroEnterMoveState(HERO_STATE_CLANK_SLIP, 1);
                 return 0;
             }
             {
@@ -1980,7 +1981,8 @@ int HeroEnterMoveState(int a, int b) {
             struct Hero *p = (struct Hero *)g_hero;
             p->state.control_mode = HERO_MODE_ATTACK;
             p->unk2284 = 0;
-            if (p->state.prev == 96 || (p->state.prev2 == 96 && scale_ticks(10) > p->state.prev_timer)) {
+            if (p->state.prev == HERO_STATE_GIANT_CLANK_PUNCH ||
+                (p->state.prev2 == HERO_STATE_GIANT_CLANK_PUNCH && scale_ticks(10) > p->state.prev_timer)) {
                 p->attack_record = (p->attack_record + 1) % 3;
             } else {
                 struct Hero *q = (struct Hero *)g_hero;
@@ -1989,7 +1991,7 @@ int HeroEnterMoveState(int a, int b) {
             {
                 struct Hero *r = (struct Hero *)g_hero;
                 int n = scale_ticks(7);
-                if (r->state.prev == 96)
+                if (r->state.prev == HERO_STATE_GIANT_CLANK_PUNCH)
                     n = scale_ticks(13);
                 if (b)
                     set_hero_animation(r->attack_record + 9, 1, (float)n);
@@ -2161,7 +2163,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 29: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             set_hero_animation(hero_idle_sequence(0), 0, (float)scale_ticks(10));
@@ -2178,14 +2180,14 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 31: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             set_hero_animation(hero_idle_sequence(0), 0, (float)scale_ticks(10));
             break;
         }
         case 114: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             cancel_hero_item_animation();
@@ -2201,7 +2203,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 50: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->tilt_disabled = 1;
@@ -2212,7 +2214,7 @@ int HeroEnterMoveState(int a, int b) {
         }
         case 120: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->item_use_locked = 1;
@@ -2225,7 +2227,7 @@ int HeroEnterMoveState(int a, int b) {
             struct Hero *p = (struct Hero *)g_hero;
             char *m;
             int n;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_select_blocked = 1;
             p->tilt_disabled = 1;
             n = scale_ticks(8);
@@ -2238,7 +2240,7 @@ int HeroEnterMoveState(int a, int b) {
         case 99:
         case 100: {
             struct Hero *p = (struct Hero *)g_hero;
-            p->state.control_mode = 24;
+            p->state.control_mode = HERO_MODE_CUTSCENE;
             p->item_use_locked = 1;
             cancel_hero_item_animation();
             if (b)
@@ -2254,7 +2256,7 @@ int HeroEnterMoveState(int a, int b) {
     }
     {
         struct Hero *t = (struct Hero *)g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
+        if (t->magnet_mode == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }

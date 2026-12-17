@@ -792,7 +792,7 @@ void shuttle_1448_update(unsigned char *m) {
                 set_camera_position(a);
                 set_camera_rotation(rot);
                 set_race_camera(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
-                                114, 0);
+                                HERO_STATE_STAND_STILL, 0);
             } else if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
                        (*(int *)(level_moby_killed +
                                  (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
@@ -833,7 +833,7 @@ void shuttle_1448_update(unsigned char *m) {
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
                 rot[2] = FastAddRots(((Moby *)m)->rot.z, 3.1415927f);
-                set_race_camera(b, rot, 0, 0);
+                set_race_camera(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +
                                               (g_current_level_index_m << 8))) |= 1 << (((Moby *)m)->save_id & 0x1F);
@@ -937,7 +937,7 @@ int update_shuttle_travel_and_camera(char *moby, int idx) {
     set_camera_position(pos);
     {
         char *base = fleet_camera_points + (d->e84 << 7);
-        set_race_camera(base + 0x30, base + 0x70, 114, 0);
+        set_race_camera(base + 0x30, base + 0x70, HERO_STATE_STAND_STILL, 0);
     }
     if (i3 > 0) {
         ang = fast_atan2(c3->p[i3].x - c3->p[i3 - 1].x, c3->p[i3].y - c3->p[i3 - 1].y);
@@ -1104,7 +1104,7 @@ void fleet_camera_box_watcher_update(char *moby) {
             }
             if (d->dwell_a > d->cooldown && tgt != -1 &&
                 ((unsigned int)((struct Hero *)VIA_BASE(g_hero))->state.control_mode < 2 ||
-                 ((struct Hero *)VIA_BASE(g_hero))->state.control_mode == 9) &&
+                 ((struct Hero *)VIA_BASE(g_hero))->state.control_mode == HERO_MODE_NO_CONTROL) &&
                 fleet_help_request_gate_state[0] == 0 && fleet_help_request_gate_state[9] == -1 &&
                 gHaveHologuise != 0) {
                 d->cooldown = scale_ticks(1800);
@@ -1163,7 +1163,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     d->unk_50 = 0;
                     ((Moby *)moby)->state = 2;
                     d->turn_timer = scale_ticks(180);
-                    HeroL17_SetMoveState(114, 0);
+                    HeroL17_SetMoveState(HERO_STATE_STAND_STILL, 0);
                 }
             }
             break;
@@ -1376,7 +1376,7 @@ void fleet_backdrop_animation_update(unsigned char *moby) {
     int i;
     if (moby_pvars->clip_volume != -1) {
         struct Hero *hero_data = &g_hero;
-        if (hero_data->state.current != 50 || hero_data->ship_moby == 0 ||
+        if (hero_data->state.current != HERO_STATE_RIDE || hero_data->ship_moby == 0 ||
             (hero_data->ship_moby)->oclass != MOBY_CLASS_FIGHTER_JET_1379) {
             if (is_point_inside_clip_volume(&g_hero.motion.pos, moby_pvars->clip_volume)) {
                 fleet_hero_fall_state_height = 150.0f;

@@ -71,7 +71,7 @@ int probe_hero_ledge_edge(Vec4 *pos, f32 *dir) {
     f32 ang, wall_yaw, d, step, top_margin, max_slope, one, five, half, inc, limit;
     int found, hit, i, j, material;
 
-    if (g_hero_r.unk308 == 2)
+    if (g_hero_r.magnet_mode == 2)
         return 0;
 
     drop = -0.7f;
@@ -428,7 +428,7 @@ int hero_is_in_special_state(void) {
 
     if ((h->state.control_mode >= HERO_MODE_SWIM && h->state.control_mode <= HERO_MODE_WATER_SURFACE) ||
         h->state.current == HERO_STATE_DROWN || h->state.current == HERO_STATE_DYING_ZERO_HEALTH ||
-        h->state.current == 118 || h->state.current == HERO_STATE_WATER_SURFACE_HURT) {
+        h->state.current == HERO_STATE_SWIM_HURT || h->state.current == HERO_STATE_WATER_SURFACE_HURT) {
         return 1;
     }
     return 0;
@@ -1796,7 +1796,7 @@ void hero_switch_item(int i) {
     }
     if (i == 1) {
         Hero *g;
-        if (hero_is_in_special_state() || ((Hero *)VIA_BASE(g_hero))->state.current == 18) {
+        if (hero_is_in_special_state() || ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_WATER_JUMP) {
             int v;
             g = (Hero *)VIA_BASE(g_hero);
             v = g->items[1].item_id;
@@ -1837,7 +1837,7 @@ void hero_switch_item(int i) {
         Hero *g = (Hero *)VIA_BASE(g_hero);
         Hero *h;
         Hero *h2;
-        if (g->state.control_mode == HERO_MODE_SWIM || g->state.current == 118 ||
+        if (g->state.control_mode == HERO_MODE_SWIM || g->state.current == HERO_STATE_SWIM_HURT ||
             g->state.current == HERO_STATE_DROWN || g->state.current == HERO_STATE_DYING_ZERO_HEALTH ||
             g->vent_updraft != 0) {
             if (((int *)VIA_BASE(last_weapon_id))[i] != ITEM_O2_MASK ||
@@ -1862,7 +1862,7 @@ void hero_switch_item(int i) {
     flag4 = 0;
     if (i == 3) {
         Hero *g;
-        if (hero_is_in_special_state() || ((Hero *)VIA_BASE(g_hero))->state.current == 18) {
+        if (hero_is_in_special_state() || ((Hero *)VIA_BASE(g_hero))->state.current == HERO_STATE_WATER_JUMP) {
             if (*(int *)(VIA_BASE(last_weapon_id) + 12) != ITEM_HYDRO_PACK) {
                 int v;
                 g = (Hero *)VIA_BASE(g_hero);
@@ -2091,7 +2091,7 @@ extern void hero_update_items();
 /* Updates everything about the hero's items each frame: first what may be switched or used now, then the mobys. */
 void update_hero_equipped_items(void) {
     char *g = VIA_BASE(g_hero);
-    if (((struct Hero *)g)->unk308 == 1 ||
+    if (((struct Hero *)g)->magnet_mode == 1 ||
         (unsigned)(((struct Hero *)g)->state.control_mode - HERO_MODE_HOVERBOARD_21) < 2 ||
         hero_is_in_special_state()) {
         struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
@@ -2105,7 +2105,7 @@ void update_hero_equipped_items(void) {
         struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
         if (h->state.control_mode == HERO_MODE_HOVERBOARD_21 ||
             (h->state.control_mode == HERO_MODE_HOVERBOARD || h->state.control_mode == HERO_MODE_LEDGE) ||
-            h->state.current == 18) {
+            h->state.current == HERO_STATE_WATER_JUMP) {
             struct Hero *q = (struct Hero *)VIA_BASE(g_hero);
             *(char *)&q->hide_wrench = 1;
         } else {
@@ -2215,7 +2215,7 @@ void exit_hero_vehicle_mode(void) {
     r->collision_disable = 0;
     g->anim_frame_rate = 1.0f;
     clear_hero_queued_animation();
-    if (g->state.current != 100 || (cinematic_mode != 2 && cinematic_mode != 6)) {
+    if (g->state.current != HERO_STATE_CUTSCENE || (cinematic_mode != 2 && cinematic_mode != 6)) {
         HeroEnterMoveState(HERO_STATE_IDLE, 1);
     }
 }
@@ -2265,7 +2265,7 @@ s32 hero_check_damage(s32 arg) {
     if (g_hero_r4.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero_r4.state.current == 50) {
+    if (g_hero_r4.state.current == HERO_STATE_RIDE) {
         return 0;
     }
     if (g_hero_r4.invulnerable_frames != 0) {
@@ -2353,7 +2353,7 @@ s32 hero_check_damage(s32 arg) {
                         func_L00_00217570_113A0(28, 0);
                     }
                 }
-                HeroEnterMoveState(118, 1);
+                HeroEnterMoveState(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero_r4.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (Moby *)g_hero_r4.damage_source_moby;
                 if (mob != 0) {
@@ -2379,12 +2379,12 @@ s32 hero_check_damage(s32 arg) {
             }
             break;
         case 1:
-            HeroEnterMoveState(HERO_STATE_VEHICLE_MODE_1_HURT, 1);
+            HeroEnterMoveState(HERO_STATE_CLANK_HURT, 1);
             func_L00_00211338_113A0(&v, flag, g_frame_time * 5.0f, g_frame_time * 3.0f);
             break;
         case 2:
             if ((tbl->flags & 4) || g_hero_r4.vehicle_hp <= 0) {
-                HeroEnterMoveState(93, 1);
+                HeroEnterMoveState(HERO_STATE_GIANT_CLANK_HURT, 1);
                 remove_giant_clank_charged_blast();
                 if (g_hero_r4.air_frames.s == 0) {
                     func_L00_00211338_113A0(&v, flag, g_frame_time * 7.0f, g_frame_time * 3.5f);
@@ -2394,7 +2394,7 @@ s32 hero_check_damage(s32 arg) {
             clear_u64_value(&v);
             break;
         case 3:
-            HeroEnterMoveState(HERO_STATE_VEHICLE_MODE_3_HURT, 1);
+            HeroEnterMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
             func_L00_00211338_113A0(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }
@@ -2678,7 +2678,7 @@ void update_hero_target_speed_from_stick(void) {
     struct Hero *x;
     stick_target(1.0f, 0);
     x = (struct Hero *)VIA_BASE(g_hero);
-    if (x->state.current == 63) {
+    if (x->state.current == HERO_STATE_MAGNET_RUN) {
         float v = g_frame_time * 3.5f * x->target_speed;
         float m = g_frame_time + g_frame_time;
         x->target_speed = v;
@@ -2696,7 +2696,7 @@ void update_hero_target_speed_from_stick(void) {
     }
     {
         struct Hero *y = (struct Hero *)VIA_BASE(g_hero);
-        if (y->state.current == 115) {
+        if (y->state.current == HERO_STATE_WADE) {
             float v = y->target_speed * 0.8f;
             float m = g_frame_time * 2.5f;
             y->target_speed = v;
@@ -2876,7 +2876,7 @@ void clip_hero_velocity_against_probed_surfaces(int arg) {
     struct Hero *h1, *h2, *h3, *h4;
     CollisionHit *hit;
 
-    if (g->unk308 == 0) {
+    if (g->magnet_mode == 0) {
         if (gravity_length_xy(g->motion.velocity.f) < g_frame_time * 0.1f) {
             return;
         }
@@ -3733,7 +3733,8 @@ void hero_integrate_velocity(void) {
         z = 0;
         if (((Hero *)g)->jump_push == 0.0f && ((Hero *)g)->jump_push_total == 0.0f)
             z = 1;
-        if ((pad_held & PAD_CROSS) || z != 0 || (k = (Hero *)VIA_BASE(g_hero), k->state.current == 18)) {
+        if ((pad_held & PAD_CROSS) || z != 0 ||
+            (k = (Hero *)VIA_BASE(g_hero), k->state.current == HERO_STATE_WATER_JUMP)) {
             struct Hero *h = (struct Hero *)VIA_BASE(g_hero);
             if (h->jump_height < h->jump_height_max) {
                 if (h->state_timer <= scale_ticks(15)) {

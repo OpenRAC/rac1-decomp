@@ -260,7 +260,7 @@ void hydrodisplacer_faucet_update(char *faucet_moby) {
     int hero_on_faucet_in_mode_13 = 0;
     int *faucet_vars = (int *)((struct Moby *)faucet_moby)->pvars;
     if ((char *)player_hero->ground_moby == faucet_moby) {
-        hero_on_faucet_in_mode_13 = player_hero->state.control_mode == 19;
+        hero_on_faucet_in_mode_13 = player_hero->state.control_mode == HERO_MODE_HYDRODISPLACER;
     }
     switch ((unsigned char)((struct Moby *)faucet_moby)->prev_seq) {
         case HYDRODISPLACER_FAUCET_ANIM_WAIT_FOR_LINK_FLAG_1:

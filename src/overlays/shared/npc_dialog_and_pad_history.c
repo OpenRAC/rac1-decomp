@@ -12,6 +12,7 @@
 #include "data/shared_levels.h"
 #include "game/ui/hud.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
+#include "enums/hero_state.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern int pad0_pressed;
@@ -112,7 +113,7 @@ int Npc_TryStartDialog(char *p, char *q) {
     float f, f0;
     int r, i, m;
     int *ptr;
-    if (g->state.current == 29 || g->health.hp == 0)
+    if (g->state.current == HERO_STATE_VISIBOMB || g->health.hp == 0)
         return 0;
     if (*(unsigned char *)(q + 9) == 0)
         DialogRequest_Init(p, q);

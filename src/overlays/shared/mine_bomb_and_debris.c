@@ -1265,7 +1265,7 @@ int predict_throw_landing(void *vp, void *m, int mode) {
     char *cam;
     struct Hero *h;
 
-    if (hero->state.current == 114)
+    if (hero->state.current == HERO_STATE_STAND_STILL)
         return 0;
     if (cinematic_mode != 0)
         return 0;

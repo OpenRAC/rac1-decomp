@@ -209,7 +209,7 @@ void taxi_platform_update(unsigned char *moby) {
                 if (is_hero_on_moby(moby)) {
                     if (data->locked == 0) {
                         if (is_hero_on_moby(moby)) {
-                            HeroEnterMoveState(114, 1);
+                            HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                         }
                     }
                     ((Moby *)moby)->command = 2;
@@ -368,7 +368,7 @@ void mission_gated_taxi_platform_update(unsigned char *moby) {
                 if (is_hero_on_moby(moby)) {
                     if (data->locked == 0) {
                         if (is_hero_on_moby(moby)) {
-                            HeroEnterMoveState(114, 1);
+                            HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                         }
                     }
                     m->command = TAXI_TRAVERSE_PATH;
@@ -562,7 +562,7 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_scene_state == 2)
                 break;
             if (data->f18 != -1) {
-                set_race_camera(scene_points_r[data->f18].f30, scene_points_r[data->f18].f70, 0, 1);
+                set_race_camera(scene_points_r[data->f18].f30, scene_points_r[data->f18].f70, HERO_STATE_IDLE, 1);
             }
             moby->state = 7;
             break;
@@ -584,7 +584,8 @@ void umbris_scene_progression_update(Moby *moby) {
                 if (data->fC == -1 || (e = &level_mobys_r[data->fC]) == 0 || e->state == 254 || e->state == 253) {
                     if (data->f4 != -1) {
                         if (is_point_inside_clip_volume(&g_hero.motion.pos, data->f4) != 0) {
-                            set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70, 114, 1);
+                            set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70,
+                                            HERO_STATE_STAND_STILL, 1);
                             ((Flags *)gSpecialItems)->f2A = 1;
                             moby->state = 9;
                             start_scene(3);
@@ -617,7 +618,7 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_scene_state == 2)
                 break;
             if (data->f1C != -1) {
-                set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70, 0, 1);
+                set_race_camera(scene_points_r[data->f1C].f30, scene_points_r[data->f1C].f70, HERO_STATE_IDLE, 1);
             }
             if (data->f10 != -1) {
                 Moby *e = &level_mobys_r[data->f10];

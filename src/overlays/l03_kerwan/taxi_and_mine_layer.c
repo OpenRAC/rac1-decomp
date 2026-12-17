@@ -1804,7 +1804,7 @@ void big_al_update(struct Moby *m) {
                 jet_reset_camera(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70);
             }
             ((int (*)(int, int))memcard_Save)(0, -1);
-            set_race_camera(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70, 0, 1);
+            set_race_camera(WT + v->warp * 128 + 0x30, WT + v->warp * 128 + 0x70, HERO_STATE_IDLE, 1);
             break;
     }
     rate = 0.02f;

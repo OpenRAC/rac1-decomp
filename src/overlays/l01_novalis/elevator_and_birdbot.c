@@ -2003,8 +2003,8 @@ void water_current_update(Moby *self) {
     }
 
     if ((u32)(g_hero.state.control_mode - 0x11) >= 2 && g_hero.state.prev_control_mode != HERO_MODE_SWIM &&
-        g_hero.state.prev_control_mode != HERO_MODE_WATER_SURFACE && g_hero.state.current != 18 &&
-        g_hero.state.prev != 18) {
+        g_hero.state.prev_control_mode != HERO_MODE_WATER_SURFACE && g_hero.state.current != HERO_STATE_WATER_JUMP &&
+        g_hero.state.prev != HERO_STATE_WATER_JUMP) {
         return;
     }
     find_nearest_path_point(path, &g_hero.motion.pos, &nearest, &t, &seg, 0, 999.0f, 5.0f, 0.0f);
@@ -3223,7 +3223,7 @@ void falling_rock_update(Moby *falling_rock) {
                 camera_record = (CapCameraPoint *)(falling_rock_vars->cam * 128 + (int)camera_points);
                 if (hero.motion.pos.f[2] >= camera_record->pos.f[2] &&
                     vec_distance_xy(&hero.motion.pos, &camera_record->pos) < 10.0f &&
-                    ((u32)hero.state.control_mode < 2 || hero.state.control_mode == 9)) {
+                    ((u32)hero.state.control_mode < 2 || hero.state.control_mode == HERO_MODE_NO_CONTROL)) {
                     falling_rock_vars->wait = random_int_between(scale_ticks(300), scale_ticks(600));
                     falling_rock_vars->rise = scale_ticks(falling_rock_vars->rise_len);
                     falling_rock->state = 2;

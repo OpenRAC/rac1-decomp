@@ -7,7 +7,7 @@ void process_hero_ground_material_effects(void) {
     g->ground_sound_class = keep;
     g->ground_type = -1;
     g->wading = 0;
-    g->unk308 = 0;
+    g->magnet_mode = 0;
     if (st == -1)
         return;
     if (st == 2) {
@@ -16,7 +16,7 @@ void process_hero_ground_material_effects(void) {
             if (g->vehicle_mode == 0) {
                 char *p = *(char **)&g->items[1].moby;
                 if (p != 0 && *(short *)(p + 0xA6) == 173) {
-                    g->unk308 = 1;
+                    g->magnet_mode = 1;
                 }
             }
         }

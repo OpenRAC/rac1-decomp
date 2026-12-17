@@ -22,6 +22,7 @@
 #include "asm_functions/level_18.h"
 #include "overlays/l18_veldin2/bone_glow_quads.h"
 #include "asm_functions/executable.h"
+#include "enums/hero_state.h"
 
 /* Moby that drags a child moby along with it. */
 struct ChildCarrierVars {
@@ -1156,7 +1157,7 @@ void update_gadgebot_damage_target_and_glow(void *m_) {
         moby->state = 6;
     }
     moby->scale = moby->pclass->scale * F(gadgebot_scale);
-    if (hero.state.current == 114 || veldin2_cinematic_mode == 2) {
+    if (hero.state.current == HERO_STATE_STAND_STILL || veldin2_cinematic_mode == 2) {
         if (moby->state != 7) {
             moby->state = 8;
             if (moby->prev_seq != 0) {

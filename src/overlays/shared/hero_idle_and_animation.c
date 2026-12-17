@@ -932,7 +932,7 @@ void update_hero_in_vehicle_mode(void) {
             multiply_matrix(buf, buf, rm);
             copy_matrix3x4(&G_HERO->clank_pack_moby->rot_row0, buf);
             G_HERO->clank_pack_moby->spawn_frame = G_HERO->moby->spawn_frame;
-            if (G_HERO->state.current == 79) {
+            if (G_HERO->state.current == HERO_STATE_CLANK_LAND) {
                 if (G_HERO->clank_pack_moby->prev_seq != 1) {
                     MobyBlendAnimation(G_HERO->clank_pack_moby, 1, 0, scale_ticks(10));
                 }
@@ -1286,7 +1286,7 @@ void coordinate_hero_frame_update(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != 50) {
+    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != HERO_STATE_RIDE) {
         reveal_map_around_position(&g->motion.pos);
     }
     {
@@ -1439,7 +1439,7 @@ void update_hero_color_and_item_tint(void) {
         blink = g_hero_r5.state_timer < scale_ticks(30);
     }
     if ((g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) &&
-        g_hero_r5.state.current == 118 && g_hero_r5.state_timer < scale_ticks(20)) {
+        g_hero_r5.state.current == HERO_STATE_SWIM_HURT && g_hero_r5.state_timer < scale_ticks(20)) {
         blink = 1;
     }
     if (blink) {
@@ -1959,7 +1959,8 @@ void update_hero_moby_probed_height_bounds(void) {
     Vec4 *pw, *px;
     s32 i;
     if (g_hero_r6.state.control_mode == HERO_MODE_WATER_SURFACE ||
-        g_hero_r6.state.control_mode == HERO_MODE_HOVERBOARD_21 || g_hero_r6.state.current == 125 ||
+        g_hero_r6.state.control_mode == HERO_MODE_HOVERBOARD_21 ||
+        g_hero_r6.state.current == HERO_STATE_CLANK_SINK_DEATH ||
         g_hero_r6.state.control_mode == HERO_MODE_HOVERBOARD) {
         g_hero_r6.moby->flags &= ~0x400;
         return;
@@ -2862,7 +2863,7 @@ void update_hero_easing_targets_and_point_effects(void) {
         0.06981317f < absolute_float(g_hero_r9.foot_pitch.f[1]) ||
         0.06981317f < absolute_float(g_hero_r9.foot_roll.f[0]) ||
         0.06981317f < absolute_float(g_hero_r9.foot_roll.f[1])) {
-        if (g_hero_r9.unk308 != 1) {
+        if (g_hero_r9.magnet_mode != 1) {
             lean_state_r3[4].rot_target.f[1] = -g_hero_r9.foot_pitch.f[0];
             lean_state_r3[5].rot_target.f[1] = -g_hero_r9.foot_pitch.f[1];
             a = fast_atan2(0.2f, g_hero_r9.foot_height.f[0]) * 1.2f;
@@ -3053,7 +3054,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
     ((Hero *)g)->ground_sound_class = keep;
     ((Hero *)g)->ground_type = -1;
     ((Hero *)g)->wading = 0;
-    ((Hero *)g)->unk308 = 0;
+    ((Hero *)g)->magnet_mode = 0;
     if (s == -1)
         return;
     if (s == 2) {
@@ -3062,7 +3063,7 @@ void apply_hero_selected_flags_and_state_transitions(void) {
             if (((Hero *)g)->vehicle_mode == 0) {
                 Moby *p = ((Hero *)g)->items[1].moby;
                 if (p != 0 && p->oclass == MOBY_CLASS_MAGNEBOOTS) {
-                    ((Hero *)g)->unk308 = 1;
+                    ((Hero *)g)->magnet_mode = 1;
                 }
             }
         }
@@ -3148,18 +3149,18 @@ void apply_hero_selected_flags_and_state_transitions(void) {
         char *g = (char *)VIA_BASE(g_hero);
         if (((Hero *)g)->selector_1 != 0) {
             if (((Hero *)g)->grounded_frames != 0 && ((Hero *)g)->vehicle_mode == HERO_AS_CLANK &&
-                ((Hero *)g)->state.current != 125) {
-                HeroEnterMoveState(125, 1);
+                ((Hero *)g)->state.current != HERO_STATE_CLANK_SINK_DEATH) {
+                HeroEnterMoveState(HERO_STATE_CLANK_SINK_DEATH, 1);
                 return;
             }
             {
                 Hero *g = (Hero *)VIA_BASE(g_hero);
                 if (g->selector_1 != 0) {
                     if (g->grounded_frames != 0) {
-                        if (!(g->state.current == 60 && g->past_jump_apex == 0)) {
+                        if (!(g->state.current == HERO_STATE_SINK_JUMP && g->past_jump_apex == 0)) {
                             exit_hero_vehicle_mode_if_mode_three();
                             if (g->health.hp != 0) {
-                                HeroEnterMoveState(60, 1);
+                                HeroEnterMoveState(HERO_STATE_SINK_JUMP, 1);
                                 return;
                             }
                             HeroEnterMoveState(HERO_STATE_DEATH_DESCENT, 1);
@@ -3239,7 +3240,7 @@ void check_ledge_grab(void) {
     Obj *a;
     Obj *b;
 
-    if (g_hero_r13.unk308 == 2)
+    if (g_hero_r13.magnet_mode == 2)
         return;
     g_hero_r13.ledge_found = 0;
     if (g_hero_r13.ledge_probe_cooldown != 0)
@@ -3258,9 +3259,9 @@ void check_ledge_grab(void) {
     if (g_hero_r13.vehicle_mode == HERO_AS_CLANK) {
         if ((g_hero_r13.state.control_mode == HERO_MODE_JUMP &&
              (g_hero_r13.past_jump_apex != 0 || g_hero_r13.motion.velocity.f[2] < g_frame_time_r3 * 2.5f)) ||
-            g_hero_r13.state.control_mode == HERO_MODE_FALL || g_hero_r13.state.current == 79 ||
-            g_hero_r13.state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_PLUS_90 ||
-            g_hero_r13.state.current == HERO_STATE_ALT_LEDGE_SHIMMY_YAW_MINUS_90)
+            g_hero_r13.state.control_mode == HERO_MODE_FALL || g_hero_r13.state.current == HERO_STATE_CLANK_LAND ||
+            g_hero_r13.state.current == HERO_STATE_CLANK_LEDGE_SHIMMY_YAW_PLUS_90 ||
+            g_hero_r13.state.current == HERO_STATE_CLANK_LEDGE_SHIMMY_YAW_MINUS_90)
             go = 1;
     }
     if (!go)

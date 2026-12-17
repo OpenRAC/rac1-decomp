@@ -1245,7 +1245,7 @@ void blaster_update(Moby *m) {
             EffectQueue_Add_r2((int)m, 0xFF0FFF0F, absolute_float(0.9f - d * 0.65f), &w.point, 0.0f, 38, -1, 90.0f, 4);
         }
     }
-    if (hero_2B33E8.item_anim_active && hero_2B33E8.state.current != 114 && cinematic_mode != 2) {
+    if (hero_2B33E8.item_anim_active && hero_2B33E8.state.current != HERO_STATE_STAND_STILL && cinematic_mode != 2) {
         if (scale_ticks(5 - order_2B5C98.level) < hero_2B33E8.item_anim_frames && data->cooldown == 0) {
             if (use_ammo(-1, 1) && !hero_2B33E8.item_use_locked) {
                 data->cooldown = scale_ticks(6);
@@ -1319,11 +1319,12 @@ void blaster_update(Moby *m) {
     }
     if (!(((((Input *)g_controller_state_r)->held & hero_2B33E8.items[0].button_mask) && get_ammo(-1)) ||
           (!(scale_ticks(9) < hero_2B33E8.item_anim_frames) && hero_2B33E8.item_anim_active)) ||
-        hero_2B33E8.state.current == 114 || cinematic_mode == 2) {
-        if ((m->prev_seq != 0 || (m->anim_flags & 2)) && hero_2B33E8.state.current != 114 && cinematic_mode != 2) {
+        hero_2B33E8.state.current == HERO_STATE_STAND_STILL || cinematic_mode == 2) {
+        if ((m->prev_seq != 0 || (m->anim_flags & 2)) && hero_2B33E8.state.current != HERO_STATE_STAND_STILL &&
+            cinematic_mode != 2) {
             if (m->prev_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(7));
-        } else if (hero_2B33E8.state.current == 114 || cinematic_mode == 2) {
+        } else if (hero_2B33E8.state.current == HERO_STATE_STAND_STILL || cinematic_mode == 2) {
             MobySetAnimation(m, 1, 0);
             MobyAnimAdvance(m);
         }
@@ -1494,7 +1495,7 @@ int spawn_visibomb_missile(void *a_, void *pos_, float fa, float fb) {
         func_L00_002B69C0_2b58d8(m);
         moby_build_matrix(m);
         v->light_slot = initialize_mode6_orbit_camera(m);
-        HeroEnterMoveState(29, 1);
+        HeroEnterMoveState(HERO_STATE_VISIBOMB, 1);
         FastMemSet(v->view_a, 0, 64);
         FastMemSet(v->view_b, 0, 64);
         AttachManipulator(m, 0, v->view_a);
@@ -1739,14 +1740,16 @@ void visibomb_missile_update(Moby *m) {
     force_help_message(6, 0);
     d->f10--;
     if (!(-scale_ticks(100) < d->f10) || ((Hero *)g_hero_r3)->state.current == HERO_STATE_HURT ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING || ((Hero *)g_hero_r3)->state.current == 114 ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_STAND_STILL ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_FALL ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_JUMP ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LEDGE || ((Hero *)g_hero_r3)->state.control_mode > 12 ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_HURT || ((Hero *)g_hero_r3)->state.control_mode == 10 ||
+        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_HURT ||
+        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_PUSHBACK ||
         ((Hero *)g_hero_r3)->state.control_mode == 16 || ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LAND ||
         ((Hero *)g_hero_r3)->state.current == HERO_STATE_APPROACH_TARGET_POSE ||
-        ((Hero *)g_hero_r3)->state.current == 50 || ((Hero *)g_hero_r3)->grounded_frames == 0 ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_RIDE || ((Hero *)g_hero_r3)->grounded_frames == 0 ||
         (((Tgt *)((Hero *)g_hero_r3)->ground_moby) != 0 && (((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 318 ||
                                                             ((Tgt *)((Hero *)g_hero_r3)->ground_moby)->hA6 == 1135))) {
         terminate_visibomb_missile_r(m, d);
@@ -2788,11 +2791,13 @@ void tesla_claw_update(Moby *m) {
     ready = get_ammo(-1);
     if (tesla_claw_help_shown_count[0] == 0 && usage_stats_entry26_count[0] == 0 &&
         ((Hero *)g_hero_r3)->wrench_combo_step >= 3) {
-        if ((unsigned int)((Hero *)g_hero_r3)->state.control_mode < 2 || ((Hero *)g_hero_r3)->state.control_mode == 9)
+        if ((unsigned int)((Hero *)g_hero_r3)->state.control_mode < 2 ||
+            ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_NO_CONTROL)
             Help_Request_r(HELP_USE_TESLA_CLAW, 129);
     }
     if ((((PadState *)g_controller_state_r)->held & ((Hero *)g_hero_r3)->items[0].button_mask) && m->state != 4 &&
-        m->state != 0 && !((Hero *)g_hero_r3)->item_use_locked && ((Hero *)g_hero_r3)->state.current != 114) {
+        m->state != 0 && !((Hero *)g_hero_r3)->item_use_locked &&
+        ((Hero *)g_hero_r3)->state.current != HERO_STATE_STAND_STILL) {
         if (s->timer == 0) {
             if (ready > 0) {
                 if (FastDecTimer_r3(&s->tick)) {

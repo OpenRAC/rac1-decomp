@@ -205,7 +205,7 @@ s32 predict_doom_bot_spawner_landing(ThrowVars *v, struct Moby *m, s32 mode) {
     s32 found = 0;
     s32 i;
 
-    if (g_hero_r.state.current == 114)
+    if (g_hero_r.state.current == HERO_STATE_STAND_STILL)
         return 0;
     if (cinematic_mode_r != 0)
         return 0;
@@ -2531,7 +2531,8 @@ void drone_update(struct Moby *updated_moby) {
     struct Moby *drone;
     s32 k, exclusion_clear_index;
 
-    if (level_mode_2CF808 == 2 || level_mode_2CF808 == 5 || level_mode_2CF808 == 6 || hero_2CF808.state.current == 50) {
+    if (level_mode_2CF808 == 2 || level_mode_2CF808 == 5 || level_mode_2CF808 == 6 ||
+        hero_2CF808.state.current == HERO_STATE_RIDE) {
         updated_moby->flags |= 0x41;
         return;
     }

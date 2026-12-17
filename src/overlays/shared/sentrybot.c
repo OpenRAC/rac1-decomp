@@ -1472,7 +1472,7 @@ void update_sentrybot_hit_response_and_target_visibility(void *object, int flag)
         seen = 0;
         target_angle = fast_atan2(data->target_pos.x - moby->pos.x, data->target_pos.y - moby->pos.y);
         if ((FastDiffRots(moby->rot.z, target_angle) < 1.5707964f &&
-             (g_hero.unk308 == 0 || absolute_float(moby->pos.z - data->target_pos.z) < 4.0f)) ||
+             (g_hero.magnet_mode == 0 || absolute_float(moby->pos.z - data->target_pos.z) < 4.0f)) ||
             moby->state == 16 || moby->state == 17) {
             seen = data->can_see;
         }

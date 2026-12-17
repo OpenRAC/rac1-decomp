@@ -40,6 +40,7 @@
 #include "overlays/shared/rocket_and_path_camera.h"
 #include "overlays/shared/crates_and_veldin_ship.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern Moby *g_hero_moby;
 extern char gSkillPoints[];
@@ -475,10 +476,10 @@ void hero_relocation_trigger_update(char *m) {
         byte = saved_mission_state[((unsigned char *)m)[0xB0] + eo];
         if (byte == 255 || ((struct RelocationTriggerVars *)d)->unk_14 == -1) {
             k = ((struct RelocationTriggerVars *)d)->unk_14;
-            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, 0, 1);
+            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
         } else {
             k = ((struct RelocationTriggerVars *)d)->unk_08;
-            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, 0, 1);
+            set_race_camera(l10_cuboids + (k << 7) + 0x30, l10_cuboids + (k << 7) + 0x70, HERO_STATE_IDLE, 1);
         }
         enter_hero_vehicle_mode(1, 67, orxon_mobys_r + (*(int *)d << 8));
         request_music_track(2, 4);
@@ -488,7 +489,8 @@ void hero_relocation_trigger_update(char *m) {
             exit_hero_vehicle_mode();
             {
                 set_race_camera(l10_cuboids + (((struct RelocationTriggerVars *)d)->unk_04 << 7) + 0x30,
-                                l10_cuboids + (((struct RelocationTriggerVars *)d)->unk_04 << 7) + 0x70, 0, 1);
+                                l10_cuboids + (((struct RelocationTriggerVars *)d)->unk_04 << 7) + 0x70,
+                                HERO_STATE_IDLE, 1);
             }
             request_music_track(0, 5);
             {

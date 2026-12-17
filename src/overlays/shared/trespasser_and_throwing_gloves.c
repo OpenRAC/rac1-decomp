@@ -803,8 +803,7 @@ void mine_glove_update(struct Moby *moby) {
         if ((g_hero_r2.item_anim_active && g_hero_r2.item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed & g_hero_r2.items[0].button_mask) &&
              g_hero_r2.state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
-            (g_hero_r2.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-             g_hero_r2.state_timer == scale_ticks(16))) {
+            (g_hero_r2.state.current == HERO_STATE_THROW && g_hero_r2.state_timer == scale_ticks(16))) {
             allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
             moby->state = 3;
@@ -919,8 +918,7 @@ void mine_glove_update(struct Moby *moby) {
             vars->timer58 = scale_ticks(20);
             break;
         case 4:
-            if (g_hero_r2.state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-                !g_hero_r2.item_anim_active)
+            if (g_hero_r2.state.current != HERO_STATE_THROW && !g_hero_r2.item_anim_active)
                 moby->state = 2;
             break;
         case 5:
@@ -1077,8 +1075,7 @@ void bomb_glove_update(struct Moby *moby) {
         if ((g_hero_r3.item_anim_active && g_hero_r3.item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed & g_hero_r3.items[0].button_mask) &&
              g_hero_r3.state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
-            (g_hero_r3.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-             g_hero_r3.state_timer == scale_ticks(16))) {
+            (g_hero_r3.state.current == HERO_STATE_THROW && g_hero_r3.state_timer == scale_ticks(16))) {
             allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
             moby->state = 3;
@@ -1222,8 +1219,7 @@ void bomb_glove_update(struct Moby *moby) {
             }
             break;
         case 4:
-            if (g_hero_r3.state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-                !g_hero_r3.item_anim_active)
+            if (g_hero_r3.state.current != HERO_STATE_THROW && !g_hero_r3.item_anim_active)
                 moby->state = 2;
             break;
         case 5:
@@ -1535,7 +1531,7 @@ s32 predict_thrown_moby_landing(ThrowVars *v, struct Moby *m, s32 mode) {
     s32 found = 0;
     s32 i;
 
-    if (g_hero_r4.state.current == 114)
+    if (g_hero_r4.state.current == HERO_STATE_STAND_STILL)
         return 0;
     if (cinematic_mode != 0)
         return 0;
@@ -3074,7 +3070,7 @@ void glove_of_doom_update(struct Moby *moby) {
         if ((((Hero *)g_hero_r5)->item_anim_active && ((Hero *)g_hero_r5)->item_anim_frames == scale_ticks(17)) ||
             ((pad0_pressed_r & ((Hero *)g_hero_r5)->items[0].button_mask) &&
              ((Hero *)g_hero_r5)->state.current == HERO_STATE_LOOK_RELEASE_WAIT && get_ammo(-1)) ||
-            (((Hero *)g_hero_r5)->state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
+            (((Hero *)g_hero_r5)->state.current == HERO_STATE_THROW &&
              ((Hero *)g_hero_r5)->state_timer == scale_ticks(16))) {
             allocate_hero_voice_for_entry(26, 0);
             use_ammo(-1, 1);
@@ -3121,8 +3117,7 @@ void glove_of_doom_update(struct Moby *moby) {
             vars->timer = scale_ticks(20);
             break;
         case 4:
-            if (((Hero *)g_hero_r5)->state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-                !((Hero *)g_hero_r5)->item_anim_active) {
+            if (((Hero *)g_hero_r5)->state.current != HERO_STATE_THROW && !((Hero *)g_hero_r5)->item_anim_active) {
                 moby->state = 2;
             }
             break;

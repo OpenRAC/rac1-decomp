@@ -32,7 +32,7 @@ void HeroL18_UpdateStateFlags(void) {
     g->ground_sound_class = c;
     g->ground_type = -1;
     g->wading = 0;
-    g->unk308 = 0;
+    g->magnet_mode = 0;
     if (s == -1)
         return;
     if (s == 2) {
@@ -41,7 +41,7 @@ void HeroL18_UpdateStateFlags(void) {
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
                 if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
-                    g->unk308 = 1;
+                    g->magnet_mode = 1;
                 }
             }
         }
@@ -194,7 +194,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
     if (g_hero.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero.state.current == 50) {
+    if (g_hero.state.current == HERO_STATE_RIDE) {
         return 0;
     }
     if (g_hero.invulnerable_frames != 0) {
@@ -259,7 +259,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                HeroL18_SetMoveState(109, 1);
+                HeroL18_SetMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
@@ -282,7 +282,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
                         allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                HeroL18_SetMoveState(118, 1);
+                HeroL18_SetMoveState(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
@@ -309,7 +309,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
             break;
         case 2:
             if ((tbl->i24 & 4) || g_hero.vehicle_hp <= 0) {
-                HeroL18_SetMoveState(93, 1);
+                HeroL18_SetMoveState(HERO_STATE_GIANT_CLANK_HURT, 1);
                 remove_giant_clank_charged_blast();
                 if (g_hero.air_frames.s == 0) {
                     hero_knockback(&v, flag, g_frame_time * 7.0f, g_frame_time * 3.5f);
@@ -319,7 +319,7 @@ s32 HeroL18_TryTakeHit(s32 arg) {
             clear_u64_value(&v);
             break;
         case 3:
-            HeroL18_SetMoveState(HERO_STATE_VEHICLE_MODE_3_HURT, 1);
+            HeroL18_SetMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }

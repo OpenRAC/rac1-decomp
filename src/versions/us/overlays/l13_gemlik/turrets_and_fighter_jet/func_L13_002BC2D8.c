@@ -144,7 +144,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             if (d->blend == 1.0f) {
                 if (d->entry_path != -1) {
                     JetPath47 *path = &gemlik_scene_points[d->entry_path];
-                    set_race_camera(path->position, path->rotation, 50, 1);
+                    set_race_camera(path->position, path->rotation, HERO_STATE_RIDE, 1);
                     {
                         int index = d->entry_path;
                         JetPath47 *paths = gemlik_scene_points;
@@ -152,7 +152,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                         qcopy(m->rotation, paths[index].rotation);
                     }
                 }
-                HeroEnterMoveState(50, 1);
+                HeroEnterMoveState(HERO_STATE_RIDE, 1);
                 jet_mount(m->position, m->rotation, 0, 0, 0);
                 d->missile_index = 0;
                 d->counter6C = 0;
@@ -248,9 +248,10 @@ void JetFighterUpdateL13(Jet47 *m) {
             jet_group_flag(0x102, 0);
             if (d->exit_path != -1) {
                 JetPath47 *path = &gemlik_scene_points[d->exit_path];
-                set_race_camera(path->position, path->rotation, 0, 1);
+                set_race_camera(path->position, path->rotation, HERO_STATE_IDLE, 1);
             } else
-                set_race_camera(d->spawn_position, gemlik_scene_points[d->destination_path].rotation, 0, 1);
+                set_race_camera(d->spawn_position, gemlik_scene_points[d->destination_path].rotation, HERO_STATE_IDLE,
+                                1);
             {
                 int id = d->engine_sound;
                 unsigned char *audio;
@@ -360,7 +361,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 jet_group_switch(&jet_boarding_group_ids_b, 1, -1, -1);
                 jet_group_flag(0x102, 0);
                 path = &gemlik_scene_points[d->destination_path];
-                set_race_camera(path->position, path->rotation, 0, 1);
+                set_race_camera(path->position, path->rotation, HERO_STATE_IDLE, 1);
             }
             if (m->persistent != 255)
                 jet_clear_persistent(m->persistent);

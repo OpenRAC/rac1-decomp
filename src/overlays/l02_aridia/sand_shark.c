@@ -418,7 +418,7 @@ void sand_shark_update(unsigned char *moby) {
             if (w[0x20] < 5) {
                 break;
             }
-            if (g_hero.state.current == 114) {
+            if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 break;
             }
             ((Moby *)moby)->flags &= 0xFFBE;
@@ -2663,7 +2663,7 @@ void transport_pod_update(unsigned char *moby) {
             if (rider_readiness_status == 2) {
                 moby[0x20] = 7;
                 Moby_PlaySound(2, 0, (int)moby);
-                HeroL02_SetMoveState(114, 0);
+                HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
             } else if (rider_readiness_status == 0) {
                 jet_end_mount(2);
                 moby[0x20] = 13;
@@ -2707,7 +2707,7 @@ void transport_pod_update(unsigned char *moby) {
                 }
                 ((struct Moby *)moby)->pos.z -= 6.0f;
                 FastVecAdd(b, HP, a);
-                set_race_camera(b, camera_position_or_stop_look, 114, 0);
+                set_race_camera(b, camera_position_or_stop_look, HERO_STATE_STAND_STILL, 0);
                 transport_pod_vars->speed = -transport_pod_vars->speed;
                 moby[0x20] = 9;
                 set_active_camera_mode(2, scale_ticks(180));

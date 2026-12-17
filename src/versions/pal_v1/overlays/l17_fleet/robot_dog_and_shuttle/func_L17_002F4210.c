@@ -174,7 +174,7 @@ void fleet_camera_box_watcher_update(char *moby) {
                     *(int *)(d + 0x50) = 0;
                     *(unsigned char *)(moby + 0x20) = 2;
                     *(int *)(d + 0x5C) = scale_ticks(180);
-                    HeroL17_SetMoveState(114, 0);
+                    HeroL17_SetMoveState(HERO_STATE_STAND_STILL, 0);
                 }
             }
             break;

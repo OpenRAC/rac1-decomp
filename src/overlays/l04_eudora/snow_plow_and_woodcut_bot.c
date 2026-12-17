@@ -2113,7 +2113,7 @@ void Moby1343Update(Moby *moby) {
                 if (b[0x46].count == 0 || b[0x47].count == 0) {
                     Hero *h = &g_hero;
                     Moby *p;
-                    if (h->state.current == 114 && (p = h->ground_moby) != 0 &&
+                    if (h->state.current == HERO_STATE_STAND_STILL && (p = h->ground_moby) != 0 &&
                         p->oclass == MOBY_CLASS_TRESSPASSER_PAD &&
                         is_point_inside_clip_volume((char *)h + 0x80, data->f4) != 0) {
                         if (b[0x46].count == 0) {

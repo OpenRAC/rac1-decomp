@@ -529,7 +529,8 @@ void metropolis_train_locomotive_update(Moby *moby) {
                     return;
                 }
                 if (g_hero.state.control_mode == HERO_MODE_IDLE || g_hero.state.control_mode == HERO_MODE_RUN ||
-                    g_hero.state.control_mode == 9 || g_hero.state.control_mode == HERO_MODE_CROUCH) {
+                    g_hero.state.control_mode == HERO_MODE_NO_CONTROL ||
+                    g_hero.state.control_mode == HERO_MODE_CROUCH) {
                     moby->command = 4;
                     kerwan_train_in_motion = 1;
                     request_music_track(4, 7);

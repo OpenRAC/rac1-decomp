@@ -22,11 +22,13 @@ void visibomb_missile_update(Moby *m) {
     force_help_message(6, 0);
     d->f10--;
     if (!(-scale_ticks(100) < d->f10) || ((Hero *)g_hero_r3)->state.current == HERO_STATE_HURT ||
-        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING || ((Hero *)g_hero_r3)->state.current == 114 ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_DYING ||
+        ((Hero *)g_hero_r3)->state.current == HERO_STATE_STAND_STILL ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_FALL ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_JUMP ||
         ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LEDGE || ((Hero *)g_hero_r3)->state.control_mode > 12 ||
-        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_HURT || ((Hero *)g_hero_r3)->state.control_mode == 10 ||
+        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_HURT ||
+        ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_PUSHBACK ||
         ((Hero *)g_hero_r3)->state.control_mode == 16 || ((Hero *)g_hero_r3)->state.control_mode == HERO_MODE_LAND ||
         ((Hero *)g_hero_r3)->state.current == HERO_STATE_APPROACH_TARGET_POSE ||
         ((Hero *)g_hero_r3)->grounded_frames == 0 ||

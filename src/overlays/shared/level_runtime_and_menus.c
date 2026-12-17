@@ -736,7 +736,7 @@ void reveal_map_around_position(f32 *position) {
             filters[i] = 0;
             continue;
         }
-        if ((flags & 0x40) && !((Hero *)g_hero_r)->unk308) {
+        if ((flags & 0x40) && !((Hero *)g_hero_r)->magnet_mode) {
             filters[i] = 0;
             continue;
         }

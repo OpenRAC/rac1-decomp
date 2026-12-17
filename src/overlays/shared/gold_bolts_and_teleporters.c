@@ -710,10 +710,10 @@ void cutscene_trigger_update(Moby *m) {
             qcopy(a, camera_pos_c);
             qcopy(b, camera_pos_c + 0x10);
             if (d->hero_point == -1) {
-                set_race_camera(g, g + 0x10, 114, 1);
+                set_race_camera(g, g + 0x10, HERO_STATE_STAND_STILL, 1);
             } else {
                 char *o = camera_points_c + d->hero_point * 128;
-                set_race_camera(o + 0x30, o + 0x70, 114, 1);
+                set_race_camera(o + 0x30, o + 0x70, HERO_STATE_STAND_STILL, 1);
             }
             if (d->scripted != 0) {
                 jet_mount(a, b, 2, d->script_arg, 0);
@@ -1134,7 +1134,7 @@ void visibomb_zone_timer_update(char *m) {
     Vec4f *tp;
 
     moby->update_dist = 255;
-    if (g_hero.state.current != 29)
+    if (g_hero.state.current != HERO_STATE_VISIBOMB)
         goto fail;
     {
         for (candidate_moby = (struct Moby *)novalis_moby_list; candidate_moby != 0;
@@ -1296,7 +1296,7 @@ void gold_bolt_update(Moby *moby) {
             if (hero_00309078.vehicle_mode == HERO_AS_HOLOGUISE) {
                 exit_hero_vehicle_mode_and_restore_moby();
             }
-            set_race_camera(&at, &look, 114, 0);
+            set_race_camera(&at, &look, HERO_STATE_STAND_STILL, 0);
             voice_00309078(0, 0, moby);
             at2.x = FastCos(vars->home.w) * 1.25f;
             at2.y = FastSin(vars->home.w) * 1.25f;
@@ -1355,7 +1355,7 @@ void gold_bolt_update(Moby *moby) {
             queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
-            set_race_camera(&h->motion.pos, &h->motion.rot, 0, 0);
+            set_race_camera(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
             jet_end_mount(0);
             save_00309078(0, -1);
             DeleteMoby(moby);
@@ -1754,7 +1754,7 @@ void TeleporterPadUpdate(char *moby) {
                 float v[4];
                 qcopy(v, t + 0x10);
                 v[2] += 0.2f;
-                set_race_camera(v, t + 0x40, 0, 1);
+                set_race_camera(v, t + 0x40, HERO_STATE_IDLE, 1);
                 g_hero_field_20a5[0] = 1;
                 if (data->music_track != -1 && data->music_arg != -1) {
                     request_music_track(data->music_track, data->music_arg);

@@ -36,6 +36,7 @@
 #include "overlays/l14_oltanis/bolt_thief_and_path_cameras.h"
 #include "overlays/l14_oltanis/ribbon_effects.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/hero_state.h"
 extern char hero_pos[];
 
 /* Blarg heavy interceptor: flies a patrol path while its light beam sweeps an
@@ -3278,7 +3279,7 @@ void reset_racer_group_to_hero_path_position(struct Moby *m) {
             rot[3] = 0.0f;
             g_hero.f564 = idx;
             g_hero.f568 = 0.0f;
-            set_race_camera(path + (idx * 16 + 0x10), rot, 40, 0);
+            set_race_camera(path + (idx * 16 + 0x10), rot, HERO_STATE_GRIND, 0);
         }
         *out++ = o;
     } while ((short)*p++ >= 0);

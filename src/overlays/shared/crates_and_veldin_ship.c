@@ -1256,7 +1256,7 @@ target_valid:
                     goto L3D10;
             }
             g = (struct Hero *)g_hero;
-            if (g->state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL && g->state_timer == scale_ticks(16))
+            if (g->state.current == HERO_STATE_THROW && g->state_timer == scale_ticks(16))
                 goto L3D10;
         }
     }
@@ -1301,7 +1301,7 @@ L3D34:
             break;
         case 4: {
             struct Hero *h = (struct Hero *)g_hero;
-            if (h->state.current != HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL && h->item_anim_active == 0)
+            if (h->state.current != HERO_STATE_THROW && h->item_anim_active == 0)
                 ((Moby *)moby)->state = 2;
             break;
         }

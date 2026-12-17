@@ -43,6 +43,7 @@
 #include "overlays/shared/rocket_and_path_camera.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern char hero_current_state[];
 extern char gSkillPoints[];
@@ -3408,7 +3409,7 @@ void process_helicopter_hits_and_reactivation(char *m, int flag) {
     float b[4];
     unsigned char *q;
     if (MobyGetHitMessage(m, 0xA30000, 0) != 0) {
-        if (g_hero.state.current != 50) {
+        if (g_hero.state.current != HERO_STATE_RIDE) {
             helicopter_hit_count += 1;
             if (helicopter_hit_count >= 5) {
                 q = (unsigned char *)gSkillPoints;

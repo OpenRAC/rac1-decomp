@@ -2150,7 +2150,7 @@ void wrench_update(Wrench48 *m) {
                 }
             }
             if (reaction) {
-                HeroEnterMoveState(HERO_STATE_WAIT_FOR_ANIMATION_THEN_IDLE, 1);
+                HeroEnterMoveState(HERO_STATE_ATTACK_BOUNCE, 1);
                 if (g_coll_hit_moby) {
                     Wrench48 *target = (Wrench48 *)g_coll_hit_moby;
                     wplayer48()->reaction_yaw = fast_atan2(wplayer48()->position[0] - target->position[0],
@@ -2717,7 +2717,7 @@ int predict_mine_impact(char *a0, char *o, int mode) {
     struct Hero *base = (struct Hero *)g_hero;
     int i;
     char *tmp;
-    if (base->state.current == 114)
+    if (base->state.current == HERO_STATE_STAND_STILL)
         return 0;
     if (cinematic_mode != 0)
         return 0;

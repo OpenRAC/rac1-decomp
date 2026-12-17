@@ -774,14 +774,13 @@ float compute_hero_ground_aligned_heading(void) {
 extern unsigned char gHaveMagneboots NOT_SDA;
 
 /* Which way is down for the hero: 1 (away from the ground they stand on) in the states of walking on magnet walls, and
-   when they stand on magnet ground with the Magneboots; otherwise what the ground said (unk308). */
+   when they stand on magnet ground with the Magneboots; otherwise what the ground said (magnet_mode). */
 int resolve_hero_gravity_mode(void) {
     Hero *base = (Hero *)g_hero;
     int state = base->state.current;
-    int r = base->unk308;
+    int r = base->magnet_mode;
 
-    if (state == 63 || state == HERO_STATE_ANIMATION_FRAME_EXIT_WAIT ||
-        state == HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT ||
+    if (state == 63 || state == HERO_STATE_MAGNET_JUMP || state == HERO_STATE_MAGNET_ATTACK ||
         (base->on_magnet_ground != 0 && gHaveMagneboots != 0 && state == HERO_STATE_IDLE &&
          base->air_frames.s < scale_ticks(4))) {
         r = 1;

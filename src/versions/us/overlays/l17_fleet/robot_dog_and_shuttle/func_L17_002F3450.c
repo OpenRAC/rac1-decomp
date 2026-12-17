@@ -98,7 +98,7 @@ void shuttle_1448_update(unsigned char *m) {
                 set_camera_position(a);
                 set_camera_rotation(rot);
                 set_race_camera(fleet_camera_points + (v->cut << 7) + 0x30, fleet_camera_points + (v->cut << 7) + 0x70,
-                                114, 0);
+                                HERO_STATE_STAND_STILL, 0);
             } else if (l17_save_id_collection_state.collected[(short)((Moby *)m)->save_id] != 0 ||
                        (*(int *)(level_moby_killed +
                                  (((short)((Moby *)m)->save_id >> 5) * 4 + (g_current_level_index_m << 8))) >>
@@ -139,7 +139,7 @@ void shuttle_1448_update(unsigned char *m) {
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
                 rot[2] = FastAddRots(((Moby *)m)->rot.z, 3.1415927f);
-                set_race_camera(b, rot, 0, 0);
+                set_race_camera(b, rot, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 *(int *)(level_moby_killed + (((short)((Moby *)m)->save_id >> 5) * 4 +
                                               (g_current_level_index_m << 8))) |= 1 << (((Moby *)m)->save_id & 0x1F);

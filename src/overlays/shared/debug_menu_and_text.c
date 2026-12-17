@@ -164,7 +164,7 @@ void update_debug_camera(void) {
     if (((PadState *)g_controller_state_r)->stick_moved != 0) {
         return;
     }
-    k = g_hero.unk308 == 2;
+    k = g_hero.magnet_mode == 2;
     if ((((PadDwords *)g_controller_state_r)->held_pressed.l & 3) != 3) {
         if (((PadDwords *)g_controller_state_r)->held_pressed.i & 0x1000) {
             if (k) {

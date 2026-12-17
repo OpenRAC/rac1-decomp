@@ -338,7 +338,7 @@ struct Hero {
     struct Moby *ground_moby; /* 0x2FC: moby the ground probe hit (0 = level ground) */
     s32 grounded_frames; /* 0x300: frames on the ground */
     f32 ground_spring_velocity; /* 0x304 */
-    s16 unk308; /* 0x308 */
+    s16 magnet_mode; /* 0x308: 1 while the Magneboots hold the hero on magnetic ground; 2 is tested, never set */
     s16 on_flagged_ground_moby; /* 0x30A */
     union {
         s16 s;

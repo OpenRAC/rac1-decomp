@@ -891,7 +891,7 @@ void refresh_camera_control_flags(void) {
     cam_coll_flag = 0x14;
     st = g->state.control_mode;
     /* In water the probes also hit what bit 0x20 stands for: the surface (assumed). */
-    if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == 115) {
+    if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == HERO_STATE_WADE) {
         cam_coll_flag = 0x34;
     }
     {

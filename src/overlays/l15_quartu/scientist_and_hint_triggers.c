@@ -272,7 +272,8 @@ void ultramech_scientist_update(char *moby) {
             if (data->hero_path != -1) {
                 char *paths = quartu_cuboids;
                 char *paths_again;
-                set_race_camera(paths + (data->hero_path << 7) + 0x30, paths + (data->hero_path << 7) + 0x70, 0, 1);
+                set_race_camera(paths + (data->hero_path << 7) + 0x30, paths + (data->hero_path << 7) + 0x70,
+                                HERO_STATE_IDLE, 1);
                 paths_again = quartu_cuboids;
                 jet_reset_camera(paths_again + (data->hero_path << 7) + 0x30,
                                  paths_again + (data->hero_path << 7) + 0x70);
@@ -461,7 +462,7 @@ void Moby1469Update(Moby *m) {
                 e = (Moby *)(quartu_moby_array_r + (t->npc[0] << 8));
                 if (e != 0 && e->oclass == 78 && e->state != 254 && e->state != 253 && e->state != 3 &&
                     is_point_inside_clip_volume(&g_hero.motion.pos, t->zone[3]) != 0 &&
-                    (g_hero.state.control_mode < 2u || g_hero.state.control_mode == 9) &&
+                    (g_hero.state.control_mode < 2u || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1) {
                     if (gHaveHologuise[0] == 0) {
@@ -532,7 +533,7 @@ void Moby1469Update(Moby *m) {
                 e = (Moby *)(quartu_moby_array_r + (npc << 8));
                 if (e != 0 && e->oclass == 78 && e->state != 254 && e->state != 253 && e->state != 3 &&
                     t->hold3C > t->wait && pick != -1 && pick != t->last &&
-                    (g_hero.state.control_mode < 2u || g_hero.state.control_mode == 9) &&
+                    (g_hero.state.control_mode < 2u || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->busy == 0 &&
                     ((Help_2EE7E8 *)quartu_help_message_state)->cur == -1 && gHaveHologuise[0] != 0) {
                     t->wait = scale_ticks(1800);

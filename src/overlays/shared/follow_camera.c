@@ -122,7 +122,7 @@ void end_hydrodisplacer_interaction(char *a) {
         gFadeLvl = 0;
         jet_end_mount(3);
     }
-    if (((struct Hero *)g_hero)->state.control_mode == 19) {
+    if (((struct Hero *)g_hero)->state.control_mode == HERO_MODE_HYDRODISPLACER) {
         HeroEnterMoveState(HERO_STATE_IDLE, 1);
     }
 }
@@ -1237,7 +1237,7 @@ void apply_follow_camera_translation(Camera *a) {
     FastVecAdd(&m->target.eased_look, &t, &m->target.eased_look);
     FastVecAdd(&m->eye, &t, &m->eye);
     g = VIA_BASE(g_hero);
-    if (((struct Hero *)g)->unk308 == 0) {
+    if (((struct Hero *)g)->magnet_mode == 0) {
         char *p = *(char **)&((struct Hero *)g)->ground_moby;
         char *q;
         if (p == 0 || ((struct Moby *)p)->oclass != MOBY_CLASS_SHUTTLE_557 ||
@@ -1323,7 +1323,7 @@ void CamAttach_UpdateMode(char *m) {
             e->blend_rate = 1.0f / IntToFloat(e->blend_frames);
         } else {
             struct Hero *p1 = (struct Hero *)g_hero;
-            if (p1->state.current == 15 && camera_view_field_dc == 0.0f) {
+            if (p1->state.current == HERO_STATE_JUMP_15 && camera_view_field_dc == 0.0f) {
                 e->prev_mode = e->mode;
                 e->mode = 3;
                 e->move_frames = scale_ticks(follow_camera_project_hero_focus_blend_base_frames_gp);
@@ -1338,7 +1338,7 @@ void CamAttach_UpdateMode(char *m) {
                 qcopy(&e->move_from, &e->pos_up);
             } else {
                 struct Hero *p2 = (struct Hero *)g_hero;
-                if (p2->state.current == 12 && camera_view_field_dc == 0.0f) {
+                if (p2->state.current == HERO_STATE_JUMP_12 && camera_view_field_dc == 0.0f) {
                     e->prev_mode = e->mode;
                     e->mode = 8;
                     e->blend_frames = follow_camera_hold_focus_transition_frames_gp;
@@ -1360,7 +1360,7 @@ void CamAttach_UpdateMode(char *m) {
                         qcopy(&e->move_from, &e->pos_up);
                     } else {
                         struct Hero *p4 = (struct Hero *)g_hero;
-                        if ((p4->state.current == 13 || p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
+                        if ((p4->state.current == HERO_STATE_JUMP_13 || p4->state.current == HERO_STATE_DOUBLE_JUMP) &&
                             camera_view_field_dc == 0.0f) {
                             e->prev_mode = e->mode;
                             e->mode = 5;

@@ -8,7 +8,7 @@ void HeroL18_UpdateStateFlags(void) {
     g->ground_sound_class = c;
     g->ground_type = -1;
     g->wading = 0;
-    g->unk308 = 0;
+    g->magnet_mode = 0;
     if (s == -1)
         return;
     if (s == 2) {
@@ -17,7 +17,7 @@ void HeroL18_UpdateStateFlags(void) {
             if (g->vehicle_mode == 0) {
                 struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
                 if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
-                    g->unk308 = 1;
+                    g->magnet_mode = 1;
                 }
             }
         }

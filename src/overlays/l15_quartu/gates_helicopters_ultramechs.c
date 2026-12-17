@@ -43,6 +43,7 @@
 #include "overlays/l15_quartu/scientist_and_hint_triggers.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/hero_state.h"
 extern char hero_pos[];
 extern char gSpecialItems[];
 extern Hero g_hero;
@@ -3041,7 +3042,7 @@ void quartu_cutscene_trigger_update(unsigned char *moby) {
                 update_hero_item_moby_flags();
                 if (data[1] != -1) {
                     char *p = quartu_cuboids + data[1] * 128;
-                    set_race_camera(p + 0x30, p + 0x70, 0, 1);
+                    set_race_camera(p + 0x30, p + 0x70, HERO_STATE_IDLE, 1);
                 }
             }
             break;
@@ -3295,7 +3296,7 @@ void codebot_slot_update(char *moby) {
             vec[2] = probe_ground_height(vec, 0, 0.5f);
             clear_u64_value(tmp);
             tmp[2] = FastAddRots(m->rot.z, 1.5707964f);
-            set_race_camera(vec, tmp, 114, 0);
+            set_race_camera(vec, tmp, HERO_STATE_STAND_STILL, 0);
             {
                 int d = data[8];
                 if (d != -1)

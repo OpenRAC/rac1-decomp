@@ -70,7 +70,7 @@ void open_vendor_menu(VendorMoby_pv *m) {
     *(f32 *)&gFadeLvl = 1.0f;
     *(s32 *)((char *)&skip_frame - 0x14) = 5;
     level_white_fade_level = 0;
-    HeroEnterMoveState(100, 1);
+    HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     {
         u8 *hp = (u8 *)(char *)&g_hero;
         hp[0x20AC] = 1;

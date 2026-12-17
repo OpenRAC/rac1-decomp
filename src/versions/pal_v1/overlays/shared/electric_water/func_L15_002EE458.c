@@ -51,7 +51,7 @@ void giant_clank_pad_update(char *m) {
                 break;
             if (D_E1_0015F5A4 == st)
                 break;
-            if (g_hero_r.state.current == 29)
+            if (g_hero_r.state.current == HERO_STATE_VISIBOMB)
                 break;
             v = g_hero_r.vehicle_mode;
             if (v == 0) {
@@ -86,7 +86,7 @@ void giant_clank_pad_update(char *m) {
             *(u128_2EE458 *)V = *(u128_2EE458 *)(m + 0x10);
             f = probe_ground_height(V, 0, 0.5f);
             V[2] = f + 0.1f;
-            set_race_camera(V, m + 0x40, 0, 1);
+            set_race_camera(V, m + 0x40, HERO_STATE_IDLE, 1);
             o3 = (char *)other->pclass;
             other->collision = *(int *)(o3 + 0x10);
             other->visible = 1;

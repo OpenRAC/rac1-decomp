@@ -537,7 +537,7 @@ void draw_pokitaru_ocean(Moby *moby) {
     float x;
     float y;
 
-    if (g_hero.state.current != 29 && pokitaru_render_setup_packet_default == 0) {
+    if (g_hero.state.current != HERO_STATE_VISIBOMB && pokitaru_render_setup_packet_default == 0) {
         ((Fog *)render_fog_context)->f228 = 255.0f;
         ((Fog *)render_fog_context)->f22C = 249.9f;
     }
@@ -605,7 +605,7 @@ void draw_pokitaru_ocean(Moby *moby) {
     q.q80 = 0xFF9000000260L;
     q.q88 = 0x8000000044L;
     q.z70 = 0;
-    if (d->f14 < ((Cam *)l11_camera)->z - d->f24 && g_hero.state.current != 29 &&
+    if (d->f14 < ((Cam *)l11_camera)->z - d->f24 && g_hero.state.current != HERO_STATE_VISIBOMB &&
         pokitaru_render_setup_packet_default == 0) {
         q.uv[0].u = 0.0f;
         q.uv[0].v = 0.0f;
@@ -1392,7 +1392,7 @@ void update_moby_hit_stats_and_state(Moby *m) {
     struct Hero *g;
     m->hit_slot = 255;
     g = &g_hero;
-    if (g->state.current != 50) {
+    if (g->state.current != HERO_STATE_RIDE) {
         m->flags &= 0xEFFF;
     } else {
         m->flags |= 0x1000;
@@ -1430,7 +1430,7 @@ void update_moby_hit_stats_and_state(Moby *m) {
         }
     } else if (m->state == 5) {
         struct Hero *g2 = &g_hero;
-        if (g2->state.current != 50) {
+        if (g2->state.current != HERO_STATE_RIDE) {
             m->state = 4;
             *(int *)&m->collision = 0;
             m->flags |= 1;

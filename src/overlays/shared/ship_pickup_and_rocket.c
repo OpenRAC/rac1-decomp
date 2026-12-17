@@ -15,6 +15,7 @@
 #include "callees.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "enums/hero_state.h"
 
 /* Ship rocket: homes in on a target. Same layout as Rocket below (defined after use). */
 struct ShipRocketVars {
@@ -221,8 +222,8 @@ void ShipPickupUpdate(char *moby) {
                 if (cls == 1242 || cls == 69 || cls == 1379)
                     hit = 1;
             }
-            if (g_hero.state.current == 50 && hero_moby != 0 && *(unsigned char *)(hero_moby + 0x20) != 254 &&
-                *(unsigned char *)(hero_moby + 0x20) != 253) {
+            if (g_hero.state.current == HERO_STATE_RIDE && hero_moby != 0 &&
+                *(unsigned char *)(hero_moby + 0x20) != 254 && *(unsigned char *)(hero_moby + 0x20) != 253) {
                 short cls = *(short *)(hero_moby + 0xa6);
                 if (cls == 1242 || cls == 69 || cls == 1379)
                     distance = fast_vec_dist((void *)(hero_moby + 0x10), &((struct Moby *)moby)->pos);

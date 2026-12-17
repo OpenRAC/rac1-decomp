@@ -1815,20 +1815,21 @@ void HelpHintDirectorUpdate(Moby *moby) {
                 }
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, data[15]) &&
-                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == 9) && help_state.state == 0 &&
-                help_state.cur == -1) {
+                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
+                help_state.state == 0 && help_state.cur == -1) {
                 t = scale_ticks(gameplay_event_frame_count) - usage_stats[9].unk2 * 600;
                 if (scale_ticks(216000) < t && (u32)(help_records[0x43].v & (1 << g_current_level_index_r2)) < 1) {
                     help_request(HELP_OPEN_MAP, 67);
                 }
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, data[14]) &&
-                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == 9) && novalis_look_stat_count < 3 &&
-                help_state.state == 0 && help_state.cur == -1 && help_records[0x40].id == 0) {
+                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
+                novalis_look_stat_count < 3 && help_state.state == 0 && help_state.cur == -1 &&
+                help_records[0x40].id == 0) {
                 help_request(HELP_LOOK_AROUND, 64);
             }
             if (is_point_inside_clip_volume(&g_hero.motion.pos, data[14]) &&
-                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == 9) &&
+                ((u32)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL) &&
                 g_hero.state.current == HERO_STATE_LOOK && novalis_look_stat_timer == -1 && help_state.state == 0 &&
                 help_state.cur == -1 && help_records[0x40].id != 0 && help_records[0x41].id == 0) {
                 help_request(HELP_LOOK_AROUND_WEAPONS, 65);

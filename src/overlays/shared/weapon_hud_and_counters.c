@@ -28,6 +28,7 @@
 #include "core/libc/sprintf.h"
 #include "overlays/shared/debug_menu_and_text.h"
 #include "overlays/shared/particle_type_registry.h"
+#include "enums/hero_state.h"
 extern char g_hero[];
 extern char item_available[];
 extern int weapon_ammo_counts[];
@@ -2176,7 +2177,7 @@ int draw_hud_bolt_exclamation_panel(HudElem *m) {
     x = m->unk50;
     if (g->vehicle_mode == HERO_AS_GIANT_CLANK)
         return m->w;
-    if (g->state.current == 50)
+    if (g->state.current == HERO_STATE_RIDE)
         return m->w;
     q = &m->cnt[0];
     if (q[0] == 0)

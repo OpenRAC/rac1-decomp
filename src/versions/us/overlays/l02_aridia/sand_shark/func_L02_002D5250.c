@@ -93,7 +93,7 @@ void sand_shark_update(unsigned char *moby) {
             if (w[0x20] < 5) {
                 break;
             }
-            if (g_hero.state.current == 114) {
+            if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 break;
             }
             ((Moby *)moby)->flags &= 0xFFBE;

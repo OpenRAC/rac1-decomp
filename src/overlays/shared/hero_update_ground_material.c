@@ -257,7 +257,7 @@ void update_hero_frame(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != 50) {
+    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != HERO_STATE_RIDE) {
         reveal_map_around_position(&g->motion.pos);
     }
     {
@@ -287,7 +287,7 @@ void update_hero_blink_and_gold_weapon_tint(void) {
         g_hero_r.state.current == HERO_STATE_DYING_ZERO_HEALTH)
         blink = g_hero_r.state_timer < scale_ticks(30);
     if (g_current_level_index_r == LEVEL_QUARTU || g_current_level_index_r == LEVEL_FLEET) {
-        if (g_hero_r.state.current == 118 && g_hero_r.state_timer < scale_ticks(20))
+        if (g_hero_r.state.current == HERO_STATE_SWIM_HURT && g_hero_r.state_timer < scale_ticks(20))
             blink = 1;
     }
     if (blink) {
@@ -321,7 +321,7 @@ void update_hero_ground_material_effects(void) {
     p->ground_sound_class = saved;
     p->ground_type = -1;
     p->wading = 0;
-    p->unk308 = 0;
+    p->magnet_mode = 0;
     if (v == -1)
         return;
     if (v == 2) {
@@ -330,7 +330,7 @@ void update_hero_ground_material_effects(void) {
             if (p->vehicle_mode == 0) {
                 char *o = *(char **)&p->items[1].moby;
                 if (o != 0 && *(short *)(o + 0xA6) == 173)
-                    p->unk308 = 1;
+                    p->magnet_mode = 1;
             }
         }
     }
@@ -443,7 +443,7 @@ void update_hero_ledge_probe(void) {
     Obj_D688 *a;
     Obj_D688 *b;
 
-    if (((Hero *)g_hero_r2)->unk308 == 2)
+    if (((Hero *)g_hero_r2)->magnet_mode == 2)
         return;
     ((Hero *)g_hero_r2)->ledge_found = 0;
     if (((Hero *)g_hero_r2)->ledge_probe_cooldown != 0)
@@ -621,7 +621,7 @@ int test_hero_ledge_ahead(Vec4 *pos, f32 *dir) {
     f32 ang, wall_yaw, d, step, top_margin, max_slope, one, five, half, inc, limit;
     int found, hit, i, j, material;
 
-    if (g_hero_r.unk308 == 2)
+    if (g_hero_r.magnet_mode == 2)
         return 0;
 
     drop = -0.7f;
@@ -784,7 +784,7 @@ void exit_hero_vehicle_mode_and_restore_moby(void) {
     *(int *)(a + 0x98) = 0;
     g->anim_frame_rate = 1.0f;
     clear_hero_queued_animation();
-    if (g->state.current == 100) {
+    if (g->state.current == HERO_STATE_CUTSCENE) {
         if (novalis_game_mode == 2)
             return;
         if (novalis_game_mode == 6)
@@ -818,7 +818,7 @@ s32 HeroL01_TryTakeHit(s32 arg) {
     if (g_hero_r3.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero_r3.state.current == 50) {
+    if (g_hero_r3.state.current == HERO_STATE_RIDE) {
         return 0;
     }
     if (g_hero_r3.invulnerable_frames != 0) {
@@ -918,7 +918,7 @@ s32 HeroL01_TryTakeHit(s32 arg) {
             }
             break;
         case 3:
-            l01_hero_set_state(HERO_STATE_VEHICLE_MODE_3_HURT, 1);
+            l01_hero_set_state(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }
@@ -1019,7 +1019,7 @@ void clip_hero_horizontal_velocity(int flag) {
     char *w3;
     float *u;
 
-    if (g->unk308 != 0) {
+    if (g->magnet_mode != 0) {
         return;
     }
     if (gravity_length_xy((float *)&g->motion.velocity) < g_frame_time * 0.1f) {
@@ -1584,7 +1584,7 @@ void request_hero_idle_state_for_vehicle_mode(void) {
             l01_hero_set_state(HERO_STATE_IDLE, 1);
             break;
         case 3:
-            l01_hero_set_state(HERO_STATE_VEHICLE_MODE_3_IDLE, 1);
+            l01_hero_set_state(HERO_STATE_HOLOGUISE_IDLE, 1);
             break;
     }
 }

@@ -377,7 +377,7 @@ void restore_hero_from_vehicle_mode(void) {
         }
         g2->anim_frame_rate = 1.0f;
         clear_hero_queued_animation();
-        if (g2->state.current != 100 || (level_game_mode_q != 2 && level_game_mode_q != 6)) {
+        if (g2->state.current != HERO_STATE_CUTSCENE || (level_game_mode_q != 2 && level_game_mode_q != 6)) {
             HeroL06_TrySetMoveState(HERO_STATE_IDLE, 1);
         }
     }
@@ -405,7 +405,7 @@ void adjust_hero_velocity_from_collision_probes(int arg) {
     char *r;
     int s;
     float f;
-    if (p->unk308 != 0)
+    if (p->magnet_mode != 0)
         return;
     if (gravity_length_xy((float *)&p->motion.velocity) < g_frame_time * 0.1f)
         return;
@@ -720,10 +720,10 @@ void enter_hero_idle_state_for_current_vehicle_mode(void) {
             HeroL06_TrySetMoveState(HERO_STATE_IDLE, 1);
             break;
         case 1:
-            HeroL06_TrySetMoveState(HERO_STATE_VEHICLE_MODE_1_IDLE, 1);
+            HeroL06_TrySetMoveState(HERO_STATE_CLANK_IDLE, 1);
             break;
         case 3:
-            HeroL06_TrySetMoveState(HERO_STATE_VEHICLE_MODE_3_IDLE, 1);
+            HeroL06_TrySetMoveState(HERO_STATE_HOLOGUISE_IDLE, 1);
             break;
     }
 }

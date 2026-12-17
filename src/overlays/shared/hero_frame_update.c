@@ -14,6 +14,7 @@
 #include "asm_functions/shared_levels.h"
 #include "game/system/stub.h"
 #include "overlays/l03_kerwan/hero_items_and_hud.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 
 /* Per-frame driver: validates the cursor, then runs each update pass in order. */
@@ -63,7 +64,7 @@ void update_hero_frame_pipeline(void) {
     dispatch_hero_animation_timed_events();
     scan_hero_input_sequences();
     Profile_Mark(*(void **)&g->moby);
-    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != 50) {
+    if (g->state.control_mode != HERO_MODE_HOVERBOARD && g->state.current != HERO_STATE_RIDE) {
         reveal_map_around_position(&g->motion.pos);
     }
     {

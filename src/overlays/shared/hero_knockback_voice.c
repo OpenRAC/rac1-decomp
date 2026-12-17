@@ -42,7 +42,7 @@ s32 handle_hero_hit(s32 arg) {
     if (g_hero.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero.state.current == 50) {
+    if (g_hero.state.current == HERO_STATE_RIDE) {
         return 0;
     }
     if (g_hero.invulnerable_frames != 0) {
@@ -120,7 +120,7 @@ s32 handle_hero_hit(s32 arg) {
                         allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                Hero_TryMoveStateL08(118, 1);
+                Hero_TryMoveStateL08(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
@@ -146,7 +146,7 @@ s32 handle_hero_hit(s32 arg) {
             }
             break;
         case 3:
-            Hero_TryMoveStateL08(HERO_STATE_VEHICLE_MODE_3_HURT, 1);
+            Hero_TryMoveStateL08(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }

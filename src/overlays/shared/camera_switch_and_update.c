@@ -339,7 +339,7 @@ void Camera_PickCollisionMasksLvl(void) {
        (assumed). */
     {
         Hero *g = &g_hero;
-        if ((unsigned int)(g->state.control_mode - HERO_MODE_SWIM) < 2 || g->state.current == 115) {
+        if ((unsigned int)(g->state.control_mode - HERO_MODE_SWIM) < 2 || g->state.current == HERO_STATE_WADE) {
             gCamSphereMaskLvl_w = 0x34;
         }
     }

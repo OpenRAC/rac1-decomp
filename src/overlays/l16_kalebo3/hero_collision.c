@@ -33,7 +33,7 @@ void HeroL16_UpdateStateFlags(void) {
     hero_data->ground_sound_class = keep;
     hero_data->ground_type = -1;
     hero_data->wading = 0;
-    hero_data->unk308 = 0;
+    hero_data->magnet_mode = 0;
     if (saved_ground_type == -1)
         return;
     if (saved_ground_type == 2) {
@@ -42,7 +42,7 @@ void HeroL16_UpdateStateFlags(void) {
             if (hero_data->vehicle_mode == 0) {
                 char *item_moby = (char *)hero_data->items[1].moby;
                 if (item_moby != 0 && *(short *)(item_moby + 0xA6) == 173)
-                    hero_data->unk308 = 1;
+                    hero_data->magnet_mode = 1;
             }
         }
     }

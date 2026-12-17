@@ -40,6 +40,7 @@
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern char hero_pos[];
 extern struct Hero g_hero;
@@ -2022,7 +2023,7 @@ void setup_path_camera(Camera *cam) {
     p = l14_cuboids + obj->hero_cuboid * 128 + 0x30;
     *(u128_316388 *)v = 0;
     v[3] = 1.0f;
-    set_race_camera(p, v, 114, 0);
+    set_race_camera(p, v, HERO_STATE_STAND_STILL, 0);
 }
 extern s32 path_camera_active MACRO_ADDR;
 extern char path_camera_target_offset_basis[];

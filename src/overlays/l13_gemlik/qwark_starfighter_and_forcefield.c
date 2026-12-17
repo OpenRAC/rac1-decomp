@@ -669,7 +669,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
         }
         case STARFIGHTER_STATE_WAIT_FOR_HERO_SHIP: {
             Hero *hero = (Hero *)VIA_BASE(g_hero);
-            if (hero->state.current == 50 && ((QwarksStarfighterPart388 *)hero->ship_moby) != 0) {
+            if (hero->state.current == HERO_STATE_RIDE && ((QwarksStarfighterPart388 *)hero->ship_moby) != 0) {
                 moby->flags &= 0xFFBE;
                 moby->i94 = ((struct MobyClass *)moby->cls)->collision;
                 moby->s32 = 1023;
@@ -1216,7 +1216,7 @@ void qwarks_starfighter_update(QwarksStarfighterPart388 *moby) {
     } else {
         if (moby->state != 6) {
             Hero *hero = (Hero *)VIA_BASE(g_hero);
-            if (hero->state.current == 50) {
+            if (hero->state.current == HERO_STATE_RIDE) {
                 if (((QwarksStarfighterPart388 *)hero->ship_moby) != 0 &&
                     ((QwarksStarfighterPart388 *)hero->ship_moby)->cls_id == 69 &&
                     (unsigned int)(*(int *)((char *)((QwarksStarfighterPart388 *)hero->ship_moby)->d + 0x120) - 1) <
@@ -3304,7 +3304,7 @@ void gemlik_bobbing_pool_tile_update(struct Moby *moby) {
     Hero *player_hero = (Hero *)g_hero;
     QwarksStarfighterPart388 *ship_moby = (QwarksStarfighterPart388 *)player_hero->ship_moby;
     if (ship_moby != 0 && ship_moby->cls_id == 69 && ship_moby->state != 254 && ship_moby->state != 253 &&
-        player_hero->state.current == 50)
+        player_hero->state.current == HERO_STATE_RIDE)
         return;
     bobbing_platform_vars = (Bob_9e88 *)moby->pvars;
     if (bobbing_platform_vars == 0)
@@ -3654,7 +3654,7 @@ void Lift1270Update(char *mobyp) {
                     moby->command = 3;
                 }
                 moby->state = 1;
-                HeroEnterMoveState(114, 1);
+                HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                 jet_mount(gemlik_camera_pos, gemlik_camera_pos + 0x10, 1, 0, 0);
                 vars->blend.i = 0;
             } else if (moby->state == 4) {
@@ -3748,7 +3748,7 @@ void GroupClearedSetState(Moby *moby) {
         }
     }
     base = (struct Hero *)g_hero;
-    if (*(int *)&base->ship_moby != 0 && base->state.current == 50)
+    if (*(int *)&base->ship_moby != 0 && base->state.current == HERO_STATE_RIDE)
         return;
     if (d->clip_volume != -1 && is_point_inside_clip_volume(&base->motion.pos, d->clip_volume) == 0)
         return;

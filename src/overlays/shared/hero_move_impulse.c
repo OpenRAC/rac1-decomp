@@ -135,7 +135,7 @@ void hero_update_hop_movement(void) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
         if (scale_ticks(9) <= g_hero.state_timer) {
-            if (g_hero.unk308 == 0) {
+            if (g_hero.magnet_mode == 0) {
                 g_hero.motion.velocity.f[0] = FastCos(g_hero.motion.move_yaw) * (g_frame_time * 4.9f);
                 g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.move_yaw) * (g_frame_time * 4.9f);
             } else {
@@ -177,7 +177,7 @@ void hero_update_hop_movement(void) {
         }
         if (g_hero.unk4A8 && g_hero.on_ice_ground) {
             arg = g_frame_time_sq * 0.17f;
-            if (g_hero.state.current == 15) {
+            if (g_hero.state.current == HERO_STATE_JUMP_15) {
                 stick_target_v(0, g_frame_time * 2.5f);
                 arg = g_frame_time_sq * 3.0f;
             }

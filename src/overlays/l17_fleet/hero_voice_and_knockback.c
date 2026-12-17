@@ -87,7 +87,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
     if (g_hero.state.control_mode == HERO_MODE_HURT) {
         return 0;
     }
-    if (g_hero.state.current == 50) {
+    if (g_hero.state.current == HERO_STATE_RIDE) {
         return 0;
     }
     if (g_hero.invulnerable_frames != 0) {
@@ -142,7 +142,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
                 return 1;
             }
             if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                HeroL17_SetMoveState(109, 1);
+                HeroL17_SetMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
                 g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
                 return 1;
             }
@@ -165,7 +165,7 @@ s32 HeroL17_TryTakeHit(s32 arg) {
                         allocate_hero_voice_for_entry(28, 0);
                     }
                 }
-                HeroL17_SetMoveState(118, 1);
+                HeroL17_SetMoveState(HERO_STATE_SWIM_HURT, 1);
             } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
                 mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
                 if (mob != 0) {
@@ -191,11 +191,11 @@ s32 HeroL17_TryTakeHit(s32 arg) {
             }
             break;
         case 1:
-            HeroL17_SetMoveState(HERO_STATE_VEHICLE_MODE_1_HURT, 1);
+            HeroL17_SetMoveState(HERO_STATE_CLANK_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 3.0f);
             break;
         case 3:
-            HeroL17_SetMoveState(HERO_STATE_VEHICLE_MODE_3_HURT, 1);
+            HeroL17_SetMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
             hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
             break;
     }

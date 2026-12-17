@@ -190,7 +190,8 @@ void handle_pause_input(void) {
         gDebugFreeCamLvl.wA0 = ((PadS *)(&g_controller_state))->w1A0 & ~0x200;
     }
     lvl = cinematic_mode;
-    if (lvl == 0 && (mode_freeze_flags & 0x401) && cinematic_mode_frames >= 8 && g_hero.state.current != 29) {
+    if (lvl == 0 && (mode_freeze_flags & 0x401) && cinematic_mode_frames >= 8 &&
+        g_hero.state.current != HERO_STATE_VISIBOMB) {
         mode_freeze_init(3, 0, 0);
         return;
     }
@@ -201,45 +202,48 @@ void handle_pause_input(void) {
     }
     area = g_current_level_index;
     if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK &&
-        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 114) {
+        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != HERO_STATE_STAND_STILL) {
         if (g_current_follow_cam->h86 == 19)
             return;
         mode_freeze_init(4, 0, 0);
         return;
     }
     special = 0;
-    if (g_hero.state.control_mode == 9 && g_hero.state.current == 50 && ((ObjS *)g_hero.ship_moby)) {
+    if (g_hero.state.control_mode == HERO_MODE_NO_CONTROL && g_hero.state.current == HERO_STATE_RIDE &&
+        ((ObjS *)g_hero.ship_moby)) {
         int k = ((ObjS *)g_hero.ship_moby)->hA6;
         if (k == 69 || k == 1379 || k == 1242)
             special = 1;
     }
     if (special && cinematic_mode_frames >= 8 && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current != 114 && g_current_follow_cam->h86 != 19) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_current_follow_cam->h86 != 19) {
         mode_freeze_init(1, 0, 0);
         return;
     }
     if (lvl == 0 && (area == 8 || area == 12) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current == 50) {
+        g_hero.state.current == HERO_STATE_RIDE) {
         mode_freeze_init(1, 0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 114 && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
         mode_freeze_init(0, 0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 114 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 50 &&
-        g_hero.state.current != 29 && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        ((AreaS *)memory_card_state)->wDC < 3 && ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.items[0].switch_lock != 2 &&
+        g_hero.state.current != HERO_STATE_RIDE && g_hero.state.current != HERO_STATE_VISIBOMB &&
+        !g_hero.fall_fade_pending && g_hero.health.hp && ((AreaS *)memory_card_state)->wDC < 3 &&
+        ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0) {
         PauseAllSounds(0);
         return;
     }
     if (!(gDebugFreeCamLvl.w8 & 0x10) && cinematic_mode_frames >= 8 &&
         (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
-        g_hero.state.current != 114 && g_hero.state.current != 50 && g_hero.state.current != 29 &&
-        !g_hero.fall_fade_pending && g_hero.health.hp && ((AreaS *)memory_card_state)->wDC < 3 &&
-        ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0 && !special && !gDebugFreeCamLvl.wEC) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
+        g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp &&
+        ((AreaS *)memory_card_state)->wDC < 3 && ((AreaS *)memory_card_state)->wE4 < 0 && lvl == 0 && !special &&
+        !gDebugFreeCamLvl.wEC) {
         PauseAllSounds(10);
         return;
     }
@@ -250,9 +254,10 @@ void handle_pause_input(void) {
         r[0x10] = 1;
         return;
     }
-    if (g_hero.state.current != 29 && g_hero.state.current != 50)
+    if (g_hero.state.current != HERO_STATE_VISIBOMB && g_hero.state.current != HERO_STATE_RIDE)
         update_timed_hud_visibility();
-    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 29 && g_hero.state.current != 50) {
+    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != HERO_STATE_VISIBOMB &&
+        g_hero.state.current != HERO_STATE_RIDE) {
         int x;
         x = show_health_hud();
         hud_keep_visible(x, scale_ticks(180));
@@ -397,7 +402,7 @@ void start_scene(int arg) {
     cutscene_state[0x4B] = gCameraLvl[0x394];
     *(int *)(gCameraLvl + 0x394) = 0;
     level_white_fade_level = 0;
-    HeroEnterMoveState(100, 2);
+    HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
     *(char *)&d->unk20A5 = 1;
     set_hero_item_moby_flag_bit0();
     if (active_scene_trigger_target != 0)
@@ -524,7 +529,7 @@ void finish_cutscene(void) {
         f = probe_ground_height(cutscene_state_c.v, 0, 0.5f);
         if (2.0f < f && absolute_float(cutscene_state_c.v[2] - f) < 2.0f)
             cutscene_state_c.v[2] = f;
-        set_race_camera(cutscene_hero_pos, cutscene_hero_pos + 0x10, 0, 1);
+        set_race_camera(cutscene_hero_pos, cutscene_hero_pos + 0x10, HERO_STATE_IDLE, 1);
     }
     if (active_scene_trigger.a)
         active_scene_trigger.a->flags &= ~1;

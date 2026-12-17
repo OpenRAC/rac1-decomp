@@ -965,7 +965,7 @@ int is_suck_cannon_suction_blocked_by_hero_state(void) {
             break;
         case HERO_MODE_FALL:
         case HERO_MODE_JUMP:
-            if (g_hero.state.current != 60)
+            if (g_hero.state.current != HERO_STATE_SINK_JUMP)
                 r = 0;
             break;
     }
@@ -3310,7 +3310,7 @@ void hydrodisplacer_update(Moby *m) {
                 break;
             }
             m->state = 3;
-            HeroEnterMoveState(56, 0);
+            HeroEnterMoveState(HERO_STATE_HYDRODISPLACER_START, 0);
             if (g_hero.hydro_tank_full != 0) {
                 set_hero_animation(131, 0, scale_ticks(6));
             } else {
@@ -3330,7 +3330,7 @@ void hydrodisplacer_update(Moby *m) {
             }
             e = (void *)g_hero.ground_moby->pvars;
             q = moby_array_start + ((*(int *)&e->pad_0) << 8);
-            HeroEnterMoveState(57, 0);
+            HeroEnterMoveState(HERO_STATE_HYDRODISPLACER_USE, 0);
             if (g_hero.hydro_tank_full != 0) {
                 set_hero_animation(132, 0, scale_ticks(6));
             } else {
@@ -3430,7 +3430,7 @@ void hydrodisplacer_update(Moby *m) {
                         return;
                     }
                     m->state = 2;
-                    HeroEnterMoveState(HERO_STATE_ANIMATION_WAIT_TO_IDLE, 0);
+                    HeroEnterMoveState(HERO_STATE_HYDRODISPLACER_END, 0);
                     if (g_hero.hydro_tank_full != 0) {
                         set_hero_animation(72, 0, scale_ticks(6));
                     } else {

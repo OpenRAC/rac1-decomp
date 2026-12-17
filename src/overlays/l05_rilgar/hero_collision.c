@@ -136,7 +136,7 @@ void HeroL05_ProcessContactType(void) {
                 if (!(GW(0x2084) == 60 && GH(0x41E) == 0)) {
                     exit_hero_vehicle_mode_if_mode_three();
                     if (GW(0x22A8) != 0) {
-                        Hero_TryMoveStateL05(60, 1);
+                        Hero_TryMoveStateL05(HERO_STATE_SINK_JUMP, 1);
                         return;
                     }
                     Hero_TryMoveStateL05(HERO_STATE_DEATH_DESCENT, 1);

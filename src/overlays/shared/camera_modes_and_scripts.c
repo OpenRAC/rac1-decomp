@@ -180,7 +180,7 @@ void update_hero_aligned_camera_from_input(Camera *o) {
     if (r != 0.0f)
         build_look_at_matrix(o->basis, o->basis, &up, k * r);
     /* The view turns with the platform the hero stands on. */
-    if (g_hero_r.motion.platform_carry.f[3] != 0.0f && g_hero_r.unk308 == 0)
+    if (g_hero_r.motion.platform_carry.f[3] != 0.0f && g_hero_r.magnet_mode == 0)
         build_look_at_matrix(o->basis, o->basis, &up, g_hero_r.motion.platform_carry.f[3]);
     /* Pitch, in the same order. A hero who was running has the stick pushed, so it waits for the blend to end. */
     t = -g_controller_state.analog[3];

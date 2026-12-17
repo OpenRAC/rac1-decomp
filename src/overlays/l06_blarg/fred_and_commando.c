@@ -816,7 +816,7 @@ void breakaway_piece_update(char *moby) {
             moby[0x20] = 1;
             break;
         case 1:
-            if (g_hero.state.current == 114) {
+            if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 ((Moby *)moby)->pos.z = data->vel.w;
             } else {
                 float f = IntToFloat(blarg_frame_count % 600) / 600.0f;
@@ -829,7 +829,7 @@ void breakaway_piece_update(char *moby) {
                 FastVecScale(&data->vel, &data->vel, 0.985f);
             FastVecAdd(moby + 0x10, moby + 0x10, &data->vel);
             FastVecAdd(moby + 0x40, moby + 0x40, &data->spin);
-            if (g_hero.state.current != 114)
+            if (g_hero.state.current != HERO_STATE_STAND_STILL)
                 DeleteMoby(moby);
             break;
     }
@@ -981,7 +981,7 @@ void fred_update(Moby *moby) {
                         Vec_3024C8 rot = {0.07f, 0.18f, -1.77f};
                         jet_mount(pos, rot, 1, 0, 0);
                     }
-                    set_race_camera((char *)&g_hero.motion.pos, (char *)&g_hero.motion.rot, 114, 1);
+                    set_race_camera((char *)&g_hero.motion.pos, (char *)&g_hero.motion.rot, HERO_STATE_STAND_STILL, 1);
                     set_moby_and_links_to_states_8_and_9(level_mobys_q + (fred_vars->f164 << 8));
                     moby->state = 3;
                     moby->visible = 0;
@@ -1023,7 +1023,7 @@ void fred_update(Moby *moby) {
                     ApproachValue(&blarg_fade_level, 0.0f, g_frame_time * 4.0f);
                 }
                 if (blarg_fade_level == 1.0f) {
-                    set_race_camera((char *)&g_hero.motion.pos, (char *)&g_hero.motion.rot, 0, 0);
+                    set_race_camera((char *)&g_hero.motion.pos, (char *)&g_hero.motion.rot, HERO_STATE_IDLE, 0);
                     jet_end_mount(0);
                     moby->state = 4;
                 }
@@ -1224,7 +1224,7 @@ void countdown_sequence_update(unsigned char *m) {
                 set_camera_rotation(vc);
                 {
                     char *q = blarg_scene_points_r + (d->scene_point_b << 7);
-                    set_race_camera(q + 0x30, q + 0x70, 114, 0);
+                    set_race_camera(q + 0x30, q + 0x70, HERO_STATE_STAND_STILL, 0);
                 }
             }
             return;
@@ -1282,7 +1282,7 @@ void countdown_sequence_update(unsigned char *m) {
             }
             if (level_game_mode_q_r == 0)
                 AddDrawCallback_r(draw_pulsing_timer_display, m);
-            if (g_hero.state.current == 114) {
+            if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 ((Moby *)m)->state = 6;
                 return;
             }
@@ -1566,7 +1566,7 @@ void ShuttleUpdate(Moby *moby) {
                 set_camera_position(a);
                 set_camera_rotation(rot);
                 set_race_camera(blarg_scene_points + (d->cut << 7) + 0x30, blarg_scene_points + (d->cut << 7) + 0x70,
-                                114, 0);
+                                HERO_STATE_STAND_STILL, 0);
                 Moby_PlaySound(2, 0, moby);
             }
             break;
@@ -1596,7 +1596,7 @@ void ShuttleUpdate(Moby *moby) {
                 FastVecAdd(b, b, a);
                 clear_u64_value(rot);
                 rot[2] = FastAddRots(moby->rot.z, 3.1415927f);
-                set_race_camera(b, rot, 0, 0);
+                set_race_camera(b, rot, HERO_STATE_IDLE, 0);
                 if (d->f114 != 0) {
                     menu_item_enabled_19[5] = 1;
                     initialize_moby_particle_effect_state(level_mobys_q + (d->f10C << 8));
@@ -1615,7 +1615,7 @@ void ShuttleUpdate(Moby *moby) {
                 qcopy(b, o + 0x10);
                 qcopy(rot, o + 0x40);
                 rot[2] = FastAddRots(rot[2], 3.14159f);
-                set_race_camera(b, rot, 114, 1);
+                set_race_camera(b, rot, HERO_STATE_STAND_STILL, 1);
                 request_music_track(0, 10);
                 start_scene(12);
                 DeleteMoby(o);
@@ -2242,7 +2242,8 @@ void red_button_update(Moby *m) {
                 }
             }
             if (1.075f <= d->t) {
-                set_race_camera(&blarg_scene_points_r2[d->cut2].a, &blarg_scene_points_r2[d->cut2].b, 114, 0);
+                set_race_camera(&blarg_scene_points_r2[d->cut2].a, &blarg_scene_points_r2[d->cut2].b,
+                                HERO_STATE_STAND_STILL, 0);
                 FadeToBlack(scale_ticks(10));
                 m->state = 6;
                 jet_end_mount(3);
@@ -2272,7 +2273,8 @@ void red_button_update(Moby *m) {
             if (2.0f <= d->t) {
                 m->state = 7;
                 d->timer2 = scale_ticks(3600);
-                set_race_camera(&blarg_scene_points_r2[d->cut2].a, &blarg_scene_points_r2[d->cut2].b, 0, 0);
+                set_race_camera(&blarg_scene_points_r2[d->cut2].a, &blarg_scene_points_r2[d->cut2].b, HERO_STATE_IDLE,
+                                0);
                 jet_end_mount(3);
                 set_moby_state_two(&level_mobys_q_r[d->moby3]);
             }

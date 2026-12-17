@@ -1004,7 +1004,7 @@ void hoven_turret_update(Moby *moby) {
                     if (moby->prev_seq != 5) {
                         MobySetAnimation(moby, 5, 0);
                     }
-                    HeroL12_SetMoveState(50, 1);
+                    HeroL12_SetMoveState(HERO_STATE_RIDE, 1);
                     update_hoven_turret_camera((char *)moby);
                     d->f8C = 200.0f;
                     moby->hit_slot = 255;
@@ -1065,7 +1065,7 @@ void hoven_turret_update(Moby *moby) {
                         Vec_304920 crot = {0.0f, 0.0f, -1.7f};
 
                         hoven_turret_manned = 0;
-                        set_race_camera(cpos, crot, 0, 1);
+                        set_race_camera(cpos, crot, HERO_STATE_IDLE, 1);
                     }
                     moby->state = 5;
                     break;

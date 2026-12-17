@@ -37,6 +37,7 @@
 #include "overlays/l13_gemlik/voice_position.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern char voice_pool[];
 extern struct Hero g_hero;
@@ -1356,7 +1357,7 @@ void blarg_space_fighter_update(Moby *moby) {
                 qcopy(hpos, &g_hero.ship_moby->pos);
                 close = 0;
                 dist = fast_vec_dist(&moby->pos, hpos);
-                if (g_hero.state.current == 50 &&
+                if (g_hero.state.current == HERO_STATE_RIDE &&
                     (veh->oclass == MOBY_CLASS_FIGHTER_JET_69 || veh->oclass == MOBY_CLASS_JET_FIGHTER)) {
                     if (dist < 110.0f) {
                         close = 1;
@@ -2300,7 +2301,8 @@ void DriftingBlobUpdate(struct MobyP *moby) {
             moby->state = 3;
             break;
         case ASTEROID_WAIT_TO_LAUNCH:
-            if (((struct Hero *)&hero_p)->state.current == 50 && ((struct Hero *)&hero_p)->ship_moby != 0 &&
+            if (((struct Hero *)&hero_p)->state.current == HERO_STATE_RIDE &&
+                ((struct Hero *)&hero_p)->ship_moby != 0 &&
                 ((struct Hero *)&hero_p)->ship_moby->oclass == MOBY_CLASS_FIGHTER_JET_69 &&
                 (moby->visible != 0 || distance < 40.0f)) {
                 normalize_p(vars, vars->dir, random_float_p(1.0f, 10.0f) * frame_time_p);

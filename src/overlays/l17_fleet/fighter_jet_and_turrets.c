@@ -446,7 +446,7 @@ void dreks_fleet_turret_update(char *m) {
             break;
         case 1: {
             struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
-            if (g->unk308 != 0) {
+            if (g->magnet_mode != 0) {
                 qcopy(dir, m + 0x10);
                 dir[2] += 10.0f;
                 FastVecSub(from, fleet_camera_points + (d->zone << 7) + 0x30, dir);
@@ -456,7 +456,7 @@ void dreks_fleet_turret_update(char *m) {
                 if (coll_line(dir, from, 2, m, 0) == 0) {
                     ((Moby *)m)->state = 2;
                 }
-            } else if (g->state.current == 50) {
+            } else if (g->state.current == HERO_STATE_RIDE) {
                 char *v = *(char **)&g->ship_moby;
                 if (v != 0 && *(short *)(v + 0xA6) == 1379) {
                     if (vec_distance_xy(m + 0x10, &g->motion.pos) < 254.0f) {
@@ -467,7 +467,7 @@ void dreks_fleet_turret_update(char *m) {
             break;
         }
         case 2: {
-            if (((struct Hero *)VIA_BASE(g_hero))->unk308 == 0) {
+            if (((struct Hero *)VIA_BASE(g_hero))->magnet_mode == 0) {
                 ((Moby *)m)->state = 1;
             }
             {
@@ -521,7 +521,7 @@ void dreks_fleet_turret_update(char *m) {
         }
         case 3: {
             struct Hero *g = (struct Hero *)VIA_BASE(g_hero);
-            if (g->state.current != 50 || *(char **)&g->ship_moby == 0 ||
+            if (g->state.current != HERO_STATE_RIDE || *(char **)&g->ship_moby == 0 ||
                 *(short *)(*(char **)&g->ship_moby + 0xA6) != 1379) {
                 ((Moby *)m)->state = 1;
             } else {
@@ -1054,7 +1054,7 @@ void StopsPlatformUpdate(char *m) {
                 }
             }
             (d->sound_slot) = -1;
-            if (absolute_float(((Moby *)m)->rot.x) < 0.7853982f || g_hero.unk308 != 0) {
+            if (absolute_float(((Moby *)m)->rot.x) < 0.7853982f || g_hero.magnet_mode != 0) {
                 if (is_point_inside_clip_volume(&g_hero.motion.pos, (d->clip_a)) == 0) {
                     if ((d->trigger_moby) == -1)
                         break;
@@ -1206,7 +1206,7 @@ void fleet_turret_shot_update(Moby *moby) {
                 if (hit != 0) {
                     if (hit != *(int *)&d->hit_target) {
                         g = &g_hero;
-                        if (g->unk308 != 0 && hit == *(int *)&g->moby) {
+                        if (g->magnet_mode != 0 && hit == *(int *)&g->moby) {
                             unsigned char *rec = help_records;
                             if (*(unsigned short *)(rec + 0x458) == 0) {
                                 (*(unsigned short *)(rec + 0x458))++;
@@ -1221,7 +1221,7 @@ void fleet_turret_shot_update(Moby *moby) {
                         qcopy(&moby->pos, fleet_coll_hit_point);
                         MobySphereHitDirectional((int)moby, 0.75f, &moby->pos, 1, 6.0f, 0.0f, 0, 1, 0);
                         g2 = &g_hero;
-                        if (g2->unk308 != 0 && *(int *)(fleet_coll_hit_point - 8) == *(int *)&g2->moby) {
+                        if (g2->magnet_mode != 0 && *(int *)(fleet_coll_hit_point - 8) == *(int *)&g2->moby) {
                             unsigned char *rec = help_records;
                             if (*(unsigned short *)(rec + 0x458) == 0) {
                                 (*(unsigned short *)(rec + 0x458))++;
@@ -2527,7 +2527,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 }
                 if (ok) {
                     remove_help_message_for_selector(7);
-                    HeroL17_SetMoveState(50, 1);
+                    HeroL17_SetMoveState(HERO_STATE_RIDE, 1);
                     moby->state = 2;
                     d->i124 = -1;
                 } else if (d->f130 != 0.0f) {
@@ -2562,7 +2562,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     request_music_track(2, 4);
                     if (d->i120 != -1) {
                         char *e = fleet_camera_points + d->i120 * 128;
-                        set_race_camera(e + 0x30, e + 0x70, 50, 1);
+                        set_race_camera(e + 0x30, e + 0x70, HERO_STATE_RIDE, 1);
                         {
                             int i = d->i120;
                             char *b2 = fleet_camera_points;
@@ -2643,7 +2643,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 moby->scale = *(float *)(moby->cls + 0x24);
                 refresh_moby_spatial_bounds_from_basis(moby);
                 e = fleet_camera_points + d->iFC * 128;
-                set_race_camera(e + 0x30, e + 0x70, 0, 1);
+                set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                 request_music_track(0, 5);
                 if (d->i108 != -1) {
                     char *e = voice_pool + d->i108 * 112;
@@ -2734,7 +2734,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         }
                         set_class_mobys_flags_and_collision(0x325, 1, 1, -1);
                         e = fleet_camera_points + d->iFC * 128;
-                        set_race_camera(e + 0x30, e + 0x70, 0, 1);
+                        set_race_camera(e + 0x30, e + 0x70, HERO_STATE_IDLE, 1);
                     }
                     if (moby->b0 != 255) {
                         jet_clear_persistent(moby->b0);
@@ -3057,7 +3057,7 @@ extern char magnet_elevator_local_path_points[];
 /* While the hero rides this magnet elevator, rebuilds its 11-point path in world space. */
 void rebuild_magnet_elevator_world_path(char *moby) {
     struct MagnetElevatorVars *state = (struct MagnetElevatorVars *)((Moby *)moby)->pvars;
-    if (g_hero.unk308 && ((void *)g_hero.ground_moby) == moby) {
+    if (g_hero.magnet_mode && ((void *)g_hero.ground_moby) == moby) {
         char *vec = *(char **)(fleet_paths + state->path_index * 4) + 0x10;
         char *point = moby + 0xC0;
         int i;

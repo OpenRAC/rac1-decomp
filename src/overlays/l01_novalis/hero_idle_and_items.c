@@ -500,8 +500,8 @@ int l01_hero_set_state(int a, int b) {
             }
             {
                 struct Hero *t = &g_hero;
-                if (t->wading != 0 || t->state.current == 115) {
-                    t->state.current = 115;
+                if (t->wading != 0 || t->state.current == HERO_STATE_WADE) {
+                    t->state.current = HERO_STATE_WADE;
                     set_hero_animation(96, 0, (float)scale_ticks(8));
                 } else {
                     int n;
@@ -511,7 +511,7 @@ int l01_hero_set_state(int a, int b) {
                     n = scale_ticks(8);
                     if (t->health.hp == 1)
                         n = scale_ticks(12);
-                    if (t->state.prev2 == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL)
+                    if (t->state.prev2 == HERO_STATE_THROW)
                         n = scale_ticks(15);
                     if (t->state.prev2 == HERO_STATE_FALL || t->state.prev2 == HERO_STATE_ITEM_RELEASE_FALL)
                         n = scale_ticks(18);
@@ -849,7 +849,7 @@ int l01_hero_set_state(int a, int b) {
                     u->can_chain_high_jump = 1;
                     u->can_double_jump = 1;
                     u->fall_gravity = u->jump_gravity * 1.17f;
-                } else if (u->state.current == 18) {
+                } else if (u->state.current == HERO_STATE_WATER_JUMP) {
                     u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(2);
                     u->jump_capsule_bottom = 0.6f;
@@ -963,7 +963,7 @@ int l01_hero_set_state(int a, int b) {
                     u->unk22B4 = 1;
                     u->item_select_blocked = 1;
                     u->unk4AC = 1;
-                } else if (u->state.current == 13) {
+                } else if (u->state.current == HERO_STATE_JUMP_13) {
                     char *x = (char *)&u->trail;
                     u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(9);
@@ -988,7 +988,7 @@ int l01_hero_set_state(int a, int b) {
                     u->keyed_anim_target_frame = scale_ticks(45);
                     *(char **)&u->velocity_keys = novalis_hero_state_d_jump_velocity_keys;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 15) {
+                } else if (u->state.current == HERO_STATE_JUMP_15) {
                     u->jump_height = 1.9f;
                     u->takeoff_frame = scale_ticks(9);
                     u->jump_capsule_bottom = 0.6f;
@@ -1269,7 +1269,7 @@ int l01_hero_set_state(int a, int b) {
                     }
                     break;
                 }
-                case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL: {
+                case HERO_STATE_THROW: {
                     struct Hero *q;
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
@@ -1286,7 +1286,7 @@ int l01_hero_set_state(int a, int b) {
         }
         case 33: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->ground_speed = g_frame_time * 9.0f;
             if (b) {
@@ -1306,7 +1306,7 @@ int l01_hero_set_state(int a, int b) {
         }
         case 122: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->pushback_yaw = FastAddRots(p->motion.rot.f[2], 3.1415927f);
             p->ground_speed = g_frame_time * 9.0f;
@@ -1345,7 +1345,7 @@ int l01_hero_set_state(int a, int b) {
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 0;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                l01_hero_set_state(HERO_STATE_VEHICLE_MODE_3_SLIP, 1);
+                l01_hero_set_state(HERO_STATE_HOLOGUISE_SLIP, 1);
                 return 0;
             }
             if (b)
@@ -1387,7 +1387,7 @@ int l01_hero_set_state(int a, int b) {
             p->state.control_mode = HERO_MODE_RUN;
             p->unk2284 = 0;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                l01_hero_set_state(HERO_STATE_VEHICLE_MODE_3_SLIP, 1);
+                l01_hero_set_state(HERO_STATE_HOLOGUISE_SLIP, 1);
                 return 0;
             }
             {
@@ -1449,7 +1449,7 @@ int l01_hero_set_state(int a, int b) {
         }
         case 29: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             set_hero_animation(get_hero_idle_animation_index(0), 0, (float)scale_ticks(10));
@@ -1467,14 +1467,14 @@ int l01_hero_set_state(int a, int b) {
         }
         case 31: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             set_hero_animation(get_hero_idle_animation_index(0), 0, (float)scale_ticks(10));
             break;
         }
         case 114: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             cancel_hero_item_animation();
@@ -1490,7 +1490,7 @@ int l01_hero_set_state(int a, int b) {
         }
         case 50: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->tilt_disabled = 1;
@@ -1501,7 +1501,7 @@ int l01_hero_set_state(int a, int b) {
         }
         case 120: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->item_use_locked = 1;
@@ -1514,7 +1514,7 @@ int l01_hero_set_state(int a, int b) {
             struct Hero *p = &g_hero;
             char *m;
             int n;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_select_blocked = 1;
             p->tilt_disabled = 1;
             n = scale_ticks(8);
@@ -1527,7 +1527,7 @@ int l01_hero_set_state(int a, int b) {
         case 99:
         case 100: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 24;
+            p->state.control_mode = HERO_MODE_CUTSCENE;
             p->item_use_locked = 1;
             cancel_hero_item_animation();
             if (b)
@@ -1543,7 +1543,7 @@ int l01_hero_set_state(int a, int b) {
     }
     {
         struct Hero *t = &g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
+        if (t->magnet_mode == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }
@@ -1601,7 +1601,7 @@ int handle_hero_gadget_button(void) {
     int start;
     int mask;
 
-    if (g_hero.item_use_locked != 0 && (g_hero.items[0].item_id != ITEM_WRENCH || g_hero.unk308 != 1)) {
+    if (g_hero.item_use_locked != 0 && (g_hero.items[0].item_id != ITEM_WRENCH || g_hero.magnet_mode != 1)) {
         return 0;
     }
     if (g_hero.vehicle_mode != 0) {
@@ -1650,8 +1650,8 @@ int handle_hero_gadget_button(void) {
                     l01_hero_set_state(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
-                if (g_hero.unk308 == 1) {
-                    l01_hero_set_state(HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT, 1);
+                if (g_hero.magnet_mode == 1) {
+                    l01_hero_set_state(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
                     l01_hero_set_state(HERO_STATE_WRENCH_COMBO, 1);
                 }
@@ -1725,8 +1725,8 @@ int handle_hero_gadget_button(void) {
                     l01_hero_set_state(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
-                if (g_hero.unk308 == 1) {
-                    l01_hero_set_state(HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT, 1);
+                if (g_hero.magnet_mode == 1) {
+                    l01_hero_set_state(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
                     l01_hero_set_state(HERO_STATE_WRENCH_COMBO, 1);
                 }
@@ -1801,7 +1801,7 @@ int handle_hero_gadget_button(void) {
                 g_hero.state.control_mode == HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_CROUCH ||
                 g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_GRIND ||
                 (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.unk4AC != 0) ||
-                (g_hero.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL && g_hero.anim_frame > 25.0f)) {
+                (g_hero.state.current == HERO_STATE_THROW && g_hero.anim_frame > 25.0f)) {
                 int t;
                 int n;
 
@@ -1816,7 +1816,7 @@ int handle_hero_gadget_button(void) {
                         if (g_hero.state.control_mode == HERO_MODE_CROUCH ||
                             g_hero.state.control_mode == HERO_MODE_IDLE || g_hero.state.current == HERO_STATE_STOP ||
                             (g_hero.state.control_mode == HERO_MODE_RUN && g_hero.stick_magnitude < 0.7f)) {
-                            l01_hero_set_state(HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL, 1);
+                            l01_hero_set_state(HERO_STATE_THROW, 1);
                         } else {
                             start_equipped_item_animation();
                         }
@@ -1856,7 +1856,7 @@ int handle_hero_gadget_button(void) {
     }
     if (g_hero.state_timer == start) {
         if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.state.current != HERO_STATE_THRUSTER_HOVER &&
-            (g_hero.unk308 == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero.pack_disabled == 0) {
+            (g_hero.magnet_mode == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero.pack_disabled == 0) {
             fast_dec_timer(&r1_double_tap_timer);
             if (r1_double_tap_timer != 0) {
                 if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_CROUCH ||

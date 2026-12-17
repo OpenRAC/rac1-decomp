@@ -24,6 +24,7 @@
 #include "core/vu0/vector.h"
 #include "asm_functions/shared_levels.h"
 #include "core/libc/printf_rand.h"
+#include "enums/hero_state.h"
 extern char gold_weapon_purchased[];
 
 /* Returns a random integer in the inclusive range lo..hi. */
@@ -3087,7 +3088,7 @@ int FindNearestTargetMoby(Moby *a, struct TargetLock *o, float best) {
 
     m = *(char **)&g->moby;
     res = 0;
-    if (g->state.control_mode == 24 || g->state.current == 114) {
+    if (g->state.control_mode == HERO_MODE_CUTSCENE || g->state.current == HERO_STATE_STAND_STILL) {
         m = 0;
         res = 2;
     }
@@ -3171,7 +3172,7 @@ int FindNearestEligibleMoby(Moby *a, struct TargetLock *o, float best, int *list
 
     m = *(char **)&g->moby;
     res = 0;
-    if (g->state.control_mode == 24 || g->state.current == 114) {
+    if (g->state.control_mode == HERO_MODE_CUTSCENE || g->state.current == HERO_STATE_STAND_STILL) {
         m = 0;
         res = 2;
     } else if (n > 0) {

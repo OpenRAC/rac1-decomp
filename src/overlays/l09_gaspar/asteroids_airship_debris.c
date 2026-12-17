@@ -901,7 +901,7 @@ void update_falling_asteroid(Moby *m) {
                 if (h != 0) {
                     Sound_SetPitchBend(h, 0x800);
                 }
-                if (g_hero.state.current != 50) {
+                if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(d->pos, gaspar_camera_pos);
                     if (dist < 15.0f) {
                         Cam *c = (Cam *)((char *)gaspar_camera_pos - 0x140);
@@ -972,7 +972,7 @@ void update_falling_asteroid(Moby *m) {
                 if (h != 0) {
                     Sound_SetPitchBend(h, 0x800);
                 }
-                if (g_hero.state.current != 50) {
+                if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(d->pos, gaspar_camera_pos);
                     if (dist < 15.0f) {
                         Cam *c = (Cam *)((char *)gaspar_camera_pos - 0x140);
@@ -1902,7 +1902,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
                     (far = fast_vec_dist(&g_hero.motion.pos, path + *(int *)path * 16),
                      fast_vec_dist(&g_hero.motion.pos, path + 0x10) < far)) {
                     if (data->unkC8 == 0 && is_hero_on_moby(moby)) {
-                        HeroEnterMoveState(114, 1);
+                        HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     }
                     m->command = 2;
                     data->unkAC = -1.0f / multiply_global_factor(data->unkB0 * 60.0f);
@@ -1917,7 +1917,7 @@ void PathPlatformL09_Update(unsigned char *moby) {
                     (near = fast_vec_dist(&g_hero.motion.pos, path + 0x10),
                      fast_vec_dist(&g_hero.motion.pos, path + *(int *)path * 16) < near)) {
                     if (data->unkC8 == 0 && is_hero_on_moby(moby)) {
-                        HeroEnterMoveState(114, 1);
+                        HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     }
                     Moby_PlaySound(1, 0, (int)moby);
                     m->command = 2;

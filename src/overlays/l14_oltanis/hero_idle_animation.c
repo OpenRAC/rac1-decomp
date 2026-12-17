@@ -293,8 +293,8 @@ int Hero_TryMoveStateL14(int a, int b) {
                     t->unk3B4.i = 0;
                     t->state.current = HERO_STATE_RUN_CLEAR_VELOCITY_Z;
                     set_hero_animation(55, 0, (float)scale_ticks(8));
-                } else if (t->unk308 == 1 || t->state.current == 63) {
-                    t->state.current = 63;
+                } else if (t->magnet_mode == 1 || t->state.current == HERO_STATE_MAGNET_RUN) {
+                    t->state.current = HERO_STATE_MAGNET_RUN;
                     set_hero_animation(91, 0, (float)scale_ticks(8));
                 } else {
                     int n;
@@ -304,7 +304,7 @@ int Hero_TryMoveStateL14(int a, int b) {
                     n = scale_ticks(8);
                     if (t->health.hp == 1)
                         n = scale_ticks(12);
-                    if (t->state.prev2 == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL)
+                    if (t->state.prev2 == HERO_STATE_THROW)
                         n = scale_ticks(15);
                     if (t->state.prev2 == HERO_STATE_FALL || t->state.prev2 == HERO_STATE_ITEM_RELEASE_FALL)
                         n = scale_ticks(18);
@@ -941,7 +941,7 @@ int Hero_TryMoveStateL14(int a, int b) {
                     u->unk22B4 = 1;
                     u->item_select_blocked = 1;
                     u->unk4AC = 1;
-                } else if (u->state.current == 13) {
+                } else if (u->state.current == HERO_STATE_JUMP_13) {
                     char *x = (char *)&u->trail;
                     u->jump_height = 0.1f;
                     u->takeoff_frame = scale_ticks(9);
@@ -966,7 +966,7 @@ int Hero_TryMoveStateL14(int a, int b) {
                     u->keyed_anim_target_frame = scale_ticks(45);
                     *(char **)&u->velocity_keys = oltanis_hero_state_d_jump_velocity_keys;
                     u->can_chain_high_jump = 1;
-                } else if (u->state.current == 15) {
+                } else if (u->state.current == HERO_STATE_JUMP_15) {
                     u->jump_height = 1.9f;
                     u->takeoff_frame = scale_ticks(9);
                     u->jump_capsule_bottom = 0.6f;
@@ -1254,7 +1254,7 @@ int Hero_TryMoveStateL14(int a, int b) {
                     }
                     break;
                 }
-                case HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL: {
+                case HERO_STATE_THROW: {
                     struct Hero *q;
                     if (b)
                         set_hero_animation(44, 7, (float)scale_ticks(9));
@@ -1273,7 +1273,7 @@ int Hero_TryMoveStateL14(int a, int b) {
             struct Hero *p = &g_hero;
             p->state.control_mode = HERO_MODE_ATTACK;
             p->wrench_hit_latch = 0;
-            if (p->state.prev == HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT) {
+            if (p->state.prev == HERO_STATE_MAGNET_ATTACK) {
                 int v = 5;
                 if (oltanis_attack_records[p->attack_record].b == 0)
                     v = 6;
@@ -1318,7 +1318,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 33: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->ground_speed = g_frame_time * 9.0f;
             if (b) {
@@ -1338,7 +1338,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 122: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 10;
+            p->state.control_mode = HERO_MODE_PUSHBACK;
             p->unk2284 = 0;
             p->pushback_yaw = FastAddRots(p->motion.rot.f[2], 3.1415927f);
             p->ground_speed = g_frame_time * 9.0f;
@@ -1377,7 +1377,7 @@ int Hero_TryMoveStateL14(int a, int b) {
             p->state.control_mode = HERO_MODE_IDLE;
             p->unk2284 = 0;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                Hero_TryMoveStateL14(HERO_STATE_VEHICLE_MODE_3_SLIP, 1);
+                Hero_TryMoveStateL14(HERO_STATE_HOLOGUISE_SLIP, 1);
                 return 0;
             }
             if (b)
@@ -1419,7 +1419,7 @@ int Hero_TryMoveStateL14(int a, int b) {
             p->state.control_mode = HERO_MODE_RUN;
             p->unk2284 = 0;
             if (p->on_slip_ground != 0 && p->frames_off_ground.s == 0) {
-                Hero_TryMoveStateL14(HERO_STATE_VEHICLE_MODE_3_SLIP, 1);
+                Hero_TryMoveStateL14(HERO_STATE_HOLOGUISE_SLIP, 1);
                 return 0;
             }
             {
@@ -1481,7 +1481,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 29: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             set_hero_animation(hero_get_gadget_anim_id(0), 0, (float)scale_ticks(10));
@@ -1499,14 +1499,14 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 31: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             set_hero_animation(hero_get_gadget_anim_id(0), 0, (float)scale_ticks(10));
             break;
         }
         case 114: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->item_use_locked = 1;
             p->unk2284 = 0;
             cancel_hero_item_animation();
@@ -1522,7 +1522,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 50: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->tilt_disabled = 1;
@@ -1533,7 +1533,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         }
         case 120: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 9;
+            p->state.control_mode = HERO_MODE_NO_CONTROL;
             p->unk2284 = 0;
             p->item_select_blocked = 1;
             p->item_use_locked = 1;
@@ -1545,7 +1545,7 @@ int Hero_TryMoveStateL14(int a, int b) {
         case 99:
         case 100: {
             struct Hero *p = &g_hero;
-            p->state.control_mode = 24;
+            p->state.control_mode = HERO_MODE_CUTSCENE;
             p->item_use_locked = 1;
             cancel_hero_item_animation();
             if (b)
@@ -1561,7 +1561,7 @@ int Hero_TryMoveStateL14(int a, int b) {
     }
     {
         struct Hero *t = &g_hero;
-        if (t->unk308 == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
+        if (t->magnet_mode == 0 && t->items[1].item_id == ITEM_MAGNEBOOTS && t->saved_item[1] != 0) {
             t->restore_item[1] = 1;
         }
     }

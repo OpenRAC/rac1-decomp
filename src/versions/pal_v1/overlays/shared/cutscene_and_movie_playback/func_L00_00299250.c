@@ -23,43 +23,46 @@ void handle_pause_input(void) {
     }
     area = g_current_level_index;
     if (area == 15 && cinematic_mode_frames >= 8 && g_hero.vehicle_mode == HERO_AS_GIANT_CLANK &&
-        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != 114) {
+        ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && g_hero.state.current != HERO_STATE_STAND_STILL) {
         if (g_current_follow_cam->h86 == 19)
             return;
         ((void (*)(int, int))mode_freeze_init)(4, 0);
         return;
     }
     special = 0;
-    if (g_hero.state.control_mode == 9 && g_hero.state.current == 50 && ((ObjS *)g_hero.ship_moby)) {
+    if (g_hero.state.control_mode == HERO_MODE_NO_CONTROL && g_hero.state.current == HERO_STATE_RIDE &&
+        ((ObjS *)g_hero.ship_moby)) {
         int k = ((ObjS *)g_hero.ship_moby)->hA6;
         if (k == 69 || k == 1379 || k == 1242)
             special = 1;
     }
     if (special && cinematic_mode_frames >= 8 && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current != 114 && g_current_follow_cam->h86 != 19) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_current_follow_cam->h86 != 19) {
         ((void (*)(int, int))mode_freeze_init)(1, 0);
         return;
     }
     if (lvl == 0 && (area == 8 || area == 12) && ((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) &&
-        g_hero.state.current == 50) {
+        g_hero.state.current == HERO_STATE_RIDE) {
         ((void (*)(int, int))mode_freeze_init)(1, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 114 && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
         ((void (*)(int, int))mode_freeze_init)(0, 0);
         return;
     }
     if (((((PadS *)(&g_controller_state))->w1A4 & 0x800) || noctl) && cinematic_mode_frames >= 8 &&
-        g_hero.state.current != 114 && g_hero.items[0].switch_lock != 2 && g_hero.state.current != 50 &&
-        g_hero.state.current != 29 && !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.items[0].switch_lock != 2 &&
+        g_hero.state.current != HERO_STATE_RIDE && g_hero.state.current != HERO_STATE_VISIBOMB &&
+        !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0) {
         PauseAllSounds(0);
         return;
     }
     if (!(gDebugFreeCamLvl.w8 & 0x10) && cinematic_mode_frames >= 8 &&
         (((PadS *)(&g_controller_state))->w1A4 & 0x500) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
-        g_hero.state.current != 114 && g_hero.state.current != 50 && g_hero.state.current != 29 &&
-        !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0 && !special && !gDebugFreeCamLvl.wEC) {
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
+        g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp && lvl == 0 &&
+        !special && !gDebugFreeCamLvl.wEC) {
         PauseAllSounds(10);
         return;
     }
@@ -70,9 +73,10 @@ void handle_pause_input(void) {
         r[0x10] = 1;
         return;
     }
-    if (g_hero.state.current != 29 && g_hero.state.current != 50)
+    if (g_hero.state.current != HERO_STATE_VISIBOMB && g_hero.state.current != HERO_STATE_RIDE)
         update_timed_hud_visibility();
-    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != 29 && g_hero.state.current != 50) {
+    if ((((PadS *)(&g_controller_state))->w1A4 & 0x200) && g_hero.state.current != HERO_STATE_VISIBOMB &&
+        g_hero.state.current != HERO_STATE_RIDE) {
         int x;
         x = show_health_hud();
         hud_keep_visible(x, scale_ticks(180));

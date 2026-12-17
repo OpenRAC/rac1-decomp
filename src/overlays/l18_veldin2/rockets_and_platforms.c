@@ -337,7 +337,7 @@ void rocket_moby_update(char *moby) {
     float aA0[16];
     float movement_blend_weight, pitch_angle_or_remaining_frames, k;
     int movement_collision_result;
-    if (hero.state.current == 114 || veldin2_cinematic_mode == 2) {
+    if (hero.state.current == HERO_STATE_STAND_STILL || veldin2_cinematic_mode == 2) {
         DeleteMoby(moby);
     } else if (((struct Moby *)moby)->state == 0) {
         qcopy(previous_position, &((struct Moby *)moby)->pos);
@@ -725,7 +725,7 @@ void func_L18_002D7310_r(unsigned char *m) {
     if (((Moby *)m)->state == 5 || ((Moby *)m)->state == 0 || ((Moby *)m)->state == 4)
         return;
     g = (struct Hero *)g_hero_r;
-    if (g->state.current == 114) {
+    if (g->state.current == HERO_STATE_STAND_STILL) {
         ((Moby *)m)->state = 5;
         *(short *)&((Moby *)m)->flags = (*(short *)&((Moby *)m)->flags | 0x41) & ~0x1000;
         *(int *)&((Moby *)m)->collision = 0;
@@ -1210,7 +1210,7 @@ void thruster_pack_lock_red_update(struct Moby *moby) {
                         Sound_StopSlot(index);
                 }
                 data->voice = -1;
-            } else if (g_hero_r2.state.current != 114) {
+            } else if (g_hero_r2.state.current != HERO_STATE_STAND_STILL) {
                 AddDrawCallback(draw_pulsing_timer_hud_r, moby);
                 if (fast_dec_timer(&data->timer) != 0)
                     (*(unsigned int *)&drek_boss_camera_move_request) = 1;
@@ -1696,7 +1696,7 @@ void drek_boss_ring_projectile_update(char *moby) {
     int i;
     int i0, i1, i2, i3, i4;
 
-    if (hero.state.current == 114 || veldin2_cinematic_mode == 2) {
+    if (hero.state.current == HERO_STATE_STAND_STILL || veldin2_cinematic_mode == 2) {
         DeleteMoby(moby);
         return;
     }
@@ -2208,7 +2208,7 @@ void boss_camera_transition_update(char *moby) {
                     camera_transition_active = 1;
                     clear_u64_value(v);
                     v[2] = data->hero_w;
-                    set_race_camera(&data->hero_x, v, 114, 1);
+                    set_race_camera(&data->hero_x, v, HERO_STATE_STAND_STILL, 1);
                     jet_mount(((char *)data), &data->rot_a_x, 1, 0, 0);
                     if (data->mode == 1) {
                         help_request(HELP_POWER_SLAM_COUNTDOWN, 133);
@@ -2240,13 +2240,13 @@ void boss_camera_transition_update(char *moby) {
                     camera_transition_active = 0;
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, 0, 0);
+                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
                     jet_end_mount(2);
                     moby[0x20] = 5;
-                } else if (g_hero.state.current != 114) {
+                } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, 114, 1);
+                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
                     return;
                 }
             }
@@ -2274,14 +2274,14 @@ void boss_camera_transition_update(char *moby) {
                     data->t = 1.0f;
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
-                    set_race_camera(&data->hero_x, v + 8, 0, 0);
+                    set_race_camera(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
                     jet_end_mount(3);
                     moby[0x20] = 5;
                 }
-            } else if (g_hero.state.current != 114) {
+            } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                 clear_u64_value(v + 8);
                 v[10] = data->hero_w;
-                set_race_camera(&data->hero_x, v + 8, 114, 1);
+                set_race_camera(&data->hero_x, v + 8, HERO_STATE_STAND_STILL, 1);
                 return;
             } else {
                 ApproachValue(&data->fade, 0.0f, g_frame_time * 4.0f);

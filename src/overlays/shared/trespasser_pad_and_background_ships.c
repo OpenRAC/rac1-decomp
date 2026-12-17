@@ -540,7 +540,7 @@ void tresspasser_pad_update(Moby *moby) {
                     data->timer = scale_ticks(300);
                     data->unk_11C = 0;
                     data->input_flags = 0;
-                    HeroL02_SetMoveState(114, 0);
+                    HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
                     set_hero_animation(87, 0, scale_ticks(6));
                     jet_mount(&aridia_camera_pos_r2[0], &aridia_camera_pos_r2[1], 1, 0, 0);
                     moby->state = 2;
@@ -644,7 +644,7 @@ void tresspasser_pad_update(Moby *moby) {
             if (i != 12) {
                 if (((((PadState *)(pad_globals_base_r + 0x2460))->pressed & 0x10) &&
                      aridia_help_popup_state_r.i0 == 0 && aridia_help_popup_state_r.i24 == -1) ||
-                    g_hero.state.current != 114 || g_hero.items[0].item_id != ITEM_TRESPASSER) {
+                    g_hero.state.current != HERO_STATE_STAND_STILL || g_hero.items[0].item_id != ITEM_TRESPASSER) {
                     moby->state = 1;
                     jet_end_mount(1);
                     request_hero_idle_state_for_vehicle_mode();
@@ -1705,7 +1705,7 @@ void tresspasser_update(char *moby) {
                 help_request(HELP_GOT_TRESPASSER, 19);
                 aridia_fade_level = 1.0f;
                 moby[0x20] = 4;
-                set_race_camera(hero_pos, hero_pos + 0x10, 114, 1);
+                set_race_camera(hero_pos, hero_pos + 0x10, HERO_STATE_STAND_STILL, 1);
             } else {
                 memcard_Save(0, -1);
                 DeleteMoby(moby);
@@ -1754,7 +1754,7 @@ void tresspasser_update(char *moby) {
                 ApproachValue(&aridia_fade_level, 0.0f, g_frame_time * 4.0f);
             }
             if (aridia_fade_level == 1.0f) {
-                set_race_camera(hero_pos, hero_pos + 0x10, 0, 0);
+                set_race_camera(hero_pos, hero_pos + 0x10, HERO_STATE_IDLE, 0);
                 jet_end_mount(0);
                 moby[0x20] = 5;
             }

@@ -23,6 +23,7 @@
 #include "core/gs/put_draw_env.h"
 #include "overlays/shared/level_gameplay_loading.h"
 #include "asm_functions/shared_levels.h"
+#include "enums/hero_state.h"
 extern char cd_read_state[];
 extern char *level_render_state;
 
@@ -134,7 +135,7 @@ void initialize_level_transition_with_audio(int a) {
     cinematic_mode = 6;
     lvl_vu_chain_buffer_size = u;
     level_white_fade_level = 0;
-    HeroEnterMoveState(100, 2);
+    HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
     g_hero_field_20a5[0] = 1;
     set_hero_item_moby_flag_bit0();
     level_render_state_s.x0->flags |= 1;

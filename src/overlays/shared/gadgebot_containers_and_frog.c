@@ -710,7 +710,8 @@ void frog_update(unsigned char *m) {
             B[2] = 0.0f;
             blend_frog_rotation_to_facing_frame((char *)m, &((Moby *)m)->rot_row2.x, B);
             f = compute_interpolated_record_value(m);
-            if (((Moby *)m)->seq == ((Moby *)m)->prev_seq && f >= 10.0f && f <= 15.0f && g_hero.state.current != 81) {
+            if (((Moby *)m)->seq == ((Moby *)m)->prev_seq && f >= 10.0f && f <= 15.0f &&
+                g_hero.state.current != HERO_STATE_CLANK_ATTACK) {
                 vec_scale_to_length(A, &((Moby *)m)->rot_row0,
                                     (((struct FrogVars *)d)->speed + ((struct FrogVars *)d)->speed) * g_frame_time);
                 move_frog_with_collision_resolution(m, A, 1, 0.3f, 0.3f);
@@ -3054,7 +3055,7 @@ void respawn_volume_update(char *m) {
             return;
     }
     hero_data = &hero_global;
-    if (hero_data->state.current == 50) {
+    if (hero_data->state.current == HERO_STATE_RIDE) {
         ship_moby = hero_data->ship_moby;
         if (ship_moby != 0 && ship_moby->state != 254 && ship_moby->state != 253 && hero_data->ship_oclass == 69) {
             return;

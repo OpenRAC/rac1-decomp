@@ -24,6 +24,7 @@
 #include "overlays/shared/ship_mode_and_level_entry.h"
 #include "overlays/shared/moby_path_advance.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
+#include "enums/hero_state.h"
 extern Hero g_hero;
 extern char level_render_state[];
 extern char gSkillPoints[];
@@ -150,7 +151,8 @@ void gemlik_scene_controller_update(Moby *moby) {
             if (data->f8 != -1 && data->f10 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f10];
                 qcopy_nc(&e->pos, gemlik_scene_points[data->f8].f30);
-                set_race_camera(gemlik_scene_points[data->f8].f30, gemlik_scene_points[data->f8].f70, 0, 1);
+                set_race_camera(gemlik_scene_points[data->f8].f30, gemlik_scene_points[data->f8].f70, HERO_STATE_IDLE,
+                                1);
                 g_hero_field_20a5[0] = 1;
                 ((MobyData *)e->pvars)->f7C = 0.99f;
                 gemlik_fade_level = 0.99f;
@@ -175,7 +177,8 @@ void gemlik_scene_controller_update(Moby *moby) {
                 Moby *e = &gemlik_moby_array_start_r[data->f10];
                 e->flags |= 2;
             }
-            set_race_camera(gemlik_scene_points[data->f8].f30, gemlik_scene_points[data->f8].f70, 114, 1);
+            set_race_camera(gemlik_scene_points[data->f8].f30, gemlik_scene_points[data->f8].f70,
+                            HERO_STATE_STAND_STILL, 1);
             ((Flags *)gSpecialItems)->f66 = 1;
             if (data->f20 != -1) {
                 Moby *e = &gemlik_moby_array_start_r[data->f20];

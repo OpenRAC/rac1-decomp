@@ -39,7 +39,7 @@ void update_hero_stick_target_magnitude(void) {
     struct Hero *x;
     stick_target_v(0, 1.0f);
     x = &g_hero;
-    if (x->state.current == 63) {
+    if (x->state.current == HERO_STATE_MAGNET_RUN) {
         float two = g_frame_time + g_frame_time;
         float v = g_frame_time * 3.5f * x->target_speed;
         x->target_speed = v;
@@ -283,7 +283,7 @@ void hero_update_hop_velocity(void) {
             turn_to(-1, g_frame_scale_sq * 0.042f, g_frame_scale_sq * 0.2f, g_frame_time * 11.868238f);
         }
         if (scale_ticks(9) <= g_hero.state_timer) {
-            if (g_hero.unk308 == 0) {
+            if (g_hero.magnet_mode == 0) {
                 g_hero.motion.velocity.f[0] = FastCos(g_hero.motion.move_yaw) * (g_frame_time * 4.9f);
                 g_hero.motion.velocity.f[1] = FastSin(g_hero.motion.move_yaw) * (g_frame_time * 4.9f);
             } else {
@@ -350,7 +350,7 @@ int process_hero_item_action_input(void) {
     int mask;
 
     if (g_hero_h22F568.item_use_locked != 0 &&
-        (g_hero_h22F568.items[0].item_id != ITEM_WRENCH || g_hero_h22F568.unk308 != 1)) {
+        (g_hero_h22F568.items[0].item_id != ITEM_WRENCH || g_hero_h22F568.magnet_mode != 1)) {
         return 0;
     }
     if (g_hero_h22F568.vehicle_mode != 0) {
@@ -399,8 +399,8 @@ int process_hero_item_action_input(void) {
                     HeroL02_SetMoveState(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
-                if (g_hero_h22F568.unk308 == 1) {
-                    HeroL02_SetMoveState(HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT, 1);
+                if (g_hero_h22F568.magnet_mode == 1) {
+                    HeroL02_SetMoveState(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
                     HeroL02_SetMoveState(HERO_STATE_WRENCH_COMBO, 1);
                 }
@@ -481,8 +481,8 @@ int process_hero_item_action_input(void) {
                     HeroL02_SetMoveState(HERO_STATE_CROUCH_SWING, 1);
                     break;
                 }
-                if (g_hero_h22F568.unk308 == 1) {
-                    HeroL02_SetMoveState(HERO_STATE_ATTACK_RECORD_FRAME_EXIT_WAIT, 1);
+                if (g_hero_h22F568.magnet_mode == 1) {
+                    HeroL02_SetMoveState(HERO_STATE_MAGNET_ATTACK, 1);
                 } else {
                     HeroL02_SetMoveState(HERO_STATE_WRENCH_COMBO, 1);
                 }
@@ -598,8 +598,7 @@ int process_hero_item_action_input(void) {
                 g_hero_h22F568.state.control_mode == HERO_MODE_LAND ||
                 g_hero_h22F568.state.control_mode == HERO_MODE_GRIND ||
                 (g_hero_h22F568.state.control_mode == HERO_MODE_JUMP && g_hero_h22F568.unk4AC != 0) ||
-                (g_hero_h22F568.state.current == HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL &&
-                 g_hero_h22F568.anim_frame > 25.0f)) {
+                (g_hero_h22F568.state.current == HERO_STATE_THROW && g_hero_h22F568.anim_frame > 25.0f)) {
                 int t;
                 int n;
 
@@ -616,7 +615,7 @@ int process_hero_item_action_input(void) {
                             g_hero_h22F568.state.current == HERO_STATE_STOP ||
                             (g_hero_h22F568.state.control_mode == HERO_MODE_RUN &&
                              g_hero_h22F568.stick_magnitude < 0.7f)) {
-                            HeroL02_SetMoveState(HERO_STATE_ANIMATION_RECOVERY_WITH_JUMP_CANCEL, 1);
+                            HeroL02_SetMoveState(HERO_STATE_THROW, 1);
                         } else {
                             start_equipped_item_animation();
                         }
@@ -656,7 +655,8 @@ int process_hero_item_action_input(void) {
     }
     if (g_hero_h22F568.state_timer == start) {
         if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero_h22F568.state.current != HERO_STATE_THRUSTER_HOVER &&
-            (g_hero_h22F568.unk308 == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero_h22F568.pack_disabled == 0) {
+            (g_hero_h22F568.magnet_mode == 0 || item_available[ITEM_MAGNEBOOTS] == 0) &&
+            g_hero_h22F568.pack_disabled == 0) {
             fast_dec_timer(&D_L02_0015F754);
             if (D_L02_0015F754 != 0) {
                 if (g_hero_h22F568.state.control_mode < 2U || g_hero_h22F568.state.control_mode == HERO_MODE_CROUCH ||

@@ -36,6 +36,7 @@
 #include "overlays/shared/sentrybot.h"
 #include "overlays/l15_quartu/gates_helicopters_ultramechs.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "enums/hero_state.h"
 extern char hero_pos[];
 extern char gSpecialItems[];
 extern int level_moby_killed[];
@@ -1334,7 +1335,7 @@ void giant_clank_pad_update(char *m) {
                 break;
             if (quartu_game_mode == st)
                 break;
-            if (g_hero_r.state.current == 29)
+            if (g_hero_r.state.current == HERO_STATE_VISIBOMB)
                 break;
             v = g_hero_r.vehicle_mode;
             if (v == 0) {
@@ -1377,7 +1378,7 @@ void giant_clank_pad_update(char *m) {
             V[2] = f + 0.1f;
             if (g_current_level_index == LEVEL_QUARTU)
                 jet_reset_camera(V, m + 0x40);
-            set_race_camera(V, m + 0x40, 0, 1);
+            set_race_camera(V, m + 0x40, HERO_STATE_IDLE, 1);
             o3 = (char *)other->pclass;
             other->collision = *(int *)(o3 + 0x10);
             other->visible = 1;

@@ -23,8 +23,9 @@ ROOT = pe.ROOT
 HEADER = "enums/hero_state.h"
 MODES = {
     0x00: "IDLE", 0x01: "RUN", 0x02: "FALL", 0x03: "LEDGE", 0x04: "JUMP", 0x05: "LAND", 0x06: "ATTACK", 0x07: "HURT",
-    0x08: "ITEM_RELEASE_WAIT", 0x0C: "CROUCH", 0x0D: "GRAPPLE", 0x0E: "GRAPPLE_SWING", 0x0F: "GRIND", 0x11: "SWIM",
-    0x12: "WATER_SURFACE", 0x14: "DYING", 0x19: "RESPAWN_WAIT", 0x1A: "FOLLOW_PATH",
+    0x08: "ITEM_RELEASE_WAIT", 0x09: "NO_CONTROL", 0x0A: "PUSHBACK", 0x0C: "CROUCH", 0x0D: "GRAPPLE",
+    0x0E: "GRAPPLE_SWING", 0x0F: "GRIND", 0x11: "SWIM", 0x12: "WATER_SURFACE", 0x13: "HYDRODISPLACER", 0x14: "DYING",
+    0x18: "CUTSCENE", 0x19: "RESPAWN_WAIT", 0x1A: "FOLLOW_PATH",
 }
 SITE = re.compile(r"((?:\.(?:prev2?_)?control_mode|\bhero_control_mode(?:\[0\])?)\s*(?:==|!=|=)\s*)(0[xX][0-9A-Fa-f]+|\d+)\b(?=\s*(?:[;),&|?:]|$))", re.M)
 INCLUDE = re.compile(r'^#include\s+"([^"]+)"', re.M)

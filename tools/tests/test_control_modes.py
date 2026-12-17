@@ -20,7 +20,7 @@ class ControlModeTest(unittest.TestCase):
         self.assertEqual(cm.rewrite("hero_control_mode[0] == 0x1A)")[0], "hero_control_mode[0] == HERO_MODE_FOLLOW_PATH)")
 
     def test_a_value_with_no_name_stays(self):
-        self.assertEqual(cm.rewrite("a.state.control_mode == 9;"), ("a.state.control_mode == 9;", 0))
+        self.assertEqual(cm.rewrite("a.state.control_mode == 11;"), ("a.state.control_mode == 11;", 0))
 
     def test_arithmetic_stays(self):
         for text in ("(a.state.control_mode - 0x15) < 2;", "a.state.control_mode == 4 + b;"):
