@@ -59,7 +59,8 @@ void audioDecReset(volatile AudioDec *audio) {
     audio->unk58 = 0;
 }
 
-/* Gives the two places where new bytes can go: first the header and then the ring, or the two free parts of the ring. */
+/* Gives the two places where new bytes can go: first the header and then the ring, or the two free parts of the
+   ring. */
 void audioDecBeginPut(AudioDec *audio, unsigned char **first, int *first_size, unsigned char **second,
                       int *second_size) {
     if (audio->state == AUDIO_WAITS_FOR_HEADER) {

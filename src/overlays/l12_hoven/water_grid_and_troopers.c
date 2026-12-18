@@ -2211,12 +2211,10 @@ tail:
         M_F(data, 392) = -M_F(data, 392);
         M_F(data, 520) = -M_F(data, 520);
     }
-    ((void (*)(void *, void *, int, float, float))update_joint_animation)(moby, data + 288, 5,
-                                                                          (*(float *)&g_frame_scale_sq) * 0.0179999992f,
-                                                                          (*(float *)&g_frame_scale_sq) * 0.300000012f);
-    ((void (*)(void *, void *, int, float, float))update_joint_animation)(moby, data + 416, 6,
-                                                                          (*(float *)&g_frame_scale_sq) * 0.0240000002f,
-                                                                          (*(float *)&g_frame_scale_sq) * 0.300000012f);
+    ((void (*)(void *, void *, int, float, float))update_joint_animation)(
+        moby, data + 288, 5, g_frame_scale_sq * 0.0179999992f, g_frame_scale_sq * 0.300000012f);
+    ((void (*)(void *, void *, int, float, float))update_joint_animation)(
+        moby, data + 416, 6, g_frame_scale_sq * 0.0240000002f, g_frame_scale_sq * 0.300000012f);
     return;
 }
 

@@ -173,7 +173,8 @@ typedef struct {
 } AlignedVec __attribute__((aligned(16)));
 extern CollisionHit coll_hit_result;
 
-/* Is there ground between `above` over a place and `below` under it? Hits of mobys do not count when no_mobys is set. */
+/* Is there ground between `above` over a place and `below` under it? Hits of mobys do not count when no_mobys is
+   set. */
 int probe_vertical_ground_collision(AlignedVec *pos, int ignored, int no_mobys, float above, float below) {
     AlignedVec top;
     AlignedVec bottom;
@@ -369,7 +370,7 @@ void move_moby_with_collision_integer_radius(int m, int step, int radius, int fl
 }
 
 extern f32 g_frame_time_sq SDATA(g_frame_time_sq);
-extern int frame_scale MACRO_ADDR;
+extern float frame_scale MACRO_ADDR;
 
 extern s32 probe_vertical_ground_collision_r(void *, void *, s32, f32, f32) __asm__("func_L00_00259428");
 
@@ -468,7 +469,7 @@ done:
         touched = move_moby_with_collision_integer_radius_r(m, &way, walk->height, walk->radius, walk->pos_height,
                                                             walk->flags);
         if (touched & 2)
-            walk->fall_speed = (*(f32 *)&frame_scale) * -0.01f;
+            walk->fall_speed = frame_scale * -0.01f;
         if (touched & 1) {
             result |= 1;
             if (way.f[0] * ahead.f[0] + way.f[1] * ahead.f[1] < step_length * 0.2f)
@@ -482,7 +483,7 @@ done:
         qcopy(step, &way);
     } else {
         if ((walk->flags ^ 1) & 1)
-            walk->fall_speed = (*(f32 *)&frame_scale) * -0.01f;
+            walk->fall_speed = frame_scale * -0.01f;
     }
     if (distance < walk->arrive_distance)
         result |= 4;

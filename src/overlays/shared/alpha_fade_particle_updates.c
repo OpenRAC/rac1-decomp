@@ -1543,7 +1543,8 @@ void update_footprint_particle(Particle *part) {
 
 extern int level_frame_counter MACRO_ADDR;
 
-/* Type 71: as type 2 (update_three_phase_particle), but near the hero it changes its colour and is pulled to a place. */
+/* Type 71: as type 2 (update_three_phase_particle), but near the hero it changes its colour and is pulled to a
+   place. */
 void update_three_phase_pulled_particle(Particle *part) {
     float step[4] __attribute__((aligned(16)));
     float from[4] __attribute__((aligned(16)));

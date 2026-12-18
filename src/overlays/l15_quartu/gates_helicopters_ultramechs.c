@@ -128,7 +128,7 @@ extern unsigned char hero_globals_base[];
 #define D_0014C190 (D_0014C290)
 
 /* Moby update for a sliding door/platform. */
-void Moby67Update(struct Moby *m) {
+void sliding_gate_update_l15(struct Moby *m) {
     MovingVars_ZZ *d = (MovingVars_ZZ *)m->pvars;
     Vec4 offset;
     Vec4 pos;
@@ -273,7 +273,8 @@ extern int quartu_alarm_on_r __asm__("D_L15_00161B48") MACRO_ADDR;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern int l15_key_gate_open_lui;
 
-/* Gate update: a six-state machine that opens, holds and closes the gate and drives its travel and the level-15 flags. */
+/* Gate update: a six-state machine that opens, holds and closes the gate and drives its travel and the level-15
+   flags. */
 void vertical_gate_update(GateMoby *m) {
     GateVars *d = m->vars;
     float step;
@@ -1128,10 +1129,10 @@ void steer_helicopter(struct Moby *moby, Vec4 *goal, Vec4 *look) {
     add_vectors(&delta, &vars->delta, &scaled);
     move_moby_with_sphere_collision(1.0f, 2.0f, moby, &vars->delta, 0);
     height = *(float *)&vars->height;
-    pos_x = *(float *)&moby->pos.x;
+    pos_x = moby->pos.x;
     /* FAKEMATCH: volatile: this store stays before the next load (22/816 bytes differ without it). */
     *(volatile float *)&moby->pos.z = height;
-    pos_y = *(float *)&moby->pos.y;
+    pos_y = moby->pos.y;
     /* FAKEMATCH: volatile: a nop stays, and so does the size (10/816 bytes differ without it). */
     dy = *(volatile float *)&look_at->f[1];
     /* FAKEMATCH: volatile: a nop stays, and so does the size (14/816 bytes differ without it). */

@@ -85,7 +85,7 @@ void *sce_cd_callback(void *func) {
  * `lui $16` directly (SIZE 164/160).
  */
 extern volatile int cd_callback_num_v __asm__("D_00131414");
-extern volatile int D_00131418;
+extern volatile int native_cd_last_command_state;
 extern volatile int cd_callback_thread_id_v __asm__("D_001313D4");
 extern volatile int cd_callback_sema_v __asm__("D_001313E0");
 extern volatile int cd_ncmd_sema_v __asm__("D_001313E8");
@@ -96,7 +96,7 @@ extern void *volatile cd_user_callback_v __asm__("D_00159840");
 void cd_ncmd_callback(int *result) {
     cd_callback_num_v = *result;
     native_cd_last_command_state = cd_callback_num_v;
-    if (cd_callback_num_v == 0xB) {
+    if (cd_callback_num_v == 11) {
         cd_callback_num_v = 0;
         cd_ncmd_busy_v = 0;
         return;

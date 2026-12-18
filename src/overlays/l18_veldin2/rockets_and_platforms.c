@@ -159,7 +159,7 @@ struct TransitionVars {
 };
 
 /* Path junction node (Nanotech Ball): remembers its own moby. */
-struct Class326Vars {
+struct NanotechBallVars {
     u8 pad_00[12];
     char *self; /* 0x0C */
 };
@@ -597,7 +597,7 @@ void update_mine_568_moby(unsigned char *raw) {
                 if (hit == 0)
                     return;
                 if (vec_distance_xy(&moby->pos, hit + 16) < 6.0f) {
-                    float movement_step_limit = *(float *)&g_frame_time * 3.0f;
+                    float movement_step_limit = g_frame_time * 3.0f;
                     float horizontal_steering_increment_limit = g_frame_time_sq * 6.0f;
                     qcopy(previous_position, &moby->pos);
                     FastVecSub(v, *(char **)(target_search_output + 64) + 16, &moby->pos);
@@ -2334,7 +2334,7 @@ int classify_moby_state_two_or_three(u8 *p) {
 char *create_nanotech_ball(void *vector) {
     Moby *moby = CreateMoby(806);
     if (moby != 0) {
-        struct Class326Vars *data = (struct Class326Vars *)moby->pvars;
+        struct NanotechBallVars *data = (struct NanotechBallVars *)moby->pvars;
         moby->update_dist = 64;
         moby->state = 0;
         data->self = moby;

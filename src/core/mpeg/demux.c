@@ -446,7 +446,7 @@ void sce_mpeg_init(void) {
 
 /* memset returns its pointer: the unused return moves the first temporary
    after the call from $v0 to $v1. */
-extern void *func_001153FC(void *, int, unsigned int);
+extern void *libc_memset(void *, int, unsigned int);
 extern char mpeg_work_area_too_small_message[];
 extern void mpeg_work_area_init(struct MpegWorkArea *, int, int);
 extern unsigned int reserve_aligned_buffer_space(void *, struct MpegWorkArea *, unsigned int, unsigned int);
@@ -991,7 +991,7 @@ void mpeg_set_mpeg1_mode(struct MpegDecoder *decoder) {
 extern s32 _Error_lf(struct MpegDecoder *, u8 *, s32) __asm__("func_0012C468");
 extern s32 _dispRefImage(struct MpegDecoder *, void *, s32);
 extern s32 _dispRefImageField_lf(struct MpegDecoder *, void *, void *, s32) __asm__("func_00129F40");
-extern u8 D_00153BB8[];
+extern u8 missing_second_field_message[];
 
 /* At the end of the stream, show the last picture that is still held. */
 void mpeg_last_frame(struct MpegDecoder *decoder) {

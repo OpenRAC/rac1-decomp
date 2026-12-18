@@ -3256,7 +3256,8 @@ void add_smooth_path_offsets(Moby *moby, float *pos) {
 #define HIT_HURTS_TRAFFIC 0x210000
 
 /* Moves something along a smooth path: it looks the way it goes, rolls in turns, may carry other mobys and leave
-   sparks, sounds its horn, and can be shot down in Kerwan and Gaspar. The last one that ran is in smooth_path_update. */
+   sparks, sounds its horn, and can be shot down in Kerwan and Gaspar. The last one that ran is in
+   smooth_path_update. */
 void follow_smooth_path(Moby *moby) {
     Vec4 moved;
     Vec4 zero;

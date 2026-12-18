@@ -80,7 +80,7 @@
 #define mark_block_entries_within_transform_xy_bounds                     func_L18_002F3108
 #define trespasser_barrier_update                                         func_L18_002F3268
 #define draw_trespasser_barrier_quads                                     func_L18_002F33D8
-#define Moby1402Update                                                    func_L18_002F3710
+#define lift_update_l18                                                   func_L18_002F3710
 #define synchronize_lift_group_height                                     func_L18_002F39F8
 #define attach_drek_boss_big_head_manipulator                             func_L18_002F3F78
 #define count_drek_boss_platform_event_once                               func_L18_002F7278
@@ -392,7 +392,7 @@
 #define drek_boss_camera_move_request                                     D_L18_00162420
 #define drek_boss_camera_move_ticks                                       D_L18_00162424
 #define drek_boss_camera_move_hold_ticks                                  D_L18_00162428
-#define drek_boss_class_3d7_ticks                                         D_L18_0016242C
+#define drek_boss_electric_ball_ticks                                     D_L18_0016242C
 #define l18_drek_boss_hero_follow_default_radius                          D_L18_00162408
 #define drek_boss_hero_follow_mode_0f_radius_gp                           D_L18_0016240C
 #define l18_drek_boss_hero_follow_target_distance                         D_L18_001623DC
@@ -451,7 +451,7 @@
 #define drek_boss_animation_glow_blend_end_color_gp                       D_L18_00162500
 #define drek_boss_animation_glow_cycle_period_frames_gp                   D_L18_00162504
 #define deplanetizer_streak_start_tick                                    D_L18_00162554
-#define l18_deplanetizer_class_059b_glow_moby                             D_L18_001625B8
+#define l18_deplanetizer_glow_moby                                        D_L18_001625B8
 #define deplanetizer_camera_rotation_basis                                D_L18_00167A50
 #define deplanetizer_camera_quad_ramp_end_tick                            D_L18_0016252C
 #define deplanetizer_glow_end_tick                                        D_L18_00162550

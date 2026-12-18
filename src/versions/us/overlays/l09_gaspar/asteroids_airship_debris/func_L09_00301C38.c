@@ -1,5 +1,5 @@
 /* The US version. The shared one, in src/overlays/l09_gaspar/asteroids_airship_debris.c, says what it does. */
-void Moby1000Update(char *moby) {
+void help_hints_update_l09(char *moby) {
     int *data = *(int **)(moby + 0x78);
     unsigned char *q;
     unsigned char *b;

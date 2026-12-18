@@ -1,4 +1,5 @@
-/* The US version. The shared one, in src/overlays/shared/moby_ground_collision.c, says what it does. This one does not count the free mobys. */
+/* The US version. The shared one, in src/overlays/shared/moby_ground_collision.c, says what it does. This one does not
+   count the free mobys. */
 void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damage, int sparks, int fires, int smokes,
                      float glow_size, float white_glow_size, float glow_distance, float size, int sound,
                      float light_size, int shakes, int pieces, int simpler, unsigned char gold) {

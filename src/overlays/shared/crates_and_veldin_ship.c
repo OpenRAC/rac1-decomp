@@ -78,7 +78,7 @@ struct DecoyGloveVars {
     s32 timer; /* 0x54 */
 };
 
-/* Animated point light (moby class 639): radius and three tracked values ease between two limits. */
+/* Animated point light (moby Flash Light): radius and three tracked values ease between two limits. */
 struct PointLightVars {
     Vec4A offset; /* 0x00: jitter extent or offset from the followed moby; w = flag word */
     u8 pos[12]; /* 0x10: copy of the moby position */
@@ -405,7 +405,7 @@ typedef struct {
 typedef struct {
     f32 f[4];
 } V_2D19E8;
-extern T_2D19E8 D_L00_001EA1B0;
+extern T_2D19E8 l00_crate_drop_unused_stack_copy_source;
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern s32 current_moby_mission_complete MACRO_ADDR;
 extern short D_L00_00161998_2D19E8 SDATA(D_L00_00161998);
@@ -1057,7 +1057,7 @@ typedef struct M2d1e80 {
     u8 bc;
 } M2d1e80;
 extern s32 cinematic_mode_r __asm__("D_L00_0015F6A8") MACRO_ADDR;
-extern s32 D_L00_0016C990[];
+extern s32 veldin_ship_visibility_selector[];
 
 /* Moby update: hides itself and sets its flag while the game mode word is 2 and the state table entry is below 3 or equal to 4. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002cfcb8.c, FUN_L00_002d1e80. */
 void veldin_ship_update(M2d1e80 *m) {
@@ -1094,7 +1094,7 @@ typedef float Mat3_2D3608[3][4] __attribute__((aligned(16)));
 extern char player_camera_r[] __asm__("D_L00_00166D80");
 extern char g_debug_camera_r[] __asm__("D_L00_00166EC0");
 extern char coll_hit_result_r[] __asm__("D_L00_00173F40");
-extern char D_0013A5E0[];
+extern char pad_globals_base[];
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 
 /* Same camera step as compute_glove_of_doom_throw_velocity, writing the following vector in the target data. */
@@ -1794,7 +1794,7 @@ extern s16 scale_ticks_r(int) __asm__("func_001F9850");
 
 extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
 
-/* moby class 639 update: runs its state machine and eases its tracked values toward their targets */
+/* moby Flash Light update: runs its state machine and eases its tracked values toward their targets */
 void explosion_light_update(Moby *m) {
     struct PointLightVars *o;
     Vx tp;

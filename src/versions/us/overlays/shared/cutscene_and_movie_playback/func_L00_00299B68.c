@@ -24,7 +24,7 @@ void start_scene(int scene) {
     FastMemSet(extra_scale_manipulator, 0, 64);
     FastMemSet(hero_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator, 0, 64);
-    FastMemSet(cheat_scale_manipulator_class_555, 0, 64);
+    FastMemSet(clank_cheat_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator_giant_clank, 0, 64);
     cutscene_state.scene = scene;
     offset = lvl_vu_chain_buffer_size - SCENE_PART_MEMORY;

@@ -2844,7 +2844,7 @@ void ChallengeUpdate(Moby *moby) {
  * entry of that table to cutscene_set_camera_target. The index select `s < t ? 0 : 3` is kept as retail
  * has it (it always gives 3 here since t < 2). The two state stores have to be written in
  * the order 0x30, 0x20 to come out as retail's. */
-void Moby1550Update(unsigned char *m) {
+void cutscene_camera_target_update_l05(unsigned char *m) {
     unsigned int s = m[32];
     unsigned int t;
     G *g;

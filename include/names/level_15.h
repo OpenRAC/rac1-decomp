@@ -29,7 +29,7 @@
 #define count_missing_or_dying_mobys_in_list                func_L15_002ED3A0
 #define codebot_slot_update                                 func_L15_002ED420
 #define ultramech_scientist_update                          func_L15_002EDB50
-#define Moby1469Update                                      func_L15_002EE7E8
+#define help_hints_update_l15                               func_L15_002EE7E8
 #define can_spawn_codebot_slot_effect                       func_L15_002F8D30
 #define check_moby_target_angular_limits                    func_L15_002F9AE8
 #define HelpL15_GetRecordValue                              func_L15_001FED10
@@ -96,7 +96,7 @@
 #define dispatch_moby_follow_camera_update                  func_L15_002F9FF8
 #define l15_hero_check_damage                               func_L15_00209448
 #define Sky_DrawLevel15                                     func_L15_0022E3F8
-#define Moby67Update                                        func_L15_0029C1D0
+#define sliding_gate_update_l15                             func_L15_0029C1D0
 #define draw_electric_water_countdown                       func_L15_002D8BB0
 #define RingWave_DrawA                                      func_L15_002EC4F8
 #define draw_scaled_moby_radial_ripple_mesh                 func_L15_002EF030

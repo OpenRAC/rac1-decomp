@@ -1771,7 +1771,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
 /* Moby update for a trigger-volume controller; tracks best times and raises help_request. */
-void Moby1349Update(Moby *m) {
+void help_hints_update_l08(Moby *m) {
     VData *data = ((VData *)m->pvars);
     int elapsed;
     int time;
@@ -1867,7 +1867,7 @@ sample_volume:
 }
 
 /* per-frame update of a moby that fires a sound event when the game state allows */
-void Moby1553Update(struct Moby *moby) {
+void cutscene_camera_target_update_l08(struct Moby *moby) {
     int k;
     switch (moby->state) {
         case 0:

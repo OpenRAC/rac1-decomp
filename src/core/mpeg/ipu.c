@@ -245,7 +245,7 @@ int scf_is_t10k(void) {
     if (RomNameStateData[0] == 0) {
         scf_read_romver();
     }
-    return RomNameStateData[4] == 0x54;
+    return RomNameStateData[4] == 'T';
 }
 
 /*
@@ -407,14 +407,14 @@ void scf_add_day(unsigned char *s) {
     days = MonthLengths;
     s[5] = s[5] + 1;
     if ((y & 3) == 0) {
-        days.b[1] = 0x1D;
+        days.b[1] = 29;
     }
     if (s[5] > days.b[s[6] - 1]) {
         s[5] = 1;
         s[6] = s[6] + 1;
         m = s[6];
         if (m == 13) {
-            if (s[7] == 0x63) {
+            if (s[7] == 99) {
                 s[7] = 0;
             } else {
                 s[7] = s[7] + 1;
@@ -444,16 +444,16 @@ void scf_sub_day(unsigned char *s) {
     days = MonthLengths;
     s[5] = s[5] - 1;
     if ((y & 3) == 0) {
-        days.b[1] = 0x1D;
+        days.b[1] = 29;
     }
     if (s[5] == 0) {
         if (--s[6] == 0) {
             if (s[7] == 0) {
-                s[7] = 0x63;
+                s[7] = 99;
             } else {
                 s[7] = s[7] - 1;
             }
-            s[6] = 0xC;
+            s[6] = 12;
         }
         s[5] = days.b[s[6] - 1];
     }
@@ -468,7 +468,7 @@ void scf_sub_day(unsigned char *s) {
  */
 void scf_add_hour(unsigned char *s) {
     s[3] = s[3] + 1;
-    if (s[3] == 0x18) {
+    if (s[3] == 24) {
         s[3] = 0;
         scf_add_day(s);
     }

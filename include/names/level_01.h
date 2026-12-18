@@ -79,7 +79,7 @@
 #define agnogg_ship_front_update                                         func_L01_002FC140
 #define cutscene_trigger_update                                          func_L01_002FC988
 #define bridge_half_update                                               func_L01_002FCC80
-#define Moby751Draw                                                      func_L01_002FE498
+#define render_level_water_grids_l01                                     func_L01_002FE498
 #define pool_tiles_and_effects_update                                    func_L01_002FE4C0
 #define green_mushroom_update                                            func_L01_002FED78
 #define rippling_scroll_layers_update                                    func_L01_002FFF30

@@ -270,7 +270,8 @@ extern PadState g_controller_state;
 
 #define PAD_HISTORY_FRAMES 30
 
-/* Looks whether one of BUTTONS was pressed in the last FRAMES frames. Returns which, and in *AGO how many frames ago. */
+/* Looks whether one of BUTTONS was pressed in the last FRAMES frames. Returns which, and in *AGO how many frames
+   ago. */
 int pad_pressed_within(int buttons, int frames, int *ago) {
     int known = g_controller_state.hist_count;
     int i;

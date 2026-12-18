@@ -379,7 +379,7 @@ func_L00_002DBC40	SuckCannonUpdate	updates Suck Cannon suction, aiming and firin
 func_L00_002DD3D8	explode_sucked_moby	explosion burst with debris, sparks, shake (comment)	
 func_L00_002E0690	collect_drop_in_suck_beam	scatter a moby away from hazard table positions (comment)	
 func_L00_002E0E50	HydrodisplacerPadUpdate	hydrodisplacer pad draining/filling water (comment)	
-func_L00_002E1E38	Moby1413Update	UpdateMoby_1413 per comment: trigger entries by hero state	
+func_L00_002E1E38	help_hints_update_l00	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_1413 per comment: trigger entries by hero state	
 func_L00_002E2038	VendorUpdate	level 0 vendor update: path walk, turns to player, attacks (comment)	
 func_L00_002E3128	DrawCameraFacingQuad	four-vertex camera-facing quad draw packet (comment)	
 func_L00_002E3700	BeamSlotUpdate	per-frame update of one beam slot (comment)	
@@ -519,7 +519,7 @@ func_L04_002D4960	Moby584Update	comment says UpdateMoby_584
 func_L04_002D8348	PathKeyframeBlendUpdate	blends two keyframes of a path and writes the position (comment)	
 func_L04_002E2BB8	CollectableUpdate	collectable moby: arms, waits for pickup, marks taken (comment)	
 func_L04_002E2DF0	WarpPortalUpdate	warp portal spins, opens when hero near, warps to exit moby (comment)	
-func_L04_002E57F8	Moby1343Update	comment says UpdateMoby_1343 (tutorial hint and statistic triggers)	
+func_L04_002E57F8	help_hints_update_l04	the NTSC decomp's name, held there as several symbols have it, with the level; comment says UpdateMoby_1343 (tutorial hint and statistic triggers)	
 func_L05_00241590	l05_resolve_hero_current_position_collisions	moves camera by a delta probing 8 times, returns -1 if it moved too far (comment)	
 func_L05_00241AA0	l05_apply_hero_motion_and_resolve_collisions	integrates player motion, resolves contacts, measures movement (comment)	
 func_L05_00251DB0	l05_try_enter_hero_water_state	decides whether hero motion warrants swing effect (comment)	
@@ -690,7 +690,7 @@ func_L09_002ECC50	AsteroidBeltUpdate	asteroid belt update (comment)
 func_L09_002EEF80	BreakableStackUpdate	breakable stack swaps in damaged classes when hit (comment)	
 func_L09_002F0780	TumblingDebrisUpdate	tumbling debris moby under gravity, bounces, bursts into sparks (comment)	
 func_L09_002F0D00	HeavyTumblingDebrisUpdate	the heavier tumbling debris variant (comment)	
-func_L09_00301C38	Moby1000Update	UpdateMoby_1000 role in names.tsv; timer and sound bookkeeping	
+func_L09_00301C38	help_hints_update_l09	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_1000 role in names.tsv; timer and sound bookkeeping	
 func_L09_003050C0	PressurePlateUpdate	pressure plate waits for trigger, wakes linked moby when stepped on (comment)	
 func_L09_00305710	AirshipChainLinkUpdate	airship chain link (class 1181) update (comment)	
 func_L09_00306030	MountableTurretUpdate	moby update for a mountable turret (comment)	
@@ -721,13 +721,13 @@ func_L10_002E1568	Moby1199Update	UpdateMoby_1199 in l10 vtbl role (config/overla
 func_L10_002E30F8	ToxicCrabUpdate	toxic crab class 1202 update (comment)	
 func_L10_002E5E48	BlargShipUpdate	blarg ship class 1229 update (comment)	
 func_L10_002E6FA0	ExhaustVentUpdate	exhaust vent emits smoke puffs (comment)	
-func_L10_002E9978	Moby1344Update	level 10 update of class 1344 (comment)	
+func_L10_002E9978	help_hints_update_l10	the NTSC decomp's name, held there as several symbols have it, with the level; level 10 update of class 1344 (comment)	
 func_L10_002E9E70	LinkedTurretUpdate	turret-like object aims at and fires on linked mobys (comment)	
 func_L10_002EAA08	SwingDoorUpdate	door swings open when hero enters clip volume (comment)	
 func_L10_002EB8A8	EmitSparkBursts	emits sparks in bursts (comment)	
 func_L10_002EBB70	EmitSmokeParticle	emits a smoke particle on a timer (comment)	
 func_L10_002EBDC8	EmitDripBursts	emits falling drips in bursts (comment)	
-func_L10_002ECAB0	Moby1855Update	update for class 1855 (comment)	
+func_L10_002ECAB0	shattering_prop_update_l10	the NTSC decomp's name, held there as several symbols have it, with the level; update for class 1855 (comment)	
 func_L10_002ECC80	Moby1921Spawn	spawns a class 0x781 moby (comment)	
 func_L10_002F72D8	Camera19_Update	camera 19 update advances blend and aims (comment)	
 func_L11_0023CD98	HeroUpdateStateFlags	per-frame update of the player state flags from the current state (comment)	
@@ -886,7 +886,7 @@ func_L15_002ECDD0	Moby1428Spawn	spawns a class 0x594 moby (comment)
 func_L15_002ED3A0	CountDeadMobysInGroup	counts dead or missing mobys in group (comment)	
 func_L15_002ED420	CodebotSlotUpdate	codebot slot update (comment)	
 func_L15_002EDB50	UltramechScientistUpdate	class 1446 ultramech scientist update (comment)	
-func_L15_002EE7E8	Moby1469Update	quartu update of class 1469 (comment)	
+func_L15_002EE7E8	help_hints_update_l15	the NTSC decomp's name, held there as several symbols have it, with the level; quartu update of class 1469 (comment)	
 func_L15_002F8D30	IsVendorEntryAvailable	tests whether selected vendor entry is available (comment)	
 func_L15_002F9AE8	IsTargetInAimCone	target within cone of player axis (comment)	
 func_L16_00214C88	l16_hero_update_movement	per-frame hero movement and physics by state (comment)	
@@ -911,7 +911,7 @@ func_L16_002D6DA8	Moby647Update	UpdateMoby_647 in l16 vtbl role (config/overlays
 func_L16_002D7080	Moby650Update	UpdateMoby_650 in l16 vtbl role (config/overlays/names.tsv)	
 func_L16_002D7178	FindNearestLinkedMoby	nearest linked moby of class 0x28A to a position within 37 units (comment)	
 func_L16_002D72C0	Moby654Update	UpdateMoby_654 in l16 vtbl role (config/overlays/names.tsv)	
-func_L16_002D7B08	Moby800Update	UpdateMoby_800 in l16 vtbl role (config/overlays/names.tsv)	
+func_L16_002D7B08	breakable_prop_update_l16	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_800 in l16 vtbl role (config/overlays/names.tsv)	
 func_L16_002E3740	ArmedTransportUpdate	armed transport flies in, drops passengers, fires (comment)	
 func_L16_002E45F8	WatcherUpdate	UpdateMoby_1377: activates the watcher and steers body and head toward the player (comment)	
 func_L16_002E4B50	Moby1387Update	UpdateMoby_1387 in l16 vtbl role (config/overlays/names.tsv)	
@@ -936,7 +936,7 @@ func_L17_002F3450	Moby1448Update	comment: UpdateMoby 1448
 func_L17_002F3CC0	AdvanceAlongCurvePath	advances moby along three-curve path (comment)	
 func_L17_002F4210	Moby1470Update	comment: update for moby class 1470	
 func_L17_002F5C18	Moby1843Update	comment: UpdateMoby 1843	
-func_L17_002F6DA0	Moby1873Update	comment: UpdateMoby 1873	
+func_L17_002F6DA0	shattering_prop_update_l17	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby 1873	
 func_L17_002F6ED0	Moby1876Update	comment: Update moby 1876	
 func_L17_002F7C78	ComputeSphereMapUVs	per-vertex 2D sphere-map texture coordinates (comment)	
 func_L18_0022F058	l18_hero_update_transitions	per-frame transition logic for the current hero state (comment)	
@@ -1862,7 +1862,7 @@ func_L01_002FB158	ProjectileBreakableUpdate	hit by class 0x2AE moby: spark burst
 func_L01_002FB588	SpawnExplosionEffect	spawns burst particles, moby smoke/fire, sound and light flash at a position	
 func_L01_002FC058	AttachMarkerManipulators	with level flag 2 and cheat set attaches a manipulator to class 0x32B mobys (comment)	
 func_L01_002FC890	AttachCheatManipulatorToClasses	comment+body: under cheat 0 attaches manipulator to mobys of class 0x398 or 0x1BF while level flag is 2	
-func_L01_002FE498	Moby751Draw	body: draw callback registered with AddDrawCallback for moby; calls func_L01_002BA380 with data set and 0x15	
+func_L01_002FE498	render_level_water_grids_l01	the NTSC decomp's name, held there as several symbols have it, with the level; body: draw callback registered with AddDrawCallback for moby; calls func_L01_002BA380 with data set and 0x15	
 func_L01_002FFF00	DrawScrollingLayers4Callback	draw callback: deletes moby then DrawScrollingLayers(4, table)	
 func_L01_00300400	AttachCheatManipulatorToMatching	comment+body: same attach for mobys of the caller's class or class 0x32B	
 func_L01_003004F0	TalkingNpcUpdate	comment: talking NPC update; conversation states, aims at player, sets body and head poses	
@@ -2103,7 +2103,7 @@ func_L05_0031ABA0	ShowVariantHelpMessage	comment+body: switch on variant at +0xB
 func_L05_0031ADF8	TransformLevelTablePoints	comment: transforms the 7 vectors of a level table entry into the moby's space and records its index	
 func_L05_0031B138	UpdateVisibilityByLevelFlag	body: level flag 2 hides (+0x31=0) and arms, otherwise shows	
 func_L05_0031E670	Moby1514Spawn	body: CreateMoby(0x5EA) copying id bytes, rotation, flags and position from the source moby	
-func_L05_0031EAD8	Moby1550Update	comment: UpdateMoby_1550 (names.tsv role); state 0 arms, state 1 notifies a moby while level flag is 2	
+func_L05_0031EAD8	cutscene_camera_target_update_l05	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1550 (names.tsv role); state 0 arms, state 1 notifies a moby while level flag is 2	
 func_L05_0032A868	Camera_SetTargetFromHero	comment+body: offsets hero position by a 0.7 vector, stores target in camera block and clamps height per state	
 func_L05_0032A9D0	Camera_SetParams	comment: updates camera parameters, negative limit arguments fall back to defaults 0.01 and 0.2	
 func_L05_0032AA50	Camera_PlaceRelativeToHero	comment: places the camera moby relative to hero target and builds its look-at basis	
@@ -2220,13 +2220,13 @@ func_L07_00315338	AimYawTowardTarget	body: computes yaw diff to target clamped t
 func_L07_00315430	AttachCheatManipulators	body: when gCheats[0] set, attaches manipulator to mobys sharing the class	
 func_L07_0031A268	PullMobysToTargets	body: for pending mobys computes pull vector toward target point and smooths velocity	
 func_L07_0031AA68	DeleteMobyCopyTimer	body: copies other's timer into data then DeleteMoby	
-func_L07_0031C7C0	Moby1133Update	comment: UpdateMoby_1133 eases a value toward targets while linked moby is alive	
+func_L07_0031C7C0	swing_gate_update_l07	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1133 eases a value toward targets while linked moby is alive	
 func_L07_0031E6B0	Moby1142Update	comment: class 1142 on level 07 measures its path once then places sparks for listed counters	
 func_L07_0031FF78	SparkBurstSpawnerUpdate	comment: waits for level flag, emits sparks at four joints of a target moby	
 func_L07_003207A8	ProximityBreakReplaceUpdate	body: waits for hero proximity, spawns three break fragments, replacement moby 0x673, deletes self	
 func_L07_00320980	ProximityBreakReplaceAltUpdate	body: same as the 0x673 variant with fragments 0x68E-0x690 and replacement 0x68D	
 func_L07_00320B50	ProximityBreakUpdate	body: waits for proximity then spawns three fragments 0x698-0x69A and deletes itself	
-func_L07_00320CD0	Moby1789Update	comment: UpdateMoby_1789 spawn state then positions three spark rings	
+func_L07_00320CD0	cutscene_joint_trails_update_l07	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1789 spawn state then positions three spark rings	
 func_L08_0021DFB8	HeroL08_ResetActionState	body: clears hero action slot struct, then per previous action id sets flags/timers	
 func_L08_00228BD0	HeroL08_UpdateStatePhysics	body: switch on hero state.current doing per-state movement/physics in L08	
 func_L08_00231228	Hero_TryMoveStateL08	comment: puts hero into move state A with optional animation, 0 if refused; level 08 copy of Hero_TryMoveState	
@@ -2256,7 +2256,7 @@ func_L08_002E3010	SpawnChildMobyAtJoint	body: CreateMoby(oClass), inherits paren
 func_L08_002E30E8	SpawnPartMobys	body: fills data block at +0x60.. with child mobys classes 0x1B9..0x1C2 linked to parent joints	
 func_L08_002E33F0	UpdatePartMobys	body: re-aims 33 child entries to parent joints, spins some parts with FastAddRots	
 func_L08_002E35C8	LaunchDamagedPart	comment+body: scans 34 child mobys for hits via func_L00_0025B478, scores and launches one, advances parent state	
-func_L08_002E3860	Moby444Update	role UpdateMoby_444:08; body: path-following gunship with shots and targets	
+func_L08_002E3860	gunship_update_l08	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_444:08; body: path-following gunship with shots and targets	
 func_L08_002E4118	CollectClass279Mobys	body: scans 10 ids in data+0x130, stores those with oclass 0x279 into output list at +0x158	
 func_L08_002E4168	Batalia_BoltThiefUpdate	comment: bolt thief update waits for hero, runs path, pulls bolts in, flees; UpdateMoby_452:08	
 func_L08_002E6500	DrawScreenMarkerQuad	comment+body: projects moby offset position to screen and draws a four-corner quad	
@@ -2278,8 +2278,8 @@ func_L08_002F5980	Moby621Update	role UpdateMoby_621:08
 func_L08_00307A98	Moby1283Update	role UpdateMoby_1283:08	
 func_L08_00307FF0	Moby1283SetMode	body: sets state 1 and data[8]/+0x36 by mode (0,1,-1) which Moby1283Update polls; called by node code	
 func_L08_00308650	Moby1292Spawn	body: CreateMoby(0x50C) (1292) with direction angles from vector, ticks and parameters	
-func_L08_00308A00	Moby1349Update	role UpdateMoby_1349:08	
-func_L08_00309998	Moby1553Update	role UpdateMoby_1553:08	
+func_L08_00308A00	help_hints_update_l08	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1349:08	
+func_L08_00309998	cutscene_camera_target_update_l08	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1553:08	
 func_L08_0030A150	Moby1641Update	role UpdateMoby_1641:08	
 func_L08_0030A278	Moby1649_DrawQuads8	body: loop of 8 mesh setup + DrawEnvOverlayMesh calls from parallel tables	
 func_L08_0030A350	Moby1649_DrawQuads6	comment+body: draws six quads from parallel tables offset by index	
@@ -2341,8 +2341,8 @@ func_L10_002EA3E8	Moby1378Update	role UpdateMoby_1378: state 1 sets hero flag by
 func_L10_002EA578	Moby1378Draw	body: draw callback drawing scaled textured quads with effect tex 0x2C	
 func_L10_002EAD50	Moby1424Update	role UpdateMoby_1424:10	
 func_L10_002EB5B0	EffectEmitterUpdate	role UpdateMoby_1544:10; body: per-type loops calling EmitSparkBursts/EmitDripBursts/EmitSmokeParticle over path points	
-func_L10_002EC098	Moby1555Update	role UpdateMoby_1555:10	
-func_L10_002ECBA0	Moby1856Update	role UpdateMoby_1856:10; waits for hit, then sound, break fx, delete	
+func_L10_002EC098	cutscene_camera_target_update_l10	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1555:10	
+func_L10_002ECBA0	breakable_prop_update_l10	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1856:10; waits for hit, then sound, break fx, delete	
 func_L10_002F6E10	Trigger_Arm	body: sets entry byte 0x38=1 and 0x39=0 in trigger table entry i	
 func_L10_002F6E38	Trigger_IsHeroInside	body: tests hero position against clip volume, boxes or path by entry type	
 func_L10_002F79B8	Trigger_Evaluate	body: returns -1/0/1 from entry flags, hero inside test and required level/state	
@@ -2858,7 +2858,7 @@ func_L18_002F3038	Moby1381Trigger	body: class 0x565 in state 1 clears block entr
 func_L18_002F3108	BlockEntries_ResetNear	body: for entries within 1.0 of a moby position resets fields w0c/w14	
 func_L18_002F3268	Moby1392Update	role UpdateMoby_1392:18; registers its draw callback	
 func_L18_002F33D8	Moby1392Draw	body: draw callback added by Moby1392Update, glow quads	
-func_L18_002F3710	Moby1402Update	role UpdateMoby_1402:18	
+func_L18_002F3710	lift_update_l18	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1402:18	
 func_L18_002F39F8	Group_CopyZFromOwner	body: copies owner z (+0x18) into each listed group moby	
 func_L18_002F3F78	Moby1249_AttachManipulators	comment: re-initialize class 0x4E1 effect block via AttachManipulator	
 func_L18_002F7278	Boss_LatchTargetHit	comment: latches target from global block once, counts a class 0x24B hit	
@@ -3276,7 +3276,7 @@ func_L14_00308AA8	BlargInterceptor_FollowPath	called by BlargInterceptorUpdate; 
 func_L14_00314A40	BlargInterceptor_NotifyGrab	called by BlargInterceptorUpdate when hero holds the part; sets race-state request fields when phase is 7	
 func_L15_00209448	l15_hero_check_damage	same body as HeroL18_TryTakeHit; called first in HeroL15_UpdateStateTransitions with arg 1	
 func_L15_0022E3F8	Sky_DrawLevel15	sky GIF paging; level 15 uses sparkle shells else static, then GS regs (same shape as DrawSkyL01)	
-func_L15_0029C1D0	Moby67Update	config/overlays/names.tsv UpdateMoby_67; triggered mover with home pos, lock, open volume and sound	
+func_L15_0029C1D0	sliding_gate_update_l15	the NTSC decomp's name, held there as several symbols have it, with the level; config/overlays/names.tsv UpdateMoby_67; triggered mover with home pos, lock, open volume and sound	
 func_L15_002D8BB0	TimerMoby_Draw	draws UI frame and mm:ss.t countdown digits with pulsing colour	
 func_L15_002EC4F8	RingWave_DrawA	animated 68-point radial wave ring drawn with GS registers, sine height by radius	
 func_L15_002EF030	RingWave_DrawB	same as RingWave_DrawA with 46 points and different scale constants	
@@ -3299,7 +3299,7 @@ func_L17_002EBF08	Effect_DrawFourQuadStar	draws the same effect quad four times 
 func_L17_002EFA20	PlayerShip_AvoidBounds	called by PlayerShipUpdate; steers inputs away from arena limits, sets hero flag bit	
 func_L17_002F04D0	Moby1380_InitAim	called by Moby1380Update; computes offset point toward hero and yaw into state vector	
 func_L17_002F1D20	Moby1382_UpdatePulse	called by Moby1382Update; mode by state, pulsing colour with scale_ticks period	
-func_L17_002F49B8	Moby750SparkTriggerUpdate	state 0 init, state 1 spawns Moby750 sparks when level flag equals 2	
+func_L17_002F49B8	cutscene_camera_target_update_l17	the NTSC decomp's name, held there as several symbols have it, with the level; state 0 init, state 1 spawns Moby750 sparks when level flag equals 2	
 func_L18_002D74F8	Moby_StepStunState	wraps hit check; states 3/4 saved to command and switched to 4, otherwise clears counter	
 func_L18_002D9440	BossTimer_Poll	state 3 goes to 1 and returns 1; state 2 with zero timer returns -1; used by FinalBossUpdate	
 func_L18_002D9488	BossTimer_Draw	draw callback; frame plus formatted MM:SS.t timer text with colour pulse	
@@ -3753,7 +3753,7 @@ D_0015EFA0	challenge_mode	pause.c process_global_state_flags: set to 1 when the 
 D_L02_0015F6A8	aridia_cinematic_mode	sand_shark.c, background_ship_and_skid.c: tested against 2 and 6 like the shared cinematic_mode slot.	
 D_L00_0015F6E0	occlusion_grid	level_gameplay_loading.c, debug_menu_and_text.c: set from the level header and read as the three-level occlusion grid.	
 D_L04_00179610	eudora_help_popup_state	snow_plow_and_woodcut_bot.c: [0] state == 0 and [9] message == -1 checks, the L00 help_popup_state layout.	
-D_L11_00161FB0	pokitaru_class_481_mobys	resort_owner_and_water.c update_child_sets_controller: four mobys created with class 0x481, shown/hidden as a set.	
+D_L11_00161FB0	child_sets_second_mobys	resort_owner_and_water.c update_child_sets_controller: four mobys created with class 0x481, shown/hidden as a set.	
 D_L12_001B0C30	hoven_paths	water_grid_and_troopers.c, reservoir_turret_planetbuster.c: indexed by path id to get path points; other levels' copies are <planet>_paths.	
 D_L16_0017C298	kalebo3_hero_speed_steps	hero_movement.c, hero_hud_and_actions.c: S17BEB8 speed thresholds fC/f8/f18 compared with g_hero.target_speed; L00 copy is hero_speed_bands.	
 D_L18_0017C838	veldin2_hero_speed_steps	hero_items_and_hud.c, hero_ground_movement.c: speed thresholds fC/f8/f18 against g_hero.target_speed; L00 copy is hero_speed_bands.	
@@ -5684,7 +5684,7 @@ D_L18_001623F0	drek_boss_intro_started	set when state 4 starts cutscene 2; picks
 D_L18_00162420	drek_boss_camera_move_request	when set the boss goes to state 5 which starts the camera transition and clears it	
 D_L18_00162424	drek_boss_camera_move_ticks	duration ticks (a6) of start_position_and_rotation_transition in state 5	
 D_L18_00162428	drek_boss_camera_move_hold_ticks	hold ticks (a7) of start_position_and_rotation_transition in state 5	
-D_L18_0016242C	drek_boss_class_3d7_ticks	ticks value passed to create_class_3d7_moby from joint 1	
+D_L18_0016242C	drek_boss_electric_ball_ticks	ticks value passed to create_class_3d7_moby from joint 1	
 D_L18_00162408	drek_boss_arena_radius	clamp of the hero offset from the arena node; firing and action range checks	
 D_L18_0016240C	drek_boss_arena_radius_mode_f	clamp of the hero offset when hero control mode is 0xF	
 D_L18_001623DC	drek_boss_follow_distance	target xy distance in update_drek_boss_hero_follow_movement	
@@ -7856,7 +7856,7 @@ D_L16_00161EF0	grindrail_barrier_alpha_c	GS ALPHA field C of the barrier quads
 D_L16_00161EF4	grindrail_barrier_alpha_d	GS ALPHA field D of the barrier quads	
 D_L16_00161EF8	grindrail_barrier_ring_texture	GetEffectTex index of the ring quads	
 D_L16_00161EFC	grindrail_barrier_core_texture	GetEffectTex index of the second quad set	
-D_L00_00161490	tracked_class_5f3_moby	single moby pointer set by spawn_tracked_class_5f3_moby and cleared on removal	
+D_L00_00161490	charged_blast_moby_l00	single moby pointer set by spawn_tracked_class_5f3_moby and cleared on removal	
 D_L00_00161464	vendor_ring_a_angle	rotation of the p+0x20 matrix, +0.01 per update	
 D_L00_00161468	vendor_ring_b_angle	rotation of the p+0x60 matrix, -0.02 per update	
 D_L00_0016146C	vendor_glow_pulse_phase	sine phase -3.14..3.14 for the vendor gray color pulse	
@@ -8790,7 +8790,7 @@ D_001E7C10	freeze_choice_text_region	TextRegion template copied for the yes/no c
 D_L00_0017C480	cheat_scale_manipulator	manipulator attached under gCheats[3] with xyz scale at +0x20, default moby class	
 D_L00_0015F67C	big_head_cutscene_fov_scale	multiplies the cutscene camera fov (unkB0) under gCheats[0]; reset to 1.0 at StartCutscene	
 D_L00_001610B0	controller_idle_frames	frames with no pad input; reset on input (existing candidate)	
-D_L00_0017C500	cheat_scale_manipulator_class_555	manipulator used under gCheats[3] for moby class 0x555	
+D_L00_0017C500	clank_cheat_scale_manipulator	manipulator used under gCheats[3] for moby class 0x555	
 D_L00_0017C4C0	cheat_scale_manipulator_class_1a3	manipulator used under gCheats[3] for moby class 0x1A3	
 D_L00_001610B8	level_profile_mark_after_mobys	Profile_Mark label (id 3) after the moby update step	
 D_L00_001610C8	level_profile_mark_after_hero	Profile_Mark label (id 7) after coordinate_hero_frame_update	
@@ -9382,7 +9382,7 @@ D_00139480	intro_movie_disc_entry_pal	startlevel: lsn/size pair passed to Movie_
 D_0015F05C	startlevel_code_addr	startlevel stores hdr->code + hdr, the movie buffer base, here	
 D_00165530	startlevel_clear_end	startlevel clears bytes from menu_state_frame_count up to this address	
 D_00186200	startlevel_sound_defs	7 sound defs given the loaded bank, then set as level_sound_defs (count 7)	
-D_001862E0	moby_class_472_sound_defs	5 sound defs given the bank; transition.c makes them class 0x472's sound_defs	
+D_001862E0	menu_panel_sound_defs	5 sound defs given the bank; transition.c makes them class 0x472's sound_defs	
 D_001E79C0	str_loading_sound_bank	string "loading sound bank...\n" printed by startlevel	
 D_001611C0	underwater_screen_tint_r	red of the RGBA fill drawn when use_alt_fog (underwater) is set; 0x18	
 D_001611C1	underwater_screen_tint_g	green of the underwater RGBA fill; 0x30	
@@ -9972,8 +9972,8 @@ D_L11_0016128C	pokitaru_pool_draw_fixed_scale	32768.0 written with pool draw set
 D_L11_00161290	pokitaru_pool_draw_max_255	255.0 written with pool draw setup	
 D_L11_00161294	pokitaru_pool_draw_param_48	48.0 written with pool draw setup	
 D_L11_00161F58	child_sets_left_swing_progress	approached with child_sets_left_swing_velocity	
-D_L11_00161FA0	pokitaru_class_483_mobys	4 mobys made by CreateMoby(0x483)	
-D_L11_00161FC0	pokitaru_class_482_mobys	4 mobys made by CreateMoby(0x482)	
+D_L11_00161FA0	child_sets_fourth_mobys	4 mobys made by CreateMoby(0x483)	
+D_L11_00161FC0	child_sets_third_mobys	4 mobys made by CreateMoby(0x482)	
 D_L11_00161FE4	child_grid_fade_start_word	zeroed when link command 1 starts the point-pose fade	
 D_L11_00167848	pokitaru_camera_pos_z	camera_pos_b358+8; water tint picks on <=180	
 D_L11_0015F520	pokitaru_palette_data_base	ship_hud_clut = it + palette index*16, like gemlik_palette_data_base	

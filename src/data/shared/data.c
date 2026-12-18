@@ -1,4 +1,5 @@
-/* Data with no one owner: several files use it, or no C file does yet. Its values come from your own baserom (tools/data_in_c.py). */
+/* Data with no one owner: several files use it, or no C file does yet. Its values come from your own baserom
+   (tools/data_in_c.py). */
 #include "common.h"
 
 extern u32 D_0012F580[];

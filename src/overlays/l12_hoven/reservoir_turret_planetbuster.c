@@ -1499,7 +1499,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             if (data->timer < scale_ticks(30))
                 moby->pos.z += FastSin((f32)data->timer * DEG(180) / (f32)scale_ticks(30)) * 0.07f;
             if (scale_ticks(15) < data->timer)
-                data->speed += (*(f32 *)&g_frame_time_sq) * 30.0f;
+                data->speed += g_frame_time_sq * 30.0f;
             if (scale_ticks(30) < data->timer) {
                 if (moby->next_seq == 0)
                     MobyBlendAnimation(moby, 1, 0, 2);
@@ -1528,8 +1528,8 @@ void HovenHomingMineUpdate(struct Moby *moby) {
                     height = g_hero.ground_z.f;
                 difference = height - moby->pos.z;
                 if (difference < 0.5f && -3.0f < difference)
-                    Spring(&moby->pos.z, &data->climb, height + 0.58f, (*(f32 *)&g_frame_scale_sq) * 0.02f,
-                           (*(f32 *)&g_frame_scale_sq) * 0.3f, g_frame_time * 4.0f);
+                    Spring(&moby->pos.z, &data->climb, height + 0.58f, g_frame_scale_sq * 0.02f,
+                           g_frame_scale_sq * 0.3f, g_frame_time * 4.0f);
             }
             if (scale_ticks(30) < data->timer) {
                 direction.f[0] = FastCos(angle) * 0.3f;
@@ -1897,12 +1897,12 @@ void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int
     slot_data = data + slot * 16;
     *(float *)(slot_data + 1104) = first_angle;
     *(float *)(slot_data + 1108) = randf_sym(second_scale * DEG(3), second_scale * DEG(10));
-    if (selected->oclass == 1277) {
+    if (selected->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1277) {
         float variation = random_float_between(0.001f, 0.0045f);
         float speed_scale = g_frame_time_sq;
         *(float *)(slot_data + 1116) = variation;
         *speed = random_float_between(speed_scale * 5.5f, speed_scale * 9.0f);
-    } else if (selected->oclass == 1280) {
+    } else if (selected->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1280) {
         *speed = g_frame_time_sq * 13.0f;
     }
 }
@@ -1958,10 +1958,10 @@ void update_planetbuster_maximus_detached_parts(char *moby) {
         f1 = *(float *)(data + 824 + i * 16) - *(float *)(data + off + 1392);
         *(float *)(data + 824 + i * 16) = f1;
         obj->pos.z = obj->pos.z + f1;
-        if (obj->oclass == 1280) {
+        if (obj->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1280) {
             obj->rot.x = FastAddRots(obj->rot.x, g_frame_time * DEG(20));
             spring_angle(&obj->rot.y, DEG(90), data + 1108 + i * 16, 0, 0.00200000009f, 0.3f, 0.0f);
-        } else if (obj->oclass == 1277) {
+        } else if (obj->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1277) {
             obj->rot.x = FastAddRots(obj->rot.x, *(float *)(data + 1104 + i * 16));
             spring_angle(&obj->rot.y, -DEG(90), (float *)(data + 1104 + i * 16) + 1, 0,
                          *(float *)(data + 1116 + i * 16), 0.3f, 0.0f);

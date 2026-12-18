@@ -1266,56 +1266,31 @@ void fleet_turret_shot_update(Moby *moby) {
     }
 }
 
-typedef struct {
-    f32 bsphere[4]; /* 0x00 */
-    f32 pos[4]; /* 0x10 */
-    u8 state; /* 0x20 */
-    u8 pad21[15]; /* 0x21 */
-    u8 update_dist; /* 0x30 */
-    u8 visible; /* 0x31 */
-    s16 draw_dist; /* 0x32 */
-    u16 flags; /* 0x34 */
-    u16 occlusion; /* 0x36 */
-    u64 spawn_frame; /* 0x38 */
-    f32 rot[4]; /* 0x40 */
-    u8 pad50[40]; /* 0x50 */
-    u8 *pvars; /* 0x78 */
-} Moby558;
-
-typedef struct {
-    u8 pad00[16];
-    f32 target[4]; /* 0x10 */
-    u8 pad20[24];
-    s32 frames; /* 0x38 */
-    Moby558 *source; /* 0x3C */
-    f32 speed; /* 0x40 */
-} Moby558Vars;
-
 /* spawns the class-0x558 object from src at pos, sets its state block and aims it along the vector v */
 char *spawn_class_558_moby_toward_target(char *source_moby, char *spawn_position, float *target_position,
                                          float movement_speed) {
-    Moby558 *spawned_moby = (Moby558 *)CreateMoby(1368);
+    Moby *spawned_moby = CreateMoby(1368);
     if (spawned_moby != 0) {
-        Moby558Vars *spawned_vars;
-        f32 *spawned_position = spawned_moby->pos;
+        struct FleetDroneVars *spawned_vars;
+        f32 *spawned_position = (f32 *)&spawned_moby->pos;
         float target_delta[4];
         spawned_moby->update_dist = 255;
         spawned_moby->draw_dist = 255;
         spawned_moby->visible = 1;
         spawned_moby->state = 0;
-        spawned_moby->spawn_frame = ((Moby558 *)source_moby)->spawn_frame;
+        spawned_moby->spawn_frame = ((Moby *)source_moby)->spawn_frame;
         qcopy(spawned_position, spawn_position);
-        spawned_vars = (Moby558Vars *)spawned_moby->pvars;
+        spawned_vars = (struct FleetDroneVars *)spawned_moby->pvars;
         spawned_vars->speed = movement_speed;
-        qcopy(spawned_vars->target, target_position);
-        spawned_vars->frames = scale_ticks(600);
-        spawned_vars->source = (Moby558 *)source_moby;
-        FastVecSub(target_delta, spawned_vars->target, spawned_position);
+        qcopy(&spawned_vars->target_pos, target_position);
+        spawned_vars->timer = scale_ticks(600);
+        spawned_vars->hit_target = source_moby;
+        FastVecSub(target_delta, (float *)&spawned_vars->target_pos, spawned_position);
         vec_scale_to_length(spawned_vars, target_delta, spawned_vars->speed);
-        spawned_moby->rot[2] =
-            fast_atan2(target_position[0] - spawned_moby->pos[0], target_position[1] - spawned_moby->pos[1]);
-        spawned_moby->rot[1] =
-            -fast_atan2(vec_distance_xy(spawned_position, target_position), target_position[2] - spawned_moby->pos[2]);
+        spawned_moby->rot.z =
+            fast_atan2(target_position[0] - spawned_moby->pos.x, target_position[1] - spawned_moby->pos.y);
+        spawned_moby->rot.y =
+            -fast_atan2(vec_distance_xy(spawned_position, target_position), target_position[2] - spawned_moby->pos.z);
     }
     return (char *)spawned_moby;
 }
@@ -1461,24 +1436,24 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
             }
         }
         switch (m->oclass) {
-            case 224:
-            case 1218:
+            case MOBY_CLASS_AMMOCRATE:
+            case MOBY_CLASS_GRAY_RADAR_ICON_TWO_CONTACT:
                 draw_fighter_jet_radar_contact_icon(a3, a2, m, 2, 0x70808080, *(int *)(p + 260));
                 break;
-            case 228:
-            case 1220:
+            case MOBY_CLASS_JET_FIGHTER_HEALTH_CRATE:
+            case MOBY_CLASS_GRAY_RADAR_BLIP_CONTACT:
                 draw_fighter_jet_radar_contact_icon(a3, a2, m, 2, 0x70808080, *(int *)(p + 260));
                 break;
-            case 82:
+            case MOBY_CLASS_ORANGE_RADAR_CONTACT:
                 draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70004080, *(int *)(p + 260));
                 break;
-            case 83:
+            case MOBY_CLASS_YELLOW_RADAR_CONTACT:
                 draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70007080, *(int *)(p + 260));
                 break;
-            case 388:
-            case 401:
-            case 1003:
-            case 1284:
+            case MOBY_CLASS_UNMARKED_COUNTED_TARGET:
+            case MOBY_CLASS_UNCOUNTED_MARKED_TARGET:
+            case MOBY_CLASS_PRIORITY_LOCK_TARGET:
+            case MOBY_CLASS_MARKED_COUNTED_TARGET:
                 project_to_screen(v, &m->pos);
                 if (m->oclass != MOBY_CLASS_UNMARKED_COUNTED_TARGET) {
                     if (m->visible != 0) {
@@ -1503,7 +1478,7 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                 }
                 draw_fighter_jet_radar_contact_icon(a3, a2, m, 0, 0x70808080, *(int *)(p + 260));
                 break;
-            case 347:
+            case MOBY_CLASS_OFFSCREEN_ARROW_TARGET:
                 qcopy(w, &m->pos);
                 w[2] += 4.0f;
                 project_to_screen(v, w);
@@ -1532,8 +1507,8 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                 draw_fighter_jet_radar_contact_icon(a3, (char *)w, m, 0, 0x70808080, *(int *)(p + 260));
                 *(int *)(p + 232) = *(int *)(p + 232) + 1;
                 break;
-            case 111:
-            case 1214:
+            case MOBY_CLASS_FLAG_GATED_MARKED_TARGET:
+            case MOBY_CLASS_FLAG_GATED_SCREEN_MARKER_TARGET:
                 if (!(m->flags & MOBY_HIDDEN)) {
                     project_to_screen(v, &m->pos);
                     if (m->visible != 0) {
@@ -1548,7 +1523,7 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                     draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70808080, *(int *)(p + 260));
                 }
                 break;
-            case 1215:
+            case MOBY_CLASS_STATE_GATED_MARKED_TARGET:
                 if (!(m->flags & MOBY_HIDDEN) && m->state >= 2) {
                     project_to_screen(v, &m->pos);
                     if (m->visible != 0) {
@@ -1563,17 +1538,17 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
                     draw_fighter_jet_radar_contact_icon(a3, a2, m, 1, 0x70808080, *(int *)(p + 260));
                 }
                 break;
-            case 389:
-            case 390:
-            case 391:
-            case 392:
-            case 393:
-            case 394:
-            case 395:
-            case 396:
-            case 399:
-            case 400:
-            case 1332:
+            case MOBY_CLASS_EXCLUDED_FROM_RADAR:
+            case MOBY_CLASS_RADAR_RENDER_BYPASS:
+            case MOBY_CLASS_RADAR_ICON_SUPPRESSED:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_392:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_393:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_394:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_395:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_396:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_399:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_400:
+            case MOBY_CLASS_RADAR_DRAW_SUPPRESSED:
             case 1333:
             case 1334:
             case 1335:
@@ -2438,10 +2413,10 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         FastVecAdd(moby->pos, moby->pos, p);
                         reflect_vector(v, v, p);
                         d->v30[2] = FastAddRots(d->v30[2], FastSubRots(fast_atan2(v[0], v[1]), d->v30[2]) *
-                                                               *(float *)&fighter_jet_impact_yaw_response_scale_gp * f);
+                                                               fighter_jet_impact_yaw_response_scale_gp * f);
                         d->v30[1] =
                             FastAddRots(d->v30[1], FastSubRots(fast_atan2(vector_length_xy(v), v[2]), d->v30[1]) *
-                                                       *(float *)&fighter_jet_impact_pitch_response_scale_gp * f);
+                                                       fighter_jet_impact_pitch_response_scale_gp * f);
                     }
                 } else {
                     Cam1379 *q;

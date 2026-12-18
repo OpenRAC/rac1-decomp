@@ -127,7 +127,7 @@ typedef struct HelpTarget {
  * hero-state table (Ent = 4 ushorts, indexed by the help_request slot) is tested and
  * the matching slot requested when the hero is at the position named by the moby's
  * params; with slots 1 and 2 clear, guard mobys in params[5..8] are checked for being gone. */
-void Moby1413Update(unsigned char *moby) {
+void help_hints_update_l00(unsigned char *moby) {
     HelpMoby *help;
     s32 *vars;
     u16 *trig;
@@ -773,7 +773,8 @@ void draw_veldin_robot_effect_quad(Moby *m) {
 extern int beam_slot_id[] MACRO_ADDR;
 extern int beam_slot_state[] MACRO_ADDR;
 
-/* Slot update: state 0 clears the two slot arrays, state 1 services the pending slots. The arrays are MACRO_ADDR (retail loads their addresses unsplit), as the NTSC decomp declares them. */
+/* Slot update: state 0 clears the two slot arrays, state 1 services the pending slots. The arrays are MACRO_ADDR
+   (retail loads their addresses unsplit), as the NTSC decomp declares them. */
 void beam_slot_controller_update(unsigned char *m) {
     int i;
     int j;

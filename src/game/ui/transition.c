@@ -607,7 +607,7 @@ extern s32 tfrag_texture_definition_count MACRO_ADDR;
 extern s32 current_vu_chain MACRO_ADDR;
 extern s32 registered_object_render_class_count MACRO_ADDR;
 extern s32 object_render_texture_definition_count MACRO_ADDR;
-extern u8 moby_class_472_sound_defs[];
+extern u8 menu_panel_sound_defs[];
 extern u8 level_init_cleared_block[];
 extern CutsceneState render_sequence;
 extern LevelMemory level_resource_buffers;
@@ -793,7 +793,7 @@ void transition_load_wad(void) {
     load_help_message_group(0);
     cnt = (offset = resident_class_slot_by_id[MOBY_CLASS_MENU_PANEL]);
     if (cnt >= 0) {
-        moby_class_resources[cnt]->sounds = (struct VoiceDefinition *)moby_class_472_sound_defs;
+        moby_class_resources[cnt]->sounds = (struct VoiceDefinition *)menu_panel_sound_defs;
         moby_class_resources[cnt]->sound_count = 5;
     }
 }

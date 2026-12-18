@@ -1101,7 +1101,8 @@ extern void draw_bomb_landing_marker(Moby *moby);
     }
 
 /* Works out where the bomb comes down, ten steps per frame that it will fly, lets the mark there be drawn and finds
-   what it would hit. Still in the hand it starts next to the hero, else where it is. Returns 1 if it found the place. */
+   what it would hit. Still in the hand it starts next to the hero, else where it is. Returns 1 if it found the
+   place. */
 int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
     Vec4 pos, velocity, last_pos, start, probe, moved;
     int timer, found = 0, hits_moby = 0, i;

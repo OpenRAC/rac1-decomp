@@ -24,7 +24,8 @@ int mpeg_cd_stream_close(StrFile *file) {
     return 1;
 }
 
-/* Reads the next bytes of the movie and waits for them, or only starts to read (no_wait). Returns how many are there. */
+/* Reads the next bytes of the movie and waits for them, or only starts to read (no_wait). Returns how many are
+   there. */
 int read_cd_stream_sectors(void *file, int dest, int bytes, int no_wait) {
     struct {
         unsigned char retries, speed, pattern, padding;

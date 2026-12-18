@@ -83,7 +83,8 @@ void update_cutscene_playback(void) {
             if (actor->oclass == MOBY_CLASS_RATCHET) {
                 HeroAttachManipulators(actor);
             } /* 10 and 1365 are Clank too (assumed) */
-            if (actor->oclass == 10 || actor->oclass == MOBY_CLASS_GIANT_CLANK || actor->oclass == 1365) {
+            if (actor->oclass == MOBY_CLASS_CLANK_10 || actor->oclass == MOBY_CLASS_GIANT_CLANK ||
+                actor->oclass == MOBY_CLASS_CLANK_1365) {
                 update_moby_pulsing_glow_effects(actor);
             }
         }

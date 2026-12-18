@@ -103,7 +103,8 @@ typedef struct MorphorayRingVars {
 } MorphorayRingVars;
 extern float morphoray_range MACRO_ADDR;
 
-/* A frame of a ring in the beam of the Morph-o-Ray: it flies to the end of the beam in half a second, gets bigger, and is
+/* A frame of a ring in the beam of the Morph-o-Ray: it flies to the end of the beam in half a second, gets bigger, and
+   is
    gone a tenth behind it, or when the Morph-o-Ray is gone. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002d7f88.c, FUN_L00_002d7f88. */
 void morphoray_target_effect_update(Moby *m) {
     MorphorayRingVars *vars = (MorphorayRingVars *)m->pvars;
@@ -157,7 +158,7 @@ Moby *create_linked_nanotech_ball(Moby *crate) {
 }
 
 /* A nanotech ball falls until it is on the ground, at most 0.3 metres a frame. Moby.command is 1 while it falls. On a
-   crate (or another moby of class 500 to 540) it goes to the middle of it; on any other moby it stays where it is and
+   crate (or another Bolt Crate moby to 540) it goes to the middle of it; on any other moby it stays where it is and
    moves along with it. */
 void let_nanotech_ball_fall(Moby *m) {
     NanotechVars *vars = (NanotechVars *)m->pvars;
@@ -307,7 +308,8 @@ s32 spawn_nanotech_rings(Moby *m) {
     return is_new;
 }
 
-/* The orbits are the same for all balls: turned by orbit_turn for each, and worked out once a frame by the main ball. */
+/* The orbits are the same for all balls: turned by orbit_turn for each, and worked out once a frame by the main
+   ball. */
 extern Vec4A nanotech_orbit_offsets[] NOT_SDA; /* where each dot is now, from the middle */
 extern Vec4A nanotech_orbit_axes[]; /* it turns around this one */
 extern float nanotech_orbit_pulse_speeds[];
@@ -1015,7 +1017,8 @@ void get_suck_cannon_aim(Moby *cannon, float *yaw, float *pitch, float *muzzle) 
 extern void noop_callback_l(void); /* the hook of classes that it cannot take */
 
 #define SUCK_RANGE 15.0f
-/* How far from the middle of the beam a moby may be: squares of an angle, 12 degrees, and 110 from less than 3 metres. */
+/* How far from the middle of the beam a moby may be: squares of an angle, 12 degrees, and 110 from less than 3
+   metres. */
 #define SUCK_ANGLE_SQ 0.04386491f
 #define SUCK_CLOSE_ANGLE_SQ 3.6858706f
 
@@ -1387,7 +1390,8 @@ void suckcannon_update(Moby *m) {
                                 }
                                 if (!(best_distance < distance)) {
                                     float away;
-                                    /* the angle between the shot and the way to it, less the half of what it looks wide */
+                                    /* the angle between the shot and the way to it, less the half of what it looks
+                                       wide */
                                     BuildSphericalOffset(&work.fire.offset, distance, yaw, pitch);
                                     FastVecAdd(&work.fire.offset, &work.fire.offset, &work.fire.muzzle);
                                     away = fast_vec_dist(&work.fire.offset, &work.fire.point);

@@ -1099,7 +1099,8 @@ extern unsigned char selector_available[] MACRO_ADDR;
 extern unsigned char cheat_input_sequences[][16];
 
 /* The cheat codes. Each flip, jump, crouch or swing of the hero is a move; the last 16 are kept, and when they end
-   with the moves of a cheat it goes on or off. Only in challenge mode. gCheats[CHEAT_MIRRORED_LEVELS] mirrors the level, so left and
+   with the moves of a cheat it goes on or off. Only in challenge mode. gCheats[CHEAT_MIRRORED_LEVELS] mirrors the
+   level, so left and
    right change. */
 void scan_hero_input_sequences(void) {
     Hero *g;
@@ -1351,8 +1352,8 @@ void update_moby_pulsing_glow_effects(Moby *m) {
     p = (Manip *)cheat_scale_manipulator;
     if (m->oclass == MOBY_CLASS_GIANT_CLANK) {
         p = (Manip *)cheat_scale_manipulator_giant_clank;
-    } else if (m->oclass == 1365) {
-        p = (Manip *)cheat_scale_manipulator_class_555;
+    } else if (m->oclass == MOBY_CLASS_CLANK_1365) {
+        p = (Manip *)clank_cheat_scale_manipulator;
     }
     if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
         if (p->attached == 0) {

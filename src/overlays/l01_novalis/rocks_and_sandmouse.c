@@ -638,7 +638,7 @@ void apply_cutscene_big_head_cheat(void) {
         int i;
         for (i = 0; i < fx_cutscene.n; i++) {
             Moby *moby = fx_cutscene.m[i];
-            if (moby->oclass == 811) {
+            if (moby->oclass == MOBY_CLASS_MAYOR_NOVALIS) {
                 unsigned char *q = novalis_big_head_cheat_manipulator;
                 if (q[1] == 0) {
                     AttachManipulator(moby, 0, q);
@@ -1139,7 +1139,7 @@ void pool_tiles_and_effects_update(PMoby *moby) {
                 }
             }
             pool_flush(pool_tiles, 21);
-            ((int (*)(void (*)(void), void *))AddDrawCallback)(Moby751Draw, moby);
+            ((int (*)(void (*)(void), void *))AddDrawCallback)(render_level_water_grids_l01, moby);
             if (found == 0 || found == 6) {
                 pool_drip_timer_r--;
                 if (pool_drip_timer_r <= 0) {
@@ -2213,7 +2213,8 @@ typedef struct TriggerHit {
     f32 f2c; /* 0x2C */
 } TriggerHit;
 
-/* Breakable crate variant update: state 0 starts, 1 waits for a positive value, 2 breaks into pieces. Keeping 'flag' as its own variable (as the NTSC decomp does) gives retail's second callee-saved register. */
+/* Breakable crate variant update: state 0 starts, 1 waits for a positive value, 2 breaks into pieces. Keeping 'flag' as
+   its own variable (as the NTSC decomp does) gives retail's second callee-saved register. */
 void tall_shroom_update(Moby *moby) {
     enum {
         TALL_SHROOM_STATE_INITIALIZE = 0,

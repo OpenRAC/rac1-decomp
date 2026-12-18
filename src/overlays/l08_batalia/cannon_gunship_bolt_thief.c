@@ -1159,19 +1159,16 @@ void update_linked_moby_parts(char *moby) {
         }
     }
     if (linked_parts_vars->links[7].part != 0) {
-        linked_parts_vars->links[7].part->rot.x =
-            FastAddRots(linked_parts_vars->links[7].part->rot.x,
-                        gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time);
+        linked_parts_vars->links[7].part->rot.x = FastAddRots(
+            linked_parts_vars->links[7].part->rot.x, gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     if (linked_parts_vars->links[8].part != 0) {
-        linked_parts_vars->links[8].part->rot.x =
-            FastAddRots(linked_parts_vars->links[8].part->rot.x,
-                        -(gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time));
+        linked_parts_vars->links[8].part->rot.x = FastAddRots(
+            linked_parts_vars->links[8].part->rot.x, -(gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * g_frame_time));
     }
     if (linked_parts_vars->links[9].part != 0) {
-        linked_parts_vars->links[9].part->rot.x =
-            FastAddRots(linked_parts_vars->links[9].part->rot.x,
-                        gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * *(float *)&g_frame_time);
+        linked_parts_vars->links[9].part->rot.x = FastAddRots(
+            linked_parts_vars->links[9].part->rot.x, gunship_part_spin_speed_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     aim_part = linked_parts_vars->links[3].part;
     if (aim_part != 0) {
@@ -1300,7 +1297,7 @@ extern void MobySpringTurn_r(struct Moby *, f32, f32 *, f32, f32, f32) __asm__("
 extern void process_gunship_part_hits(struct Moby *);
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l08/gameplay/entities/002deee0.c, FUN_L08_002e24e8. */
-void Moby444Update(struct Moby *moby) {
+void gunship_update_l08(struct Moby *moby) {
     GunshipVars *vars = (GunshipVars *)moby->pvars;
     SwarmPathFollower *follower;
     struct Moby *target;

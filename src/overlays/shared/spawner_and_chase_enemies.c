@@ -995,7 +995,8 @@ void ground_melee_enemy_update(Moby *m) {
             step.z = 0.0f;
             FastVecAdd(&goal, &m->pos, &step);
             for (o = gaspar_moby_list; o != 0; o = o->next) {
-                if (o != m && (signed char)o->state >= 0 && (o->oclass == MOBY_CLASS_RATCHET || o->oclass == 193)) {
+                if (o != m && (signed char)o->state >= 0 &&
+                    (o->oclass == MOBY_CLASS_RATCHET || o->oclass == MOBY_CLASS_CHOMPER_193)) {
                     if (vec_distance_xy(&goal, &o->pos) < 2.0f) {
                         float z = m->pos.z;
                         float a = fast_atan2(o->pos.x - m->pos.x, o->pos.y - m->pos.y);

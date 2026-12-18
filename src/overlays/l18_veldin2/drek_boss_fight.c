@@ -50,7 +50,7 @@ extern Hero g_hero;
 extern char voice_pool[];
 
 /* Class 0x565 trigger: index of the transform whose xy bounds mark block entries. */
-struct Class565Vars {
+struct BlockBoundsTriggerVars {
     u8 pad_00[12];
     s32 bounds_index; /* 0x0C: -1 none */
 };
@@ -242,7 +242,7 @@ extern void mark_block_entries_within_transform_xy_bounds(int, int);
 /* Activates a class 0x565 moby in state 1: marks block entries in its bounds and wakes its group. */
 void activate_drek_boss_class_0565_moby(Moby *moby) {
     Moby *m = moby;
-    struct Class565Vars *state = (struct Class565Vars *)m->pvars;
+    struct BlockBoundsTriggerVars *state = (struct BlockBoundsTriggerVars *)m->pvars;
     if (m->oclass == 1381 && m->state == 1) {
         if (state->bounds_index != -1) {
             mark_block_entries_within_transform_xy_bounds(2050, state->bounds_index);
@@ -467,7 +467,7 @@ typedef struct {
 } VD;
 
 /* Lift update: registers the lift, then moves it between its low and high heights on command. */
-void Moby1402Update(Moby *m) {
+void lift_update_l18(Moby *m) {
     VD *d = ((VD *)m->pvars);
     switch (m->state) {
         case 0:
@@ -868,7 +868,7 @@ extern float l18_drek_boss_hero_follow_default_radius SDATA(l18_drek_boss_hero_f
 
 extern int drek_boss_camera_move_ticks SDATA(drek_boss_camera_move_ticks);
 extern int drek_boss_camera_move_hold_ticks SDATA(drek_boss_camera_move_hold_ticks);
-extern int drek_boss_class_3d7_ticks SDATA(drek_boss_class_3d7_ticks);
+extern int drek_boss_electric_ball_ticks SDATA(drek_boss_electric_ball_ticks);
 extern void count_drek_boss_platform_event_once(char *moby);
 extern void update_drek_boss_damage_and_phase_transitions(char *moby);
 
@@ -1437,8 +1437,8 @@ void drek_final_boss_robot_update(Moby *moby) {
             if (d->f354 != 0) {
                 if (d->f33C == 0) {
                     moby_point_position(moby, 1, v1);
-                    d->f33C = (unsigned char *)spawn_drek_boss_electric_ball(moby, v1,
-                                                                             scale_ticks(drek_boss_class_3d7_ticks));
+                    d->f33C = (unsigned char *)spawn_drek_boss_electric_ball(
+                        moby, v1, scale_ticks(drek_boss_electric_ball_ticks));
                 } else if (fast_dec_timer(&d->f354) != 0) {
                     if (moby->next_seq != 9) {
                         MobyBlendAnimation(moby, 9, 0, 0);

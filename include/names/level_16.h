@@ -23,7 +23,7 @@
 #define test_dummy_door_update                                func_L16_002D7080
 #define find_nearest_test_dummy_door                          func_L16_002D7178
 #define test_dummy_challenge_update                           func_L16_002D72C0
-#define Moby800Update                                         func_L16_002D7B08
+#define breakable_prop_update_l16                             func_L16_002D7B08
 #define armed_transport_update                                func_L16_002E3740
 #define help_desk_lady_update                                 func_L16_002E45F8
 #define wall_button_blocker_update                            func_L16_002E4B50

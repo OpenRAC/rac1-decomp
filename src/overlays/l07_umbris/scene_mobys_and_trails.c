@@ -191,7 +191,7 @@ typedef struct {
 extern float g_frame_time MACRO_ADDR;
 
 /* UpdateMoby_1133: state machine that eases a value toward targets while the linked moby is alive. */
-void Moby1133Update(EaseMoby1C7C0 *moby) {
+void swing_gate_update_l07(EaseMoby1C7C0 *moby) {
     EaseData1C7C0 *d = moby->data;
     EaseMoby1C7C0 *o;
     float v, w;
@@ -283,12 +283,6 @@ typedef struct {
 } SparkMoby;
 
 typedef struct {
-    char pad00[16];
-    float pos[4]; /* 0x10 */
-    char pad20[224];
-} Moby256_31E6B0;
-
-typedef struct {
     char pad00[14];
     unsigned short max; /* 0x0E */
     char pad10[8];
@@ -306,7 +300,7 @@ extern char equalizer_ammo_batch_reduced_format[];
 extern Path *umbris_paths[];
 extern char l07_ammo_spawner_scaling_rows[];
 extern int D_L07_00161D30_31E6B0 SDATA(D_L07_00161D30);
-extern Moby256_31E6B0 *level_mobys_r __asm__("D_L07_00160058") MACRO_ADDR;
+extern Moby *level_mobys_r __asm__("D_L07_00160058") MACRO_ADDR;
 
 /* Update for moby class 1142 on level 07: measures its path once, then places sparks for the listed counters. */
 void equalizer_ammo_spawner_update(SparkMoby *moby) {
@@ -388,7 +382,7 @@ void equalizer_ammo_spawner_update(SparkMoby *moby) {
                             Spline_AdvanceByDistance_v(p, vec, &ia, (float *)&fbz, at, 1);
                             if (d->target == -1) {
                                 done = 1;
-                            } else if (near < vec_distance_xy(level_mobys_r[d->target].pos, vec)) {
+                            } else if (near < vec_distance_xy((float *)&level_mobys_r[d->target].pos, vec)) {
                                 done = 1;
                             } else {
                                 at = at + step;
@@ -602,7 +596,7 @@ extern float scene_trail_first_spawn_particle_value SDATA(scene_trail_first_spaw
 
 /* Level moby state machine: UpdateMoby_1789: spawn state then position three points.
  * Matched using lever: g - (-(idx * 4)) + 0x178 fixes addu operand order. */
-void Moby1789Update(unsigned char *moby) {
+void cutscene_joint_trails_update_l07(unsigned char *moby) {
     switch (moby[32]) {
         case 0:
             moby[48] = 255;

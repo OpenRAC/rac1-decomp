@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void Moby751Draw(void);
+extern void render_level_water_grids_l01(void);
 extern void attach_cutscene_fixed_scale_manipulator(void);
 extern void draw_moby_offset_textured_quad(Moby *);
 extern void set_camera_5_track_acceleration_yz(float, float);

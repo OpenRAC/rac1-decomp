@@ -1127,7 +1127,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern char *path_points_14b0_r2 __asm__("D_L11_0016016C") MACRO_ADDR;
 
 extern unsigned char race_gates_base[];
-extern unsigned char D_0013D355[];
+extern unsigned char special_items_base[];
 
 typedef struct PokSentryVars {
     u8 pad_00[4];
@@ -2001,9 +2001,9 @@ extern void Moby_PlaySound_u(int, int, void *) __asm__("func_0022ED80");
 extern float ApproachWithVelocity_f(float *, float *, float, float, float, float) __asm__("func_00214D88");
 
 extern Moby *l11_three_per_side_child_mobys[6];
-extern Moby *pokitaru_class_481_mobys[4] MACRO_ADDR;
-extern Moby *pokitaru_class_482_mobys[4] MACRO_ADDR;
-extern Moby *pokitaru_class_483_mobys[4] MACRO_ADDR;
+extern Moby *child_sets_second_mobys[4] MACRO_ADDR;
+extern Moby *child_sets_third_mobys[4] MACRO_ADDR;
+extern Moby *child_sets_fourth_mobys[4] MACRO_ADDR;
 extern char *pokitaru_mobys_r __asm__("D_L11_00160058") MACRO_ADDR;
 extern char *path_points_14b0 MACRO_ADDR;
 extern float pokitaru_fade_level MACRO_ADDR;
@@ -2061,47 +2061,47 @@ void child_sets_controller_update(Moby *moby) {
             }
             for (j = 0; j < 4; j++) {
                 Moby *c;
-                pokitaru_class_481_mobys[j] = (Moby *)CreateMoby(1153);
-                pokitaru_class_481_mobys[j]->draw_dist = 64;
-                pokitaru_class_481_mobys[j]->visible = 1;
-                pokitaru_class_481_mobys[j]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
-                c = pokitaru_class_481_mobys[j];
+                child_sets_second_mobys[j] = (Moby *)CreateMoby(1153);
+                child_sets_second_mobys[j]->draw_dist = 64;
+                child_sets_second_mobys[j]->visible = 1;
+                child_sets_second_mobys[j]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
+                c = child_sets_second_mobys[j];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
                 c->flags |= MOBY_HIDDEN;
-                pokitaru_class_481_mobys[j]->visible = 0;
-                pokitaru_class_481_mobys[j]->collision = 0;
+                child_sets_second_mobys[j]->visible = 0;
+                child_sets_second_mobys[j]->collision = 0;
             }
             for (k = 0; k < 4; k++) {
                 Moby *c;
-                pokitaru_class_482_mobys[k] = (Moby *)CreateMoby(1154);
-                pokitaru_class_482_mobys[k]->draw_dist = 64;
-                pokitaru_class_482_mobys[k]->visible = 1;
-                pokitaru_class_482_mobys[k]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
-                c = pokitaru_class_482_mobys[k];
+                child_sets_third_mobys[k] = (Moby *)CreateMoby(1154);
+                child_sets_third_mobys[k]->draw_dist = 64;
+                child_sets_third_mobys[k]->visible = 1;
+                child_sets_third_mobys[k]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
+                c = child_sets_third_mobys[k];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
                 c->flags |= MOBY_HIDDEN;
-                pokitaru_class_482_mobys[k]->visible = 0;
-                pokitaru_class_482_mobys[k]->collision = 0;
+                child_sets_third_mobys[k]->visible = 0;
+                child_sets_third_mobys[k]->collision = 0;
             }
             for (l = 0; l < 4; l++) {
                 Moby *c;
                 Sub *s;
-                pokitaru_class_483_mobys[l] = (Moby *)CreateMoby(1155);
-                pokitaru_class_483_mobys[l]->draw_dist = 64;
-                pokitaru_class_483_mobys[l]->visible = 1;
-                pokitaru_class_483_mobys[l]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
-                c = pokitaru_class_483_mobys[l];
+                child_sets_fourth_mobys[l] = (Moby *)CreateMoby(1155);
+                child_sets_fourth_mobys[l]->draw_dist = 64;
+                child_sets_fourth_mobys[l]->visible = 1;
+                child_sets_fourth_mobys[l]->spawn_frame = (*(long *)&g_hero.moby->spawn_frame);
+                c = child_sets_fourth_mobys[l];
                 qcopy(&c->pos, &moby->pos);
                 qcopy(&c->rot, &moby->rot);
                 c->flags |= 0x20;
-                s = (void *)pokitaru_class_483_mobys[l]->pvars;
+                s = (void *)child_sets_fourth_mobys[l]->pvars;
                 s->f8 = s->f20;
                 s->f5C |= 1;
-                pokitaru_class_483_mobys[l]->flags |= MOBY_HIDDEN;
-                pokitaru_class_483_mobys[l]->visible = 0;
-                pokitaru_class_483_mobys[l]->collision = 0;
+                child_sets_fourth_mobys[l]->flags |= MOBY_HIDDEN;
+                child_sets_fourth_mobys[l]->visible = 0;
+                child_sets_fourth_mobys[l]->collision = 0;
             }
             update_child_set_poses(moby);
             moby->state = 1;
@@ -2131,19 +2131,19 @@ void child_sets_controller_update(Moby *moby) {
                         ((Anim *)l11_three_per_side_child_mobys[m]->pclass)->f10;
                 }
                 for (n = 0; n < 4; n++) {
-                    pokitaru_class_481_mobys[n]->flags &= ~1;
-                    pokitaru_class_481_mobys[n]->visible = 1;
-                    pokitaru_class_481_mobys[n]->collision = ((Anim *)pokitaru_class_481_mobys[n]->pclass)->f10;
+                    child_sets_second_mobys[n]->flags &= ~1;
+                    child_sets_second_mobys[n]->visible = 1;
+                    child_sets_second_mobys[n]->collision = ((Anim *)child_sets_second_mobys[n]->pclass)->f10;
                 }
                 for (o = 0; o < 4; o++) {
-                    pokitaru_class_482_mobys[o]->flags &= ~1;
-                    pokitaru_class_482_mobys[o]->visible = 1;
-                    pokitaru_class_482_mobys[o]->collision = ((Anim *)pokitaru_class_482_mobys[o]->pclass)->f10;
+                    child_sets_third_mobys[o]->flags &= ~1;
+                    child_sets_third_mobys[o]->visible = 1;
+                    child_sets_third_mobys[o]->collision = ((Anim *)child_sets_third_mobys[o]->pclass)->f10;
                 }
                 for (p = 0; p < 4; p++) {
-                    pokitaru_class_483_mobys[p]->flags &= ~1;
-                    pokitaru_class_483_mobys[p]->visible = 1;
-                    pokitaru_class_483_mobys[p]->collision = ((Anim *)pokitaru_class_483_mobys[p]->pclass)->f10;
+                    child_sets_fourth_mobys[p]->flags &= ~1;
+                    child_sets_fourth_mobys[p]->visible = 1;
+                    child_sets_fourth_mobys[p]->collision = ((Anim *)child_sets_fourth_mobys[p]->pclass)->f10;
                 }
                 Moby_PlaySound_u(0, 0, moby);
             }

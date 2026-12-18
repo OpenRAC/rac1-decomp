@@ -28,5 +28,5 @@ void func_E1_L00_00234718(char *obj) {
             }
         }
     }
-    func_L00_002352D0(obj);
+    update_hero_slot4_and_slot5_mobys(obj);
 }

@@ -100,7 +100,7 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         print_moby_class_sizes((int *)((char *)h + h->v[7]), h->v[7]);
         for (sq = 0, p = (char *)h + h->v[30]; sq < moby_class_headers[0]->seq_count; sq++, p += 4) {
             if (*(s32 *)p) {
-                moby_class_headers[0]->seqs[sq] = base + *(s32 *)p;
+                moby_class_headers[0]->seqs[sq] = (struct AnimSeq *)(base + *(s32 *)p);
                 relocate_asset_entry_pointers(moby_class_headers[0], sq);
             }
         }
@@ -154,25 +154,25 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
         span = (Span244110 *)tbl;
         free = (char *)((u32)(base + used + 0x3F) & ~0x3F);
         n = span->count;
-        level_sound_slots = (Slot244110 *)free;
+        level_sound_slots = (VoiceDefinition *)free;
         level_sound_slot_count = n;
         copy_memory_by_alignment_v(free, tbl + span->off, n * 32);
         span++;
         free += n * 32;
         e = tbl + span->off;
         for (a3 = 0; a3 < level_sound_slot_count; a3++) {
-            if (level_sound_slots[a3].sound >= span->count) {
+            if (level_sound_slots[a3].number >= span->count) {
                 ((void (*)())STUB_printf)(sound_slot_out_of_range_msg);
-                level_sound_slots[a3].sound = -1;
+                level_sound_slots[a3].number = -1;
             } else {
-                level_sound_slots[a3].sound = *(u16 *)(e + level_sound_slots[a3].sound * 4);
+                level_sound_slots[a3].number = *(u16 *)(e + level_sound_slots[a3].number * 4);
             }
-            level_sound_slots[a3].time = sound_bank_handle;
+            level_sound_slots[a3].bank = sound_bank_handle;
         }
         end = free + 63;
         span++;
         for (ci = 0; ci < moby_class_count; ci++, span++) {
-            Class244110 *cls = moby_class_headers[ci];
+            MobyClass *cls = moby_class_headers[ci];
             if (cls == 0) {
                 for (j = 0; j < moby_class_reference_count; j++)
                     if (moby_reference_class_ids[j] == moby_class_ids[ci])
@@ -184,12 +184,12 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
                         moby_reference_sound_ids[j][k] = *(u16 *)e;
                 }
             } else {
-                if (span->count != cls->count0D)
+                if (span->count != cls->sound_count)
                     ((void (*)())STUB_printf)(class_sound_count_mismatch_fmt, moby_class_ids[ci]);
                 e = tbl + span->off;
-                for (k = 0; k < moby_class_headers[ci]->count0D; k++, e += 4) {
-                    moby_class_headers[ci]->f28[k].sound = *(u16 *)e;
-                    moby_class_headers[ci]->f28[k].time = sound_bank_handle;
+                for (k = 0; k < moby_class_headers[ci]->sound_count; k++, e += 4) {
+                    moby_class_headers[ci]->sounds[k].number = *(u16 *)e;
+                    moby_class_headers[ci]->sounds[k].bank = sound_bank_handle;
                 }
             }
         }
@@ -291,12 +291,13 @@ s32 load_level_archive_resources(s32 full, s32 keep) {
             ((void (*)())STUB_printf)(
                 mem_report_shrub_classes_fmt,
                 (((*(f64 (*)(f32))func_00120778)(
-                    IntToFloat((s32)(moby_class_headers[0]->seqs[0] - ((char *)shrub_class_table[0]))) *
+                    IntToFloat((s32)((char *)moby_class_headers[0]->seqs[0] - ((char *)shrub_class_table[0]))) *
                     (1.0f / 1024.0f)))));
-        ((void (*)())STUB_printf)(mem_report_moby_seqs_fmt,
-                                  (((*(f64 (*)(f32))func_00120778)(IntToFloat((s32)(((char *)level_tie_instances) -
-                                                                                    moby_class_headers[0]->seqs[0])) *
-                                                                   (1.0f / 1024.0f)))));
+        ((void (*)())STUB_printf)(
+            mem_report_moby_seqs_fmt,
+            (((*(f64 (*)(f32))func_00120778)(
+                IntToFloat((s32)(((char *)level_tie_instances) - (char *)moby_class_headers[0]->seqs[0])) *
+                (1.0f / 1024.0f)))));
         ((void (*)())STUB_printf)(mem_report_tie_instances_fmt,
                                   (((*(f64 (*)(f32))func_00120778)(IntToFloat((s32)(((char *)level_shrub_instances) -
                                                                                     ((char *)level_tie_instances))) *

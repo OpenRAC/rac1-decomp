@@ -346,7 +346,7 @@ void activate_gadgetron_ceo_challenge_environment(char *moby) {
         jet_group_state(*p, 0, 0, 0);
         p++;
     }
-    *(float *)&kalebo3_hero_fall_state_height = 74.0f;
+    kalebo3_hero_fall_state_height = 74.0f;
     challenge_set_layout_param(76.0f);
     request_music_track(2, 6);
 }

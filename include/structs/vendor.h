@@ -103,7 +103,8 @@ typedef struct VendorItemInfo {
     s32 text_id; /* 0x10 */
 } VendorItemInfo;
 
-/* How the vendor holds an item (vendor_item_slot1_placement on the screen, vendor_item_slot3_placement as a hologram). */
+/* How the vendor holds an item (vendor_item_slot1_placement on the screen, vendor_item_slot3_placement as a
+   hologram). */
 typedef struct VendorItemPlace {
     Vec4 center; /* 0x00: the item turns around this point */
     Vec4 rot; /* 0x10 */

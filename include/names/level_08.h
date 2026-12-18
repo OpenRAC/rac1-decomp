@@ -68,7 +68,7 @@
 #define spawn_gunship_parts                                           func_L08_002E30E8
 #define update_linked_moby_parts                                      func_L08_002E33F0
 #define process_gunship_part_hits                                     func_L08_002E35C8
-#define Moby444Update                                                 func_L08_002E3860
+#define gunship_update_l08                                            func_L08_002E3860
 #define build_bolt_thief_target_list                                  func_L08_002E4118
 #define Batalia_BoltThiefUpdate                                       func_L08_002E4168
 #define draw_batalia_bolt_pickup_rotating_quad                        func_L08_002E6500
@@ -90,8 +90,8 @@
 #define the_plumber_batalia_update                                    func_L08_00307A98
 #define the_plumber_batalia_set_mode                                  func_L08_00307FF0
 #define spawn_paratrooper_projectile                                  func_L08_00308650
-#define Moby1349Update                                                func_L08_00308A00
-#define Moby1553Update                                                func_L08_00309998
+#define help_hints_update_l08                                         func_L08_00308A00
+#define cutscene_camera_target_update_l08                             func_L08_00309998
 #define effect_emitter_update                                         func_L08_0030A150
 #define queue_batalia_eight_textured_batches                          func_L08_0030A278
 #define queue_batalia_six_textured_batches                            func_L08_0030A350

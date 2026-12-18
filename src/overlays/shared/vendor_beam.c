@@ -30,7 +30,8 @@ extern int electric_beam_blend_addend_selector_gp SDATA(electric_beam_blend_adde
 
 #define BEAM_HALF_WIDTH 0.1f
 
-/* Puts corner `corner` of the quad beside a point: the first two at one end of the piece, the others at the other end. */
+/* Puts corner `corner` of the quad beside a point: the first two at one end of the piece, the others at the other
+   end. */
 #define SET_CORNER(place, side)                                                 \
     {                                                                           \
         qcopy(quads[0].corner[corner], place);                                  \

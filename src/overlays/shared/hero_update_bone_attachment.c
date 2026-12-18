@@ -63,7 +63,8 @@ extern int quartu_frame_count MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
 
-/* The hero's whole frame when they are not Ratchet himself (Hologuise or giant Clank). As Ratchet it stops after the move. The glow of the
+/* The hero's whole frame when they are not Ratchet himself (Hologuise or giant Clank). As Ratchet it stops after the
+   move. The glow of the
    Hologuise beats faster the higher glow_pulse_level is, and another item chosen takes the Hologuise off. */
 void update_hero_and_vehicle_mode_effects(void) {
     int toggle, item, blue_wave;
@@ -183,7 +184,7 @@ void update_enabled_item_tint_from_hero(void) {
 
 extern float g_frame_time MACRO_ADDR;
 
-extern char D_L15_0017AD40[];
+extern char quartu_hero_bones_0_rot[];
 extern void update_moby_vertical_oscillation_v(char *, float *, float *, float, float) __asm__("func_L00_00263B78");
 /* Bobs the hero and the hoverboard under them, while it is on the ground. */
 void l15_apply_hero_vertical_oscillation(void) {
@@ -201,7 +202,7 @@ void l15_apply_hero_vertical_oscillation(void) {
             v.q = 0;
             v.f[2] = 0.21f;
             transform_vector_by_basis(&v, &v, &s->rot_row0);
-            euler_to_matrix(m, D_L15_0017AD40);
+            euler_to_matrix(m, quartu_hero_bones_0_rot);
             transform_vector(&v, &v, m);
             FastVecAdd(&((Moby *)P->hoverboard_moby)->pos, &((Moby *)P->hoverboard_moby)->pos, &v);
         }

@@ -14,7 +14,7 @@
 #define display_update                                              func_L09_002EEF80
 #define tumbling_debris_update                                      func_L09_002F0780
 #define shrinking_tumbling_debris_update                            func_L09_002F0D00
-#define Moby1000Update                                              func_L09_00301C38
+#define help_hints_update_l09                                       func_L09_00301C38
 #define refueling_station_update                                    func_L09_003050C0
 #define airship_chain_link_update                                   func_L09_00305710
 #define turret_update                                               func_L09_00306030

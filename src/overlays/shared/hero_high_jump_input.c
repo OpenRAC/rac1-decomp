@@ -123,7 +123,8 @@ extern float g_frame_time_s SDATA(g_frame_time); /* KEPT: read through the gp he
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int hero_run_step_start_frames_1 MACRO_ADDR;
 
-/* What the hero does when a move ends on the ground: slide on ice, crouch, run, stop, or stand still once they have been
+/* What the hero does when a move ends on the ground: slide on ice, crouch, run, stop, or stand still once they have
+   been
    on the ground for a while.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00229010.c, FUN_L00_002293a8. */
 void update_hero_locomotion_state(void) {

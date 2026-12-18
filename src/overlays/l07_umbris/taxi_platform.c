@@ -1586,7 +1586,8 @@ void ocean_umbris_update(Moby *moby) {
 extern float umbris_zero_vec[] MACRO_ADDR;
 extern int umbris_frame_count MACRO_ADDR;
 
-/* Bombomatic update: runs its fuse near the hero, bursts and drifts toward its target, with a state machine on m[0x20]. */
+/* Bombomatic update: runs its fuse near the hero, bursts and drifts toward its target, with a state machine on
+   m[0x20]. */
 void bombomatic_update(Moby *m) {
     struct BombomaticVars *d;
     struct HitMessage *hit_message;
@@ -1808,7 +1809,8 @@ unsigned char *spawn_fading_ring_effect(int a, void *pos, int b, float f0, float
     }
     return moby;
 }
-/* Draw callback of the class 0x419 effect: ten expanding rings of 10 arc segments each, drawn as two quads per step (second one lowered by 5); ported from the asm with the NTSC decomp draft as a guide, checked statically only. */
+/* Draw callback of the class 0x419 effect: ten expanding rings of 10 arc segments each, drawn as two quads per step
+   (second one lowered by 5); ported from the asm with the NTSC decomp draft as a guide, checked statically only. */
 typedef u32 u128_0F0D0 __attribute__((mode(TI), aligned(16)));
 typedef struct {
     char b[144];

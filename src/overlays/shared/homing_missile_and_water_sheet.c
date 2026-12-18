@@ -499,7 +499,8 @@ extern TexturePoint wave_offset[] MACRO_ADDR; /* how far each layer has moved, -
     l11_ocean_wave_grid_vertex_positions[n].z = pokitaru_ocean_height;
 
 /* Draws the sea: a strip that gets wider and changes its colour with the distance, the haze that stands at its far
-   edge, and two layers of waves around the camera that fade with the distance. The fog is nearly off while it does so. */
+   edge, and two layers of waves around the camera that fade with the distance. The fog is nearly off while it does
+   so. */
 void draw_pokitaru_ocean(Moby *m) {
     Vec4f v0;
     Vec4f v1;

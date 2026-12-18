@@ -2393,9 +2393,9 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                 f1 = vA[2] + random_float_between(0.0f, 0.5f);
                 vA[2] = f1;
                 add_vectors(vC, vA, ctx + 16);
-                f0 = random_float_between(0.0f, *(float *)&g_frame_time);
+                f0 = random_float_between(0.0f, g_frame_time);
                 vec_scale_to_length(vB, vB, f0);
-                f0 = random_float_between(*(float *)&g_frame_time * 2.5f, *(float *)&g_frame_time * 5.0f);
+                f0 = random_float_between(g_frame_time * 2.5f, g_frame_time * 5.0f);
                 vB[2] = f0;
                 r2 = scale_ticks(random_int_between(15, 30));
                 gc = (r17 << 8) | 0x7F000000;
@@ -2427,9 +2427,9 @@ int process_gadgebot_interaction_candidate(char *ctx, char *ow, Moby *moby, int 
                 f1 = vC[2] + random_float_between(0.0f, 0.5f);
                 vC[2] = f1;
                 add_vectors(vD, vC, ctx + 16);
-                f0 = random_float_between(0.0f, *(float *)&g_frame_time);
+                f0 = random_float_between(0.0f, g_frame_time);
                 vec_scale_to_length(vA, vA, f0);
-                f0 = random_float_between(*(float *)&g_frame_time * 2.5f, *(float *)&g_frame_time * 5.0f);
+                f0 = random_float_between(g_frame_time * 2.5f, g_frame_time * 5.0f);
                 vA[2] = f0;
                 r2 = scale_ticks(random_int_between(15, 30));
                 gc = (r17 << 8) | 0x7F000000;

@@ -6,7 +6,8 @@
 /* ItemInfo.slot */
 enum ItemSlot { ITEM_IN_HAND = 0, ITEM_ON_FEET = 1, ITEM_ON_HEAD = 2, ITEM_ON_BACK = 3 };
 
-/* What the menus know of an item: item_info_table[ITEM_...]. It starts like ItemDef (structs/item_def.h), the record that
+/* What the menus know of an item: item_info_table[ITEM_...]. It starts like ItemDef (structs/item_def.h), the record
+   that
    the hero code uses. */
 typedef struct ItemInfo {
     s32 name_id; /* 0x00: text */

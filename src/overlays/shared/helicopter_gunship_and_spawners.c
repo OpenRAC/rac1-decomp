@@ -1022,7 +1022,7 @@ extern char *spawn_homing_spark_projectile_r(char *, char *, int, int, float) __
 
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 
-extern char D_0013E633[];
+extern char hero_globals_base[];
 
 
 /* Updates the gunship (helicopter) moby: activation path (1), patrol route with gun aiming and shots (2),

@@ -533,7 +533,8 @@ extern int morphoray_chicken_next_slot SDATA(morphoray_chicken_next_slot);
 extern u8 morphoray_chicken_ai_params;
 
 /* Turns an enemy into a chicken, in the colour of the same light, with its back to the hero. The gold one is bigger and
-   takes more hits; the Suck Cannon can take the normal one. There is room for 20: the oldest one before that has to go. */
+   takes more hits; the Suck Cannon can take the normal one. There is room for 20: the oldest one before that has to
+   go. */
 char *spawn_morphoray_chicken(Moby *enemy) {
     float normal[4] __attribute__((aligned(16)));
     float turned[4] __attribute__((aligned(16)));
@@ -1530,7 +1531,8 @@ char *spawn_feather_moby(void *unused, void *pos, float *velocity) {
 
 extern float falling_moby_horizontal_velocity_scale_gp SDATA(falling_moby_horizontal_velocity_scale_gp);
 
-/* Feather: one frame. It sinks, turns and rocks from side to side up to 45 degrees; in its last half second it fades. */
+/* Feather: one frame. It sinks, turns and rocks from side to side up to 45 degrees; in its last half second it
+   fades. */
 void damped_falling_moby_update(Moby *m) {
     FeatherVars *vars = (FeatherVars *)m->pvars;
     float fall;

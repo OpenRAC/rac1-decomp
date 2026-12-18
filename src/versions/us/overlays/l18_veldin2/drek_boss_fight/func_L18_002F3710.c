@@ -1,5 +1,5 @@
 /* The US version. The shared one, in src/overlays/l18_veldin2/drek_boss_fight.c, says what it does. */
-void Moby1402Update(Moby *m) {
+void lift_update_l18(Moby *m) {
     VD *d = ((VD *)m->pvars);
     switch (m->state) {
         case 0:

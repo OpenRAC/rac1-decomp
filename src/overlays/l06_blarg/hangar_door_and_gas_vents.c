@@ -788,7 +788,7 @@ typedef struct {
     char p40[48];
     Vec v70;
 } Node_2F69D0;
-extern unsigned char D_0013E633[];
+extern unsigned char hero_globals_base[];
 extern char voice_pool[];
 extern unsigned char gHaveMorphORay[];
 extern unsigned char saved_mission_state[];
@@ -2660,11 +2660,11 @@ void update_alien_queen_hit_response_and_recovery(void *moby_) {
         if (hit->source != 0) {
             int oclass = *(short *)(hit->source + 166);
             switch (oclass) {
-                case 305:
+                case MOBY_CLASS_BLASTER_SHOT:
                     dmg *= 0.666f;
                     break;
                 case MOBY_CLASS_PYROCITOR:
-                case 121:
+                case MOBY_CLASS_BOMB_121:
                 case MOBY_CLASS_FROG:
                     dmg *= 1.5f;
                     break;
@@ -2841,7 +2841,7 @@ int update_alien_queen_intro_camera(Moby *moby) {
         qcopy(v0, blarg_camera_pos);
         pos = &moby->pos;
     } else {
-        t = *(float *)&g_frame_time_sq * 3.0f;
+        t = g_frame_time_sq * 3.0f;
         ApproachWithVelocity(&data->cam_t, &data->cam_t2, 1.0f, t, t, g_frame_time + g_frame_time);
         vec_scale_to_length(v1, &moby->rot_row0, 8.0f);
         FastVecAdd(v1, v1, &moby->pos);
@@ -2883,7 +2883,7 @@ int update_alien_queen_first_recovery_camera(Moby *moby) {
         qcopy(v0, blarg_camera_pos);
         pos = &moby->pos;
     } else {
-        t = *(float *)&g_frame_time_sq * 0.5f;
+        t = g_frame_time_sq * 0.5f;
         ApproachWithVelocity(&data->cam_t, &data->cam_t2, 1.0f, t, t, g_frame_time * 0.5f);
         vec_scale_to_length(v1, &moby->rot_row0, 8.0f);
         FastVecAdd(v1, v1, &moby->pos);

@@ -1592,7 +1592,8 @@ int should_trigger_wrench_hit_reaction(void) {
 /* KEPT: spawn_flare_particle with its floats behind the rest; with the order of the header the code is different. */
 extern void PartType53Spawn_v(void *, int, int, int, int, void *, float, float, float) __asm__("func_L00_00272F00");
 
-/* Adds n pairs of sparkles, which fly off in any direction. Each one starts a bit away from the last one: `pos` moves. */
+/* Adds n pairs of sparkles, which fly off in any direction. Each one starts a bit away from the last one: `pos`
+   moves. */
 void emit_randomized_sparkle_pairs(float *pos, int n) {
     float velocity[8];
     int i;
@@ -1691,7 +1692,8 @@ void process_mobies_near_returning_wrench(Moby *wrench) {
     }
 }
 
-/* Makes the way that a hit reaches shorter, the more it points away from where the hero looks: to 70% at 105 degrees. */
+/* Makes the way that a hit reaches shorter, the more it points away from where the hero looks: to 70% at 105
+   degrees. */
 void scale_wrench_collision_vector_by_heading(float *way) {
     float widest = DEG(105);
     float yaw = fast_atan2(way[0], way[1]);
@@ -2223,9 +2225,9 @@ LINKER_REMNANT("asm/overlays", func_L00_002AAD28);
 extern int level_screen_fade_on MACRO_ADDR;
 extern int level_screen_overlay_on MACRO_ADDR;
 /* KEPT: the moby of the charged blast, 0 none; the code only matches when it is read through a short. */
-extern short tracked_class_5f3_moby;
-#define CHARGED_BLAST (*(Moby **)&tracked_class_5f3_moby)
-#define CHARGED_BLAST_WORD (*(int *)&tracked_class_5f3_moby)
+extern short charged_blast_moby_l00;
+#define CHARGED_BLAST (*(Moby **)&charged_blast_moby_l00)
+#define CHARGED_BLAST_WORD (*(int *)&charged_blast_moby_l00)
 extern int level_screen_fade_rgba MACRO_ADDR;
 extern int level_screen_overlay_rgba MACRO_ADDR;
 extern long level_screen_overlay_gs_reg MACRO_ADDR;

@@ -555,8 +555,8 @@ void drek_final_boss_robot_update(Moby *moby) {
             if (d->f354 != 0) {
                 if (d->f33C == 0) {
                     moby_point_position(moby, 1, v1);
-                    d->f33C = (unsigned char *)spawn_drek_boss_electric_ball(moby, v1,
-                                                                             scale_ticks(drek_boss_class_3d7_ticks));
+                    d->f33C = (unsigned char *)spawn_drek_boss_electric_ball(
+                        moby, v1, scale_ticks(drek_boss_electric_ball_ticks));
                 } else if (fast_dec_timer(&d->f354) != 0) {
                     if (moby->next_seq != 9) {
                         MobyBlendAnimation(moby, 9, 0, 0);

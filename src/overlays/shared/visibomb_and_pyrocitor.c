@@ -1960,7 +1960,8 @@ extern int taunter_effect_lifetime_frames SDATA(taunter_effect_lifetime_frames);
 
 extern void draw_taunter_effect_quads(Moby *);
 
-/* One frame of the rings: adds a new one from time to time while the Taunter plays, and moves the others away from it. */
+/* One frame of the rings: adds a new one from time to time while the Taunter plays, and moves the others away from
+   it. */
 void update_taunter_effect_slots(Moby *taunter) {
     TaunterRing *ring;
     unsigned short frames;

@@ -4,7 +4,8 @@
 /*
  * Ids of the items: the index into item_available, weapon_ammo_counts and item_defs, and HeroItemSlot.item_id.
  *
- * The names come from the game's own pickup messages (item_pickup_banner_ids, "You got the Sonic Summoner!") and from the
+ * The names come from the game's own pickup messages (item_pickup_banner_ids, "You got the Sonic Summoner!") and from
+ * the
  * moby class in item_defs. 0 is no item, and -1 is what hero_slot_item_id returns for an empty slot.
  */
 enum ItemId {

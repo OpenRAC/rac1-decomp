@@ -779,7 +779,7 @@ typedef struct {
 extern short D_L02_00161FE8_ED358 SDATA(D_L02_00161FE8);
 extern short D_L02_00161FEC_ED358 SDATA(D_L02_00161FEC);
 extern s32 shard_debris_head_color MACRO_ADDR;
-extern LevelFx D_L02_001B2980;
+extern LevelFx l02_projectile_trail_particle_tint_source;
 
 
 /* Shard debris update: drifts along its velocity, sheds particle trails and expires when its timer runs out.

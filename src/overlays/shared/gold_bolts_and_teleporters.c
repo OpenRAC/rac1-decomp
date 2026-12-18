@@ -756,12 +756,12 @@ void cutscene_trigger_update(Moby *m) {
 extern char pool_tiles[];
 
 /* Register this level's vendor data set. */
-void Moby751Draw(void) {
+void render_level_water_grids_l01(void) {
     render_water_grids(pool_tiles, 21);
 }
 extern float cutscene_big_head_scale_gp SDATA(cutscene_big_head_scale_gp);
 
-/* Resets the marker record's scale once, for mobys of the caller's class or class 0x32B. */
+/* Resets the marker record's scale once, for mobys of the caller's class or Mayor Novalis. */
 void attach_cutscene_big_head_manipulator(char *a) {
     if (novalis_game_mode == 2 && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;

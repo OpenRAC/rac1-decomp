@@ -1,5 +1,5 @@
 /* The US version. The shared one, in src/overlays/l08_batalia/commando_deserter_and_effects.c, says what it does. */
-void Moby1349Update(char *m) {
+void help_hints_update_l08(char *m) {
     VData *data = *(VData **)(m + 0x78);
     int elapsed;
     int time;

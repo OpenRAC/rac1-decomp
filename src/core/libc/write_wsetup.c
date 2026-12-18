@@ -30,7 +30,7 @@ int _write_r(int *errOut, void *a, void *b, void *c) {
 /* newlib's stdio types (sys/reent.h, 1999-2000), under local names. */
 
 /* _impure_ptr, typed; the declaration in scope above is `void *`. */
-extern struct _reent_nl *D_0012F86C NOT_SDA;
+extern struct _reent_nl *_impure_ptr NOT_SDA;
 
 /*
  * __swsetup, newlib's text (stdio/wsetup.c), called before the first

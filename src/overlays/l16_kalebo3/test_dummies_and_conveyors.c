@@ -2698,7 +2698,7 @@ void compute_triggered_scene_path_pose(char *moby, void *out1, float *out2) {
 }
 
 /* Update moby 800: waits for a trigger value, then plays an effect and deletes itself. */
-void Moby800Update(char *moby) {
+void breakable_prop_update_l16(char *moby) {
     int flag = 0;
     struct HitMessage *p = (struct HitMessage *)MobyGetHitMessage(moby, 0x10000, 0);
     switch (*(unsigned char *)(moby + 32)) {

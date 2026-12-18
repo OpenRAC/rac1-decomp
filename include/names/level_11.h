@@ -126,7 +126,7 @@
 #define pokitaru_mobys                                            D_L11_00160058
 #define pokitaru_moby_groups                                      D_L11_001AC540
 #define l11_three_per_side_child_mobys                            D_L11_001DA9E0
-#define pokitaru_class_481_mobys                                  D_L11_00161FB0
+#define child_sets_second_mobys                                   D_L11_00161FB0
 #define pokitaru_cinematic_mode                                   D_L11_0015F6A8
 #define l11_ocean_wave_grid_vertex_positions                      D_L11_001DA1D8
 #define pokitaru_pool_draw_tiles                                  D_L11_00161350
@@ -480,8 +480,8 @@
 #define pokitaru_pool_draw_max_255                                D_L11_00161290
 #define pokitaru_pool_draw_param_48                               D_L11_00161294
 #define child_sets_left_swing_progress                            D_L11_00161F58
-#define pokitaru_class_483_mobys                                  D_L11_00161FA0
-#define pokitaru_class_482_mobys                                  D_L11_00161FC0
+#define child_sets_fourth_mobys                                   D_L11_00161FA0
+#define child_sets_third_mobys                                    D_L11_00161FC0
 #define child_grid_fade_start_word                                D_L11_00161FE4
 #define pokitaru_camera_pos_z                                     D_L11_00167848
 #define ship_hp_bar_palette_address_base                          D_L11_0015F520

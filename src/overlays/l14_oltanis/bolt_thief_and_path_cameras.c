@@ -113,8 +113,8 @@ struct MorphorayVars {
     f32 size[4]; /* 0x50 */
 };
 
-/* Moby 1397. */
-struct Moby1397Vars {
+/* An unfolding column piece (unfolding_column_piece_update). */
+struct UnfoldingColumnPieceVars {
     u8 pad_00[32];
     s32 unk_20; /* 0x20 */
     s16 unk_24; /* 0x24 */
@@ -1318,10 +1318,10 @@ char *create_unfolding_column_pivot(char *owner) {
 /* steps the moby from state 0 to 1 and 2 to 3, setting its pvars. Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l14/gameplay/vendor/00300e00.c, FUN_L14_003061d8. */
 void unfolding_column_piece_update(Moby *arg) {
     Moby *moby = arg;
-    struct Moby1397Vars *d;
+    struct UnfoldingColumnPieceVars *d;
     switch ((unsigned char)*(char *)&moby->state) {
         case 0:
-            d = (struct Moby1397Vars *)moby->pvars;
+            d = (struct UnfoldingColumnPieceVars *)moby->pvars;
             d->unk_28 = 4;
             d->unk_20 = 0;
             d->unk_24 = 0;
@@ -1329,7 +1329,7 @@ void unfolding_column_piece_update(Moby *arg) {
             moby->state = 1;
             break;
         case 2:
-            ((struct Moby1397Vars *)moby->pvars)->unk_3E = 5;
+            ((struct UnfoldingColumnPieceVars *)moby->pvars)->unk_3E = 5;
             moby->state = 3;
             break;
     }

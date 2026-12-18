@@ -2432,7 +2432,8 @@ enum SwingshotHookState {
     HOOK_CLOSES = 7
 };
 
-/* The hook of the Swingshot: one frame. Opens and closes with the state of the Swingshot, and goes when that is gone. */
+/* The hook of the Swingshot: one frame. Opens and closes with the state of the Swingshot, and goes when that is
+   gone. */
 void swingshot_hook_update(Moby *m) {
     SwingshotHookVars *vars;
     Moby *owner;

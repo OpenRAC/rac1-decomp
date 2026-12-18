@@ -2008,24 +2008,24 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
             }
         }
         switch (m->oclass) {
-            case 224:
-            case 1218:
+            case MOBY_CLASS_AMMOCRATE:
+            case MOBY_CLASS_GRAY_RADAR_ICON_TWO_CONTACT:
                 draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 260));
                 break;
-            case 228:
-            case 1220:
+            case MOBY_CLASS_JET_FIGHTER_HEALTH_CRATE:
+            case MOBY_CLASS_GRAY_RADAR_BLIP_CONTACT:
                 draw_fighter_jet_radar_icon(a3, a2, m, 2, 0x75808080, *(int *)(p + 260));
                 break;
-            case 82:
+            case MOBY_CLASS_ORANGE_RADAR_CONTACT:
                 draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75004080, *(int *)(p + 260));
                 break;
-            case 83:
+            case MOBY_CLASS_YELLOW_RADAR_CONTACT:
                 draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75007080, *(int *)(p + 260));
                 break;
-            case 388:
-            case 401:
-            case 1003:
-            case 1284:
+            case MOBY_CLASS_UNMARKED_COUNTED_TARGET:
+            case MOBY_CLASS_UNCOUNTED_MARKED_TARGET:
+            case MOBY_CLASS_PRIORITY_LOCK_TARGET:
+            case MOBY_CLASS_MARKED_COUNTED_TARGET:
                 project_to_screen(v, &m->pos);
                 if (m->oclass != MOBY_CLASS_UNMARKED_COUNTED_TARGET) {
                     if (m->visible != 0) {
@@ -2092,8 +2092,8 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                     }
                 }
                 break;
-            case 111:
-            case 1214:
+            case MOBY_CLASS_FLAG_GATED_MARKED_TARGET:
+            case MOBY_CLASS_FLAG_GATED_SCREEN_MARKER_TARGET:
                 if (!(m->flags & MOBY_HIDDEN)) {
                     project_to_screen(v, &m->pos);
                     if (m->visible != 0) {
@@ -2108,7 +2108,7 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                     draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 260));
                 }
                 break;
-            case 1215:
+            case MOBY_CLASS_STATE_GATED_MARKED_TARGET:
                 if (!(m->flags & MOBY_HIDDEN) && m->state >= 2) {
                     project_to_screen(v, &m->pos);
                     if (m->visible != 0) {
@@ -2123,17 +2123,17 @@ int select_fighter_jet_target_and_draw_indicators(int a, char *p, char *a2, void
                     draw_fighter_jet_radar_icon(a3, a2, m, 1, 0x75808080, *(int *)(p + 260));
                 }
                 break;
-            case 389:
-            case 390:
-            case 391:
-            case 392:
-            case 393:
-            case 394:
-            case 395:
-            case 396:
-            case 399:
-            case 400:
-            case 1332:
+            case MOBY_CLASS_EXCLUDED_FROM_RADAR:
+            case MOBY_CLASS_RADAR_RENDER_BYPASS:
+            case MOBY_CLASS_RADAR_ICON_SUPPRESSED:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_392:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_393:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_394:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_395:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_396:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_399:
+            case MOBY_CLASS_QWARKS_STARFIGHTER_PART_400:
+            case MOBY_CLASS_RADAR_DRAW_SUPPRESSED:
             case 1333:
             case 1334:
             case 1335:

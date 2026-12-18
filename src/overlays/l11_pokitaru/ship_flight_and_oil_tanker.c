@@ -2195,7 +2195,7 @@ void update_moby_target_heading_and_conditional_movement(char *m, float *p) {
     dist = get_moby_anim_frame(m);
     if (((Moby *)m)->seq == ((Moby *)m)->next_seq) {
         if (8.0f < dist && dist < 22.0f) {
-            data->walk_speed = l11_puffoid_horizontal_speed_limit * *(float *)&g_frame_time;
+            data->walk_speed = l11_puffoid_horizontal_speed_limit * g_frame_time;
             v[0] = FastCos(((Moby *)m)->rot.z) * 2;
             v[1] = FastSin(((Moby *)m)->rot.z) * 2;
             v[2] = 0;

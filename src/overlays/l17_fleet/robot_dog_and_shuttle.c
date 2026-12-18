@@ -1204,7 +1204,7 @@ extern struct {
 } D_L17_0016D1E0;
 
 /* Update moby: on first tick set state 1 and 0xFF at 0x30; later dispatch through a table. */
-void Moby750SparkTriggerUpdate(unsigned char *m) {
+void cutscene_camera_target_update_l17(unsigned char *m) {
     switch (m[32]) {
         case 0:
             m[48] = 255;
@@ -1699,7 +1699,7 @@ char *try_activate_blarg_ship_from_list(int list) {
 }
 
 /* UpdateMoby 1873: wait for a target, then play two effects and delete itself. */
-void Moby1873Update(unsigned char *m) {
+void shattering_prop_update_l17(unsigned char *m) {
     int flag = 0;
     struct HitMessage *p = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
     switch (m[32]) {

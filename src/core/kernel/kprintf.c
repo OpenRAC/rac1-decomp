@@ -57,7 +57,7 @@ void deci2Putchar(int c) {
         kputs(deci2_output_buffer);
         count = deci2_buffered_byte_count;
     }
-    if (c == 0xA) {
+    if (c == '\n') {
         deci2_buffered_byte_count = 0;
         deci2_output_buffer[count] = c;
         deci2_output_buffer[count + 1] = 0;
@@ -74,7 +74,7 @@ extern int kputchar(int c);
    the serial port. '\n' is expanded to a CR/LF pair (write '\r' then the
    original character); anything else is written as-is via kputchar. */
 void serialPutchar(int c) {
-    if (c == 0xA) {
+    if (c == '\n') {
         kputchar(0xD);
         kputchar(0xA);
     } else {
@@ -1334,9 +1334,9 @@ void fs_receive_handler(s32 *arg) {
             u.b.dest = bs->dest;
             u.b.size = bs->size;
             n = u.b.size.v;
-            if (n > 0x400) {
-                u.b.size.v = 0x400;
-                n = 0x400;
+            if (n > 1024) {
+                u.b.size.v = 1024;
+                n = 1024;
             }
             libc_memcpy((void *)u.b.dest.v, pkt + 0x1C, n);
             break;
@@ -1555,13 +1555,13 @@ s32 sceOpen(const u8 *path, s32 flags, ...) {
         return -0x13;
     }
     mode = *(s32 *)arguments;
-    for (path_index = 0; path_index < 0x400; path_index++) {
+    for (path_index = 0; path_index < 1024; path_index++) {
         if ((request->path[path_index] = path[path_index]) == 0) {
             break;
         }
     }
-    if (path_index == 0x400) {
-        request->path[0x3FF] = 0;
+    if (path_index == 1024) {
+        request->path[1023] = 0;
     }
     slot_index = file_slot - fs_iob_table_r;
     request->flags = (s32)(flags & 0x6FFFFFFF);

@@ -3021,7 +3021,7 @@ void update_item_preview_transform(Moby *moby) {
     cosine = FastCos(moby->rot.z);
     back_offset = -forward_offset;
     sine = FastSin(moby->rot.z);
-    (*(f32 *)&moby->pos.x) += back_offset * sine + side_offset * cosine;
+    moby->pos.x += back_offset * sine + side_offset * cosine;
     moby->pos.y += forward_offset * cosine + side_offset * sine;
 }
 

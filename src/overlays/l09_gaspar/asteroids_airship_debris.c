@@ -1676,7 +1676,7 @@ extern void update_moby_rotation_oscillation_r(void *, float *, float *, float, 
 
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 extern float g_frame_scale_sq MACRO_ADDR;
-extern unsigned char D_0013E633[];
+extern unsigned char hero_globals_base[];
 extern float D_L09_00161A74_2F9A50 SDATA(D_L09_00161A74);
 extern float D_L09_00161A78_2F9A50 SDATA(D_L09_00161A78);
 extern float D_L09_00161A7C_2F9A50 SDATA(D_L09_00161A7C);
@@ -1774,7 +1774,7 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
 /* UpdateMoby_1000: timer and sound bookkeeping */
-void Moby1000Update(Moby *moby) {
+void help_hints_update_l09(Moby *moby) {
     int *data = ((int *)moby->pvars);
     unsigned char *q;
     unsigned char *b;

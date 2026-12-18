@@ -13,7 +13,7 @@
 #define update_shuttle_travel_and_camera                                   func_L17_002F3CC0
 #define fleet_camera_box_watcher_update                                    func_L17_002F4210
 #define blarg_ship_1843_update                                             func_L17_002F5C18
-#define Moby1873Update                                                     func_L17_002F6DA0
+#define shattering_prop_update_l17                                         func_L17_002F6DA0
 #define breakaway_prop_update                                              func_L17_002F6ED0
 #define compute_vertex_to_reference_sphere_map_uvs                         func_L17_002F7C78
 #define l17_hero_idle_sequence                                             func_L17_00202740
@@ -60,7 +60,7 @@
 #define adjust_fighter_jet_steering_for_flight_bounds                      func_L17_002EFA20
 #define build_magnet_elevator_camera_pose                                  func_L17_002F04D0
 #define update_robot_dog_glow_effects                                      func_L17_002F1D20
-#define Moby750SparkTriggerUpdate                                          func_L17_002F49B8
+#define cutscene_camera_target_update_l17                                  func_L17_002F49B8
 #define fleet_camera_pos                                                   D_L17_00167740
 #define fleet_camera_points                                                D_L17_0016016C
 #define fleet_frame_count                                                  D_L17_0015F6B0

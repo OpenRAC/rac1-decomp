@@ -119,7 +119,7 @@ struct AttachedRocketVars {
     s32 life; /* 0x2C */
 };
 
-/* Gemlik projectile (class 0x4D6). */
+/* Gemlik projectile (Gemlik Shot). */
 struct GemlikProjectileVars {
     Vec4A dir; /* 0x00 */
     Vec4A start_pos; /* 0x10 */
@@ -2023,7 +2023,7 @@ extern char *CreateMoby_m(int) __asm__("func_0020D348");
 
 extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
 
-/* Spawns the class 0x4D6 moby aimed along dir with a pitch and yaw, and sets up its data block. */
+/* Spawns the Gemlik Shot moby aimed along dir with a pitch and yaw, and sets up its data block. */
 char *spawn_gemlik_projectile(float speed, float *pos, float *dir, void *arg) {
     Moby *m;
     struct GemlikProjectileVars *p;

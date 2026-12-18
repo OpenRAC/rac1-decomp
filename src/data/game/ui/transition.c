@@ -17,7 +17,7 @@ int shrub_count DATA_SECTION(D_001604D0) = {0};
 
 int tie_count DATA_SECTION(D_0016105C) = {0};
 
-u32 moby_class_472_sound_defs[] DATA_SECTION(D_001862E0) = {
+u32 menu_panel_sound_defs[] DATA_SECTION(D_001862E0) = {
 #include "data_inc/D_001862E0.inc"
 };
 

@@ -4,8 +4,10 @@
 #include "common.h"
 
 /*
- * How a movie plays: the file goes from the disc to a ring (ReadBuf). From there sce_mpeg_demux_pss_ring_buffer hands the
- * picture to one ring (ViBuf), which the DMA sends to the IPU, and the sound to another one (AudioDec), which goes to the
+ * How a movie plays: the file goes from the disc to a ring (ReadBuf). From there sce_mpeg_demux_pss_ring_buffer hands
+ * the
+ * picture to one ring (ViBuf), which the DMA sends to the IPU, and the sound to another one (AudioDec), which goes to
+ * the
  * IOP. A thread of its own makes pictures of it, for a ring of two (VoBuf). Each vertical blank shows the next one.
  */
 

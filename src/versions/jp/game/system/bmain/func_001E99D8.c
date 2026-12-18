@@ -142,11 +142,11 @@ void startlevel(void) {
     startlevel_sound_defs[3].bank = bank;
     startlevel_sound_defs[4].bank = bank;
     startlevel_sound_defs[5].bank = bank;
-    moby_class_472_sound_defs[0].bank = bank;
-    moby_class_472_sound_defs[1].bank = bank;
-    moby_class_472_sound_defs[2].bank = bank;
-    moby_class_472_sound_defs[3].bank = bank;
-    moby_class_472_sound_defs[4].bank = bank;
+    menu_panel_sound_defs[0].bank = bank;
+    menu_panel_sound_defs[1].bank = bank;
+    menu_panel_sound_defs[2].bank = bank;
+    menu_panel_sound_defs[3].bank = bank;
+    menu_panel_sound_defs[4].bank = bank;
     startlevel_sound_defs[6].bank = bank;
     level_sound_defs = startlevel_sound_defs;
     level_sound_def_count = 7;
@@ -158,7 +158,7 @@ void startlevel(void) {
         SetPalMode();
         PutDispBuffer();
     }
-    p = D_0013E130;
+    p = level_render_state;
     space_load_level = g_current_level_index;
     ((SpaceFlight *)p)->unk2A = 1;
     g_current_level_index = -1;

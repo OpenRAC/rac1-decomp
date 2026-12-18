@@ -105,7 +105,7 @@
 #define transform_moby_vector_table_to_world_space                    func_L05_0031ADF8
 #define qwarks_trailer_update                                         func_L05_0031B138
 #define spawn_lamp_destroyed_from_source                              func_L05_0031E670
-#define Moby1550Update                                                func_L05_0031EAD8
+#define cutscene_camera_target_update_l05                             func_L05_0031EAD8
 #define update_hero_follow_camera_focus                               func_L05_0032A868
 #define set_camera_follow_parameters                                  func_L05_0032A9D0
 #define build_hero_follow_camera_transform                            func_L05_0032AA50

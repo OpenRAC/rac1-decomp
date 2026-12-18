@@ -185,7 +185,7 @@ void update_resident_gameplay_state(void) {
                     } else {
                         moby->shadow_range = 0;
                     }
-                } else if (moby->oclass == 10) {
+                } else if (moby->oclass == MOBY_CLASS_CLANK_10) {
                     if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
                         if (sequence_s.frame <= scale_game_frame_count(350)) {
                             moby->shadow_range = 24;
@@ -201,7 +201,7 @@ void update_resident_gameplay_state(void) {
                 if (moby->shadow_range != 0) {
                     update_moby_shadow_range_s(moby);
                 }
-                if (moby->oclass == 10) {
+                if (moby->oclass == MOBY_CLASS_CLANK_10) {
                     noop_callback_f(moby);
                 }
                 if (moby->oclass == MOBY_CLASS_RATCHET) {

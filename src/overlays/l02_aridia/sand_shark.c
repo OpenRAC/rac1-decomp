@@ -1391,7 +1391,8 @@ typedef struct {
     /* 0x220 */ char *target;
 } L02BotData;
 
-/* UpdateMoby_612: state machine of an Aridia enemy that walks to its post, turns to the hero, fires and wanders back. */
+/* UpdateMoby_612: state machine of an Aridia enemy that walks to its post, turns to the hero, fires and wanders
+   back. */
 void constructorbot_update(unsigned char *raw) {
     enum {
         L02_BOT_INITIALIZE = 0,

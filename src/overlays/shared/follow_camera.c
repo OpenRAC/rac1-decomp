@@ -363,7 +363,8 @@ extern int beam_slot_state[] MACRO_ADDR;
 extern int beam_endpoint_light[] MACRO_ADDR;
 extern int beam_tip_light[] MACRO_ADDR;
 extern int beam_slot_id[] MACRO_ADDR;
-/* Frees one slot: clears its two state words and releases its two handles. MACRO_ADDR arrays, as the NTSC decomp declares them. */
+/* Frees one slot: clears its two state words and releases its two handles. MACRO_ADDR arrays, as the NTSC decomp
+   declares them. */
 void release_beam_slot(int i) {
     int v;
     v = beam_endpoint_light[i];

@@ -24,7 +24,7 @@
 #define path_progress_mover_update                   func_L04_002D8348
 #define upper_door_update                            func_L04_002E2BB8
 #define suck_cannon_update                           func_L04_002E2DF0
-#define Moby1343Update                               func_L04_002E57F8
+#define help_hints_update_l04                        func_L04_002E57F8
 #define update_moby_movement_with_sphere_collision   func_L04_001F39B0
 #define DrawEudoraSky                                func_L04_00231860
 #define animation_start                              func_L04_00242868

@@ -56,7 +56,8 @@ enum SentrybotAnim {
     SENTRYBOT_ANIM_LOOK = 15
 };
 
-/* Sentrybot: walks along a path, turns to what it notices, raises the alarm and shoots when it sees the hero. Numbers of
+/* Sentrybot: walks along a path, turns to what it notices, raises the alarm and shoots when it sees the hero. Numbers
+   of
    other mobys are -1 when there is none. */
 typedef struct SentrybotVars {
     u8 pad_00[32];

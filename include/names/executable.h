@@ -1437,7 +1437,7 @@
 #define startlevel_code_addr                                   D_0015F05C
 #define startlevel_clear_end                                   D_00165530
 #define startlevel_sound_defs                                  D_00186200
-#define moby_class_472_sound_defs                              D_001862E0
+#define menu_panel_sound_defs                                  D_001862E0
 #define str_loading_sound_bank                                 D_001E79C0
 #define underwater_screen_tint_r                               D_001611C0
 #define underwater_screen_tint_g                               D_001611C1

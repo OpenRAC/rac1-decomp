@@ -24,13 +24,13 @@
 #define toxic_crab_update                                               func_L10_002E30F8
 #define BlargShipUpdate                                                 func_L10_002E5E48
 #define directional_particle_emitter_update                             func_L10_002E6FA0
-#define Moby1344Update                                                  func_L10_002E9978
+#define help_hints_update_l10                                           func_L10_002E9978
 #define gun_update                                                      func_L10_002E9E70
 #define gate_1_update                                                   func_L10_002EAA08
 #define emit_burst_spark_particle                                       func_L10_002EB8A8
 #define emit_timed_spark_particle                                       func_L10_002EBB70
 #define emit_height_adjusted_burst_spark_particle                       func_L10_002EBDC8
-#define Moby1855Update                                                  func_L10_002ECAB0
+#define shattering_prop_update_l10                                      func_L10_002ECAB0
 #define spawn_destruction_replacement_moby                              func_L10_002ECC80
 #define update_path_flythrough_camera                                   func_L10_002F72D8
 #define SkyFrameDraw                                                    func_L10_002318E8
@@ -58,8 +58,8 @@
 #define draw_moby_animated_quad_layers                                  func_L10_002EA578
 #define gate_2_update                                                   func_L10_002EAD50
 #define configurable_particle_emitter_update                            func_L10_002EB5B0
-#define Moby1555Update                                                  func_L10_002EC098
-#define Moby1856Update                                                  func_L10_002ECBA0
+#define cutscene_camera_target_update_l10                               func_L10_002EC098
+#define breakable_prop_update_l10                                       func_L10_002ECBA0
 #define activate_descriptor                                             func_L10_002F6E10
 #define check_descriptor_hero_trigger                                   func_L10_002F6E38
 #define evaluate_descriptor_eligibility                                 func_L10_002F79B8

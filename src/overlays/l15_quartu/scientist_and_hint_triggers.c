@@ -438,14 +438,14 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int quartu_pending_help_flag MACRO_ADDR;
 extern int quartu_alarm_on MACRO_ADDR;
 extern char quartu_help_message_state[];
-extern char D_0014171B[];
+extern char help_stats_base[];
 extern char help_records[];
 extern char gSpecialItems[];
 extern unsigned char gHaveHeliPack[];
 
 /* Quartu moby update (class 1469): hint and dialogue triggers from the hero's zones, with the play-time
    records of the two hint messages. */
-void Moby1469Update(Moby *m) {
+void help_hints_update_l15(Moby *m) {
     Talk *t = (struct Talk *)m->pvars;
     int st = m->state;
     Moby *e;

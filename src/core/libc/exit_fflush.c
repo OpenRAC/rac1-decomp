@@ -16,7 +16,7 @@
 /* newlib's stdio types (sys/reent.h, 1999-2000), under local names. */
 
 /* _impure_ptr, typed; the declaration in scope above is `void *`. */
-extern struct _reent_nl *D_0012F86C NOT_SDA;
+extern struct _reent_nl *_impure_ptr NOT_SDA;
 
 /* exit, newlib's text: run the atexit handlers (LIFO), the reent's
    cleanup hook (_cleanup_r), then _exit, as a tail jump. */

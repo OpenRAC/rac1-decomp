@@ -308,7 +308,7 @@ void update_hydrodisplacer_faucet_pulse_color(void *mv) {
             moby->command = 0;
         }
     } else {
-        ApproachValue(&data->pulse, 0.0f, *(float *)&g_frame_time);
+        ApproachValue(&data->pulse, 0.0f, g_frame_time);
     }
     if (data->pulse != 0.0f) {
         s = FastAddRots(data->phase, g_frame_time * DEG(360));

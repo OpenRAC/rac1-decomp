@@ -74,13 +74,13 @@
 #define apply_snagglebeast_big_head_cheat                 func_L07_00315430
 #define detach_snagglebeast_rope_particles                func_L07_0031A268
 #define mark_mine_for_removal                             func_L07_0031AA68
-#define Moby1133Update                                    func_L07_0031C7C0
+#define swing_gate_update_l07                             func_L07_0031C7C0
 #define equalizer_ammo_spawner_update                     func_L07_0031E6B0
 #define cutscene_effects_update                           func_L07_0031FF78
 #define mushroom_update                                   func_L07_003207A8
 #define robot_head_update                                 func_L07_00320980
 #define seashell_update                                   func_L07_00320B50
-#define Moby1789Update                                    func_L07_00320CD0
+#define cutscene_joint_trails_update_l07                  func_L07_00320CD0
 #define GunMoby_HandleHit                                 func_L07_0031B620
 #define MovingMobyL07_Update                              func_L07_0031BDB8
 #define door_update                                       func_L07_003121D0

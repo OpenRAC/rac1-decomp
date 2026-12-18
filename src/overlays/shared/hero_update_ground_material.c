@@ -100,7 +100,8 @@ extern int truncate_float_to_s32(float);
 
 extern void update_hero_ground_material_effects(void);
 
-/* The hero's whole frame when they are not Ratchet himself (the Hologuise). As Ratchet it stops after the move. The glow of the
+/* The hero's whole frame when they are not Ratchet himself (the Hologuise). As Ratchet it stops after the move. The
+   glow of the
    Hologuise beats faster the higher glow_pulse_level is, and another item chosen takes the Hologuise off. */
 void hero_frame_update(void) {
     int toggle, item, blue_wave;
@@ -1605,7 +1606,8 @@ void request_hero_idle_state_for_vehicle_mode(void) {
 extern int get_hero_idle_animation_index(int a);
 extern int novalis_hero_run_step1_start_frame MACRO_ADDR;
 
-/* What the hero does when a move ends on the ground: crouch, run, stop, or stand still once they have been on the ground
+/* What the hero does when a move ends on the ground: crouch, run, stop, or stand still once they have been on the
+   ground
    for a while. */
 void l01_update_hero_locomotion_state(void) {
     Hero *b;

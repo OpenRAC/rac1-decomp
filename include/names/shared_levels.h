@@ -448,7 +448,7 @@
 #define explode_sucked_moby                                            func_L00_002DD3D8
 #define collect_drop_in_suck_beam                                      func_L00_002E0690
 #define hydrodisplacer_update                                          func_L00_002E0E50
-#define Moby1413Update                                                 func_L00_002E1E38
+#define help_hints_update_l00                                          func_L00_002E1E38
 #define veldin_robot_enemy_update                                      func_L00_002E2038
 #define draw_veldin_robot_effect_quad                                  func_L00_002E3128
 #define update_slot_panes_and_effects                                  func_L00_002E3700
@@ -1880,7 +1880,7 @@
 #define metal_detector_aim_direction_normalization_length_gp           D_L00_001619FC
 #define metal_detector_aim_perpendicular_normalization_length_gp       D_L00_00161A00
 #define metal_detector_aim_cross_reference_x_gp                        D_L00_00161A10
-#define tracked_class_5f3_moby                                         D_L00_00161490
+#define charged_blast_moby_l00                                         D_L00_00161490
 #define vendor_ring_a_angle                                            D_L00_00161464
 #define vendor_ring_b_angle                                            D_L00_00161468
 #define vendor_glow_pulse_phase                                        D_L00_0016146C
@@ -2047,7 +2047,7 @@
 #define cheat_scale_manipulator                                        D_L00_0017C480
 #define big_head_cutscene_fov_scale                                    D_L00_0015F67C
 #define controller_idle_frames_gp                                      D_L00_001610B0
-#define cheat_scale_manipulator_class_555                              D_L00_0017C500
+#define clank_cheat_scale_manipulator                                  D_L00_0017C500
 #define cheat_scale_manipulator_giant_clank                            D_L00_0017C4C0
 #define level_profile_mark_after_mobys                                 D_L00_001610B8
 #define level_profile_mark_after_hero                                  D_L00_001610C8

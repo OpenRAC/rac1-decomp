@@ -41,7 +41,7 @@ void srand(int seed) {
 /* newlib's rand(), as newlib writes it: one expression that reads
    _REENT (_impure_ptr) twice. _rand_next is the state, which srand
    (srand above) sets. */
-int func_001160D8(void) {
+int rand(void) {
     return (((struct _reent_nl *)_impure_ptr)->_rand_next =
                 ((struct _reent_nl *)_impure_ptr)->_rand_next * 1103515245 + 12345) &
            0x7FFFFFFF;
@@ -117,7 +117,7 @@ int _sbrk_r(int *errOut, int incr) {
     unsigned int r;
     SbrkErrno = 0;
     r = libc_glue_sbrk(incr);
-    if (r == 0xFFFFFFFF && SbrkErrno != 0) {
+    if (r == (unsigned int)-1 && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }
     return r;

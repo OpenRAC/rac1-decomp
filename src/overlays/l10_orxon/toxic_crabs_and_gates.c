@@ -1763,7 +1763,7 @@ extern unsigned char help_stats_base_r[] __asm__("D_0014171B");
 extern unsigned char race_gates_base[];
 
 /* Level 10 moby update (class 1344): tracks nearby targets and fires the level's event messages. */
-void Moby1344Update(Moby *m) {
+void help_hints_update_l10(Moby *m) {
     EvData *d = (EvData *)((int *)m->pvars);
     Moby *p;
     int flag;
@@ -1865,7 +1865,7 @@ extern LevelState_e9648 l10_save_state;
 #define FIRST ((char *)D_L10_00160058)
 #define GPT ((char *)D_L10_00160058)
 
-#define LIVE(o) ((o) != 0 && *(unsigned char *)((o) + 0x20) != 0xFE && *(unsigned char *)((o) + 0x20) != 0xFD)
+#define LIVE(o) ((o) != 0 && ((Moby *)(o))->state != 0xFE && ((Moby *)(o))->state != 0xFD)
 typedef struct Vars {
     s32 linked; /* 0x00: moby set to command 1 when the turret stops */
     s32 targets[3]; /* 0x04: slots of the three candidate targets, -1 = none */
@@ -2493,7 +2493,7 @@ struct L10Data {
 extern struct L10Data l10_level_mode_dispatch_data;
 
 /* update: wait for state 1, then act on the level's current mode */
-void Moby1555Update(char *m) {
+void cutscene_camera_target_update_l10(char *m) {
     switch (*(unsigned char *)(m + 32)) {
         case 0:
             ((unsigned char *)m)[48] = 255;
@@ -2520,7 +2520,7 @@ void Moby1555Update(char *m) {
 }
 
 /* Update for moby class 1855: waits, arms, then fires an effect and deletes itself. */
-void Moby1855Update(char *m) {
+void shattering_prop_update_l10(char *m) {
     int hit = 0;
     struct HitMessage *r = (struct HitMessage *)MobyGetHitMessage(m, 0x10000, 0);
     switch (*(unsigned char *)(m + 32)) {
@@ -2543,7 +2543,7 @@ void Moby1855Update(char *m) {
 }
 
 /* per-frame update: wait for a condition, then run, then clean up */
-void Moby1856Update(char *moby) {
+void breakable_prop_update_l10(char *moby) {
     int ok = 0;
     struct HitMessage *p = (struct HitMessage *)MobyGetHitMessage(moby, 0x10000, 0);
     switch (*(unsigned char *)(moby + 32)) {

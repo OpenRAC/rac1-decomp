@@ -782,7 +782,8 @@ int can_sentrybot_go_to_alarm(Moby *m) {
 
 /* The moby that a Sentrybot likes to look at: the closest one of its attention group that does something, within 8
    metres and 70 degrees, with nothing in between; 0 when there is none. When one of them is in state 7 or 15 it has to
-   look, wherever that one is. (BUG, assumed: the place it looks from goes up by a metre for each moby that it tests.) */
+   look, wherever that one is. (BUG, assumed: the place it looks from goes up by a metre for each moby that it
+   tests.) */
 Moby *find_sentrybot_attention_target(Moby *m) {
     SentrybotVars *vars = (SentrybotVars *)m->pvars;
     int best = 0;
@@ -3000,7 +3001,8 @@ void draw_alarm_flash(void) {
     emit_rgba_draw_packet(color & 0xFF, color >= 9, color >= 17, alpha);
 }
 
-/* Is the hero in water, or dying (hero_is_in_special_state)? Also when they hang at a ledge and water comes up to them. */
+/* Is the hero in water, or dying (hero_is_in_special_state)? Also when they hang at a ledge and water comes up to
+   them. */
 int hero_is_near_ground(void) {
     Hero *hero;
     float from[4];

@@ -8,8 +8,10 @@ struct Moby;
 struct Knockback;
 struct MobyRide;
 
-/* What other code may know about a moby that can be hit, aimed at, looked at or stood on. It is the first block that the
-   pvars of such a moby point to; get_moby_target_info_lvl returns it. Each field is named for what its readers do with it. */
+/* What other code may know about a moby that can be hit, aimed at, looked at or stood on. It is the first block that
+   the
+   pvars of such a moby point to; get_moby_target_info_lvl returns it. Each field is named for what its readers do with
+   it. */
 typedef struct MobyTargetInfo {
     f32 health; /* 0x00 alive while above 0 */
     s16 kind; /* 0x04 */

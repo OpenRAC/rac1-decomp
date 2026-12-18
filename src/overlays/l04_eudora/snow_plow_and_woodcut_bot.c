@@ -1635,7 +1635,7 @@ typedef struct {
     unsigned char pad[1108];
     unsigned char taken[0];
 } CollectFlags2BB8;
-extern CollectFlags2BB8 D_L04_001BB6C0 NOT_SDA;
+extern CollectFlags2BB8 l04_save_id_collection_state NOT_SDA;
 extern int level_completed_save_id_bits[];
 extern CollectMoby2BB8 *D_L04_00160058_pickups SDATA(D_L04_00160058);
 
@@ -1926,7 +1926,7 @@ extern unsigned short g_help_play_time_offset NOT_SDA;
 extern unsigned short usage_stats_entry25_count NOT_SDA;
 
 /* UpdateMoby_1343: tutorial hint and statistic triggers around the player on Eudora. */
-void Moby1343Update(Moby *moby) {
+void help_hints_update_l04(Moby *moby) {
     Data_2E57F8 *data = *(void **)&moby->pvars;
 
     switch (moby->state) {

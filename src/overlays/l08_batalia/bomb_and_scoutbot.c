@@ -504,7 +504,7 @@ void moby_248_update(char *moby) {
 extern char special_items_base[] NOT_SDA;
 extern unsigned char menu_item_enabled_25[] NOT_SDA;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
-extern char D_0014171B[] NOT_SDA;
+extern char help_stats_base[] NOT_SDA;
 extern int l08_paths[];
 extern const float bomber_tank_vars_b58_init SDATA(bomber_tank_vars_b58_init);
 extern float bomber_tank_vars_b5a_init SDATA(bomber_tank_vars_b5a_init);
@@ -2729,7 +2729,7 @@ Moby *spawn_rocket_435_projectile(void *pos, Moby *target, void *velocity, float
         distance = vec_distance_xy(reference, &moby->pos);
         reference = (float *)((char *)reference - 320);
         moby->rot.y = -fast_atan2(distance, reference[82] - moby->pos.z);
-        *(float *)&moby->rot.z = fast_atan2(reference[80] - moby->pos.x, reference[81] - moby->pos.y);
+        moby->rot.z = fast_atan2(reference[80] - moby->pos.x, reference[81] - moby->pos.y);
         scale = moby->pclass->scale;
         scale *= rocket_scale_multiplier_gp;
         moby->update_dist = 255;

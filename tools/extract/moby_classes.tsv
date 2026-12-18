@@ -5,8 +5,11 @@
 # function in any level have no name here and show their number.
 # The worn boots, the packs and the gadgets (173, 195, 407, 601, 608, 609, 614, 619) are from the game itself: the
 # class field of each item's row in item_defs.
+# Classes 10, 193, 811, 1277, 1280 and 1365 have no update function, so Lombyte has no row for them; their names are
+# from Wrench's data/underlay/rac_moby_classes.asset (GPL-3.0, github.com/chaoticgd/wrench).
 0	ratchet
 8	blarg_heavy_interceptor
+10	clank
 11	vendor
 13	bolt
 14	bolt_hexnut
@@ -79,6 +82,7 @@
 188	trespasser
 190	mine_glove
 192	bomb_glove
+193	chomper
 195	grindboots
 196	door
 197	door
@@ -324,6 +328,7 @@
 805	spawn_point
 806	nanotech_ball
 810	floating_platform
+811	mayor_novalis
 812	box
 815	beehive
 816	taxi
@@ -478,7 +483,9 @@
 1267	hoven_turret
 1269	mine
 1274	planetbuster_maximus_part
+1277	planetbuster_maximus_part
 1278	planetbuster_maximus_part
+1280	planetbuster_maximus_part
 1281	homing_mine_spawner
 1282	flame_door
 1283	the_plumber_batalia
@@ -507,6 +514,7 @@
 1362	door
 1363	door
 1364	door
+1365	clank
 1367	door
 1369	door
 1371	blarg_commander

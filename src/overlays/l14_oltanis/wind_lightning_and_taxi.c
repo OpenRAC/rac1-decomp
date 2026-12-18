@@ -2053,7 +2053,7 @@ void update_elevator_idle_glow(char *moby) {
         ((struct Moby *)moby)->glow_color = FastTweenColor(((struct Moby *)moby)->glow_color, 0x80303030, 0.1f);
     } else {
         int i, col;
-        float a = FastAddRots(data->glow, *(float *)&g_frame_time * DEG(360));
+        float a = FastAddRots(data->glow, g_frame_time * DEG(360));
         data->glow = a;
         i = truncate_float_to_s32_r((FastSin(a) * 4.0f - 3.0f) * 128.0f);
         if (i > 128)

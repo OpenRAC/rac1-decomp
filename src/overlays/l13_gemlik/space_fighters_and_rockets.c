@@ -1575,7 +1575,7 @@ typedef struct {
 } RotMoby;
 
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
-extern unsigned char D_0014171B[];
+extern unsigned char help_stats_base[];
 extern RotMoby *gemlik_moby_array_start_r __asm__("D_L13_00160058") MACRO_ADDR;
 extern void Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 

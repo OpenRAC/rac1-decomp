@@ -979,7 +979,7 @@ func_L01_002FBBD8	destroyable_cave_wall_update	descriptive	the NTSC decomp	destr
 func_L01_002FC140	agnogg_ship_front_update	descriptive	the NTSC decomp	agnogg_ship_front_update at US level 01 0x002FAD68 (src/overlays/l01/level_class_tables.c); US function table counterpart	AgnoggShipUpdate,MissionNpcUpdate
 func_L01_002FC988	cutscene_trigger_update	descriptive	the NTSC decomp	cutscene_trigger_update at US level 01 0x002FB5B0 (include/rnc/overlay/shared/props/rock.h); US function table counterpart	CameraTriggerUpdate,CutsceneTriggerUpdate
 func_L01_002FCC80	bridge_half_update	descriptive	the NTSC decomp	bridge_half_update at US level 01 0x002FB8A8 (src/overlays/l01/level_class_tables.c); US function table counterpart	HingedBridgeUpdate
-func_L01_002FE498	Moby751Draw	descriptive	config/names_local.tsv	body: draw callback registered with AddDrawCallback for moby; calls func_L01_002BA380 with data set and 0x15	Class751DrawCallback,render_level_water_grids
+func_L01_002FE498	render_level_water_grids_l01	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; body: draw callback registered with AddDrawCallback for moby; calls func_L01_002BA380 with data set and 0x15	Class751DrawCallback,render_level_water_grids
 func_L01_002FE4C0	pool_tiles_and_effects_update	descriptive	the NTSC decomp	pool_tiles_and_effects_update at US level 01 0x002FD0E8 (src/overlays/l01/level_class_tables.c); US function table counterpart	WaterSurfaceFxUpdate
 func_L01_002FED78	green_mushroom_update	descriptive	the NTSC decomp	green_mushroom_update at US level 01 0x002FD9A0 (src/overlays/l01/level_class_tables.c); US function table counterpart	BreakablePotUpdate
 func_L01_002FFF30	rippling_scroll_layers_update	descriptive	the NTSC decomp	rippling_scroll_layers_update at US level 01 0x002FEB58 (src/overlays/l01/level_class_tables.c); US function table counterpart	PulsingMeshUpdate
@@ -1254,7 +1254,7 @@ func_L00_002DBC40	suckcannon_update	descriptive	the NTSC decomp	suckcannon_updat
 func_L00_002DD3D8	explode_sucked_moby	descriptive	the NTSC decomp	spawn_suck_cannon_projectile_explosion at US level 00 0x002DBF28 (src/overlays/shared/weapons/suckcannon.c); US function table counterpart	SpawnExplosionBurst
 func_L00_002E0690	collect_drop_in_suck_beam	descriptive	the NTSC decomp	scatter_moby_from_hazards at US level 00 0x002DF1E0 (src/overlays/shared/weapons/suckcannon.c); US function table counterpart	ScatterMobyFromHazards
 func_L00_002E0E50	hydrodisplacer_update	descriptive	the NTSC decomp	hydrodisplacer_update at US level 00 0x002DF9A0 (include/rnc/overlay/shared/props.h); US function table counterpart	HydrodisplacerPadUpdate
-func_L00_002E1E38	Moby1413Update	descriptive	config/names_local.tsv	UpdateMoby_1413 per comment: trigger entries by hero state	help_hints_update
+func_L00_002E1E38	help_hints_update_l00	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_1413 per comment: trigger entries by hero state	help_hints_update
 func_L00_002E2038	veldin_robot_enemy_update	descriptive	the NTSC decomp	veldin_robot_enemy_update at US level 00 0x002E0B88 (include/rnc/overlay/l00/mobys.h); US function table counterpart	VendorUpdate
 func_L00_002E3128	draw_veldin_robot_effect_quad	descriptive	the NTSC decomp	draw_veldin_robot_effect_quad at US level 00 0x002E1C78 (src/overlays/l00/mobys/veldin_robot_enemy.c); US function table counterpart	DrawCameraFacingQuad
 func_L00_002E3700	update_slot_panes_and_effects	descriptive	the NTSC decomp	update_slot_panes_and_effects at US level 00 0x002E2250 (include/rnc/overlay/shared/rendering/effects/beam_slots.h); US function table counterpart	BeamSlotUpdate
@@ -1364,7 +1364,7 @@ func_L04_002D4960	translation_delta_matrix_update	descriptive	the NTSC decomp	tr
 func_L04_002D8348	path_progress_mover_update	descriptive	the NTSC decomp	path_progress_mover_update at US level 04 0x002D6F68 (include/rnc/overlay/l04/mobys.h); US function table counterpart	PathKeyframeBlendUpdate
 func_L04_002E2BB8	upper_door_update	descriptive	the NTSC decomp	upper_door_update at US level 04 0x002E17D8 (include/rnc/overlay/l04/mobys.h); US function table counterpart	CollectableUpdate
 func_L04_002E2DF0	suck_cannon_update	descriptive	the NTSC decomp	suck_cannon_update at US level 04 0x002E1A10 (include/rnc/overlay/l04/mobys.h); US function table counterpart	WarpPortalUpdate
-func_L04_002E57F8	Moby1343Update	descriptive	config/names_local.tsv	comment says UpdateMoby_1343 (tutorial hint and statistic triggers)	help_hints_update
+func_L04_002E57F8	help_hints_update_l04	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; comment says UpdateMoby_1343 (tutorial hint and statistic triggers)	help_hints_update
 func_L05_00241590	l05_resolve_hero_current_position_collisions	descriptive	config/names_local.tsv	moves camera by a delta probing 8 times, returns -1 if it moved too far (comment)	resolve_hero_position_collisions
 func_L05_00241AA0	l05_apply_hero_motion_and_resolve_collisions	descriptive	the NTSC decomp	integrate_hero_motion_with_collisions at US level 05 0x002413E0 (src/overlays/l05/hero/apply_hero_ground_material_effects.c); US function table counterpart	Hero_MoveAndCollide
 func_L05_00251DB0	l05_try_enter_hero_water_state	descriptive	the NTSC decomp	try_apply_hero_water_and_ground_transitions at US level 05 0x002515D0 (src/overlays/l05/hero/update_hero_state_machine.c); US function table counterpart	Hero_ShouldSwing
@@ -1535,7 +1535,7 @@ func_L09_002ECC50	AsteroidBeltUpdate	descriptive	config/names_local.tsv	asteroid
 func_L09_002EEF80	display_update	descriptive	the NTSC decomp	display_update at US level 09 0x002EDC30 (include/rnc/overlay/l09/mobys.h); US function table counterpart	BreakableStackUpdate
 func_L09_002F0780	tumbling_debris_update	descriptive	the NTSC decomp	tumbling_debris_update at US level 09 0x002EF430 (include/rnc/overlay/l09/mobys.h); US function table counterpart	TumblingDebrisUpdate
 func_L09_002F0D00	shrinking_tumbling_debris_update	descriptive	the NTSC decomp	shrinking_tumbling_debris_update at US level 09 0x002EF9B0 (include/rnc/overlay/l09/mobys.h); US function table counterpart	HeavyTumblingDebrisUpdate
-func_L09_00301C38	Moby1000Update	descriptive	config/names_local.tsv	UpdateMoby_1000 role in names.tsv; timer and sound bookkeeping	help_hints_update
+func_L09_00301C38	help_hints_update_l09	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_1000 role in names.tsv; timer and sound bookkeeping	help_hints_update
 func_L09_003050C0	refueling_station_update	descriptive	the NTSC decomp	refueling_station_update at US level 09 0x00303D10 (include/rnc/overlay/l09/mobys.h); US function table counterpart	PressurePlateUpdate
 func_L09_00305710	airship_chain_link_update	descriptive	the NTSC decomp	airship_chain_link_update at US level 09 0x00304360 (include/rnc/overlay/l09/mobys.h); US function table counterpart	AirshipChainLinkUpdate
 func_L09_00306030	turret_update	descriptive	the NTSC decomp	turret_update at US level 09 0x00304C80 (include/rnc/overlay/l09/mobys.h); US function table counterpart	MountableTurretUpdate
@@ -1566,13 +1566,13 @@ func_L10_002E1568	darter_update	descriptive	the NTSC decomp	darter_update at US 
 func_L10_002E30F8	toxic_crab_update	descriptive	the NTSC decomp	toxic_crab_update at US level 10 0x002E1D38 (src/overlays/l10/level_class_tables.c); US function table counterpart	ToxicCrabUpdate
 func_L10_002E5E48	BlargShipUpdate	descriptive	config/names_local.tsv	blarg ship class 1229 update (comment)	blarg_ship_update
 func_L10_002E6FA0	directional_particle_emitter_update	descriptive	the NTSC decomp	directional_particle_emitter_update at US level 10 0x002E5BE0 (src/overlays/l10/level_class_tables.c); US function table counterpart	ExhaustVentUpdate
-func_L10_002E9978	Moby1344Update	descriptive	config/names_local.tsv	level 10 update of class 1344 (comment)	help_hints_update
+func_L10_002E9978	help_hints_update_l10	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; level 10 update of class 1344 (comment)	help_hints_update
 func_L10_002E9E70	gun_update	descriptive	the NTSC decomp	gun_update at US level 10 0x002E8AB0 (src/overlays/l10/level_class_tables.c); US function table counterpart	LinkedTurretUpdate
 func_L10_002EAA08	gate_1_update	descriptive	the NTSC decomp	gate_1_update at US level 10 0x002E9648 (src/overlays/l10/level_class_tables.c); US function table counterpart	SwingDoorUpdate
 func_L10_002EB8A8	emit_burst_spark_particle	descriptive	the NTSC decomp	emit_burst_spark_particle at US level 10 0x002EA4E8 (src/overlays/l10/mobys/configurable_particle_emitter.c); US function table counterpart	EmitSparkBursts
 func_L10_002EBB70	emit_timed_spark_particle	descriptive	the NTSC decomp	emit_timed_spark_particle at US level 10 0x002EA7B0 (src/overlays/l10/mobys/configurable_particle_emitter.c); US function table counterpart	EmitSmokeParticle
 func_L10_002EBDC8	emit_height_adjusted_burst_spark_particle	descriptive	the NTSC decomp	emit_height_adjusted_burst_spark_particle at US level 10 0x002EAA08 (src/overlays/l10/mobys/configurable_particle_emitter.c); US function table counterpart	EmitDripBursts
-func_L10_002ECAB0	Moby1855Update	descriptive	config/names_local.tsv	update for class 1855 (comment)	shattering_prop_update
+func_L10_002ECAB0	shattering_prop_update_l10	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; update for class 1855 (comment)	shattering_prop_update
 func_L10_002ECC80	spawn_destruction_replacement_moby	descriptive	the NTSC decomp	spawn_destruction_replacement_moby at US level 10 0x002EB8C0 (src/overlays/l10/mobys/destructible_object.c); US function table counterpart	Moby1921Spawn
 func_L10_002F72D8	update_path_flythrough_camera	descriptive	the NTSC decomp	update_path_flythrough_camera at US level 10 0x002F5F18 (src/overlays/l10/level_class_tables.c); US function table counterpart	Camera19_Update
 func_L11_0023CD98	update_hero_surface_condition_flags	descriptive	the NTSC decomp	update_hero_surface_condition_flags at US level 11 0x0023C7A0 (src/overlays/l11/hero/update_hero_motion_by_state.c); US function table counterpart	HeroUpdateStateFlags
@@ -1731,7 +1731,7 @@ func_L15_002ECDD0	spawn_codebot_slot_effect	descriptive	the NTSC decomp	spawn_co
 func_L15_002ED3A0	count_missing_or_dying_mobys_in_list	descriptive	the NTSC decomp	count_missing_or_dying_mobys_in_list at US level 15 0x002EBFB0 (src/overlays/l15/mobys/codebot_slot.c); US function table counterpart	CountDeadMobysInGroup
 func_L15_002ED420	codebot_slot_update	descriptive	the NTSC decomp	codebot_slot_update at US level 15 0x002EC030 (src/overlays/l15/level_class_tables.c); US function table counterpart	CodebotSlotUpdate
 func_L15_002EDB50	ultramech_scientist_update	descriptive	the NTSC decomp	ultramech_scientist_update at US level 15 0x002EC760 (src/overlays/l15/level_class_tables.c); US function table counterpart	UltramechScientistUpdate
-func_L15_002EE7E8	Moby1469Update	descriptive	config/names_local.tsv	quartu update of class 1469 (comment)	help_hints_update
+func_L15_002EE7E8	help_hints_update_l15	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; quartu update of class 1469 (comment)	help_hints_update
 func_L15_002F8D30	can_spawn_codebot_slot_effect	descriptive	the NTSC decomp	can_spawn_codebot_slot_effect at US level 15 0x002F78E0 (src/overlays/l15/mobys/codebot_slot.c); US function table counterpart	IsVendorEntryAvailable
 func_L15_002F9AE8	check_moby_target_angular_limits	descriptive	the NTSC decomp	check_moby_target_angular_limits at US level 15 0x002F8698 (src/overlays/l15/moby_follow_camera.c); US function table counterpart	IsTargetInAimCone
 func_L16_00214C88	l16_hero_update_movement	descriptive	config/names_local.tsv	per-frame hero movement and physics by state (comment)	update_hero_motion_for_current_state
@@ -1756,7 +1756,7 @@ func_L16_002D6DA8	door_647_update	descriptive	config/names_local.tsv	class name 
 func_L16_002D7080	test_dummy_door_update	descriptive	the NTSC decomp	test_dummy_door_update at US level 16 0x002D5CB8 (include/rnc/overlay/l16/mobys/test_dummy_door.h); US function table counterpart	Moby650Update
 func_L16_002D7178	find_nearest_test_dummy_door	descriptive	the NTSC decomp	find_nearest_test_dummy_door at US level 16 0x002D5DB0 (include/rnc/overlay/l16/mobys/test_dummy_door.h); US function table counterpart	FindNearestLinkedMoby
 func_L16_002D72C0	test_dummy_challenge_update	descriptive	the NTSC decomp	test_dummy_challenge_update at US level 16 0x002D5EF8 (include/rnc/overlay/l16/mobys.h); US function table counterpart	Moby654Update
-func_L16_002D7B08	Moby800Update	descriptive	config/names_local.tsv	UpdateMoby_800 in l16 vtbl role (config/overlays/names.tsv)	breakable_prop_update
+func_L16_002D7B08	breakable_prop_update_l16	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; UpdateMoby_800 in l16 vtbl role (config/overlays/names.tsv)	breakable_prop_update
 func_L16_002E3740	armed_transport_update	descriptive	the NTSC decomp	armed_transport_update at US level 16 0x002E22D8 (include/rnc/overlay/shared/enemies.h); US function table counterpart	ArmedTransportUpdate
 func_L16_002E45F8	help_desk_lady_update	descriptive	the NTSC decomp	help_desk_lady_update at US level 16 0x002E3190 (include/rnc/overlay/l16/mobys.h); US function table counterpart	WatcherUpdate
 func_L16_002E4B50	wall_button_blocker_update	descriptive	the NTSC decomp	wall_button_blocker_update at US level 16 0x002E36E8 (include/rnc/overlay/l16/mobys.h); US function table counterpart	Moby1387Update
@@ -1781,7 +1781,7 @@ func_L17_002F3450	shuttle_1448_update	descriptive	config/names_local.tsv	class n
 func_L17_002F3CC0	update_shuttle_travel_and_camera	descriptive	the NTSC decomp	update_shuttle_travel_and_camera at US level 17 0x002F2180 (src/overlays/l17/mobys/shuttle.c); US function table counterpart	AdvanceAlongCurvePath
 func_L17_002F4210	fleet_camera_box_watcher_update	descriptive	the NTSC decomp	fleet_camera_box_watcher_update at US level 17 0x002F26D0 (include/rnc/overlay/l17/mobys.h); US function table counterpart	Moby1470Update
 func_L17_002F5C18	blarg_ship_1843_update	descriptive	config/names_local.tsv	class name from tools/extract/moby_classes.tsv, was Moby1843Update	Moby1843Update,blarg_ship_update
-func_L17_002F6DA0	Moby1873Update	descriptive	config/names_local.tsv	comment: UpdateMoby 1873	shattering_prop_update
+func_L17_002F6DA0	shattering_prop_update_l17	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby 1873	shattering_prop_update
 func_L17_002F6ED0	breakaway_prop_update	descriptive	the NTSC decomp	breakaway_prop_update at US level 17 0x002F5390 (include/rnc/overlay/l17/mobys.h); US function table counterpart	Moby1876Update
 func_L17_002F7C78	compute_vertex_to_reference_sphere_map_uvs	descriptive	the NTSC decomp	compute_vertex_to_reference_sphere_map_uvs at US level 17 0x002F6138 (src/overlays/l17/reflection_strips.c); US function table counterpart	ComputeSphereMapUVs
 func_L18_0022F058	l18_hero_update_transitions	descriptive	config/names_local.tsv	per-frame transition logic for the current hero state (comment)	process_hero_state_transitions
@@ -2668,7 +2668,7 @@ func_L05_0031ABA0	request_moby_variant_help_message	descriptive	the NTSC decomp	
 func_L05_0031ADF8	transform_moby_vector_table_to_world_space	descriptive	the NTSC decomp	transform_moby_vector_table_to_world_space at US level 05 0x003198E8 (include/rnc/overlay/shared/vehicles/taxi_path.h); US function table counterpart	TransformLevelTablePoints
 func_L05_0031B138	qwarks_trailer_update	descriptive	the NTSC decomp	qwarks_trailer_update at US level 05 0x00319C28 (include/rnc/overlay/l05/mobys.h); US function table counterpart	UpdateVisibilityByLevelFlag
 func_L05_0031E670	spawn_lamp_destroyed_from_source	descriptive	config/names_local.tsv	class name from tools/extract/moby_classes.tsv, was spawn_moby_class_5ea_from_source	Moby1514Spawn,spawn_moby_class_5ea_from_source
-func_L05_0031EAD8	Moby1550Update	descriptive	config/names_local.tsv	comment: UpdateMoby_1550 (names.tsv role); state 0 arms, state 1 notifies a moby while level flag is 2	cutscene_camera_target_update
+func_L05_0031EAD8	cutscene_camera_target_update_l05	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1550 (names.tsv role); state 0 arms, state 1 notifies a moby while level flag is 2	cutscene_camera_target_update
 func_L05_0032A868	update_hero_follow_camera_focus	descriptive	the NTSC decomp	update_hero_follow_camera_focus at US level 05 0x00329358 (src/overlays/shared/camera/hoverboard_camera.c); US function table counterpart	Camera_SetTargetFromHero
 func_L05_0032A9D0	set_camera_follow_parameters	descriptive	the NTSC decomp	set_camera_follow_parameters at US level 05 0x003294C0 (src/overlays/shared/camera/hoverboard_camera.c); US function table counterpart	Camera_SetParams
 func_L05_0032AA50	build_hero_follow_camera_transform	descriptive	the NTSC decomp	build_hero_follow_camera_transform at US level 05 0x00329540 (src/overlays/shared/camera/hoverboard_camera.c); US function table counterpart	Camera_PlaceRelativeToHero
@@ -2785,13 +2785,13 @@ func_L07_00315338	update_snagglebeast_target_joint_animation	descriptive	the NTS
 func_L07_00315430	apply_snagglebeast_big_head_cheat	descriptive	the NTSC decomp	apply_snagglebeast_big_head_cheat at US level 07 0x00314058 (src/overlays/l07/mobys/snagglebeast.c); US function table counterpart	AttachCheatManipulators
 func_L07_0031A268	detach_snagglebeast_rope_particles	descriptive	the NTSC decomp	detach_snagglebeast_rope_particles at US level 07 0x00318E98 (src/overlays/l07/mobys/snagglebeast.c); US function table counterpart	PullMobysToTargets
 func_L07_0031AA68	mark_mine_for_removal	descriptive	the NTSC decomp	mark_mine_for_removal at US level 07 0x00319698 (src/overlays/l07/mobys/mine.c); US function table counterpart	DeleteMobyCopyTimer
-func_L07_0031C7C0	Moby1133Update	descriptive	config/names_local.tsv	comment: UpdateMoby_1133 eases a value toward targets while linked moby is alive	swing_gate_update
+func_L07_0031C7C0	swing_gate_update_l07	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1133 eases a value toward targets while linked moby is alive	swing_gate_update
 func_L07_0031E6B0	equalizer_ammo_spawner_update	descriptive	the NTSC decomp	equalizer_ammo_spawner_update at US level 07 0x0031D2E0 (src/overlays/l07/level_class_tables.c); US function table counterpart	Moby1142Update
 func_L07_0031FF78	cutscene_effects_update	descriptive	the NTSC decomp	cutscene_effects_update at US level 07 0x0031EBA8 (src/overlays/l07/level_class_tables.c); US function table counterpart	SparkBurstSpawnerUpdate
 func_L07_003207A8	mushroom_update	descriptive	the NTSC decomp	mushroom_update at US level 07 0x0031F3D8 (src/overlays/l07/level_class_tables.c); US function table counterpart	ProximityBreakReplaceUpdate
 func_L07_00320980	robot_head_update	descriptive	the NTSC decomp	robot_head_update at US level 07 0x0031F5B0 (src/overlays/l07/level_class_tables.c); US function table counterpart	ProximityBreakReplaceAltUpdate
 func_L07_00320B50	seashell_update	descriptive	the NTSC decomp	seashell_update at US level 07 0x0031F780 (src/overlays/l07/level_class_tables.c); US function table counterpart	ProximityBreakUpdate
-func_L07_00320CD0	Moby1789Update	descriptive	config/names_local.tsv	comment: UpdateMoby_1789 spawn state then positions three spark rings	cutscene_joint_trails_update
+func_L07_00320CD0	cutscene_joint_trails_update_l07	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1789 spawn state then positions three spark rings	cutscene_joint_trails_update
 func_L08_0021DFB8	HeroL08_ResetActionState	descriptive	config/names_local.tsv	body: clears hero action slot struct, then per previous action id sets flags/timers	apply_hero_ground_type_effects
 func_L08_00228BD0	HeroL08_UpdateStatePhysics	descriptive	config/names_local.tsv	body: switch on hero state.current doing per-state movement/physics in L08	update_hero_motion_for_current_state
 func_L08_00231228	Hero_TryMoveStateL08	descriptive	config/names_local.tsv	comment: puts hero into move state A with optional animation, 0 if refused; level 08 copy of Hero_TryMoveState	hero_set_state
@@ -2821,7 +2821,7 @@ func_L08_002E3010	spawn_joint_aligned_moby_part	descriptive	the NTSC decomp	spaw
 func_L08_002E30E8	spawn_gunship_parts	descriptive	the NTSC decomp	spawn_gunship_parts at US level 08 0x002E1D70 (src/overlays/l08/mobys/gunship.c); US function table counterpart	SpawnPartMobys
 func_L08_002E33F0	update_linked_moby_parts	descriptive	the NTSC decomp	update_linked_moby_parts at US level 08 0x002E2078 (src/overlays/l08/mobys/gunship.c); US function table counterpart	UpdatePartMobys
 func_L08_002E35C8	process_gunship_part_hits	descriptive	the NTSC decomp	process_gunship_part_hits at US level 08 0x002E2250 (src/overlays/l08/mobys/gunship.c); US function table counterpart	LaunchDamagedPart
-func_L08_002E3860	Moby444Update	descriptive	config/names_local.tsv	role UpdateMoby_444:08; body: path-following gunship with shots and targets	gunship_update
+func_L08_002E3860	gunship_update_l08	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_444:08; body: path-following gunship with shots and targets	gunship_update
 func_L08_002E4118	build_bolt_thief_target_list	descriptive	the NTSC decomp	build_bolt_thief_target_list at US level 08 0x002E2DA0 (src/overlays/l08/mobys/bolt_thief.c); US function table counterpart	CollectClass279Mobys
 func_L08_002E4168	Batalia_BoltThiefUpdate	descriptive	config/names_local.tsv	comment: bolt thief update waits for hero, runs path, pulls bolts in, flees; UpdateMoby_452:08	bolt_thief_update
 func_L08_002E6500	draw_batalia_bolt_pickup_rotating_quad	descriptive	the NTSC decomp	draw_batalia_bolt_pickup_rotating_quad at US level 08 0x002E5188 (src/overlays/l08/mobys/batalia_bolt_pickup.c); US function table counterpart	DrawScreenMarkerQuad
@@ -2843,8 +2843,8 @@ func_L08_002F5980	landmine_update	descriptive	the NTSC decomp	landmine_update at
 func_L08_00307A98	the_plumber_batalia_update	descriptive	the NTSC decomp	the_plumber_batalia_update at US level 08 0x003065D8 (include/rnc/overlay/l08/mobys.h); US function table counterpart	Moby1283Update
 func_L08_00307FF0	the_plumber_batalia_set_mode	descriptive	config/names_local.tsv	class name from tools/extract/moby_classes.tsv, was Moby1283SetMode	Moby1283SetMode,set_batalia_cannon_platform_mode
 func_L08_00308650	spawn_paratrooper_projectile	descriptive	the NTSC decomp	spawn_paratrooper_projectile at US level 08 0x00307190 (src/overlays/shared/enemies/blarg_paratrooper.c); US function table counterpart	Moby1292Spawn
-func_L08_00308A00	Moby1349Update	descriptive	config/names_local.tsv	role UpdateMoby_1349:08	help_hints_update
-func_L08_00309998	Moby1553Update	descriptive	config/names_local.tsv	role UpdateMoby_1553:08	cutscene_camera_target_update
+func_L08_00308A00	help_hints_update_l08	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1349:08	help_hints_update
+func_L08_00309998	cutscene_camera_target_update_l08	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1553:08	cutscene_camera_target_update
 func_L08_0030A150	effect_emitter_update	descriptive	the NTSC decomp	effect_emitter_update at US level 08 0x00308C90 (include/rnc/overlay/l08/mobys.h); US function table counterpart	Moby1641Update
 func_L08_0030A278	queue_batalia_eight_textured_batches	descriptive	the NTSC decomp	queue_batalia_eight_textured_batches at US level 08 0x00308DB8 (src/overlays/l08/mobys/batalia_textured_effect.c); US function table counterpart	Moby1649_DrawQuads8
 func_L08_0030A350	queue_batalia_six_textured_batches	descriptive	the NTSC decomp	queue_batalia_six_textured_batches at US level 08 0x00308E90 (src/overlays/l08/mobys/batalia_textured_effect.c); US function table counterpart	Moby1649_DrawQuads6
@@ -2906,8 +2906,8 @@ func_L10_002EA3E8	updraft_vent_update	descriptive	the NTSC decomp	updraft_vent_u
 func_L10_002EA578	draw_moby_animated_quad_layers	descriptive	the NTSC decomp	draw_moby_animated_quad_layers at US level 10 0x002E91B8 (src/overlays/shared/props/updraft_vent.c); US function table counterpart	Moby1378Draw
 func_L10_002EAD50	gate_2_update	descriptive	the NTSC decomp	gate_2_update at US level 10 0x002E9990 (src/overlays/l10/level_class_tables.c); US function table counterpart	Moby1424Update
 func_L10_002EB5B0	configurable_particle_emitter_update	descriptive	the NTSC decomp	configurable_particle_emitter_update at US level 10 0x002EA1F0 (src/overlays/l10/level_class_tables.c); US function table counterpart	EffectEmitterUpdate
-func_L10_002EC098	Moby1555Update	descriptive	config/names_local.tsv	role UpdateMoby_1555:10	cutscene_camera_target_update
-func_L10_002ECBA0	Moby1856Update	descriptive	config/names_local.tsv	role UpdateMoby_1856:10; waits for hit, then sound, break fx, delete	breakable_prop_update
+func_L10_002EC098	cutscene_camera_target_update_l10	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1555:10	cutscene_camera_target_update
+func_L10_002ECBA0	breakable_prop_update_l10	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1856:10; waits for hit, then sound, break fx, delete	breakable_prop_update
 func_L10_002F6E10	activate_descriptor	descriptive	the NTSC decomp	activate_descriptor at US level 10 0x002F5A50 (include/rnc/overlay/shared/camera/path_flythrough_camera.h); US function table counterpart	Trigger_Arm
 func_L10_002F6E38	check_descriptor_hero_trigger	descriptive	the NTSC decomp	check_descriptor_hero_trigger at US level 10 0x002F5A78 (include/rnc/overlay/shared/camera/path_flythrough_camera.h); US function table counterpart	Trigger_IsHeroInside
 func_L10_002F79B8	evaluate_descriptor_eligibility	descriptive	the NTSC decomp	evaluate_descriptor_eligibility at US level 10 0x002F65F8 (include/rnc/overlay/shared/camera/path_flythrough_camera.h); US function table counterpart	Trigger_Evaluate
@@ -3423,7 +3423,7 @@ func_L18_002F3038	activate_drek_boss_class_0565_moby	descriptive	the NTSC decomp
 func_L18_002F3108	mark_block_entries_within_transform_xy_bounds	descriptive	the NTSC decomp	mark_block_entries_within_transform_xy_bounds at US level 18 0x002F1D08 (src/overlays/l18/mobys/falling_moby_group.c); US function table counterpart	BlockEntries_ResetNear
 func_L18_002F3268	trespasser_barrier_update	descriptive	the NTSC decomp	trespasser_barrier_update at US level 18 0x002F1E68 (include/rnc/overlay/l18/mobys.h); US function table counterpart	Moby1392Update
 func_L18_002F33D8	draw_trespasser_barrier_quads	descriptive	the NTSC decomp	draw_trespasser_barrier_quads at US level 18 0x002F1FD8 (src/overlays/l18/mobys/trespasser_barrier.c); US function table counterpart	Moby1392Draw
-func_L18_002F3710	Moby1402Update	descriptive	config/names_local.tsv	role UpdateMoby_1402:18	lift_update
+func_L18_002F3710	lift_update_l18	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; role UpdateMoby_1402:18	lift_update
 func_L18_002F39F8	synchronize_lift_group_height	descriptive	the NTSC decomp	synchronize_lift_group_height at US level 18 0x002F2598 (src/overlays/l18/mobys/lift.c); US function table counterpart	Group_CopyZFromOwner
 func_L18_002F3F78	attach_drek_boss_big_head_manipulator	descriptive	the NTSC decomp	attach_drek_boss_big_head_manipulator at US level 18 0x002F2B18 (src/overlays/l18/mobys/drek_final_boss_robot.c); US function table counterpart	Moby1249_AttachManipulators
 func_L18_002F7278	count_drek_boss_platform_event_once	descriptive	the NTSC decomp	count_drek_boss_platform_event_once at US level 18 0x002F5E18 (src/overlays/l18/mobys/drek_final_boss_robot.c); US function table counterpart	Boss_LatchTargetHit
@@ -3827,7 +3827,7 @@ func_L14_00308AA8	update_flying_car_path_motion	descriptive	the NTSC decomp	upda
 func_L14_00314A40	seed_linked_record_for_flying_car	descriptive	the NTSC decomp	seed_linked_record_for_flying_car at US level 14 0x003135B8 (src/overlays/l14/mobys/flying_car.c); US function table counterpart	BlargInterceptor_NotifyGrab
 func_L15_00209448	l15_hero_check_damage	descriptive	the NTSC decomp	process_hero_incoming_hit at US level 15 0x00208E10 (src/overlays/l15/hero/update_hero_motion_for_current_state.c); US function table counterpart	HeroL15_TryTakeHit
 func_L15_0022E3F8	Sky_DrawLevel15	descriptive	config/names_local.tsv	sky GIF paging; level 15 uses sparkle shells else static, then GS regs (same shape as DrawSkyL01)	draw_sky_shells_with_gif_paging
-func_L15_0029C1D0	Moby67Update	descriptive	config/names_local.tsv	config/overlays/names.tsv UpdateMoby_67; triggered mover with home pos, lock, open volume and sound	sliding_gate_update
+func_L15_0029C1D0	sliding_gate_update_l15	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; config/overlays/names.tsv UpdateMoby_67; triggered mover with home pos, lock, open volume and sound	sliding_gate_update
 func_L15_002D8BB0	draw_electric_water_countdown	descriptive	the NTSC decomp	draw_electric_water_countdown at US level 15 0x002D77C0 (src/overlays/shared/props/electric_water.c); US function table counterpart	TimerMoby_Draw
 func_L15_002EC4F8	RingWave_DrawA	descriptive	config/names_local.tsv	animated 68-point radial wave ring drawn with GS registers, sine height by radius	draw_moby_radial_ripple_mesh
 func_L15_002EF030	draw_scaled_moby_radial_ripple_mesh	descriptive	the NTSC decomp	draw_scaled_moby_radial_ripple_mesh at US level 15 0x002EDBE0 (src/overlays/l15/mobys/radial_ripple_mesh.c); US function table counterpart	RingWave_DrawB
@@ -3850,7 +3850,7 @@ func_L17_002EBF08	Effect_DrawFourQuadStar	descriptive	config/names_local.tsv	dra
 func_L17_002EFA20	adjust_fighter_jet_steering_for_flight_bounds	descriptive	the NTSC decomp	adjust_fighter_jet_steering_for_flight_bounds at US level 17 0x002EDF10 (src/overlays/l17/mobys/fighter_jet.c); US function table counterpart	PlayerShip_AvoidBounds
 func_L17_002F04D0	build_magnet_elevator_camera_pose	descriptive	the NTSC decomp	build_magnet_elevator_camera_pose at US level 17 0x002EE9C0 (src/overlays/l17/mobys/magnet_elevator.c); US function table counterpart	Moby1380_InitAim
 func_L17_002F1D20	update_robot_dog_glow_effects	descriptive	the NTSC decomp	update_robot_dog_glow_effects at US level 17 0x002F0210 (src/overlays/l17/mobys/robot_dog.c); US function table counterpart	Moby1382_UpdatePulse
-func_L17_002F49B8	Moby750SparkTriggerUpdate	descriptive	config/names_local.tsv	state 0 init, state 1 spawns Moby750 sparks when level flag equals 2	cutscene_camera_target_update
+func_L17_002F49B8	cutscene_camera_target_update_l17	descriptive	config/names_local.tsv	the NTSC decomp's name, held there as several symbols have it, with the level; state 0 init, state 1 spawns Moby750 sparks when level flag equals 2	cutscene_camera_target_update
 func_L18_002D74F8	update_moby_state_pause	descriptive	the NTSC decomp	update_moby_state_pause at US level 18 0x002D6108 (include/rnc/overlay/l18/mobys.h); US function table counterpart	Moby_StepStunState
 func_L18_002D9440	poll_moby_state_and_rearm	descriptive	the NTSC decomp	poll_moby_state_and_rearm at US level 18 0x002D8050 (src/overlays/l18/mobys/drek_final_boss_robot.c); US function table counterpart	BossTimer_Poll
 func_L18_002D9488	draw_pulsing_timer_hud	descriptive	the NTSC decomp	draw_pulsing_timer_hud at US level 18 0x002D8098 (src/overlays/l18/mobys/thruster_pack_lock_red.c); US function table counterpart	BossTimer_Draw
@@ -4274,7 +4274,7 @@ D_0015EFA0	challenge_mode	descriptive	config/names_local.tsv	pause.c process_glo
 D_L02_0015F6A8	aridia_cinematic_mode	descriptive	config/names_local.tsv	sand_shark.c, background_ship_and_skid.c: tested against 2 and 6 like the shared cinematic_mode slot.	level_game_mode
 D_L00_0015F6E0	occlusion_grid	descriptive	config/names_local.tsv	level_gameplay_loading.c, debug_menu_and_text.c: set from the level header and read as the three-level occlusion grid.	
 D_L04_00179610	eudora_help_popup_state	descriptive	config/names_local.tsv	snow_plow_and_woodcut_bot.c: [0] state == 0 and [9] message == -1 checks, the L00 help_popup_state layout.	
-D_L11_00161FB0	pokitaru_class_481_mobys	descriptive	config/names_local.tsv	resort_owner_and_water.c update_child_sets_controller: four mobys created with class 0x481, shown/hidden as a set.	
+D_L11_00161FB0	child_sets_second_mobys	descriptive	config/names_local.tsv	resort_owner_and_water.c update_child_sets_controller: four mobys created with class 0x481, shown/hidden as a set.	
 D_L12_001B0C30	l12_paths	descriptive	the NTSC decomp	l12_paths at US level 12 0x001B0930 (include/rnc/overlay/shared/world/level_path.h); US/PAL address translation (code of both refers to it)	hoven_paths
 D_L16_0017C298	kalebo3_hero_speed_steps	descriptive	config/names_local.tsv	hero_movement.c, hero_hud_and_actions.c: S17BEB8 speed thresholds fC/f8/f18 compared with g_hero.target_speed; L00 copy is hero_speed_bands.	
 D_L18_0017C838	veldin2_hero_speed_steps	descriptive	config/names_local.tsv	hero_items_and_hud.c, hero_ground_movement.c: speed thresholds fC/f8/f18 against g_hero.target_speed; L00 copy is hero_speed_bands.	
@@ -6204,7 +6204,7 @@ D_L18_001623F0	drek_boss_intro_started	descriptive	config/names_local.tsv	set wh
 D_L18_00162420	drek_boss_camera_move_request	descriptive	config/names_local.tsv	when set the boss goes to state 5 which starts the camera transition and clears it	
 D_L18_00162424	drek_boss_camera_move_ticks	descriptive	config/names_local.tsv	duration ticks (a6) of start_position_and_rotation_transition in state 5	
 D_L18_00162428	drek_boss_camera_move_hold_ticks	descriptive	config/names_local.tsv	hold ticks (a7) of start_position_and_rotation_transition in state 5	
-D_L18_0016242C	drek_boss_class_3d7_ticks	descriptive	config/names_local.tsv	ticks value passed to create_class_3d7_moby from joint 1	
+D_L18_0016242C	drek_boss_electric_ball_ticks	descriptive	config/names_local.tsv	ticks value passed to create_class_3d7_moby from joint 1	
 D_L18_00162408	l18_drek_boss_hero_follow_default_radius	descriptive	the NTSC decomp	l18_drek_boss_hero_follow_default_radius at US level 18 0x00162378 (src/overlays/l18/mobys/drek_final_boss_robot.c); US/PAL address translation (code of both refers to it)	drek_boss_arena_radius
 D_L18_0016240C	drek_boss_hero_follow_mode_0f_radius_gp	descriptive	the NTSC decomp	drek_boss_hero_follow_mode_0f_radius_gp at US level 18 0x0016237C (src/overlays/l18/mobys/drek_final_boss_robot.c); US/PAL address translation (code of both refers to it)	drek_boss_arena_radius_mode_f
 D_L18_001623DC	l18_drek_boss_hero_follow_target_distance	descriptive	the NTSC decomp	l18_drek_boss_hero_follow_target_distance at US level 18 0x0016234C (src/overlays/l18/mobys/drek_final_boss_robot.c); US/PAL address translation (code of both refers to it)	drek_boss_follow_distance
@@ -7688,7 +7688,7 @@ D_L05_0015FAEC	rilgar_race_timer_lap_bottom	descriptive	config/names_local.tsv	l
 D_L05_0015FAFC	rilgar_race_timer_time_bottom	descriptive	config/names_local.tsv	time line y is screen height minus this and the margin	
 D_L05_0015FB98	trick_combo_trick_flags	descriptive	config/names_local.tsv	four per-trick flags copied from hero+0x6E0, cleared on reset	
 D_L18_00162554	deplanetizer_streak_start_tick	descriptive	config/names_local.tsv	tick the three streak quads start growing (0xBE)	deplanetizer_three_quad_scale_ramp_start_frame
-D_L18_001625B8	l18_deplanetizer_class_059b_glow_moby	descriptive	the NTSC decomp	l18_deplanetizer_class_059b_glow_moby at US level 18 0x00162528 (src/overlays/l18/mobys/cutscene_effects.c); US/PAL address translation (code of both refers to it)	deplanetizer_class_59b_moby
+D_L18_001625B8	l18_deplanetizer_glow_moby	descriptive	the NTSC decomp	l18_deplanetizer_class_059b_glow_moby at US level 18 0x00162528 (src/overlays/l18/mobys/cutscene_effects.c); US/PAL address translation (code of both refers to it)	deplanetizer_class_59b_moby
 D_L18_00167A50	deplanetizer_camera_rotation_basis	descriptive	the NTSC decomp	deplanetizer_camera_rotation_basis at US level 18 0x001679D0 (src/overlays/l18/mobys/cutscene_effects.c); US/PAL address translation (code of both refers to it)	veldin2_camera_matrix
 D_L18_0016252C	deplanetizer_camera_quad_ramp_end_tick	descriptive	config/names_local.tsv	camera quad scale ramps until this tick, then holds 10.0	deplanetizer_camera_quad_scale_ramp_end_frame
 D_L18_00162550	deplanetizer_glow_end_tick	descriptive	config/names_local.tsv	glow alpha ramps from glow start to this tick	deplanetizer_glow_alpha_ramp_end_frame
@@ -8370,7 +8370,7 @@ D_L16_00161EF0	grindrail_barrier_blend_multiplier_selector	descriptive	the NTSC 
 D_L16_00161EF4	grindrail_barrier_blend_addend_selector	descriptive	the NTSC decomp	grindrail_barrier_blend_addend_selector at US level 16 0x00161E34 (include/rnc/overlay/shared/props/grindrail_barrier_data/draw_grindrail_barrier_effect.h); US/PAL address translation (code of both refers to it)	grindrail_barrier_alpha_d
 D_L16_00161EF8	grindrail_barrier_ring_texture_id	descriptive	the NTSC decomp	grindrail_barrier_ring_texture_id at US level 16 0x00161E38 (include/rnc/overlay/shared/props/grindrail_barrier_data/draw_grindrail_barrier_effect.h); US/PAL address translation (code of both refers to it)	grindrail_barrier_ring_texture
 D_L16_00161EFC	grindrail_barrier_accent_texture_id	descriptive	the NTSC decomp	grindrail_barrier_accent_texture_id at US level 16 0x00161E3C (include/rnc/overlay/shared/props/grindrail_barrier_data/draw_grindrail_barrier_effect.h); US/PAL address translation (code of both refers to it)	grindrail_barrier_core_texture
-D_L00_00161490	tracked_class_5f3_moby	descriptive	config/names_local.tsv	single moby pointer set by spawn_tracked_class_5f3_moby and cleared on removal	
+D_L00_00161490	charged_blast_moby_l00	descriptive	config/names_local.tsv	single moby pointer set by spawn_tracked_class_5f3_moby and cleared on removal	
 D_L00_00161464	vendor_ring_a_angle	descriptive	config/names_local.tsv	rotation of the p+0x20 matrix, +0.01 per update	
 D_L00_00161468	vendor_ring_b_angle	descriptive	config/names_local.tsv	rotation of the p+0x60 matrix, -0.02 per update	
 D_L00_0016146C	vendor_glow_pulse_phase	descriptive	config/names_local.tsv	sine phase -3.14..3.14 for the vendor gray color pulse	
@@ -9303,7 +9303,7 @@ D_001E7C10	freeze_choice_text_region	descriptive	config/names_local.tsv	TextRegi
 D_L00_0017C480	cheat_scale_manipulator	descriptive	config/names_local.tsv	manipulator attached under gCheats[3] with xyz scale at +0x20, default moby class	
 D_L00_0015F67C	big_head_cutscene_fov_scale	descriptive	config/names_local.tsv	multiplies the cutscene camera fov (unkB0) under gCheats[0]; reset to 1.0 at StartCutscene	
 D_L00_001610B0	controller_idle_frames_gp	descriptive	the NTSC decomp	controller_idle_frames_gp at US level 00 0x00160FF0 (src/overlays/shared/cutscenes/update_cutscene_playback.c); US/PAL address translation (code of both refers to it)	controller_idle_frames
-D_L00_0017C500	cheat_scale_manipulator_class_555	descriptive	config/names_local.tsv	manipulator used under gCheats[3] for moby class 0x555	
+D_L00_0017C500	clank_cheat_scale_manipulator	descriptive	config/names_local.tsv	manipulator used under gCheats[3] for moby class 0x555	
 D_L00_0017C4C0	cheat_scale_manipulator_giant_clank	descriptive	config/names_local.tsv	class name from tools/extract/moby_classes.tsv, was cheat_scale_manipulator_class_1a3	cheat_scale_manipulator_class_1a3
 D_L00_001610B8	level_profile_mark_after_mobys	descriptive	config/names_local.tsv	Profile_Mark label (id 3) after the moby update step	
 D_L00_001610C8	level_profile_mark_after_hero	descriptive	config/names_local.tsv	Profile_Mark label (id 7) after coordinate_hero_frame_update	
@@ -9887,7 +9887,7 @@ D_00139480	intro_movie_disc_entry_pal	descriptive	config/names_local.tsv	startle
 D_0015F05C	startlevel_code_addr	descriptive	config/names_local.tsv	startlevel stores hdr->code + hdr, the movie buffer base, here	
 D_00165530	startlevel_clear_end	descriptive	config/names_local.tsv	startlevel clears bytes from menu_state_frame_count up to this address	
 D_00186200	startlevel_sound_defs	descriptive	config/names_local.tsv	7 sound defs given the loaded bank, then set as level_sound_defs (count 7)	
-D_001862E0	moby_class_472_sound_defs	descriptive	config/names_local.tsv	5 sound defs given the bank; transition.c makes them class 0x472's sound_defs	
+D_001862E0	menu_panel_sound_defs	descriptive	config/names_local.tsv	5 sound defs given the bank; transition.c makes them class 0x472's sound_defs	
 D_001E79C0	str_loading_sound_bank	descriptive	config/names_local.tsv	string "loading sound bank...\n" printed by startlevel	
 D_001611C0	underwater_screen_tint_r	descriptive	config/names_local.tsv	red of the RGBA fill drawn when use_alt_fog (underwater) is set; 0x18	
 D_001611C1	underwater_screen_tint_g	descriptive	config/names_local.tsv	green of the underwater RGBA fill; 0x30	
@@ -10476,8 +10476,8 @@ D_L11_0016128C	pokitaru_pool_draw_fixed_scale	descriptive	config/names_local.tsv
 D_L11_00161290	pokitaru_pool_draw_max_255	descriptive	config/names_local.tsv	255.0 written with pool draw setup	
 D_L11_00161294	pokitaru_pool_draw_param_48	descriptive	config/names_local.tsv	48.0 written with pool draw setup	
 D_L11_00161F58	child_sets_left_swing_progress	descriptive	config/names_local.tsv	approached with child_sets_left_swing_velocity	
-D_L11_00161FA0	pokitaru_class_483_mobys	descriptive	config/names_local.tsv	4 mobys made by CreateMoby(0x483)	
-D_L11_00161FC0	pokitaru_class_482_mobys	descriptive	config/names_local.tsv	4 mobys made by CreateMoby(0x482)	
+D_L11_00161FA0	child_sets_fourth_mobys	descriptive	config/names_local.tsv	4 mobys made by CreateMoby(0x483)	
+D_L11_00161FC0	child_sets_third_mobys	descriptive	config/names_local.tsv	4 mobys made by CreateMoby(0x482)	
 D_L11_00161FE4	child_grid_fade_start_word	descriptive	config/names_local.tsv	zeroed when link command 1 starts the point-pose fade	
 D_L11_00167848	pokitaru_camera_pos_z	descriptive	config/names_local.tsv	camera_pos_b358+8; water tint picks on <=180	
 D_L11_0015F520	ship_hp_bar_palette_address_base	descriptive	the NTSC decomp	ship_hp_bar_palette_address_base at US level 11 0x0015F420 (src/overlays/l11/mobys/jet_fighter.c); US/PAL address translation (code of both refers to it)	pokitaru_palette_data_base

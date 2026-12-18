@@ -213,7 +213,7 @@ ASM_FUNC("asm/handwritten/core_text", func_0011D490);
    keeps the frame and calls both, and 2.9-ee turns both arms into tail
    jumps (44 bytes against 64) when it is void. */
 int InitTLB(void) {
-    if (get_memory_size() == 0x2000000) {
+    if (get_memory_size() == 32 * 1024 * 1024) {
         return init_tlb_32mb();
     } else {
         return kernel_init_tlb();

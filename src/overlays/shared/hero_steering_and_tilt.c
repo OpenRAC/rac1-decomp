@@ -816,7 +816,8 @@ int allocate_hero_voice_for_entry(int sound, int flags) {
     return -1;
 }
 
-/* Starts a sound in one of the hero's sound slots, when nothing plays there. moby: where it comes from, 0 for the hero. */
+/* Starts a sound in one of the hero's sound slots, when nothing plays there. moby: where it comes from, 0 for the
+   hero. */
 void release_voice_slot_cf(int slot, int moby, int sound) {
     if (g_hero.sound_slots[slot] == -1) {
         g_hero.sound_slots[slot] = Moby_PlaySound(sound, 4, moby);

@@ -484,8 +484,8 @@ void snd_set_sound_params_cb(int handle, int mask, int volume, int pan, int pitc
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E648);
 
-extern unsigned char D_00133240[];
-extern int D_00133200[];
+extern unsigned char snd_sync_send_buffer[];
+extern int snd_sync_buffer[];
 extern int snd_PrepareReturnBuffer_s(int *, int) __asm__("func_0012E038");
 
 /* snd_SendIOPCommandAndWait: copy the command data into the send buffer,

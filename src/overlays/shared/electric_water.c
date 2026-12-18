@@ -1,5 +1,6 @@
 /*
- * The electric water of Quartu and its bolts, the shots of the Sentrybot, the rings under water, the Codebot and the pad
+ * The electric water of Quartu and its bolts, the shots of the Sentrybot, the rings under water, the Codebot and the
+ * pad
  * on which Clank becomes a giant.
  */
 #include "common.h"
@@ -310,7 +311,8 @@ void electric_water_update(Moby *m) {
                 radius = random_float_between(5.0f, 8.0f);
                 yaw = random_angle_radians();
                 pitch = random_angle_radians();
-                /* (BUG: the bolt ends near the corner of the level; the place by the hero is worked out and not used.) */
+                /* (BUG: the bolt ends near the corner of the level; the place by the hero is worked out and not
+                   used.) */
                 BuildSphericalOffset(&vars->bolt_target, radius, yaw, pitch);
                 add_vectors(unused_vector_argument, &vars->bolt_target, &g_hero.motion.body_center.q);
                 vars->bolt_end.q = vars->bolt_target.q;

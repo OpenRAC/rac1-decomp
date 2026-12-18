@@ -105,9 +105,9 @@ int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
 }
 
 extern struct _reent_nl *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
-extern s32 D_0012F870[] __attribute__((section(".data")));
-extern const char D_001525E0[];
-extern const char D_001525F0[];
+extern s32 vfprintf_mb_cur_max[] __attribute__((section(".data")));
+extern const char vfprintf_blanks_pad[];
+extern const char vfprintf_zeroes_pad[];
 extern char **libc_localeconv(void);
 
 extern s32 __sbprintf(FILE_nl *, const char *, char *) __asm__("func_00116FE8");
@@ -116,14 +116,14 @@ extern s32 __sprint(FILE_nl *, struct __suio *) __asm__("func_00116FA0");
 extern char *cvt(struct _reent_nl *, f64, s32, s32, char *, s32 *, s32, s32 *) __asm__("func_00118630");
 extern s32 exponent(char *, s32, s32) __asm__("func_001187E0");
 
-extern char D_00152600[];
-extern char D_00152608[];
-extern char D_00152610[];
-extern char D_00152628[];
-extern char D_00152630[];
-extern char D_00152648[];
-extern char D_00152668[];
-extern char D_00152670[];
+extern char vfprintf_inf_str[];
+extern char vfprintf_nan_str[];
+extern char vfprintf_hex_digits_lower[];
+extern char vfprintf_null_str[];
+extern char vfprintf_hex_digits_upper[];
+extern char vfprintf_bad_base_msg[];
+extern char vfprintf_zero_char[];
+extern char vfprintf_dot_char[];
 typedef char *va_list;
 /* _vfprintf_r, adapted from newlib 1999 through Lombyte's project.
  * The varargs cursor advances in eight-byte slots on the EE ABI.

@@ -91,7 +91,7 @@ extern F5_9D48 l18_deplanetizer_object_trail_base_radii;
 extern ML_9D48 veldin2_cutscene_state_r __asm__("D_L18_0016D2E0");
 extern int veldin2_cinematic_mode MACRO_ADDR;
 extern Moby *l18_moby_list_head MACRO_ADDR;
-extern Moby *l18_deplanetizer_class_059b_glow_moby MACRO_ADDR;
+extern Moby *l18_deplanetizer_glow_moby MACRO_ADDR;
 extern int deplanetizer_glow_quad_alpha MACRO_ADDR;
 extern float deplanetizer_camera_quad_base_scale MACRO_ADDR;
 extern float deplanetizer_three_quad_local_x_scale MACRO_ADDR;
@@ -158,7 +158,7 @@ void deplanetizer_effects_update(Moby *moby) {
                     Moby *m;
                     for (m = l18_moby_list_head; m != 0; m = m->next) {
                         if (m->oclass == 1435) {
-                            l18_deplanetizer_class_059b_glow_moby = m;
+                            l18_deplanetizer_glow_moby = m;
                             break;
                         }
                     }
@@ -253,14 +253,14 @@ void deplanetizer_effects_update(Moby *moby) {
                     float f = IntToFloat(veldin2_cutscene_state_r.timer - scale_ticks(deplanetizer_glow_start_tick));
                     f = f / IntToFloat(scale_ticks(deplanetizer_glow_end_tick - deplanetizer_glow_start_tick));
                     deplanetizer_glow_quad_alpha = truncate_float_to_s32(f * 255.0f);
-                    AddDrawCallback(draw_moby_two_tint_glow_quads, l18_deplanetizer_class_059b_glow_moby);
+                    AddDrawCallback(draw_moby_two_tint_glow_quads, l18_deplanetizer_glow_moby);
                 }
                 if (veldin2_cutscene_state_r.timer >= scale_ticks(deplanetizer_streak_start_tick) &&
                     veldin2_cutscene_state_r.timer < scale_ticks(deplanetizer_streak_end_tick)) {
                     float f = IntToFloat(veldin2_cutscene_state_r.timer - scale_ticks(deplanetizer_streak_start_tick));
                     f = f / IntToFloat(scale_ticks(deplanetizer_streak_end_tick - deplanetizer_streak_start_tick));
                     deplanetizer_three_quad_local_x_scale = f * 200.0f + 0.25f;
-                    AddDrawCallback(draw_moby_three_scaled_two_tint_quads_r, l18_deplanetizer_class_059b_glow_moby);
+                    AddDrawCallback(draw_moby_three_scaled_two_tint_quads_r, l18_deplanetizer_glow_moby);
                 }
                 if (veldin2_cutscene_state_r.timer >= scale_ticks(*(int *)&deplanetizer_quads_start_tick) &&
                     veldin2_cutscene_state_r.timer < scale_ticks(deplanetizer_quads_end_tick)) {
@@ -294,7 +294,7 @@ void deplanetizer_effects_update(Moby *moby) {
                             deplanetizer_state_7_camera_quad_scale_ramp_end_frame_gp;
                         for (m = l18_moby_list_head; m != 0; m = m->next) {
                             if (m->oclass == 1435) {
-                                l18_deplanetizer_class_059b_glow_moby = m;
+                                l18_deplanetizer_glow_moby = m;
                                 break;
                             }
                         }
@@ -304,14 +304,14 @@ void deplanetizer_effects_update(Moby *moby) {
                         float f = IntToFloat(veldin2_cutscene_state_r.timer - deplanetizer_glow_start_tick);
                         f = f / IntToFloat(deplanetizer_glow_end_tick - deplanetizer_glow_start_tick);
                         deplanetizer_glow_quad_alpha = truncate_float_to_s32(f * 255.0f);
-                        AddDrawCallback(draw_moby_two_tint_glow_quads, l18_deplanetizer_class_059b_glow_moby);
+                        AddDrawCallback(draw_moby_two_tint_glow_quads, l18_deplanetizer_glow_moby);
                     }
                     if (veldin2_cutscene_state_r.timer >= scale_ticks(deplanetizer_streak_start_tick) &&
                         veldin2_cutscene_state_r.timer < scale_ticks(deplanetizer_streak_end_tick)) {
                         float f = IntToFloat(veldin2_cutscene_state_r.timer - deplanetizer_streak_start_tick);
                         f = f / IntToFloat(deplanetizer_streak_end_tick - deplanetizer_streak_start_tick);
                         deplanetizer_three_quad_local_x_scale = f * 200.0f + 0.25f;
-                        AddDrawCallback(draw_moby_three_scaled_two_tint_quads_r, l18_deplanetizer_class_059b_glow_moby);
+                        AddDrawCallback(draw_moby_three_scaled_two_tint_quads_r, l18_deplanetizer_glow_moby);
                     }
                     if (veldin2_cutscene_state_r.timer >= scale_ticks(*(int *)&deplanetizer_quads_start_tick) &&
                         veldin2_cutscene_state_r.timer < scale_ticks(deplanetizer_quads_end_tick)) {
