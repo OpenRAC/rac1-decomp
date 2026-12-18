@@ -5,15 +5,17 @@
 
 #include "common.h"
 
-extern void follow_camera_set_distance(float, float, int);
-extern void follow_camera_set_offset_scale(int, float, float);
+extern int can_use_hydrodisplacer_pad(void *);
 extern void clear_follow_camera_volume_if_current(void *);
 extern void draw_active_beam_slots(void);
 extern void emit_hydrodisplacer_effect(void *);
 extern void end_hydrodisplacer_interaction(void *);
 extern void follow_camera_apply_overrides(void *);
+extern void follow_camera_approach(void *);
+extern void follow_camera_set_distance(float, float, int);
 extern void follow_camera_set_height(float x, float y);
 extern void follow_camera_set_lateral_spring(float, float);
+extern void follow_camera_set_offset_scale(int, float, float);
 extern void follow_camera_springs(void *);
 extern void follow_camera_start_slide(void);
 extern int register_beam_slot(void *, int, int);
@@ -28,7 +30,6 @@ extern void set_follow_camera_blend_output_flags(void);
 extern void set_follow_camera_flag_226(void);
 extern void set_follow_camera_float_22c(float);
 extern void set_follow_camera_orbit_clamp_mode(int);
-extern int can_use_hydrodisplacer_pad(void *);
 extern int try_select_follow_camera_volume(void *);
 extern float update_follow_camera_angle_blend_from_direction(void *, void *, float);
 extern void update_follow_camera_pose(void *);

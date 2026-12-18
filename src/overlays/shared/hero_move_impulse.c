@@ -74,7 +74,6 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
 extern int g_current_level_index MACRO_ADDR;
 
-extern int allocate_hero_voice_for_entry(int, int);
 /* Per-state horizontal velocity and turn updates for the hero's movement states: l12_hero_move_state_velocity
  * (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08) instruction for instruction, plus the
  * state 0x4C arm. Lombyte's own version is FUN_L00_00214658.

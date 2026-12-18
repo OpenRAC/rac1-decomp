@@ -274,15 +274,15 @@ char *revive_spawner_pooled_child(char *m, float *at, int cls) {
             target->unk68 = 0;
             target->unk6C = 0;
         }
-        if (spawner_moby->unkB4 < current_moby->unkB4) {
-            current_moby->unkB4 = spawner_moby->unkB4;
+        if (spawner_moby->bolts < current_moby->bolts) {
+            current_moby->bolts = spawner_moby->bolts;
         }
-        if (current_moby->unkB4 <= 0) {
-            current_moby->unkB4 = got;
+        if (current_moby->bolts <= 0) {
+            current_moby->bolts = got;
         }
-        spawner_moby->unkB4 -= current_moby->unkB4;
-        if (spawner_moby->unkB4 < 0) {
-            spawner_moby->unkB4 = got;
+        spawner_moby->bolts -= current_moby->bolts;
+        if (spawner_moby->bolts < 0) {
+            spawner_moby->bolts = got;
         }
         current_moby->collision = ((SpawnClass *)current_moby->pclass)->collision;
         copy_hero_light(current_moby);

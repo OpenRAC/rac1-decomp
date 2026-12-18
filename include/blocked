@@ -1,0 +1,9 @@
+#ifndef BLOCKED
+#define BLOCKED
+
+/* Functions defined in src/block.c. */
+
+#include "common.h"
+
+
+#endif /* BLOCKED */

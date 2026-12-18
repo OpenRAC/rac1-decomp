@@ -6,7 +6,6 @@
 #include "common.h"
 
 extern int AddDrawCallback(void *, void *);
-extern void update_camera_view_matrices(void);
 extern void DoGifPaging(void);
 extern void DrawDebugProfiler(void);
 extern void DrawTexturedQuad(int, int, int, int, int, int, int, int, long, long);
@@ -18,11 +17,7 @@ extern int FontPrintCenterSmall(int, int, long, void *, int);
 extern void FontPrintLarge(int, int, long, void *, int);
 extern void FontPrintSmall(int, int, long, void *, int);
 extern void FontSetWindow(void *, int, int, int, int, int, int, int, int);
-extern void disable_font_color_codes(void);
-extern void enable_font_color_codes(void);
 extern void InitViewContext(void);
-extern void noop_core_callback_secondary(void *, int);
-extern void noop_core_callback(void *, int);
 extern void ResetDrawGlobals(void);
 extern void ResetGsRegisters(void);
 extern void ResetGsRegistersPr(void);
@@ -34,12 +29,13 @@ extern void append_rotated_sprite_quad(float, float, float, float, float, int, i
                                        float);
 extern void append_subpixel_textured_screen_quad(float, float, float, float, int, int, int, int, unsigned long, long);
 extern void begin_draw_frame(void);
-extern void reset_draw_config(void);
 extern void configure_graphics_projection(int, int, float, float, float, float, float);
 extern void configure_graphics_render_target_and_projection(int, int, int, float);
+extern void disable_font_color_codes(void);
 extern void dispatch_callback_list_1(void);
 extern void draw_outlined_rect(int, int, int, int, int);
 extern void emit_rgba_draw_packet(int, int, int, int);
+extern void enable_font_color_codes(void);
 extern void enqueue_callback_list_4(void *, void *);
 extern void font_print_right(int, int, int, void *, int);
 extern void font_print_right_large(int, int, unsigned long, void *, int);
@@ -51,11 +47,15 @@ extern void initialize_alpha_lookup_table(void);
 extern int measure_text_width(void *, int, void *);
 extern int measure_text_width_regular(void *, int);
 extern int measure_text_width_small(void *, int);
+extern void noop_core_callback(void *, int);
+extern void noop_core_callback_secondary(void *, int);
 extern void prepare_debug_profiler_render(void);
 extern void print_debug_text(int, int, int, void *);
 extern int print_debug_text_centered(int, int, int, void *);
 extern void project_to_screen(float *, void *);
 extern void queue_framebuffer_upload(int);
+extern void reset_draw_config(void);
 extern void reset_graphics(void);
+extern void update_camera_view_matrices(void);
 
 #endif /* GAME_RENDER_DRAW_H */

@@ -41,7 +41,6 @@ extern Hero g_hero;
 
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 
-extern void exit_hero_vehicle_mode_if_mode_three(void);
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it: water, magnet, ice, slippery and so on.
    Then the states that such ground starts, as sinking, burning and falling to death. */
 void l05_apply_hero_selected_flags_and_state_transitions(void) {

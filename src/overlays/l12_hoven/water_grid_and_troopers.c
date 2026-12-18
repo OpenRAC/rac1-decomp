@@ -566,8 +566,6 @@ extern int IsFrameWithinWindow_r(char *, float) __asm__("func_00215B18");
 
 extern int CarriedMobyUpdate(void *, void *);
 
-extern void SetDeathBits(void *, int, int);
-
 extern void TrollSpawnBurst_r(void *) __asm__("func_L12_002E43A8");
 
 extern void EaseManipulatorOffsets_r(char *, char *, int, float, float) __asm__("func_L00_00263950");
@@ -2420,7 +2418,7 @@ typedef struct {
 
 /* Release the vendor moby and any child it owns. */
 void remove_blarg_trooper_and_attachment(Moby *moby) {
-    moby->unkB4 = 0;
+    moby->bolts = 0;
     SetDeathBits(moby, 0, -1);
     if (((Level12VendorData *)moby->pvars)->child != 0) {
         DeleteMoby(((Level12VendorData *)moby->pvars)->child);

@@ -737,7 +737,6 @@ skip:
     }
 }
 
-extern int HeroQuartu_TrySetMoveState(int, int);
 /* Puts the hero into the state for standing still of whoever the player is now. */
 void l15_set_hero_idle_state_for_vehicle_mode(void) {
     switch (((Hero *)VIA_BASE(g_hero))->vehicle_mode) {

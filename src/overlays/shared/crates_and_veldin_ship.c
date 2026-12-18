@@ -40,6 +40,7 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
+#include "game/system/stub.h"
 extern char g_hero[];
 extern char item_usage[];
 extern int pad0_pressed;
@@ -195,7 +196,6 @@ extern int coll_hit_result;
 extern R_2cfcb8 *level_paths_r[] __asm__("D_L00_001B0830");
 
 extern void DeleteMoby_r(M_2cfcb8 *) __asm__("func_0020D678");
-
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/veldin_ship.c, FUN_L00_002cfcb8. */
 void ground_attached_update(M_2cfcb8 *moby) {
@@ -539,8 +539,8 @@ void func_L00_002D19E8_r(u8 *a) {
             }
         }
     }
-    if (((Moby *)a)->unkB4)
-        ((Moby *)a)->unkB4 = 0;
+    if (((Moby *)a)->bolts)
+        ((Moby *)a)->bolts = 0;
     SetDeathBits(a, 256, -1);
 }
 /* break_crate (CrateBreakFx) -- src/overlays/shared/vendor_002D1168.c. EXACT 2026-10-19 (fg). */
@@ -1343,7 +1343,6 @@ typedef struct Data_2D3F40 {
     Vec_2D3F40 dir; /* 0x30 */
 } Data_2D3F40;
 
-
 extern int D_L00_001619D0_2D3F40 SDATA(D_L00_001619D0);
 extern int D_L00_001619D4_2D3F40 SDATA(D_L00_001619D4);
 extern int D_L00_001619D8_2D3F40 SDATA(D_L00_001619D8);
@@ -1478,10 +1477,6 @@ extern s32 D_L00_001619F4_2D4398 SDATA(D_L00_001619F4);
 extern s32 D_L00_001619FC_2D4398 SDATA(D_L00_001619FC);
 extern s32 D_L00_00161A00_2D4398 SDATA(D_L00_00161A00);
 extern f32 D_L00_00161A10_2D4398 SDATA(D_L00_00161A10);
-
-
-extern void Profile_Mark(void *, void *);
-
 
 /* Update for a moby that tracks hero.unk2040, the nearest oclass 0x25D moby. It orients itself towards it within
  * the metal_detector_aim_yaw_limit_degrees_gp/24 limits (degrees), tints itself by the distance (hero.unk2044) while

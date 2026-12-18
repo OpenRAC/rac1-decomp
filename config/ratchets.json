@@ -1,9 +1,9 @@
 {
-  "address_names_in_code": 4834,
+  "address_names_in_code": 4835,
   "address_names_in_comments": 796,
-  "asm_aliases": 2008,
+  "asm_aliases": 2009,
   "base_offsets": 6,
-  "extern_lines": 14967,
+  "extern_lines": 14918,
   "fakematch_tags": 72,
   "float_int_casts": 386,
   "generated_names": 0,

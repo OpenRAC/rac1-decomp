@@ -6,7 +6,6 @@
 #include "common.h"
 
 extern int Hero_CanUseGadget(void);
-extern void hero_respawn(void);
 extern void apply_hero_motion_and_resolve_collisions(void);
 extern void apply_hero_rotation_offset(float, float, float);
 extern void build_scaled_hero_move_impulse(float, float);
@@ -29,6 +28,7 @@ extern void hero_get_collision_ray_endpoints(void *, void *, int, float, float);
 extern void hero_integrate_velocity(void);
 extern int hero_is_in_special_state(void);
 extern void hero_knockback(void *, int, float, float);
+extern void hero_respawn(void);
 extern int hero_slot_item_id(int);
 extern char *hero_slot_moby(int);
 extern void hero_switch_item(int);

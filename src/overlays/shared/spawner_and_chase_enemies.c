@@ -1269,14 +1269,14 @@ struct Moby *respawn_spawner_child(struct Moby *owner, Vec4 *pos) {
             *(s16 *)((u8 *)other + 104) = 0;
             *(s32 *)((u8 *)other + 108) = 0;
         }
-        if (owner->unkB4 < m->unkB4)
-            m->unkB4 = owner->unkB4;
-        if (m->unkB4 < 1)
-            m->unkB4 = 1;
-        left = (u16)owner->unkB4 - (u16)m->unkB4;
-        owner->unkB4 = left;
+        if (owner->bolts < m->bolts)
+            m->bolts = owner->bolts;
+        if (m->bolts < 1)
+            m->bolts = 1;
+        left = (u16)owner->bolts - (u16)m->bolts;
+        owner->bolts = left;
         if ((s16)left < 0)
-            owner->unkB4 = 1;
+            owner->bolts = 1;
         m->collision = m->pclass->collision;
         copy_hero_light(m);
         moby_build_matrix(m);

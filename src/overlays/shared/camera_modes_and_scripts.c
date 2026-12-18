@@ -27,6 +27,7 @@
 #include "overlays/shared/collision_queries.h"
 #include "overlays/shared/small_word_helpers.h"
 #include "overlays/shared/fast_vector_math.h"
+#include "game/system/stub.h"
 extern char g_hero[];
 extern u8 hero_pos[];
 extern PadState g_controller_state;
@@ -40,9 +41,6 @@ extern short follow_camera_yaw_rate_table;
 extern float follow_cam_setting_value SDATA(follow_cam_setting_value);
 extern void apply_follow_camera_translation();
 
-extern void Profile_Mark();
-
-extern void follow_camera_approach(void *);
 /* The follow camera's update hook: runs its steps in order. */
 void follow_camera_update(Camera *m) {
     char *p = *(char **)&m->state_buf + 464;
@@ -974,7 +972,6 @@ extern void ApproachValue_v(float, float, float *) __asm__("func_00214D28");
 extern void normalize_2ED320(float, void *, void *) __asm__("func_L00_001FF4B0");
 extern void FastVecScale_2ED320(float, void *, void *) __asm__("func_001F9C30");
 
-
 extern unsigned short *level_moby_groups[];
 extern char *moby_array_start MACRO_ADDR;
 extern OvlQuad_2ED320 collision_hit_point;
@@ -1325,7 +1322,6 @@ typedef struct {
 extern char *camera_descriptors MACRO_ADDR;
 extern float camera_yaw MACRO_ADDR;
 extern float camera_view_field_a4;
-
 
 #define pad_held_r ((s32 *)(&D_0013CBE0))
 #define controller_state (*(PadSt *)(&g_controller_state))

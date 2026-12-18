@@ -46,6 +46,7 @@
 #include "enums/hero_state.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
+#include "game/system/stub.h"
 extern char hero_pos[];
 extern char gSpecialItems[];
 extern Hero g_hero;
@@ -264,7 +265,6 @@ typedef struct {
     char pad75[19];
     GateMoby *owner; /* 0x88 */
 } SoundSlot;
-
 
 extern unsigned char gemlik_available_r[] __asm__("D_0013DE55");
 extern float D_L15_00161578_2A48B0 SDATA(D_L15_00161578);
@@ -1899,15 +1899,12 @@ typedef struct {
 
 extern void process_ultramech_hits_and_update_target(void *);
 
-
 extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
 
 extern float compute_ultramech_flocking_steering_point(void *, void *, float);
 
 extern void InitDirectionalHitQuery_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
 extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
-
-extern void Profile_Mark(void *, void *);
 
 extern float frame_scale MACRO_ADDR;
 extern ULevelState quartu_moby_state_bytes_base;
@@ -2671,7 +2668,6 @@ extern int g_hero_moby;
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern float D_L15_0016203C_2E9358 SDATA(D_L15_0016203C);
 extern char *quartu_coll_sphere_moby_hits[];
-
 
 extern int Sound_PlayClassSound_r(int, int, void *, int) __asm__("func_L00_0028EF68");
 extern int coll_sphere_mobys_r(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");

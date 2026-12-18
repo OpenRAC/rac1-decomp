@@ -5,11 +5,11 @@
 
 #include "common.h"
 
-extern void pool_splash(void *, int, int, float, float, float, float);
 extern int begin_bolt_attraction(void *, int, float, float);
 extern void emit_randomized_sparkle_pairs(void *, int);
 extern int fetch_and_add_global_accumulator(int);
 extern void initialize_moby_motion_at_position(void *, void *, void *);
+extern void pool_splash(void *, int, int, float, float, float, float);
 extern int predict_mine_impact(void *, void *, int);
 extern void remove_giant_clank_charged_blast(void);
 extern void set_giant_clank_charged_blast_position(int, char *);

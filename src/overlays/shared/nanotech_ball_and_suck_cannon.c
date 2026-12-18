@@ -61,6 +61,7 @@
 #include "structs/usage_stats.h"
 #include "structs/voice.h"
 #include "structs/world_quad.h"
+#include "game/system/stub.h"
 
 extern Hero g_hero NOT_SDA;
 extern char hero_pos[]; /* g_hero.motion.pos */
@@ -726,7 +727,6 @@ extern char nanotech_halo_quads[];
 extern char nanotech_glass_vertices[];
 extern char nanotech_glass_quads[];
 
-
 #define NANOTECH_MESH_VERTICES 290
 #define NANOTECH_STRIP_1 148
 #define NANOTECH_STRIP_2 109
@@ -1013,8 +1013,6 @@ void get_suck_cannon_aim(Moby *cannon, float *yaw, float *pitch, float *muzzle) 
         *pitch = hero->held_pose_rot.f[1];
     }
 }
-
-extern void noop_callback_l(void); /* the hook of classes that it cannot take */
 
 #define SUCK_RANGE 15.0f
 /* How far from the middle of the beam a moby may be: squares of an angle, 12 degrees, and 110 from less than 3
@@ -1657,7 +1655,6 @@ typedef struct BurstColors {
 extern FlashLight suck_blast_flash;
 extern BurstColors suck_blast_colors_a;
 extern BurstColors suck_blast_colors_b;
-
 
 #define HIT_FROM_SUCKED_MOBY 0x830000
 #define NEW_COLOR(color) swap_packed_color_channels(color, GOLD_SUCK_CANNON)

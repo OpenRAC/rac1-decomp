@@ -139,15 +139,7 @@ typedef struct {
 #define G_HERO ((GS_E7B8 *)(char *)&g_hero)
 
 typedef int u128_68C8 __attribute__((mode(TI)));
-extern void apply_hero_ground_material_response(void);
-extern void check_ledge_grab(void);
-extern void update_hero_easing_records(void);
-extern void update_hero_vehicle_moby(void);
-extern void update_hero_scalar_pulse(void);
-extern void apply_hero_and_item_scale_sequence(void);
-extern void update_hero_glow_and_extra_manipulators(void);
-extern void enqueue_hero_glow_draw_callback_once(void);
-extern void update_hero_moby_probed_height_bounds(void);
+
 extern float sound_volume[] MACRO_ADDR;
 /* The hero's frame when the player is not plain Ratchet. Clank: the pack and the glow of the antenna, with its flashes.
    Giant Clank: Ratchet on the back, and the glow. Hologuise: the pulse of its colour, and taking it off. */
@@ -744,7 +736,6 @@ skip:
     }
 }
 
-extern int HeroL06_TrySetMoveState(int, int);
 /* Puts the hero into the state for standing still of whoever the player is now. */
 void l06_set_hero_idle_state_for_vehicle_mode(void) {
     switch (((Hero *)VIA_BASE(g_hero))->vehicle_mode) {

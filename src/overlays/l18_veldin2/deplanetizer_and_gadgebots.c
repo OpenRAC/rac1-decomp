@@ -724,7 +724,6 @@ void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
     draw_world_quad(&pk, 0, 0);
 }
 
-
 /* Emits spark streaks for a beam effect. */
 void spawn_deplanetizer_gun_trail_effects(void *a, void *b, void *c, float f0, float f1) {
     char v0[16];
@@ -921,7 +920,6 @@ typedef struct {
 
 extern void update_gadgebot_damage_target_and_glow(void *);
 extern float fd9a0_c(void *, void *) __asm__("func_L18_002FD9A0");
-extern float vec_distance_xy(void *, void *);
 
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;

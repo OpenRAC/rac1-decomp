@@ -2165,12 +2165,12 @@ void sand_shark_nest_update(Moby *m) {
     }
     switch (m->state) {
         case 0: {
-            unsigned short b4 = *(unsigned short *)&m->unkB4;
+            unsigned short b4 = *(unsigned short *)&m->bolts;
             unsigned char u5 = m->unkB1;
             int r = b4 - ((NestTable *)bolt_source_stats)->e[u5].b;
-            m->unkB4 = r;
+            m->bolts = r;
             if ((short)r <= 0) {
-                m->unkB4 = 1;
+                m->bolts = 1;
             }
             m->state = 1;
             nest_vars->f20 = 3.0f;
@@ -2367,13 +2367,13 @@ char *select_inactive_group_sand_shark_for_nest(char *m) {
         int i = *(unsigned short *)group_ids & 0x7FFF;
         if (mobys[i].oclass == MOBY_CLASS_SAND_SHARK && mobys[i].state == 26) {
             mobys[i].parent = owner;
-            if (owner->unkB4 < mobys[i].unkB4) {
-                mobys[i].unkB4 = owner->unkB4;
+            if (owner->bolts < mobys[i].bolts) {
+                mobys[i].bolts = owner->bolts;
             }
             g = (Moby *)((char *)(i << 8) + aridia_mobys_m);
-            owner->unkB4 -= g->unkB4;
-            if (owner->unkB4 <= 0) {
-                owner->unkB4 = 1;
+            owner->bolts -= g->bolts;
+            if (owner->bolts <= 0) {
+                owner->bolts = 1;
             }
             return (char *)g;
         }

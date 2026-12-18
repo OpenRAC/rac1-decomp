@@ -45,6 +45,7 @@
 #include "structs/water_pool.h"
 #include "structs/world_quad.h"
 #include "overlays/shared/homing_missile_and_water_sheet.h"
+#include "game/system/stub.h"
 
 extern Hero g_hero;
 extern u8 hero_pos[]; /* g_hero.motion.pos */
@@ -187,8 +188,6 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
     }
     return m;
 }
-
-extern void Profile_Mark(void *, void *);
 
 /* Copy an xyz vector. */
 static inline void copy_xyz_089d0(float *dst, float *src) {
@@ -469,7 +468,6 @@ typedef struct OceanVars {
 typedef struct TexturePoint {
     f32 u, v;
 } TexturePoint;
-
 
 extern ViewParams render_fog_context;
 
@@ -1249,7 +1247,6 @@ void draw_linked_moby_trails(Moby *m) {
         index = next;
     } while (more);
 }
-
 
 /* Puts the tips of the wings of a Blarg ship in its trails: the newest point follows the ship, and every fourth frame a
    new one starts. The first ship of the group that gets here in a frame has the trails of all of them drawn. */

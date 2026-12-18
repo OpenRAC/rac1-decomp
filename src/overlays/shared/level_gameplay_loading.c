@@ -542,7 +542,7 @@ extern int moby_group_count MACRO_ADDR;
 /* The port may give an edited level a larger guest RAM arena. Check its aggregate
  * level-heap allocations before touching them; the retail build has no such hook. */
 #ifdef OPENRAC_HAS_DISC
-extern void rac1_check_level_heap(u32 cursor, u64 bytes);
+
 #define EXPANDED_LEVEL_RAM expanded_ram
 #define CHECK_LEVEL_HEAP(cursor, bytes)                         \
     do {                                                        \
@@ -1136,7 +1136,7 @@ char *load_level_gameplay(int full) {
                 m->unkB1 = vis;
                 m->save_id = uid;
                 m->mission = mission;
-                m->unkB4 = b2;
+                m->bolts = b2;
                 m->unkB6 = b1;
                 if (m->pclass != 0) {
                     m->scale = m->pclass->scale * *(float *)p;
@@ -1923,7 +1923,6 @@ extern s32 moby_texture_count MACRO_ADDR;
 extern u8 mission_state[] MACRO_ADDR;
 extern s32 level_frame_counter MACRO_ADDR;
 extern UpdD244 active_scene_trigger;
-
 
 extern void copy_memory_by_alignment_v(void *, void *, s32) __asm__("func_L00_001FF040");
 

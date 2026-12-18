@@ -5,15 +5,15 @@
 
 #include "common.h"
 
-extern void place_hero(void *, void *, int, int);
 extern void adjust_hero_pose_targets_from_motion(void);
 extern int allocate_hero_voice_for_entry(int, int);
 extern void compute_hero_reference_tilt_rotation(void *, void *, float, float, float, void *);
 extern void compute_rotated_vector_angles(void *, void *);
 extern void emit_filtered_entry_sparkles(int, int);
-extern void queue_hero_sound(int, int, int);
 extern void hero_move_state_velocity(void);
 extern void launch_hero_wrench(void);
+extern void place_hero(void *, void *, int, int);
+extern void queue_hero_sound(int, int, int);
 extern void reduce_and_apply_hero_planar_velocity_addend(float);
 extern void release_voice_slot_cf(int, int, int);
 extern void spawn_hero_radial_particle_burst(void);

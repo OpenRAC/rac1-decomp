@@ -5,7 +5,6 @@
 
 #include "common.h"
 
-extern int help_request(int, int);
 extern void Hero_SetTiltSpringParams(float, float);
 extern float adjust_hero_animation_speed_for_target_frame(float, float, float, float);
 extern void apply_hero_and_item_scale_sequence(void);
@@ -27,6 +26,7 @@ extern void emit_hero_timed_effects(void);
 extern void enqueue_hero_glow_draw_callback_once(void);
 extern void exit_hero_vehicle_mode_if_mode_three(void);
 extern void fast_sin_cf(int, int);
+extern int help_request(int, int);
 extern void hero_change_health(int n);
 extern int hero_idle_sequence(int);
 extern void initialize_hero(void);

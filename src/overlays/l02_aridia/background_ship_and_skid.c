@@ -41,6 +41,7 @@
 #include "enums/hud_icon.h"
 #include "enums/cheat.h"
 #include "structs/moby_anim.h"
+#include "game/render/lights.h"
 extern Hero g_hero;
 
 extern struct Hero g_hero;
@@ -725,7 +726,6 @@ extern char aridia_ocean_animated_frame_packet[];
 
 extern void prepare_scaled_table_on_stack_r(void) __asm__("func_L02_002A59D8");
 
-extern void RefreshPointLight(void *);
 void func_L02_002EB480_r(Moby *m) __asm__("func_L02_002EB480");
 
 /* Draws the parts whose clip volumes contain the camera (all of them when the override flag is set).
@@ -780,7 +780,6 @@ extern short D_L02_00161FE8_ED358 SDATA(D_L02_00161FE8);
 extern short D_L02_00161FEC_ED358 SDATA(D_L02_00161FEC);
 extern s32 shard_debris_head_color MACRO_ADDR;
 extern LevelFx l02_projectile_trail_particle_tint_source;
-
 
 /* Shard debris update: drifts along its velocity, sheds particle trails and expires when its timer runs out.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l02/gameplay/vendor/002ebf20.c, FUN_L02_002ebf20. */
@@ -1151,7 +1150,6 @@ extern int D_L02_001621E8_2F0458 SDATA(D_L02_001621E8);
 extern int D_L02_001621EC_2F0458 SDATA(D_L02_001621EC);
 extern int D_L02_001621F0_2F0458 SDATA(D_L02_001621F0);
 extern int D_L02_001621F4_2F0458 SDATA(D_L02_001621F4);
-
 
 /* Level 02 moby update (class 1479): state 0 sets up, states 1 and 2 emit particle bursts from two parameter
  * blocks in sdata (a timed burst loop, then one burst), state 3 deletes the moby. */

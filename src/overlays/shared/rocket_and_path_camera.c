@@ -24,6 +24,7 @@
 #include "overlays/shared/sound_playback.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/hero_vehicle_and_collision.h"
+#include "game/system/stub.h"
 extern Hero g_hero;
 /* Vars of the rocket. */
 typedef struct RocketVars {
@@ -579,8 +580,6 @@ extern char l10_camera_view[];
 extern float l10_path_camera_anchor_offset_basis[];
 
 extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
-
-extern void Profile_Mark(void *, void *);
 
 /* Flies the path camera: fades out, moves along the path while it looks at a moby or along the second path, changes the
    field of view between the points that set one, and fades back to the old camera. */

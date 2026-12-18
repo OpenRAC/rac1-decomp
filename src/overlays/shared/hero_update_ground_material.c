@@ -201,25 +201,6 @@ extern void l01_check_ledge_grab(void);
 
 extern void update_hero_blink_and_gold_weapon_tint(void);
 
-extern void advance_hero_animation(void);
-extern void hero_update(void);
-extern void update_hero_easing_targets_and_point_effects(void);
-extern void update_hero_collision_ease_target(void);
-extern void update_hero_pitch_and_yaw_easing_targets(void);
-extern void update_hero_target_tracking(void);
-extern void update_hero_idle_random_rotation_targets(void);
-extern void update_hero_rotation_targets_and_random_manipulators(void);
-extern void update_hero_glow_and_extra_manipulators(void);
-extern void update_hero_easing_records(void);
-extern void update_hero_moby(void);
-extern void update_hero_world_matrices(int);
-extern void update_hero_scalar_pulse(void);
-extern void apply_hero_and_item_scale_sequence(void);
-extern void check_hero_item_reward_conditions(void);
-extern void update_hero_bolt_exclamation_hud(void);
-extern void dispatch_hero_animation_timed_events(void);
-extern void scan_hero_input_sequences(void);
-extern void update_hero_moby_probed_height_bounds(void);
 /* The hero's whole frame. Out of the map the screen fades to black and the hero starts again. */
 void l01_coordinate_hero_frame_update(void) {
     Hero *g = &g_hero;
@@ -280,7 +261,6 @@ void l01_coordinate_hero_frame_update(void) {
 
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern unsigned char gold_weapon_purchased[];
-
 
 /* Blinks the hero's moby colour for the first 30 frames of states 0x80 and 0x82 (and of state 0x76 for 20 frames in
    levels 15 and 17), then, when the equipped item is a gold weapon, runs FUN_L00_00207330 on its moby.
@@ -424,7 +404,6 @@ typedef struct {
     char p20[28];
     int i3C;
 } Obj_D688;
-
 
 typedef struct {
     char p0[30];
@@ -717,7 +696,6 @@ extern void hero_update_items();
 
 extern void HeroSetCollisionSize(void);
 
-extern void cancel_hero_item_animation(void);
 /* Makes the player somebody else than Ratchet: mode is HERO_AS_*, obj the moby to play as, and id the state to start
    in. obj takes the place of Ratchet's moby. */
 void l01_enter_hero_vehicle_mode(int mode, int id, char *obj) {

@@ -69,9 +69,6 @@ void update_hero_stick_target_magnitude(void) {
 }
 typedef int Q_222D18 __attribute__((mode(TI)));
 
-extern void resolve_hero_collisions_with_history(void);
-extern void l02_update_hero_ground_contact_and_surface_slopes(void);
-extern void correct_hero_ground_penetration(void);
 /* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
    and puts them on the ground. Then it measures how far they really went (resolved_velocity, speed_xy, move_slope
    and so on). The pointers are named for what they point at in Hero.motion.
@@ -222,7 +219,6 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
-extern int allocate_hero_voice_for_entry(int, int);
 /* Per-state horizontal velocity and turn updates for the hero's movement states: l12_hero_move_state_velocity
  * (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08) instruction for instruction, plus the
  * state 0x4C arm. Lombyte's own version is FUN_L00_00214658. */
@@ -360,7 +356,6 @@ extern int D_L02_0015F754 SDATA(D_L02_0015F754);
 
 extern int truncate_float_to_s32(float);
 
-extern int HeroL02_SetMoveState(int, int);
 extern struct PadState g_controller_state;
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */
 int l02_process_hero_equipped_item_input(void) {

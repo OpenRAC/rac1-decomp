@@ -5,9 +5,9 @@
 
 #include "common.h"
 
-extern void render_level_water_grids_l01(void);
 extern void attach_cutscene_fixed_scale_manipulator(void);
 extern void draw_moby_offset_textured_quad(Moby *);
+extern void render_level_water_grids_l01(void);
 extern void set_camera_5_track_acceleration_yz(float, float);
 extern struct Moby *spawn_debris_moby(Vec4f *, Vec4f *, s32, s32, s32, f32, f32, f32, f32);
 extern char *spawn_sandmouse_projectile(char *, char *, float, float, float, float);

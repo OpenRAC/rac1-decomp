@@ -2876,11 +2876,11 @@ void crate_update(Moby *m) {
                 s16 hit_class = message->hit.s.source->oclass;
 
                 if (hit_class == MOBY_CLASS_SKID_MCMARX_717 || hit_class == MOBY_CLASS_TEST_DUMMY_ON_HOVERBOARD) {
-                    s16 saved_count = m->unkB4;
+                    s16 saved_count = m->bolts;
 
-                    m->unkB4 = 0;
+                    m->bolts = 0;
                     crate_drop_bolts(m);
-                    m->unkB4 = saved_count;
+                    m->bolts = saved_count;
                     break;
                 }
             }
@@ -2917,8 +2917,8 @@ void crate_update(Moby *m) {
                 m->collision = 0;
                 m->flags &= ~MOBY_IS_TARGET;
                 m->visible = 0;
-                if (m->unkB4 >= 2) {
-                    m->unkB4 = 1;
+                if (m->bolts >= 2) {
+                    m->bolts = 1;
                 }
                 m->state = CRATE_WAITS;
                 if (g_current_level_index == LEVEL_VELDIN2) {

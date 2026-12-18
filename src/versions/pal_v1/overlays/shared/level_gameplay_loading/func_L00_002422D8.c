@@ -516,7 +516,7 @@ char *load_level_gameplay(int full) {
                 m->unkB1 = vis;
                 m->save_id = uid;
                 m->mission = mission;
-                m->unkB4 = b2;
+                m->bolts = b2;
                 m->unkB6 = b1;
                 if (m->pclass != 0) {
                     m->scale = m->pclass->scale * *(float *)p;

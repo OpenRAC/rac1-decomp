@@ -151,8 +151,8 @@ void SetDeathBits(Moby *m, int flags, int arg) {
     int cnt;
     unsigned char *g;
 
-    amt = m->unkB4;
-    STUB_printf(death_bits_moby_debug_format, m->oclass, (short)m->save_id, m->unkB4, m->unkB6);
+    amt = m->bolts;
+    STUB_printf(death_bits_moby_debug_format, m->oclass, (short)m->save_id, m->bolts, m->unkB6);
     if (m->unkB1 == 254) {
         return;
     }

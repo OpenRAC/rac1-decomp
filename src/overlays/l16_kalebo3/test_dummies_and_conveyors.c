@@ -1068,7 +1068,7 @@ void test_dummy_update(Moby *moby) {
         case TEST_DUMMY_STATE_INITIALIZE: /* set up: lives, home position, the held child for the variant */
             dummy_data->b2E = 1;
             if (dummy_data->lives > 0) {
-                moby->unkB4 /= dummy_data->lives;
+                moby->bolts /= dummy_data->lives;
             }
             moby->state = TEST_DUMMY_STATE_IDLE;
             moby->visible = 0;

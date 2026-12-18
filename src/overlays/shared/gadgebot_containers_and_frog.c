@@ -470,7 +470,7 @@ void frog_update(Moby *m) {
             d->frame_slot = c % 8;
             l06_frog_frame_slot_assignment_count = c + 1;
             if (n != 0) {
-                m->unkB4 = m->unkB4 / n;
+                m->bolts = m->bolts / n;
             }
             m->flags |= MOBY_OWN_MATRIX;
             d->unk_58 = truncate_float_to_s32(8.0f);

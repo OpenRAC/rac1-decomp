@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void Profile_Mark(); /* the mark and its number; empty in the released game */
+extern void Profile_Mark();
 extern void STUB_printf(void *, ...);
 extern void noop_callback_a(void *, void *, int, int, int);
 extern void noop_callback_b(void *);
