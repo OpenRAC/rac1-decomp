@@ -20,8 +20,8 @@ extern char gs_draw_env_dma_timeout_message[];
 
 /* Kicks a DMA transfer on the GIF channel (D2 at 0x1000A000), waiting
    for the channel with a timeout. Every register access is volatile. */
-int sceGsPutDrawEnv(void *arg0) {
-    int p = (int)arg0;
+int sceGsPutDrawEnv(void *packet) {
+    int p = (int)packet;
     unsigned int i;
 
     i = 0;
@@ -31,7 +31,7 @@ int sceGsPutDrawEnv(void *arg0) {
             return -1;
         }
     }
-    *(volatile int *)0x1000A020 = (int)(*(long *)arg0 & 0x7FFF) + 1;
+    *(volatile int *)0x1000A020 = (int)(*(long *)packet & 0x7FFF) + 1;
     if ((p & 0x70000000) == 0x70000000) {
         *(volatile int *)0x1000A010 = (p & 0x0FFFFFFF) | 0x80000000;
     } else {

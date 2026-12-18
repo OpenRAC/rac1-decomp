@@ -1770,11 +1770,11 @@ char *create_attached_rocket(struct Moby *src, short cls) {
 typedef int u128_306E20 __attribute__((mode(TI)));
 
 /* Initializes a Gemlik moby from its data block, copying transforms and resetting state. */
-void launch_attached_rocket(Moby *moby, char *pos, int arg2, float arg3) {
+void launch_attached_rocket(Moby *moby, char *pos, int life, float speed) {
     struct AttachedRocketVars *d = (struct AttachedRocketVars *)moby->pvars;
     char *s = d->src;
     char *mp;
-    d->speed = arg3;
+    d->speed = speed;
     qcopy(&moby->rot, s + 64);
     mp = (char *)&moby->pos;
     *(u128_306E20 *)&moby->rot_row0 = *(u128_306E20 *)(s + 192);
@@ -1783,7 +1783,7 @@ void launch_attached_rocket(Moby *moby, char *pos, int arg2, float arg3) {
     moby_point_position(*(void **)&d->src, d->joint, mp);
     qcopy(&d->launch_pos, mp);
     qcopy(&d->target_pos, pos);
-    d->life = arg2;
+    d->life = life;
     moby->state = 0;
     moby->flags &= ~MOBY_HIDDEN;
     moby->collision = moby->pclass->collision;

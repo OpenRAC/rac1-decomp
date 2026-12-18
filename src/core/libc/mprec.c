@@ -37,8 +37,8 @@ void __malloc_unlock(void) {
 
 
 /* newlib _Balloc: a Bigint of 1 << K words, from the free list when it has one. */
-void *_Balloc(void *arg0, int k) {
-    struct _reent_nl *ptr = arg0;
+void *_Balloc(void *reent, int k) {
+    struct _reent_nl *ptr = reent;
     Bigint_1154D0 **fl;
     int x;
     Bigint_1154D0 *rv;
@@ -76,12 +76,12 @@ void *_Balloc(void *arg0, int k) {
  * bucket at table[idx], where idx is read from arg1 itself and table is
  * a pointer stored at offset 0x4C of arg0.
  */
-void _Bfree(void *arg0, void *arg1) {
-    if (arg1 != 0) {
-        int idx = ((Bigint_1154D0 *)arg1)->k;
-        void **table = (void **)((struct _reent_nl *)arg0)->_freelist;
-        *(void **)arg1 = table[idx];
-        table[idx] = arg1;
+void _Bfree(void *ptr, void *v) {
+    if (v != 0) {
+        int idx = ((Bigint_1154D0 *)v)->k;
+        void **table = (void **)((struct _reent_nl *)ptr)->_freelist;
+        *(void **)v = table[idx];
+        table[idx] = v;
     }
 }
 
@@ -94,14 +94,14 @@ extern void *libc_memcpy(void *dest, void *src, unsigned int n); /* memcpy */
  * limb doesn't fit, Balloc a wider Bigint, Bcopy the sign/wds/digits
  * over (memcpy from &b->sign, which is what libc_memcpy is here),
  * Bfree the old one, and append the carry as one more digit. */
-void *__multadd(void *ptr, void *arg1, int m, int a) {
+void *__multadd(void *ptr, void *b, int m, int a) {
     unsigned int *x;
     unsigned int xi, y, z;
     int i, wds;
     Bigint_1154D0 *b1;
 
-    wds = ((Bigint_1154D0 *)arg1)->wds;
-    x = ((Bigint_1154D0 *)arg1)->x;
+    wds = ((Bigint_1154D0 *)b)->wds;
+    x = ((Bigint_1154D0 *)b)->x;
     i = 0;
     do {
         xi = *x;
@@ -111,43 +111,43 @@ void *__multadd(void *ptr, void *arg1, int m, int a) {
         *x++ = (z << 16) + (y & 0xFFFF);
     } while (++i < wds);
     if (a) {
-        if (wds >= ((Bigint_1154D0 *)arg1)->maxwds) {
-            b1 = _Balloc(ptr, ((Bigint_1154D0 *)arg1)->k + 1);
-            libc_memcpy(&b1->sign, &((Bigint_1154D0 *)arg1)->sign,
-                        ((Bigint_1154D0 *)arg1)->wds * sizeof(unsigned int) + 2 * sizeof(int));
-            _Bfree(ptr, arg1);
-            arg1 = b1;
+        if (wds >= ((Bigint_1154D0 *)b)->maxwds) {
+            b1 = _Balloc(ptr, ((Bigint_1154D0 *)b)->k + 1);
+            libc_memcpy(&b1->sign, &((Bigint_1154D0 *)b)->sign,
+                        ((Bigint_1154D0 *)b)->wds * sizeof(unsigned int) + 2 * sizeof(int));
+            _Bfree(ptr, b);
+            b = b1;
         }
-        ((Bigint_1154D0 *)arg1)->x[wds++] = a;
-        ((Bigint_1154D0 *)arg1)->wds = wds;
+        ((Bigint_1154D0 *)b)->x[wds++] = a;
+        ((Bigint_1154D0 *)b)->wds = wds;
     }
-    return arg1;
+    return b;
 }
 
 /* newlib hi0bits: the number of zero bits above the highest set bit. */
-int __hi0bits(unsigned int arg0) {
+int __hi0bits(unsigned int x) {
     int count;
-    if ((arg0 & 0xFFFF0000u) != 0) {
+    if ((x & 0xFFFF0000u) != 0) {
         count = 0;
     } else {
         count = 0x10;
-        arg0 <<= 16;
+        x <<= 16;
     }
-    if ((arg0 & 0xFF000000u) == 0) {
+    if ((x & 0xFF000000u) == 0) {
         count += 8;
-        arg0 <<= 8;
+        x <<= 8;
     }
-    if ((arg0 & 0xF0000000u) == 0) {
+    if ((x & 0xF0000000u) == 0) {
         count += 4;
-        arg0 <<= 4;
+        x <<= 4;
     }
-    if ((arg0 & 0xC0000000u) == 0) {
+    if ((x & 0xC0000000u) == 0) {
         count += 2;
-        arg0 <<= 2;
+        x <<= 2;
     }
-    if ((int)arg0 >= 0) {
+    if ((int)x >= 0) {
         count += 1;
-        if ((arg0 & 0x40000000u) == 0) {
+        if ((x & 0x40000000u) == 0) {
             return 0x20;
         }
     }
@@ -155,8 +155,8 @@ int __hi0bits(unsigned int arg0) {
 }
 
 /* newlib lo0bits: shifts *ARG0 right to its lowest set bit and returns by how much. */
-int __lo0bits(unsigned int *arg0) {
-    unsigned int v = *arg0;
+int __lo0bits(unsigned int *y) {
+    unsigned int v = *y;
     unsigned int count;
 
     if ((v & 7) != 0) {
@@ -165,11 +165,11 @@ int __lo0bits(unsigned int *arg0) {
         }
         if ((v & 2) != 0) {
             v >>= 1;
-            *arg0 = v;
+            *y = v;
             return 1;
         } else {
             v >>= 2;
-            *arg0 = v;
+            *y = v;
             return 2;
         }
     }
@@ -198,7 +198,7 @@ int __lo0bits(unsigned int *arg0) {
             return 0x20;
         }
     }
-    *arg0 = v;
+    *y = v;
     return count;
 }
 

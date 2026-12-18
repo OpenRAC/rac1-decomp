@@ -158,11 +158,11 @@ void render_capture_effect_pass(void) {
 extern char thousands_grouped_integer_format[];
 extern char plain_integer_format[];
 /* Writes a number as text, with the separator of thousands from 1000 up. */
-void format_scaled_display_value(void *arg0, int arg1) {
-    if (arg1 >= 1000) {
-        sprintf(arg0, thousands_grouped_integer_format, arg1 / 1000, arg1 % 1000);
+void format_scaled_display_value(void *text, int value) {
+    if (value >= 1000) {
+        sprintf(text, thousands_grouped_integer_format, value / 1000, value % 1000);
     } else {
-        sprintf(arg0, plain_integer_format, arg1);
+        sprintf(text, plain_integer_format, value);
     }
 }
 
@@ -243,7 +243,7 @@ void render_vendor_item_icon_strip_pass(void) {
 }
 
 
-extern void format_scaled_display_value(void *arg0, int arg1);
+extern void format_scaled_display_value(void *, int);
 
 extern unsigned char item_available_b[] __asm__("D_0013D5C8") NOT_SDA;
 

@@ -245,22 +245,22 @@ int libc_glue_write(int fd, int buf, int len) {
 }
 
 /* As libc_glue_write: sceTtyInit is called with no argument. */
-int libc_glue_read(int arg0, int arg1, int arg2) {
-    if (arg0 == 0) {
+int libc_glue_read(int fd, int buf, int size) {
+    if (fd == 0) {
         if (tty_initialized == 0) {
             if (sceTtyInit() == 0) {
                 return -1;
             }
             tty_initialized = 1;
         }
-        return sceTtyRead(arg1, arg2);
+        return sceTtyRead(buf, size);
     }
     return -1;
 }
 
 /* Takes an argument its callers pass (e.g. _close_r) and ignores
    it; an unused parameter costs no codegen. */
-int libc_glue_close(int arg0) {
+int libc_glue_close(int fd) {
     return -1;
 }
 
@@ -278,8 +278,8 @@ int libc_glue_isatty(void) {
 }
 
 /* fstat for newlib: a character device of size 0. */
-int libc_glue_fstat(void *arg0, void *arg1) {
-    char *p = (char *)arg1;
+int libc_glue_fstat(void *fd, void *st) {
+    char *p = (char *)st;
     *(long *)(p + 0x48) = 0;
     *(int *)(p + 0x4) = 0x2000;
     return 0;

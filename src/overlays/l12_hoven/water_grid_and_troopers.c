@@ -997,7 +997,7 @@ extern int l12_anklebiter_spark_random_time_base SDATA(l12_anklebiter_spark_rand
 
 /* Level 12 hoven: spawns a burst of particles around the moby (port of emit_moby_particles's shape). */
 void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
-    Moby *arg0 = (char *)mp;
+    Moby *moby = (char *)mp;
     float v[4];
     float a[4];
     float b[4];
@@ -1012,14 +1012,14 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
     int j;
     int k;
     int x16, x17, x18, x19, r7;
-    d = (struct HovenTrollVars *)arg0->pvars;
-    if (((unsigned char)arg0->state) == 15) {
+    d = (struct HovenTrollVars *)moby->pvars;
+    if (((unsigned char)moby->state) == 15) {
         n = truncate_float_to_s32_r((float)n * 1.5f);
     }
     for (i = 0; i < n; i++) {
         {
             float *dst = v;
-            char *src = &arg0->pos;
+            char *src = &moby->pos;
             float *d2 = dst;
             qcopy_nc(d2, src);
         }
@@ -1030,7 +1030,7 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
                                    (l12_anklebiter_spark_horizontal_speed_range_end));
         f21 = random_float_between((l12_anklebiter_spark_vertical_speed_range_start),
                                    (l12_anklebiter_spark_vertical_speed_range_end));
-        if (((unsigned char)arg0->state) == 15) {
+        if (((unsigned char)moby->state) == 15) {
             f20 = f20 * 0.55f;
             f21 = f21 * 0.55f;
             v[2] = v[2] - 0.2f;

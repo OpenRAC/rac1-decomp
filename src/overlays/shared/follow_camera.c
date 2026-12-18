@@ -3040,7 +3040,7 @@ extern u32 camera_descriptors MACRO_ADDR;
 
 /* Gives volume camera arg1 the follow camera. Returns 1 when it has it now: it was free, already its own, or held by
    one with a lower priority. Returns 0 when refused, and -1 when the follow camera is not the current one. */
-int try_select_follow_camera_volume(int arg1) {
+int try_select_follow_camera_volume(int volume) {
     Camera *a = (Camera *)g_current_follow_cam;
     FollowCameraState *cur;
     u8 x;
@@ -3051,17 +3051,17 @@ int try_select_follow_camera_volume(int arg1) {
     }
     cur = (FollowCameraState *)a->state_buf;
     if (cur->control.volume == 0) {
-        cur->control.volume = arg1;
+        cur->control.volume = volume;
         return 1;
     }
-    if (cur->control.volume == arg1) {
+    if (cur->control.volume == volume) {
         return 1;
     }
     tab = (u32)camera_descriptors;
     x = VOLUME_PRIORITY(tab, cur->control.volume);
-    y = VOLUME_PRIORITY(tab, arg1);
+    y = VOLUME_PRIORITY(tab, volume);
     if (x < y) {
-        cur->control.volume = arg1;
+        cur->control.volume = volume;
         return 1;
     }
     return 0;

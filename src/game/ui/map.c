@@ -110,13 +110,13 @@ __asm__(".section .text\n\tnop\n");
 extern int map_slot_table[];
 
 /* Returns a used map slot that holds no map (id -1), searched downward unless arg0 is 0. */
-int find_free_map_slot(int arg0) {
+int find_free_map_slot(int from_end) {
     int *a = map_slot_table;
     int *b = map_slot_table + 5;
     int i = 0;
     do {
         int idx = MAP_SLOT_COUNT - 1 - i;
-        if (arg0 == 0)
+        if (from_end == 0)
             idx = i;
         if (a[idx] != 0 && b[idx] == -1) {
             return idx;
@@ -173,10 +173,10 @@ void move_map_entry_slot(int a, int b) {
 
 
 /* Returns the used map slot that holds map arg0, or -1. */
-int find_map_entry_slot(int arg0) {
+int find_map_entry_slot(int id) {
     int i;
     for (i = 0; i < MAP_SLOT_COUNT; i++) {
-        if (level_map_selection.slot[i] != 0 && level_map_selection.slot_id[i] == arg0) {
+        if (level_map_selection.slot[i] != 0 && level_map_selection.slot_id[i] == id) {
             return i;
         }
     }
@@ -223,11 +223,11 @@ int pick_next_map(void) {
 }
 
 /* Returns the place of a level in menu_level_indices, or -1. The list ends at 0. */
-int find_id_in_terminated_table(int arg0) {
+int find_id_in_terminated_table(int id) {
     int i;
 
     for (i = 0; menu_level_indices[i] != 0 && i < 20; i++) {
-        if (menu_level_indices[i] == arg0) {
+        if (menu_level_indices[i] == id) {
             return i;
         }
     }

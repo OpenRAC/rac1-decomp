@@ -151,8 +151,8 @@ int sce_mc_open(int port, int slot, int fname_, int mode) {
 extern int sce_mc_open(int, int, int, int);
 
 /* sceMcMkdir: makes directory ARG2 on the card in port ARG0, slot ARG1. */
-int sce_mc_mkdir(int arg0, int arg1, int arg2) {
-    int r = sce_mc_open(arg0, arg1, arg2, 0x40);
+int sce_mc_mkdir(int port, int slot, int name) {
+    int r = sce_mc_open(port, slot, name, 0x40);
     if (r == 0) {
         mc_current_func = 0xB;
     }
@@ -163,7 +163,7 @@ extern int mc_rpc_request;
 
 /* RPC 3 on the client mc_rpc_client, in sce_mc_mkdir's shape: -100 with
    no server bound, -200 when the semaphore wait fails. */
-int sce_mc_close(int arg0) {
+int sce_mc_close(int fd) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int r;
 
@@ -173,7 +173,7 @@ int sce_mc_close(int arg0) {
     if (poll_semaphore(mc_sema) < 0) {
         return -200;
     }
-    mc_rpc_request = arg0;
+    mc_rpc_request = fd;
     r = sif_call_rpc(cd, MC_RPC_CLOSE, 1, &mc_rpc_request, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 3;
@@ -187,7 +187,7 @@ extern int mc_rpc_request;
 
 /* RPC 4, the same shape with three request words. `buf` is assigned
    after the semaphore call, so retail builds its address in a temp. */
-int sce_mc_seek(int arg0, int arg1, int arg2) {
+int sce_mc_seek(int fd, int offset, int origin) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
@@ -199,9 +199,9 @@ int sce_mc_seek(int arg0, int arg1, int arg2) {
         return -200;
     }
     buf = &mc_rpc_request;
-    buf[0] = arg0;
-    buf[4] = arg1;
-    buf[5] = arg2;
+    buf[0] = fd;
+    buf[4] = offset;
+    buf[5] = origin;
     r = sif_call_rpc(cd, MC_RPC_SEEK, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 4;
@@ -229,8 +229,8 @@ int sce_mc_seek(int arg0, int arg1, int arg2) {
  * invariant where retail has it. (Folding the +0x10 into the load
  * offset instead of keeping a base pointer costs another 8.)
  */
-void mc_read_fix_align(void *arg0) {
-    CdRecv *p = (CdRecv *)((unsigned int)arg0 | 0x20000000);
+void mc_read_fix_align(void *result) {
+    CdRecv *p = (CdRecv *)((unsigned int)result | 0x20000000);
     unsigned char *src;
     char *d;
     int i;
@@ -398,8 +398,8 @@ typedef struct {
 } McInfoResult;
 
 /* End of sceMcGetInfo: copies the type, free space and format state the IOP sent to the caller's outputs. */
-void mc_get_info_end(int arg0) {
-    McInfoResult *p = (McInfoResult *)(arg0 | 0x20000000);
+void mc_get_info_end(int result) {
+    McInfoResult *p = (McInfoResult *)(result | 0x20000000);
     if (mc_get_info_type_out != 0)
         *mc_get_info_type_out = p->type;
     if (mc_get_info_free_out != 0)
@@ -500,7 +500,7 @@ int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *ta
 LINKER_REMNANT("asm/remnants/core_text", func_00124338);
 
 /* RPC 0x10 with two request words, as sce_mc_unformat below. */
-int sce_mc_format(int arg0, int arg1) {
+int sce_mc_format(int port, int slot) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
@@ -512,8 +512,8 @@ int sce_mc_format(int arg0, int arg1) {
         return -200;
     }
     buf = &mc_rpc_request;
-    buf[1] = arg0;
-    buf[2] = arg1;
+    buf[1] = port;
+    buf[2] = slot;
     r = sif_call_rpc(cd, MC_RPC_FORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0x10;
@@ -564,7 +564,7 @@ int sce_mc_delete(int port, int slot, char *fname) {
 extern int mc_rpc_request;
 
 /* RPC 0x11, the same shape with two request words. */
-int sce_mc_unformat(int arg0, int arg1) {
+int sce_mc_unformat(int port, int slot) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
     int r;
@@ -576,8 +576,8 @@ int sce_mc_unformat(int arg0, int arg1) {
         return -200;
     }
     buf = &mc_rpc_request;
-    buf[1] = arg0;
-    buf[2] = arg1;
+    buf[1] = port;
+    buf[2] = slot;
     r = sif_call_rpc(cd, MC_RPC_UNFORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
         mc_current_func = 0x11;
@@ -669,10 +669,10 @@ extern char dbc_set_work_address_rpc_error_message[];
    The test is written >= 0 so the error path is the fall-through and the
    success path is the branch target, letting the result load sit in the
    bgez delay slot. */
-int sceDbcSetWorkAddr(int arg0) {
+int sceDbcSetWorkAddr(int address) {
     int *buf = &RpcReceiveData;
 
-    buf[1] = arg0;
+    buf[1] = address;
     if (sif_call_rpc(&RpcQueueData, 0x80000904, 0, buf, 0x400, buf, 0x400, 0, 0) >= 0) {
         return RpcReceiveData;
     } else {
@@ -685,7 +685,7 @@ extern char socket_create_rpc_error_message[];
 
 /* sceDbcCreateSocket (libdbc): copy the caller's socket record (five
    header words, then a 16-byte name) into the RPC buffer RpcReceiveData, set
-   its port (arg1, word 10) and mode (arg2, word 11), then run the
+   its PORT (word 10) and MODE (word 11), then run the
    create-socket RPC (0x80000901) through cd_base. Prints and returns 0
    on failure, else the reply's word 9.
 
@@ -695,19 +695,19 @@ extern char socket_create_rpc_error_message[];
    loop registers come out in $t0-$t2 as in retail. namesrc/namedst are
    precomputed so each byte address is one base+index add, and the call
    re-takes &RpcReceiveData for its buffer arguments. */
-int sceDbcCreateSocket(void *arg0, int arg1, int arg2) {
+int sceDbcCreateSocket(void *socket, int port, int mode) {
     int *buf = &RpcReceiveData;
-    char *namesrc = (char *)arg0 + 0x14;
+    char *namesrc = (char *)socket + 0x14;
     char *namedst = (char *)buf + 0x14;
     int i;
 
-    buf[10] = arg1;
-    buf[11] = arg2;
-    ((void **)buf)[0] = ((void **)arg0)[0];
-    ((void **)buf)[1] = ((void **)arg0)[1];
-    ((void **)buf)[2] = ((void **)arg0)[2];
-    ((void **)buf)[3] = ((void **)arg0)[3];
-    ((void **)buf)[4] = ((void **)arg0)[4];
+    buf[10] = port;
+    buf[11] = mode;
+    ((void **)buf)[0] = ((void **)socket)[0];
+    ((void **)buf)[1] = ((void **)socket)[1];
+    ((void **)buf)[2] = ((void **)socket)[2];
+    ((void **)buf)[3] = ((void **)socket)[3];
+    ((void **)buf)[4] = ((void **)socket)[4];
     for (i = 0; i < 0x10; i++) {
         namedst[i] = namesrc[i];
     }
@@ -761,30 +761,30 @@ LINKER_REMNANT("asm/remnants/core_text", func_00124A68);
 extern char dbc_receive_rpc_error_message[];
 
 /* RPC 0x8000091A round trip on RpcReceiveData (the buffer is both request
-   and reply), copying the reply's bytes to arg3. `r` is assigned in both
+   and reply), copying the reply's bytes to DATA. `r` is assigned in both
    arms of the copy guard with one return; two returns would be
    cross-jumped into one. */
-int sceDbcReceiveData(int arg0, int arg1, int *arg2, char *arg3) {
+int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     int *buf = &RpcReceiveData;
     unsigned char *src;
     int i;
     int r;
 
-    buf[0] = arg0;
-    buf[1] = arg1;
-    buf[2] = *arg2;
+    buf[0] = socket;
+    buf[1] = command;
+    buf[2] = *size;
     if (sif_call_rpc(&RpcQueueData, 0x8000091A, 0, buf, 0x400, buf, 0x400, 0, 0) < 0) {
         debug_print_stub(dbc_receive_rpc_error_message);
         return 0;
     }
     r = buf[0x23];
     if (r >= 0) {
-        *arg2 = buf[2];
+        *size = buf[2];
         i = 0;
         if (i < buf[2]) {
             src = (unsigned char *)buf + 0xC;
             do {
-                arg3[i] = src[i];
+                data[i] = src[i];
                 i++;
             } while (i < buf[2]);
             r = buf[0x23];
@@ -989,7 +989,7 @@ typedef union {
    command {2, 3, 2, 1} through sceDbcReceiveData, expands the 40-bit mask it
    returns into the entry's slots (sce_pad2_set_button_order) and returns the result
    word sceDbcReceiveData filled in. */
-int sce_pad2_get_button_profile(int port, void *arg1) {
+int sce_pad2_get_button_profile(int port, void *profile) {
     McCmd cmd;
     int result;
     int r;
@@ -1003,11 +1003,11 @@ int sce_pad2_get_button_profile(int port, void *arg1) {
     cmd.b.f1 = 3;
     cmd.b.f2 = 2;
     cmd.b.f3 = 1;
-    r = sceDbcReceiveData(port, cmd.i, &result, arg1);
+    r = sceDbcReceiveData(port, cmd.i, &result, profile);
     if (r < 0) {
         return r;
     }
-    sce_pad2_set_button_order(arg1, (int *)pad2_sockets[port].unk_10);
+    sce_pad2_set_button_order(profile, (int *)pad2_sockets[port].unk_10);
     return result;
 }
 
@@ -1072,13 +1072,13 @@ extern int sceDbcGetDepNumber(int);
    success, records the handle in its table entry. The failure path needs
    its own early return: with one shared `return t` the compiler moves the
    result copy to the end of the function. */
-int sce_pad2_link_driver(int arg0) {
-    int t = sceDbcGetDepNumber(arg0);
+int sce_pad2_link_driver(int socket) {
+    int t = sceDbcGetDepNumber(socket);
     if (t < 0) {
         return t;
     }
-    pad2_sockets[arg0].unk_08 = t;
-    pad2_sockets[arg0].unk_04 = 1;
+    pad2_sockets[socket].unk_08 = t;
+    pad2_sockets[socket].unk_04 = 1;
     return t;
 }
 
@@ -1098,8 +1098,8 @@ int sce_pad2_link_driver(int arg0) {
  * order", which was wrong. It is operand order, and it is steerable:
  * give the table a real element type and index it. See Ent330 above.
  */
-void *sce_pad2_get_side(int arg0) {
-    char *p = pad2_sockets[arg0].unk_0C;
+void *sce_pad2_get_side(int socket) {
+    char *p = pad2_sockets[socket].unk_0C;
     char *slot[2];
 
     slot[0] = p;
@@ -1117,8 +1117,8 @@ extern int pad2_last_dma_counters[];
    is retail's (the same idiom as sce_pad2_get_side). Exact under this file's
    2.9-ee; under 2.95.3 it was a word long. */
 /* The old note's decode, exact since 001236F0.c builds with 2.9-ee. */
-int sce_pad2_check_dma(int arg0) {
-    char *p = pad2_sockets[arg0].unk_0C;
+int sce_pad2_check_dma(int socket) {
+    char *p = pad2_sockets[socket].unk_0C;
     char *slot[2];
 
     slot[0] = p;

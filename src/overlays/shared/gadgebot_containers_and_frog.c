@@ -1112,7 +1112,7 @@ typedef struct {
     unsigned char unk70; /* 0x70 */
 } MobyAnim_EBA10;
 
-void func_00213DE0_EBA10(MobyAnim_EBA10 *arg0, int arg1, int arg2, int arg3) __asm__("func_00213DE0");
+void func_00213DE0_EBA10(MobyAnim_EBA10 *, int, int, int) __asm__("func_00213DE0");
 
 extern int process_moby_suck_cannon_suction(void *, void *, void *);
 /* Grabbed check: while process_moby_suck_cannon_suction holds the moby, park it in state 0x10 (remembering the state it

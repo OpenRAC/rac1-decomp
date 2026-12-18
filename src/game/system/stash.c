@@ -11,7 +11,7 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-extern void sceSifInitRpc(int arg0);
+extern void sceSifInitRpc(int);
 
 /* Sets up the SIF RPC layer. */
 void initialize_sif_rpc(void) {
@@ -76,31 +76,31 @@ extern StashBlock stash_entries[];
    buffer that hands out up to 0x40 slots in stash_entries. */
 extern StashInfo stash_state;
 
-/* Stash_SendData: DMA arg1 quadwords from arg0 to the stash's next free
+/* Stash_SendData: DMA QWC quadwords from ADDRESS to the stash's next free
    address (sce_sif_set_dma takes a {src, dst, size, mode} record), reserve
-   arg2 quadwords there, and return the slot. `h->block++` read into the
+   RESERVE_QWC quadwords there, and return the slot. `h->block++` read into the
    slot index is what keeps retail's copy of the old count. */
-int Stash_SendData(int arg0, int arg1, int arg2, int arg3) {
+int Stash_SendData(int address, int qwc, int reserve_qwc, int comment) {
     StashInfo *h = &stash_state;
     int dma[4];
     int n;
 
-    if (h->size - (h->free - h->base) < arg2 * 16) {
+    if (h->size - (h->free - h->base) < reserve_qwc * 16) {
         return -1;
     }
     if (h->block == 64) {
         return -2;
     }
-    dma[0] = arg0;
+    dma[0] = address;
     dma[1] = h->free;
-    dma[2] = arg1 * 16;
+    dma[2] = qwc * 16;
     dma[3] = 0;
     sce_sif_set_dma(dma, IOP_STASH_FETCH);
     n = h->block++;
     stash_entries[n].ram = h->free;
-    stash_entries[n].qwc = arg2;
-    stash_entries[n].comment = arg3;
-    h->free += arg2 * 16;
+    stash_entries[n].qwc = reserve_qwc;
+    stash_entries[n].comment = comment;
+    h->free += reserve_qwc * 16;
     return n;
 }
 
@@ -143,9 +143,9 @@ int stash_receive_data(void *dest, unsigned int slot, int offset, int size, int 
 }
 
 /* The size in qwords of stash block ARG0; -3 when there is no such block. */
-int stash_get_reserved_qwords(unsigned int arg0) {
-    if (arg0 >= 64) {
+int stash_get_reserved_qwords(unsigned int block) {
+    if (block >= 64) {
         return -3;
     }
-    return stash_entries[arg0].qwc;
+    return stash_entries[block].qwc;
 }

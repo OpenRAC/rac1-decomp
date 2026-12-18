@@ -12,8 +12,8 @@
  * libc.a.
  */
 
-int libc_atoi(int arg0) {
-    return (int)strtol(arg0, 0, 10);
+int libc_atoi(int s) {
+    return (int)strtol(s, 0, 10);
 }
 
 extern void *func_001153FC(void *, int, unsigned int); /* memset */

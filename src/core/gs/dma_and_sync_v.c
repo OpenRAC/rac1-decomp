@@ -31,12 +31,12 @@ extern void scePrintf();
  * compiler set up a0 (lvl) before a1 (arg0) for the add_intc_handler call
  * whatever the spelling, where retail (and 2.9-ee) has a1 first.
  */
-int sceGsSyncVCallback(void *arg0) {
+int sceGsSyncVCallback(void *func) {
     GsGParam *g = sceGsGetGParam();
     int lvl = 2; /* INTC_VBLANK_S */
     int prev = (int)g->vsync_callback;
 
-    if (arg0 == 0) {
+    if (func == 0) {
         disable_intc_atomic(lvl);
         remove_intc_handler(lvl, g->vsync_handler_id);
         g->vsync_handler_id = 0;
@@ -46,8 +46,8 @@ int sceGsSyncVCallback(void *arg0) {
             disable_intc_atomic(lvl);
             remove_intc_handler(lvl, g->vsync_handler_id);
         }
-        g->vsync_callback = arg0;
-        g->vsync_handler_id = add_intc_handler(lvl, arg0, -1);
+        g->vsync_callback = func;
+        g->vsync_handler_id = add_intc_handler(lvl, func, -1);
         enable_intc_atomic(lvl);
     }
     return prev;
@@ -69,13 +69,13 @@ extern char dma_sync_timeout_msg[];
  * `lui 0xff; ori 0xffff` and was 24/112. The channel word is read
  * volatile, as the hardware register it is.
  */
-void dma_wait_channel(void *arg0) {
+void dma_wait_channel(void *channel) {
     int n = 0x1000000;
 
-    while ((*(volatile int *)arg0 & 0x100) != 0) {
+    while ((*(volatile int *)channel & 0x100) != 0) {
         if (--n < 0) {
             scePrintf(dma_sync_timeout_msg);
-            sceDmaPause(arg0);
+            sceDmaPause(channel);
         }
     }
 }
@@ -83,12 +83,12 @@ void dma_wait_channel(void *arg0) {
 LINKER_REMNANT("asm/remnants/core_text", func_00123278);
 
 /* A scratchpad address (0x7xxxxxxx) as DMA wants it: with the SPR bit set. */
-int dma_scratchpad_address(int arg0) {
-    if ((unsigned int)arg0 >> 28 == 7) {
-        arg0 &= 0x0FFFFFFF;
-        arg0 |= 0x80000000;
+int dma_scratchpad_address(int address) {
+    if ((unsigned int)address >> 28 == 7) {
+        address &= 0x0FFFFFFF;
+        address |= 0x80000000;
     }
-    return arg0;
+    return address;
 }
 
 /* Zero-fill n bytes at dst.
@@ -111,9 +111,9 @@ extern int DmaChannels[];
 /* sceDmaGetChan: the channel's register block, 0 for an id past the ten
    channels. The in-range return comes first under 2.9-ee (the
    `>= 0xA` guard-first form matched 2.95.3 and is 21/40 here). */
-int sce_dma_get_chan(unsigned int arg0) {
-    if (arg0 < 0xA) {
-        return DmaChannels[arg0];
+int sce_dma_get_chan(unsigned int id) {
+    if (id < 0xA) {
+        return DmaChannels[id];
     }
     return 0;
 }
@@ -141,7 +141,7 @@ extern int DmaChannelsUsed[];
 extern int sceDmaPutEnv(void *);
 
 /* sceDmaReset: stops and clears all DMA channels; ARG0 turns DMA on again. Returns the old enable state. */
-int sceDmaReset(int arg0) {
+int sceDmaReset(int mode) {
     char buf[20];
     int flag;
     int i;
@@ -166,7 +166,7 @@ int sceDmaReset(int arg0) {
     dma_memclr(buf, 0x14);
     sceDmaPutEnv(buf);
 
-    if (arg0 == 1) {
+    if (mode == 1) {
         *(volatile unsigned int *)0x1000E000 = *(volatile unsigned int *)0x1000E000 | 1;
     }
     return flag;
@@ -190,8 +190,8 @@ extern unsigned char dma_mfd_control_encodings[];
 extern sceDmaEnv dma_last_applied_environment;
 
 /* sceDmaPutEnv. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-int sceDmaPutEnv(void *arg0) {
-    sceDmaEnv *env = arg0;
+int sceDmaPutEnv(void *env_arg) {
+    sceDmaEnv *env = env_arg;
     unsigned int ctrl;
     unsigned int pcr;
     unsigned int sqwc;
@@ -245,8 +245,8 @@ extern void dma_wait_channel(void *);
 /* Reset the record at p with dma_wait_channel, keep dma_scratchpad_address(arg1) in
    p[12] unless it holds -1, clear p[8], and set flags 0x105 in p[0] with
    bits 2-3 cleared. The -1 test is unsigned, as retail builds 0xFFFFFFFF. */
-void sce_dma_send(int *p, int arg1) {
-    int r = dma_scratchpad_address(arg1);
+void sce_dma_send(int *p, int address) {
+    int r = dma_scratchpad_address(address);
 
     dma_wait_channel(p);
     if ((unsigned int)p[12] != 0xFFFFFFFFU) {
@@ -271,8 +271,8 @@ LINKER_REMNANT("asm/remnants/core_text", func_00123630);
  * after the D_CTRL read and gives retail's $4-$7 allocation. Under
  * 2.95.3 the same C differs in the prologue order only (8/152).
  */
-int sceDmaPause(void *arg0) {
-    volatile unsigned int *d = arg0;
+int sceDmaPause(void *channel) {
+    volatile unsigned int *d = channel;
     int en;
     unsigned int prev, old;
     en = disable_interrupts();

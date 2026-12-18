@@ -432,25 +432,25 @@ typedef struct {
 } CmdPkt;
 
 /* SIF command handler: sets a SIF software register from the IOP. */
-void sif_cmd_set_sreg_handler(void *arg0, void *arg1) {
-    int idx = (int)((CmdPkt *)arg0)->data;
-    int val = ((CmdPkt *)arg0)->data2;
-    int *arr = ((CmdData *)arg1)->sregs;
+void sif_cmd_set_sreg_handler(void *packet, void *cmd_data) {
+    int idx = (int)((CmdPkt *)packet)->data;
+    int val = ((CmdPkt *)packet)->data2;
+    int *arr = ((CmdData *)cmd_data)->sregs;
     arr[idx] = val;
 }
 
 /* SIF command handler: the IOP gives its receive buffer address. */
-int sif_cmd_change_addr_handler(void *arg0, void *arg1) {
-    int v = (int)((CmdPkt *)arg0)->data;
-    ((CmdData *)arg1)->iopbuf = v;
+int sif_cmd_change_addr_handler(void *packet, void *cmd_data) {
+    int v = (int)((CmdPkt *)packet)->data;
+    ((CmdData *)cmd_data)->iopbuf = v;
     return v;
 }
 
 extern int sif_sregs[];
 
 /* sceSifGetSreg: the value of SIF software register N. */
-int sceSifGetSreg(int arg0) {
-    return sif_sregs[arg0];
+int sceSifGetSreg(int reg) {
+    return sif_sregs[reg];
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0011A770);
@@ -544,30 +544,30 @@ void sceSifExitCmd(void) {
 extern int sif_cmd_data_sys_handlers NOT_SDA;
 extern int sif_cmd_data_usr_handlers NOT_SDA;
 
-/* Sets slot arg0's two words: sif_cmd_data_usr_handlers's for arg0 >= 0, sif_cmd_data_sys_handlers's
-   below. In sceSifRemoveCmdHandler's shape: reassigning arg0 to the table is what
-   puts the base in $a0, as in retail. */
-void sceSifAddCmdHandler(int arg0, int arg1, int arg2) {
-    int off = arg0 << 3;
-    if (arg0 < 0) {
-        arg0 = sif_cmd_data_sys_handlers;
+/* Sets the handler of command CID: in sif_cmd_data_usr_handlers for CID >= 0, else in sif_cmd_data_sys_handlers.
+   KEPT: as in sceSifRemoveCmdHandler, the table goes in the variable of the first argument, which puts the base in
+   $a0 as in retail. */
+void sceSifAddCmdHandler(int cid, int handler, int handler_arg) {
+    int off = cid << 3;
+    if (cid < 0) {
+        cid = sif_cmd_data_sys_handlers;
     } else {
-        arg0 = sif_cmd_data_usr_handlers;
+        cid = sif_cmd_data_usr_handlers;
     }
-    off += arg0;
-    *(int *)(off + 0) = arg1;
-    *(int *)(off + 4) = arg2;
+    off += cid;
+    *(int *)(off + 0) = handler;
+    *(int *)(off + 4) = handler_arg;
 }
 
 /* sceSifRemoveCmdHandler: clears the handler of command N (system commands have the top bit set). */
-void sceSifRemoveCmdHandler(int arg0) {
-    int offset = arg0 << 3;
-    if (arg0 < 0) {
-        arg0 = sif_cmd_data_sys_handlers;
+void sceSifRemoveCmdHandler(int cid) {
+    int offset = cid << 3;
+    if (cid < 0) {
+        cid = sif_cmd_data_sys_handlers;
     } else {
-        arg0 = sif_cmd_data_usr_handlers;
+        cid = sif_cmd_data_usr_handlers;
     }
-    offset += arg0;
+    offset += cid;
     *(int *)offset = 0;
 }
 
@@ -640,13 +640,13 @@ s32 sif_send_cmd_common(u32 packet, s32 mode, SifCmd *cmd, s32 size, u32 src, u3
    `addiu $sp,$sp,-0x10` fourth, after three argument moves, which
    2.95.3 could not produce (11/60). */
 
-int sceSifSendCmd(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5) {
-    return sif_send_cmd_common(arg0, 0, arg1, arg2, arg3, arg4, arg5);
+int sceSifSendCmd(int cid, int packet, int packet_size, int src_extra, int dest_extra, int size_extra) {
+    return sif_send_cmd_common(cid, 0, packet, packet_size, src_extra, dest_extra, size_extra);
 }
 
 /* isceSifSendCmd: sceSifSendCmd for interrupt handlers. */
-int isceSifSendCmd(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5) {
-    return sif_send_cmd_common(arg0, 0x1, arg1, arg2, arg3, arg4, arg5);
+int isceSifSendCmd(int cid, int packet, int packet_size, int src_extra, int dest_extra, int size_extra) {
+    return sif_send_cmd_common(cid, 0x1, packet, packet_size, src_extra, dest_extra, size_extra);
 }
 
 ASM_FUNC("asm/handwritten/core_text", func_0011AC48);
@@ -731,7 +731,7 @@ extern int disable_interrupts(void);
 extern void enable_interrupts(void);
 
 /* Claim the first free 0x40-byte slot in the table {next_id, base,
-   count} at arg0, with interrupts held off across the search. A claimed
+   count} at RPC_DATA, with interrupts held off across the search. A claimed
    slot records its index and state in +0x10, points +0x14 at itself and
    takes the next id; id 0 is skipped, so after handing out 1 the
    counter jumps straight to 2. Returns the slot, or 0 if the table is
@@ -749,8 +749,8 @@ extern void enable_interrupts(void);
    `id = 1;` after the store -- survives: the compiler folds it away and
    the function comes out 4 bytes short. Giving the two arms their own
    assignments to `id` keeps both definitions alive. */
-void *get_available_rpc_packet(void *arg0) {
-    SifRpcData *a = arg0;
+void *get_available_rpc_packet(void *rpc_data) {
+    SifRpcData *a = rpc_data;
     int n;
     struct SifRpcPacket *p;
     int i;
@@ -785,8 +785,8 @@ void *get_available_rpc_packet(void *arg0) {
 }
 
 /* Gives an RPC packet back to its table. */
-void sif_rpc_free_packet(void *arg0) {
-    struct SifRpcPacket *self = arg0;
+void sif_rpc_free_packet(void *packet) {
+    struct SifRpcPacket *self = packet;
     unsigned int flags = self->flags;
     self->request_id = 0;
     self->flags = flags & ~1u;
@@ -798,8 +798,8 @@ void sif_rpc_free_packet(void *arg0) {
    Storing first and indexing in the return is 20/48. */
 /* The slot address is computed into a local before next = i + 1 is
    stored. */
-void *sif_rpc_get_fpacket(void *arg0) {
-    SifRpcData *p = arg0;
+void *sif_rpc_get_fpacket(void *rpc_data) {
+    SifRpcData *p = rpc_data;
     int i = p->rdata_table_idx % p->rdata_table_len;
     struct SifRpcPacket *s = p->rdata_table + i;
     p->rdata_table_idx = i + 1;
@@ -887,8 +887,8 @@ void sif_rpc_request_rdata(void *rdata, void *data) {
 }
 
 /* Finds the RPC server with id KEY in the queues of ARG1. */
-void *sif_rpc_search_svdata(int key, void *arg1) {
-    struct SifQueueData *outer = ((SifRpcData *)arg1)->active_queue;
+void *sif_rpc_search_svdata(int key, void *rpc_data) {
+    struct SifQueueData *outer = ((SifRpcData *)rpc_data)->active_queue;
     while (outer != 0) {
         struct SifServeData *inner = outer->link;
         while (inner != 0) {
@@ -941,76 +941,59 @@ void sif_rpc_request_bind(void *bind, void *data) {
     isceSifSendCmd(0x80000008, (int)rend, 0x40, 0, 0, 0);
 }
 
-typedef struct {
-    int unk0;
-    int unk4;
-    int unk8;
-    char pad_C[4];
-    int unk10;
-    char pad_14[16];
-    int unk24;
-} BindClient;
-
-typedef struct {
-    char pad_0[20];
-    int unk14;
-    int unk18;
-    int unk1C;
-    int unk20;
-} BindPacket;
-
 extern char sif_rpc_data[];
 extern int create_semaphore(void *); /* CreateSema */
 
 extern int wait_semaphore(int); /* WaitSema */
 
 /* sceSifBindRpc. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-int sceSifBindRpc(void *client, int arg1, int arg2) {
-    BindClient *arg0 = client;
+int sceSifBindRpc(void *client, int server_id, int mode) {
+    struct SifRpcClient *cd = client;
     int sema_param[6];
-    int temp_2_31;
-    BindPacket *temp_2_15;
+    int sema;
+    struct SifRpcPacket *packet;
 
-    arg0->unk10 = 0;
-    arg0->unk24 = 0;
-    temp_2_15 = (BindPacket *)get_available_rpc_packet(sif_rpc_data);
-    if (temp_2_15 == 0) {
+    cd->command = 0;
+    cd->server = 0;
+    packet = (struct SifRpcPacket *)get_available_rpc_packet(sif_rpc_data);
+    if (packet == 0) {
         return -1;
     }
-    arg0->unk4 = temp_2_15->unk18;
-    arg0->unk0 = (int)temp_2_15;
-    temp_2_15->unk20 = arg1;
-    temp_2_15->unk14 = (int)temp_2_15;
-    temp_2_15->unk1C = (int)arg0;
-    if (arg2 & 1) {
-        goto block_7;
+    /* KEPT: written as plain words; volatile stores are scheduled differently. */
+    *(s32 *)&cd->request_id = packet->request_id;
+    *(s32 *)&cd->packet = (int)packet;
+    packet->rpc_number = server_id;
+    packet->packet_address = (int)packet;
+    packet->client = (int)cd;
+    if (mode & SIF_RPC_M_NOWAIT) {
+        goto no_wait;
     }
     sema_param[1] = 1;
     sema_param[2] = 0;
-    temp_2_31 = create_semaphore(sema_param);
-    arg0->unk8 = temp_2_31;
-    if (temp_2_31 >= 0) {
-        goto block_4;
+    sema = create_semaphore(sema_param);
+    cd->semaphore_id = sema;
+    if (sema >= 0) {
+        goto send;
     }
-    sif_rpc_free_packet(temp_2_15);
+    sif_rpc_free_packet(packet);
     return -3;
-block_4:
-    if (sceSifSendCmd(0x80000009, (int)temp_2_15, 0x40, 0, 0, 0) != 0) {
-        goto block_6;
+send:
+    if (sceSifSendCmd(SIF_CMD_RPC_BIND, (int)packet, sizeof(struct SifRpcPacket), 0, 0, 0) != 0) {
+        goto wait;
     }
-    sif_rpc_free_packet(temp_2_15);
-    delete_semaphore(arg0->unk8);
+    sif_rpc_free_packet(packet);
+    delete_semaphore(cd->semaphore_id);
     return -2;
-block_6:
-    wait_semaphore(arg0->unk8);
-    delete_semaphore(arg0->unk8);
+wait:
+    wait_semaphore(cd->semaphore_id);
+    delete_semaphore(cd->semaphore_id);
     return 0;
-block_7:
-    arg0->unk8 = -1;
-    if (sceSifSendCmd(0x80000009, (int)temp_2_15, 0x40, 0, 0, 0) != 0) {
+no_wait:
+    cd->semaphore_id = -1;
+    if (sceSifSendCmd(SIF_CMD_RPC_BIND, (int)packet, sizeof(struct SifRpcPacket), 0, 0, 0) != 0) {
         return 0;
     }
-    sif_rpc_free_packet(temp_2_15);
+    sif_rpc_free_packet(packet);
     return -2;
 }
 
@@ -1109,7 +1092,7 @@ s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 s
             }
         }
     }
-    if (mode & 1) {
+    if (mode & SIF_RPC_M_NOWAIT) {
         if (end_func == 0) {
             packet->completion_mode = 0;
         } else {
@@ -1150,8 +1133,8 @@ s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 s
    into, a separate `return 1`), and gcc leaves all three branch slots to
    the assembler, which fills them with nops as retail has them. The &&
    form returning 1 merges the exits; early returns give bnel. */
-int sce_sif_check_stat_rpc(void *arg0) {
-    struct SifRpcClient *p = arg0;
+int sce_sif_check_stat_rpc(void *client) {
+    struct SifRpcClient *p = client;
     struct SifRpcPacket *q = (struct SifRpcPacket *)p->packet;
 
     if (q == 0 || p->request_id != q->request_id || !(q->flags & 1)) {
@@ -1230,15 +1213,15 @@ struct SifFileSlot *fs_new_iob(void) {
    to the in-range block on the true side of the sltiu, as retail does
    (bnez). The in-range-first if/else that matched under 2.95.3 is laid
    out the other way round by 2.9-ee. */
-struct SifFileSlot *fs_get_iob(unsigned int arg0) {
+struct SifFileSlot *fs_get_iob(unsigned int fd) {
     struct SifFileSlot *ret;
     fs_iob_sema_make();
     wait_semaphore(fio_iob_sema);
-    if (arg0 >= 32) {
+    if (fd >= 32) {
         signal_semaphore(fio_iob_sema);
         return 0;
     }
-    ret = &fio_iob[arg0];
+    ret = &fio_iob[fd];
     signal_semaphore(fio_iob_sema);
     return ret;
 }
@@ -2022,11 +2005,11 @@ extern int iop_heap_rpc_arg;
 /* Another sif_call_rpc RPC (see sce_dbc_get_mod_version), guarded on the handle
    iop_heap_bind_state being valid. Both failure exits share the single `return 0`
    that the early guard branches to. */
-int sce_sif_alloc_iop_heap(int arg0) {
+int sce_sif_alloc_iop_heap(int size) {
     if (iop_heap_bind_state < 0) {
         return 0;
     }
-    iop_heap_rpc_arg = arg0;
+    iop_heap_rpc_arg = size;
     if (sif_call_rpc(&iop_heap_rpc_client, 1, 0, &iop_heap_rpc_arg, 4, &iop_heap_rpc_reply, 4, 0, 0) >= 0) {
         return iop_heap_rpc_reply;
     } else {
@@ -2042,14 +2025,14 @@ int sce_sif_alloc_iop_heap(int arg0) {
    which a prototype would reject. A K&R definition creates no prototype,
    so both functions compile as retail's source evidently did. */
 /* clang-format off */
-int func_0011CC38(arg0)
-int arg0;
+int func_0011CC38(address)
+int address;
 {
     /* clang-format on */
     if (iop_heap_bind_state < 0) {
         return 0;
     }
-    iop_heap_rpc_arg = arg0;
+    iop_heap_rpc_arg = address;
     if (sif_call_rpc(&iop_heap_rpc_client, 2, 0, &iop_heap_rpc_arg, 4, &iop_heap_rpc_reply, 4, 0, 0) >= 0) {
         return iop_heap_rpc_reply;
     } else {

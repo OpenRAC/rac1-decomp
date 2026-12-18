@@ -8,6 +8,7 @@
 #define IPU_COMMAND 0x10002000
 #define IPU_CONTROL 0x10002010 /* bits 4 to 7: rows in its output */
 #define IPU_POSITION 0x10002020 /* bits 0 to 6: the bit it reads; 8 to 11 and 16 to 17: rows in its input */
+#define IPU_INPUT_TOP 0x10002030 /* the next 32 bits of its input */
 
 /* DMA channels 3 (from the IPU) and 4 (to the IPU). */
 #define DMA_FROM_IPU_CONTROL 0x1000B000
@@ -17,6 +18,17 @@
 #define DMA_TO_IPU_ADDRESS 0x1000B410
 #define DMA_TO_IPU_COUNT 0x1000B420
 #define DMA_TO_IPU_TAG 0x1000B430
+
+/* DMA channels 8 (from scratchpad) and 9 (to scratchpad). */
+#define DMA_FROM_SPR_CONTROL 0x1000D000
+#define DMA_FROM_SPR_ADDRESS 0x1000D010
+#define DMA_FROM_SPR_COUNT 0x1000D020
+#define DMA_FROM_SPR_SPR_ADDRESS 0x1000D080
+#define DMA_TO_SPR_CONTROL 0x1000D400
+#define DMA_TO_SPR_ADDRESS 0x1000D410
+#define DMA_TO_SPR_COUNT 0x1000D420
+#define DMA_TO_SPR_TAG 0x1000D430
+#define DMA_TO_SPR_SPR_ADDRESS 0x1000D480
 
 /* For all channels. */
 #define DMA_CONTROL 0x1000E000

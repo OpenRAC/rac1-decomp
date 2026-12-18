@@ -32,10 +32,10 @@ extern char memcard_icon_path_c[];
 extern char memcard_slot_path_format[];
 
 /* Builds a 13-byte name/version stamp in memcard_save_dir_name from the record's
-   region byte (arg0[0x12]) and the record's date/version fields, then
+   region byte (record[18]) and the record's date/version fields, then
    copies that stamp into the six on-disk name buffers. */
-void memcard_get_name(void *arg0) {
-    unsigned char *a = (unsigned char *)arg0;
+void memcard_get_name(void *record) {
+    unsigned char *a = (unsigned char *)record;
     unsigned char region = a[0x12];
     int i;
 
@@ -102,8 +102,8 @@ extern char out_of_date_save_message[];
    blobs are read back in the same order they were written. The read
    cursor is the parameter, which retail keeps in $s2. */
 /* memcard_RestoreGame */
-void memcard_RestoreGame(int arg0) {
-    char *p = (char *)arg0;
+void memcard_RestoreGame(int save) {
+    char *p = (char *)save;
     int a;
     int b;
     int i;

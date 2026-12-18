@@ -282,7 +282,7 @@ void rocket_tank_rocket_update(Moby *moby) {
 }
 
 /* Spawns a projectile moby (Rocket) at pos travelling along vec. */
-char *create_class_29_moby(char *owner, float *pos, float *vec, int arg3) {
+char *create_class_29_moby(char *owner, float *pos, float *vec, int homing) {
     Moby *moby = CreateMoby(41);
     if (moby != 0) {
         struct SeekerBoltVars *data;
@@ -296,7 +296,7 @@ char *create_class_29_moby(char *owner, float *pos, float *vec, int arg3) {
         data = (struct SeekerBoltVars *)moby->pvars;
         qcopy(&data->vel_x, vec);
         data->timer = scale_ticks(240);
-        data->homing = arg3;
+        data->homing = homing;
         data->owner = owner;
         moby->rot.z = fast_atan2(vec[0], vec[1]);
         moby->rot.y = -fast_atan2(vector_length_xy(vec), vec[2]);

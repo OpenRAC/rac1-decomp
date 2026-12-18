@@ -39,8 +39,8 @@ extern char thread_command_error_message[];
 extern int kprintf(const char *, ...);
 
 /* topThread: kernel service dispatcher. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-void topThread(void *arg0) {
-    TopThreadContext *ctx = (TopThreadContext *)arg0;
+void topThread(void *context) {
+    TopThreadContext *ctx = (TopThreadContext *)context;
     int i;
     unsigned char type;
 
@@ -165,12 +165,12 @@ extern int Deci2Call_ret(int, void *) __asm__("func_00118E90");
 /* sceDeci2Open: returns Deci2Call's int result (Deci2Call is
    Deci2Call, declared void in this file, so it is reached through an
    alias). */
-int sceDeci2Open(unsigned short arg0, void *arg1, void *arg2) {
+int sceDeci2Open(unsigned short protocol, void *opt, void *handler) {
     unsigned int buf[4];
 
-    buf[0] = arg0;
-    buf[1] = (unsigned int)arg1;
-    buf[2] = (unsigned int)arg2;
+    buf[0] = protocol;
+    buf[1] = (unsigned int)opt;
+    buf[2] = (unsigned int)handler;
     buf[3] = (unsigned int)&deci2_open_workspace | 0x20000000;
     return Deci2Call_ret(1, buf);
 }
@@ -178,42 +178,42 @@ int sceDeci2Open(unsigned short arg0, void *arg1, void *arg2) {
 LINKER_REMNANT("asm/remnants/core_text", func_00119760);
 
 /* sceDeci2ReqSend: asks DECI2 to send on socket ARG0. */
-void sceDeci2ReqSend(int arg0, signed char arg1) {
+void sceDeci2ReqSend(int socket, signed char dest) {
     int buf[4];
-    buf[0] = arg0;
-    buf[1] = arg1;
+    buf[0] = socket;
+    buf[1] = dest;
     Deci2Call(0x3, buf);
 }
 
 /* sceDeci2Poll: polls DECI2 socket ARG0. */
-void sceDeci2Poll(int arg0) {
-    int local = arg0;
+void sceDeci2Poll(int socket) {
+    int local = socket;
     Deci2Call(0x4, &local);
 }
 
 /* isceDeci2ExRecv: receives ARG2 bytes into ARG1 on DECI2 socket ARG0 (in an interrupt handler). */
-void isceDeci2ExRecv(int arg0, int arg1, unsigned short arg2) {
+void isceDeci2ExRecv(int socket, int address, unsigned short length) {
     int buf[4];
-    buf[0] = arg0;
-    buf[1] = arg1;
-    buf[2] = arg2;
+    buf[0] = socket;
+    buf[1] = address;
+    buf[2] = length;
     Deci2Call(-0x5, buf);
 }
 
 /* isceDeci2ExSend: sends ARG2 bytes from ARG1 on DECI2 socket ARG0 (in an interrupt handler). */
-void isceDeci2ExSend(int arg0, int arg1, unsigned short arg2) {
+void isceDeci2ExSend(int socket, int address, unsigned short length) {
     int buf[4];
-    buf[0] = arg0;
-    buf[1] = arg1;
-    buf[2] = arg2;
+    buf[0] = socket;
+    buf[1] = address;
+    buf[2] = length;
     Deci2Call(-0x6, buf);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00119830);
 
 /* kputs: prints a string through DECI2. */
-void kputs(int arg0) {
-    int local = arg0;
+void kputs(int text) {
+    int local = text;
     Deci2Call(0x10, &local);
 }
 

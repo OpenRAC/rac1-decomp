@@ -681,7 +681,7 @@ extern f32 D_L14_00161574_3B78 SDATA(D_L14_00161574);
 extern f32 D_L14_00161584_3B78 SDATA(D_L14_00161584);
 extern f32 D_L14_00161588_3B78 SDATA(D_L14_00161588);
 
-// Draws five GIF line packets from the moby's beam points at data+0x1E0..0x220.
+/* Draws five GIF line packets from the moby's beam points at data+0x1E0..0x220. */
 void draw_plasmabot_effect_quads(Moby *moby) {
     struct PlasmabotVars *data = (struct PlasmabotVars *)moby->pvars;
     struct {
@@ -930,7 +930,7 @@ extern char hero_globals_base[];
 extern int *l14_paths[];
 extern int FindNearestEligibleMoby_v(char *, char *, float, int, int, int *, int) __asm__("func_L00_00260FB0");
 
-// Checks the moby's distance against its radius and latches state fields.
+/* Checks the moby's distance against its radius and latches state fields. */
 void update_plasmabot_target(char *moby) {
     struct PlasmabotVars *data = (struct PlasmabotVars *)((Moby *)moby)->pvars;
     int *tbl = l14_paths[data->path_b];
@@ -943,13 +943,13 @@ void update_plasmabot_target(char *moby) {
         *(int *)&data->owner = *(int *)(&g_hero_moby);
     }
 }
-// Manipulate moby flags and clear field
+/* Manipulate moby flags and clear field */
 void deactivate_plasmabot(char *moby) {
     unsigned short *field = &((Moby *)moby)->flags;
     *field = (*field | 0x41) & 0xEFFF;
     ((Moby *)moby)->collision = 0;
 }
-// Clears two flag bits, sets another, and copies a word from the moby's linked record.
+/* Clears two flag bits, sets another, and copies a word from the moby's linked record. */
 void activate_plasmabot(char *moby) {
     unsigned short *field = &((Moby *)moby)->flags;
     int v;
@@ -959,7 +959,7 @@ void activate_plasmabot(char *moby) {
     ((Moby *)moby)->collision = v;
 }
 
-// Resets a moby's accumulators and fills per-segment lengths of its path.
+/* Resets a moby's accumulators and fills per-segment lengths of its path. */
 void initialize_plasmabot_path_state(char *moby) {
     struct PlasmabotVars *d = (struct PlasmabotVars *)((Moby *)moby)->pvars;
     char *p;
@@ -1008,7 +1008,7 @@ int follow_plasmabot_path(char *moby) {
 extern float frame_scale MACRO_ADDR;
 extern float plasmabot_planar_drag SDATA(plasmabot_planar_drag);
 
-// Scales the moby's velocity by a damping factor and advances its x/y position.
+/* Scales the moby's velocity by a damping factor and advances its x/y position. */
 void scale_and_apply_plasmabot_planar_velocity(char *moby) {
     float f = (plasmabot_planar_drag - 1.0f) * frame_scale + 1.0f;
     struct PlasmabotVars *d = (struct PlasmabotVars *)((Moby *)moby)->pvars;
@@ -1020,7 +1020,7 @@ void scale_and_apply_plasmabot_planar_velocity(char *moby) {
 
 extern float SteerAngleWithVelocity_r2(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 
-// steers a moby's pitch toward a target, and its yaw toward its owner when asked
+/* steers a moby's pitch toward a target, and its yaw toward its owner when asked */
 float update_plasmabot_aim_quaternion(char *moby, int flag, float x) {
     struct PlasmabotVars *d = (struct PlasmabotVars *)((Moby *)moby)->pvars;
     char *owner = d->owner;
@@ -1081,7 +1081,7 @@ extern int plasmabot_beam_cooldown_frames SDATA(plasmabot_beam_cooldown_frames);
 extern short *oltanis_moby_groups[];
 extern char *oltanis_mobys MACRO_ADDR;
 
-// For each moby in a list, sets a field in its data for objects of type 0x1C.
+/* For each moby in a list, sets a field in its data for the plasmabots among them. */
 void reset_listed_plasmabot_beam_cooldowns(int idx) {
     short *p;
     if (idx != -1) {
@@ -1274,7 +1274,7 @@ void plasmabot_hatch_update(char *moby) {
     }
 }
 
-// Starts a moby in state 5 if idle, then stores a random value and returns whether it was in state 6.
+/* Starts a moby in state 5 if idle, then stores a random value and returns whether it was in state 6. */
 int refresh_plasmabot_hatch_reset_delay(int i) {
     unsigned char *moby = (unsigned char *)(oltanis_mobys + i * 256);
     int *data = ((int *)((Moby *)moby)->pvars);
@@ -1374,7 +1374,7 @@ extern float plasmabot_debris_max_speed SDATA(plasmabot_debris_max_speed);
 extern float plasmabot_debris_min_spin SDATA(plasmabot_debris_min_spin);
 extern float plasmabot_debris_max_spin SDATA(plasmabot_debris_max_spin);
 
-// Spawns moby 0x145 from an owner and a position, orienting its data vectors and randomising its parameters.
+/* Spawns a moby from an owner and a position, orienting its data vectors and randomising its parameters. */
 unsigned char *spawn_plasmabot_death_debris(char *owner, char *pos) {
     unsigned char *m = CreateMoby(325);
     struct Moby *d;
@@ -1512,7 +1512,7 @@ extern float path_debris_max_speed SDATA(path_debris_max_speed);
 extern float path_debris_min_spin SDATA(path_debris_min_spin);
 extern float path_debris_max_spin SDATA(path_debris_max_spin);
 
-/* Spawns a class 0x193 moby on owner; mode 0 makes a spline mover, other modes a delayed projectile. */
+/* Spawns a moby on owner; mode 0 makes a spline mover, other modes a delayed projectile. */
 unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mode) {
     unsigned char *m = CreateMoby(403);
     unsigned char *pos;
@@ -1961,7 +1961,7 @@ unsigned char *spawn_bolt_thief_mine(Moby *owner, char *pos) {
     }
     return m;
 }
-// Store 1 to byte field
+/* Store 1 to byte field */
 void moby_set_state_one(Moby *moby) {
     moby->state = 1;
 }
@@ -2220,7 +2220,7 @@ extern int electric_beam_transition_color_gp SDATA(electric_beam_transition_colo
 extern int electric_beam_initial_color_gp SDATA(electric_beam_initial_color_gp);
 extern int electric_beam_final_color_gp SDATA(electric_beam_final_color_gp);
 
-// advances a timed chain of vectors and picks an interpolation value
+/* advances a timed chain of vectors and picks an interpolation value */
 void update_electric_beam_animation(char *moby) {
     D_02C80 *d = ((D_02C80 *)((Moby *)moby)->pvars);
     if (d->s12 != 0) {
@@ -2373,7 +2373,7 @@ void apply_electric_beam_damage(char *self) {
 extern int oltanis_beam_slot_owners[] MACRO_ADDR;
 extern int oltanis_beam_slot_states[] MACRO_ADDR;
 
-/* Slot update of moby class 1331: state 0 clears the two slot arrays, state 1 services the pending slots and frees a
+/* Slot update: state 0 clears the two slot arrays, state 1 services the pending slots and frees a
    slot whose moby has died. Level 14 relative of beam_slot_controller_update. */
 void beam_slots_update(Moby *m) {
     int i;

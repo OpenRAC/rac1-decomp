@@ -18,7 +18,7 @@
  * most of its globals as volatile (cd_ncmd_callback).
  */
 
-extern void sceSifAddCmdHandler(int arg0, int arg1, int arg2);
+extern void sceSifAddCmdHandler(int, int, int);
 
 ASM_FUNC("asm/handwritten/core_text", func_001208E8);
 
@@ -27,21 +27,21 @@ ASM_FUNC("asm/handwritten/core_text", func_001208E8);
    option [5] = 0). The second argument to set_alarm (SetAlarm) is the
    address of cd_delay_alarm_handler_base's *second* instruction -- retail builds it as
    one %hi/%lo pair on `cd_delay_alarm_handler_base + 4`, so it is a code address the
-   source names by symbol, not a separate label. `unsigned short arg0` is
+   source names by symbol, not a separate label. `unsigned short time` is
    what puts `andi $17,$4,0xFFFF` in the prologue.
 
    Exact under 2.9-ee with the stores written initCount, maxCount, option
    (as fs_iob_sema_make). Under 2.95.3 it was 24/104: that build front-loads
    `sd $31` where retail interleaves the descriptor stores between the
    `$16` and `$31` saves. */
-void sceCdDelayThread(unsigned short arg0) {
+void sceCdDelayThread(unsigned short time) {
     int buf[8];
     int h;
     buf[2] = 0;
     buf[1] = 1;
     buf[5] = 0;
     h = create_semaphore(buf);
-    set_alarm(arg0, (char *)cd_delay_alarm_handler_base + 4, h);
+    set_alarm(time, (char *)cd_delay_alarm_handler_base + 4, h);
     wait_semaphore(h);
     delete_semaphore(h);
 }
@@ -52,7 +52,7 @@ extern void *cd_user_callback;
 
 /* sceCdCallback: sets the callback for the end of a command and returns the old one; 0 while a command is still
    running. */
-void *sce_cd_callback(void *arg0) {
+void *sce_cd_callback(void *func) {
     void *old;
     int r;
     if (sce_cd_sync_s(1) != 0) {
@@ -60,7 +60,7 @@ void *sce_cd_callback(void *arg0) {
     }
     r = disable_interrupts();
     old = cd_user_callback;
-    cd_user_callback = arg0;
+    cd_user_callback = func;
     if (r != 0) {
         enable_interrupts();
     }
@@ -93,8 +93,8 @@ extern volatile int cd_ncmd_busy_v __asm__("D_001313F0");
 extern void *volatile cd_user_callback_v __asm__("D_00159840");
 
 /* Called by the SIF when the IOP ends a CD command: frees the command, then runs the user callback in its thread. */
-void cd_ncmd_callback(int *arg0) {
-    cd_callback_num_v = *arg0;
+void cd_ncmd_callback(int *result) {
+    cd_callback_num_v = *result;
     native_cd_last_command_state = cd_callback_num_v;
     if (cd_callback_num_v == 0xB) {
         cd_callback_num_v = 0;
@@ -121,8 +121,8 @@ extern int cd_callback_num;
 
 
 /* Called at the end of a read: copies the bytes the IOP sent apart (the parts not 64-byte aligned) into place. */
-void cd_read_end_callback(int arg0) {
-    CdRecv *p = (CdRecv *)(arg0 | 0x20000000);
+void cd_read_end_callback(int result) {
+    CdRecv *p = (CdRecv *)(result | 0x20000000);
     int i;
 
     if (p->n0 > 0) {
@@ -265,18 +265,18 @@ extern char cd_ncmd_sema_fail_msg[];
 extern char cd_ncmd_bind_error_message[];
 
 /* _sceCd_scmd_prechk (libcdvd.a cdvd000.o) */
-int cd_ncmd_prechk(int arg0) {
+int cd_ncmd_prechk(int cmd) {
     int i;
     volatile int *sem = &cd_ncmd_sema;
 
     cd_sema_init();
     if (*sem != poll_semaphore(*sem)) {
         if (cd_debug > 0) {
-            scePrintf(cd_ncmd_sema_fail_msg, arg0, cd_ncmd_keep_cmd);
+            scePrintf(cd_ncmd_sema_fail_msg, cmd, cd_ncmd_keep_cmd);
         }
         return 0;
     }
-    cd_ncmd_keep_cmd = arg0;
+    cd_ncmd_keep_cmd = cmd;
     refer_thread_status(cd_thread_id, cd_thread_status);
     if (sce_cd_sync_s(1) != 0) {
         signal_semaphore(*sem);
@@ -341,8 +341,8 @@ int cd_ncmd_disk_ready(void) {
 extern char cd_sync_wait_debug_message[];
 
 /* sceCdSyncS */
-int sce_cd_sync_s(int arg0) {
-    if (arg0 == 0) {
+int sce_cd_sync_s(int mode) {
+    if (mode == 0) {
         if (cd_debug > 0) {
             scePrintf(cd_sync_wait_debug_message);
         }
@@ -360,8 +360,8 @@ int sce_cd_sync_s(int arg0) {
 extern char cd_s_command_wait_message[];
 
 /* sceCdSync */
-int cd_scmd_sync(int arg0) {
-    if (arg0 == 0) {
+int cd_scmd_sync(int mode) {
+    if (mode == 0) {
         if (cd_debug > 0) {
             scePrintf(cd_s_command_wait_message);
         }
@@ -379,18 +379,18 @@ extern char cd_s_command_bind_error_message[];
 extern int cd_scmd_rpc_bound;
 
 /* _sceCd_ncmd_prechk (libcdvd.a cdvd000.o) */
-int cd_scmd_prechk(int arg0) {
+int cd_scmd_prechk(int cmd) {
     int i;
     volatile int *sem = &cd_scmd_sema;
 
     cd_sema_init();
     if (*sem != poll_semaphore(*sem)) {
         if (cd_debug > 0) {
-            scePrintf(cd_scmd_sema_fail_msg, arg0, cd_scmd_keep_cmd);
+            scePrintf(cd_scmd_sema_fail_msg, cmd, cd_scmd_keep_cmd);
         }
         return 0;
     }
-    cd_scmd_keep_cmd = arg0;
+    cd_scmd_keep_cmd = cmd;
     refer_thread_status(cd_thread_id, cd_thread_status);
     if (cd_scmd_sync(1) != 0) {
         signal_semaphore(*sem);
@@ -616,14 +616,14 @@ extern int cd_media_mode_request;
 extern void sceSifWriteBackDCache(void *, int);
 
 /* sceCdMmode */
-int sce_cd_mmode(int arg0) {
+int sce_cd_mmode(int media) {
     int *p = &cd_media_mode_request;
     int r;
 
     if (cd_scmd_prechk(0x22) == 0) {
         return 0;
     }
-    cd_media_mode_request = arg0;
+    cd_media_mode_request = media;
     sceSifWriteBackDCache(p, 4);
     if (sif_call_rpc(cd_scmd_client, 0x22, 0, p, 4, &cd_scmd_result, 4, 0, 0) < 0) {
         signal_semaphore(cd_scmd_sema);

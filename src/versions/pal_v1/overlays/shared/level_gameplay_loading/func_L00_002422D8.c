@@ -1,7 +1,7 @@
 extern unsigned char D_E1_L00_001BB684[];
 extern Tfrag *D_E1_L00_00160F0C SDATA(D_E1_L00_00160F0C);
 /* The PAL v1.00 version. The shared one, in src/overlays/shared/level_gameplay_loading.c, says what it does. */
-char *load_level_gameplay(int arg0) {
+char *load_level_gameplay(int full) {
     Hdr_422D8 *hdr;
     char *mem;
     float *ship;
@@ -11,7 +11,7 @@ char *load_level_gameplay(int arg0) {
 
     hdr = lvl_resource_buffers.f4;
     mem = lvl_resource_buffers.f18;
-    if (arg0 == 0) {
+    if (full == 0) {
         if (pal_mode != 0) {
             Load_r(mem, disc_table_r2.sound_archive_alt.sector, disc_table_r2.sound_archive_alt.size);
         } else {

@@ -13,10 +13,10 @@
  * EE29_CORE), like libc.a.
  */
 
-int _close_r(int *errOut, int arg1) {
+int _close_r(int *errOut, int fd) {
     int r;
     SbrkErrno = 0;
-    r = libc_glue_close(arg1);
+    r = libc_glue_close(fd);
     if (r == -1 && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }

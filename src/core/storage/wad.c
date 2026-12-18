@@ -69,11 +69,11 @@ extern int level_archive_disc_extents[];
 extern int pad_globals_base[];
 
 /* As load_disc_sectors_into_global_buffer but the sector number comes from an 8-byte-stride
-   table indexed by arg0 and re-read on every retry, and 0x2434 bytes are
+   table indexed by INDEX and re-read on every retry, and 0x2434 bytes are
    copied into pad_globals_base. The entry address is formed after the header
    stores, which orders the two constant-address computations as retail
    does. */
-int read_file_entry_with_retry(int arg0) {
+int read_file_entry_with_retry(int index) {
     int *entry;
     char buf[10240];
     StreamHdr hdr;
@@ -83,7 +83,7 @@ int read_file_entry_with_retry(int arg0) {
     hdr.b[1] = cd_read_spindle_speed[0];
     hdr.b[2] = 0;
     hdr.b[3] = 0;
-    entry = &level_archive_disc_extents[arg0 * 2];
+    entry = &level_archive_disc_extents[index * 2];
 
     do {
         sce_cd_read(*entry, 5, buf, &hdr);

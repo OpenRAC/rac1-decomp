@@ -34,8 +34,8 @@ int func_00116078(const char *fmt, ...) {
 }
 
 /* srand: sets the rand seed of _impure_ptr. */
-void srand(int arg0) {
-    ((struct _reent_nl *)_impure_ptr)->_rand_next = arg0;
+void srand(int seed) {
+    ((struct _reent_nl *)_impure_ptr)->_rand_next = seed;
 }
 
 /* newlib's rand(), as newlib writes it: one expression that reads
@@ -113,10 +113,10 @@ s32 libc_isnan(f64 x) {
 }
 
 /* newlib _sbrk_r: sbrk, with its errno put in *ERROUT. */
-int _sbrk_r(int *errOut, int arg1) {
+int _sbrk_r(int *errOut, int incr) {
     unsigned int r;
     SbrkErrno = 0;
-    r = libc_glue_sbrk(arg1);
+    r = libc_glue_sbrk(incr);
     if (r == 0xFFFFFFFF && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }

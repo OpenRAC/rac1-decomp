@@ -23,6 +23,9 @@ struct SifRpcClient {
 #define SIF_CMD_RPC_CALL 0x8000000A
 #define SIF_CMD_RPC_RDATA 0x8000000C
 
+/* The mode of sceSifBindRpc and sceSifCallRpc. */
+#define SIF_RPC_M_NOWAIT 1 /* do not wait for the end */
+
 /* The packet the IOP sends when a call or bind ends. */
 struct SifRpcEndPacket {
     u8 header[28]; /* 0x00: the SIF command header and packet address/id */

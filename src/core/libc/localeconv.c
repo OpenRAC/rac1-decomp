@@ -20,7 +20,7 @@ extern char lconv[];
 
 /* arg0 unused: retail loads it into $a0 for this call too but the
    function body never reads it. */
-void *_localeconv_r(void *arg0) {
+void *_localeconv_r(void *reent) {
     return lconv;
 }
 

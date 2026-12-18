@@ -866,7 +866,7 @@ void AddSphericalOffset(void *a, void *b, float r, float y, float z) {
     BuildSphericalOffset(v, r, y, z);
     FastVecAdd(a, v, b);
 }
-extern void queue_dialogue_message(int arg0, int arg1);
+extern void queue_dialogue_message(int, int);
 extern char l00_planet_unlock_dialogue_message_ids[];
 typedef struct {
     int v[19];
@@ -1227,12 +1227,12 @@ extern int banner_display_ticks MACRO_ADDR;
 extern char l00_dialogue_message_text_buffer[];
 
 /* Shows message arg0 in the on-screen text box for arg1 ticks. */
-void queue_dialogue_message(int arg0, int arg1) {
-    if (arg1 == -1) {
-        arg1 = scale_ticks(180);
+void queue_dialogue_message(int message, int ticks) {
+    if (ticks == -1) {
+        ticks = scale_ticks(180);
     }
-    libc_strcpy(l00_dialogue_message_text_buffer, msg_string(arg0));
-    banner_display_ticks = arg1;
+    libc_strcpy(l00_dialogue_message_text_buffer, msg_string(message));
+    banner_display_ticks = ticks;
 }
 extern char l00_dialogue_message_text_buffer[] NOT_SDA;
 

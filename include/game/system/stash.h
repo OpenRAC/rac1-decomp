@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int Stash_SendData(int arg0, int arg1, int arg2, int arg3);
+extern int Stash_SendData(int, int, int, int);
 extern void init_stash(void);
 extern void initialize_sif_rpc(void);
 extern int stash_get_reserved_qwords(unsigned int);

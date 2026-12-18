@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern long strtol(int arg0, int arg1, int arg2);
+extern long strtol(int, int, int);
 
 #endif /* CORE_LIBC_STRTOL_H */

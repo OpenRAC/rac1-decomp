@@ -82,8 +82,8 @@ struct SifLoadCmd {
 };
 #define SIFCMD ((struct SifLoadCmd *)lf_rpc_buffer)
 /* _sceSifLoadModuleBuffer. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
-    int *arg3 = out;
+int _sceSifLoadModuleBuffer(int addr, int arg_len, int args, void *out) {
+    int *result = out;
     int var_2_18;
     int temp;
 
@@ -94,14 +94,14 @@ int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
     if (lf_version_mismatch() != 0) {
         return 0xFFFEFFFC;
     }
-    SIFCMD->addr = arg0;
-    if (arg2 != 0) {
-        if (arg1 >= 0xFD) {
-            memcpy(lf_rpc_buffer + 0x104, (void *)arg2, 0xFC);
+    SIFCMD->addr = addr;
+    if (args != 0) {
+        if (arg_len >= 0xFD) {
+            memcpy(lf_rpc_buffer + 0x104, (void *)args, 0xFC);
             SIFCMD->arg_len = 0xFC;
         } else {
-            memcpy(lf_rpc_buffer + 0x104, (void *)arg2, arg1);
-            SIFCMD->arg_len = arg1;
+            memcpy(lf_rpc_buffer + 0x104, (void *)args, arg_len);
+            SIFCMD->arg_len = arg_len;
         }
     } else {
         SIFCMD->arg_len = 0;
@@ -110,16 +110,16 @@ int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *out) {
         return 0xFFFEFFFF;
     }
     temp = SIFCMD->addr;
-    *arg3 = SIFCMD->arg_len;
+    *result = SIFCMD->arg_len;
     return temp;
 }
 
-extern int _sceSifLoadModuleBuffer(int arg0, int arg1, int arg2, void *arg3);
+extern int _sceSifLoadModuleBuffer(int, int, int, void *);
 
 /* Loads an IOP module that is in EE memory. */
-int sif_load_iop_module_buffer(int arg0, int arg1, int arg2) {
+int sif_load_iop_module_buffer(int addr, int arg_len, int args) {
     char buf[16];
-    return _sceSifLoadModuleBuffer(arg0, arg1, arg2, buf);
+    return _sceSifLoadModuleBuffer(addr, arg_len, args, buf);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0011D098);

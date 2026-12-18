@@ -46,14 +46,15 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
+#include "structs/usage_stats.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
 extern int frame_size;
-extern char g_controller_state[];
+extern PadState g_controller_state;
 extern Hero g_hero;
 extern char g_screen_extent[];
-extern char help_records[];
+extern MoveUsage help_records[];
 extern char pad0_pressed[];
 extern int pad_held;
 extern char voice_pool[];
@@ -709,16 +710,16 @@ struct Blk {
 
 /* Fleet moby 669 update: spins up, then sprays particles from points on a rotating ring. */
 void fleet_rotating_radial_effect_update(Moby *m) {
-    u128_2D8CC8 sp0[1];
-    u128_2D8CC8 sp10[1];
+    u128_2D8CC8 to_hero[1];
+    u128_2D8CC8 facing[1];
     struct Blk blk;
     u128_2D8CC8 mat1[3];
     u128_2D8CC8 mat2[4];
-    u128_2D8CC8 spC0[1];
-    u128_2D8CC8 spD0[1];
-    u128_2D8CC8 spE0[1];
-    u128_2D8CC8 spF0[1];
-    u128_2D8CC8 sp100[1];
+    u128_2D8CC8 spoke[1];
+    u128_2D8CC8 sphere[1];
+    u128_2D8CC8 origin[1];
+    u128_2D8CC8 velocity[1];
+    u128_2D8CC8 delta[1];
     int j;
     int k;
     float *d;
@@ -742,11 +743,11 @@ void fleet_rotating_radial_effect_update(Moby *m) {
                 AddDrawCallback(draw_fleet_scrolling_radial_quads, m);
                 break;
         }
-        FastVecSub(sp0, &g_hero.motion.pos, ((char *)&m->pos));
-        if (FastVecDot(sp0, ((char *)&m->rot_row0)) > 0.0f) {
-            vec_scale_to_length(sp10, ((char *)&m->rot_row0), 1.0f);
+        FastVecSub(to_hero, &g_hero.motion.pos, ((char *)&m->pos));
+        if (FastVecDot(to_hero, ((char *)&m->rot_row0)) > 0.0f) {
+            vec_scale_to_length(facing, ((char *)&m->rot_row0), 1.0f);
         } else {
-            vec_scale_to_length(sp10, ((char *)&m->rot_row0), -1.0f);
+            vec_scale_to_length(facing, ((char *)&m->rot_row0), -1.0f);
         }
         {
             int i;
@@ -770,19 +771,19 @@ void fleet_rotating_radial_effect_update(Moby *m) {
                           fleet_ring_arc_deg * DEG_TO_RAD;
                     g = fleet_radial_base_elevation_degrees * DEG_TO_RAD;
                     BuildSphericalOffset(
-                        spC0, fleet_radial_radius, DEG(90),
+                        spoke, fleet_radial_radius, DEG(90),
                         FastAddRots(FastAddRots(g, FastNormalizeAngle(IntToFloat(i) * DEG(120))), f21));
-                    transform_vector(spC0, spC0, mat2);
-                    add_vectors(spD0, spC0, ((char *)&m->pos));
+                    transform_vector(spoke, spoke, mat2);
+                    add_vectors(sphere, spoke, ((char *)&m->pos));
                     if (fast_vec_dist(((char *)&m->pos), &g_hero.motion.pos) < 30.0f) {
-                        coll_line(((char *)&m->pos), spC0, 9, m, &blk);
+                        coll_line(((char *)&m->pos), spoke, 9, m, &blk);
                     }
-                    spD0[0] = *(u128_2D8CC8 *)&m->pos;
-                    *(float *)((char *)spD0 + 12) = fleet_radial_radius;
-                    if (FastBSphereCheck((char *)spD0, 20.0f) != -1 && (j == 0 || j == 4)) {
-                        spF0[0] = 0;
-                        *(float *)((char *)spF0 + 8) = 12.0f;
-                        transform_vector_by_basis(spF0, spF0, ((char *)&m->rot_row0));
+                    sphere[0] = *(u128_2D8CC8 *)&m->pos;
+                    *(float *)((char *)sphere + 12) = fleet_radial_radius;
+                    if (FastBSphereCheck((char *)sphere, 20.0f) != -1 && (j == 0 || j == 4)) {
+                        velocity[0] = 0;
+                        *(float *)((char *)velocity + 8) = 12.0f;
+                        transform_vector_by_basis(velocity, velocity, ((char *)&m->rot_row0));
                         {
                             for (k = 0; k < fleet_radial_particles_per_emission; k++) {
                                 f20 = -1.0f;
@@ -793,23 +794,24 @@ void fleet_rotating_radial_effect_update(Moby *m) {
                                                          fleet_radial_particle_lifetime_range_end)));
                                 if (c <= 0)
                                     c = 1;
-                                FastVecSub(sp100, spC0, ((char *)&m->pos));
-                                spF0[0] = sp100[0];
-                                FastVecScale(spF0, spF0, f20);
-                                len = FastVecLength(spF0);
+                                FastVecSub(delta, spoke, ((char *)&m->pos));
+                                velocity[0] = delta[0];
+                                FastVecScale(velocity, velocity, f20);
+                                len = FastVecLength(velocity);
                                 if (f20 < 0.0f)
-                                    spE0[0] = spC0[0];
+                                    origin[0] = spoke[0];
                                 else
-                                    spE0[0] = *(u128_2D8CC8 *)&m->pos;
-                                FastVecScale(spF0, spF0, random_float_between(0.0f, 0.9f));
-                                w = (char *)sp100;
-                                add_vectors(w, spE0, spF0);
+                                    origin[0] = *(u128_2D8CC8 *)&m->pos;
+                                FastVecScale(velocity, velocity, random_float_between(0.0f, 0.9f));
+                                w = (char *)delta;
+                                add_vectors(w, origin, velocity);
                                 f20 = g_frame_time;
                                 f20 *= 10.0f;
-                                vec_scale_to_length(spF0, spF0, random_float_between(f20, len / IntToFloat(c * 4)));
-                                spawn_fading_glow_particle((float *)spE0, (char *)spF0, fleet_radial_particle_color,
-                                                           c & 0xFF, random_integer_below(255) & 0xFF, 0,
-                                                           fleet_radial_particle_scale);
+                                vec_scale_to_length(velocity, velocity,
+                                                    random_float_between(f20, len / IntToFloat(c * 4)));
+                                spawn_fading_glow_particle(
+                                    (float *)origin, (char *)velocity, fleet_radial_particle_color, c & 0xFF,
+                                    random_integer_below(255) & 0xFF, 0, fleet_radial_particle_scale);
                             }
                         }
                     }
@@ -1204,30 +1206,28 @@ void fleet_turret_shot_update(Moby *moby) {
                     if (hit != *(int *)&d->hit_target) {
                         g = &g_hero;
                         if (g->magnet_mode != 0 && hit == *(int *)&g->moby) {
-                            unsigned char *rec = help_records;
-                            if (*(unsigned short *)(rec + 1112) == 0) {
-                                (*(unsigned short *)(rec + 1112))++;
+                            MoveUsage *rec = help_records;
+                            if (rec[139].count == 0) {
+                                rec[139].count++;
                                 n = scale_ticks(gameplay_event_frame_count) / 600;
-                                if (*(unsigned short *)(rec + 1114) < n) {
-                                    *(unsigned short *)(rec + 1114) = scale_ticks(gameplay_event_frame_count) / 600;
+                                if (rec[139].last_time < n) {
+                                    rec[139].last_time = scale_ticks(gameplay_event_frame_count) / 600;
                                 }
-                                *(int *)(rec + 1116) =
-                                    *(int *)(rec + 0x45C) | (1 << g_current_level_index) | 0x80000000;
+                                rec[139].level_mask = rec[139].level_mask | (1 << g_current_level_index) | 0x80000000;
                             }
                         }
                         qcopy(&moby->pos, fleet_coll_hit_point);
                         MobySphereHitDirectional((int)moby, 0.75f, &moby->pos, 1, 6.0f, 0.0f, 0, 1, 0);
                         g2 = &g_hero;
                         if (g2->magnet_mode != 0 && *(int *)(fleet_coll_hit_point - 8) == *(int *)&g2->moby) {
-                            unsigned char *rec = help_records;
-                            if (*(unsigned short *)(rec + 1112) == 0) {
-                                (*(unsigned short *)(rec + 1112))++;
+                            MoveUsage *rec = help_records;
+                            if (rec[139].count == 0) {
+                                rec[139].count++;
                                 n = scale_ticks(gameplay_event_frame_count) / 600;
-                                if (*(unsigned short *)(rec + 1114) < n) {
-                                    *(unsigned short *)(rec + 1114) = scale_ticks(gameplay_event_frame_count) / 600;
+                                if (rec[139].last_time < n) {
+                                    rec[139].last_time = scale_ticks(gameplay_event_frame_count) / 600;
                                 }
-                                *(int *)(rec + 1116) =
-                                    *(int *)(rec + 0x45C) | (1 << g_current_level_index) | 0x80000000;
+                                rec[139].level_mask = rec[139].level_mask | (1 << g_current_level_index) | 0x80000000;
                             }
                         }
                         d->timer = scale_ticks(30);
@@ -1623,7 +1623,6 @@ int select_fighter_jet_target_and_draw_contacts(int a, char *p, char *a2, char *
     }
     return (int)ret;
 }
-extern unsigned char pad_globals_base[];
 
 extern int l17_fighter_jet_lock_timer_reload SDATA(l17_fighter_jet_lock_timer_reload);
 extern int select_fighter_jet_target_and_draw_contacts(int, char *, char *, char *, float, float, float, char *,
@@ -1637,7 +1636,7 @@ extern int select_fighter_jet_target_and_draw_contacts(int, char *, char *, char
 /* picks the moby to home in on, keeping or dropping the current target */
 void update_fighter_jet_target_lock(int a, char *p) {
     char *g = 0;
-    char *pad;
+    PadState *pad;
     char *t;
     char *r;
     float v[4];
@@ -1647,9 +1646,9 @@ void update_fighter_jet_target_lock(int a, char *p) {
     }
     if (W(p, 140) != 0 && P(p, 136) != 0 && H(P(p, 136), 166) == W(p, 296) && B(P(p, 136), 32) != 254 &&
         B(P(p, 136), 32) != 253) {
-        pad = g_controller_state;
+        pad = &g_controller_state;
         if (B(P(p, 136), 49) != 0) {
-            if (W(pad, 436) & 0x2000) {
+            if (pad->raw_pressed & PAD_RIGHT) {
                 goto take;
             }
             if (FLAG != 0) {
@@ -1657,8 +1656,8 @@ void update_fighter_jet_target_lock(int a, char *p) {
             }
         }
     }
-    pad = g_controller_state;
-    if (W(pad, 436) & 0x2000) {
+    pad = &g_controller_state;
+    if (pad->raw_pressed & PAD_RIGHT) {
     take:
         g = P(p, 136);
     }
@@ -1718,8 +1717,8 @@ void DrawFleetHud(Moby *moby) {
     struct Hero *g;
     struct Hero *h;
     struct Hero *b;
-    int sp10;
-    int sp14;
+    int screen_x;
+    int screen_y;
     int tex;
     int i;
     unsigned char n;
@@ -1750,7 +1749,7 @@ void DrawFleetHud(Moby *moby) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
     update_fighter_jet_target_lock((int)moby, ((char *)d));
     if (*(int *)&d->lock_target != 0) {
-        project_world_point_to_screen_pixels(d->lock_target + 16, &sp10, &sp14, 0);
+        project_world_point_to_screen_pixels(d->lock_target + 16, &screen_x, &screen_y, 0);
         if (d->lock_frames > fleet_jet_lock_anim_start) {
             t = IntToFloat(d->lock_frames - fleet_jet_lock_anim_start);
             t = t / IntToFloat(fleet_jet_lock_anim_frames);
@@ -1759,14 +1758,15 @@ void DrawFleetHud(Moby *moby) {
             if (m > 1.0f)
                 m = 1.0f;
             c = truncate_float_to_s32_r(m * 96.0f);
-            draw_four_quarter_turn_effect_quads_f(IntToFloat(sp10), IntToFloat(sp14), k,
+            draw_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), k,
                                                   normalize_angle(IntToFloat(fleet_frame_count) / 30.0f), 0, 255, 0, c);
             d->last_lock = 0;
         } else {
             a = 255;
             if ((d->lock_frames / scale_ticks(20)) & 1)
                 a = 0;
-            draw_four_quarter_turn_effect_quads_f(IntToFloat(sp10), IntToFloat(sp14), 1.0f, 0.0f, 255, a, 0, 96);
+            draw_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), 1.0f, 0.0f, 255, a, 0,
+                                                  96);
             d->last_lock = *(int *)&d->lock_target;
         }
     }
@@ -1840,7 +1840,7 @@ void update_fighter_jet_aim_and_fire_projectile(char *moby, char *obj, float p2,
     char d[16];
     BuildSphericalOffset(a, fighter_jet_aim_direction_base_length_gp * fleet_frame_scale, p2, p3);
     FastVecAdd(a, a, obj);
-    if (fast_dec_timer(obj + 128) && (*(int *)(pad_globals_base + 0x2610) & 0x84)) {
+    if (fast_dec_timer(obj + 128) && (g_controller_state.raw_held & (PAD_L1 | PAD_SQUARE))) {
         Moby_PlaySound(3, 0, (int)moby);
         vec_scale_to_length(c, a, 2.2f);
         moby_point_position(moby, 3 + (obj[97] & 1), b);
@@ -1875,7 +1875,7 @@ typedef struct FighterJetVars {
 void try_fire_fighter_jet_rocket(FleetMoby *moby, FighterJetVars *ship_vars) {
     char projectile_spawn_position[16];
     char projectile_spawn_offset[16];
-    if (fast_dec_timer(&ship_vars->fire_timer) && (*(int *)(pad_globals_base + 0x2610) & 0x28)) {
+    if (fast_dec_timer(&ship_vars->fire_timer) && (g_controller_state.raw_held & (PAD_R1 | PAD_CIRCLE))) {
         HeroShipAmmo *hero = (HeroShipAmmo *)(&g_hero);
         if (hero->ship_ammo != 0) {
             char *projectile_initial_rotation = (char *)&moby->rot;
@@ -2036,7 +2036,7 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
     float ratio;
     float t;
     float k;
-    char *pad;
+    PadState *pad;
     struct Hero *g;
     VoicePoolRow *e;
     char *p;
@@ -2046,8 +2046,8 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
     m->flags &= ~MOBY_OWN_MATRIX;
     if (m->command == 0) {
         if (l17_fighter_jet_startup_speed_ramp_count_limit < o->count) {
-            pad = g_controller_state;
-            if (*(int *)(pad + 0x1B4) & 0x40) {
+            pad = &g_controller_state;
+            if (pad->raw_pressed & PAD_CROSS) {
                 idx = o->i10C;
                 if (idx != -1) {
                     e = (VoicePoolRow *)(voice_pool + idx * 112);
@@ -2057,7 +2057,7 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
                 }
                 o->i10C = -1;
                 o->i10C = Moby_PlaySound(1, 4, (int)m);
-            } else if (*(int *)(pad + 0x1B8) & 0x40) {
+            } else if (pad->raw_released & PAD_CROSS) {
                 idx = o->i10C;
                 if (idx != -1) {
                     e = (VoicePoolRow *)(voice_pool + idx * 112);
@@ -2067,8 +2067,8 @@ void PlayerShipUpdate(Moby *m, Obj *o) {
                 }
                 o->i10C = -1;
             }
-            pad = g_controller_state;
-            if (*(int *)(pad + 0x1B0) & 0x40) {
+            pad = &g_controller_state;
+            if (pad->raw_held & PAD_CROSS) {
                 float f = o->speed + fighter_jet_boost_speed_step_gp * D_L17_00162120_f;
                 float max = fighter_jet_boost_speed_limit_gp * D_L17_00162120_f;
                 o->speed = f;

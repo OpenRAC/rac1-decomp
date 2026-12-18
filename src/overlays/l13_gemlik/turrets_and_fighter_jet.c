@@ -2237,8 +2237,8 @@ void DrawGemlikTurretHud(Moby *moby) {
     struct Hero *g;
     struct Hero *h;
     struct Hero *b;
-    int sp10;
-    int sp14;
+    int screen_x;
+    int screen_y;
     int tex;
     int i;
     unsigned char n;
@@ -2261,7 +2261,7 @@ void DrawGemlikTurretHud(Moby *moby) {
 
     update_fighter_jet_target_tracking((int)moby, ((char *)d));
     if (d->target != 0) {
-        project_world_point_to_screen_pixels(*(char **)&d->target + 16, &sp10, &sp14, 0);
+        project_world_point_to_screen_pixels(*(char **)&d->target + 16, &screen_x, &screen_y, 0);
         if (d->target_timer > scale_ticks(500)) {
             t = IntToFloat(d->target_timer - scale_ticks(500));
             t = t / IntToFloat(scale_ticks(75));
@@ -2270,7 +2270,7 @@ void DrawGemlikTurretHud(Moby *moby) {
             if (m > 1.0f)
                 m = 1.0f;
             c = truncate_float_to_s32_r(m * 96.0f);
-            append_four_quarter_turn_effect_quads_f(IntToFloat(sp10), IntToFloat(sp14), k,
+            append_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), k,
                                                     normalize_angle(IntToFloat(gemlik_frame_count) / 30.0f), 0, 255, 0,
                                                     c);
             d->lock_target = 0;
@@ -2278,7 +2278,8 @@ void DrawGemlikTurretHud(Moby *moby) {
             a = 255;
             if ((d->target_timer / scale_ticks(20)) & 1)
                 a = 0;
-            append_four_quarter_turn_effect_quads_f(IntToFloat(sp10), IntToFloat(sp14), 1.0f, 0.0f, 255, a, 0, 96);
+            append_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), 1.0f, 0.0f, 255, a, 0,
+                                                    96);
             d->lock_target = d->target;
         }
     }

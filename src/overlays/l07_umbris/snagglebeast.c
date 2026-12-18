@@ -654,7 +654,7 @@ void apply_snagglebeast_big_head_cheat(char *arg) {
     }
 }
 
-extern void detach_snagglebeast_rope_particles(int arg0);
+extern void detach_snagglebeast_rope_particles(int);
 
 extern int truncate_float_to_s32(float);
 
@@ -2307,7 +2307,7 @@ extern int snagglebeast_rope_particles_reset_pending_gp SDATA(snagglebeast_rope_
 extern int snagglebeast_rope_reset_pending_gp SDATA(snagglebeast_rope_reset_pending_gp);
 
 /* Pulls each pending moby toward its target point and smooths its velocity. */
-void detach_snagglebeast_rope_particles(int arg0) {
+void detach_snagglebeast_rope_particles(int moby) {
     float a[4];
     float b[4];
     float c[4];
@@ -2321,7 +2321,7 @@ void detach_snagglebeast_rope_particles(int arg0) {
     snagglebeast_rope_reset_pending_gp = 1;
     snagglebeast_rope_particles_reset_pending_gp = 1;
     row_phase_step_gp = row_phase_step_gp * 0.5f;
-    Moby_PlaySound(10, 0, arg0);
+    Moby_PlaySound(10, 0, moby);
     base = (char *)rope_particles;
     for (i = 0; i < 200; i++) {
         m = rope_particles[i].moby;
@@ -2339,7 +2339,7 @@ void detach_snagglebeast_rope_particles(int arg0) {
             *(short *)(m + 10) = 70;
         }
     }
-    suck_beam_queue_draw(arg0);
+    suck_beam_queue_draw(moby);
 }
 #define D_L07_00166EC0_p (*(Vec4 *)&D_L07_00166EC0)
 extern Vec4 l07_sphere_collision_resolved_center;

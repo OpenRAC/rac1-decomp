@@ -10,11 +10,11 @@
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  */
 
-void findfp_std(void *arg0, int arg1, int arg2, int arg3) {
-    FILE_nl *self = (FILE_nl *)arg0;
-    self->_data = (void *)arg3;
-    self->_flags = arg1;
-    self->_file = arg2;
+void findfp_std(void *file, int flags, int fd, int reent) {
+    FILE_nl *self = (FILE_nl *)file;
+    self->_data = (void *)reent;
+    self->_flags = flags;
+    self->_file = fd;
     self->_read = (int (*)(void *, char *, int))__sread;
     self->_write = (int (*)(void *, const char *, int))__swrite;
     self->_seek = (long (*)(void *, long, int))__sseek;
@@ -29,8 +29,8 @@ void findfp_std(void *arg0, int arg1, int arg2, int arg3) {
 
 /* Retail is a bare tail jump: Sony's 2.9-ee, which builds this SDK object,
    emits it for a void function that ends in a call. */
-void _cleanup_r(void *arg0) {
-    _fwalk(arg0, libc_fflush);
+void _cleanup_r(void *reent) {
+    _fwalk(reent, libc_fflush);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00113AD8);
@@ -38,8 +38,8 @@ LINKER_REMNANT("asm/remnants/core_text", func_00113AD8);
 /* newlib's __sinit (findfp.c): the reent's three built-in FILEs become
    stdin, stdout and stderr through std() (findfp_std), then the glue
    list points at them; the cleanup hook is _cleanup_r. */
-void __sinit(void *arg0) {
-    struct _reent_nl *p = arg0;
+void __sinit(void *reent) {
+    struct _reent_nl *p = reent;
     FILE_nl *n0 = &p->__sf[0];
 
     p->__cleanup = (void (*)(struct _reent_nl *))_cleanup_r;

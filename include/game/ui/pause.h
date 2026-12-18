@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void PauseAllSounds(int arg0);
+extern void PauseAllSounds(int);
 extern int acquire_menu_stream_buffer(int);
 extern void clear_scene_state_buffers(void);
 extern void *create_menu_preview_moby(int);

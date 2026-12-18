@@ -18,7 +18,7 @@ extern MissionNode_0024EEF0 *mission_node_list;
 
 /* Lists the current objectives: ids (or 0x5243 when done) to out, done bits to *mask, base + sel to nums; returns the
    count. */
-int CollectMissionNodes(int *out, int *mask, int *nums, int arg3) {
+int CollectMissionNodes(int *out, int *mask, int *nums, int texts) {
     MissionNode_0024EEF0 *p = mission_node_list;
     int count = 0;
     int all = 1;
@@ -42,7 +42,7 @@ int CollectMissionNodes(int *out, int *mask, int *nums, int arg3) {
         }
         if (!(f & 2) && t != 0 && !((f & 1) && t == 2)) {
             out[count] = p->id;
-            if (arg3 != 0) {
+            if (texts != 0) {
                 out[count] = (p->status == 2) ? TEXT_MISSION_COMPLETED : p->ids[p->sel];
             }
             if (mask != 0 && p->status == 2) {

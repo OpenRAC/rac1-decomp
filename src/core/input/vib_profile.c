@@ -24,7 +24,7 @@ extern int sceDbcReceiveData_v(int, Mode125218, int *, int) __asm__("func_00124A
    trip. The fields are 64-bit, so each insert is a doubleword and/or,
    and the struct is passed by value. `if (r >= 0) return out;` keeps
    retail's two returns; an `r = out` spelling becomes slt/movz. */
-int sce_vib_get_profile(int arg0, int arg1) {
+int sce_vib_get_profile(int port, int profile) {
     Mode125218 m;
     int out;
     int r;
@@ -33,7 +33,7 @@ int sce_vib_get_profile(int arg0, int arg1) {
     m.b = 2;
     m.c = 3;
     m.d = 1;
-    r = sceDbcReceiveData_v(arg0, m, &out, arg1);
+    r = sceDbcReceiveData_v(port, m, &out, profile);
     if (r >= 0) {
         return out;
     }

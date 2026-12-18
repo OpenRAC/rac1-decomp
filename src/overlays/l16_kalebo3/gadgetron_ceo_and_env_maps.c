@@ -1070,7 +1070,7 @@ void env_map_a_draw(void) {
 typedef struct {
     float x, y, z, radius;
 } L16SingleSphere_2e8e80;
-void func_001F49B0_EA2F8(int arg0, int arg1) __asm__("func_001F49B0");
+void func_001F49B0_EA2F8(int, int) __asm__("func_001F49B0");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l16/gameplay_vendor_002e3190.c, FUN_L16_002e8e80. */
 void reflection_mesh_trio_update(unsigned char *m) {
@@ -1264,7 +1264,7 @@ void draw_level16_visible_textured_batches(void);
 typedef struct {
     float x, y, z, radius;
 } L16SingleSphere_2e98e0;
-void func_001F49B0_EAD58(int arg0, int arg1) __asm__("func_001F49B0");
+void func_001F49B0_EAD58(int, int) __asm__("func_001F49B0");
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l16/gameplay_vendor_002e3190.c, FUN_L16_002e98e0. */
 void reflection_mesh_pair_update(unsigned char *m) {
@@ -1357,7 +1357,7 @@ void env_map_a_draw(void);
 typedef struct {
     float x, y, z, radius;
 } L16SingleSphere_2ea128;
-void func_001F49B0_EB5A0(int arg0, int arg1) __asm__("func_001F49B0");
+void func_001F49B0_EB5A0(int, int) __asm__("func_001F49B0");
 extern short reflection_mesh_trio_b_vertex_counts;
 extern short reflection_mesh_trio_b_position_tables;
 extern L16SingleSphere_2ea128 envmap_e_bounding_spheres[];

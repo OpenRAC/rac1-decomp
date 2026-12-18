@@ -7,7 +7,7 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-void STUB_printf(int arg0, ...) {
+void STUB_printf(int format, ...) {
 }
 
 /* Does nothing. */
@@ -60,7 +60,7 @@ void noop_callback_k(void) {
 
 /* Takes an argument (callers pass one, e.g. Camera_handleCollWithHero) and ignores
    it -- the unused parameter costs no codegen, still 0/8. */
-int noop_callback_l(void *arg0) {
+int noop_callback_l(void *unused) {
     return 0;
 }
 

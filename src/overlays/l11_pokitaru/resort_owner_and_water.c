@@ -79,7 +79,7 @@ struct ResortOwnerVars {
     s32 mode; /* 0x15C */
 };
 
-/* Paired rotation (class 0x41): turns to a start angle plus an offset; the partner turns the other way. */
+/* Paired rotation: turns to a start angle plus an offset; the partner turns the other way. */
 struct PairedRotationVars {
     f32 velocity; /* 0x00: angular velocity */
     f32 start_angle; /* 0x04 */
@@ -93,7 +93,7 @@ struct TeleporterVars {
     s32 mission; /* 0x08: mission slot, -1 none */
     s32 mission_alt; /* 0x0C */
     s32 mode; /* 0x10: picks the help message */
-    char *rings[3]; /* 0x14 */
+    struct Moby *rings[3]; /* 0x14 */
     f32 ring_a; /* 0x20 */
     f32 ring_b; /* 0x24 */
     f32 ring_a_vel; /* 0x28 */
@@ -132,7 +132,7 @@ struct VectorSpawnVars {
     Vec4A vec; /* 0x10 */
 };
 
-/* Ship pickup child (class 0x4C3): hit block and the owning pickup. */
+/* Ship pickup child: hit block and the owning pickup. */
 struct PickupChildVars {
     u8 pad_00[32];
     u8 hit_block[16]; /* 0x20 */
@@ -182,7 +182,7 @@ extern float SteerAngleWithVelocity_v(float *p, float a, float *v, float b, floa
                                       float d) __asm__("func_L00_0025CE58");
 extern float g_frame_time_sq MACRO_ADDR;
 
-// Update for a moby that spawns a child copy once, then eases along a path and changes state.
+/* Update for a moby that spawns a child copy once, then eases along a path and changes state. */
 void pokitaru_paired_rotation_update(char *moby) {
     enum { ROTATION_INITIALIZE = 0, ROTATION_WAIT_FOR_TRIGGER = 1, ROTATION_APPROACH_OFFSET = 2 };
     struct Moby *m = (struct Moby *)moby;
@@ -223,7 +223,7 @@ extern struct {
     char pad[3];
 } menu_item_enabled_78;
 
-/* Moves a class 0x41 moby from state 1 to 2 and sets its paired child moby to state 2. */
+/* Moves a paired rotation moby from state 1 to 2 and sets its paired child moby to state 2. */
 void trigger_pokitaru_paired_rotation(char *moby) {
     struct Moby *m = (struct Moby *)moby;
     struct PairedRotationVars *state = (struct PairedRotationVars *)m->pvars;
@@ -911,7 +911,7 @@ struct TgtData {
     int idx;
 };
 
-// Checks a target against the current entry and runs the follow-up test.
+/* Checks a target against the current entry and runs the follow-up test. */
 int try_update_resort_owner_path_target(Moby *moby, char *other) {
     struct TgtData *d = ((struct TgtData *)moby->pvars);
     int *p = d->a;
@@ -1313,31 +1313,31 @@ void teleporter_318_update(struct Moby *moby) {
 
     switch (moby->state) {
         case 0: {
-            char **slots = &data->rings[0];
+            struct Moby **slots = &data->rings[0];
             int i;
             int j;
             moby->state = 1;
             for (i = 0; i < 3; i++) {
-                char *g = g_hero_r;
-                char *c;
+                struct Hero *g = (struct Hero *)g_hero_r;
+                struct Moby *c;
                 slots[i] = CreateMoby(315);
-                *(short *)(slots[i] + 0x32) = 64;
-                slots[i][0x31] = 1;
-                *(long *)(slots[i] + 0x38) = *(long *)(*(char **)(g + 0x2080) + 0x38);
-                *(unsigned short *)(slots[i] + 0x34) = moby->flags;
+                slots[i]->draw_dist = 64;
+                slots[i]->visible = 1;
+                slots[i]->spawn_frame = g->moby->spawn_frame;
+                slots[i]->flags = moby->flags;
                 c = slots[i];
-                qcopy(c + 0x10, &moby->pos);
-                qcopy(c + 0x40, &moby->rot);
-                *(float *)(slots[i] + 0x48) = FastAddRots(*(float *)(c + 0x48), (float)i * DEG(120));
+                qcopy(&c->pos, &moby->pos);
+                qcopy(&c->rot, &moby->rot);
+                slots[i]->rot.z = FastAddRots(c->rot.z, (float)i * DEG(120));
             }
             if (data->mission >= 0 && saved_mission_state[data->mission + g_current_level_index * 16] != 255) {
                 moby->visible = 0;
                 moby->flags |= MOBY_HIDDEN;
                 moby->collision = 0;
                 for (j = 0; j < 3; j++) {
-                    *(unsigned short *)(slots[j] + 0x34) |= 1;
-                    slots[j][0x31] = 0;
-                    *(int *)(slots[j] + 0x94) = 0;
+                    slots[j]->flags |= MOBY_HIDDEN;
+                    slots[j]->visible = 0;
+                    slots[j]->collision = 0;
                 }
             }
             update_teleporter_child_transforms(moby);
@@ -1351,9 +1351,9 @@ void teleporter_318_update(struct Moby *moby) {
                 saved_mission_state[data->mission + g_current_level_index * 16] == 255)
                 restore_teleporter_visibility_and_collision(moby);
             g = g_hero_r;
-            if (*(char **)(g + 0x2FC) != moby)
+            if (((struct Hero *)g)->ground_moby != moby)
                 break;
-            if (*(short *)(g + 0x30E) != 0)
+            if (((struct Hero *)g)->air_frames.s != 0)
                 break;
             request_teleporter_help_message(moby);
             if (!(pad0_pressed & PAD_TRIANGLE))
@@ -1543,19 +1543,19 @@ void draw_teleporter_ring(char *moby) {
 /* Makes the teleporter and its three children visible and restores their class collision. */
 void restore_teleporter_visibility_and_collision(char *moby) {
     struct TeleporterVars *data = (struct TeleporterVars *)((Moby *)moby)->pvars;
-    char **child = &data->rings[0];
+    struct Moby **child = &data->rings[0];
     int count;
     int on;
     ((struct Moby *)moby)->visible = 1;
     ((Moby *)moby)->flags &= ~MOBY_HIDDEN;
-    *(int *)&((Moby *)moby)->collision = *(int *)(*(char **)&((struct Moby *)moby)->pclass + 0x10);
+    ((Moby *)moby)->collision = ((struct Moby *)moby)->pclass->collision;
     on = 1;
     count = 2;
     do {
         if (*child) {
-            *(unsigned short *)(*child + 0x34) &= 0xFFFE;
-            (*child)[0x31] = on;
-            *(int *)(*child + 0x94) = *(int *)(*(char **)(*child + 0x24) + 0x10);
+            (*child)->flags &= ~MOBY_HIDDEN;
+            (*child)->visible = on;
+            (*child)->collision = (*child)->pclass->collision;
         }
         child++;
         count--;
@@ -1613,8 +1613,7 @@ unsigned char *spawn_ship_rocket(char *src, char *pos, char *target, char *vec, 
         if (data->target != 0) {
             qcopy(&data->target_pos, data->target + 0x10);
         }
-        moby->scale = *(float *)(*(char **)&moby->pclass + 0x24) *
-                      (*(float *)(src + 0x2C) / *(float *)(*(char **)(src + 0x24) + 0x24));
+        moby->scale = moby->pclass->scale * (((Moby *)src)->scale / ((Moby *)src)->pclass->scale);
         moby_build_matrix(moby);
     }
     return moby;
@@ -1952,11 +1951,11 @@ int is_moby_in_state_five(unsigned char *arg) {
 
 /* Sets the boss part's flag word in its pvars to 1. */
 void BossL11_SetPartFlag(unsigned char *arg) {
-    *(int *)(*(int *)(arg + 0x78) + 0xB8) = 1;
+    *(int *)(((Moby *)arg)->pvars + 184) = 1;
 }
 extern int pokitaru_moby_group_count SDATA(pokitaru_moby_group_count);
 
-// Returns 1 unless a listed moby in the group with state >= 0 and id 0x4DE fails the check.
+/* Returns 1 unless a live puffoid in the moby group fails the check. */
 int is_pokitaru_boat_target_group_clear(Moby *m) {
     int idx = *(short *)(((char *)m->pvars) + 0xB4);
     short *p;
@@ -1967,7 +1966,7 @@ int is_pokitaru_boat_target_group_clear(Moby *m) {
         return 1;
     do {
         char *o = (char *)(((*p & 0x7FFF) << 8) + pokitaru_mobys_d);
-        if (o[0x20] >= 0 && *(short *)(o + 0xA6) == 1246) {
+        if (o[0x20] >= 0 && ((Moby *)o)->oclass == MOBY_CLASS_PUFFOID) {
             if (is_moby_in_bob_target_exclusion_state(o) == 0)
                 return 0;
         }
@@ -2403,7 +2402,7 @@ typedef struct {
 #define D_L11_00160058_m (*(int *)&D_L11_00160058)
 #define D_L11_0016016C_i (*(int *)&D_L11_0016016C)
 
-// Update for moby class 1157: spawns six child mobies per row, then eases a pair of vectors between two linked objects.
+/* Spawns six child mobies per row, then eases a pair of vectors between two linked objects. */
 void child_grid_controller_update(char *m) {
     enum {
         CHILD_GRID_STATE_CREATE_CHILDREN = 0,
@@ -3014,7 +3013,7 @@ void seesaw_platform_update(struct Moby *m) {
 extern unsigned char menu_item_enabled_79 NOT_SDA;
 extern int level_frame SDATA(level_frame);
 
-// Update for a moby that waits, then animates toward its target and changes state.
+/* Update for a moby that waits, then animates toward its target and changes state. */
 void link_triggered_moby_turn_update(char *moby) {
     enum {
         LINKED_TURN_STATE_INITIALIZE = 0,
@@ -3059,7 +3058,7 @@ char *spawn_moby_with_random_yaw(void *position, void *vector, int id) {
     if (moby != 0) {
         struct VectorSpawnVars *data;
         float angle;
-        ((unsigned char *)moby)[0x30] = 255;
+        moby->update_dist = 255;
         moby->draw_dist = 255;
         moby->visible = 1;
         moby->state = 0;
@@ -3076,38 +3075,6 @@ char *spawn_moby_with_random_yaw(void *position, void *vector, int id) {
     }
     return moby;
 }
-extern char *spawn_ship_pickup_child(char *);
-
-// Updates an attached object's transform or clears the unattached position state.
-int sync_ship_pickup_child_pose(char *owner, char *data) {
-    char *child;
-    if (!*(char **)(data + 0x34)) {
-        *(char **)(data + 0x34) = spawn_ship_pickup_child(owner);
-        if (!*(char **)(data + 0x34))
-            goto missing;
-    }
-    child = *(char **)(data + 0x34);
-    if (*(unsigned char *)(child + 0x20) == 254)
-        goto missing;
-    if (*(unsigned char *)(child + 0x20) == 253)
-        goto missing;
-    qcopy(child + 0x10, owner + 0x10);
-    qcopy(child + 0x40, owner + 0x40);
-    moby_build_matrix(child);
-    moby_point_position(*(char **)(data + 0x34), 0, data);
-    FastVecSub(data + 0x20, *(char **)(data + 0x34) + 0x10, data);
-    return 1;
-missing:
-    qcopy(data, owner + 0x10);
-    qzero(data + 0x20);
-    return 0;
-}
-#define hero_f728 (*(Hero *)&D_0013F450)
-
-extern int sync_ship_pickup_child_pose(char *owner, char *data);
-
-extern struct Moby *pokitaru_coll_hit_moby __attribute__((section(".data")));
-
 typedef struct AmmoCrateVars {
     Vec4f drift; /* 0x00 */
     Vec4f vel; /* 0x10 velocity; z is the gravity term */
@@ -3115,6 +3082,39 @@ typedef struct AmmoCrateVars {
     f32 angle; /* 0x30 */
     struct Moby *child; /* 0x34 attached child moby */
 } AmmoCrateVars;
+extern struct Moby *spawn_ship_pickup_child(struct Moby *);
+
+/* Puts the attached child on the owner and returns 1; with no live child, the owner's place goes in DATA and 0 is
+   returned. */
+int sync_ship_pickup_child_pose(struct Moby *owner, AmmoCrateVars *data) {
+    struct Moby *child;
+    if (!data->child) {
+        data->child = spawn_ship_pickup_child(owner);
+        if (!data->child)
+            goto missing;
+    }
+    child = data->child;
+    if (child->state == 254)
+        goto missing;
+    if (child->state == 253)
+        goto missing;
+    qcopy(&child->pos, &owner->pos);
+    qcopy(&child->rot, &owner->rot);
+    moby_build_matrix(child);
+    moby_point_position(data->child, 0, data);
+    FastVecSub(&data->offset, &data->child->pos, data);
+    return 1;
+missing:
+    qcopy(data, &owner->pos);
+    qzero(&data->offset);
+    return 0;
+}
+#define hero_f728 (*(Hero *)&D_0013F450)
+
+extern int sync_ship_pickup_child_pose(struct Moby *owner, AmmoCrateVars *data);
+
+extern struct Moby *pokitaru_coll_hit_moby __attribute__((section(".data")));
+
 
 /* Ship pickup update: falls, homes in on the player ship, gets collected or explodes on hit. */
 void ShipCollider_Update(struct Moby *pickup) {
@@ -3194,7 +3194,7 @@ void ShipCollider_Update(struct Moby *pickup) {
     switch (pickup->state) {
         case AMMOCRATE_STATE_INITIALIZE:
             pv->child = 0;
-            sync_ship_pickup_child_pose((char *)pickup, (char *)pv);
+            sync_ship_pickup_child_pose(pickup, pv);
             pv->angle = 0.0f;
             pickup->state = AMMOCRATE_STATE_DAMPED_FALL;
             break;
@@ -3203,7 +3203,7 @@ void ShipCollider_Update(struct Moby *pickup) {
             pv->vel.z -= g_frame_time_sq * 9.8f;
             FastVecAdd(&pv->drift, &pv->drift, &pv->vel);
             FastVecAdd(&pickup->pos, &pv->drift, &pv->offset);
-            if (sync_ship_pickup_child_pose((char *)pickup, (char *)pv)) {
+            if (sync_ship_pickup_child_pose(pickup, pv)) {
                 if (pv->child->seq == 1) {
                     FastVecScale(&pv->vel, &pv->vel, 0.8f);
                     pickup->state = AMMOCRATE_STATE_ATTRACT_TO_SHIP;
@@ -3225,7 +3225,7 @@ void ShipCollider_Update(struct Moby *pickup) {
             }
             FastVecAdd(&pv->drift, &pv->drift, &pv->vel);
             FastVecAdd(&pickup->pos, &pv->drift, &pv->offset);
-            if (sync_ship_pickup_child_pose((char *)pickup, (char *)pv)) {
+            if (sync_ship_pickup_child_pose(pickup, pv)) {
                 if (pv->child->state == 2) {
                     pickup->state = pv->child->state;
                 }
@@ -3267,8 +3267,8 @@ void ShipCollider_Update(struct Moby *pickup) {
     }
     add_ground_shadow(pickup, 0.5f);
 }
-/* Spawns the ship pickup child moby (class 0x4C3) at the owner's position and rotation. */
-char *spawn_ship_pickup_child(char *owner) {
+/* Spawns the ship pickup child moby at the owner's position and rotation. */
+struct Moby *spawn_ship_pickup_child(struct Moby *owner) {
     Moby *moby = CreateMoby(1219);
     if (moby != 0) {
         struct PickupChildVars *data;
@@ -3278,9 +3278,9 @@ char *spawn_ship_pickup_child(char *owner) {
         moby->visible = 1;
         moby->state = 0;
         moby->command = 0;
-        qcopy(&moby->pos, owner + 0x10);
-        qcopy(&moby->rot, owner + 0x40);
-        *(char **)&data->owner = owner;
+        qcopy(&moby->pos, &owner->pos);
+        qcopy(&moby->rot, &owner->rot);
+        *(struct Moby **)&data->owner = owner;
         if ((unsigned char)moby->next_seq != 2) {
             MobyBlendAnimation(moby, 2, 13, 0);
         }
@@ -3348,7 +3348,7 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *d, float *t) {
     StepColorFade(m, d + 0x60);
 }
 
-// Per-tick update of moby class 1219: state machine over states 0 to 4.
+/* Update of the ship pickup child: follows its owner through states 0 to 4. */
 void owner_linked_moby_update(Moby *moby) {
     char *data = ((char *)moby->pvars);
     char *u = (char *)((struct PickupChildVars *)data)->hit_block;

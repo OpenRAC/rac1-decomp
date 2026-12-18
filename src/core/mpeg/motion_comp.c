@@ -6,6 +6,7 @@
 #include "core/mpeg/demux.h"
 #include "asm_functions/executable.h"
 #include "core/mpeg/csc.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x125630-0x12A2F0. Boundaries are retail's linker fill
@@ -26,8 +27,8 @@ extern void dma_ref_image(void *);
 extern char str_mpeg_invalid_motion_type[];
 
 /* Motion-compensate one macroblock (or wait for the intra IDCT) and record its output slot. */
-int _motionComp0(void *arg0, int mbAddr, int arg2, int mbType, int motionType, void *pmv, void *mvfs, void *dmv) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
+int _motionComp0(void *decoder, int mbAddr, int mbInc, int mbType, int motionType, void *pmv, void *mvfs, void *dmv) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
     int intra;
     int x;
     int y;
@@ -41,7 +42,7 @@ int _motionComp0(void *arg0, int mbAddr, int arg2, int mbType, int motionType, v
     by = y * 16;
     bx = x * 16;
     if (intra) {
-        while ((*(volatile unsigned int *)0x1000D400 >> 8) & 1)
+        while ((HW_REG(DMA_TO_SPR_CONTROL) >> 8) & 1)
             ;
         d->mb_buf[d->mb_buf_index].predicted = 0;
     } else {
@@ -51,13 +52,13 @@ int _motionComp0(void *arg0, int mbAddr, int arg2, int mbType, int motionType, v
             return 0;
         }
         _getAllRefs((struct MpegDecoder *)d, bx, by, mbType, motionType, pmv, mvfs, dmv);
-        while ((*(volatile unsigned int *)0x1000D400 >> 8) & 1)
+        while ((HW_REG(DMA_TO_SPR_CONTROL) >> 8) & 1)
             ;
         dma_ref_image(d);
         d->mb_buf[d->mb_buf_index].predicted = 1;
     }
-    if (arg2 == 1 && (mbType & 2)) {
-        d->mb_buf[d->mb_buf_index].unk134 = arg2;
+    if (mbInc == 1 && (mbType & 2)) {
+        d->mb_buf[d->mb_buf_index].unk134 = mbInc;
     } else {
         d->mb_buf[d->mb_buf_index].unk134 = 0;
     }
@@ -283,11 +284,11 @@ void _getRef0(struct MpegDecoder *d, struct MpegRefImage *ref, int sfield, int d
 
 extern char intra_skip_mb_error_message[];
 
-void func_001263A8_r(void *arg0, int idx) __asm__("func_001263A8");
+void func_001263A8_r(void *, int idx) __asm__("func_001263A8");
 
 /* Run a channel's per-block callbacks, then hand its buffer to the output routine. */
-void func_001263A8_r(void *arg0, int idx) {
-    struct MpegDecoder *p = (struct MpegDecoder *)arg0;
+void func_001263A8_r(void *decoder, int idx) {
+    struct MpegDecoder *p = (struct MpegDecoder *)decoder;
     int i;
 
     if (p->mb_buf[idx].predicted != 0) {
@@ -345,28 +346,28 @@ ASM_FUNC("asm/handwritten/core_text", func_001272B8);
 ASM_FUNC("asm/handwritten/core_text", func_00127318);
 
 /* Sets the MPEG-1 bit of IPU_CTRL. */
-void ipu_set_mpeg1(int arg0) {
-    unsigned int *p = (unsigned int *)0x10002010;
-    *p = (*p & 0xFF7FFFFF) | (arg0 << 23);
+void ipu_set_mpeg1(int mpeg1) {
+    unsigned int *p = (unsigned int *)IPU_CONTROL;
+    *p = (*p & 0xFF7FFFFF) | (mpeg1 << 23);
 }
 
 extern char bdec_error_message[];
 
 extern void dispatch_mpeg_callback(int, void *);
 
-#define IPU_CTRL ((volatile unsigned int *)0x10002010)
-#define IPU_BP ((volatile unsigned int *)0x10002020)
-#define IPU_TOP ((unsigned long *)0x10002030)
-#define D3_CHCR ((volatile unsigned int *)0x1000B400)
-#define D3_QWC ((volatile unsigned int *)0x1000B420)
-#define D4_CHCR ((volatile unsigned int *)0x1000B000)
-#define D4_QWC ((volatile unsigned int *)0x1000B020)
-#define D_ENABLER ((volatile unsigned int *)0x1000F520)
-#define D_ENABLEW ((volatile unsigned int *)0x1000F590)
+#define IPU_CTRL ((volatile unsigned int *)IPU_CONTROL)
+#define IPU_BP ((volatile unsigned int *)IPU_POSITION)
+#define IPU_TOP ((unsigned long *)IPU_INPUT_TOP)
+#define D3_CHCR ((volatile unsigned int *)DMA_TO_IPU_CONTROL)
+#define D3_QWC ((volatile unsigned int *)DMA_TO_IPU_COUNT)
+#define D4_CHCR ((volatile unsigned int *)DMA_FROM_IPU_CONTROL)
+#define D4_QWC ((volatile unsigned int *)DMA_FROM_IPU_COUNT)
+#define D_ENABLER ((volatile unsigned int *)DMA_HOLD_READ)
+#define D_ENABLEW ((volatile unsigned int *)DMA_HOLD_WRITE)
 
 /* _waitBdecOut (libmpeg). Adapted from Lombyte's project (GPL-3.0) for PAL. */
-int _waitBdecOut(void *arg0) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
+int _waitBdecOut(void *decoder) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
     int cb1[8];
     int cb2[8];
     int ret;
@@ -398,7 +399,7 @@ int _waitBdecOut(void *arg0) {
         _Error(d, bdec_error_message);
         cb2[0] = MPEG_CB_STOP_DMA;
         dispatch_mpeg_callback((int)d->mpeg, cb2);
-        *(unsigned int *)0x10002010 = 0x40000000; /* IPU_CTRL: reset */
+        *(unsigned int *)IPU_CONTROL = 0x40000000; /* IPU_CTRL: reset */
         cb2[0] = MPEG_CB_RESTART_DMA;
         dispatch_mpeg_callback((int)d->mpeg, cb2);
         intr = disable_interrupts();
@@ -420,8 +421,8 @@ extern short ipu_vdec(int, int);
 /* Returns its callee's value: retail keeps the frame and calls, and
    2.9-ee turns a void one-call function into a bare tail jump (8 bytes
    against 28). */
-short mpeg_get_dmvector(int arg0) {
-    return ipu_vdec(arg0, 3);
+short mpeg_get_dmvector(int decoder) {
+    return ipu_vdec(decoder, 3);
 }
 
 /* dualPrimeVector (libmpeg.a:mpc.o): ISO/IEC 13818-2 7.6.3.6
@@ -430,8 +431,8 @@ short mpeg_get_dmvector(int arg0) {
  * top_field_first (+0x178) come from the bitstream-state struct instead
  * of globals; FRAME_PICTURE == 3, TOP_FIELD == 1 (ISO encoding).
  */
-void dualPrimeVector(void *arg0, int DMV[][2], int *dmvector, int mvx, int mvy) {
-    struct MpegDecoder *s = (struct MpegDecoder *)((char *)arg0);
+void dualPrimeVector(void *decoder, int DMV[][2], int *dmvector, int mvx, int mvy) {
+    struct MpegDecoder *s = (struct MpegDecoder *)((char *)decoder);
 
     if (s->picture_structure == 3) {
         int top_field_first = s->top_field_first;
@@ -463,8 +464,8 @@ extern void _flushBuf(void *, int);
 extern void _errMessage(void *, char *, int);
 
 /* Reads macroblock_address_increment (with escapes and stuffing). Returns 1 on a bad code. */
-int mb_address_increment(void *arg0) {
-    char *s = (char *)arg0;
+int mb_address_increment(void *decoder) {
+    char *s = (char *)decoder;
     unsigned int code;
     int val = 0;
     int cont;
@@ -506,8 +507,8 @@ extern int _slice0(void *, int);
 extern int _waitBdecOut(void *);
 
 /* Decodes the slices of one picture, macroblock by macroblock. */
-int _pictureData0(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)((char *)arg0);
+int _pictureData0(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)((char *)decoder);
     int count;
     int ret;
 
@@ -528,7 +529,7 @@ int _pictureData0(void *arg0) {
         ret = 2;
     }
 
-    while (((*(volatile unsigned int *)0x1000D400 >> 8) & 1) != 0)
+    while (((HW_REG(DMA_TO_SPR_CONTROL) >> 8) & 1) != 0)
         ;
 
     if (ret == 0) {
@@ -548,20 +549,14 @@ extern int _sliceB(void *);
 extern char str_mpeg_slice_start_code_range[];
 extern char slice_setup_error_message[];
 
-/* sliceA0 (libmpeg.a:mpc.o): ISO/IEC 13818-2 6.2.4 slice_header(), the
- * hardware-VLC variant. nextStartCode, then peek 32 bits: if it isn't a
- * slice_start_code (0x101..0x1AF), report it (_errMessage) and return 2.
- * Otherwise consume the 32 bits, run sliceB (IPU setup) and
- * mbAddressIncrement, stash the raw increment at *arg3 (in case of a
- * fault), and if the fault flag (+0x11C, cleared at entry) got set, report
- * it (_Error) and return 1. On full success, compute the starting
- * macroblock address from the slice's row (low byte of the start code)
- * and the picture's mb width (+0x12C), overwrite *arg3 with 1, latch
- * +0x1B0, and zero eight fields of the *arg4 output struct.
- */
-int _sliceA0(void *arg0, int arg1, int *arg2, int *arg3, void *arg4) {
-    struct MpegDecoder *s = (struct MpegDecoder *)((char *)arg0);
-    int *p5 = (int *)arg4;
+/* sliceA0 (libmpeg.a:mpc.o): ISO/IEC 13818-2 6.2.4 slice_header(), the hardware-VLC variant. Finds the next start
+   code; if it is not a slice_start_code (0x101..0x1AF) it is reported and 2 is returned. Otherwise it runs sliceB and
+   mb_address_increment and keeps the increment in *mbIncOut; if that set slice_error, it is reported and 1 is
+   returned. Else *mbAddrOut gets the first macroblock address (from the row in the start code and mb_width),
+   *mbIncOut becomes 1, dc_reset is set and the PMV are cleared. */
+int _sliceA0(void *decoder, int mbCount, int *mbAddrOut, int *mbIncOut, void *pmv) {
+    struct MpegDecoder *s = (struct MpegDecoder *)((char *)decoder);
+    int *p5 = (int *)pmv;
     unsigned int code;
     int sliceB_result;
     int mbInc;
@@ -579,7 +574,7 @@ int _sliceA0(void *arg0, int arg1, int *arg2, int *arg3, void *arg4) {
     _flushBuf(s, 0x20);
     sliceB_result = _sliceB(s);
     mbInc = mb_address_increment((char *)s);
-    *arg3 = mbInc;
+    *mbIncOut = mbInc;
 
     if (s->slice_error != 0) {
         _Error(s, slice_setup_error_message);
@@ -587,8 +582,8 @@ int _sliceA0(void *arg0, int arg1, int *arg2, int *arg3, void *arg4) {
     }
 
     row = (sliceB_result << 7) + (int)(code & 0xFF) - 1;
-    *arg2 = row * (s->mb_width) + mbInc - 1;
-    *arg3 = 1;
+    *mbAddrOut = row * (s->mb_width) + mbInc - 1;
+    *mbIncOut = 1;
     s->dc_reset = 1;
     p5[5] = 0;
     p5[4] = 0;
@@ -625,8 +620,8 @@ extern int _motionComp0(void *, int, int, int, int, void *, void *, void *);
  * picture's macroblocks are exhausted (return 0) or a fault (1/2/3)
  * happens along the way.
  */
-int _slice0(void *arg0, int mbCount) {
-    struct MpegDecoder *s = (struct MpegDecoder *)((char *)arg0);
+int _slice0(void *decoder, int mbCount) {
+    struct MpegDecoder *s = (struct MpegDecoder *)((char *)decoder);
     int mbAddr = 0;
     int mbInc = 0;
     int local48, local4C, local50;
@@ -712,15 +707,11 @@ int _slice0(void *arg0, int mbCount) {
 
 extern char skipped_macroblock_in_i_picture_error_message[];
 
-/* arg0 is a moby/entity-ish struct: a table index at +0x810 selects a
- * +0x140-strided sub-entry whose +0x6CC field gets set, and several
- * other struct-pointer outputs get filled from +0x150/+0x174 flags.
- * Ends by clearing bit 0 of *a4, reporting through _Error (an
- * already-matched "log to skipped_macroblock_in_i_picture_error_message" family member) first when
- * +0x150 == 1. The _Error call takes arg0 -- the moby struct,
- * still live in $4 -- not a4/s0, which is a common trap here. */
-int _skipMB0(void *a0, int *a1, int *a2, int *a3, int *a4) {
-    struct MpegDecoder *s = (struct MpegDecoder *)a0;
+/* A skipped macroblock (ISO/IEC 13818-2 7.6.6): marks the slot skipped, sets dc_reset, clears the PMV in a P
+   picture, sets the motion type (and the field selects of a field picture) and clears bit 0 of the macroblock
+   type. A skipped macroblock in an I picture is an error: it is reported and 0 is returned. */
+int _skipMB0(void *decoder, int *pmv, int *motionType, int *mvfs, int *mbType) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int idx;
     int ret = 1;
     int c;
@@ -731,28 +722,28 @@ int _skipMB0(void *a0, int *a1, int *a2, int *a3, int *a4) {
     s->dc_reset = 1;
 
     if (s->picture_coding_type == 2) {
-        a1[5] = 0;
-        a1[4] = 0;
-        a1[1] = 0;
-        a1[0] = 0;
+        pmv[5] = 0;
+        pmv[4] = 0;
+        pmv[1] = 0;
+        pmv[0] = 0;
     }
 
     if (s->picture_structure == 3) {
-        *a2 = 2;
+        *motionType = 2;
     } else {
-        *a2 = 1;
+        *motionType = 1;
         c = (s->picture_structure == 2);
-        a3[1] = c;
-        *a3 = c;
+        mvfs[1] = c;
+        *mvfs = c;
     }
 
     if (s->picture_coding_type == 1) {
-        _Error(a0, skipped_macroblock_in_i_picture_error_message);
+        _Error(decoder, skipped_macroblock_in_i_picture_error_message);
         ret = 0;
     }
-    mask = *a4;
+    mask = *mbType;
     mask &= ~1;
-    *a4 = mask;
+    *mbType = mask;
     return ret;
 }
 
@@ -764,11 +755,11 @@ extern void receive_data_from_ipu(void *, int);
 extern void send_ipu_command(char *, unsigned int);
 
 /* Decodes one macroblock's modes and motion vectors through the IPU VLC engine (libmpeg _decMB0). Adapted from Lombyte's project (GPL-3.0) for PAL: sdk/library/_decMB0.c, _decMB0. */
-int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5, void *arg6) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
-    int *mb = arg4;
-    int *sp20;
-    int *sp24;
+int _decMB0(void *decoder, int *mbType, int *motionType, int *dctType, void *pmv, void *mvfs, void *dmv) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
+    int *mb = pmv;
+    int *dct_type_out;
+    int *mvfs_out;
     int v;
     int var19;
     int var20;
@@ -783,10 +774,10 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
     unsigned int g2;
 
     *IPU_CTRL = (*IPU_CTRL & 0xF8FFFFFF) | (d->picture_coding_type << 24);
-    sp20 = arg3;
-    sp24 = arg5;
+    dct_type_out = dctType;
+    mvfs_out = mvfs;
     v = ipu_vdec((int)d, 1);
-    *arg1 = v;
+    *mbType = v;
     if (v == 0) {
         _Error(d, invalid_macroblock_type_error_message);
         d->slice_error = 1;
@@ -794,69 +785,69 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
     }
     if (v & 0xC) {
         if (d->picture_structure == 3 && d->frame_pred_frame_dct != 0) {
-            *arg2 = 2;
+            *motionType = 2;
         } else {
-            *arg2 = _nextBit(d, 2);
+            *motionType = _nextBit(d, 2);
         }
     } else if ((v & 1) && d->concealment_motion_vectors != 0) {
-        *arg2 = ((d->picture_structure ^ 3) == 0) ? 2 : 1;
+        *motionType = ((d->picture_structure ^ 3) == 0) ? 2 : 1;
     }
     if (d->picture_structure == 3) {
-        var19 = ((*arg2 ^ 1) == 0) ? 2 : 1;
-        var20 = *arg2 == 2;
+        var19 = ((*motionType ^ 1) == 0) ? 2 : 1;
+        var20 = *motionType == 2;
     } else {
         new_var = 2;
         var20 = 0;
-        var19 = ((*arg2 ^ new_var) == 0) ? 2 : 1;
+        var19 = ((*motionType ^ new_var) == 0) ? 2 : 1;
     }
     var23 = 0;
-    motion_flag = *arg2 == 3;
+    motion_flag = *motionType == 3;
     if (var20 == 0) {
         var23 = d->picture_structure == 3;
     }
     var103 = 0;
-    if (d->picture_structure == 3 && d->frame_pred_frame_dct == 0 && (*arg1 & 3) != 0) {
+    if (d->picture_structure == 3 && d->frame_pred_frame_dct == 0 && (*mbType & 3) != 0) {
         var103 = _nextBit(d, 1);
     } else {
         var103 = 0;
     }
-    *sp20 = var103;
-    if (*arg1 & 0x10) {
+    *dct_type_out = var103;
+    if (*mbType & 0x10) {
         d->quantiser_scale_code = _nextBit(d, 5);
     }
-    if ((*arg1 & 8) || ((*arg1 & 1) && d->concealment_motion_vectors != 0)) {
+    if ((*mbType & 8) || ((*mbType & 1) && d->concealment_motion_vectors != 0)) {
         if (d->is_mpeg2 != 0) {
-            motion_vectors_x(d, mb, arg6, sp24, 0, var19, var20, d->f_code_forward_h - 1, d->f_code_forward_v - 1,
+            motion_vectors_x(d, mb, dmv, mvfs_out, 0, var19, var20, d->f_code_forward_h - 1, d->f_code_forward_v - 1,
                              motion_flag, var23);
         } else {
             t7 = d->forward_f_code - 1;
-            motion_vector(d, mb, arg6, t7, t7, 0, 0, d->full_pel_forward_vector);
+            motion_vector(d, mb, dmv, t7, t7, 0, 0, d->full_pel_forward_vector);
         }
     }
     if (d->slice_error != 0) {
         return 0;
     }
-    if (*arg1 & 4) {
+    if (*mbType & 4) {
         if (d->is_mpeg2 != 0) {
-            motion_vectors_x(d, mb, arg6, sp24, 1, var19, var20, d->f_code_backward_h - 1, d->f_code_backward_v - 1, 0,
-                             var23);
+            motion_vectors_x(d, mb, dmv, mvfs_out, 1, var19, var20, d->f_code_backward_h - 1, d->f_code_backward_v - 1,
+                             0, var23);
         } else {
             t7b = d->backward_f_code - 1;
-            motion_vector(d, mb + 2, arg6, t7b, t7b, 0, 0, d->full_pel_backward_vector);
+            motion_vector(d, mb + 2, dmv, t7b, t7b, 0, 0, d->full_pel_backward_vector);
         }
     }
     if (d->slice_error != 0) {
         return 0;
     }
-    if ((*arg1 & 1) && d->concealment_motion_vectors != 0) {
+    if ((*mbType & 1) && d->concealment_motion_vectors != 0) {
         _flushBuf(d, 1);
     }
-    if ((*arg1 & 3) != 0) {
+    if ((*mbType & 3) != 0) {
         receive_data_from_ipu((void *)d->mb_buf[d->mb_buf_index].ipu_out, 0x300);
         wait_ipu_idle(d);
-        g1 = ((*arg1 & 1) << 27) | (d->quantiser_scale_code << 16);
+        g1 = ((*mbType & 1) << 27) | (d->quantiser_scale_code << 16);
         g2 = (d->dc_reset << 26) | 0x20000000;
-        send_ipu_command((char *)d, (g1 | g2) | (*sp20 << 25));
+        send_ipu_command((char *)d, (g1 | g2) | (*dct_type_out << 25));
     } else {
         d->mb_buf[d->mb_buf_index].skipped = 1;
     }
@@ -864,7 +855,7 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
     if (d->slice_error != 0) {
         return 0;
     }
-    if (((*arg1 & 1) || (d->dc_reset = 1, (*arg1 & 1) != 0)) && d->concealment_motion_vectors == 0) {
+    if (((*mbType & 1) || (d->dc_reset = 1, (*mbType & 1) != 0)) && d->concealment_motion_vectors == 0) {
         mb[5] = 0;
         mb[4] = 0;
         mb[1] = 0;
@@ -876,13 +867,13 @@ int _decMB0(void *arg0, int *arg1, int *arg2, int *arg3, void *arg4, void *arg5,
     }
     t4 = d->picture_coding_type;
     if (t4 == 2) {
-        if (!(*arg1 & 9)) {
+        if (!(*mbType & 9)) {
             mb[0] = (mb[1] = (mb[4] = (mb[5] = 0)));
             if (d->picture_structure == 3) {
-                *arg2 = t4;
+                *motionType = t4;
             } else {
-                *arg2 = 1;
-                *sp24 = d->picture_structure == 2;
+                *motionType = 1;
+                *mvfs_out = d->picture_structure == 2;
             }
         }
     }
@@ -920,20 +911,20 @@ void decode_motion_vector(int *pred, int r_size, int motion_code, int motion_res
  * of read from a global. motion_vector is motionVector (already matched
  * in this file); _nextBit is Get_Bits.
  */
-void motion_vectors(void *arg0, int PMV[][2][2], int *dmvector, int mvfs[][2], int s_idx, int motion_vector_count,
+void motion_vectors(void *decoder, int PMV[][2][2], int *dmvector, int mvfs[][2], int s_idx, int motion_vector_count,
                     int mv_format, int h_r_size, int v_r_size, int dmv, int mvscale) {
     if (motion_vector_count == 1) {
         if (mv_format == 0 && dmv == 0) {
-            mvfs[1][s_idx] = mvfs[0][s_idx] = _nextBit(arg0, 1);
+            mvfs[1][s_idx] = mvfs[0][s_idx] = _nextBit(decoder, 1);
         }
-        motion_vector(arg0, PMV[0][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
+        motion_vector(decoder, PMV[0][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
         PMV[1][s_idx][0] = PMV[0][s_idx][0];
         PMV[1][s_idx][1] = PMV[0][s_idx][1];
     } else {
-        mvfs[0][s_idx] = _nextBit(arg0, 1);
-        motion_vector(arg0, PMV[0][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
-        mvfs[1][s_idx] = _nextBit(arg0, 1);
-        motion_vector(arg0, PMV[1][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
+        mvfs[0][s_idx] = _nextBit(decoder, 1);
+        motion_vector(decoder, PMV[0][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
+        mvfs[1][s_idx] = _nextBit(decoder, 1);
+        motion_vector(decoder, PMV[1][s_idx], dmvector, h_r_size, v_r_size, dmv, mvscale, 0);
     }
 }
 
@@ -944,9 +935,9 @@ extern void decode_motion_vector(int *, int, int, int, int);
  * Get_motion_code (IPU VLC table 2); mpeg_get_dmvector is Get_dmvector (table
  * 3, already matched in this file). decode_motion_vector is decode_motion_vector.
  */
-void motion_vector(void *arg0, int *PMV, int *dmvector, int h_r_size, int v_r_size, int dmv, int mvscale,
+void motion_vector(void *decoder, int *PMV, int *dmvector, int h_r_size, int v_r_size, int dmv, int mvscale,
                    int full_pel_vector) {
-    char *s = (char *)arg0;
+    char *s = (char *)decoder;
     int motion_code;
     int motion_residual;
 
@@ -974,20 +965,20 @@ void motion_vector(void *arg0, int *PMV, int *dmvector, int h_r_size, int v_r_si
 extern int IpuCommandTable[];
 
 /* Writes CMD to IPU_CMD and keeps what it returns from IpuCommandTable. */
-void send_ipu_command(char *arg0, unsigned int arg1) {
-    volatile int *reg = (volatile int *)0x10002000;
-    *reg = arg1;
-    ((struct MpegDecoder *)arg0)->ipu_cmd_status = IpuCommandTable[arg1 >> 28];
+void send_ipu_command(char *decoder, unsigned int command) {
+    volatile int *reg = (volatile int *)IPU_COMMAND;
+    *reg = command;
+    ((struct MpegDecoder *)decoder)->ipu_cmd_status = IpuCommandTable[command >> 28];
 }
 
 /* Spins until the VIF1 DMA channel (D_CHCR 0x10002010) reports idle,
    nudging the IOP via dispatch_mpeg_cb_nodata every 5001 spins so a stalled
    stream cannot deadlock. Same wait loop documented on _peepBit. */
-void wait_ipu_idle(void *arg0) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
+void wait_ipu_idle(void *decoder) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
     int counter = 0;
 
-    while ((*(volatile int *)0x10002010 & 0x80004000) == 0x80000000) {
+    while ((*(volatile int *)IPU_CONTROL & 0x80004000) == 0x80000000) {
         if (counter++ >= 0x1389) {
             dispatch_mpeg_cb_nodata((int)d->mpeg);
             counter = 0;
@@ -1008,11 +999,11 @@ void wait_ipu_idle(void *arg0) {
  * `volatile long *chcr` local made the compiler use the constant as an
  * absolute `ld` address instead (160 against 176 bytes).
  */
-long wait_ipu_cmd_result(void *arg0) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
+long wait_ipu_cmd_result(void *decoder) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
     long v;
     int counter = 0;
-    while ((v = *(volatile long *)0x10002000) < 0 && (*(volatile int *)0x10002010 & 0x4000) == 0) {
+    while ((v = *(volatile long *)IPU_COMMAND) < 0 && (*(volatile int *)IPU_CONTROL & 0x4000) == 0) {
         if (counter++ >= 0x1389) {
             dispatch_mpeg_cb_nodata((int)d->mpeg);
             counter = 0;
@@ -1021,14 +1012,14 @@ long wait_ipu_cmd_result(void *arg0) {
     return v;
 }
 
-#define IPU_CMD ((volatile unsigned long *)0x10002000)
-#define IPU_CTRL ((volatile unsigned int *)0x10002010)
-#define IPU_BP ((volatile unsigned int *)0x10002020)
-#define IPU_TOP ((unsigned long *)0x10002030)
+#define IPU_CMD ((volatile unsigned long *)IPU_COMMAND)
+#define IPU_CTRL ((volatile unsigned int *)IPU_CONTROL)
+#define IPU_BP ((volatile unsigned int *)IPU_POSITION)
+#define IPU_TOP ((unsigned long *)IPU_INPUT_TOP)
 
 /* _ipuVdec (libmpeg). Adapted from Lombyte's project (GPL-3.0) for PAL. */
-short ipu_vdec(int arg0, int tbl) {
-    struct MpegDecoder *d = (struct MpegDecoder *)arg0;
+short ipu_vdec(int decoder, int tbl) {
+    struct MpegDecoder *d = (struct MpegDecoder *)decoder;
     int i;
     int j;
     unsigned int cmd;
@@ -1079,15 +1070,15 @@ int _peepBit(void *arg, int count) {
         goto done;
     }
     counter = 0;
-    if ((*(volatile unsigned int *)0x10002010 & 0x80004000) == 0x80000000) {
+    if ((HW_REG(IPU_CONTROL) & 0x80004000) == 0x80000000) {
         do {
             if (counter++ >= 0x1389) {
                 dispatch_mpeg_cb_nodata((int)ctx->mpeg);
                 counter = 0;
             }
-        } while ((*(volatile unsigned int *)0x10002010 & 0x80004000) == 0x80000000);
+        } while ((HW_REG(IPU_CONTROL) & 0x80004000) == 0x80000000);
     }
-    *(volatile unsigned int *)0x10002000 = 0x40000000;
+    HW_REG(IPU_COMMAND) = 0x40000000;
     ctx->ipu_cmd_status = IpuCommandTable[4];
     ctx->bit_buffer = wait_ipu_cmd_result(ctx);
     ctx->bit_count = 0x20;
@@ -1107,21 +1098,21 @@ done:
  * like retail; 2.95.3 hoists them into saved registers (SIZE 252/240).
  * The stores go in source order 0x838 then 0x83C.
  */
-void _flushBuf(void *arg0, int arg1) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void _flushBuf(void *decoder, int bits) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int counter = 0;
     unsigned int cmd;
 
-    while ((*(volatile int *)0x10002010 & 0x80004000) == 0x80000000) {
+    while ((*(volatile int *)IPU_CONTROL & 0x80004000) == 0x80000000) {
         if (counter++ >= 0x1389) {
             dispatch_mpeg_cb_nodata((int)s->mpeg);
             counter = 0;
         }
     }
-    cmd = arg1 | 0x40000000;
-    *(volatile int *)0x10002000 = cmd;
+    cmd = bits | 0x40000000;
+    *(volatile int *)IPU_COMMAND = cmd;
     s->ipu_cmd_status = IpuCommandTable[cmd >> 28];
-    s->bit_buffer = wait_ipu_cmd_result(arg0);
+    s->bit_buffer = wait_ipu_cmd_result(decoder);
     s->bit_count = 0x20;
 }
 
@@ -1130,15 +1121,15 @@ void _flushBuf(void *arg0, int arg1) {
  * the IPU to consume them. The IpuCommandTable index needs its own local,
  * computed before the command store, or the allocator swaps $v1 and $a0.
  */
-int _nextBit(void *arg0, int n) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+int _nextBit(void *decoder, int n) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int counter = 0;
     unsigned int cmd;
     unsigned int idx;
     unsigned int oldBits;
     unsigned int result;
 
-    while ((*(volatile int *)0x10002010 & 0x80004000) == 0x80000000) {
+    while ((*(volatile int *)IPU_CONTROL & 0x80004000) == 0x80000000) {
         if (counter++ >= 0x1389) {
             dispatch_mpeg_cb_nodata((int)s->mpeg);
             counter = 0;
@@ -1146,7 +1137,7 @@ int _nextBit(void *arg0, int n) {
     }
 
     if (s->ipu_cmd_status != 0 || s->bit_count < n) {
-        *(volatile int *)0x10002000 = 0x40000000;
+        *(volatile int *)IPU_COMMAND = 0x40000000;
         s->ipu_cmd_status = IpuCommandTable[4];
         s->bit_buffer = wait_ipu_cmd_result(s);
     }
@@ -1155,7 +1146,7 @@ int _nextBit(void *arg0, int n) {
     oldBits = (unsigned int)s->bit_buffer;
     cmd = n | 0x40000000;
     idx = cmd >> 28;
-    *(volatile unsigned int *)0x10002000 = cmd;
+    HW_REG(IPU_COMMAND) = cmd;
     result = oldBits >> (0x20 - n);
     s->ipu_cmd_status = IpuCommandTable[idx];
     s->bit_buffer = wait_ipu_cmd_result(s);
@@ -1163,28 +1154,28 @@ int _nextBit(void *arg0, int n) {
 }
 
 /* Skips to the byte boundary, then to the next start code prefix. */
-void next_start_code(void *arg0) {
+void next_start_code(void *decoder) {
     int pad;
 
-    wait_ipu_idle(arg0);
-    pad = -(*(volatile int *)0x10002020 & 7) & 7;
+    wait_ipu_idle(decoder);
+    pad = -(*(volatile int *)IPU_POSITION & 7) & 7;
     if (pad != 0) {
-        _flushBuf(arg0, pad);
+        _flushBuf(decoder, pad);
     }
-    while (_peepBit(arg0, 24) != 1) {
-        _flushBuf(arg0, 8);
+    while (_peepBit(decoder, 24) != 1) {
+        _flushBuf(decoder, 8);
     }
 }
 
 extern void extra_bit_information(void *);
 
 /* The slice header after slice_vertical_position: quantiser_scale_code and the extra slice information. */
-int _sliceB(void *arg0) {
-    ((struct MpegDecoder *)arg0)->quantiser_scale_code = _nextBit(arg0, 5);
-    if (_nextBit(arg0, 1) != 0) {
-        _nextBit(arg0, 1);
-        _flushBuf(arg0, 7);
-        extra_bit_information(arg0);
+int _sliceB(void *decoder) {
+    ((struct MpegDecoder *)decoder)->quantiser_scale_code = _nextBit(decoder, 5);
+    if (_nextBit(decoder, 1) != 0) {
+        _nextBit(decoder, 1);
+        _flushBuf(decoder, 7);
+        extra_bit_information(decoder);
     }
     return 0;
 }
@@ -1206,8 +1197,8 @@ typedef struct {
  * +0x830), sequence_end (0x1B7, returns 0), anything else loops again.
  * On picture_start it returns picture_coding_type (+0x150).
  */
-int mpeg_next_header(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+int mpeg_next_header(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     unsigned int code;
     Buf18 buf;
 
@@ -1246,8 +1237,8 @@ extern void update_temp_track_data(void *, int);
  * knows) touch the struct. P_TYPE/B_TYPE (2/3) is the classic
  * (x-2)<2u range check; B_TYPE alone is a plain ==3.
  */
-void picture_header(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void picture_header(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int temporal_reference = _nextBit(s, 10);
 
     s->picture_coding_type = _nextBit(s, 3); /* picture_coding_type */
@@ -1279,8 +1270,8 @@ extern void _pictureSpatialScalableExtension(void *);
 extern void _pictureTemporalScalableExtension(void *);
 
 /* _extensionAndUserData (libmpeg.a:mpc.o): extension_and_user_data */
-void _extensionAndUserData(void *arg0) {
-    char *s = (char *)arg0;
+void _extensionAndUserData(void *decoder) {
+    char *s = (char *)decoder;
     void (*funcs[])(void *) = {
         report_unknown_mpeg_extension,
         _sequenceExtension,
@@ -1314,51 +1305,51 @@ void _extensionAndUserData(void *arg0) {
 
 /* _pictureCodingExtension: parse an MPEG-2 picture coding extension:
    the four f_codes, intra DC precision, q_scale_type, intra VLC format
-   and alternate scan straight into IPU_CTRL (0x10002010), the rest into
+   and alternate scan straight into IPU_CONTROL, the rest into
    the decoder state; the composite display fields are skipped. Adapted
    from Lombyte's project (GPL-3.0) for PAL. */
-void _pictureCodingExtension(void *arg) {
-    struct MpegDecoder *arg0 = (struct MpegDecoder *)arg;
-    int temp_2_35;
-    int temp_6_65;
-    int temp_6_77;
-    int temp_6_89;
+void _pictureCodingExtension(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
+    int structure;
+    int ctrl_qst;
+    int ctrl_ivf;
+    int ctrl_as;
 
-    arg0->f_code_forward_h = _nextBit(arg0, 4);
-    arg0->f_code_forward_v = _nextBit(arg0, 4);
-    arg0->f_code_backward_h = _nextBit(arg0, 4);
-    arg0->f_code_backward_v = _nextBit(arg0, 4);
-    *(int *)0x10002010 = (*(int *)0x10002010 & 0xFFFCFFFF) | (_nextBit(arg0, 2) << 0x10);
-    temp_2_35 = _nextBit(arg0, 2);
-    arg0->picture_structure = temp_2_35;
-    if (arg0->first_picture_structure == 0) {
-        arg0->first_picture_structure = temp_2_35;
+    s->f_code_forward_h = _nextBit(s, 4);
+    s->f_code_forward_v = _nextBit(s, 4);
+    s->f_code_backward_h = _nextBit(s, 4);
+    s->f_code_backward_v = _nextBit(s, 4);
+    *(int *)IPU_CONTROL = (*(int *)IPU_CONTROL & 0xFFFCFFFF) | (_nextBit(s, 2) << 0x10);
+    structure = _nextBit(s, 2);
+    s->picture_structure = structure;
+    if (s->first_picture_structure == 0) {
+        s->first_picture_structure = structure;
     }
-    arg0->top_field_first = _nextBit(arg0, 1);
-    arg0->frame_pred_frame_dct = _nextBit(arg0, 1);
-    arg0->concealment_motion_vectors = _nextBit(arg0, 1);
-    temp_6_65 = (*(volatile unsigned int *)0x10002010 & 0xFFBFFFFF) | (_nextBit(arg0, 1) << 0x16);
-    *(volatile unsigned int *)0x10002010 = temp_6_65;
-    temp_6_77 = (*(volatile unsigned int *)0x10002010 & 0xFFDFFFFF) | (_nextBit(arg0, 1) << 0x15);
-    *(volatile unsigned int *)0x10002010 = temp_6_77;
-    temp_6_89 = (*(volatile unsigned int *)0x10002010 & 0xFFEFFFFF) | (_nextBit(arg0, 1) << 0x14);
-    *(volatile unsigned int *)0x10002010 = temp_6_89;
-    arg0->repeat_first_field = _nextBit(arg0, 1);
-    _nextBit(arg0, 1);
-    arg0->progressive_frame = _nextBit(arg0, 1);
-    if (_nextBit(arg0, 1) != 0) {
-        _nextBit(arg0, 1);
-        _nextBit(arg0, 3);
-        _nextBit(arg0, 1);
-        _nextBit(arg0, 7);
-        _nextBit(arg0, 8);
+    s->top_field_first = _nextBit(s, 1);
+    s->frame_pred_frame_dct = _nextBit(s, 1);
+    s->concealment_motion_vectors = _nextBit(s, 1);
+    ctrl_qst = (HW_REG(IPU_CONTROL) & 0xFFBFFFFF) | (_nextBit(s, 1) << 0x16);
+    HW_REG(IPU_CONTROL) = ctrl_qst;
+    ctrl_ivf = (HW_REG(IPU_CONTROL) & 0xFFDFFFFF) | (_nextBit(s, 1) << 0x15);
+    HW_REG(IPU_CONTROL) = ctrl_ivf;
+    ctrl_as = (HW_REG(IPU_CONTROL) & 0xFFEFFFFF) | (_nextBit(s, 1) << 0x14);
+    HW_REG(IPU_CONTROL) = ctrl_as;
+    s->repeat_first_field = _nextBit(s, 1);
+    _nextBit(s, 1);
+    s->progressive_frame = _nextBit(s, 1);
+    if (_nextBit(s, 1) != 0) {
+        _nextBit(s, 1);
+        _nextBit(s, 3);
+        _nextBit(s, 1);
+        _nextBit(s, 7);
+        _nextBit(s, 8);
     }
 }
 
 /* Skips extra_information bytes while extra_bit is 1. */
-void extra_bit_information(void *arg0) {
-    while (_nextBit(arg0, 1) != 0) {
-        _flushBuf(arg0, 8);
+void extra_bit_information(void *decoder) {
+    while (_nextBit(decoder, 1) != 0) {
+        _flushBuf(decoder, 8);
     }
 }
 
@@ -1366,26 +1357,26 @@ void extra_bit_information(void *arg0) {
  * Updates bitstream frame numbers based on picture_coding_type (+0x150),
  * Temporal_Reference_Base (+0x84C), and GOP reset state (+0x854).
  */
-void update_temp_track_data(void *arg0, int arg1) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void update_temp_track_data(void *decoder, int temporal_reference) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int flag = 0;
     int x = 0;
     int max;
 
     if (s->picture_coding_type != 3) {
-        if (arg1 != 0) {
-            if (arg1 < 0) {
+        if (temporal_reference != 0) {
+            if (temporal_reference < 0) {
                 flag = s->temporal_reference_gop_reset == 0;
             }
             s->temporal_reference_gop_reset = 0;
-            x = arg1;
+            x = temporal_reference;
         }
     }
 
-    s->temporal_reference_framenum = s->temporal_reference_base + arg1;
+    s->temporal_reference_framenum = s->temporal_reference_base + temporal_reference;
 
     if (flag) {
-        if (x >= arg1) {
+        if (x >= temporal_reference) {
             s->temporal_reference_framenum += 0x400;
         }
     }
@@ -1408,8 +1399,8 @@ void update_temp_track_data(void *arg0, int arg1) {
  * broken_link(1) are kept at +0x1A4/+0x1A8; ends with a tail call into
  * extensionAndUserData.
  */
-void _groupOfPicturesHeader(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void _groupOfPicturesHeader(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
 
     s->unkE8 = 0;
     s->temporal_reference_base = s->true_framenum_max + 1;
@@ -1439,8 +1430,8 @@ extern char str_mpeg_load_chroma_non_intra_qm[];
  * +0x840/+0x844 either way. The chroma variants aren't hardware-supported:
  * setting either just logs a warning through _Error.
  */
-void _quantMatrixExtension(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void _quantMatrixExtension(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int flag;
 
     flag = _nextBit(s, 1); /* load_intra_quantizer_matrix */
@@ -1469,8 +1460,8 @@ void _quantMatrixExtension(void *arg0) {
 }
 
 /* Reads the frame_centre offsets of picture_display_extension(); how many depends on the picture. */
-void picture_display_extension(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void picture_display_extension(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int count;
     int i;
 
@@ -1504,17 +1495,17 @@ void picture_display_extension(void *arg0) {
  * elides -- the sequence is bare `nextBit(s, width)` calls, and the final
  * one, its value discarded, becomes 2.9-ee's bare tail jump.
  */
-void _copyrightExtension(void *arg0) {
-    _nextBit(arg0, 1); /* copyright_flag */
-    _nextBit(arg0, 8); /* copyright_identifier */
-    _nextBit(arg0, 1); /* original_or_copy */
-    _nextBit(arg0, 7); /* reserved */
-    _nextBit(arg0, 1); /* marker_bit */
-    _nextBit(arg0, 20); /* copyright_number_1 */
-    _nextBit(arg0, 1); /* marker_bit */
-    _nextBit(arg0, 22); /* copyright_number_2 */
-    _nextBit(arg0, 1); /* marker_bit */
-    _nextBit(arg0, 22); /* copyright_number_3 */
+void _copyrightExtension(void *decoder) {
+    _nextBit(decoder, 1); /* copyright_flag */
+    _nextBit(decoder, 8); /* copyright_identifier */
+    _nextBit(decoder, 1); /* original_or_copy */
+    _nextBit(decoder, 7); /* reserved */
+    _nextBit(decoder, 1); /* marker_bit */
+    _nextBit(decoder, 20); /* copyright_number_1 */
+    _nextBit(decoder, 1); /* marker_bit */
+    _nextBit(decoder, 22); /* copyright_number_2 */
+    _nextBit(decoder, 1); /* marker_bit */
+    _nextBit(decoder, 22); /* copyright_number_3 */
 }
 
 extern int _pictureData0(void *);
@@ -1538,8 +1529,8 @@ extern char unknown_picture_structure_error_message[];
  * re-read into the local after the report, as 2.95.3 needs; switching on
  * the memory re-read is exact under 2.9-ee too.
  */
-int mpeg_dec_picture(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+int mpeg_dec_picture(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int state = s->picture_structure;
     struct MpegRefImage *target;
     int r;
@@ -1574,19 +1565,19 @@ int mpeg_dec_picture(void *arg0) {
 extern void _dispRefImage();
 
 /* Picks the picture to show from ref_images and shows it as a frame or as two fields. */
-void mpeg_output_frame(void *arg0, int arg1, int arg2) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+void mpeg_output_frame(void *decoder, int frame, int held) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     struct MpegRefImage *v;
     struct MpegRefImage *w;
 
-    if (arg2 != 0) {
+    if (held != 0) {
         if (s->picture_structure == 3) {
             if (s->picture_coding_type == 3) {
                 v = s->ref_images[3];
             } else {
                 v = s->ref_images[0];
             }
-            _dispRefImage(s, v, arg1 - 1);
+            _dispRefImage(s, v, frame - 1);
         } else {
             if (s->picture_coding_type == 3) {
                 v = s->ref_images[7];
@@ -1595,7 +1586,7 @@ void mpeg_output_frame(void *arg0, int arg1, int arg2) {
                 v = s->ref_images[4];
                 w = s->ref_images[8];
             }
-            _dispRefImageField(s, v, w, arg1 - 1);
+            _dispRefImageField(s, v, w, frame - 1);
         }
     }
     if (s->unkF8 == 1) {
@@ -1606,9 +1597,9 @@ void mpeg_output_frame(void *arg0, int arg1, int arg2) {
 /* libmpeg picture-buffer update: for a B picture refresh the current
    frame pointers and decide from the status of the
    reference frames whether the picture can be output; otherwise rotate
-   forward/backward pairs (when arg1 is 0). Then stamp the selected
+   forward/backward pairs (when SECOND_FIELD is 0). Then stamp the selected
    frame record with the picture's parameters. */
-int mpeg_update_ref_image(void *p, int arg1) {
+int mpeg_update_ref_image(void *p, int second_field) {
     struct MpegDecoder *s = (struct MpegDecoder *)p;
     struct MpegRefImage *rec;
     int ret;
@@ -1651,7 +1642,7 @@ int mpeg_update_ref_image(void *p, int arg1) {
             }
         }
     } else {
-        if (arg1 == 0) {
+        if (second_field == 0) {
             tmp = s->ref_images[0];
             s->ref_images[0] = s->ref_images[1];
             s->ref_images[1] = tmp;
@@ -1671,7 +1662,7 @@ int mpeg_update_ref_image(void *p, int arg1) {
             }
         } else {
             cur = (s->picture_structure == 1) ? s->ref_images[10] : s->ref_images[6];
-            if (s->picture_coding_type != 2 || (arg1 != 0 && cur->status == 1) ||
+            if (s->picture_coding_type != 2 || (second_field != 0 && cur->status == 1) ||
                 (s->ref_images[4]->status == 1 && s->ref_images[8]->status == 1)) {
                 ret = 1;
             }
@@ -1721,10 +1712,10 @@ extern void _Error(void *, void *);
    the entry budget at +0xE0; an unsized one has to fit width * height
    against +0xE4. On a refusal, format the two figures into the message
    at str_mpeg_buffer_too_small_fmt and report it. Returns whether it fits. */
-int _isOutSizeOK(void *arg0, void *arg1) {
+int _isOutSizeOK(void *decoder, void *ref_image) {
     char buf[256];
-    struct MpegDecoder *h = (struct MpegDecoder *)arg0;
-    struct MpegRefImage *q = (struct MpegRefImage *)arg1;
+    struct MpegDecoder *h = (struct MpegDecoder *)decoder;
+    struct MpegRefImage *q = (struct MpegRefImage *)ref_image;
     int e = h->out_max_height;
     int ok;
 
@@ -1735,7 +1726,7 @@ int _isOutSizeOK(void *arg0, void *arg1) {
     }
     if (ok == 0) {
         sprintf_4(buf, str_mpeg_buffer_too_small_fmt, q->width, q->height);
-        _Error(arg0, buf);
+        _Error(decoder, buf);
     }
     return ok;
 }
@@ -1744,7 +1735,7 @@ int _isOutSizeOK(void *arg0, void *arg1) {
    chained DMA transfers per row, per field (two fields when +0xE0 gives
    an interlaced width). Adapted from Lombyte's project (GPL-3.0) for PAL; its
    goto-shaped control flow is what matches. */
-void _cpr8(void *arg0, void *arg1) {
+void _cpr8(void *decoder, void *ref_image) {
     struct MpegDecoder *m;
     struct MpegRefImage *pic;
     int fields;
@@ -1761,8 +1752,8 @@ void _cpr8(void *arg0, void *arg1) {
     int w;
     int f;
 
-    m = (struct MpegDecoder *)arg0;
-    pic = (struct MpegRefImage *)arg1;
+    m = (struct MpegDecoder *)decoder;
+    pic = (struct MpegRefImage *)ref_image;
     src = (int)pic->data & 0x0FFFFFFF;
     base = m->out_addr & 0x0FFFFFFF;
     if (m->picture_structure == 3) {
@@ -1800,30 +1791,30 @@ block_9:
         dst = base;
         for (i = 0; i < pic->mb_width; i++) {
             intr1 = disable_interrupts();
-            *(volatile int *)0x1000D480 = 0;
-            *(volatile int *)0x1000D410 = src;
-            *(volatile int *)0x1000D420 = qwc;
-            *(volatile int *)0x1000D400 = 0x101;
+            *(volatile int *)DMA_TO_SPR_SPR_ADDRESS = 0;
+            *(volatile int *)DMA_TO_SPR_ADDRESS = src;
+            *(volatile int *)DMA_TO_SPR_COUNT = qwc;
+            *(volatile int *)DMA_TO_SPR_CONTROL = 0x101;
             if (intr1 == 0) {
                 goto block_15;
             }
             enable_interrupts();
         block_15:
-            while (*(volatile unsigned int *)0x1000D400 & 0x100) {
+            while (HW_REG(DMA_TO_SPR_CONTROL) & 0x100) {
             }
             intr2 = disable_interrupts();
-            *(volatile int *)0x1000D080 = 0;
-            *(volatile int *)0x1000D010 = dst;
-            *(volatile int *)0x1000D020 = qwc;
-            *(volatile int *)0x1000D000 = 0x100;
+            *(volatile int *)DMA_FROM_SPR_SPR_ADDRESS = 0;
+            *(volatile int *)DMA_FROM_SPR_ADDRESS = dst;
+            *(volatile int *)DMA_FROM_SPR_COUNT = qwc;
+            *(volatile int *)DMA_FROM_SPR_CONTROL = 0x100;
             if (intr2 == 0) {
                 goto block_19;
             }
             enable_interrupts();
         block_19:
-            while (*(volatile unsigned int *)0x1000D000 & 0x100) {
+            while (HW_REG(DMA_FROM_SPR_CONTROL) & 0x100) {
             }
-            while (*(volatile unsigned int *)0x1000D020 != 0) {
+            while (HW_REG(DMA_FROM_SPR_COUNT) != 0) {
             }
             dst += stride;
             src += row;
@@ -1835,8 +1826,8 @@ block_9:
 }
 
 /* Notes that a picture was shown; the first one sets frame_base. */
-int mpeg_mark_picture_output(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+int mpeg_mark_picture_output(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int r = 1;
     if (s->started != 2) {
         int v = s->frame_count;
@@ -1848,10 +1839,10 @@ int mpeg_mark_picture_output(void *arg0) {
 }
 
 /* Writes the PTS (made up from last_pts when the picture has none), the DTS and the packed picture flags of T. */
-long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
-    struct MpegRefImage *t = (struct MpegRefImage *)arg1;
-    long *o1 = (long *)arg2;
+long _getPtsDtsFlags(void *decoder, void *ref_image, void *pts_out, void *dts_out, void *flags) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
+    struct MpegRefImage *t = (struct MpegRefImage *)ref_image;
+    long *o1 = (long *)pts_out;
     long v;
     long packed;
 
@@ -1879,11 +1870,11 @@ long _getPtsDtsFlags(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4)
         s->unkF8 = 0;
         s->unkF0 = -1;
     }
-    *(long *)arg3 = t->dts;
+    *(long *)dts_out = t->dts;
     packed = ((long)t->progressive_sequence << 8) | ((long)t->progressive_frame << 7) |
              ((long)t->top_field_first << 6) | ((long)t->repeat_first_field << 5) | ((long)t->picture_structure << 3) |
              t->picture_coding_type;
-    *(long *)arg4 = packed;
+    *(long *)flags = packed;
     return packed;
 }
 
@@ -2006,9 +1997,9 @@ void _dispRefImageField(struct MpegDecoder *s, struct MpegRefImage *a1, struct M
 extern char mpeg_ref_image_chain[];
 
 /* Builds a DMA tag chain (two 64-bit tags per entry) at the uncached alias of mpeg_ref_image_chain, then starts DMA
-   channel 0x1000D400 on it. */
-void dma_ref_image(void *arg0) {
-    struct MpegDecoder *s = (struct MpegDecoder *)arg0;
+   channel 9 (to scratchpad) on it. */
+void dma_ref_image(void *decoder) {
+    struct MpegDecoder *s = (struct MpegDecoder *)decoder;
     int m;
     int n;
     int i;
@@ -2035,10 +2026,10 @@ void dma_ref_image(void *arg0) {
         } while (++i < n);
     r = disable_interrupts();
     __asm__ __volatile__("sync");
-    *(volatile int *)0x1000D480 = s->mb_buf[s->mb_buf_index].spr_base;
-    *(volatile int *)0x1000D430 = (int)mpeg_ref_image_chain;
-    *(volatile int *)0x1000D420 = 0;
-    *(volatile int *)0x1000D400 = 0x105;
+    *(volatile int *)DMA_TO_SPR_SPR_ADDRESS = s->mb_buf[s->mb_buf_index].spr_base;
+    *(volatile int *)DMA_TO_SPR_TAG = (int)mpeg_ref_image_chain;
+    *(volatile int *)DMA_TO_SPR_COUNT = 0;
+    *(volatile int *)DMA_TO_SPR_CONTROL = 0x105;
     if (r != 0) {
         enable_interrupts();
     }
@@ -2052,11 +2043,11 @@ void dma_ref_image(void *arg0) {
  * | 0x80000000 (spr flag), QWC = arg1 >> 4 (bytes -> qwords), CHCR = 0x100
  * (start, from-memory... actually to-memory chain/normal mode).
  */
-void receive_data_from_ipu(void *arg0, int arg1) {
+void receive_data_from_ipu(void *buffer, int size) {
     int r = disable_interrupts();
-    *(volatile unsigned int *)0x1000B010 = ((unsigned int)arg0 & 0x0FFFFFFF) | 0x80000000;
-    *(volatile unsigned int *)0x1000B020 = arg1 >> 4;
-    *(volatile unsigned int *)0x1000B000 = 0x100;
+    HW_REG(DMA_FROM_IPU_ADDRESS) = ((unsigned int)buffer & 0x0FFFFFFF) | 0x80000000;
+    HW_REG(DMA_FROM_IPU_COUNT) = size >> 4;
+    HW_REG(DMA_FROM_IPU_CONTROL) = 0x100;
     if (r != 0) {
         enable_interrupts();
     }

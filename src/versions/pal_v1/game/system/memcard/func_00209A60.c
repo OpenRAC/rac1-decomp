@@ -1,6 +1,6 @@
 /* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
-void memcard_get_name(void *arg0) {
-    unsigned char *a = (unsigned char *)arg0;
+void memcard_get_name(void *record) {
+    unsigned char *a = (unsigned char *)record;
     unsigned char region = a[0x12];
     int i;
 

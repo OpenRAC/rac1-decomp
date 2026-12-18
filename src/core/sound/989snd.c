@@ -8,6 +8,44 @@
 #include "core/cdvd/callbacks.h"
 #include "core/libc/printf_rand.h"
 
+/* The commands the EE sends to the 989snd code on the IOP. */
+enum SndIopCommand {
+    SND_CMD_START_SOUND_SYSTEM = 0,
+    SND_CMD_UNLOAD_BANK = 6,
+    SND_CMD_RESOLVE_BANK_XREFS = 8,
+    SND_CMD_SET_MASTER_VOLUME = 9,
+    SND_CMD_SET_PLAYBACK_MODE = 11,
+    SND_CMD_SET_MIXER_MODE = 13,
+    SND_CMD_AUTO_REVERB = 16,
+    SND_CMD_PLAY_SOUND = 17,
+    SND_CMD_STOP_SOUND = 21,
+    SND_CMD_PAUSE_GROUPS = 22,
+    SND_CMD_CONTINUE_GROUPS = 23,
+    SND_CMD_STOP_ALL_SOUNDS = 24,
+    SND_CMD_SOUND_IS_PLAYING = 25,
+    SND_CMD_SET_SOUND_PARAMS = 33,
+    SND_CMD_INIT_VAG_STREAMING = 42,
+    SND_CMD_PLAY_VAG_STREAM = 44,
+    SND_CMD_PAUSE_VAG_STREAM = 45,
+    SND_CMD_CONTINUE_VAG_STREAM = 46,
+    SND_CMD_VAG_STREAM_TIME_LEFT = 50,
+    SND_CMD_STOP_ALL_STREAMS = 52,
+    SND_CMD_CHECK_CD_IDLE = 54,
+    SND_CMD_CD_BREAK = 55,
+    SND_CMD_CD_READ = 56,
+    SND_CMD_INIT_MOVIE_SOUND = 59,
+    SND_CMD_CLOSE_MOVIE_SOUND = 60,
+    SND_CMD_RESET_MOVIE_SOUND = 61,
+    SND_CMD_START_MOVIE_SOUND = 62,
+    SND_CMD_SET_GROUP_VOICE_RANGE = 78,
+    SND_CMD_VAG_STREAM_BUFFERED = 79,
+    SND_CMD_SET_REVERB = 80,
+    SND_CMD_PREALLOC_REVERB = 81,
+    SND_CMD_UPDATE_MOVIE_ADPCM = 90,
+    SND_CMD_GET_MOVIE_NAX = 91
+};
+
+
 /*
  * 989snd.c (0x12DB68-0x12F308): 989 Studios' sound library. The
  * "/usr/local/989snd/ee/989snd.c" path string is used from 0x12DBE0 on.
@@ -105,7 +143,7 @@ s32 snd_StartSoundSystem(void) {
     (*(s32 *)&snd_batch_free_bytes) = 0xFFC;
     snd_batch1_free_bytes_macro = 0xFFC;
     command_arg = (s32)(u32)&sound_read_work_r.read_active;
-    return snd_SendIOPCommandAndWait(0, 4, &command_arg);
+    return snd_SendIOPCommandAndWait(SND_CMD_START_SOUND_SYSTEM, 4, &command_arg);
 }
 
 typedef void (*SndCallback)(int, long);
@@ -246,12 +284,12 @@ int snd_GotReturns(void) {
     return 1;
 }
 
-/* snd_PrepareReturnBuffer */
-void snd_PrepareReturnBuffer(void *arg0, int arg1) {
-    int *p = (int *)arg0;
-    *(int *)&snd_current_buffer_index = arg1;
-    *(int *)&snd_current_buffer = (int)arg0;
-    p[arg1 + 1] = 0;
+/* Makes BUFFER, with room for COUNT return words, the buffer the IOP writes the command returns to. */
+void snd_PrepareReturnBuffer(void *buffer, int count) {
+    int *p = (int *)buffer;
+    *(int *)&snd_current_buffer_index = count;
+    *(int *)&snd_current_buffer = (int)buffer;
+    p[count + 1] = 0;
     p[0] = 0;
 }
 
@@ -270,7 +308,7 @@ extern int snd_FlushSoundCommands(void);
 /* IOP command 3 with two words, waiting for the reply word in
    snd_cd_callback_arg; 0 (and a message) when a stream is pending, the CD is
    busy or the RPC fails (error 0x106 in snd_cd_load_error). */
-unsigned int snd_BankLoadByLoc(int arg0, int arg1) {
+unsigned int snd_BankLoadByLoc(int sector, int offset) {
     *(int *)&snd_cd_load_error = 0;
     if (*(int *)&snd_cd_callback_pending != 0) {
         func_00116078(snd_bank_load_by_loc_progress_string);
@@ -280,9 +318,9 @@ unsigned int snd_BankLoadByLoc(int arg0, int arg1) {
         func_00116078(snd_bank_load_by_loc_cd_busy_string);
         return 0;
     }
-    snd_cd_bank_load_request_a[1] = arg1;
+    snd_cd_bank_load_request_a[1] = offset;
     snd_cd_callback_arg = 0xFFFFFFFF;
-    snd_cd_bank_load_request_a[0] = arg0;
+    snd_cd_bank_load_request_a[0] = sector;
     while (sce_sif_check_stat_rpc(&sound_stream_client) != 0) {
         func_00116078(snd_non_idle_error_string);
         snd_FlushSoundCommands();
@@ -312,7 +350,7 @@ extern char snd_bank_load_from_ee_cd_busy_string[];
 /* Start an IOP stream (command 0x57) for arg0, unless one is already
    pending (snd_cd_callback_pending) or the CD is busy (snd_StreamSafeCdSync); the reply word
    lands in snd_cd_callback_arg. */
-void snd_BankLoadFromEE_CB(int arg0, int arg1, long arg2) {
+void snd_BankLoadFromEE_CB(int bank, int callback, long data) {
     *(int *)&snd_cd_load_error = 0;
     if (*(int *)&snd_cd_callback_pending != 0) {
         func_00116078(snd_bank_load_from_ee_progress_string);
@@ -322,10 +360,10 @@ void snd_BankLoadFromEE_CB(int arg0, int arg1, long arg2) {
         func_00116078(snd_bank_load_from_ee_cd_busy_string);
         return;
     }
-    snd_cd_bank_load_request = arg0;
+    snd_cd_bank_load_request = bank;
     snd_cd_callback_arg = 0xFFFFFFFF;
-    *(int *)&snd_cd_callback_fn = arg1;
-    snd_cd_callback_data = arg2;
+    *(int *)&snd_cd_callback_fn = callback;
+    snd_cd_callback_data = data;
     while (sce_sif_check_stat_rpc(&sound_stream_client) != 0) {
         func_00116078(snd_non_idle_error_string);
         snd_FlushSoundCommands();
@@ -339,107 +377,109 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012E2D8);
 
 /* Command 8 with no data. */
 void snd_ResolveBankXREFS(void) {
-    snd_SendIOPCommandNoWait(8, 0, 0, 0, 0);
+    snd_SendIOPCommandNoWait(SND_CMD_RESOLVE_BANK_XREFS, 0, 0, 0, 0);
 }
 
-/* snd_UnloadBank */
-void snd_UnloadBank(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(6, 4, &local, 0, 0);
+/* Unloads sound bank BANK. */
+void snd_UnloadBank(int bank) {
+    int local = bank;
+    snd_SendIOPCommandNoWait(SND_CMD_UNLOAD_BANK, 4, &local, 0, 0);
 }
 
-/* snd_SetMasterVolume */
-void snd_SetMasterVolume(int arg0, int arg1) {
+/* Sets the volume of a VOLUME_* group. */
+void snd_SetMasterVolume(int group, int volume) {
     int local[2];
-    local[0] = arg0;
-    local[1] = arg1;
-    snd_SendIOPCommandNoWait(9, 8, local, 0, 0);
+    local[0] = group;
+    local[1] = volume;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_MASTER_VOLUME, 8, local, 0, 0);
 }
 
-/* snd_SetPlaybackMode */
-void snd_SetPlaybackMode(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0xB, 4, &local, 0, 0);
+/* Sets the playback mode (mono, stereo, ...). */
+void snd_SetPlaybackMode(int mode) {
+    int local = mode;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_PLAYBACK_MODE, 4, &local, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E3B0);
 
-/* Command 0xD with two ints. */
-void snd_set_mixer_mode(int arg0, int arg1) {
+/* Sets the mixer mode (assumed: channel mode and reverb mode). */
+void snd_set_mixer_mode(int channel_mode, int reverb_mode) {
     int local[2];
-    local[0] = arg0;
-    local[1] = arg1;
-    snd_SendIOPCommandNoWait(0xD, 8, local, 0, 0);
+    local[0] = channel_mode;
+    local[1] = reverb_mode;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_MIXER_MODE, 8, local, 0, 0);
 }
 
-/* snd_SetGroupVoiceRange */
-void snd_SetGroupVoiceRange(int arg0, int arg1, int arg2) {
+/* Gives the sound group GROUP the voices FIRST_VOICE to LAST_VOICE. */
+void snd_SetGroupVoiceRange(int group, int first_voice, int last_voice) {
     int local[3];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    snd_SendIOPCommandNoWait(0x4E, 0xC, local, 0, 0);
+    local[0] = group;
+    local[1] = first_voice;
+    local[2] = last_voice;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_GROUP_VOICE_RANGE, 12, local, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E438);
 
-/* Command 0x11 with six ints; the last two arguments are passed through. */
-void snd_play_sound_vol_pan_pmpb(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7) {
+/* Plays sound SOUND of BANK with a volume, pan, pitch modifier and pitch bend; CALLBACK gets the handle. */
+void snd_play_sound_vol_pan_pmpb(int bank, int sound, int volume, int pan, int pitch_mod, int pitch_bend, int callback,
+                                 int data) {
     int local[6];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    local[4] = arg4;
-    local[5] = arg5;
-    snd_SendIOPCommandNoWait(0x11, 0x18, local, arg6, arg7);
+    local[0] = bank;
+    local[1] = sound;
+    local[2] = volume;
+    local[3] = pan;
+    local[4] = pitch_mod;
+    local[5] = pitch_bend;
+    snd_SendIOPCommandNoWait(SND_CMD_PLAY_SOUND, 24, local, callback, data);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E490);
 
-/* Command 0x15 with one int. */
-void snd_stop_sound(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x15, 4, &local, 0, 0);
+/* Stops the sound with HANDLE. */
+void snd_stop_sound(int handle) {
+    int local = handle;
+    snd_SendIOPCommandNoWait(SND_CMD_STOP_SOUND, 4, &local, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E4D8);
 
-/* Command 0x18 with no data. */
+/* Stops every sound. */
 void snd_StopAllSounds(void) {
-    snd_SendIOPCommandNoWait(0x18, 0, 0, 0, 0);
+    snd_SendIOPCommandNoWait(SND_CMD_STOP_ALL_SOUNDS, 0, 0, 0, 0);
 }
 
-/* snd_PauseAllSoundsInGroup */
-void snd_PauseAllSoundsInGroup(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x16, 4, &local, 0, 0);
+/* Pauses every sound in GROUPS. */
+void snd_PauseAllSoundsInGroup(int groups) {
+    int local = groups;
+    snd_SendIOPCommandNoWait(SND_CMD_PAUSE_GROUPS, 4, &local, 0, 0);
 }
 
-/* snd_ContinueAllSoundsInGroup */
-void snd_ContinueAllSoundsInGroup(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x17, 4, &local, 0, 0);
+/* Lets every sound in GROUPS go on. */
+void snd_ContinueAllSoundsInGroup(int groups) {
+    int local = groups;
+    snd_SendIOPCommandNoWait(SND_CMD_CONTINUE_GROUPS, 4, &local, 0, 0);
 }
 
-/* snd_SoundIsStillPlaying_CB */
-void snd_SoundIsStillPlaying_CB(int arg0, int arg1, int arg2) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x19, 4, &local, arg1, arg2);
+/* Asks whether the sound with HANDLE still plays; the answer goes to CALLBACK. */
+void snd_SoundIsStillPlaying_CB(int handle, int callback, int data) {
+    int local = handle;
+    snd_SendIOPCommandNoWait(SND_CMD_SOUND_IS_PLAYING, 4, &local, callback, data);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E5B8);
 
-/* Command 0x21 with six ints; the last two arguments are passed through. */
-void snd_set_sound_params_cb(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7) {
+/* Changes what MASK says of the sound with HANDLE: volume, pan, pitch modifier, pitch bend. */
+void snd_set_sound_params_cb(int handle, int mask, int volume, int pan, int pitch_mod, int pitch_bend, int callback,
+                             int data) {
     int local[6];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    local[4] = arg4;
-    local[5] = arg5;
-    snd_SendIOPCommandNoWait(0x21, 0x18, local, arg6, arg7);
+    local[0] = handle;
+    local[1] = mask;
+    local[2] = volume;
+    local[3] = pan;
+    local[4] = pitch_mod;
+    local[5] = pitch_bend;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_SOUND_PARAMS, 24, local, callback, data);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E648);
@@ -501,11 +541,11 @@ extern char snd_no_wait_continuing_string[];
 extern void snd_PostMessage(void);
 extern int func_00116078_p(const char *, ...) __asm__("func_00116078");
 
+void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) __asm__("func_0012E820");
+
 /* snd_SendIOPCommandNoWait: sends a bare command at once when nothing is queued or pending; otherwise waits
    for room in the current batch, appends the command and its data, and records the callback for its reply.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/rpc/snd_send_iop_command_no_wait.c, snd_send_iop_command_no_wait. */
-void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) __asm__("func_0012E820");
-/* snd_SendIOPCommandNoWait */
 void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) {
     int need;
     int tries;
@@ -569,7 +609,7 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
    (message-queue index) and gp 0x166D00 - 0x7F60 = 0x15EDA0 (array of
    pointers to the per-queue message-count int). */
 
-/* snd_PostMessage */
+/* Counts one more message in the current batch and sends the batches. */
 void snd_PostMessage(void) {
     int idx = *(int *)&snd_batch_index;
     int **base = (int **)&snd_batch_command_buffers;
@@ -620,7 +660,7 @@ void snd_SendCurrentBatch(void) {
 /* gp-relative: declared small so -G2 places it in the small-data area,
    accessed as the word it really is. gp 0x166D00 - 0x7F3C = 0x15EDC4. */
 
-/* snd_UnkFunction_0012eaf0 */
+/* Holds the command batches back: snd_FlushSoundCommands does not send them. */
 void snd_reenable_command_flush(void) {
     *(int *)&snd_batches_held = 1;
 }
@@ -632,7 +672,7 @@ void snd_reenable_command_flush(void) {
  * of the ~14 core_text functions on the sq side of that split -- the
  * still-open half of the sq/lq question, not a source-shape problem.
  */
-/* snd_UnkFunction_0012eb00 */
+/* Lets the command batches go and sends them. */
 void snd_reset_state_and_flush_commands(void) {
     *(int *)&snd_batches_held = 0;
     snd_FlushSoundCommands();
@@ -643,7 +683,8 @@ void snd_reset_state_and_flush_commands(void) {
    gp 0x166D00 - 0x7F38 = 0x15EDC8 (drain-commands-first flag). */
 extern short snd_cd_stream_active;
 
-extern int snd_StreamSafeCdSync(int); /* snd_StreamSafeCdSync */
+extern int snd_StreamSafeCdSync(
+    int); /* sceCdSync that also knows about reads the IOP stream code does for us: MODE 1 does not wait. */
 extern int snd_SendIOPCommandAndWait(int, int, void *); /* snd_SendIOPCommandAndWait */
 
 /* snd_InitVAGStreamingEx: no-op (returns 0) if VAG streaming is already
@@ -651,7 +692,7 @@ extern int snd_SendIOPCommandAndWait(int, int, void *); /* snd_SendIOPCommandAnd
  * stream, and sends the "init streaming" IOP command with the four
  * arguments packed into a header, storing (and returning) its result as
  * the streaming-enabled flag. */
-int snd_InitVAGStreamingEx(int arg0, int arg1, int arg2, int arg3) {
+int snd_InitVAGStreamingEx(int streams, int buffer_size, int mode, int flags) {
     int hdr[4];
     int r;
 
@@ -663,69 +704,69 @@ int snd_InitVAGStreamingEx(int arg0, int arg1, int arg2, int arg3) {
         }
     }
     snd_StreamSafeCdSync(0);
-    hdr[0] = arg0;
-    hdr[1] = arg1;
-    hdr[2] = arg2;
-    hdr[3] = arg3;
-    r = snd_SendIOPCommandAndWait(0x2A, 0x10, hdr);
+    hdr[0] = streams;
+    hdr[1] = buffer_size;
+    hdr[2] = mode;
+    hdr[3] = flags;
+    r = snd_SendIOPCommandAndWait(SND_CMD_INIT_VAG_STREAMING, 16, hdr);
     *(int *)&snd_cd_stream_active = r;
     return r;
 }
 
-/* snd_StopAllStreams */
+/* Stops every VAG stream. */
 void snd_StopAllStreams(void) {
-    snd_SendIOPCommandNoWait(0x34, 0, 0, 0, 0);
+    snd_SendIOPCommandNoWait(SND_CMD_STOP_ALL_STREAMS, 0, 0, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012ED40);
 
 extern int snd_SendIOPCommandNoWait_l(int, int, void *, int, long) __asm__("func_0012E820");
 
-/* Command 0x2C: seven words, the middle two each packing two 16-bit
+/* Plays a VAG stream: seven words, the middle two each packing two 16-bit
    values; the last two arguments are passed through. */
-void snd_PlayVAGStreamByLocEx_CB(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7,
-                                 int arg8, int arg9, long arg10) {
+void snd_PlayVAGStreamByLocEx_CB(int stream, int unk_1, int unk_2, int unk_3, int volume, int unk_5, int group,
+                                 int unk_7, int flags, int callback, long data) {
     int local[7];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = (arg4 << 16) | (arg2 & 0xFFFF);
-    local[3] = (arg5 << 16) | (arg3 & 0xFFFF);
-    local[4] = arg6;
-    local[5] = arg7;
-    local[6] = arg8;
-    snd_SendIOPCommandNoWait_l(0x2C, 0x1C, local, arg9, arg10);
+    local[0] = stream;
+    local[1] = unk_1;
+    local[2] = (volume << 16) | (unk_2 & 0xFFFF);
+    local[3] = (unk_5 << 16) | (unk_3 & 0xFFFF);
+    local[4] = group;
+    local[5] = unk_7;
+    local[6] = flags;
+    snd_SendIOPCommandNoWait_l(SND_CMD_PLAY_VAG_STREAM, 28, local, callback, data);
 }
 
-/* snd_PauseVAGStream */
-void snd_PauseVAGStream(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x2D, 4, &local, 0, 0);
+/* Pauses VAG stream STREAM. */
+void snd_PauseVAGStream(int stream) {
+    int local = stream;
+    snd_SendIOPCommandNoWait(SND_CMD_PAUSE_VAG_STREAM, 4, &local, 0, 0);
 }
 
-/* snd_ContinueVAGStream */
-void snd_ContinueVAGStream(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x2E, 4, &local, 0, 0);
+/* Lets VAG stream STREAM go on. */
+void snd_ContinueVAGStream(int stream) {
+    int local = stream;
+    snd_SendIOPCommandNoWait(SND_CMD_CONTINUE_VAG_STREAM, 4, &local, 0, 0);
 }
 
-/* snd_GetVAGStreamTimeRemaining_CB */
-void snd_GetVAGStreamTimeRemaining_CB(int arg0, int arg1, int arg2) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x32, 4, &local, arg1, arg2);
+/* Asks how much of VAG stream STREAM is left; the answer goes to CALLBACK. */
+void snd_GetVAGStreamTimeRemaining_CB(int stream, int callback, int data) {
+    int local = stream;
+    snd_SendIOPCommandNoWait(SND_CMD_VAG_STREAM_TIME_LEFT, 4, &local, callback, data);
 }
 
-/* snd_IsVAGStreamBuffered_CB */
-void snd_IsVAGStreamBuffered_CB(int arg0, int arg1, int arg2) {
-    int local = arg0;
-    snd_SendIOPCommandNoWait(0x4F, 4, &local, arg1, arg2);
+/* Asks whether VAG stream STREAM is buffered; the answer goes to CALLBACK. */
+void snd_IsVAGStreamBuffered_CB(int stream, int callback, int data) {
+    int local = stream;
+    snd_SendIOPCommandNoWait(SND_CMD_VAG_STREAM_BUFFERED, 4, &local, callback, data);
 }
 
 extern int snd_SendIOPCommandAndWait(int, int, void *);
 
-/* snd_StreamSafeCheckCDIdle */
-void snd_StreamSafeCheckCDIdle(int arg0) {
-    int local = arg0;
-    snd_SendIOPCommandAndWait(0x36, 4, &local);
+/* Waits until the IOP stream code is done with the CD (assumed: BLOCK says whether to wait). */
+void snd_StreamSafeCheckCDIdle(int block) {
+    int local = block;
+    snd_SendIOPCommandAndWait(SND_CMD_CHECK_CD_IDLE, 4, &local);
 }
 
 /* gp-relative, no retail symbol: gp 0x166D00 - 0x7F74 = 0x15ED8C
@@ -736,33 +777,33 @@ extern CdSafeState sound_read_work;
 
 extern int sce_cd_read_v(int, int, int) __asm__("func_00121750");
 
-/* snd_StreamSafeCdRead */
-int snd_StreamSafeCdRead(int arg0, int arg1, int arg2) {
+/* Reads COUNT sectors from SECTOR into BUFFER; through the IOP stream code when it owns the CD. */
+int snd_StreamSafeCdRead(int sector, int count, int buffer) {
     int local[3];
 
     if (*(int *)&snd_cd_stream_active == 0) {
-        return sce_cd_read_v(arg0, arg1, arg2);
+        return sce_cd_read_v(sector, count, buffer);
     }
 
     if (snd_StreamSafeCdSync(1) == 1) {
         return 0;
     }
 
-    local[0] = arg0;
+    local[0] = sector;
     sound_read_work.count = 1;
     sound_read_work.error = 0;
-    local[1] = arg1;
-    local[2] = arg2;
-    snd_SendIOPCommandNoWait(0x38, 12, local, 0, 0);
+    local[1] = count;
+    local[2] = buffer;
+    snd_SendIOPCommandNoWait(SND_CMD_CD_READ, 12, local, 0, 0);
     *(int *)&snd_cd_sync_pending = 1;
     *(int *)&snd_cd_stream_end_pending = 0;
     return 1;
 }
 
-/* snd_StreamSafeCdSync */
-int snd_StreamSafeCdSync(int arg0) {
+/* sceCdSync that also knows about reads the IOP stream code does for us: MODE 1 does not wait. */
+int snd_StreamSafeCdSync(int mode) {
     if (*(int *)&snd_cd_stream_active == 0) {
-        return sce_cd_sync_s(arg0);
+        return sce_cd_sync_s(mode);
     }
 
     flush_cache(0);
@@ -771,7 +812,7 @@ int snd_StreamSafeCdSync(int arg0) {
         return 0;
     }
 
-    if (arg0 == 1) {
+    if (mode == 1) {
         return 1;
     }
 
@@ -784,12 +825,12 @@ int snd_StreamSafeCdSync(int arg0) {
     return 0;
 }
 
-/* snd_StreamSafeCdBreak */
+/* sceCdBreak, through the IOP stream code when it owns the CD. */
 int snd_StreamSafeCdBreak(void) {
     if (*(int *)&snd_cd_stream_active == 0) {
         return sce_cd_break();
     }
-    snd_SendIOPCommandNoWait(0x37, 0, 0, 0, 0);
+    snd_SendIOPCommandNoWait(SND_CMD_CD_BREAK, 0, 0, 0, 0);
     return 1;
 }
 
@@ -811,102 +852,102 @@ int snd_StreamSafeCdGetError(void) {
 extern short snd_cd_status_callback;
 extern int sce_cd_callback_v(void) __asm__("func_00120978");
 
-/* snd_StreamSafeCdCallback */
-int snd_StreamSafeCdCallback(int arg0) {
+/* Sets the CD callback and returns the old one; while streaming, it is only kept here. */
+int snd_StreamSafeCdCallback(int callback) {
     int old;
 
     if (*(int *)&snd_cd_stream_active == 0) {
         return sce_cd_callback_v();
     }
     old = *(int *)&snd_cd_status_callback;
-    *(int *)&snd_cd_status_callback = arg0;
+    *(int *)&snd_cd_status_callback = callback;
     return old;
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012F098);
 
-/* Command 0x50 with five ints. */
-void snd_set_reverb_ex(int arg0, int arg1, int arg2, int arg3, int arg4) {
+/* Sets the reverb of CORE: type, depth, delay and feedback. */
+void snd_set_reverb_ex(int core, int type, int depth, int delay, int feedback) {
     int local[5];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    local[4] = arg4;
-    snd_SendIOPCommandNoWait(0x50, 0x14, local, 0, 0);
+    local[0] = core;
+    local[1] = type;
+    local[2] = depth;
+    local[3] = delay;
+    local[4] = feedback;
+    snd_SendIOPCommandNoWait(SND_CMD_SET_REVERB, 20, local, 0, 0);
 }
 
-/* snd_PreAllocReverbWorkArea */
-void snd_PreAllocReverbWorkArea(int arg0, int arg1) {
+/* Reserves the reverb work area of CORE for reverb TYPE (assumed). */
+void snd_PreAllocReverbWorkArea(int core, int type) {
     int local[2];
-    local[0] = arg0;
-    local[1] = arg1;
-    snd_SendIOPCommandNoWait(0x51, 8, local, 0, 0);
+    local[0] = core;
+    local[1] = type;
+    snd_SendIOPCommandNoWait(SND_CMD_PREALLOC_REVERB, 8, local, 0, 0);
 }
 
-/* snd_AutoReverb */
-void snd_AutoReverb(int arg0, int arg1, int arg2, int arg3) {
+/* Turns on automatic reverb on CORE (assumed: depth, delay, channels). */
+void snd_AutoReverb(int core, int depth, int delay, int channels) {
     int local[4];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    snd_SendIOPCommandNoWait(0x10, 0x10, local, 0, 0);
+    local[0] = core;
+    local[1] = depth;
+    local[2] = delay;
+    local[3] = channels;
+    snd_SendIOPCommandNoWait(SND_CMD_AUTO_REVERB, 16, local, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012F160);
 
-/* Command 0x3B with six ints, waiting for the reply. */
-int snd_init_movie_sound(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5) {
+/* Sets up the movie sound; returns what the IOP answers (the IOP buffer). */
+int snd_init_movie_sound(int block_size, int iop_size, int block_size_2, int unk_3, int unk_4, int unk_5) {
     int local[6];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    local[4] = arg4;
-    local[5] = arg5;
-    return snd_SendIOPCommandAndWait(0x3B, 0x18, local);
+    local[0] = block_size;
+    local[1] = iop_size;
+    local[2] = block_size_2;
+    local[3] = unk_3;
+    local[4] = unk_4;
+    local[5] = unk_5;
+    return snd_SendIOPCommandAndWait(SND_CMD_INIT_MOVIE_SOUND, 24, local);
 }
 
-/* snd_ResetMovieSound */
+/* Resets the movie sound. */
 void snd_ResetMovieSound(void) {
-    snd_SendIOPCommandAndWait(0x3D, 0, 0);
+    snd_SendIOPCommandAndWait(SND_CMD_RESET_MOVIE_SOUND, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012F210);
 
-/* Command 0x3C with no data, waiting for the reply. */
+/* Closes the movie sound; returns what the IOP answers. */
 int snd_close_movie_sound(void) {
-    return snd_SendIOPCommandAndWait(0x3C, 0, 0);
+    return snd_SendIOPCommandAndWait(SND_CMD_CLOSE_MOVIE_SOUND, 0, 0);
 }
 
-/* snd_StartMovieSound */
-void snd_StartMovieSound(int arg0, int arg1, int arg2, int arg3, int arg4) {
+/* Starts the sound of a movie from IOP_DATA, SIZE bytes, at RATE with CHANNELS. */
+void snd_StartMovieSound(int iop_data, int size, int unk_2, int rate, int channels) {
     int local[5];
-    local[0] = arg0;
-    local[1] = arg1;
-    local[2] = arg2;
-    local[3] = arg3;
-    local[4] = arg4;
-    snd_SendIOPCommandAndWait(0x3E, 0x14, local);
+    local[0] = iop_data;
+    local[1] = size;
+    local[2] = unk_2;
+    local[3] = rate;
+    local[4] = channels;
+    snd_SendIOPCommandAndWait(SND_CMD_START_MOVIE_SOUND, 20, local);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012F280);
 
-/* Command 0x5A with two ints, waiting for the reply. */
-int snd_UpdateMovieADPCM(int arg0, int arg1) {
+/* Tells the IOP about SIZE new bytes of movie sound at PLACE; returns what the IOP answers. */
+int snd_UpdateMovieADPCM(int size, int place) {
     int local[2];
-    local[0] = arg0;
-    local[1] = arg1;
-    return snd_SendIOPCommandAndWait(0x5A, 8, local);
+    local[0] = size;
+    local[1] = place;
+    return snd_SendIOPCommandAndWait(SND_CMD_UPDATE_MOVIE_ADPCM, 8, local);
 }
 
-/* snd_GetMovieNAX */
+/* Asks the IOP for the movie sound's NAX (assumed: next address). */
 void snd_GetMovieNAX(void) {
-    snd_SendIOPCommandAndWait(0x5B, 0, 0);
+    snd_SendIOPCommandAndWait(SND_CMD_GET_MOVIE_NAX, 0, 0);
 }
 
-/* snd_GetDopplerPitchMod */
-int snd_GetDopplerPitchMod(int arg0) {
-    return (arg0 * 0x5F4) / 0x2E5;
+/* The pitch change for a doppler SPEED: SPEED * 1524 / 741. */
+int snd_GetDopplerPitchMod(int speed) {
+    return (speed * 1524) / 741;
 }

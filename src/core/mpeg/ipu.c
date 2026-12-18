@@ -3,6 +3,7 @@
 #include "structs/misc.h"
 #include "core/kernel/kprintf.h"
 #include "asm_functions/executable.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x12CC90-0x12D868. Boundaries are retail's linker fill
@@ -34,18 +35,18 @@ extern void sce_ipu_restart_dma(unsigned int *);
  */
 void set_d3_chcr(unsigned int chcr) {
     disable_interrupts();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
-    *(volatile unsigned int *)0x1000B000 = chcr;
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & 0xFFFEFFFF;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | 0x10000;
+    HW_REG(DMA_FROM_IPU_CONTROL) = chcr;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) & 0xFFFEFFFF;
     enable_interrupts();
 }
 
 /* Writes D4_CHCR (DMA to the IPU) with the DMA held, so the write cannot race it. */
 void set_d4_chcr(unsigned int chcr) {
     disable_interrupts();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
-    *(volatile unsigned int *)0x1000B400 = chcr;
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & 0xFFFEFFFF;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | 0x10000;
+    HW_REG(DMA_TO_IPU_CONTROL) = chcr;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) & 0xFFFEFFFF;
     enable_interrupts();
 }
 
@@ -60,18 +61,18 @@ extern void set_d3_chcr(unsigned int);
 /* sceIpuStopDMA: stops the DMA to the IPU and keeps its registers in ENV. */
 void sce_ipu_stop_dma(unsigned int *env) {
     set_d4_chcr(1);
-    env[0] = *(volatile unsigned int *)0x1000B410;
-    env[1] = *(volatile unsigned int *)0x1000B430;
-    env[2] = *(volatile unsigned int *)0x1000B420;
-    env[3] = *(volatile unsigned int *)0x1000B400;
-    while ((*(volatile unsigned int *)0x10002010 & 0xF0) != 0) {
+    env[0] = HW_REG(DMA_TO_IPU_ADDRESS);
+    env[1] = HW_REG(DMA_TO_IPU_TAG);
+    env[2] = HW_REG(DMA_TO_IPU_COUNT);
+    env[3] = HW_REG(DMA_TO_IPU_CONTROL);
+    while ((HW_REG(IPU_CONTROL) & 0xF0) != 0) {
     }
     set_d3_chcr(0);
-    env[4] = *(volatile unsigned int *)0x1000B010;
-    env[5] = *(volatile unsigned int *)0x1000B020;
-    env[6] = *(volatile unsigned int *)0x1000B000;
-    env[7] = *(volatile unsigned int *)0x10002020;
-    env[8] = *(volatile unsigned int *)0x10002010;
+    env[4] = HW_REG(DMA_FROM_IPU_ADDRESS);
+    env[5] = HW_REG(DMA_FROM_IPU_COUNT);
+    env[6] = HW_REG(DMA_FROM_IPU_CONTROL);
+    env[7] = HW_REG(IPU_POSITION);
+    env[8] = HW_REG(IPU_CONTROL);
 }
 
 /* sceIpuRestartDMA: given the env sceIpuStopDMA (sce_ipu_stop_dma) filled,
@@ -96,15 +97,15 @@ void sce_ipu_restart_dma(unsigned int *env) {
     unsigned int madr4 = madrSaved - (cnt << 4);
 
     if (d3madr != 0 && env[5] != 0) {
-        *(volatile unsigned int *)0x1000B010 = d3madr;
-        *(volatile unsigned int *)0x1000B020 = env[5];
+        HW_REG(DMA_FROM_IPU_ADDRESS) = d3madr;
+        HW_REG(DMA_FROM_IPU_COUNT) = env[5];
         set_d3_chcr(env[6] | 0x100);
     }
 
-    while (*(volatile int *)0x10002010 < 0) {
+    while (*(volatile int *)IPU_CONTROL < 0) {
     }
-    *(volatile unsigned int *)0x10002000 = bpLow;
-    while (*(volatile int *)0x10002010 < 0) {
+    HW_REG(IPU_COMMAND) = bpLow;
+    while (*(volatile int *)IPU_CONTROL < 0) {
     }
 
     if (madr4 == 0) {
@@ -113,24 +114,24 @@ void sce_ipu_restart_dma(unsigned int *env) {
     if (qwc4 == 0) {
         return;
     }
-    *(volatile unsigned int *)0x1000B410 = madr4;
-    *(volatile unsigned int *)0x1000B430 = env[1];
-    *(volatile unsigned int *)0x1000B420 = qwc4;
+    HW_REG(DMA_TO_IPU_ADDRESS) = madr4;
+    HW_REG(DMA_TO_IPU_TAG) = env[1];
+    HW_REG(DMA_TO_IPU_COUNT) = qwc4;
     set_d4_chcr(env[3] | 0x100);
 }
 
 /* sceIpuSync: waits until the IPU is idle (ARG0 = 0) or returns at once whether it is busy. */
-int sce_ipu_sync(int arg0) {
+int sce_ipu_sync(int mode) {
     int ret = 0;
 
-    switch (arg0) {
+    switch (mode) {
         case 0:
-            while (*(volatile int *)0x10002010 < 0) {
+            while (*(volatile int *)IPU_CONTROL < 0) {
             }
             ret = 0;
             break;
         case 1:
-            ret = *(volatile unsigned int *)0x10002010 >> 31;
+            ret = HW_REG(IPU_CONTROL) >> 31;
             break;
     }
 
@@ -146,9 +147,9 @@ int sce_ipu_sync(int arg0) {
  */
 void set_d4_chcr_ipuinit(unsigned int chcr) {
     disable_interrupts();
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 | 0x10000;
-    *(volatile unsigned int *)0x1000B400 = chcr;
-    *(volatile unsigned int *)0x1000F590 = *(volatile unsigned int *)0x1000F520 & 0xFFFEFFFF;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | 0x10000;
+    HW_REG(DMA_TO_IPU_CONTROL) = chcr;
+    HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) & 0xFFFEFFFF;
     enable_interrupts();
 }
 
@@ -158,8 +159,8 @@ extern void set_d4_chcr_ipuinit(unsigned int chcr);
 extern volatile u128 ipu_default_quantization_matrices[];
 extern u128 ipu_default_vq_table[];
 
-#define IPU_CMD ((volatile unsigned int *)0x10002000)
-#define IPU_CTRL ((volatile int *)0x10002010)
+#define IPU_CMD ((volatile unsigned int *)IPU_COMMAND)
+#define IPU_CTRL ((volatile int *)IPU_CONTROL)
 #define IPU_IN_FIFO ((volatile u128 *)0x10007010)
 
 /* sceIpuInit: reset the IPU, load its two fixed FIFO command tables, reset again. Adapted from Lombyte's project (GPL-3.0) for PAL: src/sdk/dma/sce_ipu_init.c, sceIpuInit. */
@@ -335,8 +336,8 @@ int sce_scf_get_summer_time(void) {
 }
 
 /* A byte in binary as BCD. */
-int scf_bin_to_bcd(int arg0) {
-    unsigned int v = arg0 & 0xFF;
+int scf_bin_to_bcd(int value) {
+    unsigned int v = value & 0xFF;
     return ((v / 10) * 6 + v) & 0xFF;
 }
 
@@ -346,8 +347,8 @@ int scf_bin_to_bcd(int arg0) {
    `mflo` (the plain int form picks the R5900 three-operand mult). */
 /* The product goes through an unsigned char local: that gives retail's
    generic mult $0 + mflo instead of the three-operand mult. */
-int scf_bcd_to_bin(int arg0) {
-    unsigned char v = arg0;
+int scf_bcd_to_bin(int value) {
+    unsigned char v = value;
     unsigned char t = (v >> 4) * 6;
     return (unsigned char)(v - t);
 }

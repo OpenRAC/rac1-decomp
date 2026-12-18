@@ -764,12 +764,12 @@ extern int l10_toxic_crab_particle_random_duration_base SDATA(l10_toxic_crab_par
 /* Per-frame update of the moby in arg0: builds two vectors from its position and the trig helpers, then calls the
    level's helpers for each of its entries. */
 void emit_moby_particles(void *p) {
-    Moby *arg0 = p;
+    Moby *moby = p;
     float v[4];
     float a[4];
     float b[4];
     float o[4];
-    char *d = ((char *)arg0->pvars);
+    char *d = ((char *)moby->pvars);
     float f20;
     float f21;
     float f22;
@@ -782,7 +782,7 @@ void emit_moby_particles(void *p) {
     for (i = 0; i < n; i++) {
         {
             float *dst = v;
-            char *src = &arg0->pos;
+            char *src = &moby->pos;
             float *d2 = dst;
             qcopy_nc(d2, src);
         }
@@ -793,7 +793,7 @@ void emit_moby_particles(void *p) {
                                    (l10_toxic_crab_particle_speed_upper_bound));
         f21 = random_float_between((l10_toxic_crab_particle_rise_lower_bound),
                                    (l10_toxic_crab_particle_rise_upper_bound));
-        if (((unsigned char)arg0->state) == 11) {
+        if (((unsigned char)moby->state) == 11) {
             f20 = f20 * 0.55f;
             f21 = f21 * 0.55f;
             v[2] = v[2] - 0.2f;

@@ -11,7 +11,7 @@
  * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
  */
 
-extern int sce_sif_alloc_iop_heap(int arg0);
+extern int sce_sif_alloc_iop_heap(int);
 
 extern void sce_sif_free_iop_heap();
 
@@ -21,17 +21,17 @@ extern void sce_sif_free_iop_heap();
    The nops before the poll loop's branch are the short-loop padding
    (tools/fix_short_loops.py); the result test comes before the
    sce_sif_free_iop_heap call, where retail's movz sits in its delay slot. */
-int LoadIRXModule(void *arg0, void *arg1) {
+int LoadIRXModule(void *module, void *size) {
     int buf[4];
     int result;
     int modid;
     int status;
     int ret = 1;
 
-    result = sce_sif_alloc_iop_heap((int)arg1);
-    buf[0] = (int)arg0;
+    result = sce_sif_alloc_iop_heap((int)size);
+    buf[0] = (int)module;
     buf[1] = result;
-    buf[2] = (int)arg1;
+    buf[2] = (int)size;
     buf[3] = 0;
     modid = sce_sif_set_dma(buf, 1);
     if (modid != 0) {

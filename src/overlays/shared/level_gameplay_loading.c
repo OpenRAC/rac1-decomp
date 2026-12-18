@@ -598,7 +598,7 @@ extern char *level_render_setup_packet_copy MACRO_ADDR;
 
 /* Loads a level's gameplay file into the level heap: settings, lights, ties, shrubs, mobys, paths and the occlusion
    tables; returns the heap cursor. */
-char *load_level_gameplay(int arg0) {
+char *load_level_gameplay(int full) {
     Hdr_422D8 *hdr;
     char *mem;
     float *ship;
@@ -614,7 +614,7 @@ char *load_level_gameplay(int arg0) {
 #ifdef OPENRAC_HAS_DISC
     expanded_ram = get_memory_size() > 0x02000000;
 #endif
-    if (arg0 == 0) {
+    if (full == 0) {
         if (pal_mode != 0) {
             CHECK_LEVEL_HEAP(mem, disc_table_r2.sound_archive_alt.size);
             Load_r(mem, disc_table_r2.sound_archive_alt.sector, disc_table_r2.sound_archive_alt.size);

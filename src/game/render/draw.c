@@ -2048,7 +2048,7 @@ void FadeToBlack(int frames) {
 extern CutsceneState render_sequence;
 #define SUBTITLE_COLOR 0x80B0B0B0
 extern int g_game_language MACRO_ADDR;
-extern void FontSetWindow(void *arg0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
+extern void FontSetWindow(void *, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
 extern void font_print_window_regular_l(void *, long, char *, int) __asm__("func_001F7560");
 extern void DrawUIFrame(int, int, int, int, int);
 
@@ -2667,7 +2667,7 @@ int measure_text_width(unsigned char *str, int count, void *glyphs) {
     return width;
 }
 
-extern int measure_text_width(unsigned char *arg0, int arg1, void *arg2);
+extern int measure_text_width(unsigned char *, int, void *);
 
 /* How wide a text is in the normal font. */
 int measure_text_width_regular(unsigned char *text, int count) {

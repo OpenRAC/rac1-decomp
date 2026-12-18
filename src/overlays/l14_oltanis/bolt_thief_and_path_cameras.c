@@ -543,7 +543,7 @@ int update_bolt_thief_path_movement(char *moby) {
     return r;
 }
 
-extern int fast_dec_timer_r(int *arg0) __asm__("func_001F9908");
+extern int fast_dec_timer_r(int *) __asm__("func_001F9908");
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
@@ -1123,7 +1123,7 @@ void initialize_morphoray_private_state(Moby *moby) {
     d->size[2] = 2.5f;
 }
 
-extern int fast_dec_timer_r(int *arg0) __asm__("func_001F9908");
+extern int fast_dec_timer_r(int *) __asm__("func_001F9908");
 
 extern unsigned char *spawn_timed_sprite_particle(float f, void *pos, int a1, unsigned char a2, int idx, int flag,
                                                   int s, int mode);

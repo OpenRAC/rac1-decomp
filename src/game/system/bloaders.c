@@ -46,14 +46,14 @@ typedef struct {
    0x200 bytes when +0x14 is set, else 0x400, then w * h pixels) to GS
    memory: the 16x16 CLUT to block cbp >> 8, the pixels as PSMT8H to
    tbp >> 8 with a buffer width of w / 64 (at least 1), and writes the
-   matching TEX0 (SCE_GS_SET_TEX0 with TCC 1, CLD 4) plus 1, 0 to arg1.
+   matching TEX0 (SCE_GS_SET_TEX0 with TCC 1, CLD 4) plus 1, 0 to TEX0_OUT.
    The descriptor is a zeroed stack struct, so its fields are re-read
    after the calls as retail does. */
-void LoadPifAsPSMT8H(void *arg0, void *arg1, int tbp, int cbp) {
+void LoadPifAsPSMT8H(void *pif_data, void *tex0_out, int tbp, int cbp) {
     PifTex d;
     GsLoadImage li;
-    PifHeader *pif = arg0;
-    unsigned long *out = arg1;
+    PifHeader *pif = pif_data;
+    unsigned long *out = tex0_out;
     int c;
 
     FastMemSet(&d, 0, sizeof(d));

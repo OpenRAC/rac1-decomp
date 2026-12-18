@@ -15,8 +15,8 @@
  * note there.
  */
 
-extern long __sseek(void *arg0, void *arg1, void *arg2);
-extern int __sclose(void *arg0);
+extern long __sseek(void *, void *, void *);
+extern int __sclose(void *);
 
 /* Reclaimed from a banked revert. The old note blamed retail's
    dsll32/dsra32 on a sign-extension this compiler "does not emit for an
@@ -35,9 +35,9 @@ extern int __sclose(void *arg0);
    the call site goes through a declaration that spells the return type the
    way retail's header did. Emits a plain `jal reentrant_read`. */
 
-int __sread(void *arg0, void *arg1, void *arg2) {
-    FILE_nl *s = (FILE_nl *)arg0;
-    int r = reentrant_read((int *)s->_data, (void *)(int)s->_file, arg1, arg2);
+int __sread(void *file, void *buf, void *n) {
+    FILE_nl *s = (FILE_nl *)file;
+    int r = reentrant_read((int *)s->_data, (void *)(int)s->_file, buf, n);
     if (r >= 0) {
         s->_offset += r;
     } else {
@@ -51,13 +51,13 @@ int __sread(void *arg0, void *arg1, void *arg2) {
    itself: retail's trailing dsll32/dsra32 pair is _write_r's 64-bit
    result being handed back through this function's int return type. */
 
-int __swrite(void *arg0, void *arg1, void *arg2) {
-    FILE_nl *s = arg0;
+int __swrite(void *file, void *buf, void *n) {
+    FILE_nl *s = file;
     if ((unsigned short)s->_flags & 0x100) { /* __SAPP: append */
         _lseek_r(s->_data, (void *)(int)s->_file, (void *)0, (void *)2);
     }
     *(unsigned short *)&s->_flags &= 0xEFFF;
-    return _write_r(s->_data, (void *)(int)s->_file, arg1, arg2);
+    return _write_r(s->_data, (void *)(int)s->_file, buf, n);
 }
 
 /* Third of the family. This one keeps the 64-bit type all the way out --
@@ -67,9 +67,9 @@ int __swrite(void *arg0, void *arg1, void *arg2) {
 extern long func_00114518_wide(int *errOut, void *a, void *b, void *c) __asm__("func_00114518");
 
 /* newlib __sseek: lseek for a FILE; keeps the offset when it worked. */
-long __sseek(void *arg0, void *arg1, void *arg2) {
-    FILE_nl *s = (FILE_nl *)arg0;
-    long r = func_00114518_wide((int *)s->_data, (void *)(int)s->_file, arg1, arg2);
+long __sseek(void *file, void *offset, void *whence) {
+    FILE_nl *s = (FILE_nl *)file;
+    long r = func_00114518_wide((int *)s->_data, (void *)(int)s->_file, offset, whence);
     if (r == -1) {
         s->_flags = (unsigned short)s->_flags & 0xEFFF;
     } else {
@@ -81,8 +81,8 @@ long __sseek(void *arg0, void *arg1, void *arg2) {
 
 /* newlib's __sclose. It returns the close result: 2.9-ee tail-calls a
    void function that ends in a call, which retail does not have here. */
-int __sclose(void *arg0) {
-    FILE_nl *self = arg0;
+int __sclose(void *file) {
+    FILE_nl *self = file;
     return _close_r(self->_data, self->_file);
 }
 

@@ -174,17 +174,17 @@ void initialize_leg_rig(struct Moby *moby, LegRig_p *rig) {
 
 /* Finds the entry of arg1's 13-pointer table whose first word equals arg0's byte at 0x52, then calls on it or returns
    a byte. */
-int rig_pick_mode(char *arg0, char *arg1, float t) {
-    int **p = (int **)(arg1 + 112);
+int rig_pick_mode(char *moby, char *rig, float t) {
+    int **p = (int **)(rig + 112);
     int *found = 0;
     int i;
     for (i = 12; i >= 0; i--) {
         int *e = *p++;
-        if (*e == (int)(unsigned char)arg0[82])
+        if (*e == (int)((Moby *)moby)->seq)
             found = e;
     }
     if (found == 0)
-        return (unsigned char)arg1[182];
+        return (unsigned char)rig[182];
     return walker_gait_mask(found, t);
 }
 

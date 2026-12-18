@@ -375,8 +375,8 @@ void draw_ship_hud(Moby *moby) {
     struct Hero *base;
     struct Hero *g;
     void *list[12];
-    int sp40;
-    int sp44;
+    int screen_x;
+    int screen_y;
     int tex;
     int i;
     unsigned char n;
@@ -449,7 +449,7 @@ void draw_ship_hud(Moby *moby) {
     append_rotated_sprite_quad(ex, ey, 10.0f, 10.0f, 0.0f, 31, 31, tex, 0xFFFFF3, 0xFF20FF20, 0, 0, 0.5f, 0.5f);
     update_ship_lock_on_target((int)moby, ((char *)d));
     if (d->target != 0) {
-        project_world_point_to_screen_pixels(*(char **)&d->target + 16, &sp40, &sp44, 0);
+        project_world_point_to_screen_pixels(*(char **)&d->target + 16, &screen_x, &screen_y, 0);
         if (d->target_timer > lock_hold_frames) {
             t = IntToFloat(d->target_timer - lock_hold_frames);
             t = t / IntToFloat(lock_fade_frames);
@@ -458,14 +458,14 @@ void draw_ship_hud(Moby *moby) {
             if (m > 1.0f)
                 m = 1.0f;
             c = truncate_float_to_s32_r(m * 96.0f);
-            draw_quarter_turn_textured_quads(IntToFloat(sp40), IntToFloat(sp44), k,
+            draw_quarter_turn_textured_quads(IntToFloat(screen_x), IntToFloat(screen_y), k,
                                              normalize_angle(IntToFloat(level_frame) / 30.0f), 0, 255, 0, c);
             d->lock_target = 0;
         } else {
             a = 255;
             if ((d->target_timer / scale_ticks(20)) & 1)
                 a = 0;
-            draw_quarter_turn_textured_quads(IntToFloat(sp40), IntToFloat(sp44), 1.0f, 0.0f, 255, a, 0, 96);
+            draw_quarter_turn_textured_quads(IntToFloat(screen_x), IntToFloat(screen_y), 1.0f, 0.0f, 255, a, 0, 96);
             d->lock_target = d->target;
         }
     }

@@ -10,10 +10,10 @@
  * 2.9-ee (Makefile.sn, EE29_CORE), like libc.a.
  */
 
-int _fstat_r(int *errOut, void *arg1, void *arg2) {
+int _fstat_r(int *errOut, void *fd, void *st) {
     int r;
     SbrkErrno = 0;
-    r = libc_glue_fstat(arg1, arg2);
+    r = libc_glue_fstat(fd, st);
     if (r == -1 && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }

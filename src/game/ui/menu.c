@@ -779,8 +779,8 @@ extern unsigned char *map_coverage_buffer;
 
 /* Saves what was seen with less detail: one bit for each 4x4 points, set when at least 8 of them were seen. The first
    byte gets the mark that says it is not packed. */
-void downsample_map_coverage(void *arg0) {
-    unsigned char *dst = arg0;
+void downsample_map_coverage(void *buffer) {
+    unsigned char *dst = buffer;
     int acc[128];
     NibbleBits bits;
     unsigned char *src;

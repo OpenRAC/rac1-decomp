@@ -2,6 +2,7 @@
    Starts at 0x0024FD50 (was mobyfunc_0024FD50.c). */
 #include "common.h"
 #include "callees.h"
+#include "structs/moby.h"
 #include "include_asm.h"
 #include "game/moby/mobyfunc.h"
 #include "asm_functions/executable.h"
@@ -329,37 +330,30 @@ int SlotTable_Insert(int value) {
     return -1;
 }
 INCLUDE_ASM("asm/overlays", func_L00_00250700);
-/* Scale the object's local vertex (built via get_moby_joint_matrices into a local
-   0x40-byte scratch buffer) by arg0+0x2C in 1/1024 units, writing the
-   scaled result to arg2, then run arg2 through the two per-object
-   transforms at arg0+0xC0 and arg0+0x10.  Same family as get_moby_joint_matrix_in_level in
-   src/game/moby/mobyfunc.c, but the scaling target here is a caller-supplied
-   vec4 (arg2) rather than a field of a caller-supplied 0x40-byte struct.
-   0x3A800000 is exactly 2^-10. */
-
-/* Writes the world position of joint arg1 of moby arg0 to arg2. */
-void moby_point_position(char *arg0, int arg1, void *arg2) {
+/* Writes the world position of joint JOINT of MOBY to OUT: the joint's place, scaled by moby->scale / 1024, turned
+   by the moby's matrix and moved to its position. */
+void moby_point_position(char *moby, int joint, void *out) {
     char buf[64];
     int n;
     float s;
 
-    s = *(float *)(arg0 + 44) * 0.0009765625f;
-    n = arg1;
-    get_moby_joint_matrices(arg0, 1, &n, buf);
-    FastVecScale(arg2, buf + 48, s);
-    transform_vector_by_basis(arg2, arg2, arg0 + 192);
-    FastVecAdd(arg2, arg2, arg0 + 16);
+    s = ((Moby *)moby)->scale * (1.0f / 1024);
+    n = joint;
+    get_moby_joint_matrices(moby, 1, &n, buf);
+    FastVecScale(out, buf + 48, s);
+    transform_vector_by_basis(out, out, &((Moby *)moby)->rot_row0);
+    FastVecAdd(out, out, &((Moby *)moby)->pos);
 }
 
 /* Builds a matrix from the object's rotation, then rescales and offsets each entry of an attach list. */
-void compute_selected_world_matrices(char *o, int n, int *arg2, char *out) {
+void compute_selected_world_matrices(char *o, int n, int *joints, char *out) {
     char buf[64];
     float s;
     int i;
 
     s = *(float *)(o + 44) * 0.0009765625f;
     copy_matrix_rotation(buf, o + 192);
-    get_moby_joint_matrices(o, n, arg2, out);
+    get_moby_joint_matrices(o, n, joints, out);
     for (i = 0; i < n; i++) {
         multiply_matrix(out + i * 64, buf, out + i * 64);
         FastVecScale(out + i * 64 + 48, out + i * 64 + 48, s);
