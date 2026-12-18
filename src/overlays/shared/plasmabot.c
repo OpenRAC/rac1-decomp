@@ -32,6 +32,7 @@
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
 #include "structs/hit_message.h"
+#include "structs/path.h"
 extern char hero_pos[];
 extern struct Hero g_hero;
 extern s32 g_hero_moby;
@@ -1439,7 +1440,7 @@ typedef struct {
     f32 spin_z;
     u8 pad2C[4];
     f32 velocity[3];
-} Data_dfd10;
+} PathDebrisVars;
 extern f32 path_debris_gravity SDATA(path_debris_gravity);
 extern f32 path_debris_drag SDATA(path_debris_drag);
 extern f32 path_debris_drag_min_speed SDATA(path_debris_drag_min_speed);
@@ -1448,7 +1449,7 @@ extern f32 path_debris_drag_min_speed SDATA(path_debris_drag_min_speed);
    something or leaves the map.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b17d8.c, FUN_L14_002dfd10. */
 void path_or_ballistic_debris_update(struct Moby *moby) {
-    Data_dfd10 *data = (Data_dfd10 *)moby->pvars;
+    PathDebrisVars *data = (PathDebrisVars *)moby->pvars;
     Vec4 probe;
     f32 vec[4];
     f32 *velocity;
@@ -1517,7 +1518,7 @@ unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mod
     unsigned char *m = CreateMoby(403);
     unsigned char *pos;
     if (m != 0) {
-        char *d = ((char *)((Moby *)m)->pvars);
+        PathDebrisVars *d = (PathDebrisVars *)((Moby *)m)->pvars;
         float vec[8];
         pos = (unsigned char *)&((Moby *)m)->pos;
         qcopy(pos, &((Moby *)owner)->pos);
@@ -1526,23 +1527,23 @@ unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mod
         ((Moby *)m)->update_dist = 255;
         ((Moby *)m)->draw_dist = 255;
         ((Moby *)m)->visible = 1;
-        *(char **)d = owner;
+        d->owner = (Moby *)owner;
         if (((Moby *)m)->state == 0) {
             int index;
             char *path;
             int *fields = (int *)d;
-            ((Data_dfd10 *)d)->timer = scale_ticks(90);
+            d->timer = scale_ticks(90);
             path = (char *)race_paths;
-            *(float *)(d + 8) = *scale * g_frame_time;
+            d->path_speed = *scale * g_frame_time;
             index = *(int *)(((char *)((Moby *)owner)->pvars) + 0x60);
             fields[5] = 0;
             fields[3] = index;
             fields[4] = 0;
             find_nearest_path_point(*(void **)(path + index * 0x20 + 0x10), pos, vec, fields + 4, fields + 5, 0, 20.0f,
-                                    5.0f, *(float *)(d + 0x14));
+                                    5.0f, d->path_u);
         } else {
             float angle;
-            *(int *)(d + 4) = scale_ticks(200);
+            d->timer = scale_ticks(200);
             FastVecSub(vec, pos, hero_pos);
             vec[2] = 0.0f;
             vec_scale_to_length(
@@ -1550,12 +1551,12 @@ unsigned char *spawn_path_or_ballistic_debris(char *owner, float *scale, int mod
                 random_float_between(path_debris_min_speed * frame_scale, path_debris_max_speed * frame_scale));
             FastVecCross(vec + 4, hero_pos + 0x210, vec);
             angle = randf_sym(DEG(33), DEG(80));
-            rotate_vector_around_axis(d + 0x30, vec, hero_pos + 0x210, angle);
-            *(float *)(d + 0x38) =
+            rotate_vector_around_axis(d->velocity, vec, hero_pos + 0x210, angle);
+            d->velocity[2] =
                 random_float_between(path_debris_min_spin * frame_scale, path_debris_max_spin * frame_scale);
-            *(float *)(d + 0x20) = randf_sym(0.0f, DEG(0.5));
-            *(float *)(d + 0x24) = randf_sym(DEG(3), DEG(8));
-            *(float *)(d + 0x28) = randf_sym(0.0f, DEG(1));
+            d->spin_x = randf_sym(0.0f, DEG(0.5));
+            d->spin_y = randf_sym(DEG(3), DEG(8));
+            d->spin_z = randf_sym(0.0f, DEG(1));
         }
         moby_build_matrix(m);
     }
@@ -1700,21 +1701,21 @@ struct InitializeMobyPathStateVars {
 /* Recomputes a path's segment lengths, aims the moby along its first segment, and recomputes a second path. */
 void initialize_moby_path_state(Moby *moby) {
     struct InitializeMobyPathStateVars *data = (struct InitializeMobyPathStateVars *)moby->pvars;
-    char *p;
+    LevelPath *p;
     int i;
-    p = l14_paths[data->unk_D8];
-    for (i = 0; i < *(int *)p - 1; i++) {
-        *(float *)(p + 0x1C + i * 16) = fast_vec_dist(p + 0x10 + i * 16, p + 0x20 + i * 16);
+    p = (LevelPath *)l14_paths[data->unk_D8];
+    for (i = 0; i < p->count - 1; i++) {
+        p->points[i].w = fast_vec_dist(&p->points[i], &p->points[i + 1]);
     }
     data->unk_D0 = 0;
     data->unk_D4 = 0;
-    qcopy(&moby->pos, p + 0x10);
-    moby->rot.z = fast_atan2(*(float *)(p + 0x20) - *(float *)(p + 0x10), *(float *)(p + 0x24) - *(float *)(p + 0x14));
+    qcopy(&moby->pos, &p->points[0]);
+    moby->rot.z = fast_atan2(p->points[1].x - p->points[0].x, p->points[1].y - p->points[0].y);
     data->unk_F0 = data->unk_E4 = data->unk_E8 = data->unk_EC = 0.0f;
     if (data->unk_FC != 1) {
-        p = l14_paths[data->unk_DC];
-        for (i = 0; i < *(int *)p - 1; i++) {
-            *(float *)(p + 0x1C + i * 16) = fast_vec_dist(p + 0x10 + i * 16, p + 0x20 + i * 16);
+        p = (LevelPath *)l14_paths[data->unk_DC];
+        for (i = 0; i < p->count - 1; i++) {
+            p->points[i].w = fast_vec_dist(&p->points[i], &p->points[i + 1]);
         }
     }
 }
@@ -1939,18 +1940,18 @@ void bolt_thief_mine_update(struct Moby *moby) {
     moby->rot.z = FastAddRots(moby->rot.z, vars->spin[2]);
 }
 
-/* Spawns moby Mine at the given position, owned by owner, with three randomised angle values. */
+/* Spawns a floating mine at POS, linked to OWNER, with three random spin speeds. */
 unsigned char *spawn_bolt_thief_mine(Moby *owner, char *pos) {
     Moby *m = CreateMoby(933);
     if (m != 0) {
-        char *d = ((char *)m->pvars);
-        *(unsigned char **)d = owner;
-        *(int *)(d + 8) = 0;
-        *(int *)(d + 0xC) = 0;
-        *(float *)(d + 4) = -1.0f;
-        *(float *)(d + 0x10) = random_float_between(0.0104719754f, 0.0209439509f);
-        *(float *)(d + 0x14) = random_float_between(0.00698131695f, 0.0139626339f);
-        *(float *)(d + 0x18) = random_float_between(0.00349065848f, 0.00698131695f);
+        FloatMineVars *d = (FloatMineVars *)m->pvars;
+        d->link = owner;
+        d->z_speed = 0.0f;
+        d->phase = 0.0f;
+        d->rest_z = -1.0f;
+        d->spin[0] = random_float_between(DEG(0.6), DEG(1.2));
+        d->spin[1] = random_float_between(DEG(0.4), DEG(0.8));
+        d->spin[2] = random_float_between(DEG(0.2), DEG(0.4));
         qcopy(&m->pos, pos);
         m->rot.z = owner->rot.z;
         m->state = 0;

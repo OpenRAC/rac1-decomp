@@ -26,6 +26,8 @@
 #include "game/gameplay/actuator.h"
 #include "game/system/pad.h"
 #include "structs/gs_packet.h"
+#include "structs/level_memory.h"
+#include "structs/space_flight.h"
 
 /*
  * bmain.cpp in the original source; text 0x1E9808-0x1E9E70.
@@ -89,8 +91,8 @@ void start_level(int level) {
         memcard_update_state();
     }
     {
-        char *g = level_resource_buffers;
-        t = *(int *)(g + 0x1C);
+        LevelMemory *g = (LevelMemory *)level_resource_buffers;
+        t = g->end;
     }
     play_mpeg_movie(b, a, t + 0x100000, t + 0x400000, 0);
     sce_cd_sync_s(0);
@@ -292,7 +294,7 @@ void startlevel(void) {
     }
     p = level_render_state;
     space_load_level = g_current_level_index;
-    *(s16 *)(p + 0x2A) = 1;
+    ((SpaceFlight *)p)->unk2A = 1;
     g_current_level_index = -1;
     DoSpaceTransition();
 }

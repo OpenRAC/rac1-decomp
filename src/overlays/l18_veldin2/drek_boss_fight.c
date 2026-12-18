@@ -2023,7 +2023,8 @@ void update_drek_boss_damage_and_phase_transitions(char *moby) {
             if (step != 0.0f) {
                 float unclamped_health;
                 if (((Moby *)moby)->state == 2) {
-                    if (hit_record != 0 && (*(int *)(hit_record + 0x24) & 0x80000) && ((Moby *)moby)->next_seq != 14) {
+                    if (hit_record != 0 && (((struct HitMessage *)hit_record)->flags & 0x80000) &&
+                        ((Moby *)moby)->next_seq != 14) {
                         MobyBlendAnimation(moby, 14, 5, 1);
                     }
                 }

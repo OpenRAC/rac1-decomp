@@ -2,33 +2,35 @@
    at 0x002664B0 (was music_002664B0.c). */
 #include "common.h"
 #include "include_asm.h"
+#include "structs/music.h"
 
-extern char cd_read_state[];
-/* Requests a music track and stinger. */
+extern struct MusicStreamState cd_read_state;
+/* Asks for music TRACK: it starts at once when the primary and transition streams are idle, else it waits in
+   requested_track with STINGER as the transition track. */
 void request_music_track(int track, int stinger) {
-    char *b = cd_read_state;
-    if (*(short *)(b + 56) == track) {
-        if (*(signed char *)(b + 34) == -1)
+    struct MusicStreamState *b = &cd_read_state;
+    if (b->primary.track == track) {
+        if (b->requested_track == -1)
             return;
     }
-    if (*(short *)(b + 62))
+    if (b->primary.state)
         goto pending;
-    if (*(short *)(b + 118))
+    if (b->transition.state)
         goto pending;
-    *(short *)(b + 56) = track;
+    b->primary.track = track;
     return;
 pending:
-    cd_read_state[34] = track;
-    cd_read_state[35] = stinger;
+    cd_read_state.requested_track = track;
+    cd_read_state.requested_transition_track = stinger;
 }
 INCLUDE_ASM("asm/overlays", func_L00_002664F4);
-/* Sets the value of each active music track slot to v. */
-void music_set_active_track_value(int v) {
-    char *b = cd_read_state;
-    if (*(short *)(b + 0x40) & 0x8000)
-        *(short *)(b + 66) = v;
-    if (*(short *)(b + 0x78) & 0x8000)
-        *(short *)(b + 122) = v;
-    if (*(short *)(b + 0x5C) & 0x8000)
-        *(short *)(b + 94) = v;
+/* Sets the pause timer of each paused stream to TIMER. */
+void music_set_active_track_value(int timer) {
+    struct MusicStreamState *b = &cd_read_state;
+    if (b->primary.pause_flags & (STREAM_PAUSED & 0xFFFF))
+        b->primary.pause_timer = timer;
+    if (b->transition.pause_flags & (STREAM_PAUSED & 0xFFFF))
+        b->transition.pause_timer = timer;
+    if (b->secondary.pause_flags & (STREAM_PAUSED & 0xFFFF))
+        b->secondary.pause_timer = timer;
 }

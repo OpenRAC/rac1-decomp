@@ -395,7 +395,7 @@ void gadgebot_spawn_pad_update(Moby *moby) {
 /* Sets the moby to state 2 and calls initialize_moby_particle_effect. */
 void initialize_moby_particle_effect_state(char *moby) {
     moby[32] = 2;
-    *(unsigned short *)(moby + 0x34) &= 65470;
+    ((Moby *)moby)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     initialize_moby_particle_effect(moby);
 }
 typedef int u128_9AA8 __attribute__((mode(TI)));
@@ -3037,7 +3037,8 @@ void respawn_volume_update(char *m) {
     hero_data = &hero_global;
     if (hero_data->state.current == HERO_STATE_RIDE) {
         ship_moby = hero_data->ship_moby;
-        if (ship_moby != 0 && ship_moby->state != 254 && ship_moby->state != 253 && hero_data->ship_oclass == 69) {
+        if (ship_moby != 0 && ship_moby->state != 254 && ship_moby->state != 253 &&
+            hero_data->ship_oclass == MOBY_CLASS_FIGHTER_JET_69) {
             return;
         }
     }

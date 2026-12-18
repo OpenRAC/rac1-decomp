@@ -961,7 +961,7 @@ void handle_amoeboid_hits(unsigned char *m) {
         m[32] = 2;
         m[49] = 0;
         *(int *)(m + 148) = 0;
-        *(unsigned short *)(m + 0x34) |= 1;
+        ((Moby *)m)->flags |= MOBY_HIDDEN;
         spawn_amoeboid_hit_sparks(m, b);
         Moby_PlaySound(0, 0, (int)m);
         o = r->source;

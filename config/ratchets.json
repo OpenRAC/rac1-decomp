@@ -1,5 +1,5 @@
 {
-  "address_names_in_code": 4872,
+  "address_names_in_code": 4868,
   "address_names_in_comments": 796,
   "asm_aliases": 2008,
   "base_offsets": 6,
@@ -13,9 +13,9 @@
   "local_struct_typedefs": 1887,
   "long_lines": 560,
   "numbered_names": 133,
-  "oclass_literals": 158,
-  "offsets_in_comments": 312,
-  "raw_offset_casts": 109,
+  "oclass_literals": 153,
+  "offsets_in_comments": 237,
+  "raw_offset_casts": 70,
   "tab_lines": 0,
   "uncommented_functions": 0,
   "worker_notes_in_comments": 0

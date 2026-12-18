@@ -1020,7 +1020,7 @@ void raise_unlock_sequence_mobys(Moby *moby) {
         char *o = base + ((*(unsigned short *)p & 0x7FFF) << 8);
         float a = *h++;
         float lo = a - 20.0f;
-        *(unsigned short *)(o + 0x34) &= 65470;
+        ((Moby *)o)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
         *(float *)(o + 24) = lo + (a - lo) * t;
     } while (*p++ >= 0);
 }

@@ -2660,7 +2660,7 @@ int draw_menu_preview_objects(MenuScreen *screen) {
         if (menu_preview_slot_draw_enabled[i] == 0) {
             continue;
         }
-        if (i == 7 && ((Moby **)screen->data.raw.slots)[7]->oclass == 74) {
+        if (i == 7 && ((Moby **)screen->data.raw.slots)[7]->oclass == MOBY_CLASS_MINE_74) {
             Moby *hero = ((Moby **)screen->data.raw.slots)[0];
             if (hero->seq != hero->next_seq) {
                 continue;

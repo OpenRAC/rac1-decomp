@@ -2439,9 +2439,9 @@ void update_blarg_trooper_attachment(unsigned char *moby) {
         update_moby_bone_attachment(moby, target, 1);
         current = *(unsigned char **)&data->attachment;
         if (((Moby *)moby)->flags & MOBY_HIDDEN) {
-            *(unsigned short *)(current + 0x34) |= 0x41;
+            ((Moby *)current)->flags |= (MOBY_HIDDEN | MOBY_NO_ANIM);
         } else {
-            *(unsigned short *)(current + 0x34) &= 65470;
+            ((Moby *)current)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
         }
     } else {
         char vector[16];

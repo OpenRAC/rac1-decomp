@@ -33,8 +33,8 @@ void start_level(int level) {
         memcard_update_state();
     }
     {
-        char *g = level_resource_buffers;
-        t = *(int *)(g + 0x1C);
+        LevelMemory *g = (LevelMemory *)level_resource_buffers;
+        t = g->end;
     }
     play_mpeg_movie(b, a, t + 0x100000, t + 0x400000, 0);
     sce_cd_sync_s(0);

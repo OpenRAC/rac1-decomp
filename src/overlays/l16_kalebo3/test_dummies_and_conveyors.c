@@ -3263,7 +3263,7 @@ void PathPickup_Update(Moby *moby) {
                         m = FindMobyByDataId(moby, d->spawn_id);
                         if (m != 0) {
                             m[32] = 2;
-                            *(unsigned short *)(m + 0x34) |= 1;
+                            ((Moby *)m)->flags |= MOBY_HIDDEN;
                             m[49] = 0;
                             *(int *)(m + 148) = 0;
                         }

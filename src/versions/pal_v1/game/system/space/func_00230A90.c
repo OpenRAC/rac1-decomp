@@ -167,7 +167,7 @@ void update_resident_gameplay_state(void) {
                 moby->rot.z = level_render_state.ship->rot.z;
                 moby->unk71 = 255;
                 refresh_moby_spatial_bounds_s(moby);
-                if (moby->oclass == 0) {
+                if (moby->oclass == MOBY_CLASS_RATCHET) {
                     if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
                         if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
                             moby->shadow_range = 0;
@@ -204,7 +204,7 @@ void update_resident_gameplay_state(void) {
                 if (moby->oclass == 10) {
                     noop_callback_f(moby);
                 }
-                if (moby->oclass == 0) {
+                if (moby->oclass == MOBY_CLASS_RATCHET) {
                     noop_callback_e_s(moby);
                     if ((g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] != 0) ||
                         g_current_level_index_r == LEVEL_GEMLIK) {

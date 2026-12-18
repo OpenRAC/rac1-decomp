@@ -382,6 +382,7 @@ src/overlays/shared/mine_bomb_and_debris.c	gold_devastator_missile_update	kept	t
 src/overlays/shared/mine_bomb_and_debris.c	nanotech_crate_fragment_update	kept	coll_hit_result.pushed
 src/overlays/shared/mine_bomb_and_debris.c	predict_throw_landing	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
 src/overlays/shared/moby_drops_and_death.c	-	kept	short and MACRO_ADDR select how each function addresses this global
+src/overlays/shared/moby_frame_packet.c	apply_nearest_environment_sample	kept	crossfade_state == 0 and requested_track == -1 of cd_read_state, read as one word
 src/overlays/shared/moby_ground_collision.c	-	kept	
 src/overlays/shared/moby_ground_collision.c	-	kept	`void`,
 src/overlays/shared/moby_ground_collision.c	-	kept	an int, and the goto into the

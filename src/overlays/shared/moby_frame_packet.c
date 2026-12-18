@@ -410,6 +410,7 @@ void apply_nearest_environment_sample(char *o) {
     if (*(int *)(e3 + 40) >= 0) {
         h = cd_read_state;
         if (*(short *)(h + 62) == 0) {
+            /* KEPT: crossfade_state == 0 and requested_track == -1 of cd_read_state, read as one word. */
             if ((*(int *)(h + 0x20) & 0xFFFFFF) == 0xFF0000) {
                 *(unsigned short *)(h + 56) = *(int *)(e3 + 40);
             }

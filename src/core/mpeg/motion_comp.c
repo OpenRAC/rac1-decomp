@@ -427,8 +427,8 @@ short mpeg_get_dmvector(int decoder) {
 
 /* dualPrimeVector (libmpeg.a:mpc.o): ISO/IEC 13818-2 7.6.3.6
  * Dual_Prime_Arithmetic(), matching mpeg2decode reference source
- * (motion.c) line for line. picture_structure (+0x174) and
- * top_field_first (+0x178) come from the bitstream-state struct instead
+ * (motion.c) line for line. picture_structure and
+ * top_field_first come from the bitstream-state struct instead
  * of globals; FRAME_PICTURE == 3, TOP_FIELD == 1 (ISO encoding).
  */
 void dualPrimeVector(void *decoder, int DMV[][2], int *dmvector, int mvx, int mvy) {
@@ -610,12 +610,12 @@ extern int _motionComp0(void *, int, int, int, int, void *, void *, void *);
  * must succeed; if this macroblock doesn't already have a pending
  * mbAddressIncrement (mbInc==0, i.e. a fresh slice), peek 23 bits looking
  * for the next slice_start_code prefix, and if found read the next
- * mbAddressIncrement (mb_address_increment) -- both faulting through +0x11C;
+ * mbAddressIncrement (mb_address_increment) -- both faulting through slice_error;
  * decode (decMB0, _decMB0) when mbInc==1, else skip (skipMB0,
  * _skipMB0) the run of skipped macroblocks; run motion compensation
  * (motionComp0, _motionComp0) on the result; for every macroblock after
  * the first, run the previous macroblock's IPU motion-comp dispatch
- * (doMC, _doMC) using the alternating +0x810 buffer index before
+ * (doMC, _doMC) using the alternating mb_buf_index buffer index before
  * flipping it; advance mbAddr and consume one mbInc, looping until the
  * picture's macroblocks are exhausted (return 0) or a fault (1/2/3)
  * happens along the way.
@@ -1089,9 +1089,9 @@ done:
 /*
  * IPU command send: wait_ipu_idle's wait (IPU_CTRL & 0x80004000 ==
  * 0x80000000, a dispatch_mpeg_cb_nodata kick every 5001 spins) inlined, then
- * cmd = arg1 | 0x40000000 to IPU_CMD, s+0x818 = IpuCommandTable[cmd >> 28]
- * (send_ipu_command inlined), s+0x838 = the narrowed wait_ipu_cmd_result result,
- * s+0x83C = 0x20.
+ * cmd = arg1 | 0x40000000 to IPU_CMD, s->ipu_cmd_status = IpuCommandTable[cmd >> 28]
+ * (send_ipu_command inlined), s->bit_buffer = the narrowed wait_ipu_cmd_result result,
+ * s->bit_count = 0x20.
  *
  * Written plainly it is exact under 2.9-ee, which rematerialises the
  * MMIO constants inside the loop and keeps only %hi(IpuCommandTable) in $18,
@@ -1193,9 +1193,9 @@ typedef struct {
  * nextStartCode, Get_Bits32, dispatch on the start code: sequence_header
  * (0x1B3, _sequenceHeader), group_start (0x1B8, _groupOfPicturesHeader groupOf...),
  * picture_start (0x100, picture_header pictureHeader then a PTS/DTS-style
- * query through dispatch_mpeg_callback, whose two 64-bit outputs land at +0x828/
- * +0x830), sequence_end (0x1B7, returns 0), anything else loops again.
- * On picture_start it returns picture_coding_type (+0x150).
+ * query through dispatch_mpeg_callback, whose two 64-bit outputs land at pts/
+ * dts), sequence_end (0x1B7, returns 0), anything else loops again.
+ * On picture_start it returns picture_coding_type.
  */
 int mpeg_next_header(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1232,7 +1232,7 @@ extern void update_temp_track_data(void *, int);
 /* pictureHeader (libmpeg.a:mpc.o): ISO/IEC 13818-2 6.2.3 picture_header().
  * temporal_reference (+bits 10) is kept live across the whole function to
  * feed update_temp_track_data (updateTempTackData) at the end. picture_coding_type
- * (+0x150) is re-read from the struct at each use rather than kept in a
+ * is re-read from the struct at each use rather than kept in a
  * local -- it must survive calls that could (as far as the compiler
  * knows) touch the struct. P_TYPE/B_TYPE (2/3) is the classic
  * (x-2)<2u range check; B_TYPE alone is a plain ==3.
@@ -1354,8 +1354,8 @@ void extra_bit_information(void *decoder) {
 }
 
 /* updateTempTackData (libmpeg.a:mpc.o): Update_Temporal_Reference_Tracking_Data
- * Updates bitstream frame numbers based on picture_coding_type (+0x150),
- * Temporal_Reference_Base (+0x84C), and GOP reset state (+0x854).
+ * Updates bitstream frame numbers based on picture_coding_type,
+ * temporal_reference_base, and temporal_reference_gop_reset.
  */
 void update_temp_track_data(void *decoder, int temporal_reference) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1392,11 +1392,11 @@ void update_temp_track_data(void *decoder, int temporal_reference) {
  * group_of_pictures_header(). The reference decoder's "if (ld == &base)"
  * scalable-layer bookkeeping collapses to unconditional field updates here
  * (this port keeps one bitstream state, not a base/enhancement pair):
- * Temporal_Reference_Base (+0x84C) = True_Framenum_max (+0x850) + 1,
- * Temporal_Reference_GOP_Reset (+0x854) = 1, plus a +0xE8 reset.
+ * temporal_reference_base = true_framenum_max + 1,
+ * temporal_reference_gop_reset = 1, plus a unkE8 reset.
  * Then drop_flag(1), hour(5), minute(6), marker_bit(1), sec(6), frame(6)
  * are read and discarded (dead outside VERBOSE), while closed_gop(1) and
- * broken_link(1) are kept at +0x1A4/+0x1A8; ends with a tail call into
+ * broken_link(1) are kept at closed_gop/broken_link; ends with a tail call into
  * extensionAndUserData.
  */
 void _groupOfPicturesHeader(void *decoder) {
@@ -1426,9 +1426,10 @@ extern char str_mpeg_load_chroma_non_intra_qm[];
  * software copy loops, this hardware-assisted port just flags the IPU to
  * pull the following intra/non-intra matrix straight off the bitstream
  * (waitIpuIdle, sendIpuCommand(0x50000000 / 0x58000000), waitIpuIdle) when
- * load_intra/non_intra_quantizer_matrix is set, storing the flag at
- * +0x840/+0x844 either way. The chroma variants aren't hardware-supported:
- * setting either just logs a warning through _Error.
+ * load_intra/non_intra_quantizer_matrix is set, storing the flag in
+ * load_intra_quantiser_matrix/load_non_intra_quantiser_matrix either way.
+ * The chroma variants aren't hardware-supported: setting either just logs
+ * a warning through _Error.
  */
 void _quantMatrixExtension(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1513,12 +1514,12 @@ extern char odd_field_picture_count_error_message[];
 extern char unknown_picture_structure_error_message[];
 
 /*
- * Decoder state step: if the picture state (s+0x174) is 3 and s+0x120 is
- * set, report odd_field_picture_count_error_message through _Error, clear s+0x120 and re-read
- * the state; pick the target pointer by state (3 -> +0x1C0, 1 -> +0x1D0,
- * 2 -> +0x1E0, anything else -> +0x1C0 plus a unknown_picture_structure_error_message report; the
- * field is a POINTER, the target of the final +0x28 write); then
- * r = _pictureData0(s), and if r, target->+0x28 = 1. Exact under both
+ * Decoder state step: if the picture state (s->picture_structure) is 3 and s->second_field is
+ * set, report odd_field_picture_count_error_message through _Error, clear s->second_field and re-read
+ * the state; pick the target pointer by state (3 -> ref_images[2], 1 -> ref_images[6],
+ * 2 -> ref_images[10], anything else -> ref_images[2] plus a unknown_picture_structure_error_message report; the
+ * field is a POINTER, the target of the final status write); then
+ * r = _pictureData0(s), and if r, target->status = 1. Exact under both
  * compilers.
  *
  * It is a `switch`, with the case bodies in the order 3, 1, 2, default.
@@ -1707,11 +1708,10 @@ extern char str_mpeg_buffer_too_small_fmt[];
 extern void sprintf_4(void *, char *, int, int) __asm__("func_00116248");
 extern void _Error(void *, void *);
 
-/* Does the request at arg1 fit the heap described by arg0? A sized
-   request (+0xE0 non-zero) has to fit both the byte budget at +0xDC and
-   the entry budget at +0xE0; an unsized one has to fit width * height
-   against +0xE4. On a refusal, format the two figures into the message
-   at str_mpeg_buffer_too_small_fmt and report it. Returns whether it fits. */
+/* Does the picture REF_IMAGE fit the output limits of DECODER? With out_max_height set, its width and height must be
+   at most out_max_width and out_max_height; else its mb_width * mb_height must be at most out_max_size. On a refusal,
+   the width and height go into the message at str_mpeg_buffer_too_small_fmt, which is reported. Returns whether it
+   fits. */
 int _isOutSizeOK(void *decoder, void *ref_image) {
     char buf[256];
     struct MpegDecoder *h = (struct MpegDecoder *)decoder;
@@ -1732,7 +1732,7 @@ int _isOutSizeOK(void *decoder, void *ref_image) {
 }
 
 /* _cpr8 (libmpeg): copy a decoded picture to its destination with two
-   chained DMA transfers per row, per field (two fields when +0xE0 gives
+   chained DMA transfers per row, per field (two fields when out_max_height gives
    an interlaced width). Adapted from Lombyte's project (GPL-3.0) for PAL; its
    goto-shaped control flow is what matches. */
 void _cpr8(void *decoder, void *ref_image) {

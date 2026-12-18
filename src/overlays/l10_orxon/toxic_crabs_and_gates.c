@@ -1495,7 +1495,7 @@ void update_blarg_ship_hit_reactions_and_targeting(char *m) {
         ((struct ShipD_5E48 *)d)->f20 -= amount;
         if (((struct ShipD_5E48 *)d)->f20 <= 0)
             result = 1;
-        if (*(int *)(hit + 0x24) & 0x40000)
+        if (((struct HitMessage *)hit)->flags & 0x40000)
             result = 1;
         switch (result) {
             case 1:

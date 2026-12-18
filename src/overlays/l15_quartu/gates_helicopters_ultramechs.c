@@ -576,7 +576,7 @@ void radial_exploding_prop_update(struct Moby *moby) {
         char *entry = quartu_moby_hits + slot_index * 64;
         if (*(struct Moby **)(entry + 52) != moby)
             continue;
-        if ((*(u32 *)(entry + 0x24) & 0x80000) == 0)
+        if ((((struct HitMessage *)entry)->flags & 0x80000) == 0)
             continue;
         slot = entry;
         break;

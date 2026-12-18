@@ -2763,13 +2763,13 @@ void BlargTrooperUpdate(Moby *moby) {
         {
             char *q = data->weapon;
             if (moby->flags & MOBY_HIDDEN) {
-                *(unsigned short *)(q + 0x34) |= 0x41;
+                ((Moby *)q)->flags |= (MOBY_HIDDEN | MOBY_NO_ANIM);
             } else {
-                *(unsigned short *)(q + 0x34) &= 65470;
+                ((Moby *)q)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             }
         }
         refresh_moby_spatial_bounds_from_basis(data->weapon);
-        *(unsigned short *)(data->weapon + 0x34) |= 6;
+        ((Moby *)data->weapon)->flags |= (MOBY_NO_UPDATE | MOBY_NO_BOUNDS);
     } else {
         moby_point_position(moby, 1, st.w.m);
         data->weapon = spawn_gun(moby, st.w.m);

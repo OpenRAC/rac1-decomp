@@ -15,7 +15,7 @@ void process_hero_ground_material_effects(void) {
             g->on_magnet_ground = 1;
             if (g->vehicle_mode == 0) {
                 Moby *p = *(char **)&g->items[1].moby;
-                if (p != 0 && p->oclass == 173) {
+                if (p != 0 && p->oclass == MOBY_CLASS_MAGNEBOOTS) {
                     g->magnet_mode = 1;
                 }
             }

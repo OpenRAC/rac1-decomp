@@ -1034,7 +1034,7 @@ void update_suck_cannon_suction(Moby *cannon, void *vars) {
     get_suck_cannon_aim(cannon, &yaw, &pitch, (float *)muzzle);
     suck_beam_update(cannon, muzzle);
     for (m = updated_mobys; m != 0; m = m->next) {
-        if (m->oclass != 0 && (m->flags & MOBY_IS_TARGET) &&
+        if (m->oclass != MOBY_CLASS_RATCHET && (m->flags & MOBY_IS_TARGET) &&
             *(void **)&SUCK_HOOKS(m)->pull != (void *)noop_callback_l) {
             record = get_moby_suck_cannon_record(m);
             if (record != 0 && record->state < SUCK_ROLLS) {

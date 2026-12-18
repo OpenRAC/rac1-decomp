@@ -2583,10 +2583,10 @@ void select_taxi_route(char *moby) {
 void qwarks_trailer_update(char *moby) {
     if (game_mode == 2) {
         moby[49] = 0;
-        *(unsigned short *)(moby + 0x34) |= 1;
+        ((Moby *)moby)->flags |= MOBY_HIDDEN;
     } else {
         moby[49] = 1;
-        *(unsigned short *)(moby + 0x34) &= 65534;
+        ((Moby *)moby)->flags &= ~MOBY_HIDDEN;
     }
 }
 INCLUDE_ASM("asm/overlays", func_L05_0031B15C);

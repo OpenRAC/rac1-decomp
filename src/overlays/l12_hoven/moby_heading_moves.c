@@ -54,11 +54,11 @@ void update_moby_bone_attachment(unsigned char *parent, unsigned char *child, in
     copy_matrix3x4(child + 192, workspace);
     normalize_vector_triplet(child + 192);
     refresh_moby_spatial_bounds_from_basis(child);
-    if (*(unsigned short *)(parent + 0x34) & 1)
-        *(unsigned short *)(child + 0x34) |= 0x41;
+    if (((Moby *)parent)->flags & MOBY_HIDDEN)
+        ((Moby *)child)->flags |= (MOBY_HIDDEN | MOBY_NO_ANIM);
     else
-        *(unsigned short *)(child + 0x34) &= 65470;
-    *(unsigned short *)(child + 0x34) |= 6;
+        ((Moby *)child)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+    ((Moby *)child)->flags |= (MOBY_NO_UPDATE | MOBY_NO_BOUNDS);
 }
 
 /* Fills in the per-segment lengths of path record number idx. */

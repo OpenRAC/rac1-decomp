@@ -118,7 +118,7 @@ void startlevel(void) {
     }
     p = level_render_state;
     space_load_level = g_current_level_index;
-    *(s16 *)(p + 0x2A) = 1;
+    ((SpaceFlight *)p)->unk2A = 1;
     g_current_level_index = -1;
     DoSpaceTransition();
 }
