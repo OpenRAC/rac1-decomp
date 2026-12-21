@@ -67,4 +67,12 @@ done
 
 python tools/sweep_matches.py | sed -n '/=== .* audited ===/,/byte mismatch/p'
 python tools/check_layout.py || exit 1
-python tools/check_image.py
+python tools/check_image.py || exit 1
+
+# The levels' data (docs/build/overlays.md, "Level data"), once the levels are dumped: compiled on its own and
+# compared block by block with each level's bytes.
+if [ -d baserom/overlays ]; then
+  python tools/overlay_data.py generate >/dev/null || { echo "*** level data include generation failed"; exit 1; }
+  make_sn overlay_data >build-sn/overlay_data.log 2>&1 || { tail -20 build-sn/overlay_data.log; echo "*** level data failed"; exit 1; }
+  python tools/overlay_data.py verify || exit 1
+fi

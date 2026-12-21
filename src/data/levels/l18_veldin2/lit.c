@@ -1,0 +1,786 @@
+/* Level 18 (Veldin (return)), its data records
+   lit: 0x0015F000 to 0x00162828
+   Each block runs from an address the level's code names, or its own data points at, to the next;
+   the jump tables come with their functions. Its values come from your own baserom/overlays
+   (tools/overlay_data.py). */
+#include "common.h"
+
+u32 D_L18_0015F000[] DATA_SECTION(D_L18_0015F000) = {
+#include "data_inc/l18/D_L18_0015F000.inc"
+};
+
+u32 D_L18_0015F050[] DATA_SECTION(D_L18_0015F050) = {
+#include "data_inc/l18/D_L18_0015F050.inc"
+};
+
+char D_L18_0015F3C8[] DATA_SECTION(D_L18_0015F3C8) =
+#include "data_inc/l18/D_L18_0015F3C8.inc"
+    ;
+
+char D_L18_0015F3D0[] DATA_SECTION(D_L18_0015F3D0) =
+#include "data_inc/l18/D_L18_0015F3D0.inc"
+    ;
+
+char D_L18_0015F3D8[] DATA_SECTION(D_L18_0015F3D8) =
+#include "data_inc/l18/D_L18_0015F3D8.inc"
+    ;
+
+char D_L18_0015F3E0[] DATA_SECTION(D_L18_0015F3E0) =
+#include "data_inc/l18/D_L18_0015F3E0.inc"
+    ;
+
+u32 D_L18_0015F3E8[] DATA_SECTION(D_L18_0015F3E8) = {
+#include "data_inc/l18/D_L18_0015F3E8.inc"
+};
+
+u32 D_L18_0015F4FC[2] DATA_SECTION(D_L18_0015F4FC) = {0};
+
+u32 D_L18_0015F504[] DATA_SECTION(D_L18_0015F504) = {
+#include "data_inc/l18/D_L18_0015F504.inc"
+};
+
+float D_L18_0015F660[] DATA_SECTION(D_L18_0015F660) = {
+#include "data_inc/l18/D_L18_0015F660.inc"
+};
+
+u32 D_L18_0015F6A8[2] DATA_SECTION(D_L18_0015F6A8) = {0};
+
+u32 D_L18_0015F6B0[26] DATA_SECTION(D_L18_0015F6B0) = {0};
+
+u32 D_L18_0015F718[] DATA_SECTION(D_L18_0015F718) = {
+#include "data_inc/l18/D_L18_0015F718.inc"
+};
+
+u32 D_L18_0015F7BC[] DATA_SECTION(D_L18_0015F7BC) = {
+#include "data_inc/l18/D_L18_0015F7BC.inc"
+};
+
+u32 D_L18_0015F7EC DATA_SECTION(D_L18_0015F7EC) = 0;
+
+u32 D_L18_0015F7F0[] DATA_SECTION(D_L18_0015F7F0) = {
+#include "data_inc/l18/D_L18_0015F7F0.inc"
+};
+
+char D_L18_0015FD48[16] DATA_SECTION(D_L18_0015FD48) =
+#include "data_inc/l18/D_L18_0015FD48.inc"
+    ;
+
+char D_L18_0015FD58[16] DATA_SECTION(D_L18_0015FD58) =
+#include "data_inc/l18/D_L18_0015FD58.inc"
+    ;
+
+char D_L18_0015FD68[16] DATA_SECTION(D_L18_0015FD68) =
+#include "data_inc/l18/D_L18_0015FD68.inc"
+    ;
+
+char D_L18_0015FD78[16] DATA_SECTION(D_L18_0015FD78) =
+#include "data_inc/l18/D_L18_0015FD78.inc"
+    ;
+
+char D_L18_0015FD88[16] DATA_SECTION(D_L18_0015FD88) =
+#include "data_inc/l18/D_L18_0015FD88.inc"
+    ;
+
+char D_L18_0015FD98[16] DATA_SECTION(D_L18_0015FD98) =
+#include "data_inc/l18/D_L18_0015FD98.inc"
+    ;
+
+char D_L18_0015FDA8[16] DATA_SECTION(D_L18_0015FDA8) =
+#include "data_inc/l18/D_L18_0015FDA8.inc"
+    ;
+
+char D_L18_0015FDB8[16] DATA_SECTION(D_L18_0015FDB8) =
+#include "data_inc/l18/D_L18_0015FDB8.inc"
+    ;
+
+char D_L18_0015FDC8[16] DATA_SECTION(D_L18_0015FDC8) =
+#include "data_inc/l18/D_L18_0015FDC8.inc"
+    ;
+
+char D_L18_0015FDD8[16] DATA_SECTION(D_L18_0015FDD8) =
+#include "data_inc/l18/D_L18_0015FDD8.inc"
+    ;
+
+char D_L18_0015FDE8[16] DATA_SECTION(D_L18_0015FDE8) =
+#include "data_inc/l18/D_L18_0015FDE8.inc"
+    ;
+
+char D_L18_0015FDF8[16] DATA_SECTION(D_L18_0015FDF8) =
+#include "data_inc/l18/D_L18_0015FDF8.inc"
+    ;
+
+char D_L18_0015FE08[16] DATA_SECTION(D_L18_0015FE08) =
+#include "data_inc/l18/D_L18_0015FE08.inc"
+    ;
+
+char D_L18_0015FE18[16] DATA_SECTION(D_L18_0015FE18) =
+#include "data_inc/l18/D_L18_0015FE18.inc"
+    ;
+
+char D_L18_0015FE28[16] DATA_SECTION(D_L18_0015FE28) =
+#include "data_inc/l18/D_L18_0015FE28.inc"
+    ;
+
+char D_L18_0015FE38[16] DATA_SECTION(D_L18_0015FE38) =
+#include "data_inc/l18/D_L18_0015FE38.inc"
+    ;
+
+char D_L18_0015FE48[16] DATA_SECTION(D_L18_0015FE48) =
+#include "data_inc/l18/D_L18_0015FE48.inc"
+    ;
+
+char D_L18_0015FE58[16] DATA_SECTION(D_L18_0015FE58) =
+#include "data_inc/l18/D_L18_0015FE58.inc"
+    ;
+
+u32 D_L18_0015FE68[] DATA_SECTION(D_L18_0015FE68) = {
+#include "data_inc/l18/D_L18_0015FE68.inc"
+};
+
+char D_L18_0015FED0[] DATA_SECTION(D_L18_0015FED0) =
+#include "data_inc/l18/D_L18_0015FED0.inc"
+    ;
+
+char D_L18_0015FED8[16] DATA_SECTION(D_L18_0015FED8) =
+#include "data_inc/l18/D_L18_0015FED8.inc"
+    ;
+
+char D_L18_0015FEE8[16] DATA_SECTION(D_L18_0015FEE8) =
+#include "data_inc/l18/D_L18_0015FEE8.inc"
+    ;
+
+char D_L18_0015FEF8[16] DATA_SECTION(D_L18_0015FEF8) =
+#include "data_inc/l18/D_L18_0015FEF8.inc"
+    ;
+
+char D_L18_0015FF08[16] DATA_SECTION(D_L18_0015FF08) =
+#include "data_inc/l18/D_L18_0015FF08.inc"
+    ;
+
+char D_L18_0015FF18[16] DATA_SECTION(D_L18_0015FF18) =
+#include "data_inc/l18/D_L18_0015FF18.inc"
+    ;
+
+char D_L18_0015FF28[16] DATA_SECTION(D_L18_0015FF28) =
+#include "data_inc/l18/D_L18_0015FF28.inc"
+    ;
+
+char D_L18_0015FF38[16] DATA_SECTION(D_L18_0015FF38) =
+#include "data_inc/l18/D_L18_0015FF38.inc"
+    ;
+
+char D_L18_0015FF48[16] DATA_SECTION(D_L18_0015FF48) =
+#include "data_inc/l18/D_L18_0015FF48.inc"
+    ;
+
+char D_L18_0015FF58[16] DATA_SECTION(D_L18_0015FF58) =
+#include "data_inc/l18/D_L18_0015FF58.inc"
+    ;
+
+char D_L18_0015FF68[16] DATA_SECTION(D_L18_0015FF68) =
+#include "data_inc/l18/D_L18_0015FF68.inc"
+    ;
+
+char D_L18_0015FF78[16] DATA_SECTION(D_L18_0015FF78) =
+#include "data_inc/l18/D_L18_0015FF78.inc"
+    ;
+
+char D_L18_0015FF88[16] DATA_SECTION(D_L18_0015FF88) =
+#include "data_inc/l18/D_L18_0015FF88.inc"
+    ;
+
+u32 D_L18_0015FF98[] DATA_SECTION(D_L18_0015FF98) = {
+#include "data_inc/l18/D_L18_0015FF98.inc"
+};
+
+u8 D_L18_00160000[] DATA_SECTION(D_L18_00160000) = {
+#include "data_inc/l18/D_L18_00160000.inc"
+};
+
+char D_L18_00160005[11] DATA_SECTION(D_L18_00160005) =
+#include "data_inc/l18/D_L18_00160005.inc"
+    ;
+
+u16 D_L18_00160010 DATA_SECTION(D_L18_00160010) =
+#include "data_inc/l18/D_L18_00160010.inc"
+    ;
+
+u16 D_L18_00160012[] DATA_SECTION(D_L18_00160012) = {
+#include "data_inc/l18/D_L18_00160012.inc"
+};
+
+u16 D_L18_00160016 DATA_SECTION(D_L18_00160016) =
+#include "data_inc/l18/D_L18_00160016.inc"
+    ;
+
+char D_L18_00160018[4] DATA_SECTION(D_L18_00160018) =
+#include "data_inc/l18/D_L18_00160018.inc"
+    ;
+
+u8 D_L18_0016001C[] DATA_SECTION(D_L18_0016001C) = {
+#include "data_inc/l18/D_L18_0016001C.inc"
+};
+
+char D_L18_00160031[15] DATA_SECTION(D_L18_00160031) =
+#include "data_inc/l18/D_L18_00160031.inc"
+    ;
+
+u32 D_L18_00160040[6] DATA_SECTION(D_L18_00160040) = {0};
+
+u32 D_L18_00160058[3] DATA_SECTION(D_L18_00160058) = {0};
+
+u32 D_L18_00160064[34] DATA_SECTION(D_L18_00160064) = {0};
+
+u32 D_L18_001600EC[] DATA_SECTION(D_L18_001600EC) = {
+#include "data_inc/l18/D_L18_001600EC.inc"
+};
+
+u32 D_L18_0016016C[] DATA_SECTION(D_L18_0016016C) = {
+#include "data_inc/l18/D_L18_0016016C.inc"
+};
+
+char D_L18_001601B8[8] DATA_SECTION(D_L18_001601B8) =
+#include "data_inc/l18/D_L18_001601B8.inc"
+    ;
+
+u32 D_L18_001601C0[] DATA_SECTION(D_L18_001601C0) = {
+#include "data_inc/l18/D_L18_001601C0.inc"
+};
+
+u32 D_L18_00160328[2] DATA_SECTION(D_L18_00160328) = {0};
+
+u32 D_L18_00160330[4] DATA_SECTION(D_L18_00160330) = {0};
+
+u32 D_L18_00160340[] DATA_SECTION(D_L18_00160340) = {
+#include "data_inc/l18/D_L18_00160340.inc"
+};
+
+u32 D_L18_0016048C[] DATA_SECTION(D_L18_0016048C) = {
+#include "data_inc/l18/D_L18_0016048C.inc"
+};
+
+char D_L18_00160710[16] DATA_SECTION(D_L18_00160710) =
+#include "data_inc/l18/D_L18_00160710.inc"
+    ;
+
+char D_L18_00160720[16] DATA_SECTION(D_L18_00160720) =
+#include "data_inc/l18/D_L18_00160720.inc"
+    ;
+
+char D_L18_00160730[16] DATA_SECTION(D_L18_00160730) =
+#include "data_inc/l18/D_L18_00160730.inc"
+    ;
+
+char D_L18_00160740[16] DATA_SECTION(D_L18_00160740) =
+#include "data_inc/l18/D_L18_00160740.inc"
+    ;
+
+char D_L18_00160750[] DATA_SECTION(D_L18_00160750) =
+#include "data_inc/l18/D_L18_00160750.inc"
+    ;
+
+char D_L18_00160760[16] DATA_SECTION(D_L18_00160760) =
+#include "data_inc/l18/D_L18_00160760.inc"
+    ;
+
+char D_L18_00160770[16] DATA_SECTION(D_L18_00160770) =
+#include "data_inc/l18/D_L18_00160770.inc"
+    ;
+
+char D_L18_00160780[16] DATA_SECTION(D_L18_00160780) =
+#include "data_inc/l18/D_L18_00160780.inc"
+    ;
+
+char D_L18_00160790[16] DATA_SECTION(D_L18_00160790) =
+#include "data_inc/l18/D_L18_00160790.inc"
+    ;
+
+u32 D_L18_001607A0[] DATA_SECTION(D_L18_001607A0) = {
+#include "data_inc/l18/D_L18_001607A0.inc"
+};
+
+char D_L18_00160C88[8] DATA_SECTION(D_L18_00160C88) =
+#include "data_inc/l18/D_L18_00160C88.inc"
+    ;
+
+u32 D_L18_00160C90[] DATA_SECTION(D_L18_00160C90) = {
+#include "data_inc/l18/D_L18_00160C90.inc"
+};
+
+char D_L18_00160CA0[8] DATA_SECTION(D_L18_00160CA0) =
+#include "data_inc/l18/D_L18_00160CA0.inc"
+    ;
+
+char D_L18_00160CA8[8] DATA_SECTION(D_L18_00160CA8) =
+#include "data_inc/l18/D_L18_00160CA8.inc"
+    ;
+
+char D_L18_00160CB0[] DATA_SECTION(D_L18_00160CB0) =
+#include "data_inc/l18/D_L18_00160CB0.inc"
+    ;
+
+u32 D_L18_00160CB8[] DATA_SECTION(D_L18_00160CB8) = {
+#include "data_inc/l18/D_L18_00160CB8.inc"
+};
+
+char D_L18_00160CD0[8] DATA_SECTION(D_L18_00160CD0) =
+#include "data_inc/l18/D_L18_00160CD0.inc"
+    ;
+
+char D_L18_00160CD8[8] DATA_SECTION(D_L18_00160CD8) =
+#include "data_inc/l18/D_L18_00160CD8.inc"
+    ;
+
+char D_L18_00160CE0[8] DATA_SECTION(D_L18_00160CE0) =
+#include "data_inc/l18/D_L18_00160CE0.inc"
+    ;
+
+char D_L18_00160CE8[8] DATA_SECTION(D_L18_00160CE8) =
+#include "data_inc/l18/D_L18_00160CE8.inc"
+    ;
+
+char D_L18_00160CF0[8] DATA_SECTION(D_L18_00160CF0) =
+#include "data_inc/l18/D_L18_00160CF0.inc"
+    ;
+
+char D_L18_00160CF8[8] DATA_SECTION(D_L18_00160CF8) =
+#include "data_inc/l18/D_L18_00160CF8.inc"
+    ;
+
+char D_L18_00160D00[] DATA_SECTION(D_L18_00160D00) =
+#include "data_inc/l18/D_L18_00160D00.inc"
+    ;
+
+u32 D_L18_00160D08[] DATA_SECTION(D_L18_00160D08) = {
+#include "data_inc/l18/D_L18_00160D08.inc"
+};
+
+u32 D_L18_00160D20[] DATA_SECTION(D_L18_00160D20) = {
+#include "data_inc/l18/D_L18_00160D20.inc"
+};
+
+char D_L18_00160D30[8] DATA_SECTION(D_L18_00160D30) =
+#include "data_inc/l18/D_L18_00160D30.inc"
+    ;
+
+u32 D_L18_00160D38[] DATA_SECTION(D_L18_00160D38) = {
+#include "data_inc/l18/D_L18_00160D38.inc"
+};
+
+char D_L18_00160D50[8] DATA_SECTION(D_L18_00160D50) =
+#include "data_inc/l18/D_L18_00160D50.inc"
+    ;
+
+u32 D_L18_00160D58[] DATA_SECTION(D_L18_00160D58) = {
+#include "data_inc/l18/D_L18_00160D58.inc"
+};
+
+u32 D_L18_00160D68[] DATA_SECTION(D_L18_00160D68) = {
+#include "data_inc/l18/D_L18_00160D68.inc"
+};
+
+char D_L18_00160D78[8] DATA_SECTION(D_L18_00160D78) =
+#include "data_inc/l18/D_L18_00160D78.inc"
+    ;
+
+u32 D_L18_00160D80[] DATA_SECTION(D_L18_00160D80) = {
+#include "data_inc/l18/D_L18_00160D80.inc"
+};
+
+u32 D_L18_00160D98[2] DATA_SECTION(D_L18_00160D98) = {0};
+
+char D_L18_00160DA0[8] DATA_SECTION(D_L18_00160DA0) =
+#include "data_inc/l18/D_L18_00160DA0.inc"
+    ;
+
+u32 D_L18_00160DA8[] DATA_SECTION(D_L18_00160DA8) = {
+#include "data_inc/l18/D_L18_00160DA8.inc"
+};
+
+char D_L18_00160DC0[16] DATA_SECTION(D_L18_00160DC0) =
+#include "data_inc/l18/D_L18_00160DC0.inc"
+    ;
+
+char D_L18_00160DD0[16] DATA_SECTION(D_L18_00160DD0) =
+#include "data_inc/l18/D_L18_00160DD0.inc"
+    ;
+
+char D_L18_00160DE0[16] DATA_SECTION(D_L18_00160DE0) =
+#include "data_inc/l18/D_L18_00160DE0.inc"
+    ;
+
+char D_L18_00160DF0[16] DATA_SECTION(D_L18_00160DF0) =
+#include "data_inc/l18/D_L18_00160DF0.inc"
+    ;
+
+char D_L18_00160E00[16] DATA_SECTION(D_L18_00160E00) =
+#include "data_inc/l18/D_L18_00160E00.inc"
+    ;
+
+char D_L18_00160E10[16] DATA_SECTION(D_L18_00160E10) =
+#include "data_inc/l18/D_L18_00160E10.inc"
+    ;
+
+char D_L18_00160E20[16] DATA_SECTION(D_L18_00160E20) =
+#include "data_inc/l18/D_L18_00160E20.inc"
+    ;
+
+char D_L18_00160E30[16] DATA_SECTION(D_L18_00160E30) =
+#include "data_inc/l18/D_L18_00160E30.inc"
+    ;
+
+char D_L18_00160E40[16] DATA_SECTION(D_L18_00160E40) =
+#include "data_inc/l18/D_L18_00160E40.inc"
+    ;
+
+char D_L18_00160E50[16] DATA_SECTION(D_L18_00160E50) =
+#include "data_inc/l18/D_L18_00160E50.inc"
+    ;
+
+char D_L18_00160E60[16] DATA_SECTION(D_L18_00160E60) =
+#include "data_inc/l18/D_L18_00160E60.inc"
+    ;
+
+char D_L18_00160E70[16] DATA_SECTION(D_L18_00160E70) =
+#include "data_inc/l18/D_L18_00160E70.inc"
+    ;
+
+char D_L18_00160E80[16] DATA_SECTION(D_L18_00160E80) =
+#include "data_inc/l18/D_L18_00160E80.inc"
+    ;
+
+char D_L18_00160E90[16] DATA_SECTION(D_L18_00160E90) =
+#include "data_inc/l18/D_L18_00160E90.inc"
+    ;
+
+char D_L18_00160EA0[16] DATA_SECTION(D_L18_00160EA0) =
+#include "data_inc/l18/D_L18_00160EA0.inc"
+    ;
+
+char D_L18_00160EB0[16] DATA_SECTION(D_L18_00160EB0) =
+#include "data_inc/l18/D_L18_00160EB0.inc"
+    ;
+
+char D_L18_00160EC0[8] DATA_SECTION(D_L18_00160EC0) =
+#include "data_inc/l18/D_L18_00160EC0.inc"
+    ;
+
+char D_L18_00160EC8[] DATA_SECTION(D_L18_00160EC8) =
+#include "data_inc/l18/D_L18_00160EC8.inc"
+    ;
+
+char D_L18_00160ED8[] DATA_SECTION(D_L18_00160ED8) =
+#include "data_inc/l18/D_L18_00160ED8.inc"
+    ;
+
+char D_L18_00160EE0[16] DATA_SECTION(D_L18_00160EE0) =
+#include "data_inc/l18/D_L18_00160EE0.inc"
+    ;
+
+char D_L18_00160EF0[8] DATA_SECTION(D_L18_00160EF0) =
+#include "data_inc/l18/D_L18_00160EF0.inc"
+    ;
+
+char D_L18_00160EF8[8] DATA_SECTION(D_L18_00160EF8) =
+#include "data_inc/l18/D_L18_00160EF8.inc"
+    ;
+
+char D_L18_00160F00[8] DATA_SECTION(D_L18_00160F00) =
+#include "data_inc/l18/D_L18_00160F00.inc"
+    ;
+
+u32 D_L18_00160F08[] DATA_SECTION(D_L18_00160F08) = {
+#include "data_inc/l18/D_L18_00160F08.inc"
+};
+
+char D_L18_00160F20[8] DATA_SECTION(D_L18_00160F20) =
+#include "data_inc/l18/D_L18_00160F20.inc"
+    ;
+
+u32 D_L18_00160F28[] DATA_SECTION(D_L18_00160F28) = {
+#include "data_inc/l18/D_L18_00160F28.inc"
+};
+
+u32 D_L18_00161350[2] DATA_SECTION(D_L18_00161350) = {0};
+
+u32 D_L18_00161358[] DATA_SECTION(D_L18_00161358) = {
+#include "data_inc/l18/D_L18_00161358.inc"
+};
+
+u32 D_L18_001617DC[] DATA_SECTION(D_L18_001617DC) = {
+#include "data_inc/l18/D_L18_001617DC.inc"
+};
+
+u32 D_L18_00161884 DATA_SECTION(D_L18_00161884) =
+#include "data_inc/l18/D_L18_00161884.inc"
+    ;
+
+u32 D_L18_00161888[] DATA_SECTION(D_L18_00161888) = {
+#include "data_inc/l18/D_L18_00161888.inc"
+};
+
+u32 D_L18_00161CD8 DATA_SECTION(D_L18_00161CD8) = 0;
+
+u32 D_L18_00161CDC DATA_SECTION(D_L18_00161CDC) =
+#include "data_inc/l18/D_L18_00161CDC.inc"
+    ;
+
+u32 D_L18_00161CE0 DATA_SECTION(D_L18_00161CE0) = 0;
+
+u32 D_L18_00161CE4[] DATA_SECTION(D_L18_00161CE4) = {
+#include "data_inc/l18/D_L18_00161CE4.inc"
+};
+
+u32 D_L18_00161CEC DATA_SECTION(D_L18_00161CEC) =
+#include "data_inc/l18/D_L18_00161CEC.inc"
+    ;
+
+char D_L18_00161CF0[4] DATA_SECTION(D_L18_00161CF0) =
+#include "data_inc/l18/D_L18_00161CF0.inc"
+    ;
+
+float D_L18_00161CF4 DATA_SECTION(D_L18_00161CF4) =
+#include "data_inc/l18/D_L18_00161CF4.inc"
+    ;
+
+float D_L18_00161CF8 DATA_SECTION(D_L18_00161CF8) =
+#include "data_inc/l18/D_L18_00161CF8.inc"
+    ;
+
+float D_L18_00161CFC DATA_SECTION(D_L18_00161CFC) =
+#include "data_inc/l18/D_L18_00161CFC.inc"
+    ;
+
+float D_L18_00161D00 DATA_SECTION(D_L18_00161D00) =
+#include "data_inc/l18/D_L18_00161D00.inc"
+    ;
+
+float D_L18_00161D04 DATA_SECTION(D_L18_00161D04) =
+#include "data_inc/l18/D_L18_00161D04.inc"
+    ;
+
+float D_L18_00161D08 DATA_SECTION(D_L18_00161D08) =
+#include "data_inc/l18/D_L18_00161D08.inc"
+    ;
+
+u32 D_L18_00161D0C[] DATA_SECTION(D_L18_00161D0C) = {
+#include "data_inc/l18/D_L18_00161D0C.inc"
+};
+
+u32 D_L18_00161D2C[] DATA_SECTION(D_L18_00161D2C) = {
+#include "data_inc/l18/D_L18_00161D2C.inc"
+};
+
+u32 D_L18_00161D34 DATA_SECTION(D_L18_00161D34) = 0;
+
+u32 D_L18_00161D38 DATA_SECTION(D_L18_00161D38) =
+#include "data_inc/l18/D_L18_00161D38.inc"
+    ;
+
+u32 D_L18_00161D3C DATA_SECTION(D_L18_00161D3C) = 0;
+
+u32 D_L18_00161D40[] DATA_SECTION(D_L18_00161D40) = {
+#include "data_inc/l18/D_L18_00161D40.inc"
+};
+
+u32 D_L18_00161D48 DATA_SECTION(D_L18_00161D48) =
+#include "data_inc/l18/D_L18_00161D48.inc"
+    ;
+
+char D_L18_00161D4C[4] DATA_SECTION(D_L18_00161D4C) =
+#include "data_inc/l18/D_L18_00161D4C.inc"
+    ;
+
+float D_L18_00161D50 DATA_SECTION(D_L18_00161D50) =
+#include "data_inc/l18/D_L18_00161D50.inc"
+    ;
+
+float D_L18_00161D54 DATA_SECTION(D_L18_00161D54) =
+#include "data_inc/l18/D_L18_00161D54.inc"
+    ;
+
+float D_L18_00161D58 DATA_SECTION(D_L18_00161D58) =
+#include "data_inc/l18/D_L18_00161D58.inc"
+    ;
+
+float D_L18_00161D5C[] DATA_SECTION(D_L18_00161D5C) = {
+#include "data_inc/l18/D_L18_00161D5C.inc"
+};
+
+u32 D_L18_00161D64[] DATA_SECTION(D_L18_00161D64) = {
+#include "data_inc/l18/D_L18_00161D64.inc"
+};
+
+u8 D_L18_00162058 DATA_SECTION(D_L18_00162058) =
+#include "data_inc/l18/D_L18_00162058.inc"
+    ;
+
+u8 D_L18_00162059 DATA_SECTION(D_L18_00162059) =
+#include "data_inc/l18/D_L18_00162059.inc"
+    ;
+
+u8 D_L18_0016205A DATA_SECTION(D_L18_0016205A) =
+#include "data_inc/l18/D_L18_0016205A.inc"
+    ;
+
+u8 D_L18_0016205B[] DATA_SECTION(D_L18_0016205B) = {
+#include "data_inc/l18/D_L18_0016205B.inc"
+};
+
+u8 D_L18_00162064 DATA_SECTION(D_L18_00162064) =
+#include "data_inc/l18/D_L18_00162064.inc"
+    ;
+
+u8 D_L18_00162065 DATA_SECTION(D_L18_00162065) =
+#include "data_inc/l18/D_L18_00162065.inc"
+    ;
+
+u8 D_L18_00162066 DATA_SECTION(D_L18_00162066) =
+#include "data_inc/l18/D_L18_00162066.inc"
+    ;
+
+u8 D_L18_00162067[] DATA_SECTION(D_L18_00162067) = {
+#include "data_inc/l18/D_L18_00162067.inc"
+};
+
+u8 D_L18_00162070 DATA_SECTION(D_L18_00162070) =
+#include "data_inc/l18/D_L18_00162070.inc"
+    ;
+
+u8 D_L18_00162071 DATA_SECTION(D_L18_00162071) =
+#include "data_inc/l18/D_L18_00162071.inc"
+    ;
+
+u8 D_L18_00162072 DATA_SECTION(D_L18_00162072) =
+#include "data_inc/l18/D_L18_00162072.inc"
+    ;
+
+u8 D_L18_00162073[] DATA_SECTION(D_L18_00162073) = {
+#include "data_inc/l18/D_L18_00162073.inc"
+};
+
+float D_L18_00162098[] DATA_SECTION(D_L18_00162098) = {
+#include "data_inc/l18/D_L18_00162098.inc"
+};
+
+float D_L18_001620A0[] DATA_SECTION(D_L18_001620A0) = {
+#include "data_inc/l18/D_L18_001620A0.inc"
+};
+
+u32 D_L18_001620B4[] DATA_SECTION(D_L18_001620B4) = {
+#include "data_inc/l18/D_L18_001620B4.inc"
+};
+
+u32 D_L18_001620E4[] DATA_SECTION(D_L18_001620E4) = {
+#include "data_inc/l18/D_L18_001620E4.inc"
+};
+
+u16 D_L18_00162148[3] DATA_SECTION(D_L18_00162148) = {0};
+
+u16 D_L18_0016214E DATA_SECTION(D_L18_0016214E) = 0;
+
+u32 D_L18_00162150[2] DATA_SECTION(D_L18_00162150) = {0};
+
+u16 D_L18_00162158 DATA_SECTION(D_L18_00162158) = 0;
+
+u16 D_L18_0016215A DATA_SECTION(D_L18_0016215A) = 0;
+
+u16 D_L18_0016215C DATA_SECTION(D_L18_0016215C) = 0;
+
+u16 D_L18_0016215E DATA_SECTION(D_L18_0016215E) = 0;
+
+u16 D_L18_00162160 DATA_SECTION(D_L18_00162160) = 0;
+
+u16 D_L18_00162162 DATA_SECTION(D_L18_00162162) = 0;
+
+u16 D_L18_00162164 DATA_SECTION(D_L18_00162164) = 0;
+
+u16 D_L18_00162166 DATA_SECTION(D_L18_00162166) = 0;
+
+u32 D_L18_00162168 DATA_SECTION(D_L18_00162168) = 0;
+
+u32 D_L18_0016216C[] DATA_SECTION(D_L18_0016216C) = {
+#include "data_inc/l18/D_L18_0016216C.inc"
+};
+
+float D_L18_001623E0 DATA_SECTION(D_L18_001623E0) =
+#include "data_inc/l18/D_L18_001623E0.inc"
+    ;
+
+float D_L18_001623E4 DATA_SECTION(D_L18_001623E4) =
+#include "data_inc/l18/D_L18_001623E4.inc"
+    ;
+
+float D_L18_001623E8 DATA_SECTION(D_L18_001623E8) =
+#include "data_inc/l18/D_L18_001623E8.inc"
+    ;
+
+u32 D_L18_001623EC[] DATA_SECTION(D_L18_001623EC) = {
+#include "data_inc/l18/D_L18_001623EC.inc"
+};
+
+float D_L18_00162400 DATA_SECTION(D_L18_00162400) =
+#include "data_inc/l18/D_L18_00162400.inc"
+    ;
+
+u32 D_L18_00162404[] DATA_SECTION(D_L18_00162404) = {
+#include "data_inc/l18/D_L18_00162404.inc"
+};
+
+u32 D_L18_00162430[] DATA_SECTION(D_L18_00162430) = {
+#include "data_inc/l18/D_L18_00162430.inc"
+};
+
+float D_L18_001624E0 DATA_SECTION(D_L18_001624E0) =
+#include "data_inc/l18/D_L18_001624E0.inc"
+    ;
+
+float D_L18_001624E4 DATA_SECTION(D_L18_001624E4) =
+#include "data_inc/l18/D_L18_001624E4.inc"
+    ;
+
+u32 D_L18_001624E8 DATA_SECTION(D_L18_001624E8) =
+#include "data_inc/l18/D_L18_001624E8.inc"
+    ;
+
+u32 D_L18_001624EC DATA_SECTION(D_L18_001624EC) =
+#include "data_inc/l18/D_L18_001624EC.inc"
+    ;
+
+u32 D_L18_001624F0[] DATA_SECTION(D_L18_001624F0) = {
+#include "data_inc/l18/D_L18_001624F0.inc"
+};
+
+u32 D_L18_0016250C[] DATA_SECTION(D_L18_0016250C) = {
+#include "data_inc/l18/D_L18_0016250C.inc"
+};
+
+u32 D_L18_001625B0 DATA_SECTION(D_L18_001625B0) = 0;
+
+u32 D_L18_001625B4 DATA_SECTION(D_L18_001625B4) = 0;
+
+u32 D_L18_001625B8 DATA_SECTION(D_L18_001625B8) = 0;
+
+u32 D_L18_001625BC DATA_SECTION(D_L18_001625BC) = 0;
+
+u32 D_L18_001625C0[4] DATA_SECTION(D_L18_001625C0) = {0};
+
+u32 D_L18_001625D0[4] DATA_SECTION(D_L18_001625D0) = {0};
+
+u32 D_L18_001625E0 DATA_SECTION(D_L18_001625E0) = 0;
+
+u32 D_L18_001625E4 DATA_SECTION(D_L18_001625E4) = 0;
+
+u32 D_L18_001625E8 DATA_SECTION(D_L18_001625E8) = 0;
+
+u32 D_L18_001625EC DATA_SECTION(D_L18_001625EC) = 0;
+
+u32 D_L18_001625F0 DATA_SECTION(D_L18_001625F0) = 0;
+
+u32 D_L18_001625F4 DATA_SECTION(D_L18_001625F4) = 0;
+
+u32 D_L18_001625F8 DATA_SECTION(D_L18_001625F8) = 0;
+
+u32 D_L18_001625FC[] DATA_SECTION(D_L18_001625FC) = {
+#include "data_inc/l18/D_L18_001625FC.inc"
+};

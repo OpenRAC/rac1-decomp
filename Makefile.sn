@@ -74,7 +74,7 @@ DATA_OBJS := $(shell python tools/data_in_c.py objects)
 
 OBJS := $(CORE_TEXT_OBJS) $(TEXT_OBJS) $(DATA_OBJS)
 
-.PHONY: all clean regnames
+.PHONY: all clean regnames overlay_data
 all: regnames $(OBJS)
 	$(SIZE) $(OBJS)
 
@@ -85,6 +85,16 @@ regnames:
 # compiler, v1.14. The compiler's output is assembled as it is; the only
 # steps between are the assembler behaviours of docs/build/build-fidelity.md.
 $(DATA_OBJS): build-sn/data/%.o: src/data/%.c config/data_in_c.tsv
+	@mkdir -p $(dir $@)
+	$(CC_TEXT) $(CFLAGS) -Ibuild-sn -c -o $@ $<
+
+# The levels' data (tools/overlay_data.py): each file is compiled on its own, like src/data/, and never linked into
+# the executable. tools/overlay_data.py verify compares every block with its level's bytes.
+OVERLAY_DATA_OBJS := $(shell python tools/overlay_data.py objects)
+
+overlay_data: $(OVERLAY_DATA_OBJS)
+
+$(OVERLAY_DATA_OBJS): build-sn/data/levels/%.o: src/data/levels/%.c config/overlays/data_in_c.tsv
 	@mkdir -p $(dir $@)
 	$(CC_TEXT) $(CFLAGS) -Ibuild-sn -c -o $@ $<
 

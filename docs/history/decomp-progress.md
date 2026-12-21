@@ -67,12 +67,13 @@ runs between objects that splat also emits as 4-byte "functions"; 38 of
 them, 200 bytes): fill is not code, and the build reproduces it byte for
 byte.
 
-The report also measures the executable's **data** (`total_data`,
-`matched_data`, `complete_data`, in the top-level measures and the
-`executable` category). The total is retail's initialised data:
-`core.data`, `core.rdata`, `core.lit`, `.lit`, `.data` and the three
-`lvl.*vtbl` sections (`.bss` has no bytes to compare, and the level
-programs' data is not measured yet). Matched data includes compiled input
+The report also measures the game's **data** (`total_data`,
+`matched_data`, `complete_data`). In the `executable` category the total is
+retail's initialised data: `core.data`, `core.rdata`, `core.lit`, `.lit`,
+`.data` and the three `lvl.*vtbl` sections (`.bss` has no bytes to compare).
+The level programs' data is in the `level_code`, `levels` and `level_NN`
+categories, and the top-level measures add both (see the "Level data" section
+of `docs/build/overlays.md`). Matched data includes compiled input
 sections and linker-generated alignment padding that match retail at their
 original addresses. The report derives the expected padding from each
 input section's alignment and the two explicit alignments in

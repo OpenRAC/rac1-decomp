@@ -593,6 +593,26 @@ def data_measures(total: int, pieces: list[tuple[str | None, int, bool]], comple
     }
 
 
+def level_data_results(unit_of_function: dict[str, str]) -> dict[int, tuple[int, list[tuple[str | None, int, bool]]]]:
+    """{level: (total, pieces)} of the levels' initialised data (docs/build/overlays.md, "Level data"): what
+    tools/overlay_data.py verify found when tools/build_sn.sh built it. A piece is a data block, which like the
+    executable's src/data/ has no owning unit, or a jump table, owned by its function's unit."""
+    import overlay_data
+    if not overlay_data.VERIFIED.exists():
+        sys.exit(f"*** {overlay_data.VERIFIED.relative_to(overlay_data.ROOT)} missing -- run "
+                 "python3 tools/overlays.py dump, then bash tools/build_sn.sh")
+    verified = json.loads(overlay_data.VERIFIED.read_text())
+    if {label for label, _, _ in overlay_data.rows()} != {b[0] for v in verified.values() for b in v["blocks"]}:
+        sys.exit("*** the level data was verified before config/overlays/data_in_c.tsv changed -- "
+                 "run bash tools/build_sn.sh")
+    out = {}
+    for key, v in verified.items():
+        pieces = [(None, size, exact) for _label, size, exact in v["blocks"]]
+        pieces += [(unit_of_function.get(owner), size, exact) for _label, size, exact, owner in v["jump_tables"]]
+        out[int(key)] = (v["total"], pieces)
+    return out
+
+
 def measures(items: list[tuple[int, float, bool]], units: int = 0, complete_units: int = 0,
              complete_code: int = 0) -> dict:
     """items: (size, fuzzy%, finished). uint64 fields are strings, as protobuf
@@ -680,10 +700,18 @@ def generate() -> dict:
     (overlay_out_units, overlay_items, overlay_cat_items, overlay_cat_complete,
      overlay_complete_units, overlay_complete_code) = overlay_units(overlay_map, overlay_fuzzy)
 
-    # The executable's data: whole-image numbers, in the top-level measures and the
-    # executable's category (the retail dumps can't be split by unit, so units carry none).
+    # The executable's data: whole-image numbers, in the executable's category (the retail dumps can't be split
+    # by unit, so units carry none). The top-level measures add the levels' data to it below.
     data_total, data_pieces = data_results()
     data = data_measures(data_total, data_pieces, complete_names)
+
+    # The levels' data, in the level categories, and with the executable's in the top-level measures: the game's.
+    complete_levels = {u["name"] for u in overlay_out_units if u["metadata"]["complete"]}
+    level_data = level_data_results({f["name"]: u["name"] for u in overlay_out_units for f in u["functions"]})
+    level_total = sum(total for total, _ in level_data.values())
+    level_pieces = [piece for _, pieces in level_data.values() for piece in pieces]
+    levels_data = data_measures(level_total, level_pieces, complete_levels)
+    game_data = data_measures(data_total + level_total, data_pieces + level_pieces, complete_names | complete_levels)
 
     # The two halves of the game's code, each as one number: the
     # executable (SCES_509.16) and all level code (common + level-specific).
@@ -693,7 +721,7 @@ def generate() -> dict:
                               complete_code=cat_complete["game"] + cat_complete["libgcc"]) | data},
         {"id": "level_code", "name": "Level code",
          "measures": measures(overlay_cat_items["level_code"],
-                              complete_code=overlay_cat_complete["level_code"])},
+                              complete_code=overlay_cat_complete["level_code"]) | levels_data},
         {"id": "game", "name": "Executable game code",
          "measures": measures(cat_items["game"], complete_code=cat_complete["game"])},
         {"id": "libgcc", "name": "libgcc",
@@ -701,11 +729,12 @@ def generate() -> dict:
         {"id": "common", "name": SHARED_TITLE,
          "measures": measures(overlay_cat_items["common"], complete_code=overlay_cat_complete["common"])},
         {"id": "levels", "name": "Level-specific code",
-         "measures": measures(overlay_cat_items["levels"], complete_code=overlay_cat_complete["levels"])},
+         "measures": measures(overlay_cat_items["levels"], complete_code=overlay_cat_complete["levels"]) | levels_data},
     ] + [
         {"id": f"level_{i:02d}", "name": level_title(i),
          "measures": measures(overlay_cat_items[f"level_{i:02d}"],
-                              complete_code=overlay_cat_complete[f"level_{i:02d}"])}
+                              complete_code=overlay_cat_complete[f"level_{i:02d}"])
+         | data_measures(*level_data[i], complete_levels)}
         for i in range(NUM_LEVELS)
     ]
 
@@ -713,7 +742,7 @@ def generate() -> dict:
         "measures": measures(all_items + overlay_items,
                              len(units) + len(overlay_out_units),
                              complete_units + overlay_complete_units,
-                             sum(cat_complete.values()) + overlay_complete_code) | data,
+                             sum(cat_complete.values()) + overlay_complete_code) | game_data,
         "units": out_units + overlay_out_units,
         "version": 2,
         "categories": categories,
@@ -797,7 +826,7 @@ def main() -> None:
     m = report["measures"]
     print(f"wrote {REPORT}: {m['matched_functions']}/{m['total_functions']} functions finished, "
           f"{m['matched_code_percent']:.2f}% code, {m['complete_units']}/{m['total_units']} units complete, "
-          f"{m['matched_data_percent']:.2f}% of the executable's data")
+          f"{m['matched_data_percent']:.2f}% of the game's data")
 
 
 if __name__ == "__main__":

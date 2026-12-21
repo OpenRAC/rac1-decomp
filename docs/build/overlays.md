@@ -177,6 +177,43 @@ Measured on the dump (2026-09-27):
   functions are nearly all table entries. Vtable pointers land on the
   catalogue's function starts (3,983 of 3,987).
 
+## Level data
+
+Each level loads five records of initialised data with its code: `lit`,
+`data`, `vtbl`, `camvtbl` and `sndvtbl` (11,744,388 bytes over the 19
+levels). All of it is in C, in `src/data/levels/lNN_<planet>/`, written the
+way the executable's `src/data/` is: one block per object, in its own
+`.data.D_LNN_XXXXXXXX` section, its values included from a file generated
+locally from your own `baserom/overlays/`, never committed (LEGAL.md).
+`config/overlays/data_in_c.tsv` lists the blocks.
+
+- **Blocks.** A block runs from an address that the level's code names (its
+  `D_LNN_` labels in `asm/overlays/` and `src/overlays/`) or that a word of
+  the level's own data points at, to the next such address. 16,683 blocks:
+  `u32`, `float` when every word reads back as one, `u16` and `u8` where the
+  address or size is not word-aligned, `char` for a string, and plain C for a
+  block of zeros. They are still raw addresses and shapes; naming and typing
+  them is the work left.
+- **Jump tables** (352, 39,264 bytes) are not data blocks: they come with
+  their functions in `asm/overlays/`. When a function has several, splat runs
+  each one to the end of the last, so `tools/overlay_data.py` stops a table
+  where the next begins.
+- **Not linked.** A level is not linked yet (Plan step 4), so a pointer is
+  still the number retail holds, and each file is compiled on its own.
+- **Check.** `tools/build_sn.sh` builds it once the levels are dumped, and
+  `python3 tools/overlay_data.py verify` compares every compiled block with
+  the level's bytes at the address its section names, and every jump table's
+  targets with the level's words. Together they cover every byte of the
+  records exactly once. The progress report counts the levels' data from that
+  result: in the top-level measures with the executable's, and in the
+  `level_code`, `levels` and `level_NN` categories. As in the executable's
+  `src/data/`, a block belongs to no unit; a jump table belongs to its
+  function's.
+
+`python3 tools/overlay_data.py split` cuts the records again from the dump and
+the level code, rewriting the table and `src/data/levels/`. Run it after
+`tools/setup_asm.sh` when the level code names a new address.
+
 ## Roles
 
 Each level's program dispatches through three tables in its records:
