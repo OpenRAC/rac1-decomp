@@ -2,9 +2,9 @@
    vtbl: 0x0020BE00 to 0x0020C724
    camvtbl: 0x0020C780 to 0x0020C820
    sndvtbl: 0x0020C880 to 0x0020C8B8
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 u32 D_L01_0020BE00[] DATA_SECTION(D_L01_0020BE00) = {

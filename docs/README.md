@@ -106,5 +106,6 @@ The match is finished. This is what could still read better:
 - **Sound and animation IDs.** No name data exists for them.
 - **Data shapes.** All of `.data` is in C, but many blocks are still plain words of an unknown record. See
   `config/data_in_c.tsv`, and give a block a real type with `tools/data_in_c.py set-type`.
-- **Level data.** The levels' data is in C too (`src/data/levels/`, `config/overlays/data_in_c.tsv`), but its 16,683
-  blocks are still named by address and written as words, halves, bytes or strings.
+- **Level data.** The levels' data is in C too (`src/data/levels/`, `config/overlays/data_in_c.tsv`): 19,685 blocks,
+  6,352 of them named from `include/names.h` and 66 with a struct type. The rest are named by address and written as
+  words, halves, bytes or strings.

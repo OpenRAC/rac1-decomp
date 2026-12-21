@@ -1,25 +1,28 @@
 /* Level 18 (Veldin (return)), its data records
    data: 0x00166A80 to 0x001F2FA0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/hero.h"
+#include "structs/hero_views.h"
+#include "structs/small_records.h"
 
 float D_L18_00166A80[] DATA_SECTION(D_L18_00166A80) = {
 #include "data_inc/l18/D_L18_00166A80.inc"
 };
 
-u32 D_L18_00167700[80] DATA_SECTION(D_L18_00167700) = {0};
+u32 l18_camera[80] DATA_SECTION(D_L18_00167700) = {0};
 
-u32 D_L18_00167840[6] DATA_SECTION(D_L18_00167840) = {0};
+u32 veldin2_camera_pos[6] DATA_SECTION(D_L18_00167840) = {0};
 
-u32 D_L18_00167858[126] DATA_SECTION(D_L18_00167858) = {0};
+u32 veldin2_camera_yaw[126] DATA_SECTION(D_L18_00167858) = {0};
 
-u32 D_L18_00167A50[96] DATA_SECTION(D_L18_00167A50) = {0};
+u32 deplanetizer_camera_rotation_basis[96] DATA_SECTION(D_L18_00167A50) = {0};
 
-u32 D_L18_00167BD0[2512] DATA_SECTION(D_L18_00167BD0) = {0};
+u32 l18_drek_boss_scalar_scan_records[2512] DATA_SECTION(D_L18_00167BD0) = {0};
 
-u32 D_L18_0016A310[] DATA_SECTION(D_L18_0016A310) = {
+u32 drek_boss_scalar_scan_entry_gates[] DATA_SECTION(D_L18_0016A310) = {
 #include "data_inc/l18/D_L18_0016A310.inc"
 };
 
@@ -27,13 +30,13 @@ u32 D_L18_0016AAC0[] DATA_SECTION(D_L18_0016AAC0) = {
 #include "data_inc/l18/D_L18_0016AAC0.inc"
 };
 
-u32 D_L18_0016D200[] DATA_SECTION(D_L18_0016D200) = {
+u32 veldin2_look_release_reset_word[] DATA_SECTION(D_L18_0016D200) = {
 #include "data_inc/l18/D_L18_0016D200.inc"
 };
 
-u32 D_L18_0016D2E0[12] DATA_SECTION(D_L18_0016D2E0) = {0};
+u32 veldin2_cutscene_state[12] DATA_SECTION(D_L18_0016D2E0) = {0};
 
-u32 D_L18_0016D310[] DATA_SECTION(D_L18_0016D310) = {
+u32 veldin2_cinematic_step[] DATA_SECTION(D_L18_0016D310) = {
 #include "data_inc/l18/D_L18_0016D310.inc"
 };
 
@@ -65,65 +68,65 @@ u8 D_L18_00170041[] DATA_SECTION(D_L18_00170041) = {
 #include "data_inc/l18/D_L18_00170041.inc"
 };
 
-u32 D_L18_001748D8[4138] DATA_SECTION(D_L18_001748D8) = {0};
+u32 veldin2_coll_hit_moby[4138] DATA_SECTION(D_L18_001748D8) = {0};
 
-u32 D_L18_00178980[128] DATA_SECTION(D_L18_00178980) = {0};
+u32 hero_long_jump_contact_mobies[128] DATA_SECTION(D_L18_00178980) = {0};
 
-u32 D_L18_00178B80[] DATA_SECTION(D_L18_00178B80) = {
+u32 l18_moby_hurt_response_records[] DATA_SECTION(D_L18_00178B80) = {
 #include "data_inc/l18/D_L18_00178B80.inc"
 };
 
-u32 D_L18_00179E90[] DATA_SECTION(D_L18_00179E90) = {
+u32 veldin2_help_popup_state[] DATA_SECTION(D_L18_00179E90) = {
 #include "data_inc/l18/D_L18_00179E90.inc"
 };
 
-u32 D_L18_0017A310[] DATA_SECTION(D_L18_0017A310) = {
+HeroIdleFidget l18_hero_idle_fidget_entries[] DATA_SECTION(D_L18_0017A310) = {
 #include "data_inc/l18/D_L18_0017A310.inc"
 };
 
-u32 D_L18_0017A540[] DATA_SECTION(D_L18_0017A540) = {
+u32 veldin2_item_defs[] DATA_SECTION(D_L18_0017A540) = {
 #include "data_inc/l18/D_L18_0017A540.inc"
 };
 
-u32 D_L18_0017B100[24] DATA_SECTION(D_L18_0017B100) = {0};
+u32 veldin2_hero_joint_eases[24] DATA_SECTION(D_L18_0017B100) = {0};
 
-u32 D_L18_0017B160[] DATA_SECTION(D_L18_0017B160) = {
+u32 veldin2_hero_lean_angles[] DATA_SECTION(D_L18_0017B160) = {
 #include "data_inc/l18/D_L18_0017B160.inc"
 };
 
-u32 D_L18_0017C6A8[] DATA_SECTION(D_L18_0017C6A8) = {
+u32 veldin2_attack_records[] DATA_SECTION(D_L18_0017C6A8) = {
 #include "data_inc/l18/D_L18_0017C6A8.inc"
 };
 
-float D_L18_0017C838[] DATA_SECTION(D_L18_0017C838) = {
+float veldin2_hero_speed_steps[] DATA_SECTION(D_L18_0017C838) = {
 #include "data_inc/l18/D_L18_0017C838.inc"
 };
 
-float D_L18_0017C844[] DATA_SECTION(D_L18_0017C844) = {
+float hero_run_stick_turn_threshold[] DATA_SECTION(D_L18_0017C844) = {
 #include "data_inc/l18/D_L18_0017C844.inc"
 };
 
-u32 D_L18_0017C858[] DATA_SECTION(D_L18_0017C858) = {
+u32 veldin2_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L18_0017C858) = {
 #include "data_inc/l18/D_L18_0017C858.inc"
 };
 
-float D_L18_0017C870[] DATA_SECTION(D_L18_0017C870) = {
+float hero_hurt_animation_blend_curves[] DATA_SECTION(D_L18_0017C870) = {
 #include "data_inc/l18/D_L18_0017C870.inc"
 };
 
-u32 D_L18_0017C9A0[] DATA_SECTION(D_L18_0017C9A0) = {
+u32 veldin2_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L18_0017C9A0) = {
 #include "data_inc/l18/D_L18_0017C9A0.inc"
 };
 
-u32 D_L18_0017C9E0[] DATA_SECTION(D_L18_0017C9E0) = {
+HeroVelocityKey veldin2_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L18_0017C9E0) = {
 #include "data_inc/l18/D_L18_0017C9E0.inc"
 };
 
-u32 D_L18_0017CA40[] DATA_SECTION(D_L18_0017CA40) = {
+u32 hero_swim_speed_scale_data[] DATA_SECTION(D_L18_0017CA40) = {
 #include "data_inc/l18/D_L18_0017CA40.inc"
 };
 
-u32 D_L18_0017CEC0[] DATA_SECTION(D_L18_0017CEC0) = {
+u32 l18_drek_boss_big_head_manipulator[] DATA_SECTION(D_L18_0017CEC0) = {
 #include "data_inc/l18/D_L18_0017CEC0.inc"
 };
 
@@ -135,7 +138,7 @@ u32 D_L18_0017E620[] DATA_SECTION(D_L18_0017E620) = {
 #include "data_inc/l18/D_L18_0017E620.inc"
 };
 
-u32 D_L18_0017EF88[] DATA_SECTION(D_L18_0017EF88) = {
+u32 veldin2_position_transition_flag[] DATA_SECTION(D_L18_0017EF88) = {
 #include "data_inc/l18/D_L18_0017EF88.inc"
 };
 
@@ -363,7 +366,7 @@ u8 D_L18_001A0025[10] DATA_SECTION(D_L18_001A0025) = {0};
 
 u8 D_L18_001A002F[50449] DATA_SECTION(D_L18_001A002F) = {0};
 
-u32 D_L18_001AC540[3760] DATA_SECTION(D_L18_001AC540) = {0};
+u32 veldin2_moby_groups[3760] DATA_SECTION(D_L18_001AC540) = {0};
 
 u16 D_L18_001B0000 DATA_SECTION(D_L18_001B0000) = 0;
 
@@ -385,7 +388,7 @@ u16 D_L18_001B0026[] DATA_SECTION(D_L18_001B0026) = {
 #include "data_inc/l18/D_L18_001B0026.inc"
 };
 
-u32 D_L18_001B11B0[240] DATA_SECTION(D_L18_001B11B0) = {0};
+u32 veldin2_paths[240] DATA_SECTION(D_L18_001B11B0) = {0};
 
 u32 D_L18_001B1570[] DATA_SECTION(D_L18_001B1570) = {
 #include "data_inc/l18/D_L18_001B1570.inc"
@@ -527,7 +530,7 @@ u32 D_L18_001B2320[] DATA_SECTION(D_L18_001B2320) = {
 #include "data_inc/l18/D_L18_001B2320.inc"
 };
 
-u32 D_L18_001B2DDC[] DATA_SECTION(D_L18_001B2DDC) = {
+u32 rocket_smoke_texture_ptr[] DATA_SECTION(D_L18_001B2DDC) = {
 #include "data_inc/l18/D_L18_001B2DDC.inc"
 };
 
@@ -1559,7 +1562,7 @@ u32 D_L18_001B9D48[] DATA_SECTION(D_L18_001B9D48) = {
 #include "data_inc/l18/D_L18_001B9D48.inc"
 };
 
-u32 D_L18_001BA9F0[320] DATA_SECTION(D_L18_001BA9F0) = {0};
+u32 l18_whole_save_serialization_state[320] DATA_SECTION(D_L18_001BA9F0) = {0};
 
 u32 D_L18_001BAEF0[38] DATA_SECTION(D_L18_001BAEF0) = {0};
 
@@ -1679,13 +1682,13 @@ u32 D_L18_001C3C30[] DATA_SECTION(D_L18_001C3C30) = {
 #include "data_inc/l18/D_L18_001C3C30.inc"
 };
 
-u32 D_L18_001C4930[] DATA_SECTION(D_L18_001C4930) = {
+u32 hero_ledge_shimmy_frame_speed_table[] DATA_SECTION(D_L18_001C4930) = {
 #include "data_inc/l18/D_L18_001C4930.inc"
 };
 
-u32 D_L18_001C6480[192] DATA_SECTION(D_L18_001C6480) = {0};
+u32 veldin2_tie_classes[192] DATA_SECTION(D_L18_001C6480) = {0};
 
-u32 D_L18_001C6780[] DATA_SECTION(D_L18_001C6780) = {
+u32 l18_block_indices_by_lookup_index[] DATA_SECTION(D_L18_001C6780) = {
 #include "data_inc/l18/D_L18_001C6780.inc"
 };
 
@@ -1759,125 +1762,125 @@ u16 D_L18_001D002E[] DATA_SECTION(D_L18_001D002E) = {
 #include "data_inc/l18/D_L18_001D002E.inc"
 };
 
-float D_L18_001D3900[] DATA_SECTION(D_L18_001D3900) = {
+float sparkle_quad_corners[] DATA_SECTION(D_L18_001D3900) = {
 #include "data_inc/l18/D_L18_001D3900.inc"
 };
 
-u32 D_L18_001D3940[] DATA_SECTION(D_L18_001D3940) = {
+u32 sparkle_quad_uvs[] DATA_SECTION(D_L18_001D3940) = {
 #include "data_inc/l18/D_L18_001D3940.inc"
 };
 
-float D_L18_001D45E0[] DATA_SECTION(D_L18_001D45E0) = {
+float expanding_projectile_ring_quad_uvs[] DATA_SECTION(D_L18_001D45E0) = {
 #include "data_inc/l18/D_L18_001D45E0.inc"
 };
 
-u32 D_L18_001D4600[] DATA_SECTION(D_L18_001D4600) = {
+u32 class_274_ring_quad_uvs[] DATA_SECTION(D_L18_001D4600) = {
 #include "data_inc/l18/D_L18_001D4600.inc"
 };
 
-float D_L18_001D9E20[] DATA_SECTION(D_L18_001D9E20) = {
+float homing_spark_quad_uvs[] DATA_SECTION(D_L18_001D9E20) = {
 #include "data_inc/l18/D_L18_001D9E20.inc"
 };
 
-float D_L18_001D9E40[] DATA_SECTION(D_L18_001D9E40) = {
+float homing_spark_quad_vertices[] DATA_SECTION(D_L18_001D9E40) = {
 #include "data_inc/l18/D_L18_001D9E40.inc"
 };
 
-u32 D_L18_001D9F40[] DATA_SECTION(D_L18_001D9F40) = {
+u32 explosion_burst_particle_first_color_choices[] DATA_SECTION(D_L18_001D9F40) = {
 #include "data_inc/l18/D_L18_001D9F40.inc"
 };
 
-u32 D_L18_001D9F58[] DATA_SECTION(D_L18_001D9F58) = {
+u32 explosion_burst_particle_second_color_choices[] DATA_SECTION(D_L18_001D9F58) = {
 #include "data_inc/l18/D_L18_001D9F58.inc"
 };
 
-float D_L18_001D9F70[] DATA_SECTION(D_L18_001D9F70) = {
+float billboard_quad_pair_corners[] DATA_SECTION(D_L18_001D9F70) = {
 #include "data_inc/l18/D_L18_001D9F70.inc"
 };
 
-float D_L18_001D9FB0[] DATA_SECTION(D_L18_001D9FB0) = {
+QuadUv billboard_quad_pair_uvs[] DATA_SECTION(D_L18_001D9FB0) = {
 #include "data_inc/l18/D_L18_001D9FB0.inc"
 };
 
-float D_L18_001D9FC0[] DATA_SECTION(D_L18_001D9FC0) = {
+float electric_bolt_points_base[] DATA_SECTION(D_L18_001D9FC0) = {
 #include "data_inc/l18/D_L18_001D9FC0.inc"
 };
 
-u32 D_L18_001D9FD0[160] DATA_SECTION(D_L18_001D9FD0) = {0};
+u32 electric_bolt_points[160] DATA_SECTION(D_L18_001D9FD0) = {0};
 
-u32 D_L18_001DA250[20] DATA_SECTION(D_L18_001DA250) = {0};
+u32 electric_bolt_wave_heights[20] DATA_SECTION(D_L18_001DA250) = {0};
 
-u32 D_L18_001DA2A0[80] DATA_SECTION(D_L18_001DA2A0) = {0};
+u32 electric_bolt_twist_offsets[80] DATA_SECTION(D_L18_001DA2A0) = {0};
 
-u32 D_L18_001DA3E0[16] DATA_SECTION(D_L18_001DA3E0) = {0};
+u32 electric_bolt_twist_heights[16] DATA_SECTION(D_L18_001DA3E0) = {0};
 
-u32 D_L18_001DA420[4] DATA_SECTION(D_L18_001DA420) = {0};
+u32 l18_electric_bolt_side_arc_predecessor_view[4] DATA_SECTION(D_L18_001DA420) = {0};
 
-u32 D_L18_001DA430[4] DATA_SECTION(D_L18_001DA430) = {0};
+u32 l18_electric_bolt_side_arc_points[4] DATA_SECTION(D_L18_001DA430) = {0};
 
 u32 D_L18_001DA440[] DATA_SECTION(D_L18_001DA440) = {
 #include "data_inc/l18/D_L18_001DA440.inc"
 };
 
-float D_L18_001DA5C0[] DATA_SECTION(D_L18_001DA5C0) = {
+float drek_missile_trail_texture_coordinates[] DATA_SECTION(D_L18_001DA5C0) = {
 #include "data_inc/l18/D_L18_001DA5C0.inc"
 };
 
-float D_L18_001DA620[] DATA_SECTION(D_L18_001DA620) = {
+float veldin2_glow_quad_uvs[] DATA_SECTION(D_L18_001DA620) = {
 #include "data_inc/l18/D_L18_001DA620.inc"
 };
 
-float D_L18_001DA640[] DATA_SECTION(D_L18_001DA640) = {
+float glow_moby_quad_base_positions[] DATA_SECTION(D_L18_001DA640) = {
 #include "data_inc/l18/D_L18_001DA640.inc"
 };
 
-float D_L18_001DA680[] DATA_SECTION(D_L18_001DA680) = {
+float lift_25_quad_mesh_vertices[] DATA_SECTION(D_L18_001DA680) = {
 #include "data_inc/l18/D_L18_001DA680.inc"
 };
 
-u32 D_L18_001DA8D0[] DATA_SECTION(D_L18_001DA8D0) = {
+u32 lift_25_quad_mesh_quads[] DATA_SECTION(D_L18_001DA8D0) = {
 #include "data_inc/l18/D_L18_001DA8D0.inc"
 };
 
-float D_L18_001DAA60[] DATA_SECTION(D_L18_001DAA60) = {
+float lift_25_quad_mesh_uvs[] DATA_SECTION(D_L18_001DAA60) = {
 #include "data_inc/l18/D_L18_001DAA60.inc"
 };
 
-float D_L18_001DAB90[] DATA_SECTION(D_L18_001DAB90) = {
+float lift_38_quad_mesh_vertices[] DATA_SECTION(D_L18_001DAB90) = {
 #include "data_inc/l18/D_L18_001DAB90.inc"
 };
 
-u32 D_L18_001DAEE0[] DATA_SECTION(D_L18_001DAEE0) = {
+u32 lift_38_quad_mesh_quads[] DATA_SECTION(D_L18_001DAEE0) = {
 #include "data_inc/l18/D_L18_001DAEE0.inc"
 };
 
-float D_L18_001DB140[] DATA_SECTION(D_L18_001DB140) = {
+float lift_38_quad_mesh_uvs[] DATA_SECTION(D_L18_001DB140) = {
 #include "data_inc/l18/D_L18_001DB140.inc"
 };
 
-float D_L18_001DB2F0[] DATA_SECTION(D_L18_001DB2F0) = {
+float lift_22_quad_mesh_vertices[] DATA_SECTION(D_L18_001DB2F0) = {
 #include "data_inc/l18/D_L18_001DB2F0.inc"
 };
 
-u32 D_L18_001DB500[] DATA_SECTION(D_L18_001DB500) = {
+u32 lift_22_quad_mesh_quads[] DATA_SECTION(D_L18_001DB500) = {
 #include "data_inc/l18/D_L18_001DB500.inc"
 };
 
-float D_L18_001DB660[] DATA_SECTION(D_L18_001DB660) = {
+float lift_22_quad_mesh_uvs[] DATA_SECTION(D_L18_001DB660) = {
 #include "data_inc/l18/D_L18_001DB660.inc"
 };
 
-u32 D_L18_001DB7C0[4496] DATA_SECTION(D_L18_001DB7C0) = {0};
+u32 l18_lift_height_records[4496] DATA_SECTION(D_L18_001DB7C0) = {0};
 
-u32 D_L18_001DFE00[] DATA_SECTION(D_L18_001DFE00) = {
+u32 drek_boss_action_eligibility_by_phase[] DATA_SECTION(D_L18_001DFE00) = {
 #include "data_inc/l18/D_L18_001DFE00.inc"
 };
 
-float D_L18_001DFE50[] DATA_SECTION(D_L18_001DFE50) = {
+float veldin2_deplanetizer_quad_corners[] DATA_SECTION(D_L18_001DFE50) = {
 #include "data_inc/l18/D_L18_001DFE50.inc"
 };
 
-float D_L18_001DFE90[] DATA_SECTION(D_L18_001DFE90) = {
+float veldin2_streak_quad_corners[] DATA_SECTION(D_L18_001DFE90) = {
 #include "data_inc/l18/D_L18_001DFE90.inc"
 };
 
@@ -1905,7 +1908,7 @@ float D_L18_001E0034[] DATA_SECTION(D_L18_001E0034) = {
 #include "data_inc/l18/D_L18_001E0034.inc"
 };
 
-float D_L18_001EFF90[] DATA_SECTION(D_L18_001EFF90) = {
+float gadgebot_launch_glow_quad_uvs[] DATA_SECTION(D_L18_001EFF90) = {
 #include "data_inc/l18/D_L18_001EFF90.inc"
 };
 
@@ -2001,11 +2004,11 @@ u32 D_L18_001F2A48[] DATA_SECTION(D_L18_001F2A48) = {
 #include "data_inc/l18/D_L18_001F2A48.inc"
 };
 
-u32 D_L18_001F2C90[] DATA_SECTION(D_L18_001F2C90) = {
+u32 destructible_burst_first_colors[] DATA_SECTION(D_L18_001F2C90) = {
 #include "data_inc/l18/D_L18_001F2C90.inc"
 };
 
-u32 D_L18_001F2CA8[] DATA_SECTION(D_L18_001F2CA8) = {
+u32 destructible_burst_second_colors[] DATA_SECTION(D_L18_001F2CA8) = {
 #include "data_inc/l18/D_L18_001F2CA8.inc"
 };
 
@@ -2015,7 +2018,7 @@ u32 D_L18_001F2EE8[2] DATA_SECTION(D_L18_001F2EE8) = {0};
 
 u32 D_L18_001F2F08[2] DATA_SECTION(D_L18_001F2F08) = {0};
 
-u32 D_L18_001F2F10[] DATA_SECTION(D_L18_001F2F10) = {
+u32 l18_deplanetizer_object_trail_base_radii[] DATA_SECTION(D_L18_001F2F10) = {
 #include "data_inc/l18/D_L18_001F2F10.inc"
 };
 

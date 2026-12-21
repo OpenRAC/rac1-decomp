@@ -1,25 +1,25 @@
 /* Level 13 (Gemlik Base), its data records
    data: 0x00166380 to 0x001F5B10
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 float D_L13_00166380[] DATA_SECTION(D_L13_00166380) = {
 #include "data_inc/l13/D_L13_00166380.inc"
 };
 
-u32 D_L13_00167000[80] DATA_SECTION(D_L13_00167000) = {0};
+u32 jet_camera47[80] DATA_SECTION(D_L13_00167000) = {0};
 
-u32 D_L13_00167140[4] DATA_SECTION(D_L13_00167140) = {0};
+u32 gemlik_camera_pos[4] DATA_SECTION(D_L13_00167140) = {0};
 
-u32 D_L13_00167150[12] DATA_SECTION(D_L13_00167150) = {0};
+u32 fighter_jet_radar_rotation[12] DATA_SECTION(D_L13_00167150) = {0};
 
-u32 D_L13_00167180[116] DATA_SECTION(D_L13_00167180) = {0};
+u32 gemlik_player_camera[116] DATA_SECTION(D_L13_00167180) = {0};
 
-u32 D_L13_00167350[4] DATA_SECTION(D_L13_00167350) = {0};
+u32 fighter_jet_offscreen_arrow_reference_rotation_matrix[4] DATA_SECTION(D_L13_00167350) = {0};
 
-u32 D_L13_00167360[] DATA_SECTION(D_L13_00167360) = {
+u32 fighter_jet_target_selection_offset_vector[] DATA_SECTION(D_L13_00167360) = {
 #include "data_inc/l13/D_L13_00167360.inc"
 };
 
@@ -31,11 +31,11 @@ u32 D_L13_0016CB00[] DATA_SECTION(D_L13_0016CB00) = {
 #include "data_inc/l13/D_L13_0016CB00.inc"
 };
 
-u32 D_L13_0016CBE0[164] DATA_SECTION(D_L13_0016CBE0) = {0};
+u32 l13_cutscene_target_effect_controller[164] DATA_SECTION(D_L13_0016CBE0) = {0};
 
-u32 D_L13_0016CE70[420] DATA_SECTION(D_L13_0016CE70) = {0};
+u32 gemlik_view_tan_half_fov[420] DATA_SECTION(D_L13_0016CE70) = {0};
 
-u32 D_L13_0016D500[] DATA_SECTION(D_L13_0016D500) = {
+u32 l13_texture_descriptors[] DATA_SECTION(D_L13_0016D500) = {
 #include "data_inc/l13/D_L13_0016D500.inc"
 };
 
@@ -63,21 +63,21 @@ u8 D_L13_00170041[] DATA_SECTION(D_L13_00170041) = {
 #include "data_inc/l13/D_L13_00170041.inc"
 };
 
-u32 D_L13_001741C0[6] DATA_SECTION(D_L13_001741C0) = {0};
+u32 coll_hit_1638[6] DATA_SECTION(D_L13_001741C0) = {0};
 
-u32 D_L13_001741D8[2] DATA_SECTION(D_L13_001741D8) = {0};
+u32 gemlik_coll_hit_moby[2] DATA_SECTION(D_L13_001741D8) = {0};
 
-u32 D_L13_001741E0[8] DATA_SECTION(D_L13_001741E0) = {0};
+u32 fighter_jet_rocket_explosion_effect_vector[8] DATA_SECTION(D_L13_001741E0) = {0};
 
-u32 D_L13_00174200[4128] DATA_SECTION(D_L13_00174200) = {0};
+u32 gemlik_trail_direction_source[4128] DATA_SECTION(D_L13_00174200) = {0};
 
-u32 D_L13_00178280[128] DATA_SECTION(D_L13_00178280) = {0};
+u32 sphere_hits_ed158[128] DATA_SECTION(D_L13_00178280) = {0};
 
-u32 D_L13_00178480[] DATA_SECTION(D_L13_00178480) = {
+u32 l13_moby_hit_entries[] DATA_SECTION(D_L13_00178480) = {
 #include "data_inc/l13/D_L13_00178480.inc"
 };
 
-u32 D_L13_00179790[] DATA_SECTION(D_L13_00179790) = {
+u32 help_request_state[] DATA_SECTION(D_L13_00179790) = {
 #include "data_inc/l13/D_L13_00179790.inc"
 };
 
@@ -113,13 +113,13 @@ u16 D_L13_00180022[11] DATA_SECTION(D_L13_00180022) = {0};
 
 u32 D_L13_00180038[130] DATA_SECTION(D_L13_00180038) = {0};
 
-u32 D_L13_00180240[256] DATA_SECTION(D_L13_00180240) = {0};
+u32 gemlik_pool_sun[256] DATA_SECTION(D_L13_00180240) = {0};
 
-u32 D_L13_00180640[] DATA_SECTION(D_L13_00180640) = {
+u32 level13_point_light_slots[] DATA_SECTION(D_L13_00180640) = {
 #include "data_inc/l13/D_L13_00180640.inc"
 };
 
-u32 D_L13_00184828[] DATA_SECTION(D_L13_00184828) = {
+u32 linked_state_flags[] DATA_SECTION(D_L13_00184828) = {
 #include "data_inc/l13/D_L13_00184828.inc"
 };
 
@@ -319,7 +319,7 @@ u8 D_L13_001A0025[10] DATA_SECTION(D_L13_001A0025) = {0};
 
 u8 D_L13_001A002F[48657] DATA_SECTION(D_L13_001A002F) = {0};
 
-u32 D_L13_001ABE40[4208] DATA_SECTION(D_L13_001ABE40) = {0};
+u32 gemlik_moby_groups[4208] DATA_SECTION(D_L13_001ABE40) = {0};
 
 u16 D_L13_001B0000 DATA_SECTION(D_L13_001B0000) = 0;
 
@@ -339,7 +339,7 @@ u16 D_L13_001B0026[] DATA_SECTION(D_L13_001B0026) = {
 #include "data_inc/l13/D_L13_001B0026.inc"
 };
 
-u32 D_L13_001B0AB0[240] DATA_SECTION(D_L13_001B0AB0) = {0};
+u32 walker_paths[240] DATA_SECTION(D_L13_001B0AB0) = {0};
 
 u32 D_L13_001B0E70[] DATA_SECTION(D_L13_001B0E70) = {
 #include "data_inc/l13/D_L13_001B0E70.inc"
@@ -481,9 +481,9 @@ u32 D_L13_001B1C20[] DATA_SECTION(D_L13_001B1C20) = {
 #include "data_inc/l13/D_L13_001B1C20.inc"
 };
 
-u32 D_L13_001B2680[68] DATA_SECTION(D_L13_001B2680) = {0};
+u32 gemlik_part_type_textures[68] DATA_SECTION(D_L13_001B2680) = {0};
 
-u32 D_L13_001B2790[] DATA_SECTION(D_L13_001B2790) = {
+u32 gemlik_part_type68_textures[] DATA_SECTION(D_L13_001B2790) = {
 #include "data_inc/l13/D_L13_001B2790.inc"
 };
 
@@ -1527,7 +1527,7 @@ u32 D_L13_001BA990[14] DATA_SECTION(D_L13_001BA990) = {0};
 
 u32 D_L13_001BA9C8[70] DATA_SECTION(D_L13_001BA9C8) = {0};
 
-u32 D_L13_001BAAE0[] DATA_SECTION(D_L13_001BAAE0) = {
+u32 blarg_ship_destroyed_save_id_bits[] DATA_SECTION(D_L13_001BAAE0) = {
 #include "data_inc/l13/D_L13_001BAAE0.inc"
 };
 
@@ -1631,27 +1631,27 @@ u32 D_L13_001C3530[] DATA_SECTION(D_L13_001C3530) = {
 #include "data_inc/l13/D_L13_001C3530.inc"
 };
 
-u32 D_L13_001CAE00[] DATA_SECTION(D_L13_001CAE00) = {
+u32 l13_gemlik_pool_tile_settings[] DATA_SECTION(D_L13_001CAE00) = {
 #include "data_inc/l13/D_L13_001CAE00.inc"
 };
 
-u32 D_L13_001CBEE0[] DATA_SECTION(D_L13_001CBEE0) = {
+u32 gemlik_turret_hud_pip_strip[] DATA_SECTION(D_L13_001CBEE0) = {
 #include "data_inc/l13/D_L13_001CBEE0.inc"
 };
 
-u32 D_L13_001CBFC0[] DATA_SECTION(D_L13_001CBFC0) = {
+u32 fighter_jet_target_marker_vertices[] DATA_SECTION(D_L13_001CBFC0) = {
 #include "data_inc/l13/D_L13_001CBFC0.inc"
 };
 
-u32 D_L13_001CC038[] DATA_SECTION(D_L13_001CC038) = {
+u32 l13_fighter_jet_radar_icon_definitions[] DATA_SECTION(D_L13_001CC038) = {
 #include "data_inc/l13/D_L13_001CC038.inc"
 };
 
-u32 D_L13_001CC068[] DATA_SECTION(D_L13_001CC068) = {
+u32 jet_boarding_group_ids[] DATA_SECTION(D_L13_001CC068) = {
 #include "data_inc/l13/D_L13_001CC068.inc"
 };
 
-u32 D_L13_001CC0F0[256] DATA_SECTION(D_L13_001CC0F0) = {0};
+u32 jet_hud_palette_backup[256] DATA_SECTION(D_L13_001CC0F0) = {0};
 
 float D_L13_001CC4F0[] DATA_SECTION(D_L13_001CC4F0) = {
 #include "data_inc/l13/D_L13_001CC4F0.inc"
@@ -1719,39 +1719,39 @@ u16 D_L13_001D002E[] DATA_SECTION(D_L13_001D002E) = {
 #include "data_inc/l13/D_L13_001D002E.inc"
 };
 
-u32 D_L13_001D3718[] DATA_SECTION(D_L13_001D3718) = {
+u32 qwarks_starfighter_command_path_slots[] DATA_SECTION(D_L13_001D3718) = {
 #include "data_inc/l13/D_L13_001D3718.inc"
 };
 
-u32 D_L13_001D3748[] DATA_SECTION(D_L13_001D3748) = {
+u32 l13_starfighter_attachment_slot_indices_by_command[] DATA_SECTION(D_L13_001D3748) = {
 #include "data_inc/l13/D_L13_001D3748.inc"
 };
 
-u32 D_L13_001D3778[] DATA_SECTION(D_L13_001D3778) = {
+u32 attachment_joint_indices_by_command[] DATA_SECTION(D_L13_001D3778) = {
 #include "data_inc/l13/D_L13_001D3778.inc"
 };
 
-u32 D_L13_001D37A8[] DATA_SECTION(D_L13_001D37A8) = {
+u32 qwarks_starfighter_attachment_class_ids[] DATA_SECTION(D_L13_001D37A8) = {
 #include "data_inc/l13/D_L13_001D37A8.inc"
 };
 
-u32 D_L13_001D37D8[] DATA_SECTION(D_L13_001D37D8) = {
+u32 joint_effect_gate_slot_indices[] DATA_SECTION(D_L13_001D37D8) = {
 #include "data_inc/l13/D_L13_001D37D8.inc"
 };
 
-u32 D_L13_001D37F0[] DATA_SECTION(D_L13_001D37F0) = {
+u32 gated_effect_joint_indices[] DATA_SECTION(D_L13_001D37F0) = {
 #include "data_inc/l13/D_L13_001D37F0.inc"
 };
 
-u32 D_L13_001D3808[] DATA_SECTION(D_L13_001D3808) = {
+u32 randomized_effect_joint_indices[] DATA_SECTION(D_L13_001D3808) = {
 #include "data_inc/l13/D_L13_001D3808.inc"
 };
 
-u32 D_L13_001D3828[] DATA_SECTION(D_L13_001D3828) = {
+u32 l13_starfighter_voice_line_ids[] DATA_SECTION(D_L13_001D3828) = {
 #include "data_inc/l13/D_L13_001D3828.inc"
 };
 
-u32 D_L13_001D9E80[] DATA_SECTION(D_L13_001D9E80) = {
+u32 l13_water_grids[] DATA_SECTION(D_L13_001D9E80) = {
 #include "data_inc/l13/D_L13_001D9E80.inc"
 };
 
@@ -1797,11 +1797,11 @@ u8 D_L13_001F0031[] DATA_SECTION(D_L13_001F0031) = {
 #include "data_inc/l13/D_L13_001F0031.inc"
 };
 
-u32 D_L13_001F20E0[] DATA_SECTION(D_L13_001F20E0) = {
+u32 gemlik_pool_tile_visible_subtiles[] DATA_SECTION(D_L13_001F20E0) = {
 #include "data_inc/l13/D_L13_001F20E0.inc"
 };
 
-u32 D_L13_001F2140[] DATA_SECTION(D_L13_001F2140) = {
+u32 gemlik_pool_tile_binding_records[] DATA_SECTION(D_L13_001F2140) = {
 #include "data_inc/l13/D_L13_001F2140.inc"
 };
 
@@ -1849,21 +1849,21 @@ u32 D_L13_001F39C8[] DATA_SECTION(D_L13_001F39C8) = {
 #include "data_inc/l13/D_L13_001F39C8.inc"
 };
 
-u32 D_L13_001F44E8[] DATA_SECTION(D_L13_001F44E8) = {
+u32 moby_volume_trigger_missing_volume_format[] DATA_SECTION(D_L13_001F44E8) = {
 #include "data_inc/l13/D_L13_001F44E8.inc"
 };
 
 u32 D_L13_001F4578[2] DATA_SECTION(D_L13_001F4578) = {0};
 
-char D_L13_001F4740[32] DATA_SECTION(D_L13_001F4740) =
+char fighter_jet_camera_mode_correction_message[32] DATA_SECTION(D_L13_001F4740) =
 #include "data_inc/l13/D_L13_001F4740.inc"
     ;
 
-char D_L13_001F4760[] DATA_SECTION(D_L13_001F4760) =
+char jet_no_escape_path_msg[] DATA_SECTION(D_L13_001F4760) =
 #include "data_inc/l13/D_L13_001F4760.inc"
     ;
 
-char D_L13_001F4798[56] DATA_SECTION(D_L13_001F4798) =
+char jet_no_destination_path_msg[56] DATA_SECTION(D_L13_001F4798) =
 #include "data_inc/l13/D_L13_001F4798.inc"
     ;
 
@@ -1877,7 +1877,7 @@ u32 D_L13_001F496C DATA_SECTION(D_L13_001F496C) = 0;
 
 u32 D_L13_001F49B8[2] DATA_SECTION(D_L13_001F49B8) = {0};
 
-char D_L13_001F49F0[48] DATA_SECTION(D_L13_001F49F0) =
+char blarg_space_fighter_missing_path_debug_format[48] DATA_SECTION(D_L13_001F49F0) =
 #include "data_inc/l13/D_L13_001F49F0.inc"
     ;
 
@@ -1891,19 +1891,19 @@ u32 D_L13_001F4B08[] DATA_SECTION(D_L13_001F4B08) = {
 #include "data_inc/l13/D_L13_001F4B08.inc"
 };
 
-u32 D_L13_001F4C40[] DATA_SECTION(D_L13_001F4C40) = {
+u32 forcefield_tower_debris_start_colors[] DATA_SECTION(D_L13_001F4C40) = {
 #include "data_inc/l13/D_L13_001F4C40.inc"
 };
 
-u32 D_L13_001F4C58[] DATA_SECTION(D_L13_001F4C58) = {
+u32 forcefield_tower_debris_end_colors[] DATA_SECTION(D_L13_001F4C58) = {
 #include "data_inc/l13/D_L13_001F4C58.inc"
 };
 
-char D_L13_001F4C70[40] DATA_SECTION(D_L13_001F4C70) =
+char forcefield_tower_damage_debug_format[40] DATA_SECTION(D_L13_001F4C70) =
 #include "data_inc/l13/D_L13_001F4C70.inc"
     ;
 
-char D_L13_001F4C98[] DATA_SECTION(D_L13_001F4C98) =
+char forcefield_tower_hit_debug_format[] DATA_SECTION(D_L13_001F4C98) =
 #include "data_inc/l13/D_L13_001F4C98.inc"
     ;
 
@@ -1917,15 +1917,15 @@ u32 D_L13_001F4FCC[] DATA_SECTION(D_L13_001F4FCC) = {
 #include "data_inc/l13/D_L13_001F4FCC.inc"
 };
 
-char D_L13_001F5080[32] DATA_SECTION(D_L13_001F5080) =
+char linked_switch_group_opened_debug_format[32] DATA_SECTION(D_L13_001F5080) =
 #include "data_inc/l13/D_L13_001F5080.inc"
     ;
 
-char D_L13_001F50A0[32] DATA_SECTION(D_L13_001F50A0) =
+char linked_switch_group_hit_timeout_debug_format[32] DATA_SECTION(D_L13_001F50A0) =
 #include "data_inc/l13/D_L13_001F50A0.inc"
     ;
 
-char D_L13_001F50C0[32] DATA_SECTION(D_L13_001F50C0) =
+char linked_switch_closed_debug_format[32] DATA_SECTION(D_L13_001F50C0) =
 #include "data_inc/l13/D_L13_001F50C0.inc"
     ;
 
@@ -1937,15 +1937,15 @@ u32 D_L13_001F5194[3] DATA_SECTION(D_L13_001F5194) = {0};
 
 u32 D_L13_001F51DC DATA_SECTION(D_L13_001F51DC) = 0;
 
-char D_L13_001F51E0[40] DATA_SECTION(D_L13_001F51E0) =
+char qwarks_starfighter_boss_start_time_format[40] DATA_SECTION(D_L13_001F51E0) =
 #include "data_inc/l13/D_L13_001F51E0.inc"
     ;
 
-char D_L13_001F5208[32] DATA_SECTION(D_L13_001F5208) =
+char qwarks_starfighter_tractor_offscreen_abort_message[32] DATA_SECTION(D_L13_001F5208) =
 #include "data_inc/l13/D_L13_001F5208.inc"
     ;
 
-char D_L13_001F5228[40] DATA_SECTION(D_L13_001F5228) =
+char starfighter_target_too_far_msg[40] DATA_SECTION(D_L13_001F5228) =
 #include "data_inc/l13/D_L13_001F5228.inc"
     ;
 
@@ -1953,15 +1953,15 @@ u32 D_L13_001F5278[2] DATA_SECTION(D_L13_001F5278) = {0};
 
 u32 D_L13_001F5294[3] DATA_SECTION(D_L13_001F5294) = {0};
 
-u32 D_L13_001F52A0[] DATA_SECTION(D_L13_001F52A0) = {
+u32 forcefield_missing_trigger_format[] DATA_SECTION(D_L13_001F52A0) = {
 #include "data_inc/l13/D_L13_001F52A0.inc"
 };
 
-char D_L13_001F54A0[48] DATA_SECTION(D_L13_001F54A0) =
+char state_relay_missing_link_fmt[48] DATA_SECTION(D_L13_001F54A0) =
 #include "data_inc/l13/D_L13_001F54A0.inc"
     ;
 
-char D_L13_001F54D0[48] DATA_SECTION(D_L13_001F54D0) =
+char gate_missing_controller_format[48] DATA_SECTION(D_L13_001F54D0) =
 #include "data_inc/l13/D_L13_001F54D0.inc"
     ;
 
@@ -1969,15 +1969,15 @@ u32 D_L13_001F5514[] DATA_SECTION(D_L13_001F5514) = {
 #include "data_inc/l13/D_L13_001F5514.inc"
 };
 
-u32 D_L13_001F5850[] DATA_SECTION(D_L13_001F5850) = {
+u32 l13_poison_vessel_particle_first_color_palette[] DATA_SECTION(D_L13_001F5850) = {
 #include "data_inc/l13/D_L13_001F5850.inc"
 };
 
-u32 D_L13_001F5868[] DATA_SECTION(D_L13_001F5868) = {
+u32 l13_poison_vessel_particle_second_color_palette[] DATA_SECTION(D_L13_001F5868) = {
 #include "data_inc/l13/D_L13_001F5868.inc"
 };
 
-char D_L13_001F5880[48] DATA_SECTION(D_L13_001F5880) =
+char poison_vessel_hit_fmt[48] DATA_SECTION(D_L13_001F5880) =
 #include "data_inc/l13/D_L13_001F5880.inc"
     ;
 

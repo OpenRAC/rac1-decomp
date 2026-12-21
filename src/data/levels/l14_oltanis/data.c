@@ -1,25 +1,27 @@
 /* Level 14 (Oltanis), its data records
    data: 0x00166800 to 0x001FD5D0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/hero_speed_step.h"
+#include "structs/hero_views.h"
 
 float D_L14_00166800[] DATA_SECTION(D_L14_00166800) = {
 #include "data_inc/l14/D_L14_00166800.inc"
 };
 
-u32 D_L14_00167480[80] DATA_SECTION(D_L14_00167480) = {0};
+u32 l14_camera[80] DATA_SECTION(D_L14_00167480) = {0};
 
-u32 D_L14_001675C0[6] DATA_SECTION(D_L14_001675C0) = {0};
+u32 oltanis_camera_pos[6] DATA_SECTION(D_L14_001675C0) = {0};
 
-u32 D_L14_001675D8[10] DATA_SECTION(D_L14_001675D8) = {0};
+u32 oltanis_camera_yaw[10] DATA_SECTION(D_L14_001675D8) = {0};
 
-u32 D_L14_00167600[54] DATA_SECTION(D_L14_00167600) = {0};
+u32 race_state[54] DATA_SECTION(D_L14_00167600) = {0};
 
-u32 D_L14_001676D8[62] DATA_SECTION(D_L14_001676D8) = {0};
+u32 oltanis_player_camera_field_258[62] DATA_SECTION(D_L14_001676D8) = {0};
 
-u32 D_L14_001677D0[] DATA_SECTION(D_L14_001677D0) = {
+u32 path_camera_target_offset_basis[] DATA_SECTION(D_L14_001677D0) = {
 #include "data_inc/l14/D_L14_001677D0.inc"
 };
 
@@ -27,13 +29,13 @@ u32 D_L14_0016A840[] DATA_SECTION(D_L14_0016A840) = {
 #include "data_inc/l14/D_L14_0016A840.inc"
 };
 
-u32 D_L14_0016CF80[] DATA_SECTION(D_L14_0016CF80) = {
+u32 oltanis_look_release_reset_word[] DATA_SECTION(D_L14_0016CF80) = {
 #include "data_inc/l14/D_L14_0016CF80.inc"
 };
 
-u32 D_L14_0016D060[120] DATA_SECTION(D_L14_0016D060) = {0};
+u32 oltanis_cutscene_state[120] DATA_SECTION(D_L14_0016D060) = {0};
 
-u32 D_L14_0016D240[44] DATA_SECTION(D_L14_0016D240) = {0};
+u32 l14_camera_projection_state[44] DATA_SECTION(D_L14_0016D240) = {0};
 
 u32 D_L14_0016D2F0[] DATA_SECTION(D_L14_0016D2F0) = {
 #include "data_inc/l14/D_L14_0016D2F0.inc"
@@ -63,53 +65,53 @@ u8 D_L14_00170041[] DATA_SECTION(D_L14_00170041) = {
 #include "data_inc/l14/D_L14_00170041.inc"
 };
 
-u32 D_L14_00174640[6] DATA_SECTION(D_L14_00174640) = {0};
+u32 oltanis_coll_hit[6] DATA_SECTION(D_L14_00174640) = {0};
 
-u32 D_L14_00174658[2] DATA_SECTION(D_L14_00174658) = {0};
+u32 oltanis_coll_hit_moby[2] DATA_SECTION(D_L14_00174658) = {0};
 
-u32 D_L14_00174660[2] DATA_SECTION(D_L14_00174660) = {0};
+u32 oltanis_collision_hit_point[2] DATA_SECTION(D_L14_00174660) = {0};
 
-u32 D_L14_00174668[6] DATA_SECTION(D_L14_00174668) = {0};
+u32 oltanis_coll_hit_point_z[6] DATA_SECTION(D_L14_00174668) = {0};
 
-u32 D_L14_00174680[4128] DATA_SECTION(D_L14_00174680) = {0};
+u32 bolt_impact_reflection_normal[4128] DATA_SECTION(D_L14_00174680) = {0};
 
-u32 D_L14_00178700[128] DATA_SECTION(D_L14_00178700) = {0};
+u32 l14_sphere_query_moby_results[128] DATA_SECTION(D_L14_00178700) = {0};
 
-u32 D_L14_00178900[] DATA_SECTION(D_L14_00178900) = {
+u32 l14_moby_hit_records[] DATA_SECTION(D_L14_00178900) = {
 #include "data_inc/l14/D_L14_00178900.inc"
 };
 
-u32 D_L14_0017A090[] DATA_SECTION(D_L14_0017A090) = {
+HeroIdleFidget l14_idle_fidget_entries[] DATA_SECTION(D_L14_0017A090) = {
 #include "data_inc/l14/D_L14_0017A090.inc"
 };
 
-u32 D_L14_0017A2C0[] DATA_SECTION(D_L14_0017A2C0) = {
+u32 oltanis_item_defs[] DATA_SECTION(D_L14_0017A2C0) = {
 #include "data_inc/l14/D_L14_0017A2C0.inc"
 };
 
-u32 D_L14_0017AE80[24] DATA_SECTION(D_L14_0017AE80) = {0};
+u32 oltanis_hero_joint_eases[24] DATA_SECTION(D_L14_0017AE80) = {0};
 
-u32 D_L14_0017AEE0[] DATA_SECTION(D_L14_0017AEE0) = {
+u32 oltanis_hero_spline_tilt[] DATA_SECTION(D_L14_0017AEE0) = {
 #include "data_inc/l14/D_L14_0017AEE0.inc"
 };
 
-u32 D_L14_0017C428[] DATA_SECTION(D_L14_0017C428) = {
+u32 oltanis_attack_records[] DATA_SECTION(D_L14_0017C428) = {
 #include "data_inc/l14/D_L14_0017C428.inc"
 };
 
-float D_L14_0017C5B8[] DATA_SECTION(D_L14_0017C5B8) = {
+HeroSpeedStep oltanis_hero_speed_steps[] DATA_SECTION(D_L14_0017C5B8) = {
 #include "data_inc/l14/D_L14_0017C5B8.inc"
 };
 
-u32 D_L14_0017C5D8[] DATA_SECTION(D_L14_0017C5D8) = {
+u32 oltanis_hero_run_jump_anim_ids[] DATA_SECTION(D_L14_0017C5D8) = {
 #include "data_inc/l14/D_L14_0017C5D8.inc"
 };
 
-float D_L14_0017C5F0[] DATA_SECTION(D_L14_0017C5F0) = {
+float level14_hero_animation_blend_curves[] DATA_SECTION(D_L14_0017C5F0) = {
 #include "data_inc/l14/D_L14_0017C5F0.inc"
 };
 
-u32 D_L14_0017C720[] DATA_SECTION(D_L14_0017C720) = {
+u32 oltanis_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L14_0017C720) = {
 #include "data_inc/l14/D_L14_0017C720.inc"
 };
 
@@ -139,7 +141,7 @@ u16 D_L14_00180022[11] DATA_SECTION(D_L14_00180022) = {0};
 
 u32 D_L14_00180038[674] DATA_SECTION(D_L14_00180038) = {0};
 
-u32 D_L14_00180AC0[] DATA_SECTION(D_L14_00180AC0) = {
+u32 oltanis_lights[] DATA_SECTION(D_L14_00180AC0) = {
 #include "data_inc/l14/D_L14_00180AC0.inc"
 };
 
@@ -337,7 +339,7 @@ u8 D_L14_001A0025[10] DATA_SECTION(D_L14_001A0025) = {0};
 
 u8 D_L14_001A002F[49809] DATA_SECTION(D_L14_001A002F) = {0};
 
-u32 D_L14_001AC2C0[3920] DATA_SECTION(D_L14_001AC2C0) = {0};
+u32 oltanis_moby_groups[3920] DATA_SECTION(D_L14_001AC2C0) = {0};
 
 u16 D_L14_001B0000 DATA_SECTION(D_L14_001B0000) = 0;
 
@@ -359,7 +361,7 @@ u32 D_L14_001B0BB0[] DATA_SECTION(D_L14_001B0BB0) = {
 #include "data_inc/l14/D_L14_001B0BB0.inc"
 };
 
-u32 D_L14_001B0F30[240] DATA_SECTION(D_L14_001B0F30) = {0};
+u32 l14_paths[240] DATA_SECTION(D_L14_001B0F30) = {0};
 
 u32 D_L14_001B12F0[] DATA_SECTION(D_L14_001B12F0) = {
 #include "data_inc/l14/D_L14_001B12F0.inc"
@@ -1541,9 +1543,9 @@ u32 D_L14_001BAE10[14] DATA_SECTION(D_L14_001BAE10) = {0};
 
 u32 D_L14_001BAE48[70] DATA_SECTION(D_L14_001BAE48) = {0};
 
-u32 D_L14_001BAF60[856] DATA_SECTION(D_L14_001BAF60) = {0};
+u32 oltanis_moby_killed_bits[856] DATA_SECTION(D_L14_001BAF60) = {0};
 
-u32 D_L14_001BBCC0[] DATA_SECTION(D_L14_001BBCC0) = {
+u32 oltanis_collected_flags_base[] DATA_SECTION(D_L14_001BBCC0) = {
 #include "data_inc/l14/D_L14_001BBCC0.inc"
 };
 
@@ -1647,7 +1649,7 @@ u32 D_L14_001C39B0[] DATA_SECTION(D_L14_001C39B0) = {
 #include "data_inc/l14/D_L14_001C39B0.inc"
 };
 
-u32 D_L14_001C46B0[] DATA_SECTION(D_L14_001C46B0) = {
+u32 l14_ledge_shimmy_speed_by_animation_frame[] DATA_SECTION(D_L14_001C46B0) = {
 #include "data_inc/l14/D_L14_001C46B0.inc"
 };
 
@@ -1667,43 +1669,43 @@ u16 D_L14_001D0024[5] DATA_SECTION(D_L14_001D0024) = {0};
 
 u16 D_L14_001D002E[16025] DATA_SECTION(D_L14_001D002E) = {0};
 
-u32 D_L14_001D7D60[] DATA_SECTION(D_L14_001D7D60) = {
+u32 blarg_heavy_interceptor_light_ring_vertex_positions[] DATA_SECTION(D_L14_001D7D60) = {
 #include "data_inc/l14/D_L14_001D7D60.inc"
 };
 
-float D_L14_001D8138[] DATA_SECTION(D_L14_001D8138) = {
+float blarg_heavy_interceptor_light_ring_texture_coordinates[] DATA_SECTION(D_L14_001D8138) = {
 #include "data_inc/l14/D_L14_001D8138.inc"
 };
 
-u32 D_L14_001D83C8[] DATA_SECTION(D_L14_001D83C8) = {
+u32 blarg_heavy_interceptor_light_ring_vertex_colors[] DATA_SECTION(D_L14_001D83C8) = {
 #include "data_inc/l14/D_L14_001D83C8.inc"
 };
 
-u32 D_L14_001D8510[] DATA_SECTION(D_L14_001D8510) = {
+u32 blarg_heavy_interceptor_light_ring_fade_values[] DATA_SECTION(D_L14_001D8510) = {
 #include "data_inc/l14/D_L14_001D8510.inc"
 };
 
-float D_L14_001D8900[] DATA_SECTION(D_L14_001D8900) = {
+float interceptor_quad_corners[] DATA_SECTION(D_L14_001D8900) = {
 #include "data_inc/l14/D_L14_001D8900.inc"
 };
 
-float D_L14_001D8940[] DATA_SECTION(D_L14_001D8940) = {
+float oltanis_glow_quad_corners[] DATA_SECTION(D_L14_001D8940) = {
 #include "data_inc/l14/D_L14_001D8940.inc"
 };
 
-u32 D_L14_001D8980[] DATA_SECTION(D_L14_001D8980) = {
+u32 group_moby_excluded_uids[] DATA_SECTION(D_L14_001D8980) = {
 #include "data_inc/l14/D_L14_001D8980.inc"
 };
 
-float D_L14_001D8B50[] DATA_SECTION(D_L14_001D8B50) = {
+float plasmabot_effect_quad_corners[] DATA_SECTION(D_L14_001D8B50) = {
 #include "data_inc/l14/D_L14_001D8B50.inc"
 };
 
-float D_L14_001D8B90[] DATA_SECTION(D_L14_001D8B90) = {
+float plasmabot_glow_quad_vertex_offsets[] DATA_SECTION(D_L14_001D8B90) = {
 #include "data_inc/l14/D_L14_001D8B90.inc"
 };
 
-u32 D_L14_001D8BD0[] DATA_SECTION(D_L14_001D8BD0) = {
+u32 l14_minibomber_bomb_release_blast_template[] DATA_SECTION(D_L14_001D8BD0) = {
 #include "data_inc/l14/D_L14_001D8BD0.inc"
 };
 
@@ -1755,7 +1757,7 @@ u32 D_L14_001DA8C0[] DATA_SECTION(D_L14_001DA8C0) = {
 #include "data_inc/l14/D_L14_001DA8C0.inc"
 };
 
-u32 D_L14_001DE840[] DATA_SECTION(D_L14_001DE840) = {
+u32 racer_glow_quad_corners[] DATA_SECTION(D_L14_001DE840) = {
 #include "data_inc/l14/D_L14_001DE840.inc"
 };
 
@@ -1793,27 +1795,27 @@ float D_L14_001E0030[] DATA_SECTION(D_L14_001E0030) = {
 #include "data_inc/l14/D_L14_001E0030.inc"
 };
 
-float D_L14_001E0090[] DATA_SECTION(D_L14_001E0090) = {
+float wind_spark_quad_corners[] DATA_SECTION(D_L14_001E0090) = {
 #include "data_inc/l14/D_L14_001E0090.inc"
 };
 
-u32 D_L14_001E00D0[4] DATA_SECTION(D_L14_001E00D0) = {0};
+u32 lightning_main_arc_points[4] DATA_SECTION(D_L14_001E00D0) = {0};
 
 u32 D_L14_001E00E0[148] DATA_SECTION(D_L14_001E00E0) = {0};
 
-u32 D_L14_001E0330[8] DATA_SECTION(D_L14_001E0330) = {0};
+u32 lightning_main_arc_penultimate_point[8] DATA_SECTION(D_L14_001E0330) = {0};
 
-u32 D_L14_001E0350[20] DATA_SECTION(D_L14_001E0350) = {0};
+u32 lightning_main_arc_point_ages[20] DATA_SECTION(D_L14_001E0350) = {0};
 
-u32 D_L14_001E03A0[192] DATA_SECTION(D_L14_001E03A0) = {0};
+u32 lightning_branch_points[192] DATA_SECTION(D_L14_001E03A0) = {0};
 
-u32 D_L14_001E06A0[24] DATA_SECTION(D_L14_001E06A0) = {0};
+u32 lightning_branch_point_timers[24] DATA_SECTION(D_L14_001E06A0) = {0};
 
-u32 D_L14_001E0700[] DATA_SECTION(D_L14_001E0700) = {
+u32 elevator_local_path_points[] DATA_SECTION(D_L14_001E0700) = {
 #include "data_inc/l14/D_L14_001E0700.inc"
 };
 
-u32 D_L14_001E6320[] DATA_SECTION(D_L14_001E6320) = {
+u32 electric_beam_base_uv[] DATA_SECTION(D_L14_001E6320) = {
 #include "data_inc/l14/D_L14_001E6320.inc"
 };
 
@@ -1825,7 +1827,7 @@ u32 D_L14_001E9F80[] DATA_SECTION(D_L14_001E9F80) = {
 #include "data_inc/l14/D_L14_001E9F80.inc"
 };
 
-u32 D_L14_001E9FA0[] DATA_SECTION(D_L14_001E9FA0) = {
+u32 oltanis_scaled_float_table[] DATA_SECTION(D_L14_001E9FA0) = {
 #include "data_inc/l14/D_L14_001E9FA0.inc"
 };
 
@@ -1833,7 +1835,7 @@ float D_L14_001EA000[] DATA_SECTION(D_L14_001EA000) = {
 #include "data_inc/l14/D_L14_001EA000.inc"
 };
 
-u32 D_L14_001EE920[] DATA_SECTION(D_L14_001EE920) = {
+u32 unlock_sequence_saved_moby_heights[] DATA_SECTION(D_L14_001EE920) = {
 #include "data_inc/l14/D_L14_001EE920.inc"
 };
 
@@ -2101,23 +2103,23 @@ u32 D_L14_001F6090[] DATA_SECTION(D_L14_001F6090) = {
 #include "data_inc/l14/D_L14_001F6090.inc"
 };
 
-u32 D_L14_001F62C0[] DATA_SECTION(D_L14_001F62C0) = {
+u32 level14_textured_effect_list[] DATA_SECTION(D_L14_001F62C0) = {
 #include "data_inc/l14/D_L14_001F62C0.inc"
 };
 
-u32 D_L14_001F67C8[] DATA_SECTION(D_L14_001F67C8) = {
+u32 oltanis_path_camera_keys[] DATA_SECTION(D_L14_001F67C8) = {
 #include "data_inc/l14/D_L14_001F67C8.inc"
 };
 
-float D_L14_001F6F48[] DATA_SECTION(D_L14_001F6F48) = {
+float path_key_camera_linked_moby_event_progress_thresholds[] DATA_SECTION(D_L14_001F6F48) = {
 #include "data_inc/l14/D_L14_001F6F48.inc"
 };
 
-float D_L14_001F6F78[] DATA_SECTION(D_L14_001F6F78) = {
+float path_key_camera_angle_override_progress_thresholds[] DATA_SECTION(D_L14_001F6F78) = {
 #include "data_inc/l14/D_L14_001F6F78.inc"
 };
 
-u32 D_L14_001F6FC0[] DATA_SECTION(D_L14_001F6FC0) = {
+u32 path_key_camera_rail_distances[] DATA_SECTION(D_L14_001F6FC0) = {
 #include "data_inc/l14/D_L14_001F6FC0.inc"
 };
 
@@ -2181,67 +2183,67 @@ u32 D_L14_001FBE78[2] DATA_SECTION(D_L14_001FBE78) = {0};
 
 u32 D_L14_001FBEC4[3] DATA_SECTION(D_L14_001FBEC4) = {0};
 
-char D_L14_001FBED0[64] DATA_SECTION(D_L14_001FBED0) =
+char plasmabot_missing_intro_path_format[64] DATA_SECTION(D_L14_001FBED0) =
 #include "data_inc/l14/D_L14_001FBED0.inc"
     ;
 
-char D_L14_001FBF10[88] DATA_SECTION(D_L14_001FBF10) =
+char plasmabot_empty_intro_path_format[88] DATA_SECTION(D_L14_001FBF10) =
 #include "data_inc/l14/D_L14_001FBF10.inc"
     ;
 
-char D_L14_001FBF68[64] DATA_SECTION(D_L14_001FBF68) =
+char plasmabot_missing_bound_path_format[64] DATA_SECTION(D_L14_001FBF68) =
 #include "data_inc/l14/D_L14_001FBF68.inc"
     ;
 
-char D_L14_001FBFA8[88] DATA_SECTION(D_L14_001FBFA8) =
+char plasmabot_empty_bound_path_format[88] DATA_SECTION(D_L14_001FBFA8) =
 #include "data_inc/l14/D_L14_001FBFA8.inc"
     ;
 
-char D_L14_001FC000[80] DATA_SECTION(D_L14_001FC000) =
+char plasmabot_missing_hatch_index_format[80] DATA_SECTION(D_L14_001FC000) =
 #include "data_inc/l14/D_L14_001FC000.inc"
     ;
 
 u32 D_L14_001FC088[2] DATA_SECTION(D_L14_001FC088) = {0};
 
-char D_L14_001FC0C0[40] DATA_SECTION(D_L14_001FC0C0) =
+char machinegun_turret_unset_link_msg[40] DATA_SECTION(D_L14_001FC0C0) =
 #include "data_inc/l14/D_L14_001FC0C0.inc"
     ;
 
-char D_L14_001FC0E8[40] DATA_SECTION(D_L14_001FC0E8) =
+char machinegun_turret_unset_link2_msg[40] DATA_SECTION(D_L14_001FC0E8) =
 #include "data_inc/l14/D_L14_001FC0E8.inc"
     ;
 
 u32 D_L14_001FC12C DATA_SECTION(D_L14_001FC12C) = 0;
 
-char D_L14_001FC160[40] DATA_SECTION(D_L14_001FC160) =
+char minibomber_err_no_entry_path[40] DATA_SECTION(D_L14_001FC160) =
 #include "data_inc/l14/D_L14_001FC160.inc"
     ;
 
-char D_L14_001FC188[64] DATA_SECTION(D_L14_001FC188) =
+char minibomber_err_empty_entry_path[64] DATA_SECTION(D_L14_001FC188) =
 #include "data_inc/l14/D_L14_001FC188.inc"
     ;
 
-char D_L14_001FC1C8[40] DATA_SECTION(D_L14_001FC1C8) =
+char minibomber_err_no_target_path[40] DATA_SECTION(D_L14_001FC1C8) =
 #include "data_inc/l14/D_L14_001FC1C8.inc"
     ;
 
-char D_L14_001FC1F0[64] DATA_SECTION(D_L14_001FC1F0) =
+char minibomber_err_empty_target_path[64] DATA_SECTION(D_L14_001FC1F0) =
 #include "data_inc/l14/D_L14_001FC1F0.inc"
     ;
 
-char D_L14_001FC230[40] DATA_SECTION(D_L14_001FC230) =
+char minibomber_err_no_drop_path[40] DATA_SECTION(D_L14_001FC230) =
 #include "data_inc/l14/D_L14_001FC230.inc"
     ;
 
-char D_L14_001FC258[] DATA_SECTION(D_L14_001FC258) =
+char minibomber_err_empty_drop_path[] DATA_SECTION(D_L14_001FC258) =
 #include "data_inc/l14/D_L14_001FC258.inc"
     ;
 
-char D_L14_001FC290[40] DATA_SECTION(D_L14_001FC290) =
+char minibomber_err_no_alt_entry_path[40] DATA_SECTION(D_L14_001FC290) =
 #include "data_inc/l14/D_L14_001FC290.inc"
     ;
 
-char D_L14_001FC2B8[] DATA_SECTION(D_L14_001FC2B8) =
+char minibomber_empty_exit_path_diagnostic[] DATA_SECTION(D_L14_001FC2B8) =
 #include "data_inc/l14/D_L14_001FC2B8.inc"
     ;
 
@@ -2259,27 +2261,27 @@ u32 D_L14_001FC978[] DATA_SECTION(D_L14_001FC978) = {
 #include "data_inc/l14/D_L14_001FC978.inc"
 };
 
-u32 D_L14_001FCBB0[] DATA_SECTION(D_L14_001FCBB0) = {
+u32 shuttle_missing_target_error_format[] DATA_SECTION(D_L14_001FCBB0) = {
 #include "data_inc/l14/D_L14_001FCBB0.inc"
 };
 
-char D_L14_001FCCF0[96] DATA_SECTION(D_L14_001FCCF0) =
+char wind_control_no_vol0_msg[96] DATA_SECTION(D_L14_001FCCF0) =
 #include "data_inc/l14/D_L14_001FCCF0.inc"
     ;
 
-char D_L14_001FCD50[] DATA_SECTION(D_L14_001FCD50) =
+char wind_control_no_node_msg[] DATA_SECTION(D_L14_001FCD50) =
 #include "data_inc/l14/D_L14_001FCD50.inc"
     ;
 
-char D_L14_001FCDA8[96] DATA_SECTION(D_L14_001FCDA8) =
+char wind_control_no_vol500_msg[96] DATA_SECTION(D_L14_001FCDA8) =
 #include "data_inc/l14/D_L14_001FCDA8.inc"
     ;
 
-char D_L14_001FCE08[64] DATA_SECTION(D_L14_001FCE08) =
+char mine_missing_path_error_format[64] DATA_SECTION(D_L14_001FCE08) =
 #include "data_inc/l14/D_L14_001FCE08.inc"
     ;
 
-u32 D_L14_001FCE48[] DATA_SECTION(D_L14_001FCE48) = {
+u32 mine_empty_path_error_format[] DATA_SECTION(D_L14_001FCE48) = {
 #include "data_inc/l14/D_L14_001FCE48.inc"
 };
 
@@ -2293,39 +2295,39 @@ u32 D_L14_001FCF44[] DATA_SECTION(D_L14_001FCF44) = {
 #include "data_inc/l14/D_L14_001FCF44.inc"
 };
 
-char D_L14_001FD180[] DATA_SECTION(D_L14_001FD180) =
+char enemy_fighter_no_path_msg[] DATA_SECTION(D_L14_001FD180) =
 #include "data_inc/l14/D_L14_001FD180.inc"
     ;
 
-char D_L14_001FD1B8[80] DATA_SECTION(D_L14_001FD1B8) =
+char enemy_fighter_path_unset_msg[80] DATA_SECTION(D_L14_001FD1B8) =
 #include "data_inc/l14/D_L14_001FD1B8.inc"
     ;
 
-char D_L14_001FD208[] DATA_SECTION(D_L14_001FD208) =
+char enemy_fighter_921_no_path_msg[] DATA_SECTION(D_L14_001FD208) =
 #include "data_inc/l14/D_L14_001FD208.inc"
     ;
 
-char D_L14_001FD240[80] DATA_SECTION(D_L14_001FD240) =
+char enemy_fighter_921_path_unset_msg[80] DATA_SECTION(D_L14_001FD240) =
 #include "data_inc/l14/D_L14_001FD240.inc"
     ;
 
-char D_L14_001FD290[56] DATA_SECTION(D_L14_001FD290) =
+char oltanis_bolt_thief_no_path_msg[56] DATA_SECTION(D_L14_001FD290) =
 #include "data_inc/l14/D_L14_001FD290.inc"
     ;
 
-char D_L14_001FD2C8[72] DATA_SECTION(D_L14_001FD2C8) =
+char oltanis_bolt_thief_empty_path_msg[72] DATA_SECTION(D_L14_001FD2C8) =
 #include "data_inc/l14/D_L14_001FD2C8.inc"
     ;
 
-char D_L14_001FD310[56] DATA_SECTION(D_L14_001FD310) =
+char oltanis_bolt_thief_no_other_path_msg[56] DATA_SECTION(D_L14_001FD310) =
 #include "data_inc/l14/D_L14_001FD310.inc"
     ;
 
-char D_L14_001FD348[72] DATA_SECTION(D_L14_001FD348) =
+char oltanis_bolt_thief_empty_other_path_msg[72] DATA_SECTION(D_L14_001FD348) =
 #include "data_inc/l14/D_L14_001FD348.inc"
     ;
 
-char D_L14_001FD390[64] DATA_SECTION(D_L14_001FD390) =
+char oltanis_bolt_thief_no_trigger_msg[64] DATA_SECTION(D_L14_001FD390) =
 #include "data_inc/l14/D_L14_001FD390.inc"
     ;
 
@@ -2333,10 +2335,10 @@ u32 D_L14_001FD3EC[] DATA_SECTION(D_L14_001FD3EC) = {
 #include "data_inc/l14/D_L14_001FD3EC.inc"
 };
 
-char D_L14_001FD488[56] DATA_SECTION(D_L14_001FD488) =
+char flying_car_no_path_msg[56] DATA_SECTION(D_L14_001FD488) =
 #include "data_inc/l14/D_L14_001FD488.inc"
     ;
 
-u32 D_L14_001FD4C0[] DATA_SECTION(D_L14_001FD4C0) = {
+u32 flying_car_path_unset_msg[] DATA_SECTION(D_L14_001FD4C0) = {
 #include "data_inc/l14/D_L14_001FD4C0.inc"
 };

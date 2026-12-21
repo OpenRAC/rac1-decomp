@@ -1,19 +1,21 @@
 /* Level 12 (Hoven), its data records
    data: 0x00166500 to 0x0020CE70
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/hero.h"
+#include "structs/hero_views.h"
 
 float D_L12_00166500[] DATA_SECTION(D_L12_00166500) = {
 #include "data_inc/l12/D_L12_00166500.inc"
 };
 
-u32 D_L12_00167180[80] DATA_SECTION(D_L12_00167180) = {0};
+u32 l12_camera[80] DATA_SECTION(D_L12_00167180) = {0};
 
-u32 D_L12_001672C0[6] DATA_SECTION(D_L12_001672C0) = {0};
+u32 hoven_camera_pos[6] DATA_SECTION(D_L12_001672C0) = {0};
 
-u32 D_L12_001672D8[126] DATA_SECTION(D_L12_001672D8) = {0};
+u32 hoven_camera_yaw[126] DATA_SECTION(D_L12_001672D8) = {0};
 
 u32 D_L12_001674D0[] DATA_SECTION(D_L12_001674D0) = {
 #include "data_inc/l12/D_L12_001674D0.inc"
@@ -23,13 +25,13 @@ u32 D_L12_0016A540[] DATA_SECTION(D_L12_0016A540) = {
 #include "data_inc/l12/D_L12_0016A540.inc"
 };
 
-u32 D_L12_0016CC80[] DATA_SECTION(D_L12_0016CC80) = {
+u32 hoven_look_release_reset_word[] DATA_SECTION(D_L12_0016CC80) = {
 #include "data_inc/l12/D_L12_0016CC80.inc"
 };
 
-u32 D_L12_0016CD60[4] DATA_SECTION(D_L12_0016CD60) = {0};
+u32 hoven_cutscene_state[4] DATA_SECTION(D_L12_0016CD60) = {0};
 
-u32 D_L12_0016CD70[] DATA_SECTION(D_L12_0016CD70) = {
+u32 hoven_cutscene_hero_pos[] DATA_SECTION(D_L12_0016CD70) = {
 #include "data_inc/l12/D_L12_0016CD70.inc"
 };
 
@@ -57,57 +59,61 @@ u8 D_L12_00170041[] DATA_SECTION(D_L12_00170041) = {
 #include "data_inc/l12/D_L12_00170041.inc"
 };
 
-u32 D_L12_00174340[6] DATA_SECTION(D_L12_00174340) = {0};
+u32 hoven_coll_hit[6] DATA_SECTION(D_L12_00174340) = {0};
 
-u32 D_L12_00174358[2] DATA_SECTION(D_L12_00174358) = {0};
+u32 hit_moby[2] DATA_SECTION(D_L12_00174358) = {0};
 
-u32 D_L12_00174360[4136] DATA_SECTION(D_L12_00174360) = {0};
+u32 hoven_coll_hit_point[4136] DATA_SECTION(D_L12_00174360) = {0};
 
-u32 D_L12_00178400[] DATA_SECTION(D_L12_00178400) = {
+u32 hoven_nearby_mobys[] DATA_SECTION(D_L12_00178400) = {
 #include "data_inc/l12/D_L12_00178400.inc"
 };
 
-u32 D_L12_00179D90[] DATA_SECTION(D_L12_00179D90) = {
+HeroIdleFidget l12_idle_fidget_entries[] DATA_SECTION(D_L12_00179D90) = {
 #include "data_inc/l12/D_L12_00179D90.inc"
 };
 
-u32 D_L12_00179FC0[] DATA_SECTION(D_L12_00179FC0) = {
+u32 hoven_item_defs[] DATA_SECTION(D_L12_00179FC0) = {
 #include "data_inc/l12/D_L12_00179FC0.inc"
 };
 
-u32 D_L12_0017AB80[] DATA_SECTION(D_L12_0017AB80) = {
+u32 hoven_hero_joint_eases[] DATA_SECTION(D_L12_0017AB80) = {
 #include "data_inc/l12/D_L12_0017AB80.inc"
 };
 
-u32 D_L12_0017C128[] DATA_SECTION(D_L12_0017C128) = {
+u32 hoven_attack_records[] DATA_SECTION(D_L12_0017C128) = {
 #include "data_inc/l12/D_L12_0017C128.inc"
 };
 
-float D_L12_0017C2B8[] DATA_SECTION(D_L12_0017C2B8) = {
+float hoven_hero_speed_steps[] DATA_SECTION(D_L12_0017C2B8) = {
 #include "data_inc/l12/D_L12_0017C2B8.inc"
 };
 
-u32 D_L12_0017C2D8[] DATA_SECTION(D_L12_0017C2D8) = {
+float hoven_hero_speed_steps_field_18[] DATA_SECTION(D_L12_0017C2D0) = {
+#include "data_inc/l12/D_L12_0017C2D0.inc"
+};
+
+u32 hoven_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L12_0017C2D8) = {
 #include "data_inc/l12/D_L12_0017C2D8.inc"
 };
 
-float D_L12_0017C2F0[] DATA_SECTION(D_L12_0017C2F0) = {
+float level12_hero_animation_blend_curves[] DATA_SECTION(D_L12_0017C2F0) = {
 #include "data_inc/l12/D_L12_0017C2F0.inc"
 };
 
-u32 D_L12_0017C420[] DATA_SECTION(D_L12_0017C420) = {
+u32 hoven_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L12_0017C420) = {
 #include "data_inc/l12/D_L12_0017C420.inc"
 };
 
-u32 D_L12_0017C460[] DATA_SECTION(D_L12_0017C460) = {
+HeroVelocityKey hoven_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L12_0017C460) = {
 #include "data_inc/l12/D_L12_0017C460.inc"
 };
 
-u32 D_L12_0017C4C0[] DATA_SECTION(D_L12_0017C4C0) = {
+u32 hero_swim_speed_animation_curve[] DATA_SECTION(D_L12_0017C4C0) = {
 #include "data_inc/l12/D_L12_0017C4C0.inc"
 };
 
-u32 D_L12_0017C940[] DATA_SECTION(D_L12_0017C940) = {
+u32 l12_npc_big_head_manipulator[] DATA_SECTION(D_L12_0017C940) = {
 #include "data_inc/l12/D_L12_0017C940.inc"
 };
 
@@ -137,7 +143,7 @@ u16 D_L12_00180022[11] DATA_SECTION(D_L12_00180022) = {0};
 
 u32 D_L12_00180038[226] DATA_SECTION(D_L12_00180038) = {0};
 
-u32 D_L12_001803C0[] DATA_SECTION(D_L12_001803C0) = {
+u32 water_tile_direction_inputs[] DATA_SECTION(D_L12_001803C0) = {
 #include "data_inc/l12/D_L12_001803C0.inc"
 };
 
@@ -351,7 +357,7 @@ u16 D_L12_001B0026[] DATA_SECTION(D_L12_001B0026) = {
 #include "data_inc/l12/D_L12_001B0026.inc"
 };
 
-u32 D_L12_001B0C30[240] DATA_SECTION(D_L12_001B0C30) = {0};
+u32 l12_paths[240] DATA_SECTION(D_L12_001B0C30) = {0};
 
 u32 D_L12_001B0FF0[] DATA_SECTION(D_L12_001B0FF0) = {
 #include "data_inc/l12/D_L12_001B0FF0.inc"
@@ -1635,21 +1641,21 @@ u32 D_L12_001C36B0[] DATA_SECTION(D_L12_001C36B0) = {
 #include "data_inc/l12/D_L12_001C36B0.inc"
 };
 
-u32 D_L12_001C43B0[] DATA_SECTION(D_L12_001C43B0) = {
+u32 hero_ledge_shimmy_speed_by_frame[] DATA_SECTION(D_L12_001C43B0) = {
 #include "data_inc/l12/D_L12_001C43B0.inc"
 };
 
-u32 D_L12_001CAF80[] DATA_SECTION(D_L12_001CAF80) = {
+u32 hoven_water_render_params[] DATA_SECTION(D_L12_001CAF80) = {
 #include "data_inc/l12/D_L12_001CAF80.inc"
 };
 
-u32 D_L12_001CBA20[] DATA_SECTION(D_L12_001CBA20) = {
+u32 textured_effect_gs_state_packet[] DATA_SECTION(D_L12_001CBA20) = {
 #include "data_inc/l12/D_L12_001CBA20.inc"
 };
 
-u32 D_L12_001CC080[80] DATA_SECTION(D_L12_001CC080) = {0};
+u32 hoven_ripple_patch_fixed[80] DATA_SECTION(D_L12_001CC080) = {0};
 
-u32 D_L12_001CC1C0[3984] DATA_SECTION(D_L12_001CC1C0) = {0};
+u32 hoven_ripple_patches[3984] DATA_SECTION(D_L12_001CC1C0) = {0};
 
 u8 D_L12_001D0000 DATA_SECTION(D_L12_001D0000) = 0;
 
@@ -2347,47 +2353,47 @@ u32 D_L12_001F5410[] DATA_SECTION(D_L12_001F5410) = {
 #include "data_inc/l12/D_L12_001F5410.inc"
 };
 
-u32 D_L12_001F5740[] DATA_SECTION(D_L12_001F5740) = {
+u32 level_12_effect_entries[] DATA_SECTION(D_L12_001F5740) = {
 #include "data_inc/l12/D_L12_001F5740.inc"
 };
 
-u32 D_L12_001F5DE0[] DATA_SECTION(D_L12_001F5DE0) = {
+u32 water_reservoir_quad_vertex_template[] DATA_SECTION(D_L12_001F5DE0) = {
 #include "data_inc/l12/D_L12_001F5DE0.inc"
 };
 
-float D_L12_001FB7D0[] DATA_SECTION(D_L12_001FB7D0) = {
+float target_link_strip_uvs[] DATA_SECTION(D_L12_001FB7D0) = {
 #include "data_inc/l12/D_L12_001FB7D0.inc"
 };
 
-float D_L12_001FB7F0[] DATA_SECTION(D_L12_001FB7F0) = {
+float oscillating_link_strip_quad_vertex_offsets[] DATA_SECTION(D_L12_001FB7F0) = {
 #include "data_inc/l12/D_L12_001FB7F0.inc"
 };
 
-float D_L12_001FB870[] DATA_SECTION(D_L12_001FB870) = {
+float oscillating_link_strip_transform_rotations[] DATA_SECTION(D_L12_001FB870) = {
 #include "data_inc/l12/D_L12_001FB870.inc"
 };
 
-u32 D_L12_001FB930[] DATA_SECTION(D_L12_001FB930) = {
+u32 planetbuster_maximus_gun_part_slots[] DATA_SECTION(D_L12_001FB930) = {
 #include "data_inc/l12/D_L12_001FB930.inc"
 };
 
-u32 D_L12_001FB948[17] DATA_SECTION(D_L12_001FB948) = {0};
+u32 planetbuster_detached_part_ids[17] DATA_SECTION(D_L12_001FB948) = {0};
 
 u32 D_L12_001FB98C DATA_SECTION(D_L12_001FB98C) = 0;
 
-float D_L12_001FB990[] DATA_SECTION(D_L12_001FB990) = {
+float hoven_jittered_quad_base_uvs[] DATA_SECTION(D_L12_001FB990) = {
 #include "data_inc/l12/D_L12_001FB990.inc"
 };
 
-float D_L12_001FB9B0[] DATA_SECTION(D_L12_001FB9B0) = {
+float hoven_jitter_quad_back_corners[] DATA_SECTION(D_L12_001FB9B0) = {
 #include "data_inc/l12/D_L12_001FB9B0.inc"
 };
 
-float D_L12_001FB9F0[] DATA_SECTION(D_L12_001FB9F0) = {
+float hoven_jitter_quad_front_corners[] DATA_SECTION(D_L12_001FB9F0) = {
 #include "data_inc/l12/D_L12_001FB9F0.inc"
 };
 
-u32 D_L12_001FBFD0[] DATA_SECTION(D_L12_001FBFD0) = {
+u32 hoven_scrolling_clipped_vertex_counts[] DATA_SECTION(D_L12_001FBFD0) = {
 #include "data_inc/l12/D_L12_001FBFD0.inc"
 };
 
@@ -2615,19 +2621,19 @@ u32 D_L12_00205B80[] DATA_SECTION(D_L12_00205B80) = {
 #include "data_inc/l12/D_L12_00205B80.inc"
 };
 
-u32 D_L12_00205CA0[] DATA_SECTION(D_L12_00205CA0) = {
+u32 hoven_scrolling_clipped_vertex_position_tables[] DATA_SECTION(D_L12_00205CA0) = {
 #include "data_inc/l12/D_L12_00205CA0.inc"
 };
 
-u32 D_L12_00205CC8[] DATA_SECTION(D_L12_00205CC8) = {
+u32 hoven_scrolling_clipped_base_uv_tables[] DATA_SECTION(D_L12_00205CC8) = {
 #include "data_inc/l12/D_L12_00205CC8.inc"
 };
 
-u32 D_L12_00205D18[] DATA_SECTION(D_L12_00205D18) = {
+u32 hoven_scrolling_clipped_vertex_color_tables[] DATA_SECTION(D_L12_00205D18) = {
 #include "data_inc/l12/D_L12_00205D18.inc"
 };
 
-u32 D_L12_00205D40[] DATA_SECTION(D_L12_00205D40) = {
+u32 hoven_scrolling_color_table_entry_counts[] DATA_SECTION(D_L12_00205D40) = {
 #include "data_inc/l12/D_L12_00205D40.inc"
 };
 
@@ -2715,11 +2721,11 @@ u32 D_L12_00208CD0[] DATA_SECTION(D_L12_00208CD0) = {
 #include "data_inc/l12/D_L12_00208CD0.inc"
 };
 
-u32 D_L12_00208DA0[] DATA_SECTION(D_L12_00208DA0) = {
+u32 hoven_scrolling_color_tables[] DATA_SECTION(D_L12_00208DA0) = {
 #include "data_inc/l12/D_L12_00208DA0.inc"
 };
 
-u32 D_L12_00208DC0[] DATA_SECTION(D_L12_00208DC0) = {
+u32 hoven_scrolling_clipped_scrolled_uv_buffer[] DATA_SECTION(D_L12_00208DC0) = {
 #include "data_inc/l12/D_L12_00208DC0.inc"
 };
 
@@ -2779,7 +2785,7 @@ u32 D_L12_0020B438[] DATA_SECTION(D_L12_0020B438) = {
 #include "data_inc/l12/D_L12_0020B438.inc"
 };
 
-u32 D_L12_0020BF80[] DATA_SECTION(D_L12_0020BF80) = {
+u32 water_tile_limit_message[] DATA_SECTION(D_L12_0020BF80) = {
 #include "data_inc/l12/D_L12_0020BF80.inc"
 };
 

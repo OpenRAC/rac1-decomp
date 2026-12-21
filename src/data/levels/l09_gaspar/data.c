@@ -1,17 +1,17 @@
 /* Level 09 (Gaspar), its data records
    data: 0x00166200 to 0x00209600
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 float D_L09_00166200[] DATA_SECTION(D_L09_00166200) = {
 #include "data_inc/l09/D_L09_00166200.inc"
 };
 
-u32 D_L09_00166E80[80] DATA_SECTION(D_L09_00166E80) = {0};
+u32 l09_turret_shot_response_state[80] DATA_SECTION(D_L09_00166E80) = {0};
 
-u32 D_L09_00166FC0[] DATA_SECTION(D_L09_00166FC0) = {
+u32 gaspar_camera_pos[] DATA_SECTION(D_L09_00166FC0) = {
 #include "data_inc/l09/D_L09_00166FC0.inc"
 };
 
@@ -23,13 +23,13 @@ u32 D_L09_0016C980[] DATA_SECTION(D_L09_0016C980) = {
 #include "data_inc/l09/D_L09_0016C980.inc"
 };
 
-u32 D_L09_0016CC40[464] DATA_SECTION(D_L09_0016CC40) = {0};
+u32 level09_view_context[464] DATA_SECTION(D_L09_0016CC40) = {0};
 
-u32 D_L09_0016D380[] DATA_SECTION(D_L09_0016D380) = {
+u32 level09_strip_texture_entry_table[] DATA_SECTION(D_L09_0016D380) = {
 #include "data_inc/l09/D_L09_0016D380.inc"
 };
 
-u32 D_L09_0016EB20[] DATA_SECTION(D_L09_0016EB20) = {
+u32 level09_scrolling_strip_gs_setup_packet[] DATA_SECTION(D_L09_0016EB20) = {
 #include "data_inc/l09/D_L09_0016EB20.inc"
 };
 
@@ -57,13 +57,13 @@ u8 D_L09_00170041[] DATA_SECTION(D_L09_00170041) = {
 #include "data_inc/l09/D_L09_00170041.inc"
 };
 
-u32 D_L09_00174040[8] DATA_SECTION(D_L09_00174040) = {0};
+u32 gaspar_coll_hit[8] DATA_SECTION(D_L09_00174040) = {0};
 
-u32 D_L09_00174060[2] DATA_SECTION(D_L09_00174060) = {0};
+u32 l09_projectile_impact_position[2] DATA_SECTION(D_L09_00174060) = {0};
 
-u32 D_L09_00174068[6] DATA_SECTION(D_L09_00174068) = {0};
+u32 gaspar_coll_hit_point_z[6] DATA_SECTION(D_L09_00174068) = {0};
 
-u32 D_L09_00174080[] DATA_SECTION(D_L09_00174080) = {
+u32 gaspar_coll_hit_normal[] DATA_SECTION(D_L09_00174080) = {
 #include "data_inc/l09/D_L09_00174080.inc"
 };
 
@@ -99,7 +99,7 @@ u32 D_L09_00180038[258] DATA_SECTION(D_L09_00180038) = {0};
 
 u32 D_L09_00180440[32] DATA_SECTION(D_L09_00180440) = {0};
 
-u32 D_L09_001804C0[] DATA_SECTION(D_L09_001804C0) = {
+u32 l09_turret_beam_light_slots[] DATA_SECTION(D_L09_001804C0) = {
 #include "data_inc/l09/D_L09_001804C0.inc"
 };
 
@@ -317,7 +317,7 @@ u32 D_L09_001B0630[] DATA_SECTION(D_L09_001B0630) = {
 #include "data_inc/l09/D_L09_001B0630.inc"
 };
 
-u32 D_L09_001B0930[240] DATA_SECTION(D_L09_001B0930) = {0};
+u32 l09_paths[240] DATA_SECTION(D_L09_001B0930) = {0};
 
 u32 D_L09_001B0CF0[] DATA_SECTION(D_L09_001B0CF0) = {
 #include "data_inc/l09/D_L09_001B0CF0.inc"
@@ -1499,9 +1499,9 @@ u32 D_L09_001BA810[14] DATA_SECTION(D_L09_001BA810) = {0};
 
 u32 D_L09_001BA848[70] DATA_SECTION(D_L09_001BA848) = {0};
 
-u32 D_L09_001BA960[856] DATA_SECTION(D_L09_001BA960) = {0};
+u32 elevator_activation_save_id_bits[856] DATA_SECTION(D_L09_001BA960) = {0};
 
-u32 D_L09_001BB6C0[] DATA_SECTION(D_L09_001BB6C0) = {
+u32 l09_moby_collection_state[] DATA_SECTION(D_L09_001BB6C0) = {
 #include "data_inc/l09/D_L09_001BB6C0.inc"
 };
 
@@ -1605,7 +1605,7 @@ u32 D_L09_001C33B0[] DATA_SECTION(D_L09_001C33B0) = {
 #include "data_inc/l09/D_L09_001C33B0.inc"
 };
 
-u32 D_L09_001CB6F0[] DATA_SECTION(D_L09_001CB6F0) = {
+u32 scaled_entries_gs_setup_packet[] DATA_SECTION(D_L09_001CB6F0) = {
 #include "data_inc/l09/D_L09_001CB6F0.inc"
 };
 
@@ -2599,7 +2599,7 @@ float D_L09_001F3200[] DATA_SECTION(D_L09_001F3200) = {
 #include "data_inc/l09/D_L09_001F3200.inc"
 };
 
-u32 D_L09_001F3340[] DATA_SECTION(D_L09_001F3340) = {
+u32 level09_scrolling_strip_entries[] DATA_SECTION(D_L09_001F3340) = {
 #include "data_inc/l09/D_L09_001F3340.inc"
 };
 
@@ -2683,7 +2683,7 @@ float D_L09_001F6430[] DATA_SECTION(D_L09_001F6430) = {
 #include "data_inc/l09/D_L09_001F6430.inc"
 };
 
-u32 D_L09_001F6680[] DATA_SECTION(D_L09_001F6680) = {
+u32 level09_scaled_surface_entries[] DATA_SECTION(D_L09_001F6680) = {
 #include "data_inc/l09/D_L09_001F6680.inc"
 };
 
@@ -2695,7 +2695,7 @@ u32 D_L09_001FC9C0[] DATA_SECTION(D_L09_001FC9C0) = {
 #include "data_inc/l09/D_L09_001FC9C0.inc"
 };
 
-u32 D_L09_001FCA00[] DATA_SECTION(D_L09_001FCA00) = {
+u32 level09_textured_surface_draw_settings[] DATA_SECTION(D_L09_001FCA00) = {
 #include "data_inc/l09/D_L09_001FCA00.inc"
 };
 
@@ -2789,7 +2789,7 @@ u32 D_L09_00208080[] DATA_SECTION(D_L09_00208080) = {
 #include "data_inc/l09/D_L09_00208080.inc"
 };
 
-char D_L09_00208590[64] DATA_SECTION(D_L09_00208590) =
+char airship_part_missing_parent_format[64] DATA_SECTION(D_L09_00208590) =
 #include "data_inc/l09/D_L09_00208590.inc"
     ;
 
@@ -2797,7 +2797,7 @@ u32 D_L09_002085E8[] DATA_SECTION(D_L09_002085E8) = {
 #include "data_inc/l09/D_L09_002085E8.inc"
 };
 
-char D_L09_00208610[48] DATA_SECTION(D_L09_00208610) =
+char seeker_invalid_bound_path_format[48] DATA_SECTION(D_L09_00208610) =
 #include "data_inc/l09/D_L09_00208610.inc"
     ;
 
@@ -2809,38 +2809,38 @@ u32 D_L09_00208CC8[] DATA_SECTION(D_L09_00208CC8) = {
 #include "data_inc/l09/D_L09_00208CC8.inc"
 };
 
-u32 D_L09_00208DF0[] DATA_SECTION(D_L09_00208DF0) = {
+u32 asteroid_impact_start_colors[] DATA_SECTION(D_L09_00208DF0) = {
 #include "data_inc/l09/D_L09_00208DF0.inc"
 };
 
-u32 D_L09_00208E08[] DATA_SECTION(D_L09_00208E08) = {
+u32 asteroid_impact_end_colors[] DATA_SECTION(D_L09_00208E08) = {
 #include "data_inc/l09/D_L09_00208E08.inc"
 };
 
-char D_L09_00209280[48] DATA_SECTION(D_L09_00209280) =
+char refueling_station_hit_fmt[48] DATA_SECTION(D_L09_00209280) =
 #include "data_inc/l09/D_L09_00209280.inc"
     ;
 
-char D_L09_002092E0[48] DATA_SECTION(D_L09_002092E0) =
+char linked_moby_hit_fmt[48] DATA_SECTION(D_L09_002092E0) =
 #include "data_inc/l09/D_L09_002092E0.inc"
     ;
 
-char D_L09_00209340[48] DATA_SECTION(D_L09_00209340) =
+char chain_link_no_hull_msg[48] DATA_SECTION(D_L09_00209340) =
 #include "data_inc/l09/D_L09_00209340.inc"
     ;
 
-char D_L09_00209370[48] DATA_SECTION(D_L09_00209370) =
+char chain_link_no_next_msg[48] DATA_SECTION(D_L09_00209370) =
 #include "data_inc/l09/D_L09_00209370.inc"
     ;
 
-u32 D_L09_002093A0[] DATA_SECTION(D_L09_002093A0) = {
+u32 damage_causer_contact_log_format[] DATA_SECTION(D_L09_002093A0) = {
 #include "data_inc/l09/D_L09_002093A0.inc"
 };
 
-char D_L09_00209518[88] DATA_SECTION(D_L09_00209518) =
+char floating_ship_piece_no_link_fmt[88] DATA_SECTION(D_L09_00209518) =
 #include "data_inc/l09/D_L09_00209518.inc"
     ;
 
-u32 D_L09_00209570[] DATA_SECTION(D_L09_00209570) = {
+u32 gaspar_spawner_no_respawn_moby_fmt[] DATA_SECTION(D_L09_00209570) = {
 #include "data_inc/l09/D_L09_00209570.inc"
 };

@@ -1,17 +1,17 @@
 /* Level 04 (Eudora), its data records
    data: 0x00166200 to 0x001DCBF0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 float D_L04_00166200[] DATA_SECTION(D_L04_00166200) = {
 #include "data_inc/l04/D_L04_00166200.inc"
 };
 
-u32 D_L04_00166E80[80] DATA_SECTION(D_L04_00166E80) = {0};
+u32 eudora_camera[80] DATA_SECTION(D_L04_00166E80) = {0};
 
-u32 D_L04_00166FC0[] DATA_SECTION(D_L04_00166FC0) = {
+u32 eudora_camera_pos[] DATA_SECTION(D_L04_00166FC0) = {
 #include "data_inc/l04/D_L04_00166FC0.inc"
 };
 
@@ -23,9 +23,9 @@ u32 D_L04_0016C980[] DATA_SECTION(D_L04_0016C980) = {
 #include "data_inc/l04/D_L04_0016C980.inc"
 };
 
-u32 D_L04_0016CA60[4] DATA_SECTION(D_L04_0016CA60) = {0};
+u32 l04_mode_slot_dispatch_state[4] DATA_SECTION(D_L04_0016CA60) = {0};
 
-u32 D_L04_0016CA70[] DATA_SECTION(D_L04_0016CA70) = {
+u32 eudora_lieutenant_respawn_point[] DATA_SECTION(D_L04_0016CA70) = {
 #include "data_inc/l04/D_L04_0016CA70.inc"
 };
 
@@ -53,21 +53,21 @@ u8 D_L04_00170041[] DATA_SECTION(D_L04_00170041) = {
 #include "data_inc/l04/D_L04_00170041.inc"
 };
 
-u32 D_L04_00174040[6] DATA_SECTION(D_L04_00174040) = {0};
+u32 eudora_coll_hit[6] DATA_SECTION(D_L04_00174040) = {0};
 
-u32 D_L04_00174058[2] DATA_SECTION(D_L04_00174058) = {0};
+u32 eudora_coll_hit_moby[2] DATA_SECTION(D_L04_00174058) = {0};
 
-u32 D_L04_00174060[2] DATA_SECTION(D_L04_00174060) = {0};
+u32 eudora_coll_hit_point[2] DATA_SECTION(D_L04_00174060) = {0};
 
-u32 D_L04_00174068[2] DATA_SECTION(D_L04_00174068) = {0};
+u32 eudora_coll_hit_z[2] DATA_SECTION(D_L04_00174068) = {0};
 
-u32 D_L04_00174070[4] DATA_SECTION(D_L04_00174070) = {0};
+u32 eudora_coll_resolved_pos[4] DATA_SECTION(D_L04_00174070) = {0};
 
-u32 D_L04_00174080[] DATA_SECTION(D_L04_00174080) = {
+u32 eudora_coll_hit_normal[] DATA_SECTION(D_L04_00174080) = {
 #include "data_inc/l04/D_L04_00174080.inc"
 };
 
-u32 D_L04_00179610[] DATA_SECTION(D_L04_00179610) = {
+u32 eudora_help_popup_state[] DATA_SECTION(D_L04_00179610) = {
 #include "data_inc/l04/D_L04_00179610.inc"
 };
 
@@ -277,7 +277,9 @@ u8 D_L04_00190030[9] DATA_SECTION(D_L04_00190030) = {0};
 
 u8 D_L04_00190039[30535] DATA_SECTION(D_L04_00190039) = {0};
 
-u32 D_L04_00197780[8736] DATA_SECTION(D_L04_00197780) = {0};
+u32 eudora_moby_class_headers[560] DATA_SECTION(D_L04_00197780) = {0};
+
+u32 level04_moby_class_slot_by_oclass[8176] DATA_SECTION(D_L04_00198040) = {0};
 
 u16 D_L04_001A0000[3] DATA_SECTION(D_L04_001A0000) = {0};
 
@@ -315,7 +317,7 @@ u16 D_L04_001B0026[] DATA_SECTION(D_L04_001B0026) = {
 #include "data_inc/l04/D_L04_001B0026.inc"
 };
 
-u32 D_L04_001B0930[240] DATA_SECTION(D_L04_001B0930) = {0};
+u32 l04_paths[240] DATA_SECTION(D_L04_001B0930) = {0};
 
 u32 D_L04_001B0CF0[] DATA_SECTION(D_L04_001B0CF0) = {
 #include "data_inc/l04/D_L04_001B0CF0.inc"
@@ -1497,9 +1499,9 @@ u32 D_L04_001BA810[14] DATA_SECTION(D_L04_001BA810) = {0};
 
 u32 D_L04_001BA848[70] DATA_SECTION(D_L04_001BA848) = {0};
 
-u32 D_L04_001BA960[856] DATA_SECTION(D_L04_001BA960) = {0};
+u32 level_completed_save_id_bits[856] DATA_SECTION(D_L04_001BA960) = {0};
 
-u32 D_L04_001BB6C0[] DATA_SECTION(D_L04_001BB6C0) = {
+u32 l04_save_id_collection_state[] DATA_SECTION(D_L04_001BB6C0) = {
 #include "data_inc/l04/D_L04_001BB6C0.inc"
 };
 
@@ -1603,11 +1605,11 @@ u32 D_L04_001C33B0[] DATA_SECTION(D_L04_001C33B0) = {
 #include "data_inc/l04/D_L04_001C33B0.inc"
 };
 
-u32 D_L04_001CABB8[] DATA_SECTION(D_L04_001CABB8) = {
+u32 eudora_leg_rig_anim_b7_values[] DATA_SECTION(D_L04_001CABB8) = {
 #include "data_inc/l04/D_L04_001CABB8.inc"
 };
 
-u32 D_L04_001CBBC0[] DATA_SECTION(D_L04_001CBBC0) = {
+u32 leaf_motion_parameters[] DATA_SECTION(D_L04_001CBBC0) = {
 #include "data_inc/l04/D_L04_001CBBC0.inc"
 };
 
@@ -1677,7 +1679,7 @@ u16 D_L04_001D002E[] DATA_SECTION(D_L04_001D002E) = {
 #include "data_inc/l04/D_L04_001D002E.inc"
 };
 
-u32 D_L04_001D2F60[] DATA_SECTION(D_L04_001D2F60) = {
+u32 puff_edge_points[] DATA_SECTION(D_L04_001D2F60) = {
 #include "data_inc/l04/D_L04_001D2F60.inc"
 };
 
@@ -1725,11 +1727,11 @@ u32 D_L04_001DAD08[] DATA_SECTION(D_L04_001DAD08) = {
 #include "data_inc/l04/D_L04_001DAD08.inc"
 };
 
-char D_L04_001DB660[144] DATA_SECTION(D_L04_001DB660) =
+char invalid_animation_message[144] DATA_SECTION(D_L04_001DB660) =
 #include "data_inc/l04/D_L04_001DB660.inc"
     ;
 
-u32 D_L04_001DB6F0[] DATA_SECTION(D_L04_001DB6F0) = {
+u32 rig_size_message[] DATA_SECTION(D_L04_001DB6F0) = {
 #include "data_inc/l04/D_L04_001DB6F0.inc"
 };
 
@@ -1739,7 +1741,7 @@ u32 D_L04_001DBDFC[] DATA_SECTION(D_L04_001DBDFC) = {
 
 u32 D_L04_001DBF78[2] DATA_SECTION(D_L04_001DBF78) = {0};
 
-char D_L04_001DBF80[96] DATA_SECTION(D_L04_001DBF80) =
+char blarg_trooper_missing_path_fields_format[96] DATA_SECTION(D_L04_001DBF80) =
 #include "data_inc/l04/D_L04_001DBF80.inc"
     ;
 
@@ -1747,7 +1749,7 @@ u32 D_L04_001DC040[] DATA_SECTION(D_L04_001DC040) = {
 #include "data_inc/l04/D_L04_001DC040.inc"
 };
 
-char D_L04_001DC110[] DATA_SECTION(D_L04_001DC110) =
+char eudora_snow_plow_no_path_msg[] DATA_SECTION(D_L04_001DC110) =
 #include "data_inc/l04/D_L04_001DC110.inc"
     ;
 
@@ -1759,11 +1761,11 @@ u32 D_L04_001DC588[] DATA_SECTION(D_L04_001DC588) = {
 #include "data_inc/l04/D_L04_001DC588.inc"
 };
 
-u32 D_L04_001DC750[] DATA_SECTION(D_L04_001DC750) = {
+u32 eudora_woodcut_bot_joints[] DATA_SECTION(D_L04_001DC750) = {
 #include "data_inc/l04/D_L04_001DC750.inc"
 };
 
-float D_L04_001DC768[] DATA_SECTION(D_L04_001DC768) = {
+float eudora_woodcut_bot_angles[] DATA_SECTION(D_L04_001DC768) = {
 #include "data_inc/l04/D_L04_001DC768.inc"
 };
 
@@ -1771,6 +1773,6 @@ u32 D_L04_001DC7F4[] DATA_SECTION(D_L04_001DC7F4) = {
 #include "data_inc/l04/D_L04_001DC7F4.inc"
 };
 
-u32 D_L04_001DCA60[] DATA_SECTION(D_L04_001DCA60) = {
+u32 suck_cannon_no_exit_fmt[] DATA_SECTION(D_L04_001DCA60) = {
 #include "data_inc/l04/D_L04_001DCA60.inc"
 };

@@ -1,21 +1,21 @@
 /* Level 10 (Orxon), its data records
    data: 0x00166500 to 0x001DD890
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 float D_L10_00166500[] DATA_SECTION(D_L10_00166500) = {
 #include "data_inc/l10/D_L10_00166500.inc"
 };
 
-u32 D_L10_00167180[80] DATA_SECTION(D_L10_00167180) = {0};
+u32 orxon_player_camera[80] DATA_SECTION(D_L10_00167180) = {0};
 
-u32 D_L10_001672C0[70] DATA_SECTION(D_L10_001672C0) = {0};
+u32 orxon_camera_pos[70] DATA_SECTION(D_L10_001672C0) = {0};
 
-u32 D_L10_001673D8[62] DATA_SECTION(D_L10_001673D8) = {0};
+u32 orxon_player_camera_fade_rate[62] DATA_SECTION(D_L10_001673D8) = {0};
 
-u32 D_L10_001674D0[] DATA_SECTION(D_L10_001674D0) = {
+u32 l10_path_camera_anchor_offset_basis[] DATA_SECTION(D_L10_001674D0) = {
 #include "data_inc/l10/D_L10_001674D0.inc"
 };
 
@@ -27,11 +27,11 @@ u32 D_L10_0016CC80[] DATA_SECTION(D_L10_0016CC80) = {
 #include "data_inc/l10/D_L10_0016CC80.inc"
 };
 
-u32 D_L10_0016CD60[120] DATA_SECTION(D_L10_0016CD60) = {0};
+u32 l10_level_mode_dispatch_data[120] DATA_SECTION(D_L10_0016CD60) = {0};
 
-u32 D_L10_0016CF40[44] DATA_SECTION(D_L10_0016CF40) = {0};
+u32 l10_camera_view[44] DATA_SECTION(D_L10_0016CF40) = {0};
 
-u32 D_L10_0016CFF0[] DATA_SECTION(D_L10_0016CFF0) = {
+u32 orxon_view_params_fov_tan[] DATA_SECTION(D_L10_0016CFF0) = {
 #include "data_inc/l10/D_L10_0016CFF0.inc"
 };
 
@@ -59,23 +59,23 @@ u8 D_L10_00170041[] DATA_SECTION(D_L10_00170041) = {
 #include "data_inc/l10/D_L10_00170041.inc"
 };
 
-u32 D_L10_00174340[6] DATA_SECTION(D_L10_00174340) = {0};
+u32 ground_hit[6] DATA_SECTION(D_L10_00174340) = {0};
 
-u32 D_L10_00174358[2] DATA_SECTION(D_L10_00174358) = {0};
+u32 blarg_ship_locked_target[2] DATA_SECTION(D_L10_00174358) = {0};
 
-u32 D_L10_00174360[2] DATA_SECTION(D_L10_00174360) = {0};
+u32 orxon_coll_hit_point[2] DATA_SECTION(D_L10_00174360) = {0};
 
 u32 D_L10_00174368[6] DATA_SECTION(D_L10_00174368) = {0};
 
-u32 D_L10_00174380[4128] DATA_SECTION(D_L10_00174380) = {0};
+u32 orxon_ground_hit_normal[4128] DATA_SECTION(D_L10_00174380) = {0};
 
-u32 D_L10_00178400[128] DATA_SECTION(D_L10_00178400) = {0};
+u32 nearby_mobys[128] DATA_SECTION(D_L10_00178400) = {0};
 
-u32 D_L10_00178600[] DATA_SECTION(D_L10_00178600) = {
+u32 moby_pair_records[] DATA_SECTION(D_L10_00178600) = {
 #include "data_inc/l10/D_L10_00178600.inc"
 };
 
-u32 D_L10_00179910[] DATA_SECTION(D_L10_00179910) = {
+u32 orxon_help_state[] DATA_SECTION(D_L10_00179910) = {
 #include "data_inc/l10/D_L10_00179910.inc"
 };
 
@@ -109,7 +109,7 @@ u16 D_L10_00180022[11] DATA_SECTION(D_L10_00180022) = {0};
 
 u32 D_L10_00180038[482] DATA_SECTION(D_L10_00180038) = {0};
 
-u32 D_L10_001807C0[] DATA_SECTION(D_L10_001807C0) = {
+u32 point_light_parameter_entries[] DATA_SECTION(D_L10_001807C0) = {
 #include "data_inc/l10/D_L10_001807C0.inc"
 };
 
@@ -305,7 +305,7 @@ u8 D_L10_001A0025[10] DATA_SECTION(D_L10_001A0025) = {0};
 
 u8 D_L10_001A002F[49041] DATA_SECTION(D_L10_001A002F) = {0};
 
-u32 D_L10_001ABFC0[4112] DATA_SECTION(D_L10_001ABFC0) = {0};
+u32 moby_group_member_lists[4112] DATA_SECTION(D_L10_001ABFC0) = {0};
 
 u16 D_L10_001B0000 DATA_SECTION(D_L10_001B0000) = 0;
 
@@ -325,7 +325,7 @@ u16 D_L10_001B0026[] DATA_SECTION(D_L10_001B0026) = {
 #include "data_inc/l10/D_L10_001B0026.inc"
 };
 
-u32 D_L10_001B0C30[240] DATA_SECTION(D_L10_001B0C30) = {0};
+u32 l10_paths[240] DATA_SECTION(D_L10_001B0C30) = {0};
 
 u32 D_L10_001B0FF0[] DATA_SECTION(D_L10_001B0FF0) = {
 #include "data_inc/l10/D_L10_001B0FF0.inc"
@@ -1507,11 +1507,11 @@ u32 D_L10_001BAB10[14] DATA_SECTION(D_L10_001BAB10) = {0};
 
 u32 D_L10_001BAB48[70] DATA_SECTION(D_L10_001BAB48) = {0};
 
-u32 D_L10_001BAC60[64] DATA_SECTION(D_L10_001BAC60) = {0};
+u32 orxon_moby_killed[64] DATA_SECTION(D_L10_001BAC60) = {0};
 
-u32 D_L10_001BAD60[792] DATA_SECTION(D_L10_001BAD60) = {0};
+u32 l10_gate_completion_records[792] DATA_SECTION(D_L10_001BAD60) = {0};
 
-u32 D_L10_001BB9C0[] DATA_SECTION(D_L10_001BB9C0) = {
+u32 l10_save_state[] DATA_SECTION(D_L10_001BB9C0) = {
 #include "data_inc/l10/D_L10_001BB9C0.inc"
 };
 
@@ -1681,35 +1681,35 @@ u16 D_L10_001D002E[] DATA_SECTION(D_L10_001D002E) = {
 #include "data_inc/l10/D_L10_001D002E.inc"
 };
 
-float D_L10_001DA2C0[] DATA_SECTION(D_L10_001DA2C0) = {
+float data_processor_linked_effect_base_uvs[] DATA_SECTION(D_L10_001DA2C0) = {
 #include "data_inc/l10/D_L10_001DA2C0.inc"
 };
 
-u32 D_L10_001DA2E0[] DATA_SECTION(D_L10_001DA2E0) = {
+u32 data_processor_linked_effect_quad_vertex_offsets[] DATA_SECTION(D_L10_001DA2E0) = {
 #include "data_inc/l10/D_L10_001DA2E0.inc"
 };
 
-u32 D_L10_001DA520[] DATA_SECTION(D_L10_001DA520) = {
+u32 quad_layer_colors[] DATA_SECTION(D_L10_001DA520) = {
 #include "data_inc/l10/D_L10_001DA520.inc"
 };
 
-float D_L10_001DA540[] DATA_SECTION(D_L10_001DA540) = {
+float quad_layer_uv_phase_divisors[] DATA_SECTION(D_L10_001DA540) = {
 #include "data_inc/l10/D_L10_001DA540.inc"
 };
 
-u32 D_L10_001DA580[] DATA_SECTION(D_L10_001DA580) = {
+u32 quad_layer_uv_cosine_selectors[] DATA_SECTION(D_L10_001DA580) = {
 #include "data_inc/l10/D_L10_001DA580.inc"
 };
 
-float D_L10_001DA5C0[] DATA_SECTION(D_L10_001DA5C0) = {
+float quad_corner_base_uvs[] DATA_SECTION(D_L10_001DA5C0) = {
 #include "data_inc/l10/D_L10_001DA5C0.inc"
 };
 
-float D_L10_001DA5E0[] DATA_SECTION(D_L10_001DA5E0) = {
+float l10_animated_quad_second_base_corners[] DATA_SECTION(D_L10_001DA5E0) = {
 #include "data_inc/l10/D_L10_001DA5E0.inc"
 };
 
-u32 D_L10_001DA620[] DATA_SECTION(D_L10_001DA620) = {
+u32 l10_animated_quad_first_base_corners[] DATA_SECTION(D_L10_001DA620) = {
 #include "data_inc/l10/D_L10_001DA620.inc"
 };
 
@@ -1757,7 +1757,7 @@ u32 D_L10_001DBCE8[] DATA_SECTION(D_L10_001DBCE8) = {
 #include "data_inc/l10/D_L10_001DBCE8.inc"
 };
 
-char D_L10_001DC810[80] DATA_SECTION(D_L10_001DC810) =
+char cycling_platform_missing_pvars_message[80] DATA_SECTION(D_L10_001DC810) =
 #include "data_inc/l10/D_L10_001DC810.inc"
     ;
 
@@ -1765,15 +1765,15 @@ u32 D_L10_001DC874[] DATA_SECTION(D_L10_001DC874) = {
 #include "data_inc/l10/D_L10_001DC874.inc"
 };
 
-char D_L10_001DD0A0[48] DATA_SECTION(D_L10_001DD0A0) =
+char linked_hitbox_no_target_msg[48] DATA_SECTION(D_L10_001DD0A0) =
 #include "data_inc/l10/D_L10_001DD0A0.inc"
     ;
 
-char D_L10_001DD0D0[48] DATA_SECTION(D_L10_001DD0D0) =
+char linked_moby_present_message[48] DATA_SECTION(D_L10_001DD0D0) =
 #include "data_inc/l10/D_L10_001DD0D0.inc"
     ;
 
-char D_L10_001DD100[48] DATA_SECTION(D_L10_001DD100) =
+char linked_moby_missing_message[48] DATA_SECTION(D_L10_001DD100) =
 #include "data_inc/l10/D_L10_001DD100.inc"
     ;
 
@@ -1783,21 +1783,21 @@ u32 D_L10_001DD144[] DATA_SECTION(D_L10_001DD144) = {
 
 u32 D_L10_001DD414[3] DATA_SECTION(D_L10_001DD414) = {0};
 
-char D_L10_001DD420[64] DATA_SECTION(D_L10_001DD420) =
+char path_spark_missing_path_message[64] DATA_SECTION(D_L10_001DD420) =
 #include "data_inc/l10/D_L10_001DD420.inc"
     ;
 
-char D_L10_001DD460[80] DATA_SECTION(D_L10_001DD460) =
+char lab_door_no_vars_fmt[80] DATA_SECTION(D_L10_001DD460) =
 #include "data_inc/l10/D_L10_001DD460.inc"
     ;
 
 u32 D_L10_001DD4C4[3] DATA_SECTION(D_L10_001DD4C4) = {0};
 
-char D_L10_001DD4D0[64] DATA_SECTION(D_L10_001DD4D0) =
+char l10_data_processor_linked_effect_missing_processor_link_message[64] DATA_SECTION(D_L10_001DD4D0) =
 #include "data_inc/l10/D_L10_001DD4D0.inc"
     ;
 
-u32 D_L10_001DD510[] DATA_SECTION(D_L10_001DD510) = {
+u32 l10_data_processor_linked_effect_deleted_instance_message[] DATA_SECTION(D_L10_001DD510) = {
 #include "data_inc/l10/D_L10_001DD510.inc"
 };
 
@@ -1805,7 +1805,7 @@ u32 D_L10_001DD618[2] DATA_SECTION(D_L10_001DD618) = {0};
 
 u32 D_L10_001DD654[3] DATA_SECTION(D_L10_001DD654) = {0};
 
-char D_L10_001DD690[80] DATA_SECTION(D_L10_001DD690) =
+char blarg_ship_missing_path_error_format[80] DATA_SECTION(D_L10_001DD690) =
 #include "data_inc/l10/D_L10_001DD690.inc"
     ;
 

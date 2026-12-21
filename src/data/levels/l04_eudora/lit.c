@@ -1,8 +1,8 @@
 /* Level 04 (Eudora), its data records
    lit: 0x0015F000 to 0x00161FF0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 u32 D_L04_0015F000[] DATA_SECTION(D_L04_0015F000) = {
@@ -29,13 +29,13 @@ u32 D_L04_0015F3E8[] DATA_SECTION(D_L04_0015F3E8) = {
 #include "data_inc/l04/D_L04_0015F3E8.inc"
 };
 
-float D_L04_0015F660[] DATA_SECTION(D_L04_0015F660) = {
+float eudora_zero_vector[] DATA_SECTION(D_L04_0015F660) = {
 #include "data_inc/l04/D_L04_0015F660.inc"
 };
 
-u32 D_L04_0015F6A8[30] DATA_SECTION(D_L04_0015F6A8) = {0};
+u32 eudora_game_mode[30] DATA_SECTION(D_L04_0015F6A8) = {0};
 
-u32 D_L04_0015F720[] DATA_SECTION(D_L04_0015F720) = {
+u32 dialogue_message_duration_frames[] DATA_SECTION(D_L04_0015F720) = {
 #include "data_inc/l04/D_L04_0015F720.inc"
 };
 
@@ -197,13 +197,13 @@ char D_L04_00160031[15] DATA_SECTION(D_L04_00160031) =
 
 u32 D_L04_00160040[6] DATA_SECTION(D_L04_00160040) = {0};
 
-u32 D_L04_00160058[3] DATA_SECTION(D_L04_00160058) = {0};
+u32 eudora_mobys[3] DATA_SECTION(D_L04_00160058) = {0};
 
-u32 D_L04_00160064[] DATA_SECTION(D_L04_00160064) = {
+u32 eudora_moby_list[] DATA_SECTION(D_L04_00160064) = {
 #include "data_inc/l04/D_L04_00160064.inc"
 };
 
-u32 D_L04_0016016C[] DATA_SECTION(D_L04_0016016C) = {
+u32 l04_cuboids[] DATA_SECTION(D_L04_0016016C) = {
 #include "data_inc/l04/D_L04_0016016C.inc"
 };
 
@@ -469,10 +469,76 @@ u32 D_L04_00160F28[] DATA_SECTION(D_L04_00160F28) = {
 #include "data_inc/l04/D_L04_00160F28.inc"
 };
 
-u32 D_L04_00161920[] DATA_SECTION(D_L04_00161920) = {
+u32 eudora_swarm_initialized[] DATA_SECTION(D_L04_00161450) = {
+#include "data_inc/l04/D_L04_00161450.inc"
+};
+
+u32 l04_circular_saw_suck_cannon_config_header[] DATA_SECTION(D_L04_00161908) = {
+#include "data_inc/l04/D_L04_00161908.inc"
+};
+
+float eudora_circular_saw_separation_weight[] DATA_SECTION(D_L04_00161914) = {
+#include "data_inc/l04/D_L04_00161914.inc"
+};
+
+u32 eudora_circular_saw_hit_joints[] DATA_SECTION(D_L04_00161920) = {
 #include "data_inc/l04/D_L04_00161920.inc"
 };
 
-u32 D_L04_00161930[] DATA_SECTION(D_L04_00161930) = {
+u32 eudora_circular_saw_walk_anims[] DATA_SECTION(D_L04_00161930) = {
 #include "data_inc/l04/D_L04_00161930.inc"
+};
+
+float puff_edge_scale DATA_SECTION(D_L04_00161940) =
+#include "data_inc/l04/D_L04_00161940.inc"
+    ;
+
+float eudora_smoke_puff_rise_speed[] DATA_SECTION(D_L04_00161944) = {
+#include "data_inc/l04/D_L04_00161944.inc"
+};
+
+float smoke_trail_puff_position_jitter_scale_gp DATA_SECTION(D_L04_0016194C) =
+#include "data_inc/l04/D_L04_0016194C.inc"
+    ;
+
+char eudora_puff_count_a[4] DATA_SECTION(D_L04_00161950) =
+#include "data_inc/l04/D_L04_00161950.inc"
+    ;
+
+char eudora_puff_count_b[4] DATA_SECTION(D_L04_00161954) =
+#include "data_inc/l04/D_L04_00161954.inc"
+    ;
+
+char eudora_puff_count_c[4] DATA_SECTION(D_L04_00161958) =
+#include "data_inc/l04/D_L04_00161958.inc"
+    ;
+
+char eudora_puff_count_d[4] DATA_SECTION(D_L04_0016195C) =
+#include "data_inc/l04/D_L04_0016195C.inc"
+    ;
+
+u32 eudora_puff_count_e DATA_SECTION(D_L04_00161960) =
+#include "data_inc/l04/D_L04_00161960.inc"
+    ;
+
+u32 eudora_puff_count_f DATA_SECTION(D_L04_00161964) =
+#include "data_inc/l04/D_L04_00161964.inc"
+    ;
+
+u32 eudora_puff_count_g DATA_SECTION(D_L04_00161968) =
+#include "data_inc/l04/D_L04_00161968.inc"
+    ;
+
+u32 eudora_puff_count_h[] DATA_SECTION(D_L04_0016196C) = {
+#include "data_inc/l04/D_L04_0016196C.inc"
+};
+
+u32 floating_platform_ring_rotation_rate_degrees[] DATA_SECTION(D_L04_001619EC) = {
+#include "data_inc/l04/D_L04_001619EC.inc"
+};
+
+u32 woodcut_debris_bounce_spin_min_degrees_gp DATA_SECTION(D_L04_00161E08) = 0;
+
+u32 woodcut_debris_bounce_spin_max_degrees_gp[] DATA_SECTION(D_L04_00161E0C) = {
+#include "data_inc/l04/D_L04_00161E0C.inc"
 };

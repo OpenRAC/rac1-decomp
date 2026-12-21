@@ -1,21 +1,24 @@
 /* Level 08 (Batalia), its data records
    data: 0x00166880 to 0x001FCB90
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/hero.h"
+#include "structs/hero_speed_step.h"
+#include "structs/hero_views.h"
 
 float D_L08_00166880[] DATA_SECTION(D_L08_00166880) = {
 #include "data_inc/l08/D_L08_00166880.inc"
 };
 
-u32 D_L08_00167500[80] DATA_SECTION(D_L08_00167500) = {0};
+u32 l08_camera[80] DATA_SECTION(D_L08_00167500) = {0};
 
-u32 D_L08_00167640[6] DATA_SECTION(D_L08_00167640) = {0};
+u32 batalia_camera_pos[6] DATA_SECTION(D_L08_00167640) = {0};
 
-u32 D_L08_00167658[10] DATA_SECTION(D_L08_00167658) = {0};
+u32 batalia_camera_yaw[10] DATA_SECTION(D_L08_00167658) = {0};
 
-u32 D_L08_00167680[116] DATA_SECTION(D_L08_00167680) = {0};
+u32 batalia_player_camera_current[116] DATA_SECTION(D_L08_00167680) = {0};
 
 u32 D_L08_00167850[] DATA_SECTION(D_L08_00167850) = {
 #include "data_inc/l08/D_L08_00167850.inc"
@@ -25,13 +28,15 @@ u32 D_L08_0016A8C0[] DATA_SECTION(D_L08_0016A8C0) = {
 #include "data_inc/l08/D_L08_0016A8C0.inc"
 };
 
-u32 D_L08_0016D000[] DATA_SECTION(D_L08_0016D000) = {
+u32 batalia_look_release_reset_word[] DATA_SECTION(D_L08_0016D000) = {
 #include "data_inc/l08/D_L08_0016D000.inc"
 };
 
-u32 D_L08_0016D0E0[120] DATA_SECTION(D_L08_0016D0E0) = {0};
+u32 batalia_cutscene_state[12] DATA_SECTION(D_L08_0016D0E0) = {0};
 
-u32 D_L08_0016D2C0[] DATA_SECTION(D_L08_0016D2C0) = {
+u32 batalia_cinematic_step[108] DATA_SECTION(D_L08_0016D110) = {0};
+
+u32 batalia_screen_projection_base[] DATA_SECTION(D_L08_0016D2C0) = {
 #include "data_inc/l08/D_L08_0016D2C0.inc"
 };
 
@@ -59,69 +64,69 @@ u8 D_L08_00170041[] DATA_SECTION(D_L08_00170041) = {
 #include "data_inc/l08/D_L08_00170041.inc"
 };
 
-u32 D_L08_001746C0[6] DATA_SECTION(D_L08_001746C0) = {0};
+u32 batalia_coll_hit[6] DATA_SECTION(D_L08_001746C0) = {0};
 
-u32 D_L08_001746D8[2] DATA_SECTION(D_L08_001746D8) = {0};
+u32 batalia_coll_hit_moby[2] DATA_SECTION(D_L08_001746D8) = {0};
 
-u32 D_L08_001746E0[4] DATA_SECTION(D_L08_001746E0) = {0};
+u32 batalia_coll_hit_point[4] DATA_SECTION(D_L08_001746E0) = {0};
 
-u32 D_L08_001746F0[4] DATA_SECTION(D_L08_001746F0) = {0};
+u32 scoutbot_probe_correction_target_position[4] DATA_SECTION(D_L08_001746F0) = {0};
 
-u32 D_L08_00174700[4128] DATA_SECTION(D_L08_00174700) = {0};
+u32 batalia_coll_hit_normal[4128] DATA_SECTION(D_L08_00174700) = {0};
 
-u32 D_L08_00178780[128] DATA_SECTION(D_L08_00178780) = {0};
+u32 l08_sphere_query_moby_results[128] DATA_SECTION(D_L08_00178780) = {0};
 
-u32 D_L08_00178980[] DATA_SECTION(D_L08_00178980) = {
+u32 l08_moby_hit_records[] DATA_SECTION(D_L08_00178980) = {
 #include "data_inc/l08/D_L08_00178980.inc"
 };
 
-u32 D_L08_00179C90[] DATA_SECTION(D_L08_00179C90) = {
+u32 l08_shuttle_departure_lock[] DATA_SECTION(D_L08_00179C90) = {
 #include "data_inc/l08/D_L08_00179C90.inc"
 };
 
-u32 D_L08_0017A110[] DATA_SECTION(D_L08_0017A110) = {
+HeroIdleFidget l08_hero_idle_fidget_entries[] DATA_SECTION(D_L08_0017A110) = {
 #include "data_inc/l08/D_L08_0017A110.inc"
 };
 
-u32 D_L08_0017A340[] DATA_SECTION(D_L08_0017A340) = {
+u32 batalia_item_info[] DATA_SECTION(D_L08_0017A340) = {
 #include "data_inc/l08/D_L08_0017A340.inc"
 };
 
-u32 D_L08_0017AF00[24] DATA_SECTION(D_L08_0017AF00) = {0};
+u32 batalia_hero_joint_eases[24] DATA_SECTION(D_L08_0017AF00) = {0};
 
-u32 D_L08_0017AF60[] DATA_SECTION(D_L08_0017AF60) = {
+u32 batalia_hero_lean_angles[] DATA_SECTION(D_L08_0017AF60) = {
 #include "data_inc/l08/D_L08_0017AF60.inc"
 };
 
-u32 D_L08_0017C4A8[] DATA_SECTION(D_L08_0017C4A8) = {
+u32 batalia_attack_records[] DATA_SECTION(D_L08_0017C4A8) = {
 #include "data_inc/l08/D_L08_0017C4A8.inc"
 };
 
-float D_L08_0017C638[] DATA_SECTION(D_L08_0017C638) = {
+HeroSpeedStep batalia_hero_speed_steps[] DATA_SECTION(D_L08_0017C638) = {
 #include "data_inc/l08/D_L08_0017C638.inc"
 };
 
-u32 D_L08_0017C658[] DATA_SECTION(D_L08_0017C658) = {
+u32 batalia_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L08_0017C658) = {
 #include "data_inc/l08/D_L08_0017C658.inc"
 };
 
-float D_L08_0017C670[] DATA_SECTION(D_L08_0017C670) = {
+float hero_animation_blend_curves[] DATA_SECTION(D_L08_0017C670) = {
 #include "data_inc/l08/D_L08_0017C670.inc"
 };
 
-u32 D_L08_0017C7A0[] DATA_SECTION(D_L08_0017C7A0) = {
+u32 batalia_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L08_0017C7A0) = {
 #include "data_inc/l08/D_L08_0017C7A0.inc"
 };
 
-u32 D_L08_0017C7E0[] DATA_SECTION(D_L08_0017C7E0) = {
+HeroVelocityKey batalia_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L08_0017C7E0) = {
 #include "data_inc/l08/D_L08_0017C7E0.inc"
 };
 
-u32 D_L08_0017C840[] DATA_SECTION(D_L08_0017C840) = {
+u32 l08_swim_speed_animation_samples[] DATA_SECTION(D_L08_0017C840) = {
 #include "data_inc/l08/D_L08_0017C840.inc"
 };
 
-u32 D_L08_0017CCC0[] DATA_SECTION(D_L08_0017CCC0) = {
+u32 deserter_scale_manipulator[] DATA_SECTION(D_L08_0017CCC0) = {
 #include "data_inc/l08/D_L08_0017CCC0.inc"
 };
 
@@ -151,7 +156,7 @@ u16 D_L08_00180022[11] DATA_SECTION(D_L08_00180022) = {0};
 
 u32 D_L08_00180038[706] DATA_SECTION(D_L08_00180038) = {0};
 
-u32 D_L08_00180B40[] DATA_SECTION(D_L08_00180B40) = {
+u32 l08_point_light_slots[] DATA_SECTION(D_L08_00180B40) = {
 #include "data_inc/l08/D_L08_00180B40.inc"
 };
 
@@ -347,7 +352,7 @@ u8 D_L08_001A0025[10] DATA_SECTION(D_L08_001A0025) = {0};
 
 u8 D_L08_001A002F[49937] DATA_SECTION(D_L08_001A002F) = {0};
 
-u32 D_L08_001AC340[3888] DATA_SECTION(D_L08_001AC340) = {0};
+u32 batalia_moby_groups[3888] DATA_SECTION(D_L08_001AC340) = {0};
 
 u16 D_L08_001B0000 DATA_SECTION(D_L08_001B0000) = 0;
 
@@ -371,7 +376,7 @@ u32 D_L08_001B0CB0[] DATA_SECTION(D_L08_001B0CB0) = {
 #include "data_inc/l08/D_L08_001B0CB0.inc"
 };
 
-u32 D_L08_001B0FB0[240] DATA_SECTION(D_L08_001B0FB0) = {0};
+u32 l08_paths[240] DATA_SECTION(D_L08_001B0FB0) = {0};
 
 u32 D_L08_001B1370[] DATA_SECTION(D_L08_001B1370) = {
 #include "data_inc/l08/D_L08_001B1370.inc"
@@ -513,15 +518,15 @@ u32 D_L08_001B2120[] DATA_SECTION(D_L08_001B2120) = {
 #include "data_inc/l08/D_L08_001B2120.inc"
 };
 
-u32 D_L08_001B2B80[39] DATA_SECTION(D_L08_001B2B80) = {0};
+u32 batalia_span_particle_textures_ptr[39] DATA_SECTION(D_L08_001B2B80) = {0};
 
-u32 D_L08_001B2C1C[4] DATA_SECTION(D_L08_001B2C1C) = {0};
+u32 batalia_part_type39_textures[4] DATA_SECTION(D_L08_001B2C1C) = {0};
 
-u32 D_L08_001B2C2C[30] DATA_SECTION(D_L08_001B2C2C) = {0};
+u32 batalia_part_type43_textures[30] DATA_SECTION(D_L08_001B2C2C) = {0};
 
-u32 D_L08_001B2CA4[4] DATA_SECTION(D_L08_001B2CA4) = {0};
+u32 batalia_part_type49_textures[4] DATA_SECTION(D_L08_001B2CA4) = {0};
 
-u32 D_L08_001B2CB4[] DATA_SECTION(D_L08_001B2CB4) = {
+u32 batalia_part_type77_textures[] DATA_SECTION(D_L08_001B2CB4) = {
 #include "data_inc/l08/D_L08_001B2CB4.inc"
 };
 
@@ -1565,9 +1570,9 @@ u32 D_L08_001BAE90[14] DATA_SECTION(D_L08_001BAE90) = {0};
 
 u32 D_L08_001BAEC8[134] DATA_SECTION(D_L08_001BAEC8) = {0};
 
-u32 D_L08_001BB0E0[792] DATA_SECTION(D_L08_001BB0E0) = {0};
+u32 l08_bolt_pickup_collection_marks_by_save_id[792] DATA_SECTION(D_L08_001BB0E0) = {0};
 
-u32 D_L08_001BBD40[] DATA_SECTION(D_L08_001BBD40) = {
+u32 l08_bolt_pickup_mission_gated_collection_marks_by_save_id[] DATA_SECTION(D_L08_001BBD40) = {
 #include "data_inc/l08/D_L08_001BBD40.inc"
 };
 
@@ -1671,7 +1676,7 @@ u32 D_L08_001C3A30[] DATA_SECTION(D_L08_001C3A30) = {
 #include "data_inc/l08/D_L08_001C3A30.inc"
 };
 
-u32 D_L08_001C4730[] DATA_SECTION(D_L08_001C4730) = {
+u32 l08_ledge_shimmy_planar_speed_samples[] DATA_SECTION(D_L08_001C4730) = {
 #include "data_inc/l08/D_L08_001C4730.inc"
 };
 
@@ -1741,7 +1746,7 @@ u16 D_L08_001D002E[] DATA_SECTION(D_L08_001D002E) = {
 #include "data_inc/l08/D_L08_001D002E.inc"
 };
 
-float D_L08_001D2050[] DATA_SECTION(D_L08_001D2050) = {
+float batalia_glow_quad_corners[] DATA_SECTION(D_L08_001D2050) = {
 #include "data_inc/l08/D_L08_001D2050.inc"
 };
 
@@ -1753,7 +1758,7 @@ u32 D_L08_001D7300[] DATA_SECTION(D_L08_001D7300) = {
 #include "data_inc/l08/D_L08_001D7300.inc"
 };
 
-u32 D_L08_001D7320[] DATA_SECTION(D_L08_001D7320) = {
+u32 water_entry_plane_data[] DATA_SECTION(D_L08_001D7320) = {
 #include "data_inc/l08/D_L08_001D7320.inc"
 };
 
@@ -1761,15 +1766,15 @@ float D_L08_001D7380[] DATA_SECTION(D_L08_001D7380) = {
 #include "data_inc/l08/D_L08_001D7380.inc"
 };
 
-u32 D_L08_001DB540[] DATA_SECTION(D_L08_001DB540) = {
+u32 shuttle_stop_local_points[] DATA_SECTION(D_L08_001DB540) = {
 #include "data_inc/l08/D_L08_001DB540.inc"
 };
 
-float D_L08_001DB7C0[] DATA_SECTION(D_L08_001DB7C0) = {
+float l08_scroll_pair_rates[] DATA_SECTION(D_L08_001DB7C0) = {
 #include "data_inc/l08/D_L08_001DB7C0.inc"
 };
 
-u32 D_L08_001DB7D8[] DATA_SECTION(D_L08_001DB7D8) = {
+u32 pair_offset_batch_vertex_counts[] DATA_SECTION(D_L08_001DB7D8) = {
 #include "data_inc/l08/D_L08_001DB7D8.inc"
 };
 
@@ -1901,19 +1906,19 @@ u32 D_L08_001DE0F0[] DATA_SECTION(D_L08_001DE0F0) = {
 #include "data_inc/l08/D_L08_001DE0F0.inc"
 };
 
-u32 D_L08_001DE180[] DATA_SECTION(D_L08_001DE180) = {
+u32 pair_offset_batch_packet_triplet_streams[] DATA_SECTION(D_L08_001DE180) = {
 #include "data_inc/l08/D_L08_001DE180.inc"
 };
 
-u32 D_L08_001DE1A0[] DATA_SECTION(D_L08_001DE1A0) = {
+u32 pair_offset_batch_input_pair_streams[] DATA_SECTION(D_L08_001DE1A0) = {
 #include "data_inc/l08/D_L08_001DE1A0.inc"
 };
 
-u32 D_L08_001DE1E0[] DATA_SECTION(D_L08_001DE1E0) = {
+u32 pair_offset_batch_colour_tables[] DATA_SECTION(D_L08_001DE1E0) = {
 #include "data_inc/l08/D_L08_001DE1E0.inc"
 };
 
-u32 D_L08_001DE200[] DATA_SECTION(D_L08_001DE200) = {
+u32 eleven_entry_batch_vertex_counts[] DATA_SECTION(D_L08_001DE200) = {
 #include "data_inc/l08/D_L08_001DE200.inc"
 };
 
@@ -2129,19 +2134,19 @@ u32 D_L08_001E2A40[] DATA_SECTION(D_L08_001E2A40) = {
 #include "data_inc/l08/D_L08_001E2A40.inc"
 };
 
-u32 D_L08_001E2A58[] DATA_SECTION(D_L08_001E2A58) = {
+u32 eleven_entry_scrolled_vertex_position_tables[] DATA_SECTION(D_L08_001E2A58) = {
 #include "data_inc/l08/D_L08_001E2A58.inc"
 };
 
-u32 D_L08_001E2A88[] DATA_SECTION(D_L08_001E2A88) = {
+u32 eleven_entry_scrolled_base_uv_tables[] DATA_SECTION(D_L08_001E2A88) = {
 #include "data_inc/l08/D_L08_001E2A88.inc"
 };
 
-u32 D_L08_001E2AE8[] DATA_SECTION(D_L08_001E2AE8) = {
+u32 eleven_entry_batch_colour_tables[] DATA_SECTION(D_L08_001E2AE8) = {
 #include "data_inc/l08/D_L08_001E2AE8.inc"
 };
 
-u32 D_L08_001E2B18[] DATA_SECTION(D_L08_001E2B18) = {
+u32 scrolled_mesh_batch_vertex_counts[] DATA_SECTION(D_L08_001E2B18) = {
 #include "data_inc/l08/D_L08_001E2B18.inc"
 };
 
@@ -2353,23 +2358,23 @@ u32 D_L08_001E8330[] DATA_SECTION(D_L08_001E8330) = {
 #include "data_inc/l08/D_L08_001E8330.inc"
 };
 
-u32 D_L08_001E8528[] DATA_SECTION(D_L08_001E8528) = {
+u32 scrolled_mesh_position_streams[] DATA_SECTION(D_L08_001E8528) = {
 #include "data_inc/l08/D_L08_001E8528.inc"
 };
 
-u32 D_L08_001E8560[] DATA_SECTION(D_L08_001E8560) = {
+u32 scrolled_mesh_uv_source_streams[] DATA_SECTION(D_L08_001E8560) = {
 #include "data_inc/l08/D_L08_001E8560.inc"
 };
 
-u32 D_L08_001E85D0[] DATA_SECTION(D_L08_001E85D0) = {
+u32 scrolled_mesh_batch_colour_tables[] DATA_SECTION(D_L08_001E85D0) = {
 #include "data_inc/l08/D_L08_001E85D0.inc"
 };
 
-u32 D_L08_001E8608[2] DATA_SECTION(D_L08_001E8608) = {0};
+u32 batalia_uv_scroll[2] DATA_SECTION(D_L08_001E8608) = {0};
 
-u32 D_L08_001E8610[4] DATA_SECTION(D_L08_001E8610) = {0};
+u32 layered_mesh_effect_sine_output_pair[4] DATA_SECTION(D_L08_001E8610) = {0};
 
-u32 D_L08_001E8620[] DATA_SECTION(D_L08_001E8620) = {
+u32 batalia_scrolled_uvs[] DATA_SECTION(D_L08_001E8620) = {
 #include "data_inc/l08/D_L08_001E8620.inc"
 };
 
@@ -2437,7 +2442,7 @@ u32 D_L08_001F03F8[] DATA_SECTION(D_L08_001F03F8) = {
 #include "data_inc/l08/D_L08_001F03F8.inc"
 };
 
-u32 D_L08_001F0488[] DATA_SECTION(D_L08_001F0488) = {
+u32 batalia_six_batch_vertex_counts[] DATA_SECTION(D_L08_001F0488) = {
 #include "data_inc/l08/D_L08_001F0488.inc"
 };
 
@@ -2537,19 +2542,19 @@ u32 D_L08_001F4D90[] DATA_SECTION(D_L08_001F4D90) = {
 #include "data_inc/l08/D_L08_001F4D90.inc"
 };
 
-u32 D_L08_001F4EC0[] DATA_SECTION(D_L08_001F4EC0) = {
+u32 batalia_six_batch_packet_triplet_sources[] DATA_SECTION(D_L08_001F4EC0) = {
 #include "data_inc/l08/D_L08_001F4EC0.inc"
 };
 
-u32 D_L08_001F4ED8[] DATA_SECTION(D_L08_001F4ED8) = {
+u32 batalia_six_batch_offset_source_streams[] DATA_SECTION(D_L08_001F4ED8) = {
 #include "data_inc/l08/D_L08_001F4ED8.inc"
 };
 
-u32 D_L08_001F4F08[] DATA_SECTION(D_L08_001F4F08) = {
+u32 batalia_six_batch_colour_tables[] DATA_SECTION(D_L08_001F4F08) = {
 #include "data_inc/l08/D_L08_001F4F08.inc"
 };
 
-u32 D_L08_001F4F20[] DATA_SECTION(D_L08_001F4F20) = {
+u32 batalia_eight_batch_vertex_counts[] DATA_SECTION(D_L08_001F4F20) = {
 #include "data_inc/l08/D_L08_001F4F20.inc"
 };
 
@@ -2681,23 +2686,23 @@ u32 D_L08_001F8760[] DATA_SECTION(D_L08_001F8760) = {
 #include "data_inc/l08/D_L08_001F8760.inc"
 };
 
-u32 D_L08_001F8788[] DATA_SECTION(D_L08_001F8788) = {
+u32 batalia_eight_batch_packet_triplet_sources[] DATA_SECTION(D_L08_001F8788) = {
 #include "data_inc/l08/D_L08_001F8788.inc"
 };
 
-u32 D_L08_001F87A8[] DATA_SECTION(D_L08_001F87A8) = {
+u32 batalia_eight_batch_offset_source_streams[] DATA_SECTION(D_L08_001F87A8) = {
 #include "data_inc/l08/D_L08_001F87A8.inc"
 };
 
-u32 D_L08_001F87E8[] DATA_SECTION(D_L08_001F87E8) = {
+u32 batalia_eight_batch_colour_tables[] DATA_SECTION(D_L08_001F87E8) = {
 #include "data_inc/l08/D_L08_001F87E8.inc"
 };
 
-u32 D_L08_001F8808[2] DATA_SECTION(D_L08_001F8808) = {0};
+u32 batalia_textured_mesh8_scroll_offset[2] DATA_SECTION(D_L08_001F8808) = {0};
 
-u32 D_L08_001F8810[4] DATA_SECTION(D_L08_001F8810) = {0};
+u32 batalia_effect_sine_offsets[4] DATA_SECTION(D_L08_001F8810) = {0};
 
-u32 D_L08_001F8820[] DATA_SECTION(D_L08_001F8820) = {
+u32 batalia_textured_scrolled_uvs[] DATA_SECTION(D_L08_001F8820) = {
 #include "data_inc/l08/D_L08_001F8820.inc"
 };
 
@@ -2779,27 +2784,27 @@ u32 D_L08_001FC2E8[] DATA_SECTION(D_L08_001FC2E8) = {
 #include "data_inc/l08/D_L08_001FC2E8.inc"
 };
 
-char D_L08_001FC510[] DATA_SECTION(D_L08_001FC510) =
+char flickering_mesh_texture_width_zero_message[] DATA_SECTION(D_L08_001FC510) =
 #include "data_inc/l08/D_L08_001FC510.inc"
     ;
 
-char D_L08_001FC540[80] DATA_SECTION(D_L08_001FC540) =
+char flicker_light_period_b_high_fmt[80] DATA_SECTION(D_L08_001FC540) =
 #include "data_inc/l08/D_L08_001FC540.inc"
     ;
 
-char D_L08_001FC590[] DATA_SECTION(D_L08_001FC590) =
+char flickering_mesh_texture_height_zero_message[] DATA_SECTION(D_L08_001FC590) =
 #include "data_inc/l08/D_L08_001FC590.inc"
     ;
 
-u32 D_L08_001FC5C0[] DATA_SECTION(D_L08_001FC5C0) = {
+u32 flickering_mesh_texture_width_tile_limit_warning[] DATA_SECTION(D_L08_001FC5C0) = {
 #include "data_inc/l08/D_L08_001FC5C0.inc"
 };
 
-char D_L08_001FC8F0[48] DATA_SECTION(D_L08_001FC8F0) =
+char paratrooper_invalid_wake_path_format[48] DATA_SECTION(D_L08_001FC8F0) =
 #include "data_inc/l08/D_L08_001FC8F0.inc"
     ;
 
-char D_L08_001FC920[48] DATA_SECTION(D_L08_001FC920) =
+char paratrooper_invalid_jump_path_format[48] DATA_SECTION(D_L08_001FC920) =
 #include "data_inc/l08/D_L08_001FC920.inc"
     ;
 

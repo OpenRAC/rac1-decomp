@@ -1,8 +1,8 @@
 /* Level 09 (Gaspar), its data records
    lit: 0x0015F000 to 0x00161FD0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 u32 D_L09_0015F000[] DATA_SECTION(D_L09_0015F000) = {
@@ -29,23 +29,23 @@ u32 D_L09_0015F3E8[] DATA_SECTION(D_L09_0015F3E8) = {
 #include "data_inc/l09/D_L09_0015F3E8.inc"
 };
 
-u32 D_L09_0015F520[14] DATA_SECTION(D_L09_0015F520) = {0};
+u32 texture_vertices[14] DATA_SECTION(D_L09_0015F520) = {0};
 
-u32 D_L09_0015F558[] DATA_SECTION(D_L09_0015F558) = {
+u32 textured_grid_view_settings_mode[] DATA_SECTION(D_L09_0015F558) = {
 #include "data_inc/l09/D_L09_0015F558.inc"
 };
 
-float D_L09_0015F660[] DATA_SECTION(D_L09_0015F660) = {
+float gaspar_zero_vec[] DATA_SECTION(D_L09_0015F660) = {
 #include "data_inc/l09/D_L09_0015F660.inc"
 };
 
-u32 D_L09_0015F6A8[2] DATA_SECTION(D_L09_0015F6A8) = {0};
+u32 seeker_state_dispatch_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
 
-u32 D_L09_0015F6B0 DATA_SECTION(D_L09_0015F6B0) = 0;
+u32 gaspar_frame_count DATA_SECTION(D_L09_0015F6B0) = 0;
 
-u32 D_L09_0015F6B4 DATA_SECTION(D_L09_0015F6B4) = 0;
+u32 radial_effect_count_reduction_control DATA_SECTION(D_L09_0015F6B4) = 0;
 
-u32 D_L09_0015F6B8[] DATA_SECTION(D_L09_0015F6B8) = {
+u32 barrier_radial_effect_count_reduction_control[] DATA_SECTION(D_L09_0015F6B8) = {
 #include "data_inc/l09/D_L09_0015F6B8.inc"
 };
 
@@ -207,13 +207,13 @@ char D_L09_00160031[15] DATA_SECTION(D_L09_00160031) =
 
 u32 D_L09_00160040[6] DATA_SECTION(D_L09_00160040) = {0};
 
-u32 D_L09_00160058[3] DATA_SECTION(D_L09_00160058) = {0};
+u32 gaspar_mobys[3] DATA_SECTION(D_L09_00160058) = {0};
 
-u32 D_L09_00160064[] DATA_SECTION(D_L09_00160064) = {
+u32 gaspar_moby_list[] DATA_SECTION(D_L09_00160064) = {
 #include "data_inc/l09/D_L09_00160064.inc"
 };
 
-u32 D_L09_0016016C[] DATA_SECTION(D_L09_0016016C) = {
+u32 spawner_target_region_records[] DATA_SECTION(D_L09_0016016C) = {
 #include "data_inc/l09/D_L09_0016016C.inc"
 };
 
@@ -479,7 +479,7 @@ u32 D_L09_00160F28[] DATA_SECTION(D_L09_00160F28) = {
 #include "data_inc/l09/D_L09_00160F28.inc"
 };
 
-u32 D_L09_00161240[] DATA_SECTION(D_L09_00161240) = {
+u32 l09_packet[] DATA_SECTION(D_L09_00161240) = {
 #include "data_inc/l09/D_L09_00161240.inc"
 };
 
@@ -487,226 +487,236 @@ u32 D_L09_001612F0[] DATA_SECTION(D_L09_001612F0) = {
 #include "data_inc/l09/D_L09_001612F0.inc"
 };
 
-u32 D_L09_00161370[2] DATA_SECTION(D_L09_00161370) = {0};
+u32 scaled_entries_texture_register_value[2] DATA_SECTION(D_L09_00161370) = {0};
 
-u32 D_L09_00161378 DATA_SECTION(D_L09_00161378) = 0;
+u32 saved_textured_grid_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
 
-u32 D_L09_0016137C DATA_SECTION(D_L09_0016137C) = 0;
+u32 saved_textured_grid_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
 
-u32 D_L09_00161380[] DATA_SECTION(D_L09_00161380) = {
-#include "data_inc/l09/D_L09_00161380.inc"
+u32 saved_textured_grid_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
+
+u32 gaspar_grid_saved_view3[] DATA_SECTION(D_L09_00161384) = {
+#include "data_inc/l09/D_L09_00161384.inc"
 };
 
-char D_L09_001613F0[4] DATA_SECTION(D_L09_001613F0) =
+char airship_part_impact_count[4] DATA_SECTION(D_L09_001613F0) =
 #include "data_inc/l09/D_L09_001613F0.inc"
     ;
 
-u32 D_L09_001613F4 DATA_SECTION(D_L09_001613F4) =
+u32 airship_part_impact_lower DATA_SECTION(D_L09_001613F4) =
 #include "data_inc/l09/D_L09_001613F4.inc"
     ;
 
-float D_L09_001613F8 DATA_SECTION(D_L09_001613F8) =
+float airship_part_impact_upper DATA_SECTION(D_L09_001613F8) =
 #include "data_inc/l09/D_L09_001613F8.inc"
     ;
 
-float D_L09_001613FC DATA_SECTION(D_L09_001613FC) =
+float airship_part_impact_start_rise DATA_SECTION(D_L09_001613FC) =
 #include "data_inc/l09/D_L09_001613FC.inc"
     ;
 
-float D_L09_00161400 DATA_SECTION(D_L09_00161400) =
+float airship_part_impact_end_rise DATA_SECTION(D_L09_00161400) =
 #include "data_inc/l09/D_L09_00161400.inc"
     ;
 
-float D_L09_00161404 DATA_SECTION(D_L09_00161404) =
+float airship_part_impact_start_spread DATA_SECTION(D_L09_00161404) =
 #include "data_inc/l09/D_L09_00161404.inc"
     ;
 
-float D_L09_00161408 DATA_SECTION(D_L09_00161408) =
+float airship_part_impact_end_spread DATA_SECTION(D_L09_00161408) =
 #include "data_inc/l09/D_L09_00161408.inc"
     ;
 
-u32 D_L09_0016140C DATA_SECTION(D_L09_0016140C) =
+u32 airship_part_impact_time_a DATA_SECTION(D_L09_0016140C) =
 #include "data_inc/l09/D_L09_0016140C.inc"
     ;
 
-u32 D_L09_00161410 DATA_SECTION(D_L09_00161410) =
+u32 airship_part_impact_time_b DATA_SECTION(D_L09_00161410) =
 #include "data_inc/l09/D_L09_00161410.inc"
     ;
 
-u32 D_L09_00161414 DATA_SECTION(D_L09_00161414) =
+u32 airship_part_impact_time_c DATA_SECTION(D_L09_00161414) =
 #include "data_inc/l09/D_L09_00161414.inc"
     ;
 
-float D_L09_00161418 DATA_SECTION(D_L09_00161418) =
+float airship_part_impact_start_w DATA_SECTION(D_L09_00161418) =
 #include "data_inc/l09/D_L09_00161418.inc"
     ;
 
-float D_L09_0016141C DATA_SECTION(D_L09_0016141C) =
+float airship_part_impact_end_w DATA_SECTION(D_L09_0016141C) =
 #include "data_inc/l09/D_L09_0016141C.inc"
     ;
 
-float D_L09_00161420 DATA_SECTION(D_L09_00161420) =
+float airship_part_initial_downward_acceleration_range_start_gp DATA_SECTION(D_L09_00161420) =
 #include "data_inc/l09/D_L09_00161420.inc"
     ;
 
-float D_L09_00161424 DATA_SECTION(D_L09_00161424) =
+float airship_part_initial_downward_acceleration_range_end_gp DATA_SECTION(D_L09_00161424) =
 #include "data_inc/l09/D_L09_00161424.inc"
     ;
 
-float D_L09_00161428 DATA_SECTION(D_L09_00161428) =
+float airship_part_downward_acceleration_override_range_start_gp DATA_SECTION(D_L09_00161428) =
 #include "data_inc/l09/D_L09_00161428.inc"
     ;
 
-float D_L09_0016142C DATA_SECTION(D_L09_0016142C) =
+float airship_part_downward_acceleration_override_range_end_gp DATA_SECTION(D_L09_0016142C) =
 #include "data_inc/l09/D_L09_0016142C.inc"
     ;
 
-float D_L09_00161430 DATA_SECTION(D_L09_00161430) =
+float airship_part_breakup_offset_velocity_scale_gp DATA_SECTION(D_L09_00161430) =
 #include "data_inc/l09/D_L09_00161430.inc"
     ;
 
-float D_L09_00161434 DATA_SECTION(D_L09_00161434) =
+float airship_part_breakup_away_from_hero_speed_gp DATA_SECTION(D_L09_00161434) =
 #include "data_inc/l09/D_L09_00161434.inc"
     ;
 
-float D_L09_00161438 DATA_SECTION(D_L09_00161438) =
+float airship_part_tumble_x_max DATA_SECTION(D_L09_00161438) =
 #include "data_inc/l09/D_L09_00161438.inc"
     ;
 
-float D_L09_0016143C DATA_SECTION(D_L09_0016143C) =
+float airship_part_tumble_y_max DATA_SECTION(D_L09_0016143C) =
 #include "data_inc/l09/D_L09_0016143C.inc"
     ;
 
-float D_L09_00161440 DATA_SECTION(D_L09_00161440) =
+float airship_part_breakup_away_from_hero_speed_override_gp DATA_SECTION(D_L09_00161440) =
 #include "data_inc/l09/D_L09_00161440.inc"
     ;
 
-float D_L09_00161444 DATA_SECTION(D_L09_00161444) =
+float airship_hull_wait_spin_rate DATA_SECTION(D_L09_00161444) =
 #include "data_inc/l09/D_L09_00161444.inc"
     ;
 
-char D_L09_00161448[4] DATA_SECTION(D_L09_00161448) =
+char airship_part_breakup_delay_range_start_gp[4] DATA_SECTION(D_L09_00161448) =
 #include "data_inc/l09/D_L09_00161448.inc"
     ;
 
-char D_L09_0016144C[4] DATA_SECTION(D_L09_0016144C) =
+char airship_part_breakup_delay_range_end_gp[4] DATA_SECTION(D_L09_0016144C) =
 #include "data_inc/l09/D_L09_0016144C.inc"
     ;
 
-u32 D_L09_00161450[2] DATA_SECTION(D_L09_00161450) = {0};
+u32 airship_parts_alive_count[2] DATA_SECTION(D_L09_00161450) = {0};
 
-u32 D_L09_00161458[] DATA_SECTION(D_L09_00161458) = {
+u32 airship_part_smoke_colors[] DATA_SECTION(D_L09_00161458) = {
 #include "data_inc/l09/D_L09_00161458.inc"
 };
 
-float D_L09_00161480[] DATA_SECTION(D_L09_00161480) = {
+float seeker_knockback_gravity_scale[] DATA_SECTION(D_L09_00161480) = {
 #include "data_inc/l09/D_L09_00161480.inc"
 };
 
-float D_L09_00161488 DATA_SECTION(D_L09_00161488) =
+float seeker_hurt_knockback_xy_scale DATA_SECTION(D_L09_00161488) =
 #include "data_inc/l09/D_L09_00161488.inc"
     ;
 
-float D_L09_0016148C DATA_SECTION(D_L09_0016148C) =
+float seeker_fatal_knockback_z_scale DATA_SECTION(D_L09_0016148C) =
 #include "data_inc/l09/D_L09_0016148C.inc"
     ;
 
-float D_L09_00161490 DATA_SECTION(D_L09_00161490) =
+float seeker_fatal_knockback_xy_scale DATA_SECTION(D_L09_00161490) =
 #include "data_inc/l09/D_L09_00161490.inc"
     ;
 
-u32 D_L09_00161494[] DATA_SECTION(D_L09_00161494) = {
+u32 seeker_scale[] DATA_SECTION(D_L09_00161494) = {
 #include "data_inc/l09/D_L09_00161494.inc"
 };
 
-float D_L09_00161948 DATA_SECTION(D_L09_00161948) =
+float impulse DATA_SECTION(D_L09_00161948) =
 #include "data_inc/l09/D_L09_00161948.inc"
     ;
 
-float D_L09_0016194C[] DATA_SECTION(D_L09_0016194C) = {
+float ground_melee_enemy_knock_up[] DATA_SECTION(D_L09_0016194C) = {
 #include "data_inc/l09/D_L09_0016194C.inc"
 };
 
-u32 D_L09_00161958[] DATA_SECTION(D_L09_00161958) = {
+u32 ground_melee_enemy_settings[] DATA_SECTION(D_L09_00161958) = {
 #include "data_inc/l09/D_L09_00161958.inc"
 };
 
-float D_L09_00161A74 DATA_SECTION(D_L09_00161A74) =
+float platform_hero_offset_tilt_gain_gp DATA_SECTION(D_L09_00161A74) =
 #include "data_inc/l09/D_L09_00161A74.inc"
     ;
 
-float D_L09_00161A78 DATA_SECTION(D_L09_00161A78) =
+float platform_sink_speed_gp DATA_SECTION(D_L09_00161A78) =
 #include "data_inc/l09/D_L09_00161A78.inc"
     ;
 
-float D_L09_00161A7C[] DATA_SECTION(D_L09_00161A7C) = {
+float platform_height_return_gain_gp[] DATA_SECTION(D_L09_00161A7C) = {
 #include "data_inc/l09/D_L09_00161A7C.inc"
 };
 
-float D_L09_00161A84 DATA_SECTION(D_L09_00161A84) =
+float platform_active_tilt_error_gain_gp DATA_SECTION(D_L09_00161A84) =
 #include "data_inc/l09/D_L09_00161A84.inc"
     ;
 
-float D_L09_00161A88 DATA_SECTION(D_L09_00161A88) =
+float platform_active_tilt_velocity_damping_gp DATA_SECTION(D_L09_00161A88) =
 #include "data_inc/l09/D_L09_00161A88.inc"
     ;
 
-float D_L09_00161A8C DATA_SECTION(D_L09_00161A8C) =
+float platform_active_tilt_velocity_limit_gp DATA_SECTION(D_L09_00161A8C) =
 #include "data_inc/l09/D_L09_00161A8C.inc"
     ;
 
-float D_L09_00161A90 DATA_SECTION(D_L09_00161A90) =
+float platform_return_tilt_error_gain_gp DATA_SECTION(D_L09_00161A90) =
 #include "data_inc/l09/D_L09_00161A90.inc"
     ;
 
-float D_L09_00161A94 DATA_SECTION(D_L09_00161A94) =
+float platform_return_tilt_velocity_damping_gp DATA_SECTION(D_L09_00161A94) =
 #include "data_inc/l09/D_L09_00161A94.inc"
     ;
 
-u32 D_L09_00161A98[] DATA_SECTION(D_L09_00161A98) = {
+u32 platform_return_tilt_velocity_limit_gp[] DATA_SECTION(D_L09_00161A98) = {
 #include "data_inc/l09/D_L09_00161A98.inc"
 };
 
-float D_L09_00161D30 DATA_SECTION(D_L09_00161D30) =
+float turret_camera_offset_length_gp DATA_SECTION(D_L09_00161D30) =
 #include "data_inc/l09/D_L09_00161D30.inc"
     ;
 
-u32 D_L09_00161D34[] DATA_SECTION(D_L09_00161D34) = {
+char turret_camera_z_offset_gp[12] DATA_SECTION(D_L09_00161D34) =
 #include "data_inc/l09/D_L09_00161D34.inc"
+    ;
+
+u32 turret_beam_local_offset_gp[] DATA_SECTION(D_L09_00161D40) = {
+#include "data_inc/l09/D_L09_00161D40.inc"
 };
 
-float D_L09_00161E44 DATA_SECTION(D_L09_00161E44) =
+float floating_ship_piece_hero_offset_tilt_gain_gp DATA_SECTION(D_L09_00161E44) =
 #include "data_inc/l09/D_L09_00161E44.inc"
     ;
 
-float D_L09_00161E48 DATA_SECTION(D_L09_00161E48) =
+float floating_ship_piece_sink_speed_gp DATA_SECTION(D_L09_00161E48) =
 #include "data_inc/l09/D_L09_00161E48.inc"
     ;
 
-float D_L09_00161E4C[] DATA_SECTION(D_L09_00161E4C) = {
+float floating_ship_piece_height_return_rate_gp[] DATA_SECTION(D_L09_00161E4C) = {
 #include "data_inc/l09/D_L09_00161E4C.inc"
 };
 
-float D_L09_00161E54 DATA_SECTION(D_L09_00161E54) =
+float floating_ship_piece_loaded_tilt_time_squared_gain_gp DATA_SECTION(D_L09_00161E54) =
 #include "data_inc/l09/D_L09_00161E54.inc"
     ;
 
-float D_L09_00161E58 DATA_SECTION(D_L09_00161E58) =
+float floating_ship_piece_loaded_tilt_frame_scale_squared_gain_gp DATA_SECTION(D_L09_00161E58) =
 #include "data_inc/l09/D_L09_00161E58.inc"
     ;
 
-float D_L09_00161E5C DATA_SECTION(D_L09_00161E5C) =
+float floating_ship_piece_loaded_tilt_snap_tolerance_scale_gp DATA_SECTION(D_L09_00161E5C) =
 #include "data_inc/l09/D_L09_00161E5C.inc"
     ;
 
-float D_L09_00161E60 DATA_SECTION(D_L09_00161E60) =
+float floating_ship_piece_return_tilt_time_squared_gain_gp DATA_SECTION(D_L09_00161E60) =
 #include "data_inc/l09/D_L09_00161E60.inc"
     ;
 
-float D_L09_00161E64 DATA_SECTION(D_L09_00161E64) =
+float floating_ship_piece_return_tilt_frame_scale_squared_gain_gp DATA_SECTION(D_L09_00161E64) =
 #include "data_inc/l09/D_L09_00161E64.inc"
     ;
 
-u32 D_L09_00161E68[] DATA_SECTION(D_L09_00161E68) = {
+float floating_ship_piece_return_tilt_snap_tolerance_scale_gp[] DATA_SECTION(D_L09_00161E68) = {
 #include "data_inc/l09/D_L09_00161E68.inc"
+};
+
+u32 gaspar_shuttle_climb_scale[] DATA_SECTION(D_L09_00161E78) = {
+#include "data_inc/l09/D_L09_00161E78.inc"
 };

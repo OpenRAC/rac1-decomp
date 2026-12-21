@@ -3,6 +3,8 @@
 Level data in C (docs/build/overlays.md, "Level data"), with no retail bytes in the repository (LEGAL.md).
 
   python3 tools/overlay_data.py split      # cut the levels' data into blocks: the table and src/data/levels/
+  python3 tools/overlay_data.py rewrite    # write src/data/levels/ again from the table, with names.h's names
+  python3 tools/overlay_data.py set-type D_L00_001B2908=MenuPage ...   # give blocks a type from config/data_types.tsv
   python3 tools/overlay_data.py generate   # write build-sn/data_inc/lNN/<label>.inc from your own baserom/overlays/
   python3 tools/overlay_data.py objects    # the level data objects, for Makefile.sn
   python3 tools/overlay_data.py verify     # compare every compiled block with its level's bytes
@@ -11,12 +13,19 @@ Level data in C (docs/build/overlays.md, "Level data"), with no retail bytes in 
 Each level's program loads its own data records next to its code: lit, data, vtbl, camvtbl and sndvtbl
 (docs/build/overlays.md, "Layout"). Every byte of them is a block in src/data/levels/lNN_<planet>/, except the
 jump tables, which come with their functions (tools/overlay_asm.py). A block runs from an address that the
-level's code names (its D_LNN_ labels, in asm/overlays/ and src/overlays/) or that a word of the level's own data
-points at, to the next one:
+level's code names (its D_LNN_ labels in asm/overlays/ and src/overlays/, or the names include/names.h gives them)
+or that a word of the level's own data points at, to the next one:
 
     u32 D_L00_0015F000[] DATA_SECTION(D_L00_0015F000) = {
     #include "data_inc/l00/D_L00_0015F000.inc"
     };
+
+A block the name table names takes that name, as in src/data/ (docs/contributing/names.md):
+
+    MenuPage pause_menu_default_page DATA_SECTION(D_L00_001B2908) = {
+
+include/names.h turns the name back into the label, so the object does not change. When a name changes,
+tools/names.py rename puts the label back, and `rewrite` writes the new name.
 
 Its values come from an include file generated locally from your baserom/overlays/ (tools/overlays.py dump), so
 they are never committed. A level is not linked yet ("Plan" step 4), so a pointer is still the number retail
@@ -27,7 +36,12 @@ places every block at the address its section names and compares it with the lev
 the blocks cover every byte of the records exactly once. build-sn/data/levels/verified.json holds the result for
 tools/gen_progress_report.py, which counts the levels' data in the game's data.
 
-config/overlays/data_in_c.tsv lists the blocks: label, element type (u32, u16, u8, float or char), source file.
+A block can also have a struct type from config/data_types.tsv, as in src/data/ (docs/build/building.md). `set-type`
+gives it only when the block is whole records of the type and each field can hold its bytes; the file includes the
+type's header.
+
+config/overlays/data_in_c.tsv lists the blocks: label, element type (u32, u16, u8, float, char, or a type of
+config/data_types.tsv), source file.
 """
 import json
 import math
@@ -38,6 +52,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import data_in_c  # noqa: E402
+import data_types  # noqa: E402
+import names_header  # noqa: E402
 from levels import LEVELS, NUM_LEVELS, dirname, title  # noqa: E402
 
 TABLE = ROOT / "config/overlays/data_in_c.tsv"
@@ -53,7 +70,7 @@ FILES = {"lit": "lit", "data": "data", "vtbl": "tables", "camvtbl": "tables", "s
 HEADER = "# Blocks of the levels' data with a C file (tools/overlay_data.py). No values here.\n# label\ttype\tsource\n"
 LABEL = re.compile(r"\bD_L(\d{2})_([0-9A-F]{8})\b")
 JTBL = re.compile(r"^dlabel (jtbl_L(\d{2})_([0-9A-F]{8}))\n(.*?)^enddlabel \1", re.S | re.M)
-DEFINED = re.compile(r"DATA_SECTION\((D_L\d{2}_[0-9A-F]{8})\)")
+DEFINED = re.compile(r"(\w+)(?:\[\d*\])? DATA_SECTION\((D_L\d{2}_[0-9A-F]{8})\)")
 PER_LINE = 8
 SIZE = {"u32": 4, "float": 4, "u16": 2, "u8": 1, "char": 1}
 
@@ -113,12 +130,15 @@ def jump_tables(cache={}):
 
 
 def code_labels():
-    """{level: {address}} of the D_LNN_ labels the level code names, in asm/overlays/ and src/overlays/."""
+    """{level: {address}} of the D_LNN_ labels the level code names, in asm/overlays/ and src/overlays/, and of
+    those include/names.h names: C writes a named label by its name, not its address."""
     out = {level: set() for level in range(NUM_LEVELS)}
     paths = sorted(ASM.glob("func_*.s")) + sorted(SRC.rglob("*.c"))
     for path in paths:
         for m in LABEL.finditer(path.read_text(errors="replace")):
             out[int(m.group(1))].add(int(m.group(2), 16))
+    for label in readable_names():
+        out[level_of(label)].add(address(label))
     return out
 
 
@@ -211,10 +231,47 @@ def render(found):
     return "".join(", ".join(found[i:i + PER_LINE]) + ",\n" for i in range(0, len(found), PER_LINE))
 
 
-def declaration(label, element, raw):
-    count = len(raw) // SIZE[element]
-    name = f"D_L{label[3:5]}_{label[6:]}"
+def readable_names():
+    """{label: readable name} of the levels' data, from include/names.h (as tools/data_in_c.py)."""
+    return {address: name for name, address in re.findall(r"(?m)^#define\s+(\w+)\s+(D_L\d{2}_[0-9A-F]{8})\s*$",
+                                                          names_header.read(ROOT / "include/names.h"))}
+
+
+def struct_types():
+    """config/data_types.tsv's types, but for the plain elements, which a block keeps as they are."""
+    return {name: layout for name, layout in data_types.load().items() if name not in SIZE}
+
+
+def typed_values(element, at, raw, types):
+    """A block's values as ELEMENT, a type of config/data_types.tsv, one per field (tools/data_in_c.py).
+
+    Raises ValueError if the block is not whole records of it, or a field cannot hold its bytes."""
+    if element not in types:
+        raise ValueError(f"{element} is not in config/data_types.tsv (tools/data_types.py learn)")
+    size, fields = types[element][1], types[element][2]
+    spans = sorted((offset, offset + width) for offset, _, width in fields)
+    if any(raw) and any(later[0] < earlier[1] for earlier, later in zip(spans, spans[1:])):
+        raise ValueError(f"{element}'s fields overlap (a union), so one value a field does not fit it")
+    if at % 4 or len(raw) % 4 or len(raw) % size:
+        raise ValueError(f"{len(raw)} bytes is not a whole number of {size}-byte records")
+    if at % 8 and len(raw) != size:
+        raise ValueError("it is not on 8 bytes, and it is more than one record")
+    words = [f"0x{int.from_bytes(raw[k:k + 4], 'little'):08X}" for k in range(0, len(raw), 4)]
+    out = data_in_c.render_typed(words, fields, size)
+    # a level is not linked yet, so a pointer field holds retail's number: say it is one
+    return [f"(void *){value}" if fields[k % len(fields)][1] == "p" and value != "0" else value
+            for k, value in enumerate(out)]
+
+
+def declaration(label, element, raw, names, types):
+    name = names.get(label, label)  # names.h makes a readable name the label again, so the object does not change
     inc = f'#include "data_inc/l{label[3:5]}/{label}.inc"'
+    if element in types:
+        count = len(raw) // types[element][1]
+        if not any(raw):
+            return f"{element} {name}{'' if count == 1 else '[%d]' % count} DATA_SECTION({label}) = {{0}};\n"
+        return f"{element} {name}{'' if count == 1 else '[]'} DATA_SECTION({label}) = {{\n{inc}\n}};\n"
+    count = len(raw) // SIZE[element]
     if element == "char":
         size = "" if raw.find(0) == len(raw) - 1 else str(len(raw))
         return f"char {name}[{size}] DATA_SECTION({label}) =\n{inc}\n    ;\n"
@@ -230,36 +287,110 @@ def source_of(level, record):
     return f"src/data/levels/{dirname(level)}/{FILES[record]}.c"
 
 
+def write_file(level, recs, source, decls, headers):
+    records_here = sorted({r for r in FILES if source_of(level, r) == source}, key=RECORDS.index)
+    spans = "".join(f"   {r}: 0x{recs[r][0]:08X} to 0x{recs[r][0] + len(recs[r][1]):08X}\n" for r in records_here)
+    head = (f"/* Level {level:02d} ({LEVELS[level][2]}), its data records\n{spans}"
+            "   Each block runs from an address the level's code names, or its own data points at,\n"
+            "   to the next; the jump tables come with their functions. A block takes its name from\n"
+            "   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */\n"
+            '#include "common.h"\n' + "".join(f'#include "{header}"\n' for header in sorted(headers)))
+    path = ROOT / source
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head + "".join("\n" + d for d in decls))
+
+
 def split():
     """Write config/overlays/data_in_c.tsv and src/data/levels/ from the dump and the level code."""
-    tables, labels = jump_tables(), code_labels()
+    tables, labels, names, types = jump_tables(), code_labels(), readable_names(), struct_types()
+    given = {label: element for label, element, _ in rows() if element in types}
     table, counts = [], [0, 0]
     for level in range(NUM_LEVELS):
         recs = records(level)
-        files = {}
+        files, headers = {}, {}
         for record, start, end in blocks(level, recs, tables[level], labels[level]):
             base, data = recs[record]
             raw = data[start - base:end - base]
             label = f"D_L{level:02d}_{start:08X}"
             element = element_of(start, raw)
             source = source_of(level, record)
+            if label in given:  # a type set-type gave stays while the block still fits it
+                try:
+                    typed_values(given[label], start, raw, types)
+                    element = given[label]
+                    headers.setdefault(source, set()).add(types[element][0])
+                except ValueError as problem:
+                    print(f"{label}: loses its type {given[label]}: {problem}")
             table.append((label, element, source))
-            files.setdefault(source, []).append(declaration(label, element, raw))
+            files.setdefault(source, []).append(declaration(label, element, raw, names, types))
             counts[0] += 1
             counts[1] += len(raw)
         for source, decls in files.items():
-            names = sorted({r for r, f in FILES.items() if source_of(level, r) == source}, key=RECORDS.index)
-            spans = "".join(f"   {r}: 0x{recs[r][0]:08X} to 0x{recs[r][0] + len(recs[r][1]):08X}\n" for r in names)
-            head = (f"/* Level {level:02d} ({LEVELS[level][2]}), its data records\n{spans}"
-                    "   Each block runs from an address the level's code names, or its own data points at,\n"
-                    "   to the next; the jump tables come with their functions. Its values come from your own\n"
-                    "   baserom/overlays (tools/overlay_data.py). */\n"
-                    '#include "common.h"\n')
-            path = ROOT / source
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(head + "".join("\n" + d for d in decls))
+            write_file(level, recs, source, decls, headers.get(source, ()))
     TABLE.write_text(HEADER + "".join("\t".join(row) + "\n" for row in table))
     print(f"{counts[0]} blocks, {counts[1]} bytes of level data in {len({r[2] for r in table})} files")
+
+
+def pieces(level, labels):
+    """{label: its block's bytes} for LEVEL's blocks."""
+    ends = block_ends(level, [address(label) for label in labels])
+    out = {}
+    for label in labels:
+        base, raw = block_bytes(label)
+        at = address(label)
+        out[label] = raw[at - base:ends[at] - base]
+    return out
+
+
+def rewrite(table=None):
+    """Write every file in src/data/levels/ again from the table, with the names include/names.h has now."""
+    names, types = readable_names(), struct_types()
+    by_level = {}
+    for label, element, source in table or rows():
+        by_level.setdefault(level_of(label), []).append((label, element, source))
+    named = typed = 0
+    for level, items in sorted(by_level.items()):
+        recs = records(level)
+        raw = pieces(level, [label for label, _, _ in items])
+        files, headers = {}, {}
+        for label, element, source in items:
+            files.setdefault(source, []).append(declaration(label, element, raw[label], names, types))
+            if element in types:
+                headers.setdefault(source, set()).add(types[element][0])
+                typed += 1
+            named += label in names
+        for source, decls in files.items():
+            write_file(level, recs, source, decls, headers.get(source, ()))
+    print(f"{sum(len(v) for v in by_level.values())} blocks written: {named} by a readable name, {typed} with a type "
+          "from config/data_types.tsv")
+
+
+def set_types(pairs):
+    """LABEL=TYPE gives a block a type from config/data_types.tsv. One that does not fit stays as it is, and says why
+    (as tools/data_in_c.py set-type)."""
+    types = struct_types()
+    wanted = dict(pair.split("=", 1) for pair in pairs)
+    table = rows()
+    unknown = sorted(set(wanted) - {label for label, _, _ in table})
+    if unknown:
+        sys.exit(f"*** not blocks of the table: {' '.join(unknown)}")
+    out, given = [], 0
+    for level in sorted({level_of(label) for label in wanted}):
+        here = [label for label, _, _ in table if level_of(label) == level]
+        raw = pieces(level, here)
+        for label in here:
+            if label in wanted:
+                try:
+                    typed_values(wanted[label], address(label), raw[label], types)
+                    given += 1
+                except ValueError as problem:
+                    print(f"{label}: stays as it is: {problem}")
+                    del wanted[label]
+    for label, element, source in table:
+        out.append((label, wanted.get(label, element), source))
+    TABLE.write_text(HEADER + "".join("\t".join(row) + "\n" for row in out))
+    rewrite(out)
+    print(f"{given} blocks given a type")
 
 
 def block_bytes(label, recs_cache={}):
@@ -276,6 +407,7 @@ def block_bytes(label, recs_cache={}):
 def generate():
     """Write every block's values from your own dump."""
     table = rows()
+    types = struct_types()
     by_level = {}
     for label, element, source in table:
         by_level.setdefault(level_of(label), []).append((label, element))
@@ -285,13 +417,17 @@ def generate():
         out.mkdir(parents=True, exist_ok=True)
         for stale in out.glob("*.inc"):
             stale.unlink()
-        starts = sorted(address(label) for label, _ in items)
-        ends = block_ends(level, starts)
+        raw = pieces(level, [label for label, _ in items])
         for label, element in items:
-            base, raw = block_bytes(label)
-            at = address(label)
-            piece = raw[at - base:ends[at] - base]
+            at, piece = address(label), raw[label]
             if element != "char" and not any(piece):
+                continue
+            if element in types:
+                try:
+                    (out / f"{label}.inc").write_text(render(typed_values(element, at, piece, types)))
+                except ValueError as problem:
+                    sys.exit(f"*** {label}: its block is not {element}: {problem}")
+                written += 1
                 continue
             if element_of(at, piece) != element and not (element == "u32" and element_of(at, piece) == "float"):
                 sys.exit(f"*** {label}: its block is not plain {element}")
@@ -394,13 +530,20 @@ def check():
         sources.setdefault(source, set()).add(label)
     problems = []
     defined = {}
+    names = readable_names()
     for path in sorted(DATA_SRC.rglob("*.c")):
         rel = path.relative_to(ROOT).as_posix()
-        for label in DEFINED.findall(path.read_text()):
+        for name, label in DEFINED.findall(path.read_text()):
             defined.setdefault(label, []).append(rel)
-    for label, _, source in table:
+            if name not in (label, names.get(label)):
+                # a name names.h no longer has would make the object's symbol that name, not the label
+                problems.append(f"{label}: {rel} calls it {name}, which include/names.h does not give it")
+    types = struct_types()
+    for label, element, source in table:
         if defined.get(label) != [source]:
             problems.append(f"{label}: defined in {defined.get(label, 'no file')}, the table says {source}")
+        if element not in SIZE and element not in types:
+            problems.append(f"{label}: its type {element} is not in config/data_types.tsv")
     problems += [f"{label}: {where} defines it but the table has no row" for label, where in defined.items()
                  if label not in {row[0] for row in table}]
     for line in problems[:20]:
@@ -411,10 +554,12 @@ def check():
 
 
 def main():
-    commands = {"split": split, "generate": generate, "verify": verify, "check": check}
+    commands = {"split": split, "rewrite": rewrite, "generate": generate, "verify": verify, "check": check}
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "objects":
         print(" ".join(objects()))
+    elif command == "set-type":
+        set_types(sys.argv[2:])
     elif command in commands:
         commands[command]()
     else:

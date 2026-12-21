@@ -1,15 +1,15 @@
 /* Level 13 (Gemlik Base), its data records
    lit: 0x0015F000 to 0x00162158
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 u32 D_L13_0015F000[] DATA_SECTION(D_L13_0015F000) = {
 #include "data_inc/l13/D_L13_0015F000.inc"
 };
 
-u32 D_L13_0015F050[] DATA_SECTION(D_L13_0015F050) = {
+u32 l13_camera_defs[] DATA_SECTION(D_L13_0015F050) = {
 #include "data_inc/l13/D_L13_0015F050.inc"
 };
 
@@ -33,31 +33,31 @@ u32 D_L13_0015F3E8[] DATA_SECTION(D_L13_0015F3E8) = {
 #include "data_inc/l13/D_L13_0015F3E8.inc"
 };
 
-u32 D_L13_0015F4FC[2] DATA_SECTION(D_L13_0015F4FC) = {0};
+u32 gemlik_fade_level[2] DATA_SECTION(D_L13_0015F4FC) = {0};
 
-u32 D_L13_0015F504[7] DATA_SECTION(D_L13_0015F504) = {0};
+u32 gemlik_scripted_camera_active[7] DATA_SECTION(D_L13_0015F504) = {0};
 
-u32 D_L13_0015F520[] DATA_SECTION(D_L13_0015F520) = {
+u32 l13_texture_palette_data_base[] DATA_SECTION(D_L13_0015F520) = {
 #include "data_inc/l13/D_L13_0015F520.inc"
 };
 
-float D_L13_0015F660[] DATA_SECTION(D_L13_0015F660) = {
+float gemlik_zero_vec[] DATA_SECTION(D_L13_0015F660) = {
 #include "data_inc/l13/D_L13_0015F660.inc"
 };
 
-u32 D_L13_0015F6A8[2] DATA_SECTION(D_L13_0015F6A8) = {0};
+u32 gemlik_game_mode[2] DATA_SECTION(D_L13_0015F6A8) = {0};
 
-u32 D_L13_0015F6B0 DATA_SECTION(D_L13_0015F6B0) = 0;
+u32 gemlik_frame_count DATA_SECTION(D_L13_0015F6B0) = 0;
 
-u32 D_L13_0015F6B4 DATA_SECTION(D_L13_0015F6B4) = 0;
+u32 optional_glow_suppression_level DATA_SECTION(D_L13_0015F6B4) = 0;
 
-u32 D_L13_0015F6B8[12] DATA_SECTION(D_L13_0015F6B8) = {0};
+u32 blarg_space_fighter_fire_suppression_level[12] DATA_SECTION(D_L13_0015F6B8) = {0};
 
-u32 D_L13_0015F6E8[] DATA_SECTION(D_L13_0015F6E8) = {
+u32 gemlik_play_mode[] DATA_SECTION(D_L13_0015F6E8) = {
 #include "data_inc/l13/D_L13_0015F6E8.inc"
 };
 
-u32 D_L13_0015FD08[] DATA_SECTION(D_L13_0015FD08) = {
+u32 gemlik_mission_group_state[] DATA_SECTION(D_L13_0015FD08) = {
 #include "data_inc/l13/D_L13_0015FD08.inc"
 };
 
@@ -219,15 +219,15 @@ char D_L13_00160031[15] DATA_SECTION(D_L13_00160031) =
 
 u32 D_L13_00160040[6] DATA_SECTION(D_L13_00160040) = {0};
 
-u32 D_L13_00160058[2] DATA_SECTION(D_L13_00160058) = {0};
+u32 moby_base[2] DATA_SECTION(D_L13_00160058) = {0};
 
-u32 D_L13_00160060 DATA_SECTION(D_L13_00160060) = 0;
+u32 l13_moby_scan_inclusive_end DATA_SECTION(D_L13_00160060) = 0;
 
-u32 D_L13_00160064[] DATA_SECTION(D_L13_00160064) = {
+u32 level13_moby_list_head[] DATA_SECTION(D_L13_00160064) = {
 #include "data_inc/l13/D_L13_00160064.inc"
 };
 
-u32 D_L13_0016016C[] DATA_SECTION(D_L13_0016016C) = {
+u32 gemlik_scene_points[] DATA_SECTION(D_L13_0016016C) = {
 #include "data_inc/l13/D_L13_0016016C.inc"
 };
 
@@ -251,11 +251,11 @@ u32 D_L13_0016048C[] DATA_SECTION(D_L13_0016048C) = {
 #include "data_inc/l13/D_L13_0016048C.inc"
 };
 
-float D_L13_001606E0[] DATA_SECTION(D_L13_001606E0) = {
+float starfighter_light_offset[] DATA_SECTION(D_L13_001606E0) = {
 #include "data_inc/l13/D_L13_001606E0.inc"
 };
 
-float D_L13_00160700[] DATA_SECTION(D_L13_00160700) = {
+float gemlik_reference_axis[] DATA_SECTION(D_L13_00160700) = {
 #include "data_inc/l13/D_L13_00160700.inc"
 };
 
@@ -299,11 +299,11 @@ u32 D_L13_001607A0[] DATA_SECTION(D_L13_001607A0) = {
 #include "data_inc/l13/D_L13_001607A0.inc"
 };
 
-u32 D_L13_00160960[] DATA_SECTION(D_L13_00160960) = {
+u32 l13_shape_2d_prim_tag[] DATA_SECTION(D_L13_00160960) = {
 #include "data_inc/l13/D_L13_00160960.inc"
 };
 
-u32 D_L13_00160970[] DATA_SECTION(D_L13_00160970) = {
+u32 l13_shape_2d_points_tag[] DATA_SECTION(D_L13_00160970) = {
 #include "data_inc/l13/D_L13_00160970.inc"
 };
 
@@ -509,70 +509,338 @@ u32 D_L13_00160F28[] DATA_SECTION(D_L13_00160F28) = {
 #include "data_inc/l13/D_L13_00160F28.inc"
 };
 
-u32 D_L13_00161240[] DATA_SECTION(D_L13_00161240) = {
+u32 gemlik_dma_packet_cursor[] DATA_SECTION(D_L13_00161240) = {
 #include "data_inc/l13/D_L13_00161240.inc"
 };
 
-u32 D_L13_00161288 DATA_SECTION(D_L13_00161288) = 0;
+u32 gemlik_pool_draw_cleared_word DATA_SECTION(D_L13_00161288) = 0;
 
-float D_L13_0016128C DATA_SECTION(D_L13_0016128C) =
+float gemlik_pool_draw_fixed_scale DATA_SECTION(D_L13_0016128C) =
 #include "data_inc/l13/D_L13_0016128C.inc"
     ;
 
-float D_L13_00161290 DATA_SECTION(D_L13_00161290) =
+float gemlik_pool_draw_max_255 DATA_SECTION(D_L13_00161290) =
 #include "data_inc/l13/D_L13_00161290.inc"
     ;
 
-u32 D_L13_00161294[] DATA_SECTION(D_L13_00161294) = {
+u32 gemlik_pool_draw_param_48[] DATA_SECTION(D_L13_00161294) = {
 #include "data_inc/l13/D_L13_00161294.inc"
 };
 
-u32 D_L13_00161350 DATA_SECTION(D_L13_00161350) = 0;
+u32 l13_gemlik_pool_tiles DATA_SECTION(D_L13_00161350) = 0;
 
-u32 D_L13_00161354 DATA_SECTION(D_L13_00161354) = 0;
+u32 l13_gemlik_pool_binding_records DATA_SECTION(D_L13_00161354) = 0;
 
-u32 D_L13_00161358[] DATA_SECTION(D_L13_00161358) = {
+u32 gemlik_pool_tile_count[] DATA_SECTION(D_L13_00161358) = {
 #include "data_inc/l13/D_L13_00161358.inc"
 };
 
-u32 D_L13_00161438[] DATA_SECTION(D_L13_00161438) = {
+float gemlik_turret_shot_speed DATA_SECTION(D_L13_00161410) =
+#include "data_inc/l13/D_L13_00161410.inc"
+    ;
+
+u32 l13_blarg_turret_fire_interval_frames DATA_SECTION(D_L13_00161414) =
+#include "data_inc/l13/D_L13_00161414.inc"
+    ;
+
+float robosquawker_knockback_lift DATA_SECTION(D_L13_00161418) =
+#include "data_inc/l13/D_L13_00161418.inc"
+    ;
+
+float robosquawker_knockback_speed DATA_SECTION(D_L13_0016141C) =
+#include "data_inc/l13/D_L13_0016141C.inc"
+    ;
+
+float robosquawker_jump_speed DATA_SECTION(D_L13_00161420) =
+#include "data_inc/l13/D_L13_00161420.inc"
+    ;
+
+float robosquawker_jump_gravity DATA_SECTION(D_L13_00161424) =
+#include "data_inc/l13/D_L13_00161424.inc"
+    ;
+
+u32 robosquawker_move_params[] DATA_SECTION(D_L13_00161428) = {
+#include "data_inc/l13/D_L13_00161428.inc"
+};
+
+u32 robosquawker_explosion_slots[] DATA_SECTION(D_L13_00161438) = {
 #include "data_inc/l13/D_L13_00161438.inc"
 };
 
-u32 D_L13_00161450 DATA_SECTION(D_L13_00161450) = 0;
+u32 jet_hud_palette DATA_SECTION(D_L13_00161450) = 0;
 
-u32 D_L13_00161454[] DATA_SECTION(D_L13_00161454) = {
-#include "data_inc/l13/D_L13_00161454.inc"
+u32 jet_hud_palette_ready DATA_SECTION(D_L13_00161454) = 0;
+
+u32 l13_fighter_jet_offscreen_arrow_vertices[] DATA_SECTION(D_L13_00161458) = {
+#include "data_inc/l13/D_L13_00161458.inc"
 };
 
-u32 D_L13_00161520[] DATA_SECTION(D_L13_00161520) = {
+u32 l13_fighter_jet_first_spawn_particle_definition[] DATA_SECTION(D_L13_00161468) = {
+#include "data_inc/l13/D_L13_00161468.inc"
+};
+
+u32 l13_fighter_jet_second_spawn_particle_definition[] DATA_SECTION(D_L13_00161478) = {
+#include "data_inc/l13/D_L13_00161478.inc"
+};
+
+u32 l13_fighter_jet_third_spawn_particle_definition[] DATA_SECTION(D_L13_00161488) = {
+#include "data_inc/l13/D_L13_00161488.inc"
+};
+
+u32 l13_fighter_jet_extra_offset_particle_definition[] DATA_SECTION(D_L13_00161498) = {
+#include "data_inc/l13/D_L13_00161498.inc"
+};
+
+u32 l13_fighter_jet_extra_joint_particle_definition[] DATA_SECTION(D_L13_001614A8) = {
+#include "data_inc/l13/D_L13_001614A8.inc"
+};
+
+float fighter_jet_steering_reference_position[] DATA_SECTION(D_L13_001614C0) = {
+#include "data_inc/l13/D_L13_001614C0.inc"
+};
+
+u32 jet_boarding_group_ids_b[] DATA_SECTION(D_L13_001614D0) = {
+#include "data_inc/l13/D_L13_001614D0.inc"
+};
+
+u32 hovering_rocket_attacker_scale_multiplier[] DATA_SECTION(D_L13_00161520) = {
 #include "data_inc/l13/D_L13_00161520.inc"
 };
 
-char D_L13_001619E8[16] DATA_SECTION(D_L13_001619E8) =
+u32 hovering_rocket_attacker_launch_vector_speed[] DATA_SECTION(D_L13_0016152C) = {
+#include "data_inc/l13/D_L13_0016152C.inc"
+};
+
+u32 l13_starfighter_owner_unavailable_voice_line_index DATA_SECTION(D_L13_001619E0) = 0;
+
+u32 l13_starfighter_boss_start_counter DATA_SECTION(D_L13_001619E4) =
+#include "data_inc/l13/D_L13_001619E4.inc"
+    ;
+
+char qwarks_starfighter_high_elapsed_time_adjustment_message[16] DATA_SECTION(D_L13_001619E8) =
 #include "data_inc/l13/D_L13_001619E8.inc"
     ;
 
-u32 D_L13_001619F8[] DATA_SECTION(D_L13_001619F8) = {
+u32 qwarks_starfighter_mid_elapsed_time_adjustment_message[] DATA_SECTION(D_L13_001619F8) = {
 #include "data_inc/l13/D_L13_001619F8.inc"
 };
 
-float D_L13_00161EE8[] DATA_SECTION(D_L13_00161EE8) = {
+u32 poison_vessel_blast_ticks DATA_SECTION(D_L13_00161EBC) =
+#include "data_inc/l13/D_L13_00161EBC.inc"
+    ;
+
+float poison_vessel_blast_radius_start DATA_SECTION(D_L13_00161EC0) =
+#include "data_inc/l13/D_L13_00161EC0.inc"
+    ;
+
+float poison_vessel_blast_radius_end DATA_SECTION(D_L13_00161EC4) =
+#include "data_inc/l13/D_L13_00161EC4.inc"
+    ;
+
+u32 poison_vessel_blast_damage[] DATA_SECTION(D_L13_00161EC8) = {
+#include "data_inc/l13/D_L13_00161EC8.inc"
+};
+
+float blarg_commando_scale[] DATA_SECTION(D_L13_00161EE8) = {
 #include "data_inc/l13/D_L13_00161EE8.inc"
 };
 
-char D_L13_00161F00[4] DATA_SECTION(D_L13_00161F00) =
+float blarg_space_commando_stun_horizontal_knockback_speed DATA_SECTION(D_L13_00161EF0) =
+#include "data_inc/l13/D_L13_00161EF0.inc"
+    ;
+
+float blarg_space_commando_stun_vertical_knockback_speed DATA_SECTION(D_L13_00161EF4) =
+#include "data_inc/l13/D_L13_00161EF4.inc"
+    ;
+
+float blarg_space_commando_dying_horizontal_knockback_speed DATA_SECTION(D_L13_00161EF8) =
+#include "data_inc/l13/D_L13_00161EF8.inc"
+    ;
+
+float blarg_space_commando_dying_vertical_knockback_speed DATA_SECTION(D_L13_00161EFC) =
+#include "data_inc/l13/D_L13_00161EFC.inc"
+    ;
+
+char blarg_commando_attack_ticks[4] DATA_SECTION(D_L13_00161F00) =
 #include "data_inc/l13/D_L13_00161F00.inc"
     ;
 
-float D_L13_00161F04 DATA_SECTION(D_L13_00161F04) =
+float blarg_commando_engage_range DATA_SECTION(D_L13_00161F04) =
 #include "data_inc/l13/D_L13_00161F04.inc"
     ;
 
-float D_L13_00161F08 DATA_SECTION(D_L13_00161F08) =
+float space_commando_move_ctl_step_scale DATA_SECTION(D_L13_00161F08) =
 #include "data_inc/l13/D_L13_00161F08.inc"
     ;
 
-u32 D_L13_00161F0C[] DATA_SECTION(D_L13_00161F0C) = {
+float gemlik_trail_pull DATA_SECTION(D_L13_00161F0C) =
 #include "data_inc/l13/D_L13_00161F0C.inc"
+    ;
+
+float gemlik_trail_arc_degrees DATA_SECTION(D_L13_00161F10) =
+#include "data_inc/l13/D_L13_00161F10.inc"
+    ;
+
+u32 l13_gemlik_trail_lifetime_frames[] DATA_SECTION(D_L13_00161F14) = {
+#include "data_inc/l13/D_L13_00161F14.inc"
+};
+
+u32 gemlik_trail_spark_lower DATA_SECTION(D_L13_00161F40) =
+#include "data_inc/l13/D_L13_00161F40.inc"
+    ;
+
+float gemlik_trail_spark_upper DATA_SECTION(D_L13_00161F44) =
+#include "data_inc/l13/D_L13_00161F44.inc"
+    ;
+
+float point_spark_first_vector_w DATA_SECTION(D_L13_00161F48) =
+#include "data_inc/l13/D_L13_00161F48.inc"
+    ;
+
+float point_spark_second_vector_w DATA_SECTION(D_L13_00161F4C) =
+#include "data_inc/l13/D_L13_00161F4C.inc"
+    ;
+
+float point_spark_frame_count_range_start DATA_SECTION(D_L13_00161F50) =
+#include "data_inc/l13/D_L13_00161F50.inc"
+    ;
+
+float point_spark_frame_count_range_end DATA_SECTION(D_L13_00161F54) =
+#include "data_inc/l13/D_L13_00161F54.inc"
+    ;
+
+float point_spark_second_frame_count_range_start DATA_SECTION(D_L13_00161F58) =
+#include "data_inc/l13/D_L13_00161F58.inc"
+    ;
+
+float point_spark_second_frame_count_range_end DATA_SECTION(D_L13_00161F5C) =
+#include "data_inc/l13/D_L13_00161F5C.inc"
+    ;
+
+float point_spark_third_frame_count_range_start DATA_SECTION(D_L13_00161F60) =
+#include "data_inc/l13/D_L13_00161F60.inc"
+    ;
+
+float point_spark_third_frame_count_range_end DATA_SECTION(D_L13_00161F64) =
+#include "data_inc/l13/D_L13_00161F64.inc"
+    ;
+
+float point_spark_xy_multiplier_range_start DATA_SECTION(D_L13_00161F68) =
+#include "data_inc/l13/D_L13_00161F68.inc"
+    ;
+
+float point_spark_xy_multiplier_range_end DATA_SECTION(D_L13_00161F6C) =
+#include "data_inc/l13/D_L13_00161F6C.inc"
+    ;
+
+float point_spark_z_range_start DATA_SECTION(D_L13_00161F70) =
+#include "data_inc/l13/D_L13_00161F70.inc"
+    ;
+
+float point_spark_z_range_end DATA_SECTION(D_L13_00161F74) =
+#include "data_inc/l13/D_L13_00161F74.inc"
+    ;
+
+float point_spark_spawn_random_threshold DATA_SECTION(D_L13_00161F78) =
+#include "data_inc/l13/D_L13_00161F78.inc"
+    ;
+
+u32 l13_point_spark_table_index_and_flags DATA_SECTION(D_L13_00161F7C) =
+#include "data_inc/l13/D_L13_00161F7C.inc"
+    ;
+
+u32 gemlik_pool_override_tile_index DATA_SECTION(D_L13_00161F80) =
+#include "data_inc/l13/D_L13_00161F80.inc"
+    ;
+
+u32 gemlik_pool_override_tile_visible_subtiles[] DATA_SECTION(D_L13_00161F84) = {
+#include "data_inc/l13/D_L13_00161F84.inc"
+};
+
+u32 moby_spark_first_batch_initial_word_gp DATA_SECTION(D_L13_00161F98) =
+#include "data_inc/l13/D_L13_00161F98.inc"
+    ;
+
+u32 moby_spark_first_batch_second_word_gp DATA_SECTION(D_L13_00161F9C) =
+#include "data_inc/l13/D_L13_00161F9C.inc"
+    ;
+
+u32 moby_spark_second_batch_initial_word_gp DATA_SECTION(D_L13_00161FA0) =
+#include "data_inc/l13/D_L13_00161FA0.inc"
+    ;
+
+u32 moby_spark_second_batch_second_word_gp DATA_SECTION(D_L13_00161FA4) =
+#include "data_inc/l13/D_L13_00161FA4.inc"
+    ;
+
+u32 moby_spark_first_batch_frame_count_base_gp DATA_SECTION(D_L13_00161FA8) = 0;
+
+float moby_spark_first_batch_second_frame_count_base_gp DATA_SECTION(D_L13_00161FAC) =
+#include "data_inc/l13/D_L13_00161FAC.inc"
+    ;
+
+float moby_spark_first_batch_third_frame_count_base_gp DATA_SECTION(D_L13_00161FB0) =
+#include "data_inc/l13/D_L13_00161FB0.inc"
+    ;
+
+float moby_spark_first_batch_horizontal_acceleration_gp DATA_SECTION(D_L13_00161FB4) =
+#include "data_inc/l13/D_L13_00161FB4.inc"
+    ;
+
+float moby_spark_first_batch_vertical_acceleration_base_gp[] DATA_SECTION(D_L13_00161FB8) = {
+#include "data_inc/l13/D_L13_00161FB8.inc"
+};
+
+float moby_spark_first_batch_vertical_velocity_base_gp DATA_SECTION(D_L13_00161FC0) =
+#include "data_inc/l13/D_L13_00161FC0.inc"
+    ;
+
+u32 moby_spark_second_batch_frame_count_base_gp DATA_SECTION(D_L13_00161FC4) = 0;
+
+float moby_spark_second_batch_second_frame_count_base_gp DATA_SECTION(D_L13_00161FC8) =
+#include "data_inc/l13/D_L13_00161FC8.inc"
+    ;
+
+float moby_spark_second_batch_third_frame_count_base_gp[] DATA_SECTION(D_L13_00161FCC) = {
+#include "data_inc/l13/D_L13_00161FCC.inc"
+};
+
+float moby_spark_second_batch_vertical_velocity_base_gp DATA_SECTION(D_L13_00161FD4) =
+#include "data_inc/l13/D_L13_00161FD4.inc"
+    ;
+
+float moby_spark_second_batch_horizontal_acceleration_gp DATA_SECTION(D_L13_00161FD8) =
+#include "data_inc/l13/D_L13_00161FD8.inc"
+    ;
+
+float moby_spark_second_batch_vertical_acceleration_base_gp DATA_SECTION(D_L13_00161FDC) =
+#include "data_inc/l13/D_L13_00161FDC.inc"
+    ;
+
+float gemlik_spark1_spread_deg DATA_SECTION(D_L13_00161FE0) =
+#include "data_inc/l13/D_L13_00161FE0.inc"
+    ;
+
+float gemlik_spark2_spread_deg DATA_SECTION(D_L13_00161FE4) =
+#include "data_inc/l13/D_L13_00161FE4.inc"
+    ;
+
+float moby_spark_second_batch_discarded_random_bound_gp DATA_SECTION(D_L13_00161FE8) =
+#include "data_inc/l13/D_L13_00161FE8.inc"
+    ;
+
+float moby_spark_first_batch_discarded_velocity_w_initializer_gp DATA_SECTION(D_L13_00161FEC) =
+#include "data_inc/l13/D_L13_00161FEC.inc"
+    ;
+
+float moby_spark_first_batch_acceleration_w_initializer_gp DATA_SECTION(D_L13_00161FF0) =
+#include "data_inc/l13/D_L13_00161FF0.inc"
+    ;
+
+float moby_spark_second_batch_discarded_velocity_w_initializer_gp DATA_SECTION(D_L13_00161FF4) =
+#include "data_inc/l13/D_L13_00161FF4.inc"
+    ;
+
+u32 moby_spark_second_batch_acceleration_w_initializer_gp[] DATA_SECTION(D_L13_00161FF8) = {
+#include "data_inc/l13/D_L13_00161FF8.inc"
 };

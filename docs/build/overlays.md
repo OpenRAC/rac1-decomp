@@ -188,12 +188,23 @@ locally from your own `baserom/overlays/`, never committed (LEGAL.md).
 `config/overlays/data_in_c.tsv` lists the blocks.
 
 - **Blocks.** A block runs from an address that the level's code names (its
-  `D_LNN_` labels in `asm/overlays/` and `src/overlays/`) or that a word of
-  the level's own data points at, to the next such address. 16,683 blocks:
-  `u32`, `float` when every word reads back as one, `u16` and `u8` where the
-  address or size is not word-aligned, `char` for a string, and plain C for a
-  block of zeros. They are still raw addresses and shapes; naming and typing
-  them is the work left.
+  `D_LNN_` labels in `asm/overlays/` and `src/overlays/`, or the names
+  `include/names.h` gives them, since C writes a named label by its name) or
+  that a word of the level's own data points at, to the next such address.
+  19,685 blocks: `u32`, `float` when every word reads back as one, `u16` and
+  `u8` where the address or size is not word-aligned, `char` for a string, and
+  plain C for a block of zeros.
+- **Names.** A block takes the name `include/names.h` gives its label, as the
+  executable's do (6,352 of them). `names.h` makes the name the label again,
+  so the object does not change. When a name changes, `tools/names.py rename`
+  puts the label back, and `python3 tools/overlay_data.py rewrite` writes the
+  new name.
+- **Types.** A block can have a struct type from `config/data_types.tsv`
+  (66 do), set the way `tools/data_in_c.py set-type` sets one:
+  `python3 tools/overlay_data.py set-type D_L00_001B2908=MenuPage`. The
+  block must be whole records of the type, and each field must hold its bytes:
+  a float field a float, a union only zeros. A pointer field holds retail's
+  number, cast to `void *`. The rest are still raw shapes.
 - **Jump tables** (352, 39,264 bytes) are not data blocks: they come with
   their functions in `asm/overlays/`. When a function has several, splat runs
   each one to the end of the last, so `tools/overlay_data.py` stops a table
@@ -211,8 +222,9 @@ locally from your own `baserom/overlays/`, never committed (LEGAL.md).
   function's.
 
 `python3 tools/overlay_data.py split` cuts the records again from the dump and
-the level code, rewriting the table and `src/data/levels/`. Run it after
-`tools/setup_asm.sh` when the level code names a new address.
+the level code, rewriting the table and `src/data/levels/`. A type stays while
+its block still fits it. Run it after `tools/setup_asm.sh` when the level code
+or the name table names a new address.
 
 ## Roles
 

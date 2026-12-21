@@ -1,8 +1,8 @@
 /* Level 07 (Umbris), its data records
    lit: 0x0015F000 to 0x00161EB8
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
 
 u32 D_L07_0015F000[] DATA_SECTION(D_L07_0015F000) = {
@@ -29,17 +29,17 @@ u32 D_L07_0015F3E8[] DATA_SECTION(D_L07_0015F3E8) = {
 #include "data_inc/l07/D_L07_0015F3E8.inc"
 };
 
-float D_L07_0015F660[] DATA_SECTION(D_L07_0015F660) = {
+float umbris_zero_vec[] DATA_SECTION(D_L07_0015F660) = {
 #include "data_inc/l07/D_L07_0015F660.inc"
 };
 
-u32 D_L07_0015F6A8[2] DATA_SECTION(D_L07_0015F6A8) = {0};
+u32 umbris_scene_state[2] DATA_SECTION(D_L07_0015F6A8) = {0};
 
-u32 D_L07_0015F6B0[] DATA_SECTION(D_L07_0015F6B0) = {
+u32 umbris_frame_count[] DATA_SECTION(D_L07_0015F6B0) = {
 #include "data_inc/l07/D_L07_0015F6B0.inc"
 };
 
-u32 D_L07_0015FD08[] DATA_SECTION(D_L07_0015FD08) = {
+u32 umbris_mission_group_state[] DATA_SECTION(D_L07_0015FD08) = {
 #include "data_inc/l07/D_L07_0015FD08.inc"
 };
 
@@ -201,13 +201,13 @@ char D_L07_00160031[15] DATA_SECTION(D_L07_00160031) =
 
 u32 D_L07_00160040[6] DATA_SECTION(D_L07_00160040) = {0};
 
-u32 D_L07_00160058[3] DATA_SECTION(D_L07_00160058) = {0};
+u32 level_mobys[3] DATA_SECTION(D_L07_00160058) = {0};
 
-u32 D_L07_00160064[] DATA_SECTION(D_L07_00160064) = {
+u32 ring_hit_candidate_list_head[] DATA_SECTION(D_L07_00160064) = {
 #include "data_inc/l07/D_L07_00160064.inc"
 };
 
-u32 D_L07_0016016C[] DATA_SECTION(D_L07_0016016C) = {
+u32 l07_cuboids[] DATA_SECTION(D_L07_0016016C) = {
 #include "data_inc/l07/D_L07_0016016C.inc"
 };
 
@@ -473,25 +473,25 @@ u32 D_L07_00160F28[] DATA_SECTION(D_L07_00160F28) = {
 #include "data_inc/l07/D_L07_00160F28.inc"
 };
 
-u32 D_L07_00161288 DATA_SECTION(D_L07_00161288) = 0;
+u32 umbris_water_ripple_params_0 DATA_SECTION(D_L07_00161288) = 0;
 
-float D_L07_0016128C DATA_SECTION(D_L07_0016128C) =
+float umbris_water_ripple_params_1 DATA_SECTION(D_L07_0016128C) =
 #include "data_inc/l07/D_L07_0016128C.inc"
     ;
 
-float D_L07_00161290 DATA_SECTION(D_L07_00161290) =
+float umbris_water_ripple_params_2 DATA_SECTION(D_L07_00161290) =
 #include "data_inc/l07/D_L07_00161290.inc"
     ;
 
-u32 D_L07_00161294[] DATA_SECTION(D_L07_00161294) = {
+u32 umbris_water_ripple_params_3[] DATA_SECTION(D_L07_00161294) = {
 #include "data_inc/l07/D_L07_00161294.inc"
 };
 
-u32 D_L07_00161350 DATA_SECTION(D_L07_00161350) = 0;
+u32 umbris_pool_draw_tiles DATA_SECTION(D_L07_00161350) = 0;
 
-u32 D_L07_00161354 DATA_SECTION(D_L07_00161354) = 0;
+u32 l07_water_grid_geometry_descriptor_base DATA_SECTION(D_L07_00161354) = 0;
 
-u32 D_L07_00161358[] DATA_SECTION(D_L07_00161358) = {
+u32 umbris_pool_draw_count[] DATA_SECTION(D_L07_00161358) = {
 #include "data_inc/l07/D_L07_00161358.inc"
 };
 
@@ -499,27 +499,53 @@ u32 D_L07_00161940[] DATA_SECTION(D_L07_00161940) = {
 #include "data_inc/l07/D_L07_00161940.inc"
 };
 
-u32 D_L07_00161BFC DATA_SECTION(D_L07_00161BFC) =
+u32 water_grid_override_index DATA_SECTION(D_L07_00161BC0) =
+#include "data_inc/l07/D_L07_00161BC0.inc"
+    ;
+
+char l07_water_grid_override_visible_subtiles[4] DATA_SECTION(D_L07_00161BC4) =
+#include "data_inc/l07/D_L07_00161BC4.inc"
+    ;
+
+u32 water_shared_byte_clear_enabled[] DATA_SECTION(D_L07_00161BC8) = {
+#include "data_inc/l07/D_L07_00161BC8.inc"
+};
+
+u32 l07_sharkigator_water_gap_transition_states[] DATA_SECTION(D_L07_00161BD0) = {
+#include "data_inc/l07/D_L07_00161BD0.inc"
+};
+
+u32 l07_sharkigator_water_gap_transition_sequences[] DATA_SECTION(D_L07_00161BE0) = {
+#include "data_inc/l07/D_L07_00161BE0.inc"
+};
+
+u32 snagglebeast_start_cleared_word[2] DATA_SECTION(D_L07_00161BF4) = {0};
+
+u32 snagglebeast_rope_reset_pending_gp DATA_SECTION(D_L07_00161BFC) =
 #include "data_inc/l07/D_L07_00161BFC.inc"
     ;
 
-u32 D_L07_00161C00[] DATA_SECTION(D_L07_00161C00) = {
+u32 snagglebeast_rope_particles_reset_pending_gp DATA_SECTION(D_L07_00161C00) =
 #include "data_inc/l07/D_L07_00161C00.inc"
-};
+    ;
 
-float D_L07_00161C0C DATA_SECTION(D_L07_00161C0C) =
+u32 scroll_phase DATA_SECTION(D_L07_00161C04) = 0;
+
+u32 row_start_phase DATA_SECTION(D_L07_00161C08) = 0;
+
+float row_phase_step_gp DATA_SECTION(D_L07_00161C0C) =
 #include "data_inc/l07/D_L07_00161C0C.inc"
     ;
 
-u32 D_L07_00161C10 DATA_SECTION(D_L07_00161C10) = 0;
+u32 snagglebeast_rope_timer DATA_SECTION(D_L07_00161C10) = 0;
 
-u32 D_L07_00161C14[3] DATA_SECTION(D_L07_00161C14) = {0};
+u32 snagglebeast_rope_wobble_phase[3] DATA_SECTION(D_L07_00161C14) = {0};
 
-u32 D_L07_00161C20[4] DATA_SECTION(D_L07_00161C20) = {0};
+u32 snagglebeast_rope_sway_from[4] DATA_SECTION(D_L07_00161C20) = {0};
 
-u32 D_L07_00161C30[4] DATA_SECTION(D_L07_00161C30) = {0};
+u32 snagglebeast_rope_sway_to[4] DATA_SECTION(D_L07_00161C30) = {0};
 
-u8 D_L07_00161C40[] DATA_SECTION(D_L07_00161C40) = {
+u8 rope_swing_target_angle[] DATA_SECTION(D_L07_00161C40) = {
 #include "data_inc/l07/D_L07_00161C40.inc"
 };
 
@@ -527,6 +553,18 @@ u8 D_L07_00161D29[] DATA_SECTION(D_L07_00161D29) = {
 #include "data_inc/l07/D_L07_00161D29.inc"
 };
 
-u32 D_L07_00161D30[] DATA_SECTION(D_L07_00161D30) = {
+u32 umbris_ammo_ratio_item_ids[] DATA_SECTION(D_L07_00161D30) = {
 #include "data_inc/l07/D_L07_00161D30.inc"
+};
+
+float scene_trail_velocity_length DATA_SECTION(D_L07_00161D68) =
+#include "data_inc/l07/D_L07_00161D68.inc"
+    ;
+
+float scene_trail_first_spawn_particle_value DATA_SECTION(D_L07_00161D6C) =
+#include "data_inc/l07/D_L07_00161D6C.inc"
+    ;
+
+u32 scene_trail_second_spawn_particle_value[] DATA_SECTION(D_L07_00161D70) = {
+#include "data_inc/l07/D_L07_00161D70.inc"
 };

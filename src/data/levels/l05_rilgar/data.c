@@ -1,27 +1,29 @@
 /* Level 05 (Rilgar), its data records
    data: 0x00166500 to 0x00218FD0
-   Each block runs from an address the level's code names, or its own data points at, to the next;
-   the jump tables come with their functions. Its values come from your own baserom/overlays
-   (tools/overlay_data.py). */
+   Each block runs from an address the level's code names, or its own data points at,
+   to the next; the jump tables come with their functions. A block takes its name from
+   include/names.h. Its values come from your own baserom/overlays (tools/overlay_data.py). */
 #include "common.h"
+#include "structs/hero.h"
+#include "structs/hero_views.h"
 
 float D_L05_00166500[] DATA_SECTION(D_L05_00166500) = {
 #include "data_inc/l05/D_L05_00166500.inc"
 };
 
-u32 D_L05_00167180[16] DATA_SECTION(D_L05_00167180) = {0};
+u32 l05_camera[16] DATA_SECTION(D_L05_00167180) = {0};
 
 u32 D_L05_001671C0[64] DATA_SECTION(D_L05_001671C0) = {0};
 
-u32 D_L05_001672C0[2] DATA_SECTION(D_L05_001672C0) = {0};
+u32 rilgar_camera_pos[2] DATA_SECTION(D_L05_001672C0) = {0};
 
 u32 D_L05_001672C8[4] DATA_SECTION(D_L05_001672C8) = {0};
 
-u32 D_L05_001672D8[10] DATA_SECTION(D_L05_001672D8) = {0};
+u32 rilgar_player_camera_yaw[10] DATA_SECTION(D_L05_001672D8) = {0};
 
-u32 D_L05_00167300 DATA_SECTION(D_L05_00167300) = 0;
+u32 rilgar_camera_moby DATA_SECTION(D_L05_00167300) = 0;
 
-u32 D_L05_00167304[115] DATA_SECTION(D_L05_00167304) = {0};
+u32 rilgar_camera_init_source[115] DATA_SECTION(D_L05_00167304) = {0};
 
 u32 D_L05_001674D0[] DATA_SECTION(D_L05_001674D0) = {
 #include "data_inc/l05/D_L05_001674D0.inc"
@@ -31,11 +33,11 @@ u32 D_L05_0016A540[] DATA_SECTION(D_L05_0016A540) = {
 #include "data_inc/l05/D_L05_0016A540.inc"
 };
 
-u32 D_L05_0016CC80[] DATA_SECTION(D_L05_0016CC80) = {
+u32 rilgar_hero_state_1e_clear_word[] DATA_SECTION(D_L05_0016CC80) = {
 #include "data_inc/l05/D_L05_0016CC80.inc"
 };
 
-u32 D_L05_0016CD60[] DATA_SECTION(D_L05_0016CD60) = {
+u32 rilgar_cutscene_state[] DATA_SECTION(D_L05_0016CD60) = {
 #include "data_inc/l05/D_L05_0016CD60.inc"
 };
 
@@ -65,77 +67,81 @@ u8 D_L05_00170707[] DATA_SECTION(D_L05_00170707) = {
 #include "data_inc/l05/D_L05_00170707.inc"
 };
 
-u32 D_L05_00174340[6] DATA_SECTION(D_L05_00174340) = {0};
+u32 rilgar_coll_hit[6] DATA_SECTION(D_L05_00174340) = {0};
 
-u32 D_L05_00174358[2] DATA_SECTION(D_L05_00174358) = {0};
+u32 collision_hit_moby[2] DATA_SECTION(D_L05_00174358) = {0};
 
-u32 D_L05_00174360[2] DATA_SECTION(D_L05_00174360) = {0};
+u32 rilgar_coll_hit_point[2] DATA_SECTION(D_L05_00174360) = {0};
 
-u32 D_L05_00174368[2] DATA_SECTION(D_L05_00174368) = {0};
+u32 rilgar_coll_hit_z[2] DATA_SECTION(D_L05_00174368) = {0};
 
-u32 D_L05_00174370[2] DATA_SECTION(D_L05_00174370) = {0};
+u32 rilgar_coll_resolved_pos[2] DATA_SECTION(D_L05_00174370) = {0};
 
-u32 D_L05_00174378[4130] DATA_SECTION(D_L05_00174378) = {0};
+u32 rilgar_coll_resolved_pos_z[4130] DATA_SECTION(D_L05_00174378) = {0};
 
-u32 D_L05_00178400[] DATA_SECTION(D_L05_00178400) = {
+u32 rilgar_nearby_mobys[] DATA_SECTION(D_L05_00178400) = {
 #include "data_inc/l05/D_L05_00178400.inc"
 };
 
-u32 D_L05_00179CC0[] DATA_SECTION(D_L05_00179CC0) = {
+u32 l05_hoverboard_trick_animation_frame_bounds[] DATA_SECTION(D_L05_00179CC0) = {
 #include "data_inc/l05/D_L05_00179CC0.inc"
 };
 
-float D_L05_00179CE0[] DATA_SECTION(D_L05_00179CE0) = {
+float l05_hoverboard_trick_rotation_pivots[] DATA_SECTION(D_L05_00179CE0) = {
 #include "data_inc/l05/D_L05_00179CE0.inc"
 };
 
-u32 D_L05_00179DF0[] DATA_SECTION(D_L05_00179DF0) = {
+HeroIdleFidget l05_idle_fidget_entries[] DATA_SECTION(D_L05_00179DF0) = {
 #include "data_inc/l05/D_L05_00179DF0.inc"
 };
 
-u32 D_L05_0017A020[] DATA_SECTION(D_L05_0017A020) = {
+u32 rilgar_item_defs[] DATA_SECTION(D_L05_0017A020) = {
 #include "data_inc/l05/D_L05_0017A020.inc"
 };
 
-u32 D_L05_0017ABE0[16] DATA_SECTION(D_L05_0017ABE0) = {0};
+u32 rilgar_hero_joint_eases[16] DATA_SECTION(D_L05_0017ABE0) = {0};
 
-u32 D_L05_0017AC20[] DATA_SECTION(D_L05_0017AC20) = {
+u32 rilgar_hero_bob_attach_euler[] DATA_SECTION(D_L05_0017AC20) = {
 #include "data_inc/l05/D_L05_0017AC20.inc"
 };
 
-u32 D_L05_0017C168[] DATA_SECTION(D_L05_0017C168) = {
+u32 hero_hoverboard_animation_link_table[] DATA_SECTION(D_L05_0017C168) = {
 #include "data_inc/l05/D_L05_0017C168.inc"
 };
 
-u32 D_L05_0017C188[] DATA_SECTION(D_L05_0017C188) = {
+u32 rilgar_attack_records[] DATA_SECTION(D_L05_0017C188) = {
 #include "data_inc/l05/D_L05_0017C188.inc"
 };
 
-float D_L05_0017C318[] DATA_SECTION(D_L05_0017C318) = {
+float rilgar_hero_speed_steps[] DATA_SECTION(D_L05_0017C318) = {
 #include "data_inc/l05/D_L05_0017C318.inc"
 };
 
-u32 D_L05_0017C338[] DATA_SECTION(D_L05_0017C338) = {
+float rilgar_hero_speed_steps_3[] DATA_SECTION(D_L05_0017C324) = {
+#include "data_inc/l05/D_L05_0017C324.inc"
+};
+
+u32 rilgar_hero_run_jump_anim_ids[] DATA_SECTION(D_L05_0017C338) = {
 #include "data_inc/l05/D_L05_0017C338.inc"
 };
 
-float D_L05_0017C350[] DATA_SECTION(D_L05_0017C350) = {
+float level05_hero_animation_blend_curves[] DATA_SECTION(D_L05_0017C350) = {
 #include "data_inc/l05/D_L05_0017C350.inc"
 };
 
-u32 D_L05_0017C480[] DATA_SECTION(D_L05_0017C480) = {
+u32 rilgar_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L05_0017C480) = {
 #include "data_inc/l05/D_L05_0017C480.inc"
 };
 
-u32 D_L05_0017C4C0[] DATA_SECTION(D_L05_0017C4C0) = {
+HeroVelocityKey rilgar_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L05_0017C4C0) = {
 #include "data_inc/l05/D_L05_0017C4C0.inc"
 };
 
-u32 D_L05_0017C520[] DATA_SECTION(D_L05_0017C520) = {
+u32 swim_motion_scale_samples[] DATA_SECTION(D_L05_0017C520) = {
 #include "data_inc/l05/D_L05_0017C520.inc"
 };
 
-u32 D_L05_0017C9A0[] DATA_SECTION(D_L05_0017C9A0) = {
+u32 rilgar_big_head_manipulator[] DATA_SECTION(D_L05_0017C9A0) = {
 #include "data_inc/l05/D_L05_0017C9A0.inc"
 };
 
@@ -147,7 +153,7 @@ u32 D_L05_0017E120[] DATA_SECTION(D_L05_0017E120) = {
 #include "data_inc/l05/D_L05_0017E120.inc"
 };
 
-u32 D_L05_0017EA18[] DATA_SECTION(D_L05_0017EA18) = {
+u32 trick_combo_score_table[] DATA_SECTION(D_L05_0017EA18) = {
 #include "data_inc/l05/D_L05_0017EA18.inc"
 };
 
@@ -169,7 +175,7 @@ u16 D_L05_00180022[11] DATA_SECTION(D_L05_00180022) = {0};
 
 u32 D_L05_00180038[258] DATA_SECTION(D_L05_00180038) = {0};
 
-u8 D_L05_00180440[711] DATA_SECTION(D_L05_00180440) = {0};
+u8 l05_water_light_heading_source[711] DATA_SECTION(D_L05_00180440) = {0};
 
 u8 D_L05_00180707[] DATA_SECTION(D_L05_00180707) = {
 #include "data_inc/l05/D_L05_00180707.inc"
@@ -369,7 +375,7 @@ u8 D_L05_001A0025[10] DATA_SECTION(D_L05_001A0025) = {0};
 
 u8 D_L05_001A002F[49169] DATA_SECTION(D_L05_001A002F) = {0};
 
-u32 D_L05_001AC040[4080] DATA_SECTION(D_L05_001AC040) = {0};
+u32 rilgar_moby_groups[4080] DATA_SECTION(D_L05_001AC040) = {0};
 
 u16 D_L05_001B0000 DATA_SECTION(D_L05_001B0000) = 0;
 
@@ -393,7 +399,7 @@ u32 D_L05_001B0930[] DATA_SECTION(D_L05_001B0930) = {
 #include "data_inc/l05/D_L05_001B0930.inc"
 };
 
-u32 D_L05_001B0CB0[240] DATA_SECTION(D_L05_001B0CB0) = {0};
+u32 l05_paths[240] DATA_SECTION(D_L05_001B0CB0) = {0};
 
 u32 D_L05_001B1070[] DATA_SECTION(D_L05_001B1070) = {
 #include "data_inc/l05/D_L05_001B1070.inc"
@@ -535,13 +541,13 @@ u32 D_L05_001B1E20[] DATA_SECTION(D_L05_001B1E20) = {
 #include "data_inc/l05/D_L05_001B1E20.inc"
 };
 
-u32 D_L05_001B1E78[] DATA_SECTION(D_L05_001B1E78) = {
+u32 race_entries[] DATA_SECTION(D_L05_001B1E78) = {
 #include "data_inc/l05/D_L05_001B1E78.inc"
 };
 
-u32 D_L05_001B2940[2] DATA_SECTION(D_L05_001B2940) = {0};
+u32 rilgar_velocity_particle_texture_ptr[2] DATA_SECTION(D_L05_001B2940) = {0};
 
-u32 D_L05_001B2948[] DATA_SECTION(D_L05_001B2948) = {
+u32 rilgar_random_particle_textures_ptr[] DATA_SECTION(D_L05_001B2948) = {
 #include "data_inc/l05/D_L05_001B2948.inc"
 };
 
@@ -1585,11 +1591,11 @@ u32 D_L05_001BAB90[14] DATA_SECTION(D_L05_001BAB90) = {0};
 
 u32 D_L05_001BABC8[134] DATA_SECTION(D_L05_001BABC8) = {0};
 
-u32 D_L05_001BADE0[20] DATA_SECTION(D_L05_001BADE0) = {0};
+u32 l05_moby_save_flags[20] DATA_SECTION(D_L05_001BADE0) = {0};
 
-u32 D_L05_001BAE30[772] DATA_SECTION(D_L05_001BAE30) = {0};
+u32 pipe_mounted_grating_command_records[772] DATA_SECTION(D_L05_001BAE30) = {0};
 
-u32 D_L05_001BBA40[] DATA_SECTION(D_L05_001BBA40) = {
+u32 l05_mission_gated_moby_save_flags[] DATA_SECTION(D_L05_001BBA40) = {
 #include "data_inc/l05/D_L05_001BBA40.inc"
 };
 
@@ -1693,11 +1699,11 @@ u32 D_L05_001C3730[] DATA_SECTION(D_L05_001C3730) = {
 #include "data_inc/l05/D_L05_001C3730.inc"
 };
 
-u32 D_L05_001C4430[] DATA_SECTION(D_L05_001C4430) = {
+u32 ledge_shimmy_planar_speed_samples[] DATA_SECTION(D_L05_001C4430) = {
 #include "data_inc/l05/D_L05_001C4430.inc"
 };
 
-u32 D_L05_001CB000[] DATA_SECTION(D_L05_001CB000) = {
+u32 g_light[] DATA_SECTION(D_L05_001CB000) = {
 #include "data_inc/l05/D_L05_001CB000.inc"
 };
 
@@ -1749,7 +1755,7 @@ u32 D_L05_001CDD80[] DATA_SECTION(D_L05_001CDD80) = {
 #include "data_inc/l05/D_L05_001CDD80.inc"
 };
 
-u32 D_L05_001CE070[] DATA_SECTION(D_L05_001CE070) = {
+u32 rilgar_ship_trail_uvs[] DATA_SECTION(D_L05_001CE070) = {
 #include "data_inc/l05/D_L05_001CE070.inc"
 };
 
@@ -1783,19 +1789,19 @@ u16 D_L05_001D0A0A[] DATA_SECTION(D_L05_001D0A0A) = {
 #include "data_inc/l05/D_L05_001D0A0A.inc"
 };
 
-float D_L05_001D6B00[] DATA_SECTION(D_L05_001D6B00) = {
+float wobble_quad_texcoords[] DATA_SECTION(D_L05_001D6B00) = {
 #include "data_inc/l05/D_L05_001D6B00.inc"
 };
 
-float D_L05_001D6B20[] DATA_SECTION(D_L05_001D6B20) = {
+float wobble_quad_a_base_vertices[] DATA_SECTION(D_L05_001D6B20) = {
 #include "data_inc/l05/D_L05_001D6B20.inc"
 };
 
-u32 D_L05_001D6B60[] DATA_SECTION(D_L05_001D6B60) = {
+u32 wobble_quad_b_base_vertices[] DATA_SECTION(D_L05_001D6B60) = {
 #include "data_inc/l05/D_L05_001D6B60.inc"
 };
 
-u32 D_L05_001D6BC0[] DATA_SECTION(D_L05_001D6BC0) = {
+u32 l05_water_grids[] DATA_SECTION(D_L05_001D6BC0) = {
 #include "data_inc/l05/D_L05_001D6BC0.inc"
 };
 
@@ -1889,37 +1895,37 @@ u32 D_L05_00208080[] DATA_SECTION(D_L05_00208080) = {
 #include "data_inc/l05/D_L05_00208080.inc"
 };
 
-u32 D_L05_0020B6C0[] DATA_SECTION(D_L05_0020B6C0) = {
+u32 rilgar_water_patch_h1e[] DATA_SECTION(D_L05_0020B6C0) = {
 #include "data_inc/l05/D_L05_0020B6C0.inc"
 };
 
-u32 D_L05_0020B720[] DATA_SECTION(D_L05_0020B720) = {
+u32 rilgar_flood_stage_ticks[] DATA_SECTION(D_L05_0020B720) = {
 #include "data_inc/l05/D_L05_0020B720.inc"
 };
 
-float D_L05_0020B738[] DATA_SECTION(D_L05_0020B738) = {
+float rilgar_flood_stage_speeds[] DATA_SECTION(D_L05_0020B738) = {
 #include "data_inc/l05/D_L05_0020B738.inc"
 };
 
-u32 D_L05_0020B750[] DATA_SECTION(D_L05_0020B750) = {
+u32 rilgar_flood_stage_base_ticks[] DATA_SECTION(D_L05_0020B750) = {
 #include "data_inc/l05/D_L05_0020B750.inc"
 };
 
-float D_L05_0020B768[] DATA_SECTION(D_L05_0020B768) = {
+float rilgar_flood_stage_base_speeds[] DATA_SECTION(D_L05_0020B768) = {
 #include "data_inc/l05/D_L05_0020B768.inc"
 };
 
-u32 D_L05_0020B780[192] DATA_SECTION(D_L05_0020B780) = {0};
+u32 rilgar_water_patch_positions[192] DATA_SECTION(D_L05_0020B780) = {0};
 
-float D_L05_0020BA80[] DATA_SECTION(D_L05_0020BA80) = {
+float electric_gate_quad_uvs[] DATA_SECTION(D_L05_0020BA80) = {
 #include "data_inc/l05/D_L05_0020BA80.inc"
 };
 
-float D_L05_0020BAA0[] DATA_SECTION(D_L05_0020BAA0) = {
+float l05_electric_gate_outer_beam_base_positions[] DATA_SECTION(D_L05_0020BAA0) = {
 #include "data_inc/l05/D_L05_0020BAA0.inc"
 };
 
-u32 D_L05_0020BAE0[] DATA_SECTION(D_L05_0020BAE0) = {
+u32 l05_electric_gate_inner_beam_base_positions[] DATA_SECTION(D_L05_0020BAE0) = {
 #include "data_inc/l05/D_L05_0020BAE0.inc"
 };
 
@@ -1979,7 +1985,7 @@ u32 D_L05_00211E40[] DATA_SECTION(D_L05_00211E40) = {
 #include "data_inc/l05/D_L05_00211E40.inc"
 };
 
-float D_L05_00211E60[] DATA_SECTION(D_L05_00211E60) = {
+float rilgar_ocean_grid[] DATA_SECTION(D_L05_00211E60) = {
 #include "data_inc/l05/D_L05_00211E60.inc"
 };
 
@@ -1989,7 +1995,7 @@ u32 D_L05_00211E68[] DATA_SECTION(D_L05_00211E68) = {
 
 u32 D_L05_00211EC0[4112] DATA_SECTION(D_L05_00211EC0) = {0};
 
-float D_L05_00215F00[] DATA_SECTION(D_L05_00215F00) = {
+float rilgar_race_camera_vectors[] DATA_SECTION(D_L05_00215F00) = {
 #include "data_inc/l05/D_L05_00215F00.inc"
 };
 
@@ -1997,11 +2003,11 @@ float D_L05_00215F20[] DATA_SECTION(D_L05_00215F20) = {
 #include "data_inc/l05/D_L05_00215F20.inc"
 };
 
-float D_L05_00215F40[] DATA_SECTION(D_L05_00215F40) = {
+float moby_vector_table_local_vectors[] DATA_SECTION(D_L05_00215F40) = {
 #include "data_inc/l05/D_L05_00215F40.inc"
 };
 
-u32 D_L05_00215FB0[] DATA_SECTION(D_L05_00215FB0) = {
+u32 glow_sprite_local_vertices[] DATA_SECTION(D_L05_00215FB0) = {
 #include "data_inc/l05/D_L05_00215FB0.inc"
 };
 
@@ -2017,7 +2023,7 @@ u32 D_L05_00216CE4[3] DATA_SECTION(D_L05_00216CE4) = {0};
 
 u32 D_L05_00216D64 DATA_SECTION(D_L05_00216D64) = 0;
 
-float D_L05_00216D68[] DATA_SECTION(D_L05_00216D68) = {
+float l05_hoverboard_score_multipliers_by_trick_count[] DATA_SECTION(D_L05_00216D68) = {
 #include "data_inc/l05/D_L05_00216D68.inc"
 };
 
@@ -2025,7 +2031,7 @@ u32 D_L05_00216F8C[] DATA_SECTION(D_L05_00216F8C) = {
 #include "data_inc/l05/D_L05_00216F8C.inc"
 };
 
-u32 D_L05_00216FC0[] DATA_SECTION(D_L05_00216FC0) = {
+u32 rilgar_fmt_double_trick_line[] DATA_SECTION(D_L05_00216FC0) = {
 #include "data_inc/l05/D_L05_00216FC0.inc"
 };
 
