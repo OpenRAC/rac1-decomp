@@ -142,7 +142,7 @@ extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("fun
         MobyTargetInfo *info;                                                         \
         int ticks = 5;                                                                \
         info = (MobyTargetInfo *)get_moby_target_info_lvl(the_target);                \
-        if (info && info->kind == 1)                                                  \
+        if (info && info->max_health == 1)                                            \
             ticks = 1;                                                                \
         wait = scale_ticks(ticks);                                                    \
     }
@@ -1416,7 +1416,7 @@ void morphoray_update(Moby *m) {
                 MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
                 if (target != vars->target && vars->target_wait == 0) {
                     vars->target = target;
-                    vars->full_health = IntToFloat(info->kind);
+                    vars->full_health = IntToFloat(info->max_health);
                     vars->health_left = info->health;
                     vars->target_wait = scale_ticks(30);
                     if (vars->full_health <= 1.0f) {

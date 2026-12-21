@@ -1272,7 +1272,7 @@ void commando_update(char *m) {
                 char *g;
                 unlock_planet(10);
                 queue_planet_unlock_message(10);
-                jet_clear_persistent((unsigned char)m[176]);
+                mission_set_done((unsigned char)m[176]);
                 g = &((struct Hero *)g_hero)->motion.pos;
                 set_checkpoint(g, g + 16);
                 memcard_Save(0, -1);
@@ -1442,7 +1442,7 @@ void batalia_deserter_update(char *m) {
             break;
         case 1:
             if (vec_distance_xy(&moby->pos, &((struct Hero *)g_hero)->motion.pos) < 8.0f) {
-                jet_clear_persistent((unsigned char)moby->mission);
+                mission_set_done((unsigned char)moby->mission);
                 moby->state = 2;
             }
             break;
@@ -1645,7 +1645,7 @@ void the_plumber_batalia_update(Moby *m) {
         case 2:
             break;
         case 5:
-            jet_clear_persistent((unsigned char)m->mission);
+            mission_set_done((unsigned char)m->mission);
             grant_inventory_item(ITEM_METAL_DETECTOR, 1);
             memcard_Save(0, -1);
         del:
@@ -1884,7 +1884,7 @@ void cutscene_camera_target_update_l08(struct Moby *moby) {
                             k = 3;
                         else if (batalia_cutscene_state.a == 2 || batalia_cutscene_state.a == 5)
                             k = 2;
-                        cutscene_set_camera_target((int)batalia_cutscene_state.objs[k]);
+                        spawn_infobot_sparks((int)batalia_cutscene_state.objs[k]);
                     }
                 }
             }

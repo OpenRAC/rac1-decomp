@@ -738,7 +738,7 @@ void update_resort_owner_state_transitions(void *mp) {
             if (Npc_TryStartDialog(moby, d->f20)) {
                 int ofs;
                 int base;
-                jet_clear_persistent(d->f10C);
+                mission_set_done(d->f10C);
                 menu_item_enabled_69[3] = 1;
                 set_moby_dialogue_record_value(moby, 2);
                 ofs = d->fE0[d->idx] << 7;
@@ -1210,7 +1210,7 @@ void fred_pokitaru_update(char *m) {
                 if (fast_vec_dist(h, (char *)&moby->pos) < 4.0f &&
                     absolute_float(((Vec4f *)h)->z - moby->pos.z) < 4.0f) {
                     char *t;
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     t = path_points_14b0_r2 + (moby_vars->slot << 7);
                     set_checkpoint(t + 0x30, t + 0x70);
                 }
@@ -2122,8 +2122,8 @@ void child_sets_controller_update(Moby *moby) {
                 clear_u64_value(b);
                 b[2] = fast_atan2(moby->pos.x - a[0], moby->pos.y - a[1]);
                 place_hero(a, b, HERO_STATE_STAND_STILL, 1);
-                jet_mount(path_points_14b0 + (data->f4 << 7) + 0x30, path_points_14b0 + (data->f8 << 7) + 0x70, 1, 0,
-                          0);
+                pose_camera_start(path_points_14b0 + (data->f4 << 7) + 0x30, path_points_14b0 + (data->f8 << 7) + 0x70,
+                                  1, 0, 0);
                 for (m = 0; m < 6; m++) {
                     l11_three_per_side_child_mobys[m]->flags &= ~1;
                     l11_three_per_side_child_mobys[m]->visible = 1;
@@ -2212,7 +2212,7 @@ void child_sets_controller_update(Moby *moby) {
                 l11_final_child_axis0_spacing_progress = 1.0f;
                 update_child_set_poses(moby);
                 moby->state = 4;
-                jet_end_mount(3);
+                pose_camera_end(3);
                 place_hero(g_hero.motion.pos.f, g_hero.motion.rot.f, HERO_STATE_IDLE, 1);
                 ((Flags *)gSpecialItems)->f56 = 1;
             }
@@ -2477,7 +2477,7 @@ void child_grid_controller_update(char *m) {
                     struct Moby *link = (struct Moby *)(D_L11_00160058_m + (d->w60 << 8));
                     place_hero(&link->pos, &link->rot, HERO_STATE_STAND_STILL, 1);
                     source_pose_point = path_points_14b0 + (d->w64 << 7);
-                    jet_mount(source_pose_point + 0x30, source_pose_point + 0x70, 1, 0, 0);
+                    pose_camera_start(source_pose_point + 0x30, source_pose_point + 0x70, 1, 0, 0);
                     break;
                 }
             }
@@ -2525,7 +2525,7 @@ void child_grid_controller_update(char *m) {
             if (old < 0.0f) {
                 if (0.0f <= d->f78) {
                     place_hero(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_IDLE, 1);
-                    jet_end_mount(3);
+                    pose_camera_end(3);
                     break;
                 }
             }

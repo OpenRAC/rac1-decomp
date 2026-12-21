@@ -998,7 +998,7 @@ void hoven_turret_update(Moby *moby) {
             }
             if (vec_distance_xy(((float *)&moby->pos), ((float *)&g_hero.moby->pos)) < 1.3f) {
                 if (scale_ticks(15) < g_hero.grounded_frames) {
-                    jet_mount(((float *)&moby->pos), ((float *)&moby->rot), 1, 0, 0);
+                    pose_camera_start(((float *)&moby->pos), ((float *)&moby->rot), 1, 0, 0);
                     if (moby->next_seq != 5) {
                         MobySetAnimation(moby, 5, 0);
                     }
@@ -1055,7 +1055,7 @@ void hoven_turret_update(Moby *moby) {
                     moby->pos.z = d->fA0;
                     moby->rot.z = DEG(180);
                 } else {
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     PlayMovieEntryIfIdle(13);
                     unlock_planet(13);
                     {
@@ -1671,8 +1671,8 @@ void update_planetbuster_maximus_guns(Moby *moby) {
                         md->h9E = scale_ticks(20);
                     }
                     if (FastDecTimer(&md->h9E) == 0) {
-                        if (fast_subtract_rotations_cf(&md->b92) == 0) {
-                            if (fast_subtract_rotations_cf(&md->b93) != 0) {
+                        if (fast_dec_byte_timer(&md->b92) == 0) {
+                            if (fast_dec_byte_timer(&md->b93) != 0) {
                                 Moby_PlaySound_r(0, 0, m);
                                 md->b93 = scale_ticks(9);
                             }
@@ -2245,7 +2245,7 @@ void planetbuster_maximus_part_update(char *moby) {
                         } else {
                             moby[188] = 2;
                             hoven_cutscene_active = 0;
-                            jet_end_mount(3);
+                            pose_camera_end(3);
                         }
                         break;
                     case 2: {
@@ -2483,7 +2483,7 @@ void jittered_quad_layers_update(struct Moby *m) {
                 d[1] = -1;
                 if (*(unsigned char *)(e + 32) == 7) {
                     if (m->mission != 255) {
-                        jet_clear_persistent(m->mission);
+                        mission_set_done(m->mission);
                     }
                     Moby_PlaySound_r(1, 0, m);
                     m->collision = 0;
@@ -2559,7 +2559,7 @@ void emit_phase_selected_moby_effects(Moby *moby) {
                 if (cur == 1 || cur == 7) {
                     k = func_L12_pick(cur);
                     l2 = &hoven_cutscene_state;
-                    cutscene_set_camera_target((int)l2->mobys[k]);
+                    spawn_infobot_sparks((int)l2->mobys[k]);
                 }
             }
             break;

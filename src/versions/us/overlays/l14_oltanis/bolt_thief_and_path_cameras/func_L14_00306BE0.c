@@ -42,7 +42,7 @@ void morphoray_pickup_update(struct Moby *moby) {
         case 2:
             if (oltanis_game_mode != state) {
                 if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] != 255) {
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     memcard_Save(0, -1);
                 }
                 if (*(s32 *)(d + 0x18) != 0)

@@ -2203,7 +2203,7 @@ void boss_camera_transition_update(Moby *moby) {
                     clear_u64_value(v);
                     v[2] = data->hero_w;
                     place_hero(&data->hero_x, v, HERO_STATE_STAND_STILL, 1);
-                    jet_mount(((char *)data), &data->rot_a_x, 1, 0, 0);
+                    pose_camera_start(((char *)data), &data->rot_a_x, 1, 0, 0);
                     if (data->mode == 1) {
                         help_request(HELP_POWER_SLAM_COUNTDOWN, 133);
                         moby->state = 4;
@@ -2235,7 +2235,7 @@ void boss_camera_transition_update(Moby *moby) {
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
                     place_hero(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
-                    jet_end_mount(2);
+                    pose_camera_end(2);
                     moby->state = 5;
                 } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                     clear_u64_value(v + 8);
@@ -2269,7 +2269,7 @@ void boss_camera_transition_update(Moby *moby) {
                     clear_u64_value(v + 8);
                     v[10] = data->hero_w;
                     place_hero(&data->hero_x, v + 8, HERO_STATE_IDLE, 0);
-                    jet_end_mount(3);
+                    pose_camera_end(3);
                     moby->state = 5;
                 }
             } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {

@@ -91,10 +91,13 @@ $(DATA_OBJS): build-sn/data/%.o: src/data/%.c config/data_in_c.tsv
 # The levels' data (tools/overlay_data.py): each file is compiled on its own, like src/data/, and never linked into
 # the executable. tools/overlay_data.py verify compares every block with its level's bytes.
 OVERLAY_DATA_OBJS := $(shell python tools/overlay_data.py objects)
+# The blocks take names and types from the headers, and their values from the tool.
+OVERLAY_DATA_DEPS := config/overlays/data_in_c.tsv config/data_types.tsv tools/overlay_data.py \
+	$(shell find include -name '*.h')
 
 overlay_data: $(OVERLAY_DATA_OBJS)
 
-$(OVERLAY_DATA_OBJS): build-sn/data/levels/%.o: src/data/levels/%.c config/overlays/data_in_c.tsv
+$(OVERLAY_DATA_OBJS): build-sn/data/levels/%.o: src/data/levels/%.c $(OVERLAY_DATA_DEPS)
 	@mkdir -p $(dir $@)
 	$(CC_TEXT) $(CFLAGS) -Ibuild-sn -c -o $@ $<
 

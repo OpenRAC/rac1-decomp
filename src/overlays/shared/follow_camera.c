@@ -123,7 +123,7 @@ void end_hydrodisplacer_interaction(Moby *a) {
     if (a->state == 4) {
         scripted_camera_move_active = 0;
         gFadeLvl = 0;
-        jet_end_mount(3);
+        pose_camera_end(3);
     }
     if (((struct Hero *)g_hero)->state.control_mode == HERO_MODE_HYDRODISPLACER) {
         HeroEnterMoveState(HERO_STATE_IDLE, 1);
@@ -236,7 +236,7 @@ void pilots_helmet_update(M_2e03a0_2e03a0 *m) {
                 STUB_printf(pilots_helmet_missing_segment_switch_format, m->h);
             }
             if (m->b0 != 255)
-                jet_clear_persistent(m->b0);
+                mission_set_done(m->b0);
             g_hero_pending_item_2[0] = 7;
             m->state = 3;
             break;

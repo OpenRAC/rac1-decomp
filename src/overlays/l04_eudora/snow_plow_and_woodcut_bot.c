@@ -1852,7 +1852,7 @@ void lieutenant_update(Moby *m) {
         case 2:
             if (data->unk_04 == 2) {
                 unlock_planet(6);
-                jet_clear_persistent(m->mission);
+                mission_set_done(m->mission);
                 vec_scale_to_length(a, &m->rot_row0, 2.0f);
                 FastVecAdd(a, a, &m->pos);
                 qcopy(b, &m->rot);
@@ -2250,7 +2250,7 @@ void SparksTriggerL04_Update(struct Moby *m) {
                         i = 3;
                     else if (v == 1)
                         i = 2;
-                    cutscene_set_camera_target(l04_mode_slot_dispatch_state.slot[i]);
+                    spawn_infobot_sparks(l04_mode_slot_dispatch_state.slot[i]);
                 }
             }
             break;

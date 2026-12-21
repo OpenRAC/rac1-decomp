@@ -1358,7 +1358,7 @@ void helga_update(struct Moby *m) {
         case 2:
             if (kerwan_game_mode != 2) {
                 if (v->talk.mode != 2) {
-                    jet_clear_persistent(m->mission);
+                    mission_set_done(m->mission);
                     if (v->link != -1) {
                         LINK_HELPER(m, v)
                     }
@@ -1745,7 +1745,7 @@ void big_al_update(struct Moby *m) {
             }
             m->anim_speed = 1.0f;
             if (v->talk.mode != 2) {
-                jet_clear_persistent(m->mission);
+                mission_set_done(m->mission);
                 if (v->link != -1) {
                     t = (struct Moby *)((v->link << 8) + (int)kerwan_mobys);
                     if (t->oclass == MOBY_CLASS_TAXI_1012) {
@@ -2546,7 +2546,7 @@ void kerwan_cutscene_effects_update(char *m) {
                     i = 2;
                 else if (v == 10)
                     i = 0;
-                cutscene_set_camera_target(kerwan_cutscene_state_r.mobys[i]);
+                spawn_infobot_sparks(kerwan_cutscene_state_r.mobys[i]);
             }
             if (kerwan_game_mode != 2 || kerwan_cutscene_state_r.mode != 3)
                 break;

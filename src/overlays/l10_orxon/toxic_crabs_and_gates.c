@@ -2512,7 +2512,7 @@ void cutscene_camera_target_update_l10(char *m) {
                         i = 2;
                     else if (v == 7)
                         i = 3;
-                    cutscene_set_camera_target(l10_level_mode_dispatch_data.slot[i]);
+                    spawn_infobot_sparks(l10_level_mode_dispatch_data.slot[i]);
                 }
             }
             break;

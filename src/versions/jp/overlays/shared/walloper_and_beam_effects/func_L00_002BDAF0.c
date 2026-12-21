@@ -74,7 +74,7 @@ void morphoray_update(Moby *m) {
                 MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
                 if (target != vars->target && vars->target_wait == 0) {
                     vars->target = target;
-                    vars->full_health = IntToFloat(info->kind);
+                    vars->full_health = IntToFloat(info->max_health);
                     vars->health_left = info->health;
                     vars->target_wait = scale_ticks(30);
                     if (vars->full_health <= 1.0f) {

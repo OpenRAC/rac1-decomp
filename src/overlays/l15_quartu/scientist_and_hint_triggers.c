@@ -188,7 +188,7 @@ void ultramech_scientist_update(Moby *moby) {
             if (Npc_TryStartDialog(moby, data) == 0) {
                 break;
             }
-            jet_clear_persistent(data->jet_group);
+            mission_set_done(data->jet_group);
             moby->anim_speed = 0.0f;
             moby->state = 2;
             other = (Moby *)quartu_moby_list;
@@ -270,7 +270,7 @@ void ultramech_scientist_update(Moby *moby) {
             data->unk_36 = 1;
             data->unk_08 = 1;
             unlock_planet(16);
-            jet_clear_persistent(data->jet_clear_id);
+            mission_set_done(data->jet_clear_id);
             request_music_track(0, 5);
             if (data->hero_path != -1) {
                 char *paths = quartu_cuboids;
@@ -620,7 +620,7 @@ void BossSlotEffectUpdate(struct Moby *m) {
                         i = 2;
                     else if (v == 6)
                         i = 1;
-                    cutscene_set_camera_target(g_mission.slot[i]);
+                    spawn_infobot_sparks(g_mission.slot[i]);
                 }
             }
             break;

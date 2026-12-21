@@ -586,7 +586,7 @@ void sam_update(Moby *m) {
                 is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
                 if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
-                    jet_clear_persistent((unsigned char)m->mission);
+                    mission_set_done((unsigned char)m->mission);
                     t = l14_cuboids + (d->clip_start << 7);
                     set_checkpoint(t + 48, t + 112);
                 }
@@ -1081,7 +1081,7 @@ void morphoray_pickup_update(struct Moby *moby) {
         case 2:
             if (oltanis_game_mode != state) {
                 if (saved_mission_state_r[moby->mission + g_current_level_index_r * 16] != 255) {
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     memcard_Save(0, -1);
                 }
                 if (d->picked_up != 0)
@@ -1877,7 +1877,7 @@ void SkillPointUpdate(Moby *moby) {
                     i = 0;
                     if (v <= oltanis_game_mode)
                         i = moby->state;
-                    cutscene_set_camera_target(oltanis_cutscene_state.v178[i]);
+                    spawn_infobot_sparks(oltanis_cutscene_state.v178[i]);
                 }
             }
             break;

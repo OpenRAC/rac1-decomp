@@ -842,7 +842,7 @@ void birdbot_update(Moby *m) {
                 }
             }
             if (v->w1C8 == 0 && v->w1C4 != -1) {
-                jet_end_mount(0);
+                pose_camera_end(0);
                 l01_hero_set_state(HERO_STATE_IDLE, 1);
                 cutscene_active = 0;
                 v->w1C4 = -1;
@@ -857,7 +857,7 @@ void birdbot_update(Moby *m) {
 
                     l01_hero_set_state(31, 0);
                     p = camera_points + (v->w1C4 << 7);
-                    jet_mount(p + 48, p + 112, 0, 0, 0);
+                    pose_camera_start(p + 48, p + 112, 0, 0, 0);
                     cutscene_active = 1;
                     v->w1C8 = scale_ticks(360);
                 }
@@ -2751,7 +2751,8 @@ void bomber_jet_update(Moby *m) {
                 m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 if (d->cam174 != -1) {
                     l01_hero_set_state(114, 0);
-                    jet_mount(camera_points + (d->cam174 << 7) + 48, camera_points + (d->cam174 << 7) + 112, 0, 0, 0);
+                    pose_camera_start(camera_points + (d->cam174 << 7) + 48, camera_points + (d->cam174 << 7) + 112, 0,
+                                      0, 0);
                     cutscene_active = 1;
                     m->collision = 0;
                     m->flags &= ~MOBY_IS_TARGET;
@@ -2759,7 +2760,7 @@ void bomber_jet_update(Moby *m) {
                 }
             } else if (d->timer != -1) {
                 if (FastDecTimer(&d->timer)) {
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                     l01_hero_set_state(HERO_STATE_IDLE, 1);
                     cutscene_active = 0;
                     level_moby_killed[g_current_level_index][(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
@@ -3244,7 +3245,7 @@ void falling_rock_update(Moby *falling_rock) {
         }
         case FALLING_ROCK_STATE_FALLEN:
             if (falling_rock_vars->wait == 0 && falling_rock_vars->music != -1) {
-                jet_end_mount(0);
+                pose_camera_end(0);
                 l01_hero_set_state(HERO_STATE_IDLE, 1);
                 cutscene_active = 0;
                 falling_rock_vars->music = -1;

@@ -592,7 +592,7 @@ void tresspasser_pad_update(Moby *moby) {
                     vars->tried = 0;
                     HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
                     set_hero_animation(HERO_ANIM_TRESPASSER_START, 0, scale_ticks(6));
-                    jet_mount(&aridia_camera_pos_r2[0], &aridia_camera_pos_r2[1], 1, 0, 0);
+                    pose_camera_start(&aridia_camera_pos_r2[0], &aridia_camera_pos_r2[1], 1, 0, 0);
                     moby->state = PUZZLE_PLAYS;
                     vars->timer = scale_ticks(60);
                     vars->camera_progress = 0.0f;
@@ -620,7 +620,7 @@ void tresspasser_pad_update(Moby *moby) {
             aridia_tresspasser_pad_camera_set = 1;
             force_help_message(6, 0);
             if (aridia_player_camera_r2.current != 0 && aridia_player_camera_r2.current->id != CAMERA_ID_POSE) {
-                jet_mount(&aridia_player_camera_r2.pos, &aridia_player_camera_r2.rot, 1, 0, 0);
+                pose_camera_start(&aridia_player_camera_r2.pos, &aridia_player_camera_r2.rot, 1, 0, 0);
             }
             i = 0;
             if (0.99f <= vars->camera_progress &&
@@ -699,7 +699,7 @@ void tresspasser_pad_update(Moby *moby) {
                      aridia_help_popup_state_r.pending == -1) ||
                     g_hero.state.current != HERO_STATE_STAND_STILL || g_hero.items[0].item_id != ITEM_TRESPASSER) {
                     moby->state = PUZZLE_WAITS;
-                    jet_end_mount(1);
+                    pose_camera_end(1);
                     request_hero_idle_state_for_vehicle_mode();
                     vars->timer = scale_ticks(60);
                 }
@@ -711,7 +711,7 @@ void tresspasser_pad_update(Moby *moby) {
                     LEVEL_KILLED_BITS[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
                     aridia_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
                 }
-                jet_end_mount(1);
+                pose_camera_end(1);
                 HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
                 moby->command = 1;
                 moby->state = PUZZLE_DONE;
@@ -1786,7 +1786,7 @@ void tresspasser_update(Moby *moby) {
             rot[0] = FastAddRots(t * vars->flight, flight.from_rot.x);
             camera = aridia_camera_moby;
             if (camera != 0 && camera->id != CAMERA_ID_POSE) {
-                jet_mount(pos, rot, 1, 0, 0);
+                pose_camera_start(pos, rot, 1, 0, 0);
             }
             set_camera_position(pos);
             set_camera_rotation(rot);
@@ -1799,7 +1799,7 @@ void tresspasser_update(Moby *moby) {
             }
             if (aridia_fade_level == 1.0f) {
                 place_hero(hero_pos, hero_pos + 16, HERO_STATE_IDLE, 0);
-                jet_end_mount(0);
+                pose_camera_end(0);
                 moby->state = GADGET_PICKUP_FADES_IN;
             }
         } break;
@@ -2554,8 +2554,8 @@ void set_nonzero_follow_camera_parameters(float step_growth, float steps, float 
 }
 
 /* Sets the springs of the camera that is held at a pose: for its place, then for its view. */
-void set_selected_object_float_triplets(float pos_damping, float pos_stiffness, float pos_max_speed, float turn_damping,
-                                        float turn_stiffness, float turn_max_speed) {
+void pose_camera_set_springs(float pos_damping, float pos_stiffness, float pos_max_speed, float turn_damping,
+                             float turn_stiffness, float turn_max_speed) {
     Camera *camera = aridia_camera_moby;
     PoseCameraState *state = (PoseCameraState *)camera->state_buf;
     PoseCameraTurn *turn = &state->turn;

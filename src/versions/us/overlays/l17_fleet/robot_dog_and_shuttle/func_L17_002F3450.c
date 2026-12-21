@@ -92,8 +92,8 @@ void shuttle_1448_update(Moby *m) {
                 clear_u64_value(rot);
                 rot[2] = fast_atan2(b[0] - a[0], b[1] - a[1]);
                 rot[1] = -fast_atan2(vec_distance_xy(a, b), b[2] - a[2]);
-                jet_mount(a, rot, 2, scale_ticks(300), 0);
-                set_selected_object_float_triplets(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
+                pose_camera_start(a, rot, 2, scale_ticks(300), 0);
+                pose_camera_set_springs(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
                 set_camera_position(a);
                 set_camera_rotation(rot);
                 place_hero(fleet_camera_points + (v->cut << 7) + 48, fleet_camera_points + (v->cut << 7) + 112,
@@ -138,7 +138,7 @@ void shuttle_1448_update(Moby *m) {
                 clear_u64_value(rot);
                 rot[2] = FastAddRots(m->rot.z, DEG(180));
                 place_hero(b, rot, HERO_STATE_IDLE, 0);
-                jet_end_mount(0);
+                pose_camera_end(0);
                 *(int *)(level_moby_killed + (((short)m->save_id >> 5) * 4 + (g_current_level_index_m << 8))) |=
                     1 << (m->save_id & 0x1F);
                 shuttle_travel_completion_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);

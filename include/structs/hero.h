@@ -276,7 +276,7 @@ struct Hero {
     s16 jump_lockout_timer; /* 0x1D8 */
     s16 item_hold_up_timer; /* 0x1DA: set when the hero switches to an item they hold up */
     s16 condition_anim_timer; /* 0x1DC: runs while condition_anim shows */
-    s16 dive_lockout; /* 0x1DE: no dive until it is 0 (never set here) */
+    s16 dive_lockout; /* 0x1DE: no dive until it is 0; the shark water of Rilgar sets it */
     s16 rail_ride_timer; /* 0x1E0: runs while a rail in the level carries the hero */
     s16 still_frames; /* 0x1E2 */
     s16 rail_grab_cooldown; /* 0x1E4 */

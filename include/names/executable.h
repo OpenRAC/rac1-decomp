@@ -1708,9 +1708,9 @@
 #define usage_stats_entry31_count                              D_00141A40
 #define weapon_ammo_counts_15                                  D_0013D56C
 #define g_hero_ground_moby                                     D_0013F74C
-#define active_marker_id                                       D_0014172A
+#define hero_path_constrain_pending                            D_0014172A
 #define item_usage_entry20_base                                D_00141820
-#define level06_help_hint_variant_selector                     D_0013D5D6
+#define item_available_taunter                                 D_0013D5D6
 #define help_records_83_count                                  D_00141D00
 #define level_available_base                                   D_0013DE4B
 #define g_hero_pos_z                                           D_0013F4D8
@@ -1737,7 +1737,7 @@
 #define l00_object_offset_burst_reference_direction            D_0013FAB0
 #define hero_slot0_item_8_selected                             D_0015EE90
 #define hero_slot3_mode_3_selected                             D_0015EE94
-#define race_gates_47_flag                                     D_0013D9B4
+#define fred_place_state                                       D_0013D9B4
 #define music_flagged_track_started                            D_001517F0
 #define level_render_state_base                                D_0013DE6E
 #define weapon_ammo_bought_totals                              D_0013DE78

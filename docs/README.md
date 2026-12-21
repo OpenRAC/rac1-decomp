@@ -36,6 +36,9 @@ Every doc of this repository, by folder. New here? Read [building.md](build/buil
 | [data-structures.md](game/data-structures.md) | The main records |
 | [mobys.md](game/mobys.md) | Mobys (game objects) |
 | [pvars.md](game/pvars.md) | Moby private variables |
+| [rilgar.md](game/rilgar.md) | Rilgar: its doors, taxis, enemies, the flood and the hoverboard race |
+| [blarg_station.md](game/blarg_station.md), [blarg_alien_queen.md](game/blarg_alien_queen.md) | Blarg Station: the escape, the shuttle, Fred, and the boss |
+| [umbris.md](game/umbris.md), [umbris_snagglebeast.md](game/umbris_snagglebeast.md) | Umbris: its objects and the boss |
 | [camera.md](game/camera.md) | The camera code |
 | [conventions.md](game/conventions.md) | Conventions in the code |
 | [movie.md](game/movie.md) | Movie player code |

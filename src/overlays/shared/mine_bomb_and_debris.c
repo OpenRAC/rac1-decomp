@@ -450,7 +450,7 @@ void mine_update(Moby *m) {
                         if (coll_sphere_mobys_v(&probe, 16, m, &chase_hit, 0.35f) != 0 && g_coll_hit_moby != 0 &&
                             g_coll_hit_moby->oclass != 867 && g_coll_hit_moby->oclass != MOBY_CLASS_MINE_74 &&
                             g_coll_hit_moby->oclass != MOBY_CLASS_MINE_1112 && g_coll_hit_moby->oclass != 869 &&
-                            g_coll_hit_moby->oclass != MOBY_CLASS_BOLTCRATE_POSSIBLY_FOR_METAL_DETECTOR) {
+                            g_coll_hit_moby->oclass != MOBY_CLASS_MINE_GROUP) {
                             m->command = 1;
                         }
                         qcopy(&probe, &m->pos);
@@ -2570,7 +2570,7 @@ void emit_object_offset_particles(Moby *m) {
     ahead.f[1] = 1.0f;
     ahead.f[3] = 1.0f;
     offset.f[3] = 1.0f;
-    fast_subtract_rotations_cf(&m->command);
+    fast_dec_byte_timer(&m->command);
     transform_vector_by_basis(&offset, &offset, &m->rot_row0);
     FastVecAdd(&pos, &m->pos, &offset);
     transform_vector_by_basis(&ahead, &ahead, &m->rot_row0);

@@ -125,8 +125,8 @@ extern int g_game_mode MACRO_ADDR;
 extern SpaceFlight level_render_state;
 extern float light_flare_corner_offsets[][4][4];
 
-/* Draws the light that one of the engines makes on a moby, when it is on the screen. In the landing it goes dark, and
-   then it lies on the ground. */
+/* Draws the light that one of the engines makes on a moby, when it is on the screen. In the scenes of the ship it
+   lies on the ground, and it goes dark as the ship flies away. */
 void draw_light_flare(Moby *moby) {
     float center[4];
     WorldQuad q;
@@ -876,8 +876,8 @@ void update_resident_gameplay_state(void) {
 
     level_render_state.timer++;
     switch (level_render_state.stage) {
+        case SPACE_FLIGHT_BOARDS:
         case SPACE_FLIGHT_LANDS:
-        case SPACE_FLIGHT_STARTS:
             noop_callback_i();
             update_visible_resident_objects();
             enqueue_voice_request();
@@ -893,12 +893,12 @@ void update_resident_gameplay_state(void) {
             skip = level_render_state.skip;
             if ((pad0_pressed_s[0] & SKIP_BUTTONS) && scale_game_frame_count(30) < sequence_s.frame &&
                 gFade_s == 0.0f) {
-                if (level_render_state.stage == SPACE_FLIGHT_LANDS &&
+                if (level_render_state.stage == SPACE_FLIGHT_BOARDS &&
                     sequence_s.frame <
                         scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model] - 30)) {
                     skip = 1;
                 }
-                if (level_render_state.stage == SPACE_FLIGHT_STARTS &&
+                if (level_render_state.stage == SPACE_FLIGHT_LANDS &&
                     sequence_s.frame < sequence_s.length - scale_game_frame_count(30)) {
                     skip = 1;
                 }
@@ -908,7 +908,7 @@ void update_resident_gameplay_state(void) {
                     cd_read_state_s.secondary.state != STREAM_ENDED) {
                     cd_read_state_s.secondary.state = STREAM_STOP;
                 }
-                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                     sequence_s.frame =
                         scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model]);
                     sequence_s.chunk = sequence_s.frame / chunk_frames;
@@ -951,7 +951,7 @@ void update_resident_gameplay_state(void) {
                         other->flags &= ~MOBY_HIDDEN_BY_SCENE;
                     }
                 }
-                if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                     PauseAllSounds(MENU_OPEN);
                     menu_system_s = 14;
                     space_load_in_progress_s[0] = 1;
@@ -1018,7 +1018,7 @@ void update_resident_gameplay_state(void) {
                 moby->unk71 = 255;
                 refresh_moby_spatial_bounds_s(moby);
                 if (moby->oclass == MOBY_CLASS_RATCHET) {
-                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                    if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                         if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
                             moby->shadow_range = 0;
                         } else if (sequence_s.frame <= scale_game_frame_count(62)) {
@@ -1036,7 +1036,7 @@ void update_resident_gameplay_state(void) {
                         moby->shadow_range = 0;
                     }
                 } else if (moby->oclass == MOBY_CLASS_CLANK_10) {
-                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                    if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                         if (sequence_s.frame <= scale_game_frame_count(350)) {
                             moby->shadow_range = 24;
                         } else {
@@ -1073,7 +1073,7 @@ void update_resident_gameplay_state(void) {
                 if ((u16)moby->oclass - 531U < 3 /* the three ships */) {
                     enqueue_callback_list_4(render_environment_mapped_object_s, moby);
                     AddDrawCallback_s(draw_light_flare_s, moby);
-                    if (level_render_state.stage == SPACE_FLIGHT_LANDS) {
+                    if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                         if (sequence_s.frame < scale_game_frame_count(360)) {
                             s32 light = BLINK(sequence_s.frame);
                             if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
@@ -1384,8 +1384,8 @@ extern void render_level_frame(void);
 void dispatch_game_state_update(void) {
     if (space_load_in_progress_m == 0) {
         switch (ship_substate) {
+            case SPACE_FLIGHT_BOARDS:
             case SPACE_FLIGHT_LANDS:
-            case SPACE_FLIGHT_STARTS:
                 prepare_debug_profiler_render();
                 break;
             case SPACE_FLIGHT_LEAVES:

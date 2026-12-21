@@ -2100,12 +2100,12 @@ void bulldozer_update(unsigned char *moby) {
             }
             break;
         case 1:
-            if (fast_subtract_rotations_cf(moby + 188) != 0 && moby[83] != 2) {
+            if (fast_dec_byte_timer(moby + 188) != 0 && moby[83] != 2) {
                 MobyBlendAnimation(moby, 2, 0, 0);
             }
             break;
         case 3:
-            if (fast_subtract_rotations_cf(moby + 188) != 0 && moby[83] != 0) {
+            if (fast_dec_byte_timer(moby + 188) != 0 && moby[83] != 0) {
                 MobyBlendAnimation(moby, 0, 0, 0);
             }
             break;
@@ -2349,7 +2349,7 @@ void handle_sand_shark_nest_damage(char *m) {
     }
     ((unsigned char *)m)[164] = 255;
     StepColorFade(m, &d->color_fade);
-    fast_subtract_rotations_cf(m + 188);
+    fast_dec_byte_timer(m + 188);
 }
 
 /* Picks a waiting sand shark from the nest's group and splits the nest's count with it. */
@@ -2392,7 +2392,7 @@ void grab_crane_update(char *moby) {
             }
             break;
         case 2:
-            if (fast_subtract_rotations_cf(moby + 188)) {
+            if (fast_dec_byte_timer(moby + 188)) {
                 if (((unsigned char *)moby)[83] != 3)
                     MobyBlendAnimation(moby, 3, 0, scale_ticks(5));
             }
@@ -2404,7 +2404,7 @@ void grab_crane_update(char *moby) {
             }
             break;
         case 7:
-            if (fast_subtract_rotations_cf(moby + 188)) {
+            if (fast_dec_byte_timer(moby + 188)) {
                 if (((unsigned char *)moby)[83] != 0)
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(5));
             }
@@ -2645,10 +2645,10 @@ void transport_pod_update(Moby *moby) {
                 moby->state = 6;
                 transport_pod_vars->ride_timer = scale_ticks(180);
                 request_hero_target_pose(&moby->pos, 0, a[2]);
-                jet_mount(aridia_camera_pos, aridia_camera_pos + 16, 3, scale_ticks(240), 0);
-                set_selected_object_float_triplets((transport_pod_camera_param_1), (transport_pod_camera_param_2),
-                                                   (transport_pod_camera_param_3), (transport_pod_camera_param_4),
-                                                   (transport_pod_camera_param_5), (transport_pod_camera_param_6));
+                pose_camera_start(aridia_camera_pos, aridia_camera_pos + 16, 3, scale_ticks(240), 0);
+                pose_camera_set_springs((transport_pod_camera_param_1), (transport_pod_camera_param_2),
+                                        (transport_pod_camera_param_3), (transport_pod_camera_param_4),
+                                        (transport_pod_camera_param_5), (transport_pod_camera_param_6));
                 set_camera_position(camera_position_or_stop_look);
                 set_camera_rotation(initial_camera_rotation);
             }
@@ -2660,10 +2660,10 @@ void transport_pod_update(Moby *moby) {
                 Moby_PlaySound(2, 0, (int)moby);
                 HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
             } else if (rider_readiness_status == 0) {
-                jet_end_mount(2);
+                pose_camera_end(2);
                 moby->state = 13;
             } else if (fast_dec_timer(&transport_pod_vars->ride_timer)) {
-                jet_end_mount(2);
+                pose_camera_end(2);
                 moby->state = 13;
                 enter_hero_idle_or_stop();
             }
@@ -2753,7 +2753,7 @@ void transport_pod_update(Moby *moby) {
                     help_request(HELP_MAP_WHEN_LOST, 72);
                 }
                 moby->state = 13;
-                jet_end_mount(2);
+                pose_camera_end(2);
                 HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
             }
             break;
@@ -2927,7 +2927,7 @@ void crane_update(unsigned char *moby) {
             }
             break;
         case CRANE_ANIM_RESTART_WAIT:
-            if (fast_subtract_rotations_cf(&m->command)) {
+            if (fast_dec_byte_timer(&m->command)) {
                 if (m->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
@@ -2936,7 +2936,7 @@ void crane_update(unsigned char *moby) {
             }
             break;
         case CRANE_ANIM_WAIT_FOR_RANDOM_TRANSITION:
-            if (fast_subtract_rotations_cf(&m->command)) {
+            if (fast_dec_byte_timer(&m->command)) {
                 if (random_integer_below(255) & 1) {
                     if (m->next_seq != 3) {
                         MobyBlendAnimation(moby, 3, 0, scale_ticks(10));
@@ -2952,7 +2952,7 @@ void crane_update(unsigned char *moby) {
             }
             break;
         case CRANE_ANIM_WAIT_FOR_TRANSITION_TO_RANDOM_WAIT:
-            if (fast_subtract_rotations_cf(&m->command)) {
+            if (fast_dec_byte_timer(&m->command)) {
                 if (m->next_seq != 5) {
                     MobyBlendAnimation(moby, 5, 0, scale_ticks(10));
                 }

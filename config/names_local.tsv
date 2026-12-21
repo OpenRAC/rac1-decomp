@@ -539,33 +539,33 @@ func_L05_002F9478	Moby341Update	vtbl role UpdateMoby_341 in config/overlays/name
 func_L05_002F9BA0	HoverboardUpdate	hoverboard moby update class 439 (comment)	
 func_L05_003033A0	ExtermibotUpdate	Extermibot update: wakes, walks its path, strikes the target (comment)	
 func_L05_00305778	ExtermitankUpdate	Extermitank update: spawns two parts, follows path, turret tracks hero (comment)	
-func_L05_0030D500	Moby823Update	vtbl role UpdateMoby_823 in config/overlays/names.tsv, behaviour not otherwise named	
+func_L05_0030D500	searchlight_update	update of class 823, a searchlight	clash
 func_L05_0030DA08	FloorButtonUpdate	floor button update (comment)	
 func_L05_0030DED8	WaterSurfaceUpdate	update of the level 05 water mobys: 48-record water chain, surface by state (comment)	
 func_L05_0030EB40	DrawRipplePatches	draws the level's ripple patches (comment)	
 func_L05_0030EB68	FindGridNeighbors	records which of 48 entries sit one grid step away (comment)	
 func_L05_0030F6C0	FogZoneUpdate	fog zone switches fog settings on trigger volumes (comment)	
 func_L05_0030FCC0	DrainCoverUpdate	drain cover rattles, blows up, pushes hero (comment)	
-func_L05_00316378	GateRiseUpdate	gate waits for trigger then rises and swings yaw (comment)	
+func_L05_00316378	rising_bridge_update	update of classes 852 and 853: a post rises and two leaves swing down flat; the NTSC name rising_gate_update does not fit the body	clash
 func_L05_003175D8	PulsingMarkerUpdate	pulsing marker animates scale and queues draw (comment)	
 func_L05_00317B68	TriggeredRotorUpdate	triggered rotor waits for target then eases rotation (comment)	
 func_L05_00317CD8	MobyTrailsUpdate	updates the two trails of the moby (comment)	
 func_L05_00317F80	HoverboardGirlUpdate	hoverboard race girl NPC update (comment)	
 func_L05_00318980	BouncerUpdate	bouncer NPC update (comment)	
 func_L05_003195B0	ShadySalesmanUpdate	shady salesman NPC update (comment)	
-func_L05_0031AAA8	FindMobyByDataId	group moby whose +0xB4 word equals id (comment)	
-func_L05_0031AB08	AdvanceMobyPath	steps path position, returns reached end (comment)	
-func_L05_0031AC50	WobbleMoby	wobbles position/rotation from sine state (comment)	
+func_L05_0031AAA8	find_taxi_at_stop	compares start_stop of the taxis	
+func_L05_0031AB08	advance_taxi_on_route	steps the taxi along its path, returns whether it is at the end	clash
+func_L05_0031AC50	sway_taxi	the taxi's wobble in place and rotation	clash
 func_L05_0031C0F0	Moby1139Update	vtbl role UpdateMoby_1139 in config/overlays/names.tsv, behaviour not otherwise named	
-func_L05_0031D450	ChallengeUpdate	checks challenge conditions and records bests (comment)	
-func_L05_0031E468	DrawGlowSprite	draws camera-facing glow sprite flickering alpha (comment)	
-func_L05_0032ABF0	ResetCameraFromPreset	resets camera from its preset row (comment)	
-func_L05_0032B1F8	CameraFollowUpdate	camera follow: springs position toward focus (comment)	
+func_L05_0031D450	help_hints_update_l05	update of class 1347: only asks for Helpdesk texts	
+func_L05_0031E468	draw_street_lamp_light	used only by lamp 1511	clash
+func_L05_0032ABF0	reset_hoverboard_camera	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
+func_L05_0032B1F8	update_hoverboard_camera	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
 func_L06_002B5990	OrbitingPlatformUpdate	orbiting platform circling its anchor (comment)	
 func_L06_002D9970	Moby302Update	UpdateMoby_302 in l06 vtbl role (config/overlays/names.tsv)	
 func_L06_002D9B08	BackdropDraw	draw routine for a backdrop moby with 57 vertices (comment)	
 func_L06_002D9FF0	Moby303Update	UpdateMoby_303 in l06 vtbl role (config/overlays/names.tsv)	
-func_L06_002DB0E0	Moby367Update	vtbl role UpdateMoby_367 in config/overlays/names.tsv, behaviour not otherwise named	
+func_L06_002DB0E0	bridge_panel_update	slides a floor panel of the bridge 11 units	clash
 func_L06_002E9AA8	FrogUpdate	UpdateMoby_827: frog hops along a path, wanders near home, chases or flees its target (comment)	
 func_L06_002EADC8	BuildMobyFrame	builds an orthogonal frame from two vectors and applies it to the matrix at moby+0xC0 (comment)	
 func_L06_002EB5C8	SpawnRandomSparkBursts	throws several spark bursts with random heading, speed and rise (comment)	
@@ -578,7 +578,7 @@ func_L06_002F4058	SparkEmitterHitCheck	spark emitter hit check: sprays sparks fo
 func_L06_002F4818	ConsiderTarget	scores a candidate target and keeps it if it beats the best so far (comment)	
 func_L06_002F4908	PickBestTarget	picks best target among live class-0x359 mobys and the hero (comment)	
 func_L06_002F4F08	SwingingHazardUpdate	swinging/spinning hazard with looping sound (comment)	
-func_L06_002F6330	DoorRingUpdate	UpdateMoby_1021: door ring of seven petals opens on trigger, eases angle (comment)	
+func_L06_002F6330	iris_door_update	update of class 1021: a door of turning blades	clash
 func_L06_002F69D0	DrawbridgeUpdate	level 6 drawbridge class 1028 (comment)	
 func_L06_002F71A8	LayoutDrawbridgePieces	places and rotates the chained segment mobys (comment)	
 func_L06_002F86B8	CollectibleSpawnerUpdate	UpdateMoby_1038: spawns the pickup moby unless saved as collected (comment)	
@@ -591,24 +591,24 @@ func_L06_002FC6D8	AimCameraAtMoby	aims camera at a moby, returns nonzero when fi
 func_L06_002FD3E0	Moby1054Update	vtbl role UpdateMoby_1054 in config/overlays/names.tsv, behaviour not otherwise named	
 func_L06_002FDA70	CallableLiftUpdate	class 1061 lift the hero calls with buttons (comment)	
 func_L06_002FE4B8	RegisterMobyDrawCallbacks	registers the moby draw callbacks by slot ids (comment)	
-func_L06_002FEE60	LaunchTriggerUpdate	trigger moby: waits for hero in zone, plays open anim, launches a moby (comment)	
+func_L06_002FEE60	frog_spawner_update	update of class 1066: all six placed ones list only frogs (class 827); the NTSC name alien_snapper_spawner_update does not fit	clash
 func_L06_00300AB0	DrawBeam	draws the beam as 15 textured quads (comment)	
-func_L06_00301068	SetMobyGroupDormant	puts every moby in group idx into the dormant state (comment)	
-func_L06_003010E0	CameraTakeoverTriggerUpdate	camera-takeover trigger scripts camera then returns control (comment)	
-func_L06_003016B8	MobyBreakAndBurst	replaces moby with a broken copy, optional burst of pieces (comment)	
-func_L06_00301848	DrawBackdropMesh	draws the 64 quads of the backdrop mesh (comment)	
+func_L06_00301068	hide_moby_group	hides a group of mobys and makes it no target	clash
+func_L06_003010E0	containment_tube_update	update of class 1083: a glass tube with an alien snapper inside; the NTSC name breakable_window_update does not fit	clash
+func_L06_003016B8	containment_tube_break	breaks the containment tube (class 1083)	clash
+func_L06_00301848	draw_broken_tube_glass	draw callback queued only by the containment tube, when it is broken	clash
 func_L06_003020B8	SpawnRandomDebris	spawns debris moby with random class and spin (comment)	
 func_L06_003024C8	Moby1105Update	update of class 1105 per comment	
 func_L06_00302FE8	Moby1108Update	update of class 1108 per comment	
 func_L06_003039B8	ShuttleUpdate	update of class 1109 shuttle per comment	
 func_L06_003045A0	MoveAlongPathsWithSound	moves moby along three paths and plays marked sounds (comment)	
-func_L06_00304FA8	ScatterLinkedPieces	breaks linked pieces apart, spins, sheds dust (comment)	
-func_L06_00305468	DeleteMobyGroup	deletes every moby in the stored group (comment)	
+func_L06_00304FA8	break_apart_warship	scatters the pieces of the warship during the escape	clash
+func_L06_00305468	delete_warship_pieces	calls DeleteMoby for each piece of the warship	clash
 func_L06_003054D8	RedButtonUpdate	red button class 1118 update (comment)	
-func_L06_00305E38	Moby1123Update	level 06 update for class 1123 (comment)	
+func_L06_00305E38	electric_fence_update	update of class 1123: electric arcs between two posts, switched off by an energy sphere	clash
 func_L06_0030A0A8	SparkEmitterUpdate	spark emitter update (comment)	
 func_L06_0030A680	StartMobysInRange	starts type 0x5E8 mobys in state 1 within range (comment)	
-func_L06_0030B3E8	BreakableObjectUpdate	breakable object spawns effects and a moby when hit (comment)	
+func_L06_0030B3E8	blue_prop_update	update of class 1664: a breakable prop in blue	clash
 func_L07_00270BE0	ClearBitGridRect	clears set bits in a rectangle of a per-row bit grid (comment)	
 func_L07_0029D2B8	spawn_white_spark_particle	spawns a particle moby at pos with colour, lifetime and size (comment)	
 func_L07_0029F4A8	SphereClosestApproach	clamped closest-approach point of a moving sphere, returns distance (comment)	
@@ -621,21 +621,21 @@ func_L07_0030CE70	SpawnMobyWithRandomVelocity	spawns a moby with random velocity
 func_L07_0030D370	TimedPadUpdate	timed activation pad update with 10-state machine (comment)	
 func_L07_0030D8E8	WaterPlateUpdate	water plate update with the 36-plate wave grid (comment)	
 func_L07_0030E128	LinkWaterGridNeighbours	clears and records the grid neighbour links of a plate entry (comment)	
-func_L07_0030F750	Moby1049Spawn	spawns the class 0x419 effect moby (comment)	
-func_L07_0030F838	LobbedBombUpdate	lobbed bomb falls, spins, bursts on impact (comment)	
+func_L07_0030F750	spawn_glow_ball	only the Snagglebeast's throw uses it	clash
+func_L07_0030F838	glow_ball_update	only the Snagglebeast's throw uses it	clash
 func_L07_003104D8	StepVelocityTowardTarget	steps velocity toward a target with gravity, ease, clamp (comment)	
 func_L07_003105C0	SteerSpeedAlongHeading	steers speed toward target angle and writes heading velocity (comment)	
 func_L07_00310920	FindMobyInStateRange	finds a moby whose state lies in an inclusive range (comment)	
 func_L07_003109D0	SharkigatorUpdate	sharkigator class 1059 update (comment)	
-func_L07_003126A8	Moby1069Update	level 07 update for class 1069 (comment)	
-func_L07_00312FA8	FallingLeafUpdate	falling leaf drops off its branch (comment)	
-func_L07_00313690	HitEffectEmitterUpdate	steps a hit-effect emitter (comment)	
+func_L07_003126A8	bridge_plate_update	update of class 1069, a plate of a bridge	clash
+func_L07_00312FA8	falling_board_update	update of class 1080, a board that falls under the hero	clash
+func_L07_00313690	throw_snagglebeast_glow_balls	only the Snagglebeast's throw uses it	clash
 func_L07_00314730	CollectLinkedMobyIds	collects linked moby ids and returns count (comment)	
 func_L07_00314D00	AddRandomOffsetXY	adds random offset in [-v,v] to x and y (comment)	
 func_L07_00315108	SetChaserSpeed	sets chaser speed from distance and scales animation (comment)	
 func_L07_00315528	SnagglebeastUpdate	snagglebeast update (comment)	
-func_L07_00318CE0	DrawRopeGrid	draws the rope grid as textured quads (comment)	
-func_L07_00319080	StartRopeWhenPending	starts the rope, lays nine points from anchor (comment)	
+func_L07_00318CE0	draw_snagglebeast_suction_beam	same steps as suck_beam_draw_mesh of the Suck Cannon; the NTSC name calls the beam a rope	clash
+func_L07_00319080	build_snagglebeast_suction_beam	same as suck_beam_build; the NTSC name calls the beam a rope	clash
 func_L07_0031A410	HomingMineUpdate	moby update for a homing mine (comment)	
 func_L07_0031AAB0	SwooperUpdate	swooper dives at hero (comment)	
 func_L07_0031B318	BreakablePropUpdate	breakable prop scatters shards when hit (comment)	
@@ -1350,7 +1350,7 @@ func_L00_002506D0	SlotTable_Insert	stores value in first empty or matching slot 
 func_L00_00250800	Moby_GetJointWorldPos	joint position scaled, rotated by moby matrix and offset by moby position	
 func_L00_00250928	Moby_GetJointWorldMatrices	evaluates n joint matrices and transforms them to world space	
 func_L00_002510F0	EnvNearestSamplePoint	finds table entry nearest object within 8 units and applies its fields (comment)	
-func_L00_002512D8	SetLevelTriggerDone	sets D_0014C150[idx + level*16] = 0xFF, the table checked via moby+0xB0	
+func_L00_002512D8	mission_set_done	writes 255 (done) to the level's saved_mission_state entry; the NTSC name jet_clear_persistent does not fit the body	clash
 func_L00_00258250	ChooseDropItem	body: counts stocked/short items from the 12-slot list and randomly picks one; used for pickup drop selection	
 func_L00_002584A8	SetDeathBits	body: sets the moby's collected bit in D_0014C290/D_L00_001BA860 tables per its id, records mission/stage	
 func_L00_00258E58	CubicInterpolate	body: cubic polynomial p*t^3+q*t^2+(c-a)*t+b from four control values and t	
@@ -1431,7 +1431,7 @@ func_L00_00263D68	AddSphericalOffset	comment: adds b to the vector from BuildSph
 func_L00_00263DB0	ShowPlanetBanner	body: clamps planet index to 0..18 and ShowBanner of table entry	
 func_L00_00264570	SpawnImpactSparks	comment: spawns impact sparks at a ground point near the camera	
 func_L00_00264690	DrawBillboardAt	comment: builds four scaled camera-facing vectors from a position and hands them to draw helper	
-func_L00_00264870	SpawnMoby750Sparks	body: only for class 0x2EE; spawns PartType23 particles from joint vertices scaled by fraction	
+func_L00_00264870	spawn_infobot_sparks	takes a moby, checks that it is an Infobot and spawns glow particles at its joint; the NTSC name cutscene_set_camera_target does not fit the body	clash
 func_L00_00264B40	Manipulator_ApplyScale	body: sets three scale floats to x, attaching manipulator first, detaches when global flag clear	
 func_L00_00264BB0	Manipulator_SetScale	comment: sets float at p+0x70 to x when global byte set, else 1	
 func_L00_00264BC8	Manipulator_ResetScale	body: stores 1.0f at +0x70	
@@ -1738,8 +1738,8 @@ func_L00_002EB280	Camera_BuildFollowMatrix	comment: builds camera-relative matri
 func_L00_002EB3E8	CameraType4Update	role UpdateCamera_4; body: BuildViewProjection, pad input rotates look-at with Cam_InterpValues	
 func_L00_002EBE88	CameraScript_SetPosition	comment: copies vector into camera type-5 slot +0x80 after switching to it	
 func_L00_002EBEE0	CameraScript_SetLookAt	comment: copies vector into camera record state block +0x90	
-func_L00_002EBF50	CameraScript	candidate+comment: camera script setup filling type-5 moby from two positions and mode	
-func_L00_002EC0C8	CameraScript2	candidate+comment: camera script command sets camera object's mode	
+func_L00_002EBF50	pose_camera_start	switches to the pose camera (CAMERA_ID_POSE) at a position and rotation; no jet is involved, so the NTSC name jet_mount does not fit the body	clash
+func_L00_002EC0C8	pose_camera_end	lets go of the pose camera and picks how the next one takes over; the NTSC name jet_end_mount does not fit the body	clash
 func_L00_002EC2D0	CameraScript_Update	body: type-5 camera update by mode 1/2/3: snap, cosine-lerp or timed follow	
 func_L00_002EC6C8	CameraType5Update	role UpdateCamera_5; wrapper runs base update then MoveCameraToward	
 func_L00_002EC728	Camera_OrientFromTarget	comment: orients camera moby from its position and stored target, builds matrix	
@@ -2070,7 +2070,7 @@ func_L05_002DC2A8	EmitRandomParticlePair	comment+body: random-chance emits up to
 func_L05_002F62E8	ApplyTriggerSwitches	comment: applies a trigger's switches to the moby at pool index	
 func_L05_002F6518	ApplyTriggerSwitchesToList	comment: runs func_L05_002F62E8 for each entry of list i until an entry without top bit set	
 func_L05_002F95B0	UpdateFocusPulse	comment: eases pulse level of moby holding focus and mixes its colour from two palettes	
-func_L05_002F9B10	Moby439Spawn	body: CreateMoby(0x1B7), copies owner's position/rotation, returns moby or 0	
+func_L05_002F9B10	spawn_racer_hoverboard	creates MOBY_CLASS_HOVERBOARD_439	clash
 func_L05_003047E8	FlyingEnemyUpdate	comment: level 5 flying enemy update, takes hits, follows path and retargets closest moby	
 func_L05_00304F60	PathWalker_StepTowardNode	body: steers yaw toward path goal with side offset, ramps speed, moves moby along path vars	
 func_L05_003052A8	PathWalker_ProbeGoal	body: builds offset point toward goal, runs collision test between moby and point, returns blocked flag	
@@ -2079,7 +2079,7 @@ func_L05_003054B0	PushPointFromPath	body: iterates path segments, finds nearest,
 func_L05_00306CF0	RepelSlotMobysFromHero	comment+body: clears stale 8 slots, builds hit record with vector away from hero	
 func_L05_00308188	GetPathNodePoint	body: copies node idx position and offsets by heading to next node (zero offset)	
 func_L05_00308268	AdvancePathNodeIndex	comment+body: increments node index mod count re-aiming until heading and distance limits met	
-func_L05_00308468	AddTimerBonusNearPlayer	comment: scans two moby lists near the player and adds a timer bonus when one is in range	
+func_L05_00308468	boost_racer_at_rings_and_pads	its argument is a computer racer of the hoverboard race	clash
 func_L05_003087B0	AdvanceToFlaggedWaypoint	body: steps path index until node flag 2.0, stores index and position	
 func_L05_003088C8	RemapChildAnim	body: returns 6 for 5, else same	
 func_L05_003088D8	BlendAnimWithChild	body: MobyBlendAnimation on moby then on child at +0x268 with scaled frame/clamp	
@@ -2087,27 +2087,27 @@ func_L05_003089C8	AimAtTargetWithTimer	comment+body: counts down timer at +0x26C
 func_L05_00308D68	SkidMcMarxUpdate	comment: update of moby class 717 (skid_mcmarx), follows path via func_L05_00308188, jumps and steers	
 func_L05_0030D3F0	Moby812Update	comment: names.tsv role UpdateMoby_812; state 0 marks data, state 1 transforms to local space of a table entry	
 func_L05_0030EA88	SyncClass831Heights	body: for mobys of class 0x33F in the list copies z derived from this moby into them and their table entry	
-func_L05_0030F9D0	PoseSlideOutUpdate	comment: slides the moby out along its pose-table entry direction, waits for trigger, eases to end	
+func_L05_0030F9D0	sliding_door_update	update of class 843, one leaf of a sliding door	clash
 func_L05_003106E0	ScatterParticlesInRange	comment+body: loop placing random points between heights a and b with heading and radius	
 func_L05_003108D0	Moby_EaseTiltTowardHero	body: derives x,y from vector hero-moby dotted with moby axes, wobbles with sines, eases rot toward it	
 func_L05_00310A90	Moby980Break	body: on hit check creates class 0x3D4 piece copying pos/rot with random speed and spin	
-func_L05_00317438	LayoutCirclePathPoints	body: fills path table with points on a 3.5 radius circle around the moby, evenly stepped angle	
+func_L05_00317438	lay_lift_barrier_path	lays the barrier path in a ring of 3.5 around the lift	
 func_L05_00317538	CheckHeroOutsideClipVolumes	body: tests hero point against 8 clip volumes, if inside none calls func_L03_00292AC0	
 func_L05_00317E58	ApplyCheatTrailsToSiblings	comment+body: for each moby of same class, attaches manipulator under cheat 0 and runs MobyTrailsUpdate	
 func_L05_003188A8	AttachCheatManipulatorToSiblings	comment+body: for each moby of same class under cheat 0 and level flag 2 attaches a manipulator and sets its scale	
-func_L05_00319B58	InitSpinningPiece	body: sets state 1, copies two vectors, stores tick count and three random +-4.19 rad/s spin rates	
-func_L05_00319F78	WaterPlaneMarkerUpdate	comment+body: marker finds target, copies its position and sets bob height from frame counter via sin	
-func_L05_0031A718	PickNearestTargetSlot	comment+body: finds which of 5 table slots is within 1.0 of the moby, then switches state per slot	
+func_L05_00319B58	launch_flying_piece	sets up the vars of flying_piece_update	clash
+func_L05_00319F78	shark_water_update	update of class 982, the water of the sharkigator; nothing is clipped	clash
+func_L05_0031A718	initialize_taxi_stop_state_l05	the NTSC decomp's initialize_taxi_stop_state, which several levels have	
 func_L05_0031A8B8	SelectSlotPath	body: switch on slot index chooses path table from D_L05_001B0CB0 and sets mode value	
-func_L05_0031ABA0	ShowVariantHelpMessage	comment+body: switch on variant at +0xB6 calls try_set_help_message(8, id) with a different message per case	
-func_L05_0031ADF8	TransformLevelTablePoints	comment: transforms the 7 vectors of a level table entry into the moby's space and records its index	
+func_L05_0031ABA0	ask_taxi_destination	the help text with the taxi's destination	clash
+func_L05_0031ADF8	lay_taxi_barrier_path	puts taxi_barrier_points around the taxi	clash
 func_L05_0031B138	UpdateVisibilityByLevelFlag	body: level flag 2 hides (+0x31=0) and arms, otherwise shows	
 func_L05_0031E670	Moby1514Spawn	body: CreateMoby(0x5EA) copying id bytes, rotation, flags and position from the source moby	
-func_L05_0031EAD8	cutscene_camera_target_update_l05	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1550 (names.tsv role); state 0 arms, state 1 notifies a moby while level flag is 2	
-func_L05_0032A868	Camera_SetTargetFromHero	comment+body: offsets hero position by a 0.7 vector, stores target in camera block and clamps height per state	
-func_L05_0032A9D0	Camera_SetParams	comment: updates camera parameters, negative limit arguments fall back to defaults 0.01 and 0.2	
-func_L05_0032AA50	Camera_PlaceRelativeToHero	comment: places the camera moby relative to hero target and builds its look-at basis	
-func_L05_0032BBF0	CopyCameraPreset	comment: copies the matrix at D_L05_00167304 into out and finishes with ResetCameraFromPreset	
+func_L05_0031EAD8	infobot_sparks_update_l05	update of class 1550: calls only spawn_infobot_sparks	
+func_L05_0032A868	update_hoverboard_camera_target	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
+func_L05_0032A9D0	set_hoverboard_camera_distances	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
+func_L05_0032AA50	place_hoverboard_camera	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
+func_L05_0032BBF0	start_hoverboard_camera	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
 func_L06_0021D6B8	l06_hero_idle_sequence	body: returns 0, 0x54 or D_L06_0017A340[slot module].v depending on mode and flags	
 func_L06_0021E7B8	l06_update_hero_in_vehicle_mode	body: runs the hero update chain for help/panel states; creates helper moby 0x4B4 in mode 1	
 func_L06_00228390	l06_exit_hero_vehicle_mode	body: reverses Hero_BeginObjectControl: restores state, deletes object mobys, mode 0, back to hero moby	
@@ -2124,13 +2124,13 @@ func_L06_0024DB80	SkyL06_UpdateAndDraw	body: sets up sky GIF paging, updates sky
 func_L06_002D9548	SpawnBreakBurst	body: class sound, PartType13 particle bursts at moby, then fragment objects toward target	
 func_L06_002D98E0	SpawnMoby302AtOwner	comment: spawns moby class 0x12E at the owner's position copying fields	
 func_L06_002D9F68	SpawnMoby303LinkedToOwner	comment: spawns moby type 0x12F at owner position and links it to the owner	
-func_L06_002DB1D8	Moby16F_EnableGroup	body: for each moby in group with oClass 0x16F sets state 2 and pvar+0x28 = 1.0	
-func_L06_002DB248	Moby16F_DisableGroup	body: for each moby in group with oClass 0x16F sets state 2 and pvar+0x28 = 0	
+func_L06_002DB1D8	bridge_panels_pull_away	goal 1 for a group of panels, when the fight starts	clash
+func_L06_002DB248	bridge_panels_put_back	goal 0 for the group, when the queen is dead	clash
 func_L06_002EAED8	LineTestAlongForward	body: line test from moby pos +/- forward vector (+0xE0) via func_L00_001EFFF0	
 func_L06_002EAF90	MoveMobyColliding	body: adds step to position, line test ahead, then up to 6 sphere pushes with threshold	
-func_L06_002EB140	Moby_LaunchSpinning	body: if state 0xF: copy pos, state 6, random spin, motion setup, returns 1	
-func_L06_002EB260	MobyGroup_SetState15	body: every live moby in group list gets state 15 and flags updated until negative entry	
-func_L06_002EB2D0	IsMoby33BGroupDone	body: returns 1 when no class 0x33B moby in the group is alive (states FE FD 10 count as dead)	
+func_L06_002EB140	frog_drop_at	a frog from state 15 to 6 at a given place, falling	clash
+func_L06_002EB260	frogs_wait_for_spawner	called only for groups 18 and 19, frogs; frog_spawner_update wakes state 15	clash
+func_L06_002EB2D0	frog_group_is_gone	1 when no frog of the group is left	
 func_L06_002EB360	SpawnDeathParticlesAndRemove	comment: bursts 4 then 8 particles up from the moby, then removes the moby at vars+0x20C	
 func_L06_002F4720	FindAcceptedCandidate	comment: runs candidate check over the moby's list (or default list), returns first accepted output	
 func_L06_002F4A70	TryEnterAttackState	comment: looks for a target; if owner is a different hostile sets aim data and enters state 9	
@@ -2138,41 +2138,41 @@ func_L06_002F4C00	SpawnGroupGlowEffects	comment: for each moby with owner's id s
 func_L06_002F51A0	SwingingHazard_EmitSparks	body: called from SwingingHazardUpdate states 1/2; distance-culled, random counts and scaled vectors near hero pos	
 func_L06_002F5560	SwingingHazard_DrawSwingArcs	body: called in swing state; four arc segments from FastSin of swing angle, drawn via func_L00_001EFFF0	
 func_L06_002F57C0	SwingingHazard_DrawBeam	body: called in state 2; draws two lines along moby heading with length from pvar timer	
-func_L06_002F59D0	MobyGroup_ClearState4	body: every moby in the group list that is in state 4 goes back to state 0	
-func_L06_002F5A20	MobyGroup_SetState4	body: sets every moby in the group list to state 4 until the negative terminator	
-func_L06_002F6790	Moby_EnterState4WithChildren	body: if state 2: sound, state 4, clears timers, sets 7 linked mobys to state 5	
-func_L06_002F6818	Moby_EnterState8WithChildren	body: if state 6: sound, state 8, flags cleared, 7 linked mobys to state 9	
-func_L06_002F68D0	Moby_EnterState2WithChildren	body: if state 6: state 2 and 7 linked mobys to state 3, each heading reset via FastSubRots	
+func_L06_002F59D0	gas_vents_turn_on	called only for group 13, the gas vents: state 4 back to 0	clash
+func_L06_002F5A20	gas_vents_turn_off	called only for group 13, the gas vents, whose state 4 has no code	clash
+func_L06_002F6790	iris_door_open	class 1021: from closed (2) to state 4, whose blades turn to 60 degrees and end in state 6, open	clash
+func_L06_002F6818	iris_door_close	class 1021: from open (6) to state 8, whose blades turn back to 0 and end in state 2, closed	clash
+func_L06_002F68D0	iris_door_shut_at_once	class 1021: from open (6) to closed (2) in one step	clash
 func_L06_002F8200	StrandEffectDraw	body: sets GS regs with effect tex 14, builds nine rotated segment matrices and draws them (companion of StrandEffectUpdate)	
 func_L06_002F8430	StrandEffectUpdate	body: spins moby and animates four 30-point strands, rebuilding with jitter when the timer runs out	
 func_L06_002F8978	InitMobyRandomData	comment: fills random floats and sound handles in the moby's data block	
 func_L06_002FA618	Snapper_ApplyDamage	body: called first in Moby1048Update; collects hit damage, reduces health, picks hit reaction state	
-func_L06_002FAAC8	MobyGroup_AdvanceState1To2	body: every moby in the arg group in state 1 goes to state 2	
+func_L06_002FAAC8	alien_snapper_wake_group	states 1 to 2 for the whole group	clash
 func_L06_002FAB28	Snapper_GetSteerAngle	body: angle from owner to self clamped within gaps between obstacle mobys of the group list	
-func_L06_002FAD78	MobyGroup_SetState18	body: every moby in group set to state 0x12 with flags updated	
-func_L06_002FADE0	MobyGroup_ClearState18	body: every moby in state 0x12 goes back to state 0 with flags restored	
+func_L06_002FAD78	moby_group_sleep	state 18, hidden, no collision, for every moby of a group	clash
+func_L06_002FADE0	moby_group_wake	undoes moby_group_sleep: state 0, shown, collision of its class	clash
 func_L06_002FBDF0	AlienQueen_ApplyDamage	body: called first in AlienQueenUpdate; applies hit damage with per-class scaling and starts recovery at hp thresholds	
-func_L06_002FC4C0	MobyGroup_LaunchUp	body: for each listed moby copies pos, raises z by random 15..20 and calls func_L06_002EB140 (Moby_LaunchSpinning)	
+func_L06_002FC4C0	alien_queen_drop_frogs	calls frog_drop_at for her frog group	clash
 func_L06_002FC578	Cutscene_BeginCamera	body: sets camera pos and rotation (func_L00_002EBE88/EBEE0) from moby, clears flag word at table slot	
 func_L06_002FC8E0	Cutscene_End	body: restores saved word into script flag table slot and calls func_L00_002EC0C8(2); comment: ends the script	
 func_L06_002FCA98	Cutscene_UpdateCamera	body: blends camera pos toward target using ApproachWithVelocity, sets rotation, returns 1 when blend >=1	
 func_L06_002FD0B8	Circler_UpdateMovement	body: CirclerVars; circles centre on side away from hero, blends walk/idle anims, snaps to ground	
-func_L06_002FDA60	Moby_SetState3	body: stores 3 in moby state byte	
+func_L06_002FDA60	split_door_open	state 3 of split_door_update slides the door open	clash
 func_L06_002FF000	Moby1068Update	role UpdateMoby_1068:06/10	
 func_L06_00300530	BuildFanVectors	comment: builds sixteen-segment fan of data vectors from moby yaw	
 func_L06_003006F8	FanMobyUpdate	comment: steps timer at 0x21C, spaces 16 entries, runs pair checks	
 func_L06_00300DA8	FanSpawnBursts	comment: spawns burst of effects for each pair of ready entries	
-func_L06_00302248	BobbingMobyUpdate	body: state 1 sets z from base z plus FastSin of time modulo 600	
-func_L06_003023C8	Moby_SetStateWithVectors	body: sets state 2 and qcopies two vectors into the moby data	
+func_L06_00302248	warship_piece_update	update of classes 1091 to 1098 and 1103, the pieces of the warship	clash
+func_L06_003023C8	warship_piece_start_drift	puts a warship piece in its drifting state	clash
 func_L06_00304590	Moby_SetState2	body: arg[0x20] = 2	
-func_L06_003054C8	Moby_EnterState5	body: sets moby state byte to 5	
-func_L06_00305BF8	Moby_AdvanceFromState1	body: if state==1 sets state 2 and calls func_0022ED80	
+func_L06_003054C8	shuttle_set_too_late	puts the shuttle in SHUTTLE_TOO_LATE when the escape countdown ends	clash
+func_L06_00305BF8	red_button_open_cover	the lids of the red button open	clash
 func_L06_00305C38	GetMobyStateClass	body: returns 2 for state 7, 1 for state above 3, else 0	
 func_L06_00309088	Moby_AdvanceStateByClass	comment: state transitions of a moby depending on its class id at 0xA6	
 func_L06_00309170	Moby1302Update	role UpdateMoby_1302:06/10; LockVars	
 func_L06_003097F0	Level6_UpdateHelpHints	body: requests Help messages 0x29/0x2A/0x2E based on clip volumes and moby states	
 func_L06_0030ACA0	SpawnChildAndDeleteUpdate	comment: waits for positive value, spawns effects and child moby, deletes itself	
-func_L06_0030B248	BreakOnHitBlargUpdate	body: waits for hit via collision query, then spawns burst effects and deletes (like the L04 breakable)	
+func_L06_0030B248	orange_prop_update	update of class 1660: a breakable prop in glowing orange	
 func_L06_0030D2A0	Moby1898Update	role UpdateMoby_1898; state 1 queues draw callback, state 0 deletes	
 func_L06_0030D338	SpawnMoby1898	body: CreateMoby(0x76A) at source position with three params	
 func_L06_0030D3E8	Moby1898Draw	body: draw callback queued by Moby1898Update	
@@ -2189,13 +2189,13 @@ func_L07_0030C3E0	PathTrainUpdate	spawns child mobys that follow a path with spa
 func_L07_0030CA88	BoltProjectileUpdate	flies on, sparks at end of range, bursts on impact, deletes out of bounds (comment)	
 func_L07_0030CFA8	GravityDebrisUpdate	moves and spins with gravity, bursts on impact, deletes out of bounds (comment)	
 func_L07_0030E100	DrawLevelRipples	calls RippleDraw (func_L01_002BA380) with the level 07 patch table and count 0x24	
-func_L07_0030E370	TargetDrivenSliderUpdate	slides along local y until radius, reverses based on a target moby's state, plays sounds	
+func_L07_0030E370	sliding_door_wing_update	moves one wing of a door by its switch	clash
 func_L07_0030E820	AudioStreamTriggerUpdate	state 1: when hero is outside clip volume queues register_audio_stream_callback	
 func_L07_0030E8B8	LobberEnemyUpdate	enemy with hit reaction and arcing SpawnMobyWithRandomVelocity attack aimed at hero	
-func_L07_0030EF90	ShockwaveSpawn	creates class 0x416 moby with radius/speed params, shakes by distance, plays sound	
-func_L07_0030F0D0	ShockwaveDraw	draw callback: builds GS packets for concentric ring bands from the moby's data	
-func_L07_0030F4C0	Shockwave_PushMoby	slows and steers a moby toward another when below and close in height (comment)	
-func_L07_0030F5D8	ShockwaveUpdate	grows radius, fades alpha, queues ring draw, pushes hero and moby list, deletes at end	
+func_L07_0030EF90	spawn_shock_wave	only the Snagglebeast's stomp uses it	clash
+func_L07_0030F0D0	draw_shock_wave	only the Snagglebeast's stomp uses it	clash
+func_L07_0030F4C0	hit_with_shock_wave	only the Snagglebeast's stomp uses it	clash
+func_L07_0030F5D8	shock_wave_update	only the Snagglebeast's stomp uses it	clash
 func_L07_0030FB00	LaunchMobyDeath	fills launch params (gravity, bounce, size) and launches moby along dir; used at death	
 func_L07_0030FC38	LaunchMobyHit	same launch-parameter fill with flags 0x599, used for hit types 3-8	
 func_L07_0030FD78	EnemyTakeHit	hit handler: reacts to hit type, takes damage and dies (state 0xE) at zero health (comment)	
@@ -2208,17 +2208,17 @@ func_L07_003108B0	IsTouchingMoby	coll_sphere at moby joint 0 hits and last hit m
 func_L07_00313298	Moby_SetPointLight	allocates or updates a point light with radius, colour and fade frames	
 func_L07_003134B8	camera_shake_by_distance	src/overlays/l07_umbris/taxi_platform.c: starts camera shake channel 0 (CameraSystem.shake[0]: amplitude +0x160, frames +0x168, from debris_far_point, the camera position at +0x140), weaker with distance; the NTSC name rumble_by_distance does not fit the body: it never touches the pad	clash
 func_L07_00313530	PointLight_UpdateFade	counts down fade timer, tweens light colour, frees the light at zero	
-func_L07_00313800	SwayingBeamDraw	sways endpoint, raycasts, spawns hit effects, emits GS quad packet for the beam	
+func_L07_00313800	draw_snagglebeast_sweep_beam	only the Snagglebeast's sweep uses it	clash
 func_L07_003141A8	RingEffectStart	body: ramps angle from moby timer (data+0x1C8) capped at pi and calls effect starter	
-func_L07_00314250	DrawSpinningRing	body: builds GeometryQuad ring segments with spin, fade alpha by timer and effect texture 0x3D	
-func_L07_00314590	RingProjectileUpdate	body: advances positions, draws three layered rings, then sphere collision vs mobys	
+func_L07_00314250	draw_snagglebeast_pillar_attack_layer	called only by draw_and_probe_snagglebeast_pillar_attack; the NTSC name calls the pillar attack a rope	clash
+func_L07_00314590	draw_and_probe_snagglebeast_pillar_attack	queued only in SNAGGLEBEAST_BREAKS_PILLAR and sends PILLAR_DAMAGE; the NTSC name calls it a rope	clash
 func_L07_00314800	EnemyHitReact	body: collision hit on damageable enemy, scales damage, plays hurt anim and sets death state	
 func_L07_00314D68	FindPathExitPoint	body: finds closest distance entries on path tables and copies exit point out	
 func_L07_00314ED0	ChaseOrSteerAlongPath	body: steers moby along path via closest entry or spring-turns toward hero when near; pickup contact	
 func_L07_003151C0	TryLatchOntoTarget	body: if heading differs enough, stores target and blends a turn anim, sets state 7	
 func_L07_00315338	AimYawTowardTarget	body: computes yaw diff to target clamped to +-80 degrees, stores and calls aim helper	
 func_L07_00315430	AttachCheatManipulators	body: when gCheats[0] set, attaches manipulator to mobys sharing the class	
-func_L07_0031A268	PullMobysToTargets	body: for pending mobys computes pull vector toward target point and smooths velocity	
+func_L07_0031A268	stop_snagglebeast_suction_beam	same as stop_suck_cannon_suction_effect; the NTSC name calls the beam a rope	clash
 func_L07_0031AA68	DeleteMobyCopyTimer	body: copies other's timer into data then DeleteMoby	
 func_L07_0031C7C0	swing_gate_update_l07	the NTSC decomp's name, held there as several symbols have it, with the level; comment: UpdateMoby_1133 eases a value toward targets while linked moby is alive	
 func_L07_0031E6B0	Moby1142Update	comment: class 1142 on level 07 measures its path once then places sparks for listed counters	
@@ -3170,19 +3170,19 @@ func_L05_00263490	HudCounter_Reset	Sets display timer, clears the four digit slo
 func_L05_002D8190	GlowOrbs_DrawCallback	Draw callback queued by func_L05_002D8268: DrawBillboardAt three glow points per matching group moby	
 func_L05_002D8268	GlowOrbs_Update	Gets 3 joint positions, pulses colour with FastTweenColor/FastSin, queues the billboard draw callback	
 func_L05_003065D0	Extermitank_ProcessHit	Called from ExtermitankUpdate: picks max hit message of body/parts, ComputeHitResponse, hp loss, death fx	
-func_L05_003165B8	EmitterL05_Update	Level 5 moby update with EmitterVars: state 0 checks D_0014C150 flag, then trigger/emit states	
+func_L05_003165B8	spray_pipe_update	update of class 855, a pipe that sprays water	clash
 func_L05_00316B98	LiftL05_Update	LiftVars moby: phase/sound init, fade, camera script, state transitions; same skeleton as other lift updates	
-func_L05_003173A8	LiftL05_GetCameraView	Computes eye and look vectors from lift moby pos/rot for CameraScript (caller func_L05_00316B98)	
+func_L05_003173A8	compute_lift_camera_view_l05	places the camera of the lift ride behind and above it	
 func_L05_0031A0A8	BobbingMobyL05_Update	Sets scale from class, state 1 sine-bobs z around base height, hides when mode 2	
-func_L05_0031A188	PickupL05_Update	PickupPose moby: init slots, hero proximity at hero+0x80, PickNearestTargetSlot	
-func_L05_0031AA20	Taxi_SetTargetFromSpawn	copies found spawn moby pos/rot into slot entry then PickNearestTargetSlot; called by TaxiUpdate	
+func_L05_0031A188	taxi_update_l05	the NTSC decomp's taxi_update, which several levels have	
+func_L05_0031AA20	move_hidden_taxi_to_free_stop	moves the taxi in TAXI_HIDES to the stop that got free	clash
 func_L05_0031DDF0	MineMobyUpdate	MineVars: glow colour, distance fade of alpha, sparks and debris on hit	
 func_L06_00223630	HeroL06_ResetFrameFlags	Called in hero frame update after Hero_UpdateMotionInput; zeroes input block at +0x12E0 and re-derives flags	
 func_L06_00228510	HeroL06_TryApplyHitKnockback	Level 6 copy of Hero_TryApplyHitKnockback (family match 0.86); called from HeroL06_UpdateStateTransitions	
 func_L06_002289F8	l06_update_hero_collision_capsule_dimensions	Level 6 copy of Camera_UpdateFollowOffsets (family 0.87): sets hero +0x228..0x230 offsets by gadget	
 func_L06_002291D8	HeroL06_ApplyStickSpeed	Hero_SetHeadingFromStick(1.0) then picks speed from table by current speed; used in UpdateMovement	
 func_L06_00229CE8	l06_update_hero_ground_contact_and_surface_slopes	Level 6 copy of HeroL15_ResetMotionState (family 0.96): clears hero motion fields	
-func_L06_002E7578	DriftingSprites_Activate	sets state 2, clears flag bits, DriftingSprites_Init	
+func_L06_002E7578	infobot_appear	shows a hidden infobot and puts it in state 2, waiting to be picked up; the reward_moby of the Snagglebeast is class 750 too	clash
 func_L06_002EA920	RespawnMobyUpdate	RespawnVars: health, hit response, death bits, removal	
 func_L06_002EBAD8	CarriedMoby_PlaceState16	PlaceCarriedMoby wrapper saving old state to +0xBC and entering state 0x10	
 func_L06_002EBBF8	CarriedMoby_ReleaseToState16	ReleaseCarriedMobySlot then saves state to +0xBC and enters state 0x10	
@@ -3192,16 +3192,16 @@ func_L06_002F9098	Moby1040_SpawnSparks	spawns 40 PartType60 particles with rando
 func_L06_002FE5D0	EffectQuad_DrawVariantA	Builds two textured GS packets with shared texture flags, queued from RegisterMobyDrawCallbacks	
 func_L06_002FE890	EffectQuad_DrawVariantB	Sibling of func_L06_002FE5D0 (family): two textured GS packets, RegisterMobyDrawCallbacks	
 func_L06_002FEB78	EffectQuad_DrawVariantC	Sibling of func_L06_002FE890 (family): two textured GS packets, RegisterMobyDrawCallbacks	
-func_L06_00301B78	EffectQuad_DrawSingle	Single textured GS packet with matrix and colours; referenced from SetMobyGroupDormant	
+func_L06_00301B78	draw_tube_glass	draws the 96 quads of the whole containment tube	clash
 func_L06_00301FE8	SpinningDebrisUpdate	integrates velocity/rotation, gravity, frame countdown then DeleteMoby	
 func_L06_00303630	TimerMobyL06_Draw	level 06 copy of TimerMoby_Draw: frame plus pulsing mm:ss.t digits	
 func_L06_00304418	Shuttle_SelectMode	Called from ShuttleUpdate: switch on d+0xBC sets d+0x9C from D_0014C150 progress flags	
 func_L06_00304B88	ScatterPiecesExplode	SpawnExplosionFx then loops n random pieces from two tables; used by MoveAlongPathsWithSound/ScatterLinkedPieces	
 func_L06_00305C58	Moby1123_SpawnDebris	Called from Moby1123Update: loop spawning random-velocity pieces with random_float_between	
-func_L06_00306440	Moby1123_ProbeCorners	Called from Moby1123Update: InitHitQuery then four line probes at +-x,+-y corners rotated by moby rot	
-func_L06_003065B0	Moby1123_Draw	Called from Moby1123Update path: builds matrix and draws effect via VU1_addGSregister packets	
-func_L06_0030A788	SparksTriggerL06_Update	Waits for global mode then SpawnMoby750Sparks; same shape as L04/L13 copies	
-func_L07_0031B620	GunMoby_HandleHit	Moby with Gun data: ComputeHitResponse on hit message 0x230000, on 2+ hits starts death state	
+func_L06_00306440	electric_fence_hit_test	the two hit lines of the electric fence	clash
+func_L06_003065B0	electric_fence_draw	draws the arcs of the electric fence	clash
+func_L06_0030A788	infobot_sparks_update_l06	update of class 1551: makes sparks on the Infobot during scene 5	
+func_L07_0031B620	machinegun_turret_update_l07	update of class 1126 (machinegun_turret)	
 func_L07_0031BDB8	MovingMobyL07_Update	L07MovingVars: mission flag check, moves between start/target points with forced start/end	
 func_L08_00222E18	HeroL08_TryTakeHit	same body as HeroL18_TryTakeHit; called first in HeroL08_UpdateStateTransitions	
 func_L08_00248A58	Sky_DrawLevel08	Same body as Sky_DrawLevel18 pattern: SkyGifPaging, level==8 -> SkyShellsRotateOne	
@@ -3351,14 +3351,6 @@ D_L00_0015F4FC	gFadeLvl	level copy of gFade (tieproc_00299108.c cutscene fade)
 func_L06_002F78A0	electric_barrier_update	Blarg Station's electric tunnel barriers (moby class 1035, level 6 only): strand effect, looping sound, a 6-unit line check that hits and knocks back the hero, who loses a health point. Class confirmed with the port's moby inspector next to a barrier	
 func_L06_002F8EE8	energy_sphere_update	the update of moby class 1040, energy_sphere in the class table, seen beside the barriers on Blarg Station in the port's moby inspector	override
 func_L06_002FF000	blarg_space_commando_update	the update of moby class 1068, blarg_space_commando in the class table, seen on Blarg Station in the port's moby inspector	override
-func_L06_002F6330	iris_door_update	moby class 1021, an iris door of eight curved blades (the moby and the seven petals it spawns, 45 degrees apart) that rotate open when the hero comes near or its trigger fires. Seen in game on Blarg Station at the door of Clank's section, class confirmed with the port's moby inspector	override
-func_L06_003010E0	containment_tube_update	moby class 1083 (Blarg Station only), the glass containment tube between a cap and a base that holds a creature (an alien snapper where seen): it waits for its linked energy sphere, and when the hero hits the sphere it plays a short camera shot of the tube (within 32 units), turns its linked contents toward the hero and breaks. Seen in game, class confirmed with the port's moby inspector	override
-func_L06_003016B8	containment_tube_break	called by containment_tube_update: replaces the tube with class 1084 (the broken tube, seen in its place in game) at the same position, hides the intact one and scatters 50 debris pieces around it (the falling glass shards). Seen in game	override
-func_L06_00305E38	electric_fence_update	moby class 1123 (Blarg Station only), the electric fences across the ledges that the energy spheres switch off: four jittering ribbons of 30 points (the arcs) with a looping sound and a corner probe, until it bursts into particles and stays where the fence was. Seen in game, class confirmed with the port's moby inspector at a ledge	override
-func_L06_00306440	electric_fence_probe_corners	called only by electric_fence_update: the electric fence's corner checks	override
-func_L06_003065B0	electric_fence_draw	the draw callback electric_fence_update registers for its arcs (Blarg Station only)	override
-func_L06_00305C58	electric_fence_spawn_debris	the electric fence's particle burst helper (Blarg Station only)	override
-func_L06_002DB0E0	bridge_panel_update	moby class 367 (Blarg Station only), the grid panels that bridges on Blarg Station are made of (seen in game, class confirmed with the port's moby inspector on the panels). The code records the panel's place and a point 11 units along its own axis and, when switched, slides between them, easing in and out. One such bridge was seen missing before the alien queen fight and in place after it. Other bridges use the same panels	override
 func_L00_00249720	ovl_map_filter_l01_4	menu_00249720.c: level-00 overlay copy of map_filter_l01_4 (src/game/menu.c), same flag and 58..86 range test.	
 func_L00_00249750	ovl_map_filter_l01_4_tail	menu_00249720.c: joined tail of the l01_4 copy, the 58..86 range arm only (config/overlays/joined.tsv).	
 func_L00_002497A0	ovl_map_filter_l01_5	menu_00249720.c: overlay copy of map_filter_l01_5, hero control mode 0x11/0x12 or base condition, else x >= 95.	
@@ -3405,7 +3397,7 @@ func_L13_002EAC18	start_space_fighter_defeat_path	vendor_002C2638.c: on lethal d
 func_L00_00244AE0	load_level_archive_resources	loaders_00240398.c: copies the level archive header, loads HUD banks, textures and GS tex registers from the shared archive.	
 func_L01_00277FD8	find_path_detour_point	mobyutil_0026E8E0.c: if the line to the target is blocked by volumes, picks the reachable path point nearest the target.	
 func_L15_002A4318	draw_force_field	vendor_00298BB8.c: draw callback set by update_spark_emitter_moby; six passes of two wave-animated effect quads.	
-func_L05_0032ADE8	orbit_hero_follow_camera_to_overhead	vendor_002CF2C0.c: on a hero flag, captures camera yaw/pitch/distance and eases them to an overhead preset (pitch -88 deg, dist 5).	
+func_L05_0032ADE8	update_hoverboard_camera_overhead	only camera id 8, HERO_CAMERA_HOVERBOARD, uses it	clash
 func_L06_002FFF70	update_blarg_space_commando_state	vendor_002FF000.c: called by blarg_space_commando_update; beam, hit damage, skill point and 12-state machine.	
 func_0021CD98	menu_update_noop	pause.c: returns 0; slot 0 (update) of menu callback tables D_001CF1D8 and D_001CF3C0.	
 func_0021E1F8	menu_leave_noop	pause.c: returns 0; slot 3 (leave) of menu table D_001D06D8 after update_menu_entry_actions/draw_menu_text_list.	
@@ -3648,7 +3640,7 @@ D_001D5F74	current_menu_page	pause.c: pointer to the active menu page, focus men
 D_L16_00160098	kalebo3_moby_array	elite_commando_and_armed_transport.c: base of the level moby array, index << 8 gives a moby.	
 D_001CAE00	shadow_direction	mobyfunc.c update_resident_packed_direction writes cos/sin*0.14,-0.99; mobyutil.c update_moby_shadow_range casts shadow rays along it.	
 D_00161314	movie_play_step	movie.c: Movie_Play/read_mpeg store 0,1,2,3 to record the playback step reached.	
-D_L06_0016016C	blarg_scene_points	hangar_door_and_gas_vents.c: 0x80-stride point records with position at +0x30, indexed by moby data, like L07 scene_points.	
+D_L06_0016016C	blarg_cuboids	the level's table of LevelCuboid	
 D_L00_001B0830	level_paths	level_gameplay_loading.c fills it from the gameplay header path block; moby_path_and_manipulators.c reads ->count and ->points.	
 D_001864D0	item_info_table	vendor.c/draw.c/loaders.c: 0x4C-byte per-item records with icon id at +0x38, class id at +0x3A, cap at +0x3E.	
 D_L02_001B0DB0	aridia_paths	trespasser_pad_and_background_ships.c: indexed table, word 0 = point count, points at +0x10, moby placed on the first point.	
@@ -3676,11 +3668,11 @@ D_L00_00197F40	g_class_slot	the NTSC decomp's name is a struct field, local or a
 D_L00_001D95E8	g_effects	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 D_L13_0015F6B0	gemlik_frame_count	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 D_L00_0016194C	g_jitter	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
-D_L05_001CB000	g_light	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
+D_L05_001CB000	rilgar_pool_layout	the fields and values of pool_layout in level 1	
 D_L15_0016CEE0	g_mission	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 D_00160028	g_moby_vars	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
 D_L00_00173F20	g_occlusion_samples	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
-D_L07_0015F6A8	umbris_scene_state	the NTSC decomp's name is a struct field, local or alias in src/, so names.h would leave it out	clash
+D_L07_0015F6A8	umbris_game_mode	holds enum GameMode, the slot of game_mode in other levels	
 func_L00_00260878	moby_index_list_remove	src/overlays/shared/moby_ground_collision.c: removes moby p from the count-prefixed index list a (swap with the last, count--); the NTSC name mine_spawn_drops does not fit the body	clash
 D_0013E090	level_hero_hit_counts	hero_knockback_voice.c: handle_hero_hit does [g_current_level_index]++ next to the global hit counter; per-level array right after level_bolts.	
 D_L11_00160058	pokitaru_mobys	ship_flight_and_oil_tanker.c: base + (index << 8) gives a Moby; level copy of level_mobys (other levels name 0x160058 <planet>_mobys).	
@@ -3777,7 +3769,7 @@ D_L00_001600A0	moby_array_last	level_gameplay_loading.c: moby_array_start + (cou
 D_L02_00161BD4	trespasser_middle_ring_radius	trespasser_pad_and_background_ships.c: radius of the second of three puzzle rings (BE0/BD4/BC8) for the radial strips.	
 D_L14_0015F7EC	race_paths	plasmabot.c, heavy_interceptor_and_turrets.c: pointer to 32-byte path records whose +0x10 points list movers follow.	
 D_L15_001BADE0	quartu_moby_killed	gates_helicopters_ultramechs.c, electric_water.c: bit per save_id set/cleared like L01 moby_killed.	
-D_L06_0015FE78	blarg_shuttle_at_second_stop	fred_and_commando.c ShuttleUpdate: 1 when the shuttle sits at its second stop; gadgebot_containers_and_frog.c reads it.	
+D_L06_0015FE78	blarg_shuttle_at_warship	set while the shuttle is at stop 1, the warship	
 D_L00_00161244	vendor_screen_uv_scroll	vendor_screen_drawing.c: +0.01 per frame wrapped at 1.0, added to the v coords of the screen quads.	
 D_L06_0015F6B0	blarg_frame_count	gadgebot_containers_and_frog.c/space_commando_and_door_lock.c: L06 frame counter used modulo 8/60 for phases and as a frame stamp, like the other levels' *_frame_count.	
 D_L03_0015F6A8	kerwan_game_mode	hero_idle_and_items.c/taxi_and_mine_layer.c: L03 copy of the game mode word at 0x15F6A8, tested against 2 and 6.	
@@ -3850,7 +3842,7 @@ D_001DEB70	tfrag_lod_blend_matrix	tfragfunc.c SetTfragDists: 4x4 matrix built fr
 D_L00_0015F6D4	level_sound_slots	level_gameplay_loading.c/sound_playback.c: 32-byte sound slots (sound id, bank handle) passed to allocate_voice_slot by index.	
 D_L14_001601AC	oltanis_clip_volumes	plasmabot.c/wind_lightning_and_taxi.c: pointer to 0x80-byte boxes (pos +0x30, matrix +0x40) like the table is_point_inside_clip_volume reads.	
 D_L00_00160550	level_shrub_count	level_gameplay_loading.c: shrub instance count from the level header; sizes the shrub instance, matrix and 0x60-byte buffers.	
-D_L05_00161B58	sharkigator_scale	sharkigator_and_faucet.c: multiplies the class scale into moby +0x2C and the path push-out radius.	
+D_L05_00161B58	extermibot_scale	only the Extermibot code reads it, for scale and radius	
 D_L12_00161350	hoven_water_patches	l12 hero_movement.c: WaterPatch pointer (set to hoven_ripple_patches) passed to RippleDisturb with count D_L12_00161358.	
 D_L17_0015F660	fleet_zero_vec	fighter_jet_and_turrets.c: passed for the zero vector args of SpawnBreakFragment, never written.	
 D_001611B4	resident_stream_pending	update.c update_resident_dialogue_animation_state: set when dialogue phase 3 is reached, cleared when the anim window hits and Music_ContinueStreamIfReady runs.	
@@ -4524,36 +4516,36 @@ D_L06_001E4D80	dual_mesh864_normals	draw_dual_texture_864_quad_mesh: per-quad no
 D_L06_001DFA40	dual_mesh864_corner_indices	draw_dual_texture_864_quad_mesh: 4 (vertex, uv) index pairs per quad	
 D_L06_001DC340	dual_mesh864_verts	draw_dual_texture_864_quad_mesh: vertex table scaled per corner	
 D_L06_001E3040	dual_mesh864_uvs	draw_dual_texture_864_quad_mesh: uv table indexed by the corner list	
-D_L06_001620E4	blarg_tube_alpha_a	DrawBackdropMesh/EffectQuad_DrawSingle (tube draw callbacks): bits 0-1 of the GS ALPHA word	
-D_L06_001620E8	blarg_tube_alpha_b	DrawBackdropMesh/EffectQuad_DrawSingle: shifted to bit 2 of the GS ALPHA word	
-D_L06_001620EC	blarg_tube_alpha_c	DrawBackdropMesh/EffectQuad_DrawSingle: shifted to bit 4 of the GS ALPHA word	
-D_L06_001620F0	blarg_tube_alpha_d	DrawBackdropMesh/EffectQuad_DrawSingle: shifted to bit 6 of the GS ALPHA word	
-D_L06_001620F8	blarg_tube_alpha_fix	DrawBackdropMesh/EffectQuad_DrawSingle: shifted to bit 32 of the GS ALPHA word	
-D_L06_001620F4	blarg_tube_texture	DrawBackdropMesh/EffectQuad_DrawSingle: texture index passed to func_001F4868	
-D_L06_001620FC	blarg_tube_color	DrawBackdropMesh/EffectQuad_DrawSingle: one color copied to all four corners	
-D_L06_00162104	blarg_tube_mesh_scale	DrawBackdropMesh/EffectQuad_DrawSingle: scales every vertex and quad center	
-D_L06_001620DC	blarg_tube_base_z	tube draws put it in the matrix z; spawn_moby_breakup_effect spawns shards 0.5..4.5 above it	
-D_L06_001F3200	blarg_tube_mesh64_verts	DrawBackdropMesh: vertex table indexed by the corner list	
-D_L06_001F3800	blarg_tube_mesh64_corner_indices	DrawBackdropMesh: 4 (vertex, uv) short pairs per quad, 64 quads	
-D_L06_001F3C00	blarg_tube_mesh64_uvs	DrawBackdropMesh: uv table indexed by the corner list	
-D_L06_001FB340	blarg_tube_mesh96_centers	EffectQuad_DrawSingle: per-quad center for the back-face test	
-D_L06_001FA640	blarg_tube_mesh96_normals	EffectQuad_DrawSingle: per-quad normal; quad skipped when it faces away	
+D_L06_001620E4	blarg_tube_alpha_a	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620E8	blarg_tube_alpha_b	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620EC	blarg_tube_alpha_c	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620F0	blarg_tube_alpha_d	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620F8	blarg_tube_alpha_fix	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620F4	blarg_tube_texture	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620FC	blarg_tube_color	used only by the glass of the containment tube (class 1083)	clash
+D_L06_00162104	blarg_tube_mesh_scale	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001620DC	blarg_tube_base_z	z of the drawn glass of the containment tube	clash
+D_L06_001F3200	blarg_tube_mesh64_verts	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001F3800	blarg_tube_mesh64_corner_indices	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001F3C00	blarg_tube_mesh64_uvs	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001FB340	blarg_tube_mesh96_centers	used only by the glass of the containment tube (class 1083)	clash
+D_L06_001FA640	blarg_tube_mesh96_normals	used only by the glass of the containment tube (class 1083)	clash
 D_L06_001F7B00	blarg_tube_mesh96_verts	EffectQuad_DrawSingle: vertex table scaled per corner	
-D_L06_001F8200	blarg_tube_mesh96_corner_indices	EffectQuad_DrawSingle: 4 (vertex, uv) index pairs per quad, 96 quads	
+D_L06_001F8200	blarg_tube_mesh96_corner_indices	used only by the glass of the containment tube (class 1083)	clash
 D_L06_001F8800	blarg_tube_mesh96_uvs	EffectQuad_DrawSingle: uv table indexed by the corner list	
-func_L06_003019E0	draw_tube_mesh64_twin	same code fingerprint as DrawBackdropMesh; enqueued by the tube update when data[0] is 0	
-func_L06_00301DB0	draw_tube_mesh96_twin	same code fingerprint as EffectQuad_DrawSingle; enqueued by the tube update when data[0] is 0	
+func_L06_003019E0	draw_broken_tube_glass_twin	the other variant of draw_broken_tube_glass	
+func_L06_00301DB0	draw_tube_glass_twin	the other variant of draw_tube_glass	
 D_L06_001620D8	blarg_tube_scale	update_moby_camera_sequence_and_draw_selection: times the class scale into moby scale	
 D_L06_001620D4	blarg_tube_fade_ticks	update_moby_camera_sequence_and_draw_selection: fade level is 1 - timer/this	
 D_L06_001620E0	blarg_tube_camera_pitch_deg	update_moby_camera_sequence_and_draw_selection: degrees, converted to radians for the camera pitch	
 D_L06_0015F504	blarg_cutscene_active	update_moby_camera_sequence_and_draw_selection: set to 1 when the camera shot starts, 0 when control returns	
-D_L06_00162120	blarg_bobbing_moby_amplitude	update_moby_bobbing_and_motion: times the 600-frame sine added to the home z	
+D_L06_00162120	warship_bob_height	how far the warship pieces bob	clash
 D_L06_00201C00	fred_dialogue_name	fred_update: stored in the dialogue state +0x20 before DialogRequest_Init, like race_girl_name	
 D_L06_00162148	blarg_random_line_used	queue_moby_dialogue_line: 3 used-flags for the random line pick, cleared when all are used	
 D_L06_0016214C	blarg_random_line_used_1	queue_moby_dialogue_line: second used-flag, cleared with the others	
 D_L06_00162150	blarg_random_line_used_2	queue_moby_dialogue_line: third used-flag, cleared with the others	
-D_L06_00162194	blarg_explosion_flash_pending	ShuttleUpdate: when set, cleared and a timed flash is spawned at the hero	
-D_L06_00162198	blarg_explosion_flash_ticks	ShuttleUpdate/break_apart_shuttle_linked_mobys: duration passed to spawn_timed_projected_sprite_effect	
+D_L06_00162194	shuttle_flash_requested	makes the flash at the hero in ShuttleUpdate	clash
+D_L06_00162198	shuttle_flash_ticks	how long the flash of shuttle_flash_requested lasts	clash
 D_L06_0016219C	blarg_explosion_flash_color_a	spawn_timed_projected_sprite_effect color argument (stored at +8)	
 D_L06_001621A0	blarg_explosion_flash_color_b	spawn_timed_projected_sprite_effect color argument (stored at +0xC)	
 D_L06_00162190	shuttle_forced_departure	ShuttleUpdate: when set, the shuttle leaves with route 2 and the flag is cleared	
@@ -4618,7 +4610,7 @@ D_L06_00162258	vector_stream_alpha_c	draw_moby_vector_streams: shifted to bit 4 
 D_L06_0016225C	vector_stream_alpha_d	draw_moby_vector_streams: shifted to bit 6 of the GS ALPHA register	
 D_L06_00162270	vector_stream_color_a	draw_moby_vector_streams: first of two colors the stream draw blends	
 D_L06_00162274	vector_stream_color_b	draw_moby_vector_streams: second of two colors the stream draw blends	
-D_L06_0016D0E0	blarg_cutscene_state	update_gated_moby_effects: cutscene block with scene id +0x30, frame +0x34, camera moby +0x180	
+D_L06_0016D0E0	blarg_cutscene_state	a CutsceneState	clash
 D_L05_0016CD60	rilgar_cutscene_state	update_hoverboard_girl_cutscene_instances: moby count/list and scene id +0x30, like batalia_cutscene_state	
 D_L05_00161E78	drain_cover_spray_life	emit_drain_cover_particles: particle life ticks; drain_cover_update times the warning by it	
 D_L05_00161E6C	drain_cover_gravity	drain_cover_update: subtracted from z velocity each frame and sets the launch speed	
@@ -4648,10 +4640,10 @@ D_L05_0015F548	rilgar_fog_near_distance	update_fog_zone: fog setting float, like
 D_L05_0015F54C	rilgar_fog_far_distance	update_fog_zone: fog setting float (33792 in the second setting), like level_fog_far_distance	
 D_L05_0015F550	rilgar_fog_near_intensity	update_fog_zone: fog setting float (255 in the second setting), like level_fog_near_intensity	
 D_L05_0015F554	rilgar_fog_far_intensity	update_fog_zone: fog setting float, like level_fog_far_intensity	
-D_L05_001612C0	rilgar_zone_tint_red	update_fog_zone: byte 0 of a color tweened by the hero's side of the gate volume	
-D_L05_001612C1	rilgar_zone_tint_green	update_fog_zone: byte 1 of the tweened color	
-D_L05_001612C2	rilgar_zone_tint_blue	update_fog_zone: byte 2 of the tweened color	
-D_L05_001612C3	rilgar_zone_tint_alpha	update_fog_zone: byte 3 of the tweened color	
+D_L05_001612C0	rilgar_zone_tint_red	written with colour c by fog_zone_update	clash
+D_L05_001612C1	rilgar_zone_tint_green	written with colour c >> 8 by fog_zone_update	clash
+D_L05_001612C2	rilgar_zone_tint_blue	written with colour c >> 16 by fog_zone_update	clash
+D_L05_001612C3	rilgar_zone_tint_alpha	written with colour c >> 24 by fog_zone_update	clash
 D_L05_00161DF8	electric_gate_last_draw_frame	electric_gate_update: draw callback added once per frame, guarded by this frame number	
 D_L05_0020BA80	electric_gate_quad_uvs	draw_electric_gate_beams: 4 uv pairs copied into every quad	
 D_L05_0020BAA0	electric_gate_outer_corners	draw_electric_gate_beams: 4 corners of the layer-1 quads, raised by row	
@@ -4669,16 +4661,16 @@ D_L05_0015F4FC	rilgar_fade_level	elevator_with_button_update: ApproachValue fade
 D_L05_00161F88	lift_camera_distance	lift_camera_view: camera point distance along the moby's forward row	
 D_L05_00161F80	lift_camera_height	lift_camera_view: added to the camera point z	
 D_L05_00161F84	lift_camera_pitch_deg	lift_camera_view: degrees, converted to radians for the camera pitch	
-D_L05_00161F40	triggered_gate_rise_accel	update_triggered_gate_motion: ApproachWithVelocity accel toward topZ	
-D_L05_00161F44	triggered_gate_rise_decel	update_triggered_gate_motion: ApproachWithVelocity decel toward topZ	
-D_L05_00161F48	triggered_gate_rise_max_speed	update_triggered_gate_motion: ApproachWithVelocity speed cap toward topZ	
-D_L05_00161F4C	triggered_gate_swing_accel	update_triggered_gate_motion: SteerAngleWithVelocity accel (deg) back to 0	
-D_L05_00161F50	triggered_gate_swing_decel	update_triggered_gate_motion: SteerAngleWithVelocity decel (deg)	
-D_L05_00161F54	triggered_gate_swing_max_speed	update_triggered_gate_motion: SteerAngleWithVelocity speed cap (deg)	
+D_L05_00161F40	rising_bridge_rise_accel	used only by rising_bridge_update	
+D_L05_00161F44	rising_bridge_rise_decel	used only by rising_bridge_update	
+D_L05_00161F48	rising_bridge_rise_max_speed	used only by rising_bridge_update	
+D_L05_00161F4C	rising_bridge_swing_accel	used only by rising_bridge_update	
+D_L05_00161F50	rising_bridge_swing_decel	used only by rising_bridge_update	
+D_L05_00161F54	rising_bridge_swing_max_speed	used only by rising_bridge_update	
 D_L05_001BAE30	rilgar_saved_moby_bytes	pipe_mounted_grating_update: table passed to record_moby_context_bytes to keep the moby command byte	
 D_L05_00211E60	rilgar_ocean_grid	draw_ocean_grid_outside_clip_volumes: grid passed to draw_textured_grid	
 D_L05_00161F98	race_girl_dialogue_name	update_hoverboard_girl_cutscene_instances: macro race_girl_name, stored as the dialogue name	
-D_L05_00215F00	rilgar_race_camera_vectors	hoverboard girl update: macro race_camera_vectors, eye/look pairs for set_race_camera	
+D_L05_00215F00	rilgar_race_places	used only by place_hero and saved_pos_rot: the race start, then a place 2 from the race girl; no camera	
 D_L05_00161FB0	qwarks_bouncer_dialogue_name	qwarks_bouncer_update: stored in the dialogue state +0x20 (dialogue_name)	
 D_L05_00161FB8	shady_salesman_dialogue_name	shady_salesman_update: stored in the dialogue state +0x20 (dialogue_name)	
 D_L05_00161FC8	television_scale	television_update: times the class scale into moby scale	
@@ -5065,10 +5057,10 @@ D_L06_00161E9C	beam_barrier_draw_scale	update_beam_barrier/draw_beam_barrier_seg
 D_L06_001DB3B0	beam_barrier_segment_rotations	update_beam_barrier/draw_beam_barrier_segments: euler rotation per segment, 16-byte stride	
 D_L06_001DB320	beam_barrier_segment_offsets	update_beam_barrier/draw_beam_barrier_segments: local offset per segment, 16-byte stride	
 D_L06_00161F84	alien_queen_walk_speed	alien_queen_update: target speed toward or away from the target and back home (x frame_time)	
-D_L06_00161FAC	blarg_slide_pair_open_a	update_moby_pair_transforms: open distance of the first moby along the axis	
-D_L06_00161FB0	blarg_slide_pair_open_b	update_moby_pair_transforms: open distance of the partner moby, opposite way	
-D_L06_00161FB4	blarg_slide_pair_stutter_a	update_moby_pair_transforms state 4: stutter target distance of the first moby	
-D_L06_00161FB8	blarg_slide_pair_stutter_b	update_moby_pair_transforms state 4: stutter target distance of the partner	
+D_L06_00161FAC	split_door_open_distance	only the split door reads it	clash
+D_L06_00161FB0	split_door_lower_open_distance	only the split door reads it	clash
+D_L06_00161FB4	split_door_jam_distance	only the split door reads it	clash
+D_L06_00161FB8	split_door_lower_jam_distance	only the split door reads it	clash
 D_L06_00161E00	drawbridge_upper_min_slide	update_drawbridge_segment_transforms: base of the lowest slide of the upper pieces	
 D_L06_00161E04	drawbridge_upper_slide_step	update_drawbridge_segment_transforms: added per upper piece (4 - j) to that base	
 D_L06_00161E98	beam_barrier_strand_length	update_beam_barrier/animate_beam_barrier_strands: strand length, split into 30 steps around 0	
@@ -5077,12 +5069,12 @@ D_L06_00161E80	beam_barrier_strand_color	draw_beam_barrier_segments: colour fade
 D_L06_00161E8C	beam_barrier_uv_phase	animate_beam_barrier_strands: 0..1 phase stepped each frame, last draw param	
 D_L06_00161F68	alien_snapper_steer_half_arc	Snapper_GetSteerAngle: +/- degrees of the allowed steer range	
 D_L06_00161F90	alien_queen_attack_range	alien_queen_update: chases beyond it, attacks inside it within the attack arc	
-D_L06_00161FC4	blarg_slide_pair_accel	update_moby_pair_transforms: ApproachWithVelocity accel of the slide	
-D_L06_00161FC8	blarg_slide_pair_decel	update_moby_pair_transforms: ApproachWithVelocity decel (x frame_time_sq)	
-D_L06_00161FCC	blarg_slide_pair_max_speed	update_moby_pair_transforms: ApproachWithVelocity max speed (x frame_time)	
-D_L06_00161FD0	blarg_slide_pair_rot_accel	update_moby_pair_transforms: degrees, rotation accel	
-D_L06_00161FD4	blarg_slide_pair_rot_decel	update_moby_pair_transforms: degrees, rotation decel	
-D_L06_00161FD8	blarg_slide_pair_rot_max_speed	update_moby_pair_transforms: degrees, rotation max speed	
+D_L06_00161FC4	split_door_jam_accel	only the split door reads it	clash
+D_L06_00161FC8	split_door_jam_decel	only the split door reads it	clash
+D_L06_00161FCC	split_door_jam_max_speed	only the split door reads it	clash
+D_L06_00161FD0	split_door_jam_tilt_accel	only the split door reads it	clash
+D_L06_00161FD4	split_door_jam_tilt_decel	only the split door reads it	clash
+D_L06_00161FD8	split_door_jam_tilt_max_speed	only the split door reads it	clash
 D_L06_00161FF0	blarg_lift_scale	update_hero_triggered_moby_height_cycle: times the class scale gives the lift scale	
 D_L06_00161FF4	blarg_lift_max_speed	update_hero_triggered_moby_height_cycle: ApproachWithVelocity max speed (x frame_time)	
 D_L06_00161FF8	blarg_lift_accel	update_hero_triggered_moby_height_cycle: ApproachWithVelocity accel/decel (x frame_time_sq)	
@@ -5115,13 +5107,13 @@ D_L06_00161FA4	alien_queen_glow_color_b	AlienQueen_ApplyDamage: second end of th
 func_L06_002FC938	start_alien_queen_first_recovery	AlienQueen_ApplyDamage: same code as start_alien_queen_intro, run on the state 3 recovery	
 func_L06_002FCCF8	start_alien_queen_second_recovery	AlienQueen_ApplyDamage: same code as start_alien_queen_intro, run on the state 5 recovery	
 D_L06_00161F88	circler_max_speed	Circler_UpdateMovement: target speed toward the goal point (x frame_time)	
-D_L06_00161FBC	blarg_slide_pair_stutter_rot_a	update_moby_pair_transforms phase 2: target rotation of the first moby	
-D_L06_00161FC0	blarg_slide_pair_stutter_rot_b	update_moby_pair_transforms phase 2: target rotation of the partner	
-D_L06_00161FDC	blarg_slide_pair_hold_ticks_min	update_moby_pair_transforms: min ticks before the next phase after phase 2	
-D_L06_00161FE0	blarg_slide_pair_hold_ticks_max	update_moby_pair_transforms: max ticks after phase 2	
-D_L06_00161FE4	blarg_slide_pair_move_ticks_min	update_moby_pair_transforms: min ticks before the next phase after phase 1	
-D_L06_00161FE8	blarg_slide_pair_move_ticks_max	update_moby_pair_transforms: max ticks after phase 1	
-D_L06_00161FEC	blarg_slide_pair_reset	update_moby_pair_transforms state 5: nonzero sends the pair back to its start	
+D_L06_00161FBC	split_door_jam_tilt	only the split door reads it	clash
+D_L06_00161FC0	split_door_lower_jam_tilt	only the split door reads it	clash
+D_L06_00161FDC	split_door_rest_ticks_min	only the split door reads it	clash
+D_L06_00161FE0	split_door_rest_ticks_max	only the split door reads it	clash
+D_L06_00161FE4	split_door_jerk_ticks_min	only the split door reads it	clash
+D_L06_00161FE8	split_door_jerk_ticks_max	only the split door reads it	clash
+D_L06_00161FEC	split_door_jam_repeats	only the split door reads it	clash
 D_L06_00161E08	drawbridge_slide	update_drawbridge: stage 1 progress 0..20, pieces slide out by it	
 D_L06_00161E0C	drawbridge_fold_angle	update_drawbridge: stage 2 progress, degrees for the lower pieces, done at 1000	
 D_L06_00161E10	drawbridge_upper_fold_angle	update_drawbridge: stage 3 progress, degrees for the upper pieces, done at 1000	
@@ -5761,18 +5753,18 @@ D_L05_001614C4	rilgar_ship_trail_blend_d	alpha blend field D (bits 6-7) of the r
 D_L05_001614C8	rilgar_ship_trail_color_head	ribbon color at ratio 0 (newest segment)	
 D_L05_001614CC	rilgar_ship_trail_color_tail	ribbon color at ratio 1 (oldest segment)	
 D_L05_001CE070	rilgar_ship_trail_uvs	4 uv pairs of each ribbon quad	
-D_L05_00161B88	extermibot_strike_ticks	timer d+0x2D0 set when the extermibot enters strike state 7	
-D_L05_00161B78	extermibot_spark_speed	forward speed (times frame time) of the spark burst	
-D_L05_00161B80	extermibot_spark_start_w	w of the spark start vector; tenth for the second burst	
-D_L05_00161B84	extermibot_spark_end_w	w of the spark end vector; tenth for the second burst	
-D_L05_00161B7C	extermibot_spark_z_spread	random vertical spread (times frame time) of the sparks	
-D_L05_00161B6C	extermibot_spark_time_a	base of first random tick range (x..2x) of the sparks	
-D_L05_00161B70	extermibot_spark_time_b	base of second random tick range (x..1.2x) of the sparks	
-D_L05_00161B74	extermibot_spark_time_c	base of third random tick range (x..1.2x) of the sparks	
-D_L05_00161B5C	extermibot_spark_lower	PartType02Spawn lower arg of the first burst	
-D_L05_00161B60	extermibot_spark_upper	PartType02Spawn upper arg of the first burst	
-D_L05_00161B64	extermibot_spark2_lower	PartType02Spawn lower arg of the second burst	
-D_L05_00161B68	extermibot_spark2_upper	PartType02Spawn upper arg of the second burst	
+D_L05_00161B88	extermibot_aim_ticks	length of BOT_AIMS	clash
+D_L05_00161B78	extermibot_spray_speed	argument of PartType02Spawn that it fills	clash
+D_L05_00161B80	extermibot_spray_size_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161B84	extermibot_spray_size_end	argument of PartType02Spawn that it fills	clash
+D_L05_00161B7C	extermibot_spray_end_speed_z	argument of PartType02Spawn that it fills	clash
+D_L05_00161B6C	extermibot_spray_in_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161B70	extermibot_spray_mid_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161B74	extermibot_spray_out_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161B5C	extermibot_spray_color_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161B60	extermibot_spray_color_end	argument of PartType02Spawn that it fills	clash
+D_L05_00161B64	extermibot_spray2_color_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161B68	extermibot_spray2_color_end	argument of PartType02Spawn that it fills	clash
 D_L05_00161B44	extermibot_timer0_stamp	stores the EE timer 0 count (0x10000000) at the end of extermibot_update	
 D_L05_00161B90	flying_enemy_hit_knock_accel	f80 (times frame time sq) set on a non-lethal hit	
 D_L05_00161B94	flying_enemy_kill_knock_accel	f80 (times frame time sq) set on a killing hit	
@@ -5785,30 +5777,30 @@ D_L05_00161B38	flying_enemy_glow_color_b	second glow color tweened by a sine ont
 D_L05_00161BB8	extermitank_move_speed	d+0x94 speed (times frame time) set at init	
 D_L05_00161BB0	extermitank_tread_speed_ref	divides the tank speed into the two tread children's +0x58 rate	
 D_L05_00161BB4	extermitank_tread_turn_scale	turn value times this added/subtracted on the two tread rates	
-D_L05_00161C34	extermitank_death_ticks	timer d+0x19E set after the death explosion	
-D_L05_00161BCC	extermitank_spray_lower	PartType02Spawn lower arg of the joint 2 spray	
-D_L05_00161BD0	extermitank_spray_upper	PartType02Spawn upper arg of the joint 2 spray	
-D_L05_00161BD4	extermitank_spray_time_a	base of first random tick range (x..2x) of the spray	
-D_L05_00161BD8	extermitank_spray_time_b	base of second random tick range (x..1.2x) of the spray	
-D_L05_00161BDC	extermitank_spray_time_c	base of third random tick range (x..1.2x) of the spray	
+D_L05_00161C34	extermitank_removal_ticks	goes into removal_timer	clash
+D_L05_00161BCC	extermitank_spray_color_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161BD0	extermitank_spray_color_end	argument of PartType02Spawn that it fills	clash
+D_L05_00161BD4	extermitank_spray_in_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161BD8	extermitank_spray_mid_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161BDC	extermitank_spray_out_ticks_min	argument of PartType02Spawn that it fills	
 D_L05_00161BE0	extermitank_spray_speed	forward speed of the spray start vector	
-D_L05_00161BE4	extermitank_spray_rise	vertical speed (0.9-1.1x) of the spray start vector	
+D_L05_00161BE4	extermitank_spray_speed_z	argument of PartType02Spawn that it fills	clash
 D_L05_00161BE8	extermitank_spray_end_speed	forward speed of the spray end vector	
-D_L05_00161BEC	extermitank_spray_end_rise	vertical speed (0.9-1.1x) of the spray end vector	
-D_L05_00161BF0	extermitank_spray_start_w	w of the spray start vector	
-D_L05_00161BF4	extermitank_spray_end_w	w of the spray end vector	
+D_L05_00161BEC	extermitank_spray_end_speed_z	argument of PartType02Spawn that it fills	clash
+D_L05_00161BF0	extermitank_spray_size_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161BF4	extermitank_spray_size_end	argument of PartType02Spawn that it fills	clash
 D_L05_00161BF8	extermitank_spray_end_spread_deg	random degrees spread of the spray end direction	
-D_L05_00161BFC	extermitank_spray2_lower	PartType02Spawn lower arg of the second spray	
-D_L05_00161C00	extermitank_spray2_upper	PartType02Spawn upper arg of the second spray	
-D_L05_00161C04	extermitank_spray2_time_a	base of first random tick range (x..2x) of the second spray	
-D_L05_00161C08	extermitank_spray2_time_b	base of second random tick range (x..1.2x) of the second spray	
-D_L05_00161C0C	extermitank_spray2_time_c	base of third random tick range (x..1.2x) of the second spray	
+D_L05_00161BFC	extermitank_spray2_color_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161C00	extermitank_spray2_color_end	argument of PartType02Spawn that it fills	clash
+D_L05_00161C04	extermitank_spray2_in_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161C08	extermitank_spray2_mid_ticks_min	argument of PartType02Spawn that it fills	clash
+D_L05_00161C0C	extermitank_spray2_out_ticks_min	argument of PartType02Spawn that it fills	
 D_L05_00161C10	extermitank_spray2_speed	forward speed of the second spray start vector	
-D_L05_00161C14	extermitank_spray2_rise	vertical speed (0.7-1.5x) of the second spray start vector	
+D_L05_00161C14	extermitank_spray2_speed_z	argument of PartType02Spawn that it fills	clash
 D_L05_00161C18	extermitank_spray2_end_speed	forward speed of the second spray end vector	
-D_L05_00161C1C	extermitank_spray2_end_rise	vertical speed (0.7-1.5x) of the second spray end vector	
-D_L05_00161C20	extermitank_spray2_start_w	w of the second spray start vector	
-D_L05_00161C24	extermitank_spray2_end_w	w of the second spray end vector	
+D_L05_00161C1C	extermitank_spray2_end_speed_z	argument of PartType02Spawn that it fills	clash
+D_L05_00161C20	extermitank_spray2_size_start	argument of PartType02Spawn that it fills	clash
+D_L05_00161C24	extermitank_spray2_size_end	argument of PartType02Spawn that it fills	clash
 D_L05_00161C2C	extermitank_spray2_spread_deg	random degrees spread of the second spray start direction	
 D_L05_00161C28	extermitank_spray2_end_spread_deg	random degrees spread of the second spray end direction	
 D_0015EF38	rilgar_hoverboard_races_finished	incremented when a race finishes on level 5; scales racer speeds down to 0.77	
@@ -5827,7 +5819,7 @@ D_L05_00161DF0	rilgar_water_gate_accel	ApproachWithVelocity accel/decel (times f
 D_L05_00161DF4	rilgar_water_gate_max_speed	ApproachWithVelocity max speed (times frame time) of the water level in states 1-2	
 D_L05_00161DD0	rilgar_water_override_patch	patch index whose h1E is forced to rilgar_water_override_value	
 D_L05_00161DD4	rilgar_water_override_value	h1E value forced on the override patch	
-D_L05_0020B6C0	rilgar_water_patch_h1e	per-patch h1E value restored when the patch is visible	
+D_L05_0020B6C0	rilgar_water_tile_blocks	copied into PoolTile.blocks	
 D_L05_0020B720	rilgar_flood_stage_ticks	6 ticks per flood stage, base values scaled by the slowdown	
 D_L05_0020B738	rilgar_flood_stage_speeds	6 rise speeds per flood stage, base values divided by the slowdown	
 D_L05_0020B750	rilgar_flood_stage_base_ticks	unscaled source of rilgar_flood_stage_ticks	
@@ -8070,25 +8062,25 @@ D_L05_00161FA8	rilgar_big_head_scale	attach_big_head_cheat_manipulator: uniform 
 D_L05_00162088	rilgar_glow_tip_offset	glow/contact explosion: tip point = pos + rot_row2 * it	
 D_L05_00161980	rilgar_faucet_rest_color	update_hydrodisplacer_faucet_pulse_color: colour at 0 pulse and the tween base	
 D_L05_001619CC	rilgar_hoverboard_trail_start_color	hoverboard_update: start-colour arg of PartType04Spawn/PartType21Spawn	
-D_L05_00161DB4	rilgar_wobble_quad_blend_a	draw_moby_wobble_quads: alpha blend field at bit 0	
-D_L05_00161DB8	rilgar_wobble_quad_blend_b	draw_moby_wobble_quads: alpha blend field at bit 2	
-D_L05_00161DBC	rilgar_wobble_quad_blend_c	draw_moby_wobble_quads: alpha blend field at bit 4	
-D_L05_00161DC0	rilgar_wobble_quad_blend_d	draw_moby_wobble_quads: alpha blend field at bit 6	
-D_L05_00161DC4	rilgar_wobble_quad_start_color	draw_moby_wobble_quads: tween start colour	
-D_L05_00161DC8	rilgar_wobble_quad_end_color	draw_moby_wobble_quads: tween end colour	
-D_L05_00161DCC	rilgar_wobble_quad_texture	draw_moby_wobble_quads: effect texture index	
-D_L05_00161984	rilgar_faucet_pulse_color_a1	update_hydrodisplacer_faucet_pulse_color: pulse colour from, when byte 0xBC == 1	
-D_L05_00161988	rilgar_faucet_pulse_color_b1	update_hydrodisplacer_faucet_pulse_color: pulse colour to, when byte 0xBC == 1	
-D_L05_0016198C	rilgar_faucet_pulse_color_a2	update_hydrodisplacer_faucet_pulse_color: pulse colour from, other mode	
-D_L05_00161990	rilgar_faucet_pulse_color_b2	update_hydrodisplacer_faucet_pulse_color: pulse colour to, other mode	
+D_L05_00161DB4	searchlight_beam_blend_a_selector_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DB8	searchlight_beam_blend_b_selector_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DBC	searchlight_beam_blend_c_selector_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DC0	searchlight_beam_blend_d_selector_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DC4	searchlight_beam_start_color_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DC8	searchlight_beam_end_color_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161DCC	searchlight_beam_texture_index_gp	only draw_searchlight_beam uses it	clash
+D_L05_00161984	faucet_usable_pulse_start_color_gp	0x16 is ITEM_HYDRODISPLACER, green	clash
+D_L05_00161988	faucet_usable_pulse_end_color_gp	0x16 is ITEM_HYDRODISPLACER, green	clash
+D_L05_0016198C	faucet_unusable_pulse_start_color_gp	any other item or none, red	clash
+D_L05_00161990	faucet_unusable_pulse_end_color_gp	any other item or none, red	clash
 D_L05_0015FD48	rilgar_mission_state	floor_button_update: u8 per mission, 0xFF means none; L00 mission_state slot	
-D_L05_00215F40	rilgar_path_local_points	transform_moby_vector_table_to_world_space: 7 local vectors turned into path points	
+D_L05_00215F40	taxi_barrier_points	the points lay_taxi_barrier_path places in the world	clash
 D_L05_00162090	rilgar_glow_debris_forward_speed	update_moby_glow_and_contact_explosion: debris vel = rot_row0 * it	
 D_L05_00162094	rilgar_glow_debris_up_speed	update_moby_glow_and_contact_explosion: added to debris vel z	
 D_L05_00215FB0	rilgar_glow_quad_corners	draw_moby_glow_sprite: 4 corner vectors scaled by size	
 D_L05_0016208C	rilgar_glow_camera_pull	draw_moby_glow_sprite: moves the sprite toward the camera by it	
-D_L05_00167300	rilgar_camera_moby	set_camera_follow_parameters: moby whose +0x70 block gets the follow params	
-D_L05_00167304	rilgar_camera_init_source	reset_camera_from_source_transform: matrix copied into the camera	
+D_L05_00167300	rilgar_current_camera	gCamera + 0x180, a Camera pointer	
+D_L05_00167304	rilgar_previous_camera	gCamera + 0x184, a Camera pointer	
 D_L05_00162268	rilgar_orbit_camera_tilt_gain	update_orbit_camera_position: blend target = dot * it	
 D_L01_001619E4	novalis_birdbot_fly_speed	birdbot_update: flight speed f1B8 ramps up to it * g_frame_time	
 D_L01_00161C60	novalis_bomber_jet_min_scale	bomber_jet_update: lower clamp of the camera-distance scale	
@@ -8130,13 +8122,13 @@ D_L07_002049C0	umbris_water_patch_coords	WaterPlateUpdate: [36][4] ints fed to R
 D_L07_00161358	umbris_pool_draw_count	WaterPlateUpdate sets 0x24; RippleDisturb count arg; L01 pool_draw_count slot	
 D_L07_00161350	umbris_pool_draw_tiles	WaterPlateUpdate points it at the water grids; RippleDisturb arg; L01 pool_draw_tiles slot	
 D_L07_00211840	umbris_boltcrate_no_group_msg	boltcrate update: printf when get_first_moby_in_group fails	
-D_L07_00211870	umbris_boltcrate_too_few_msg	boltcrate update: printf when the group ends before child_count	
+D_L07_00211870	mine_group_too_few_mines_message	its text, printed by mine_group_update	
 D_L07_002118C0	umbris_boltcrate_group_end_msg	boltcrate update: printf when the group ends at the last child	
 D_L07_00173F80	umbris_coll_hit_normal	update_linear_projectile: vec_reflect normal; L00 coll_hit_normal slot	
 D_L07_0017FFC0	umbris_moby_lights	WaterPlateUpdate: light dir read from +0x10/+0x14; L00 level_moby_lights slot	
 D_L07_00161354	umbris_pool_draw_tex	WaterPlateUpdate points it at the patch coords; L01 pool_draw_tex slot	
 D_L07_001DD100	umbris_water_grids	36 ripple patches: RipplePatchesInit, render_water_grids, neighbour init	
-D_L07_00208820	umbris_ocean_scaled_table	ocean_umbris_update: prepare_scaled_table_with_byte_128(it, 2/3)	
+D_L07_00208820	umbris_ocean_grid	the TexturedGrid that ocean_umbris_update sets up	clash
 D_L07_00160064	umbris_moby_list	update_fading_ring_effect walks it by the +0x28 next pointer; like other levels' moby_list	
 D_L07_00211A10	umbris_sharkigator_no_path_msg	initialize_sharkigator: printf when the +0x110 path is -1	
 D_L07_00211A48	umbris_sharkigator_no_other_path_msg	initialize_sharkigator: printf when the +0x144 path is -1	
@@ -8513,19 +8505,19 @@ D_0015EF14	hero_scale	HeroAttachManipulators: hero manipulator scale, clamped to
 D_L00_0017A708	source_bone4_joints_class1b1	configure_moby_from_source_bone4: pack_pose joint list for class 0x1B1	
 D_L00_0015F788	source_bone4_joints_default	configure_moby_from_source_bone4: pack_pose joint list for other classes	
 D_001416F8	health_hud_bank_data	show_health_hud: data block passed with the health HUD callbacks	
-D_L07_0020DE88	snagglebeast_rope_row_alpha	draw_rope_strips: per-row short alpha clamped to 0..64 for the strip colors	
-D_L07_00161BFC	snagglebeast_rope_reset_pending	detach_snagglebeast_rope_particles: set to 1; rope init runs once and clears it	
-D_L07_00161C00	snagglebeast_rope_clear_pending	detach_snagglebeast_rope_particles: set to 1; rope init then clears the 200 particle slots	
-D_L07_0020C9C0	snagglebeast_rope_ring_offsets	update_snagglebeast_rope: 20 profile vectors scaled and turned per row	
+D_L07_0020DE88	suction_beam_alpha	alpha of each row of the boss's suction beam	clash
+D_L07_00161BFC	suction_beam_reset_pending	used only by the boss's suction beam	clash
+D_L07_00161C00	suction_beam_sparks_reset_pending	used only by the boss's suction beam	clash
+D_L07_0020C9C0	suction_beam_circle	same use as suck_beam_circle	clash
 D_L07_00173F40	umbris_coll_hit	update_snagglebeast_chase_movement: hit block (+0x18 moby), like coll_hit_result	
 D_L07_0020C980	snagglebeast_big_head_manipulator	apply_snagglebeast_big_head_cheat: manipulator with 2.75 scale when the cheat is on	
-D_L07_00179BC0	umbris_item_defs	snagglebeast_update: 0x4C-byte records like item_defs; +0x3C count read per slot	
-D_L07_0020C8C0	snagglebeast_stage_item_slots	snagglebeast_update: item slot per stage at d+0x164; -1 ends the sequence	
-D_L07_0020DE60	snagglebeast_rope_bend_angles	update_snagglebeast_rope: per-row smoothed bend angle for Camera_SmoothAngle	
+D_L07_00179BC0	umbris_item_defs	the level's item table, 0x4C records, as kerwan_item_defs; the NTSC name l07_ammo_transfer_records does not fit	clash
+D_L07_0020C8C0	snagglebeast_ammo_items	column 0 indexes weapon_ammo_counts and umbris_item_defs, the row is the boss's phase, -1 ends it	
+D_L07_0020DE60	suction_beam_turn_speeds	same use as suck_beam_turn_speeds	clash
 D_L07_00173F70	umbris_coll_resolved_pos	snagglebeast debris update: umbris_coll_hit +0x30 push-out position, like coll_resolved_pos	
-D_L07_00161C10	snagglebeast_rope_timer	update_snagglebeast_rope: frame counter up to 60 ticks, then reset	
-D_L07_00161C14	snagglebeast_rope_wobble_phase	update_snagglebeast_rope: angle advanced 0.1 per frame for the ring size wobble	
-D_L07_0020DDC0	snagglebeast_rope_centers	update_snagglebeast_rope: 10 row centers starting at the anchor	
+D_L07_00161C10	suction_beam_timer	used only by the boss's suction beam	
+D_L07_00161C14	suction_beam_wobble_phase	used only by the boss's suction beam	
+D_L07_0020DDC0	suction_beam_points	the 10 points of the boss's suction beam	
 D_001CE300	particle_texture_ptrs	ParseParticleTexs: per-texture pointer into particle_texture_data; read by PartType02Spawn	
 D_001CE500	particle_texture_data	ParseParticleTexs: buffer the particle texture block is copied into	
 D_001CDD00	particle_texture_ranges	ParseParticleTexs: {addr<<4+x, addr<<4+log2dim} pairs, counted by particle_texture_range_count	
@@ -8577,7 +8569,7 @@ D_L09_00161958	ground_melee_enemy_settings	update_ground_melee_enemy: settings b
 D_L09_0015F6B8	gaspar_draw_frame_load	Moby1885Update: spawns only below 0.85, like level_draw_frame_load	
 D_L09_0016016C	gaspar_scene_points	Moby1885Update: 0x80-byte point records (+0x30 pos), like gemlik_scene_points	
 D_L06_00179C90	blarg_help_popup_state	same f0==0 && f24==-1 idle test as aridia_help_popup_state	
-D_L06_00167680	blarg_camera_moby	checked f86!=5 before CameraScript, as aridia_camera_moby	
+D_L06_00167680	blarg_camera	a Camera * (CameraSystem.current)	
 D_L06_001621D8	scatter_explode_phase2_ticks	PartType02Spawn 2nd timing arg (x1.0-1.2) in ScatterPiecesExplode	
 D_L06_001621DC	scatter_explode_phase3_ticks	PartType02Spawn 3rd timing arg (x0.8-1.0) in ScatterPiecesExplode	
 D_L06_001621F4	shuttle_debris_phase2_ticks	PartType02Spawn 2nd timing arg with jitter in break_apart_shuttle_linked_mobys	
@@ -9226,7 +9218,7 @@ D_L03_001BA9E0	kerwan_current_level_state	live level block, .collected[save_id] 
 D_L03_001BB640	kerwan_checkpoint_level_state	saved level block (.collected checked at spawn); like L00 checkpoint_level_state	
 D_L04_00174070	eudora_coll_resolved_pos	position copied back after coll_sphere/coll_capsule push-out; like L00 coll_resolved_pos	
 D_L15_001744C0	quartu_coll_hit	CollisionHit block (normal, resolved pos at +0x30); like the other levels' coll_hit	
-D_L07_0015FD08	umbris_mission_group_state	u8 per mission group, 0xFF means none; like kerwan_mission_group_state	
+D_L07_0015FD08	umbris_mission_state_at_load	a copy of saved_mission_state that level_gameplay_loading.c makes when the level loads	
 D_L07_00161D30	umbris_ammo_ratio_item_ids	-1-terminated item id list; each item's ammo/max ratio is checked against lo/hi percent	
 D_L07_00161D68	umbris_scene_trail_speed	joint-to-joint vector scaled to this length as the trail particle velocity	
 D_L07_00161D6C	umbris_scene_trail_glow_size	draw_trail size arg a for the outer particles	
@@ -9543,7 +9535,7 @@ D_L03_00161B80	taxi_rocking_second_phase_rate_degrees	second rocking phase rate 
 D_L07_001670D0	beam_cross_axis	vector crossed (FastVecCross) with the beam direction to get the side jitter in draw_collision_clipped_moby_beam	
 D_L04_00198040	eudora_class_slot_by_id	byte table indexed by moby class id giving class_slot, like g_class_slot	
 D_L04_001DCA60	suck_cannon_no_exit_fmt	printf format printed with save_id when the suck cannon has no exit moby	
-D_L05_001613A0	hero_clip_volume_bounds	vec4 copied from the found target, w=48, z bobbed; read with hero_inside_clip_volume	
+D_L05_001613A0	shark_water_place	the hero's place at the height of the sea; only the sharkigator reads it	
 D_L06_0017A110	blarg_idle_fidgets	0x70-byte fidget records indexed by pick_idle_fidget, like the other *_idle_fidgets	
 D_L07_001C43B0	umbris_item_price_table	24-byte item records (like item_price_table); max ammo read per item in update_equalizer_ammo_spawner	
 D_L07_00211DE0	ammo_spawner_missing_link_fmt	printed when the spawner's volume or path index is -1	
@@ -9551,8 +9543,8 @@ D_L07_00211E20	ammo_spawner_deleted_fmt	printed with the moby class before the b
 D_L07_00211E40	ammo_spawner_count_fmt	printed with the ammo count and the per-batch count	
 D_L07_00211E68	ammo_spawner_place_fmt	printed with item, batch count, spawn xyz and path offset per placed batch	
 D_L07_00211E98	ammo_spawner_remainder_fmt	printed with the remaining count when the last batch is smaller	
-D_L07_00161C20	snagglebeast_rope_sway_from	start offset of the rope sway lerp; takes the target value every 60 ticks	
-D_L07_00161C30	snagglebeast_rope_sway_to	target offset of the rope sway lerp, re-picked at a random angle	
+D_L07_00161C20	suction_beam_sway_from	used only by the boss's suction beam	
+D_L07_00161C30	suction_beam_sway_to	used only by the boss's suction beam	
 D_L08_0015F694	bomber_tank_part1_destroyed	set when part 1 is killed by class 0x661; with part 2 it fires the voice line	
 D_L08_0015F698	bomber_tank_part2_destroyed	set when part 2 is killed by class 0x661	
 D_L08_0015F69C	bomber_tank_part3_destroyed	set when part 3 is killed by class 0x661	
@@ -9721,9 +9713,9 @@ D_L02_001BBB40	aridia_moby_collected	tresspasser_pad_update: .collected[save_id]
 D_L02_001CBB70	aridia_interp_dma_ref_block	build_interpolated_dma_packet: 3-qword block sent by a DMA ref tag at the packet start	
 D_L05_0015F050	rilgar_camera_descriptors	camera rows by cam->preset with the preset pointer at +0x1C; same slot as the other levels' camera_descriptors	
 D_L05_00174378	rilgar_coll_resolved_pos_z	rilgar_coll_hit+0x38 = z of coll_resolved_pos; camera height springs to it after the probe hits	
-D_L05_001D6B00	rilgar_wobble_quad_uvs	draw_moby_wobble_quads: 4 uv pairs copied into both quads	
-D_L05_001D6B20	rilgar_wobble_quad_a_verts	draw_moby_wobble_quads: 4 base corners of the first quad, offset each pass	
-D_L05_001D6B60	rilgar_wobble_quad_b_verts	draw_moby_wobble_quads: 4 base corners of the second quad, offset each pass	
+D_L05_001D6B00	searchlight_beam_texcoords	only draw_searchlight_beam uses it	clash
+D_L05_001D6B20	searchlight_beam_wide_corners	only draw_searchlight_beam uses it	clash
+D_L05_001D6B60	searchlight_beam_narrow_corners	only draw_searchlight_beam uses it	clash
 D_00141A18	usage_stats_entry26_count	usage_stats+0xD0 (8-byte records): count of entry 26; zero (with the help unseen) lets tesla_claw_update raise help 0x81	
 D_00141E70	tesla_claw_help_shown_count	help_records[0x81].count; tesla_claw_update calls Help_Request(0x4E30, 0x81) only while it is zero	
 D_L00_00161558	joint_beam_alt_joint_ids	draw_joint_aligned_beam_effect: joint id pair read from the child when data->f4 is set	
@@ -9894,7 +9886,7 @@ D_L04_00174068	eudora_coll_hit_z	eudora_coll_hit_point+8; returned as the ground
 D_L04_001CABB8	eudora_leg_rig_anim_b7_values	13x4 byte table; [anim index][0] goes to the leg rig's unkB7 for the matching animation	
 D_0013D56C	weapon_ammo_counts_15	weapon_ammo_counts+0x3C, element 15; help fires when it is >= 20	
 D_0013F74C	g_hero_ground_moby	g_hero+0x2FC, the ground_moby field (structs/hero.h)	
-D_0014172A	active_marker_id	short written with vars->marker by the rilgar lift camera and the blarg boss (data+0x108)	
+D_0014172A	hero_path_constrain_pending	g_hero + 0x22DA, the field path_constrain_pending	
 D_00141820	item_usage_entry20_base	item_usage+0xA0 (record 20); the L05 field view adds US offsets to it	
 D_L05_00174358	rilgar_coll_hit_moby	rilgar_coll_hit+0x18, the hit moby (class 0x1F6/0x59F checked); like novalis_coll_hit_moby	
 D_L05_00174360	rilgar_coll_hit_point	rilgar_coll_hit+0x20; like eudora_coll_hit_point	
@@ -9915,17 +9907,17 @@ D_L05_001612C8	rilgar_water_ripple_params_0	first of four ripple values set with
 D_L05_001612CC	rilgar_water_ripple_params_1	second ripple value, set to 20480.0	
 D_L05_001612D0	rilgar_water_ripple_params_2	third ripple value, set to 255.0	
 D_L05_001612D4	rilgar_water_ripple_params_3	fourth ripple value, set to 26.0	
-D_L05_00161C38	extermitank_vars_b58_init	constant after extermitank_death_ticks; truncated into vars+0x58 at spawn	
-D_L05_00161C3C	extermitank_vars_b5a_init	constant x8 truncated into vars+0x5A at spawn	
+D_L05_00161C38	extermitank_look_range	goes into info.look_range	
+D_L05_00161C3C	extermitank_look_height	times 8 into info.look_height	
 D_L05_00180440	rilgar_light_heading_block	block whose +0x10/+0x14 pair gives the atan2 angle for g_light's direction	
-D_0013D5D6	item_available_14	item_available+0xE, owned flag of item 14	
+D_0013D5D6	item_available_taunter	item_available[ITEM_TAUNTER]	clash
 D_00141D00	help_records_83_count	help_records+0x298, count of 8-byte record 83	
 D_L06_0015F508	scripted_camera_sequence_mode	set to 0x12 right after scripted_camera_sequence_active (its neighbour) is set to 1	
-D_L06_00162184	shuttle_alt_scale	float the shuttle blends to/from opposite shuttle_scale in fC4/fC8 when it switches side	
+D_L06_00162184	shuttle_scale_at_warship	the shuttle's scale at stop 1, the warship	clash
 D_L06_00161DB4	toxic_gas_vent_near_d50_value	float toxic_gas_vent_update stores in vars+0x50 while the hero is in its volume	
 D_L06_00161DB8	toxic_gas_vent_near_anim_time	float toxic_gas_vent_update stores in anim_time while the hero is in its volume	
 D_L06_00161F80	alien_queen_scale_manip_flag	int flag passed to Manipulator_ApplyScale with scale 1.9 in the alien queen update	
-D_L06_001679D0	blarg_camera_slots	48 0xA0-byte records whose +0x86 kind 0x12 goes to SetTableEntryFlagIfKind18; like gCameraSlots	
+D_L06_001679D0	l06_camera_records	48 records of 0xA0 bytes with the camera id at 0x86, passed to release_moby_camera_control	clash
 D_L06_0016A110	blarg_camera_slot_used	48 ints, nonzero for each used blarg_camera_slots entry	
 D_L06_0015F7B8	blarg_hero_run_step_start_frames	int table indexed by hero+0x2088 for the run start frame; like hero_run_step_start_frames	
 D_L06_00167658	blarg_player_camera_yaw	referencePosition (blarg player camera at 0x167500)+0x158 yaw compared with move_yaw	
@@ -9934,8 +9926,8 @@ D_L06_00178980	blarg_moby_hit_records	0x40-byte records indexed by moby byte 0xA
 D_L06_0017C644	blarg_hero_speed_steps_3	blarg_hero_speed_bands+0xC, element 3	
 D_L06_0017C650	blarg_hero_speed_steps_6	blarg_hero_speed_bands+0x18, element 6	
 D_L07_00161BF4	snagglebeast_start_cleared_word	int the snagglebeast's state 0 zeroes; sits before snagglebeast_rope_reset_pending	
-D_L07_0020DD60	rope_grid_prev_row_base	rope_grid-0x140, so [idx][j] reads rope_grid[idx-1][j] (20 Vec4 per row)	
-D_L07_0020DDA0	rope_previous_points_prev_base	rope_previous_points-0x10, so [i] reads rope_previous_points[i-1]	
+D_L07_0020DD60	suction_beam_previous_rings	one row before suction_beam_rings	clash
+D_L07_0020DDA0	suction_beam_points_before_previous	two points before suction_beam_points	clash
 D_L07_00161288	umbris_water_ripple_params_0	first of four ripple values set with the water grids (0); same slots as novalis_water_ripple_params	
 D_L07_0016128C	umbris_water_ripple_params_1	second ripple value, set to 32768.0	
 D_L07_00161290	umbris_water_ripple_params_2	third ripple value, set to 255.0	
@@ -10233,7 +10225,7 @@ func_L00_001FEFE0	countdown_loop_tail	handwritten tail: loops back to 0x1FEFC8 w
 func_L00_002003C8	bitmap_run_length_encode	handwritten: scans a bitmap and writes run lengths (max 0xFF) to out, returns bytes written	
 func_L00_0024E798	flush_queued_texture_uploads	handwritten: level copy of flush_pending_texture_uploads; builds BITBLT/TRX + ref DMA packets per queued texture	
 func_L00_0024E8FC	miscproc_empty_function	empty function (two nops) in the miscproc block	
-D_0013D9B4	race_gates_47_flag	race_gates + 0x2FC is entry 47 .flag (16-byte {x,y,z,flag}); the Obj2F mission conditions test it	
+D_0013D9B4	fred_place_state	level_object_states[47].state; talk 47 is Fred's, who sells the Grindboots	
 D_L12_0017C2D0	hoven_hero_speed_steps_field_18	hoven speed bands (D_L12_X_f) + 0x18, read like hero_speed_bands.f18	
 D_L00_0016C880	level_render_setup_packet_default	load_level_gameplay picks it for most levels; hero state 31 zeroes its first word	
 D_L16_0016CD10	kalebo3_cutscene_scene_id	cutscene_state + 0x30 (scene id) with the L16 +0x380 shift; scenes 3..5 delete the moby	
@@ -10283,8 +10275,8 @@ D_L02_00167490	aridia_player_camera_follow	aridia_player_camera + 0x190 = Camera
 D_L02_0016755C	aridia_camera_follow_override_moby	aridia_player_camera + 0x25C (follow +0xCC); camera control activates when it equals the descriptor target	
 D_00141D60	hoverboard_race_help_shown_count	help_records + 0x5F*8 = help_records[0x5F].count; Help_Request(0x138F, 0x5F) only while zero	
 D_L05_001619E8	rilgar_hoverboard_trail_velocity_w	int converted into the w of the hoverboard trail particle velocity, next to the trail colors	
-D_L05_001BADE0	rilgar_current_level_state	live level block, .done[save_id] set; 0xC60 below the checkpoint copy like L00 current_level_state	
-D_L05_001BBA40	rilgar_checkpoint_level_state	current block + 0xC60, .done[save_id] checked at spawn; like kerwan_checkpoint_level_state	
+D_L05_001BADE0	rilgar_current_level_state	the layout of level 0's current_level_state	clash
+D_L05_001BBA40	rilgar_checkpoint_level_state	the layout of level 0's checkpoint_level_state	clash
 D_L00_00161128	vendor_camera_eye_local_offset_z	vendor_camera_eye_local_offset + 8; taken off player_camera.z for the vendor camera moby	
 D_L00_00161190	vendor_light_local_direction	rotated by the vendor moby matrix into moby light 14 direction	
 D_L00_001611A0	vendor_light_color	copied into moby light 14 color on vendor open	
@@ -11205,7 +11197,6 @@ func_L03_002C6F40	is_robot_dog_573_in_state_5	class name from tools/extract/moby
 func_L03_002C6F80	robot_dog_573_update	class name from tools/extract/moby_classes.tsv, was Moby573Update	clash
 func_L05_002D53B0	create_rocket_1475_moby	class name from tools/extract/moby_classes.tsv, was create_class_5c3_moby	clash
 func_L05_0031E670	spawn_lamp_destroyed_from_source	class name from tools/extract/moby_classes.tsv, was spawn_moby_class_5ea_from_source	clash
-func_L06_002EB2D0	check_all_listed_frog_states_fe_fd_or_10	class name from tools/extract/moby_classes.tsv, was check_all_listed_class_33b_states_fe_fd_or_10	clash
 func_L08_002DF758	spawn_rocket_435_projectile	class name from tools/extract/moby_classes.tsv, was spawn_class_1b3_projectile	clash
 func_L08_00307FF0	the_plumber_batalia_set_mode	class name from tools/extract/moby_classes.tsv, was Moby1283SetMode	clash
 func_L09_002F9A50	platform_664_update	class name from tools/extract/moby_classes.tsv, was Moby664Update	clash
@@ -11270,3 +11261,23 @@ D_L01_00179910	help_state	kept: the NTSC decomp holds its name for this symbol
 D_L06_00167500	l06_camera	kept: the NTSC decomp holds its name for this symbol	
 D_L11_0016016C	path_points_14b0	kept: the NTSC decomp holds its name for this symbol	
 D_0013DE78	weapon_ammo_bought_totals	ammo bought for each item, next to weapon_ammo_pickup_totals (update_vendor_purchase)	
+func_L02_002F9ED8	pose_camera_set_springs	sets the pose camera's six spring values; the NTSC name set_selected_object_float_triplets does not say so	clash
+func_L00_001FEF78	fast_dec_byte_timer	counts a u8 down: 1 when it is 0 already, 2 when it reaches 0, else 0 (handwritten asm); the NTSC name fast_subtract_rotations_cf does not fit the body	clash
+D_L05_001B1E78	rilgar_dialogue_step_lists	lists of DialogStep by talk index; the NTSC name race_entries does not fit	clash
+func_L07_00319230	update_snagglebeast_suction_beam	same as suck_beam_update; the NTSC name calls the beam a rope	clash
+D_L07_0020DEA0	suction_beam_rings	10 rows of 20 corners of the boss's suction beam	clash
+D_L07_0020DDB0	suction_beam_previous_points	one point before suction_beam_points	clash
+D_L07_0020CB00	suction_beam_sparks	the 200 sparks of the boss's suction beam	clash
+D_L07_00161C40	suction_beam_sway_angle	same use as suck_beam_wobble_angle	clash
+func_L05_00317720	latched_door_update	update of class 893, one leaf of a latched door	clash
+D_L05_0016139C	hero_in_shark_water	only shark_water_update writes it	clash
+D_L07_00173F58	umbris_coll_hit_moby	umbris_coll_hit + 0x18, CollisionHit.moby	clash
+func_L05_00319C08	flying_piece_update	the pieces of a grating (980, 981) and of Batalia's debris; no gun	clash
+func_L05_0030D678	draw_searchlight_beam	draw callback of searchlight_update	clash
+D_L06_00161D84	gas_size_start	4th value of the velocity of PartType02Spawn in the gas vent	clash
+D_L06_00161D88	gas_size_end	4th value of the velocity of PartType02Spawn in the gas vent	clash
+D_L06_00161D94	gas_in_ticks_min	in_ticks of the gas particles	clash
+D_L06_00161D98	gas_in_ticks_max	in_ticks of the gas particles	clash
+D_L06_00161D9C	gas_mid_ticks_min	mid_ticks of the gas particles	clash
+D_L06_00161DA0	gas_mid_ticks_max	mid_ticks of the gas particles	clash
+D_L06_00161DA4	gas_out_ticks	out_ticks of the gas particles	clash

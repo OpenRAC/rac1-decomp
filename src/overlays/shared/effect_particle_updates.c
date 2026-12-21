@@ -695,7 +695,7 @@ void update_fire_particle(Particle *part) {
             part->color =
                 FastTweenColor(data->color_end, data->color_start, (float)part->timer / (float)data->max_timer);
         }
-        fast_subtract_rotations_cf(&data->smoke_timer);
+        fast_dec_byte_timer(&data->smoke_timer);
         if (FastDecTimer(&part->timer)) {
             if (data->flags & FIRE_LIVES_TWICE) {
                 int life = data->max_timer * 3;

@@ -63,7 +63,7 @@ struct CutsceneTriggerVars {
     s32 camera_point; /* 0x24: camera point index, -1 is a setup error */
     s32 hero_point; /* 0x28: hero reset point index, -1 keeps the hero in place */
     s32 duration; /* 0x2C: ticks the sequence lasts */
-    s32 scripted; /* 0x30: nonzero uses jet_mount from the live camera */
+    s32 scripted; /* 0x30: nonzero uses pose_camera_start from the live camera */
     s32 script_arg; /* 0x34 */
 };
 
@@ -715,10 +715,10 @@ void cutscene_trigger_update(Moby *m) {
                 place_hero(o + 48, o + 112, HERO_STATE_STAND_STILL, 1);
             }
             if (d->scripted != 0) {
-                jet_mount(a, b, 2, d->script_arg, 0);
+                pose_camera_start(a, b, 2, d->script_arg, 0);
             } else {
                 char *o = camera_points_c + d->camera_point * 128;
-                jet_mount(o + 48, o + 112, 0, 0, 0);
+                pose_camera_start(o + 48, o + 112, 0, 0, 0);
             }
             cutscene_active = 1;
             m->state = 2;
@@ -734,9 +734,9 @@ void cutscene_trigger_update(Moby *m) {
         case 2:
             if (fast_dec_timer(&d->duration) != 0 || m->command != 1) {
                 if (d->scripted != 0) {
-                    jet_end_mount(2);
+                    pose_camera_end(2);
                 } else {
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                 }
                 request_hero_idle_state_for_vehicle_mode();
                 cutscene_active = 0;
@@ -870,7 +870,7 @@ void the_plumber_update(Moby *m) {
             if (novalis_game_mode != 2) {
                 if (*(unsigned char *)(plumber_moby->mission + (g_current_level_index_c << 4) +
                                        (int)saved_mission_state) != 255) {
-                    jet_clear_persistent(plumber_moby->mission);
+                    mission_set_done(plumber_moby->mission);
                     if (plumber_vars->i4C != -1) {
                         char *t = camera_points_c + (plumber_vars->i4C << 7);
                         set_checkpoint(t + 48, t + 112);
@@ -1033,7 +1033,7 @@ void spawn_point_update(struct Moby *moby) {
         if (vars->armed == 0 || vars->rearm != 0) {
             armed = 1;
             vars->armed = armed;
-            jet_clear_persistent(moby->mission);
+            mission_set_done(moby->mission);
             qcopy(&pos, &moby->pos);
             pos.z = probe_ground_height(&pos, 0, 0.5f);
             if (absolute_float(moby->pos.z - pos.z) > 2.0f) {
@@ -1307,7 +1307,7 @@ void gold_bolt_update(Moby *moby) {
             at2.z += 1.0f;
             clear_u64_value(&look2);
             look2.z = FastSubRots(vars->home.w, DEG(90));
-            jet_mount(&at2, &look2, 1, 0, 0);
+            pose_camera_start(&at2, &look2, 1, 0, 0);
             set_camera_position(&at2);
             set_camera_rotation(&look2);
             qcopy(&moby->pos, &hero_00309078.motion.pos);
@@ -1356,7 +1356,7 @@ void gold_bolt_update(Moby *moby) {
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
             place_hero(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
-            jet_end_mount(0);
+            pose_camera_end(0);
             memcard_Save(0, -1);
             DeleteMoby(moby);
             break;

@@ -261,9 +261,9 @@ void sentrybot_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            vars->info.kind = 3;
+            vars->info.max_health = 3;
             vars->info.health = 3.0f;
-            vars->info.pad_6[2] = 2;
+            vars->info.weight = 2;
             vars->info.wrench_sound = 0;
             qcopy(&vars->home_pos, &m->pos);
             vars->home_yaw = m->rot.z;

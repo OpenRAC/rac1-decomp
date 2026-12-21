@@ -516,7 +516,7 @@ void batalia_cannon_update(Moby *moby) {
             Moby *node;
             moby->rot.y = 0.0f;
             moby->command = 2;
-            jet_end_mount(0);
+            pose_camera_end(0);
             moby->state = 4;
             node = (Moby *)(batalia_mobys_r + (data->platform_index << 8));
             qcopy(direction, &node->rot);
@@ -541,7 +541,7 @@ void batalia_cannon_update(Moby *moby) {
             transform_vector_by_basis(work, &D_L08_00161B20_2E16A0, &moby->rot_row0);
             FastVecAdd(work, work, &moby->pos);
             place_hero(work, direction, HERO_STATE_IDLE, 1);
-            jet_end_mount(0);
+            pose_camera_end(0);
             g_hero.motion.rot.f[2] = FastAddRots(g_hero.motion.rot.f[2], DEG(180));
             moby->state = 4;
         } else {
@@ -549,7 +549,7 @@ void batalia_cannon_update(Moby *moby) {
             int count;
             if (moby->state != CANNON_MOUNTED_CONTROL) {
                 data->camera_timer = 2;
-                jet_mount(&moby->pos, &moby->rot, 1, 0, 0);
+                pose_camera_start(&moby->pos, &moby->rot, 1, 0, 0);
             }
             moby->state = CANNON_MOUNTED_CONTROL;
             {
@@ -766,7 +766,7 @@ void batalia_cannon_update(Moby *moby) {
                                 Moby *node;
                                 moby->rot.y = 0.0f;
                                 moby->command = 2;
-                                jet_end_mount(0);
+                                pose_camera_end(0);
                                 moby->state = 4;
                                 node = (Moby *)(batalia_mobys_r + (data->platform_index << 8));
                                 qcopy(muzzle, &node->rot);
@@ -780,7 +780,7 @@ void batalia_cannon_update(Moby *moby) {
                             }
                             break;
                     }
-                    if (fast_subtract_rotations_cf(&data->target_timer) ||
+                    if (fast_dec_byte_timer(&data->target_timer) ||
                         (signed char)((
                             Moby *)batalia_mobys_r)[*(int *)((unsigned int)indices + (data->target_index << 2))]
                                 .state < 0) {

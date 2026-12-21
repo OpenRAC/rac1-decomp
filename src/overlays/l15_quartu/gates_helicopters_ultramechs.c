@@ -3014,7 +3014,7 @@ void quartu_cutscene_trigger_update(Moby *moby) {
                 if (*(unsigned char *)(*(char **)&D_L15_00160058_g + data[2] * 256 + 32) == 3) {
                     start_scene(3);
                     moby->state = 2;
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     set_hero_item_moby_flag_bit0();
                 }
             }

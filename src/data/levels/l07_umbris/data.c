@@ -78,7 +78,7 @@ u16 D_L07_0017292E[] DATA_SECTION(D_L07_0017292E) = {
 
 u32 umbris_coll_hit[6] DATA_SECTION(D_L07_00173F40) = {0};
 
-u32 debris_target[2] DATA_SECTION(D_L07_00173F58) = {0};
+u32 umbris_coll_hit_moby[2] DATA_SECTION(D_L07_00173F58) = {0};
 
 u32 umbris_coll_hit_point[4] DATA_SECTION(D_L07_00173F60) = {0};
 
@@ -88,7 +88,7 @@ u32 projectile_impact_reflection_normal[] DATA_SECTION(D_L07_00173F80) = {
 #include "data_inc/l07/D_L07_00173F80.inc"
 };
 
-u32 l07_ammo_transfer_records[] DATA_SECTION(D_L07_00179BC0) = {
+u32 umbris_item_defs[] DATA_SECTION(D_L07_00179BC0) = {
 #include "data_inc/l07/D_L07_00179BC0.inc"
 };
 
@@ -1958,23 +1958,23 @@ u32 D_L07_00208800[] DATA_SECTION(D_L07_00208800) = {
 #include "data_inc/l07/D_L07_00208800.inc"
 };
 
-u32 draw_registration_value_target[] DATA_SECTION(D_L07_00208820) = {
+u32 umbris_ocean_grid[] DATA_SECTION(D_L07_00208820) = {
 #include "data_inc/l07/D_L07_00208820.inc"
 };
 
 u32 D_L07_00208880[4112] DATA_SECTION(D_L07_00208880) = {0};
 
-u32 snagglebeast_stage_item_slots[] DATA_SECTION(D_L07_0020C8C0) = {
+u32 snagglebeast_ammo_items[] DATA_SECTION(D_L07_0020C8C0) = {
 #include "data_inc/l07/D_L07_0020C8C0.inc"
 };
 
 u32 l07_snagglebeast_big_head_manipulator[16] DATA_SECTION(D_L07_0020C980) = {0};
 
-u32 l07_rope_ring_profile_vectors[] DATA_SECTION(D_L07_0020C9C0) = {
+u32 suction_beam_circle[] DATA_SECTION(D_L07_0020C9C0) = {
 #include "data_inc/l07/D_L07_0020C9C0.inc"
 };
 
-u32 rope_particles DATA_SECTION(D_L07_0020CB00) = 0;
+u32 suction_beam_sparks DATA_SECTION(D_L07_0020CB00) = 0;
 
 u32 D_L07_0020CB04[3] DATA_SECTION(D_L07_0020CB04) = {0};
 
@@ -1982,19 +1982,19 @@ u32 D_L07_0020CB10 DATA_SECTION(D_L07_0020CB10) = 0;
 
 u32 D_L07_0020CB14[1171] DATA_SECTION(D_L07_0020CB14) = {0};
 
-u32 l07_rope_previous_ring_rows[16] DATA_SECTION(D_L07_0020DD60) = {0};
+u32 suction_beam_previous_rings[16] DATA_SECTION(D_L07_0020DD60) = {0};
 
-u32 l07_rope_previous_segment_start_points[4] DATA_SECTION(D_L07_0020DDA0) = {0};
+u32 suction_beam_points_before_previous[4] DATA_SECTION(D_L07_0020DDA0) = {0};
 
-u32 rope_previous_points[4] DATA_SECTION(D_L07_0020DDB0) = {0};
+u32 suction_beam_previous_points[4] DATA_SECTION(D_L07_0020DDB0) = {0};
 
-u32 snagglebeast_rope_centers[40] DATA_SECTION(D_L07_0020DDC0) = {0};
+u32 suction_beam_points[40] DATA_SECTION(D_L07_0020DDC0) = {0};
 
-u32 rope_segment_angular_velocities[10] DATA_SECTION(D_L07_0020DE60) = {0};
+u32 suction_beam_turn_speeds[10] DATA_SECTION(D_L07_0020DE60) = {0};
 
-u32 rope_row_alpha[6] DATA_SECTION(D_L07_0020DE88) = {0};
+u32 suction_beam_alpha[6] DATA_SECTION(D_L07_0020DE88) = {0};
 
-u32 rope_grid[] DATA_SECTION(D_L07_0020DEA0) = {
+u32 suction_beam_rings[] DATA_SECTION(D_L07_0020DEA0) = {
 #include "data_inc/l07/D_L07_0020DEA0.inc"
 };
 
@@ -2094,7 +2094,7 @@ char mine_group_not_found_message[48] DATA_SECTION(D_L07_00211840) =
 #include "data_inc/l07/D_L07_00211840.inc"
     ;
 
-char umbris_boltcrate_too_few_msg[80] DATA_SECTION(D_L07_00211870) =
+char mine_group_too_few_mines_message[80] DATA_SECTION(D_L07_00211870) =
 #include "data_inc/l07/D_L07_00211870.inc"
     ;
 

@@ -102,8 +102,8 @@ void bomber_jet_update(Moby *m) {
                 m->flags &= 0xFFBE;
                 if (d->cam174 != -1) {
                     l01_hero_set_state(114, 0);
-                    jet_mount(camera_points + (d->cam174 << 7) + 0x30, camera_points + (d->cam174 << 7) + 0x70, 0, 0,
-                              0);
+                    pose_camera_start(camera_points + (d->cam174 << 7) + 0x30, camera_points + (d->cam174 << 7) + 0x70,
+                                      0, 0, 0);
                     cutscene_active = 1;
                     m->collision = 0;
                     m->flags &= 0xEFFF;
@@ -111,7 +111,7 @@ void bomber_jet_update(Moby *m) {
                 }
             } else if (d->timer != -1) {
                 if (FastDecTimer(&d->timer)) {
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                     l01_hero_set_state(HERO_STATE_IDLE, 1);
                     cutscene_active = 0;
                     level_moby_killed[g_current_level_index][(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);

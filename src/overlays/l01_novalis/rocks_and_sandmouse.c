@@ -874,7 +874,7 @@ void agnogg_ship_front_update(Moby *moby) {
                                               novalis_saved_moby_bytes_r);
                 }
             }
-            jet_clear_persistent(moby->mission);
+            mission_set_done(moby->mission);
             if (data->rec != -1) {
                 set_checkpoint(&camera_points[data->rec].a, &camera_points[data->rec].b);
             }
@@ -2094,7 +2094,7 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                     } else if (fx_cutscene_D568.scene == 2) {
                         target = 2;
                     }
-                    cutscene_set_camera_target(fx_cutscene_D568.slot[target]);
+                    spawn_infobot_sparks(fx_cutscene_D568.slot[target]);
                 }
                 if (fx_cutscene_D568.scene == 1) {
                     if (fx_cutscene_D568.frame >= scale_ticks(472) && fx_cutscene_D568.frame <= scale_ticks(537) &&

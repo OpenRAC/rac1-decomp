@@ -1186,7 +1186,7 @@ void activate_bot_door_lock_target(unsigned char *a, unsigned char *m) {
             ((Moby *)m)->state = 2;
             Sound_PlayClassSound(0, 0, (int)m, 1076);
             ((Moby *)m)->update_dist = 255;
-            jet_clear_persistent(a[176]);
+            mission_set_done(a[176]);
             break;
     }
 }

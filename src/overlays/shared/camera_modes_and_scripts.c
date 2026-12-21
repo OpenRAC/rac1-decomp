@@ -440,7 +440,7 @@ void func_L00_001EB890_2ebf50(u8 *) __asm__("func_L00_001EB890");
 void func_L00_001ED9B0_2ebf50(void *, V_2ebf50 *, V_2ebf50 *) __asm__("func_L00_001ED9B0");
 /* Switches to the pose camera at position pa and rotation pb. mode is a PoseCameraMode, frames how long the move
    takes, and collide whether walls stop it. Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_vendor_002e9010.c, FUN_L00_002eaaa0. */
-void jet_mount(V_2ebf50 *pa, V_2ebf50 *pb, s32 mode, s32 frames, s32 collide) {
+void pose_camera_start(V_2ebf50 *pa, V_2ebf50 *pb, s32 mode, s32 frames, s32 collide) {
     Camera *cam = (Camera *)func_L00_001EB578_2ebf50(CAMERA_ID_POSE);
     V_2ebf50 a, b, c, d;
     PoseCameraState *state;
@@ -483,7 +483,7 @@ extern char hero_globals_base[];
 
 /* Lets go of the pose camera. mode picks how the next camera takes over: 0 from behind the hero, 1 from this view, 2
    with a blend, 4 from this view with a blend. */
-void jet_end_mount(int mode) {
+void pose_camera_end(int mode) {
     CameraSystem *g = (CameraSystem *)((char *)&gCameraLvl);
     Camera *obj = *(char **)&g->current;
     float a[4];

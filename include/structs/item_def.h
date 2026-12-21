@@ -22,7 +22,7 @@ typedef struct ItemDef {
     s16 pickup_text_one; /* 0x36 the same for one piece */
     u16 icon;        /* 0x38 HUD_ICON_... */
     s16 ammo_class; /* 0x3A class of its ammo that lies around, 0 or below: none */
-    u8 pad3C[2];
+    s16 min_ammo_drop; /* 0x3C the Snagglebeast shakes at least so much out of the hero at once */
     s16 max_gold;    /* 0x3E how often the gold version can be bought (assumed) */
     u8 pad40[6];
     s16 ring_text;   /* 0x46 its name in the weapon ring */

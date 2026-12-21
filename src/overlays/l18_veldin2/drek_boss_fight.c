@@ -1071,7 +1071,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     char *b = veldin2_arena_nodes + d->f2A0 * 128;
                     place_hero(b + 48, b + 112, HERO_STATE_IDLE, 1);
                 }
-                jet_clear_persistent(d->f2B0);
+                mission_set_done(d->f2B0);
                 set_checkpoint(g_hero.motion.pos.f, g_hero.motion.rot.f);
                 show_drek_boss_moby_group((int)moby, d->f204[0]);
                 start_scene(1);
@@ -1859,7 +1859,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 v0[2] = 112.6f;
                 v1[1] = -0.12f;
                 v1[2] = -2.76f;
-                jet_mount(v0, v1, 1, 0, 0);
+                pose_camera_start(v0, v1, 1, 0, 0);
                 start_scene(5);
                 d->f34C = 9;
             } else if (d->f34C == 9 && veldin2_cinematic_mode == 0) {
@@ -2692,7 +2692,7 @@ void spawn_drek_boss_firing_effects(char *moby, void *p) {
     a.v[3] = 1.0f;
     b.v[0] = 0.23f;
     b.v[3] = 1.0f;
-    fast_subtract_rotations_cf(moby + 188);
+    fast_dec_byte_timer(moby + 188);
     transform_vector_by_basis(&b, &b, moby + 192);
     FastVecAdd(c, moby + 16, &b);
     transform_vector_by_basis(&a, &a, moby + 192);

@@ -35,7 +35,7 @@ extern void draw_world_quad(void *, void *, int);
 extern float fast_atan2(float, float);
 extern void fast_euler_to_matrix(void *, void *);
 extern float fast_fmod(float, float);
-extern int fast_subtract_rotations_cf(void *);
+extern int func_L00_001FEF78(void *);
 extern void follow_camera_read_stick(int, void *, void *);
 extern void func_L00_00251388(void *, void *);
 extern void func_L00_00255B90(int);

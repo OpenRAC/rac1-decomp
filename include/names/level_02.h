@@ -514,7 +514,7 @@
 #define trackdrive_left_update                                           func_L02_002CCD18
 #define handle_sand_shark_suck_cannon_storage                            func_L02_002D7648
 #define prepare_sand_shark_for_relaunch_or_remove                        func_L02_002D7778
-#define set_selected_object_float_triplets                               func_L02_002F9ED8
+#define pose_camera_set_springs                                          func_L02_002F9ED8
 #define apply_moby_camera_control                                        func_L02_002FCE00
 #define camera_update_callback_count                                     D_L02_0015F04C
 #define textured_grid_fog_source_mode                                    D_L02_0015F558

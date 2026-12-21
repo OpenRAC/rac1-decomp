@@ -609,6 +609,130 @@ CAMERA_AT(FollowCameraState, collision, 0x1D0);
 CAMERA_AT(FollowCameraState, control, 0x220);
 CAMERA_AT(FollowCameraState, unk240, 0x240);
 
+/* CameraInfo of the camera behind the hoverboard (id 8). The second three values are for the air. */
+typedef struct HoverboardCameraInfo {
+    f32 unk00;                 /* 0x00 goes to HoverboardCameraSide.unk10 */
+    u8 pad04[28];              /* as in CameraInfo */
+    f32 side_stiffness;        /* 0x20 */
+    f32 side_damping;          /* 0x24 */
+    f32 distance;              /* 0x28 */
+    f32 height;                /* 0x2C */
+    f32 look_height;           /* 0x30 */
+    f32 air_distance;          /* 0x34 */
+    f32 air_height;            /* 0x38 */
+    f32 air_look_height;       /* 0x3C */
+    f32 stiffness;             /* 0x40 < 0 for the default */
+    f32 damping;               /* 0x44 */
+    f32 height_velocity;       /* 0x48 not a setting: the spring of the height keeps its speed here */
+} HoverboardCameraInfo;
+CAMERA_AT(HoverboardCameraInfo, side_stiffness, 0x20);
+CAMERA_AT(HoverboardCameraInfo, height_velocity, 0x48);
+
+/* Camera.type_data of that camera. The angles and the distance are from its target, while it is overhead. */
+typedef struct HoverboardCameraPlace {
+    Vec4f view;                /* 0x00 written when it starts, and not read by its own code */
+    f32 yaw;                   /* 0x10 */
+    f32 pitch;                 /* 0x14 */
+    f32 distance;              /* 0x18 */
+} HoverboardCameraPlace;
+
+/* HoverboardCameraState.mode */
+enum HoverboardCameraMode {
+    HOVERBOARD_CAMERA_BEHIND = 0,
+    HOVERBOARD_CAMERA_OVERHEAD = 1 /* while the hero flies up from a steep ramp */
+};
+
+/* Set up, but no code here reads it. */
+typedef struct HoverboardCameraUnused {
+    Vec4 unk00;                /* 0x00 */
+    u8 pad10[16];
+    f32 unk20;                 /* 0x20 */
+    f32 unk24;                 /* 0x24 */
+    s32 unk28;                 /* 0x28 */
+    s16 unk2C;                 /* 0x2C */
+    u8 pad2E[18];
+    f32 unk40;                 /* 0x40 4 : 3 */
+    u8 pad44[12];
+} HoverboardCameraUnused;
+CAMERA_SIZE(HoverboardCameraUnused, 0x50);
+
+typedef struct HoverboardCameraTarget {
+    Vec4A pos;                 /* 0x00 a point above the hero, kept above the water while the camera moves */
+    u8 pad10[16];
+    Vec4A up;                  /* 0x20 minus the hero's gravity */
+    Vec4A start;               /* 0x30 the direction where yaw is 0 */
+    s32 unk40;                 /* 0x40 this and the unknown ones below are only set */
+    struct Moby *moby;         /* 0x44 the hero's */
+    f32 unk48;                 /* 0x48 an angle */
+    f32 look_height;           /* 0x4C it looks at a point so far above pos */
+    u8 pad50[8];
+    f32 unk58;                 /* 0x58 */
+    f32 unk5C;                 /* 0x5C */
+} HoverboardCameraTarget;
+CAMERA_SIZE(HoverboardCameraTarget, 0x60);
+
+/* Where it wants to be: behind the target, and above it. */
+typedef struct HoverboardCameraOffset {
+    f32 distance;              /* 0x00 */
+    f32 unk04;                 /* 0x04 */
+    u8 pad08[8];
+    f32 height;                /* 0x10 */
+    u8 pad14[12];
+} HoverboardCameraOffset;
+CAMERA_SIZE(HoverboardCameraOffset, 0x20);
+
+/* The point it looks at moves to the side that the board points to. */
+typedef struct HoverboardCameraSide {
+    Vec4 unk00;                /* 0x00 */
+    f32 unk10;                 /* 0x10 */
+    u8 pad14[12];
+    f32 velocity[4];           /* 0x20 only the first is used */
+    u8 pad30[4];
+    f32 stiffness;             /* 0x34 */
+    f32 damping;               /* 0x38 */
+    f32 max_speed;             /* 0x3C */
+    f32 offset;                /* 0x40 */
+    u8 pad44[12];
+} HoverboardCameraSide;
+CAMERA_SIZE(HoverboardCameraSide, 0x50);
+
+/* How it swings to its place overhead. Each three are yaw, pitch and distance. */
+typedef struct HoverboardCameraSwing {
+    f32 goal[3];               /* 0x00 */
+    f32 velocity[3];           /* 0x0C */
+    f32 stiffness[3];          /* 0x18 */
+    f32 damping[3];            /* 0x24 */
+} HoverboardCameraSwing;
+
+typedef struct HoverboardCameraState {
+    Vec4f velocity;            /* 0x000 */
+    f32 stiffness;             /* 0x010 */
+    f32 damping;               /* 0x014 */
+    f32 max_speed;             /* 0x018 0 for none */
+    s16 mode;                  /* 0x01C enum HoverboardCameraMode */
+    u8 pad1E[18];
+    HoverboardCameraUnused unk30; /* 0x030 */
+    HoverboardCameraTarget target; /* 0x080 */
+    HoverboardCameraOffset offset; /* 0x0E0 */
+    HoverboardCameraSide side; /* 0x100 */
+    HoverboardCameraSwing swing; /* 0x150 */
+    f32 look_height;           /* 0x180 these six are from HoverboardCameraInfo */
+    f32 distance;              /* 0x184 */
+    f32 height;                /* 0x188 */
+    f32 air_look_height;       /* 0x18C */
+    f32 air_distance;          /* 0x190 */
+    f32 air_height;            /* 0x194 */
+    u8 pad198[8];
+    Vec4A board_up;            /* 0x1A0 kept in the overhead mode, not read */
+    Vec4A bias;                /* 0x1B0 is added to its goal; nothing sets it but to 0 */
+    Vec4f bias_velocity;       /* 0x1C0 */
+    Vec4A target_pos;          /* 0x1D0 target.pos before it was kept above the water */
+} HoverboardCameraState;
+CAMERA_AT(HoverboardCameraState, target, 0x80);
+CAMERA_AT(HoverboardCameraState, side, 0x100);
+CAMERA_AT(HoverboardCameraState, swing, 0x150);
+CAMERA_AT(HoverboardCameraState, look_height, 0x180);
+CAMERA_AT(HoverboardCameraState, target_pos, 0x1D0);
 
 typedef LevelPath CameraPath;
 CAMERA_AT(CameraPath, points, 0x10);

@@ -16,11 +16,11 @@ u32 blarg_camera_pos[6] DATA_SECTION(D_L06_00167640) = {0};
 
 u32 blarg_player_camera_yaw[10] DATA_SECTION(D_L06_00167658) = {0};
 
-u32 blarg_camera_moby[116] DATA_SECTION(D_L06_00167680) = {0};
+u32 blarg_camera[116] DATA_SECTION(D_L06_00167680) = {0};
 
 u32 D_L06_00167850[96] DATA_SECTION(D_L06_00167850) = {0};
 
-u32 l06_post_death_scan_records[2512] DATA_SECTION(D_L06_001679D0) = {0};
+u32 l06_camera_records[2512] DATA_SECTION(D_L06_001679D0) = {0};
 
 u32 l06_post_death_scan_record_gates[] DATA_SECTION(D_L06_0016A110) = {
 #include "data_inc/l06/D_L06_0016A110.inc"
@@ -34,7 +34,7 @@ u32 blarg_hero_state_1e_clear_word[] DATA_SECTION(D_L06_0016D000) = {
 #include "data_inc/l06/D_L06_0016D000.inc"
 };
 
-u32 level06_camera_target_update_data[] DATA_SECTION(D_L06_0016D0E0) = {
+u32 blarg_cutscene_state[] DATA_SECTION(D_L06_0016D0E0) = {
 #include "data_inc/l06/D_L06_0016D0E0.inc"
 };
 
@@ -1982,15 +1982,15 @@ float beam_quad_corner_uvs[] DATA_SECTION(D_L06_001F31E0) = {
 #include "data_inc/l06/D_L06_001F31E0.inc"
 };
 
-float l06_backdrop_mesh_vertex_positions[] DATA_SECTION(D_L06_001F3200) = {
+float blarg_tube_mesh64_verts[] DATA_SECTION(D_L06_001F3200) = {
 #include "data_inc/l06/D_L06_001F3200.inc"
 };
 
-u32 l06_backdrop_mesh_quad_corner_index_pairs[] DATA_SECTION(D_L06_001F3800) = {
+u32 blarg_tube_mesh64_corner_indices[] DATA_SECTION(D_L06_001F3800) = {
 #include "data_inc/l06/D_L06_001F3800.inc"
 };
 
-float l06_backdrop_mesh_texture_coordinates DATA_SECTION(D_L06_001F3C00) =
+float blarg_tube_mesh64_uvs DATA_SECTION(D_L06_001F3C00) =
 #include "data_inc/l06/D_L06_001F3C00.inc"
     ;
 
@@ -2002,7 +2002,7 @@ float blarg_tube_mesh96_verts[] DATA_SECTION(D_L06_001F7B00) = {
 #include "data_inc/l06/D_L06_001F7B00.inc"
 };
 
-u32 l06_second_backdrop_mesh_quad_corner_indices[] DATA_SECTION(D_L06_001F8200) = {
+u32 blarg_tube_mesh96_corner_indices[] DATA_SECTION(D_L06_001F8200) = {
 #include "data_inc/l06/D_L06_001F8200.inc"
 };
 
@@ -2010,11 +2010,11 @@ float blarg_tube_mesh96_uvs[] DATA_SECTION(D_L06_001F8800) = {
 #include "data_inc/l06/D_L06_001F8800.inc"
 };
 
-float l06_second_backdrop_mesh_quad_normals[] DATA_SECTION(D_L06_001FA640) = {
+float blarg_tube_mesh96_normals[] DATA_SECTION(D_L06_001FA640) = {
 #include "data_inc/l06/D_L06_001FA640.inc"
 };
 
-u32 l06_second_backdrop_mesh_quad_centres[] DATA_SECTION(D_L06_001FB340) = {
+u32 blarg_tube_mesh96_centers[] DATA_SECTION(D_L06_001FB340) = {
 #include "data_inc/l06/D_L06_001FB340.inc"
 };
 

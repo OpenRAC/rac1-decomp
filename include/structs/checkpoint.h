@@ -3,6 +3,10 @@
 
 #include "structs/vector.h"
 
+/* The value of a mission in saved_mission_state when it is done, and of Moby.mission when it belongs to none */
+#define MISSION_DONE 255
+#define MISSION_NONE 255
+
 /* A few bytes of a moby that must stay as they are after the hero dies. */
 typedef struct MobyStateEntry {
     s32 offset; /* 0x0 */

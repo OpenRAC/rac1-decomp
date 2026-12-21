@@ -146,7 +146,7 @@ void decoy_update(Moby *m) {
                         }
                     }
                     destroy_decoy_on_selected_materials(m);
-                    if (fast_subtract_rotations_cf(&vars->sound_timer) != 0) {
+                    if (fast_dec_byte_timer(&vars->sound_timer) != 0) {
                         Moby_PlaySound(0, 0, m);
                         vars->sound_timer = (unsigned char)scale_ticks(20);
                     } else {

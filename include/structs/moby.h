@@ -59,7 +59,8 @@ enum MobyFlags {
     MOBY_OWN_MATRIX = 0x100, /* its code sets the matrix; rot is not used (assumed) */
     MOBY_FADES = 0x200, /* set while its alpha goes down (assumed) */
     MOBY_HAS_SHADOW = 0x400,
-    MOBY_IS_TARGET = 0x1000 /* weapons can aim at it */
+    MOBY_IS_TARGET = 0x1000, /* weapons can aim at it */
+    MOBY_MIRRORED = 0x8000 /* the y axis of its model points the other way */
 };
 
 /* Moby.state: from here on the moby is not there (any more), and 255 ends the list of the mobys. */

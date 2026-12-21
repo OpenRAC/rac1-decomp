@@ -1249,7 +1249,7 @@ void display_update(struct Moby *moby) {
     if (moby->state == 0) {
         moby->state = 1;
     }
-    if (fast_subtract_rotations_cf(&moby->command) == 0 || hit == 0) {
+    if (fast_dec_byte_timer(&moby->command) == 0 || hit == 0) {
         return;
     }
     if (moby->oclass < 1300) {
@@ -2546,7 +2546,7 @@ void turret_update(struct Moby *moby) {
             FastVecAdd(&hero.motion.pos, &hero.motion.pos, &offset);
             FastMemZero16(&hero.motion.velocity, 144);
             if (pad0_pressed & PAD_TRIANGLE) {
-                jet_end_mount(0);
+                pose_camera_end(0);
                 a_222B80(0, 1);
                 moby->command = 2;
                 moby->state = 4;
@@ -2554,7 +2554,7 @@ void turret_update(struct Moby *moby) {
             } else {
                 if (moby->state != 5) {
                     vars->dismount_delay = 2;
-                    jet_mount(&moby->pos, &moby->rot, 0, 0, 0);
+                    pose_camera_start(&moby->pos, &moby->rot, 0, 0, 0);
                     if (moby->next_seq != 5) {
                         MobyBlendAnimation(moby, 5, 0, scale_ticks(5));
                     }
@@ -2886,7 +2886,7 @@ void barrier_update(Moby *m) {
     }
     flag = 0;
     r = MobyGetHitMessage_r4(m, 0x40000, 0);
-    if (fast_subtract_rotations_cf(&m->command) == 0)
+    if (fast_dec_byte_timer(&m->command) == 0)
         return;
     if (r == 0)
         return;

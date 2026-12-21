@@ -7,6 +7,8 @@
 # class field of each item's row in item_defs.
 # Classes 10, 193, 811, 1277, 1280 and 1365 have no update function, so Lombyte has no row for them; their names are
 # from Wrench's data/underlay/rac_moby_classes.asset (GPL-3.0, github.com/chaoticgd/wrench).
+# 841 to 1551 of Rilgar and Blarg (fog_zone, bridge_*, warship_piece, containment_tube, ...) are from their update functions
+# and models. 871 is from the game's text "Moby 871 could not find mines for group %d".
 0	ratchet
 8	blarg_heavy_interceptor
 10	clank
@@ -155,6 +157,7 @@
 360	hangar_door
 363	explosive_crate_fragment
 364	explosive_crate_fragment
+367	bridge_panel
 384	water_reservoir
 388	qwarks_starfighter_part
 389	qwarks_starfighter_part
@@ -335,29 +338,35 @@
 817	statue
 819	rocket
 822	metropolis_train_locomotive
-823	lamp
+823	searchlight
 825	robo_shack_sign
 827	frog
 830	floor_button
 831	water
 834	clank_cutscene_trigger
 838	electric_gate
+841	fog_zone
+843	sliding_door
 844	drain_cover
 846	pipe_mounted_grating
 849	suckcannon
 851	qwark_oltanis
+852	bridge_leaf
+853	bridge_post
 854	ocean_aridia
+855	spray_pipe
 857	gadgebot
 865	medium_amoeboid
 866	small_amoeboid
 868	moving_platform_small
-871	boltcrate_possibly_for_metal_detector
+871	mine_group
 876	test_dummy_pyrocitor
 877	elevator_with_button
 879	ocean_rilgar
 882	bomb
 886	timed_activation_pads
 890	helga
+893	latched_door
 902	water
 903	platform
 905	moving_platform_medium
@@ -392,6 +401,9 @@
 954	water
 955	water
 958	water
+980	pipe_grating_hub
+981	pipe_grating_piece
+982	shark_water
 984	television
 997	garage_door
 998	taxi
@@ -404,7 +416,11 @@
 1016	hydrodisplacer
 1017	blarg_ship_shot
 1018	ocean_umbris
+1021	iris_door
 1023	blarg_paratrooper
+1028	drawbridge
+1029	drawbridge_plate
+1030	drawbridge_post
 1031	button
 1033	platform
 1034	rocket
@@ -415,16 +431,34 @@
 1048	alien_snapper
 1051	alien_queen
 1052	bridge
+1054	split_door
+1055	split_door_lower_half
 1059	sharkigator
 1060	red_orb
+1066	frog_spawner
 1068	blarg_space_commando
 1075	pokitaru_boat
+1083	containment_tube
+1084	containment_tube_broken
+1085	glass_shard
+1086	glass_shard
+1087	glass_shard
+1091	warship_piece
+1092	warship_piece
+1093	warship_piece
+1094	warship_piece
+1095	warship_piece
+1096	warship_piece
+1097	warship_piece
+1098	warship_piece
 1099	qwarks_trailer
 1100	block_cave
 1101	upper_door
 1102	lower_door
+1103	warship_piece
 1105	fred
 1106	snagglebeast
+1108	escape_countdown
 1109	shuttle
 1110	homing_mine
 1111	ocean_pokitaru
@@ -432,6 +466,7 @@
 1117	platform
 1118	red_button
 1120	suck_cannon
+1123	electric_fence
 1126	machinegun_turret
 1130	commando
 1134	gold_bolt
@@ -441,6 +476,7 @@
 1141	elevator
 1143	vendor_orb
 1144	batalia_deserter
+1145	red_button_cover
 1150	elevator
 1151	elevator
 1172	refueling_station
@@ -505,6 +541,8 @@
 1322	ice_cube
 1326	nanotech_upgrade_vendor
 1346	gun
+1347	help_hints
+1348	help_hints
 1354	morphoray
 1355	drek_fight_missile
 1356	armed_transport
@@ -564,10 +602,13 @@
 1474	taxi_platform
 1475	rocket
 1511	lamp
+1512	spark_emitter
 1514	lamp_destroyed
 1523	giant_clank_charged_blast
 1531	lower_door
 1532	upper_door
+1550	infobot_sparks
+1551	infobot_sparks
 1564	pterodactyl
 1568	deplanetizer_gun
 1650	mushroom

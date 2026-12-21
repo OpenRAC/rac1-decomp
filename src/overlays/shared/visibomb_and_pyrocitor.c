@@ -2556,7 +2556,7 @@ void tesla_claw_update(Moby *m) {
                     short frames;
                     vars->hold_frames++;
                     info = get_moby_target_info_lvl(vars->target);
-                    if (info && info->kind == 1)
+                    if (info && info->max_health == 1)
                         seconds_10 = 5;
                     frames = vars->hold_frames;
                     if (!(frames < scale_ticks(seconds_10))) {
@@ -2572,7 +2572,7 @@ void tesla_claw_update(Moby *m) {
                     short frames;
                     vars->hold_frames2++;
                     info = get_moby_target_info_lvl(vars->target2);
-                    if (info && info->kind == 1)
+                    if (info && info->max_health == 1)
                         seconds_10 = 5;
                     frames = vars->hold_frames2;
                     if (!(frames < scale_ticks(seconds_10))) {

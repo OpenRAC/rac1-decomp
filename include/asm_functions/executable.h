@@ -15,7 +15,9 @@ extern float FastAddRots(float, float);
 extern float FastArcSin(float);
 extern f32 FastCos(f32);
 extern int FastCountChars(void *, int);
+/* Counts a timer (s16) down: returns 1 when it was 0, 2 when it gets there now, else 0. */
 extern int FastDecTimer(void *);
+/* How far two angles are from each other, from 0 to PI: without a sign. FastSubRots has the sign. */
 extern float FastDiffRots(float, float);
 extern void FastMemCopy(void *, void *, int);
 extern void FastMemSet(void *, int, int);
@@ -90,7 +92,7 @@ extern int enable_intc_atomic(int);
 extern void enable_interrupts(void);
 extern void euler_to_matrix(void *, void *);
 extern void euler_to_matrix_ee(void *, void *);
-extern int fast_dec_timer(void *);
+extern int fast_dec_timer(void *); /* the same as FastDecTimer, for an s32 */
 extern int fast_decompress(int, int);
 extern void fast_mem_or16(void *, void *, void *, int);
 extern float fast_vec_dist(void *, void *);

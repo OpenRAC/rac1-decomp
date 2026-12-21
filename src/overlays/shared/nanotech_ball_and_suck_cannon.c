@@ -3013,7 +3013,7 @@ void hydrodisplacer_update(Moby *m) {
                 m->command = HYDRO_SCENE_FADES_OUT;
                 m->state = HYDRO_SHOWS_WATER;
                 vars->way = 0.0f;
-                jet_mount(g_debug_camera, g_debug_camera + 16, 1, 0, 0);
+                pose_camera_start(g_debug_camera, g_debug_camera + 16, 1, 0, 0);
                 if (g_hero.hydro_tank_full != 0) {
                     vars->from = pad->cuboid_full;
                     vars->to = pad->cuboid_empty;
@@ -3073,7 +3073,7 @@ void hydrodisplacer_update(Moby *m) {
                     }
                     m->command = HYDRO_SCENE_ENDS;
                     scripted_camera_move_active = 0;
-                    jet_end_mount(3);
+                    pose_camera_end(3);
                     return;
                 case HYDRO_SCENE_ENDS:
                     if (0.0f < gFadeLvl) {

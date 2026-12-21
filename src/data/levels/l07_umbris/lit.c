@@ -33,13 +33,13 @@ float umbris_zero_vec[] DATA_SECTION(D_L07_0015F660) = {
 #include "data_inc/l07/D_L07_0015F660.inc"
 };
 
-u32 umbris_scene_state[2] DATA_SECTION(D_L07_0015F6A8) = {0};
+u32 umbris_game_mode[2] DATA_SECTION(D_L07_0015F6A8) = {0};
 
 u32 umbris_frame_count[] DATA_SECTION(D_L07_0015F6B0) = {
 #include "data_inc/l07/D_L07_0015F6B0.inc"
 };
 
-u32 umbris_mission_group_state[] DATA_SECTION(D_L07_0015FD08) = {
+u32 umbris_mission_state_at_load[] DATA_SECTION(D_L07_0015FD08) = {
 #include "data_inc/l07/D_L07_0015FD08.inc"
 };
 
@@ -521,11 +521,11 @@ u32 l07_sharkigator_water_gap_transition_sequences[] DATA_SECTION(D_L07_00161BE0
 
 u32 snagglebeast_start_cleared_word[2] DATA_SECTION(D_L07_00161BF4) = {0};
 
-u32 snagglebeast_rope_reset_pending_gp DATA_SECTION(D_L07_00161BFC) =
+u32 suction_beam_reset_pending DATA_SECTION(D_L07_00161BFC) =
 #include "data_inc/l07/D_L07_00161BFC.inc"
     ;
 
-u32 snagglebeast_rope_particles_reset_pending_gp DATA_SECTION(D_L07_00161C00) =
+u32 suction_beam_sparks_reset_pending DATA_SECTION(D_L07_00161C00) =
 #include "data_inc/l07/D_L07_00161C00.inc"
     ;
 
@@ -537,15 +537,15 @@ float row_phase_step_gp DATA_SECTION(D_L07_00161C0C) =
 #include "data_inc/l07/D_L07_00161C0C.inc"
     ;
 
-u32 snagglebeast_rope_timer DATA_SECTION(D_L07_00161C10) = 0;
+u32 suction_beam_timer DATA_SECTION(D_L07_00161C10) = 0;
 
-u32 snagglebeast_rope_wobble_phase[3] DATA_SECTION(D_L07_00161C14) = {0};
+u32 suction_beam_wobble_phase[3] DATA_SECTION(D_L07_00161C14) = {0};
 
-u32 snagglebeast_rope_sway_from[4] DATA_SECTION(D_L07_00161C20) = {0};
+u32 suction_beam_sway_from[4] DATA_SECTION(D_L07_00161C20) = {0};
 
-u32 snagglebeast_rope_sway_to[4] DATA_SECTION(D_L07_00161C30) = {0};
+u32 suction_beam_sway_to[4] DATA_SECTION(D_L07_00161C30) = {0};
 
-u8 rope_swing_target_angle[] DATA_SECTION(D_L07_00161C40) = {
+u8 suction_beam_sway_angle[] DATA_SECTION(D_L07_00161C40) = {
 #include "data_inc/l07/D_L07_00161C40.inc"
 };
 

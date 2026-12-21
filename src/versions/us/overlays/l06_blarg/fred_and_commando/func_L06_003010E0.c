@@ -1,151 +1,143 @@
-#define breakup_v1(m) (((void (*)(char *))func_L06_003016B8)(m))
+/* The call of this version has one argument. */
+#define containment_tube_break_v1(tube) (((void (*)(Moby *))containment_tube_break)(tube))
 /* The US version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
-void breakable_window_update(Moby *moby) {
-    int *data = ((int *)moby->pvars);
-    float pos[4], rot[4], from[4], target[4], offset[4];
-    int base;
-    int state;
-    moby->scale = *(float *)(*(char **)&moby->pclass + 36) * D_L06_001620D8_ff;
-    switch ((unsigned char)moby->state) {
-        case 0:
-            data[1] = 1;
-            moby->state = 1;
+void containment_tube_update(Moby *moby) {
+    struct ContainmentTubeVars *vars = (struct ContainmentTubeVars *)moby->pvars;
+    float pos[4], rot[4], tube_rot[4], hero_rot[4], offset[4];
+
+    moby->scale = moby->pclass->scale * blarg_tube_scale;
+    switch (moby->state) {
+        case TUBE_SETUP:
+            vars->is_whole = 1;
+            moby->state = TUBE_WAITS;
             break;
-        case 1:
-            if ((data[2] < 0 || (unsigned char)D_L06_0015FFD8_ffcb0[(data[2] << 8) + 188] == 0) && data[8] != -1) {
+        case TUBE_WAITS:
+            /* A tube with a snapper waits for the sphere, an empty one does not. */
+            if ((vars->energy_sphere < 0 || level_mobys_q[vars->energy_sphere].command == 0) && vars->contents != -1) {
                 break;
             }
-            if (vector_distance_ffcb0(&moby->pos, D_0013F3D0_ffcb0 + 3741) < 32.0f) {
-                moby->state = 2;
-                data[9] = scale_frames_ffcb0(30);
+            if (vec_distance_xy(&moby->pos, VIA_BASE(hero_pos)) < 32.0f) {
+                moby->state = TUBE_FADES;
+                vars->timer = scale_ticks(30);
             } else {
-                breakup_v1(moby);
-                moby->state = 4;
+                containment_tube_break_v1(moby);
+                moby->state = TUBE_BROKE_FAR_AWAY;
             }
             break;
-        case 2:
-            if (count_down_ffcb0(data + 9)) {
+        case TUBE_FADES:
+            if (fast_dec_timer(&vars->timer)) {
+                moby->state = TUBE_IS_WATCHED;
+                scripted_camera_sequence_active = 1;
+                scripted_camera_sequence_mode = 18;
                 {
-                    int state;
+                    int cuboid;
                     int base;
-                    moby->state = 3;
-                    D_L06_0015F404_ff = 1;
-                    D_L06_0015F408_ff = 18;
-                    state = ((struct {
-                                int p[5];
-                                int s;
-                            } *)data)
-                                ->s;
-                    state <<= 7;
-                    base = (int)D_L06_001600EC_ffcb0;
-                    qcopy(pos, (void *)(state + base + 48));
-                    qcopy(rot, (void *)(state + base + 112));
+                    cuboid = vars->camera_cuboid;
+                    cuboid <<= 7;
+                    base = (int)blarg_cuboids;
+                    qcopy(pos, &CUBOID_AT(cuboid + base)->pos);
+                    qcopy(rot, &CUBOID_AT(cuboid + base)->rot);
                 }
-                FUN_L00_002eaaa0_ff(pos, rot, 1, scale_frames_ffcb0(300), 0);
-                FUN_L06_00312b40_ff(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
-                FUN_L06_00312a78_ff(pos);
-                FUN_L06_00312ad0_ff(rot);
-                {
-                    int base;
-                    int state;
-                    float facing;
-                    {
-                        int base;
-                        base = data[4];
-                        base <<= 7;
-                        base += (int)D_L06_001600EC_ffcb0;
-                        data[6] = 0;
-                        facing =
-                            angle_atan2_ffcb0(moby->pos.x - *(float *)(base + 48), moby->pos.y - *(float *)(base + 52));
-                    }
-                    {
-                        int state;
-                        state = data[4];
-                        state <<= 7;
-                        base = (int)D_L06_001600EC_ffcb0;
-                        *(float *)(state + base + 120) = facing;
-                    }
-                    state = data[4];
-                    state <<= 7;
-                    FUN_L00_00216f90_ff((void *)(base + state + 48), (void *)(base + state + 112), 114, 0);
-                }
+                pose_camera_start(pos, rot, POSE_CAMERA_SNAP, scale_ticks(300), 0);
+                pose_camera_set_springs(0.001f, 1.0f, 1.0f, 0.001f, 1.0f, 1.0f);
+                set_camera_position(pos);
+                set_camera_rotation(rot);
+                vars->camera_blend = 0.0f;
+                /* The hero stands with his face to the tube. */
+                blarg_cuboids[vars->stand_cuboid].rot.f[2] =
+                    fast_atan2(moby->pos.x - blarg_cuboids[vars->stand_cuboid].pos.f[0],
+                               moby->pos.y - blarg_cuboids[vars->stand_cuboid].pos.f[1]);
+                place_hero(&blarg_cuboids[vars->stand_cuboid].pos, &blarg_cuboids[vars->stand_cuboid].rot,
+                           HERO_STATE_STAND_STILL, 0);
             }
-            if (data[9] < D_L06_001620D4_ff)
-                D_L06_0015F3FC_ffcb0 = 1.0f - normalize_timer_ffcb0(data[9]) / (float)D_L06_001620D4_ff;
+            if (vars->timer < blarg_tube_fade_ticks) {
+                blarg_fade_level = 1.0f - IntToFloat(vars->timer) / (float)blarg_tube_fade_ticks;
+            }
             break;
-        case 3:
-            if (data[9] < D_L06_001620D4_ff) {
-                data[9]++;
-                D_L06_0015F3FC_ffcb0 = 1.0f - normalize_timer_ffcb0(data[9]) / (float)D_L06_001620D4_ff;
+        case TUBE_IS_WATCHED:
+            if (vars->timer < blarg_tube_fade_ticks) {
+                vars->timer++;
+                blarg_fade_level = 1.0f - IntToFloat(vars->timer) / (float)blarg_tube_fade_ticks;
             }
-            if (*(float *)(data + 6) >= 0.99999f) {
-                moby->state = 5;
-                hero_set_state_ff(0, 0);
-                FUN_L06_00312ce8_ff(2);
-                D_L06_0015F404_ff = 0;
+            if (vars->camera_blend >= 0.99999f) {
+                moby->state = TUBE_DONE;
+                HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
+                pose_camera_end(2);
+                scripted_camera_sequence_active = 0;
             } else {
-                if (*(float *)(data + 6) >= 0.05f && data[3] >= 0) {
+                /* This wakes the snapper. */
+                if (vars->camera_blend >= 0.05f && vars->hero_cuboid >= 0) {
                     {
-                        int state;
+                        int cuboid;
                         int base;
-                        state = data[3];
-                        state <<= 7;
-                        base = (int)D_L06_001600EC_ffcb0;
-                        qcopy((void *)(state + base + 48), D_0013F3D0_ffcb0 + 3741);
-                        *(float *)(state + base + 56) -= 0.5f;
+                        cuboid = vars->hero_cuboid;
+                        cuboid <<= 7;
+                        base = (int)blarg_cuboids;
+                        qcopy(&CUBOID_AT(cuboid + base)->pos, VIA_BASE(hero_pos));
+                        CUBOID_AT(cuboid + base)->pos.f[2] -= 0.5f;
                     }
-                    data[3] = -1;
+                    vars->hero_cuboid = -1;
                 }
-                if (data[1] == 1 &&
-                    vector_distance_ffcb0(&moby->pos, D_L06_0015FFD8_ffcb0 + (data[8] << 8) + 16) > 0.1f) {
-                    allocate_voice_for_target_entry_ffcb0(0, 0, moby);
-                    breakup_v1(moby);
+                /*
+                 * The snapper has moved: it breaks the glass.
+                 * BUG: an empty tube gets here too when the hero is near, and then reads the moby before the first one.
+                 */
+                if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &level_mobys_q[vars->contents].pos) > 0.1f) {
+                    Moby_PlaySound(0, 0, (int)moby);
+                    containment_tube_break_v1(moby);
                 }
-                approach_two_stage_ffcb0((float *)(data + 6), (float *)(data + 7), 1.0f, frame_time_sq_ff,
-                                         frame_time_sq_ff, frame_time_ff * 1.5f);
+                ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_velocity, 1.0f, g_frame_time_sq,
+                                     g_frame_time_sq, g_frame_time * 1.5f);
+                /* The camera goes from the tube to 2 units behind the hero. rot is that place, hero_rot its angles. */
                 {
-                    int state;
+                    int cuboid;
                     int base;
-                    state = data[5];
-                    state <<= 7;
-                    base = (int)D_L06_001600EC_ffcb0;
-                    qcopy(pos, (void *)(state + base + 48));
-                    qcopy(from, (void *)(state + base + 112));
+                    cuboid = vars->camera_cuboid;
+                    cuboid <<= 7;
+                    base = (int)blarg_cuboids;
+                    qcopy(pos, &CUBOID_AT(cuboid + base)->pos);
+                    qcopy(tube_rot, &CUBOID_AT(cuboid + base)->rot);
                 }
-                from[0] = D_L06_001620E0_ff * DEG_TO_RAD;
-                qcopy(rot, D_0013F3D0_ffcb0 + 3741);
-                qcopy(target, D_0013F3D0_ffcb0 + 3741 + 16);
-                target[1] = from[1];
-                normalize_2fd1a0_ff(offset, D_0013F3D0_ffcb0 + 3741 - 128, -2.0f);
-                vec_add_ffcb0(rot, rot, offset);
+                tube_rot[0] = blarg_tube_camera_pitch_deg * DEG_TO_RAD;
+                qcopy(rot, VIA_BASE(hero_pos));
+                qcopy(hero_rot, VIA_BASE(hero_motion_rotation_for_local_pivot));
+                hero_rot[1] = tube_rot[1];
+                vec_scale_to_length(offset, VIA_BASE(g_hero), -2.0f); /* the first row of his matrix: where he looks */
+                FastVecAdd(rot, rot, offset);
                 rot[2] += 0.85f;
-                lerp_vector_ffcb0(pos, pos, rot, *(float *)(data + 6));
-                lerp_vector_ffcb0(from, from, target, *(float *)(data + 6));
-                FUN_L00_002ea9d8_ff(pos);
-                FUN_L00_002eaa30_ff(from);
+                lerp_vector(pos, pos, rot, vars->camera_blend);
+                lerp_vector(tube_rot, tube_rot, hero_rot, vars->camera_blend);
+                set_camera_position(pos);
+                set_camera_rotation(tube_rot);
             }
             break;
-        case 4:
-            if (vector_distance_ffcb0(&moby->pos, D_0013F3D0_ffcb0 + 3741) < 16.0f) {
-                state = data[3];
-                state <<= 7;
-                base = (int)D_L06_001600EC_ffcb0;
-                qcopy((void *)(state + base + 48), D_0013F3D0_ffcb0 + 3741);
-                *(float *)(state + base + 56) -= 0.5f;
-                data[3] = -1;
-                moby->state = 5;
+        case TUBE_BROKE_FAR_AWAY:
+            if (vec_distance_xy(&moby->pos, VIA_BASE(hero_pos)) < 16.0f) {
+                {
+                    int cuboid;
+                    int base;
+                    cuboid = vars->hero_cuboid;
+                    cuboid <<= 7;
+                    base = (int)blarg_cuboids;
+                    qcopy(&CUBOID_AT(cuboid + base)->pos, VIA_BASE(hero_pos));
+                    CUBOID_AT(cuboid + base)->pos.f[2] -= 0.5f;
+                }
+                vars->hero_cuboid = -1;
+                moby->state = TUBE_DONE;
             }
             break;
     }
-    if (data[1] != 0) {
-        if (data[0] != 0)
-            enqueue_callback_list_1_ff((int)FUN_L06_00300720_ff, moby);
-        else
-            enqueue_callback_list_1_ff((int)FUN_L06_00300958_ff, moby);
+    if (vars->is_whole != 0) {
+        if (vars->variant != 0) {
+            AddDrawCallback(draw_tube_glass, moby);
+        } else {
+            AddDrawCallback(draw_tube_glass_twin, moby);
+        }
     } else {
-        if (data[0] != 0)
-            enqueue_callback_list_1_ff((int)FUN_L06_003003f0_ff, moby);
-        else
-            enqueue_callback_list_1_ff((int)FUN_L06_00300588_ff, moby);
+        if (vars->variant != 0) {
+            AddDrawCallback(draw_broken_tube_glass, moby);
+        } else {
+            AddDrawCallback(draw_broken_tube_glass_twin, moby);
+        }
     }
 }

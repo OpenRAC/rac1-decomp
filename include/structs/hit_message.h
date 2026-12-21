@@ -13,6 +13,7 @@ struct Moby;
 #define HIT_FROM_BLAST 0x810000
 #define HIT_FROM_HERO 0x830000
 #define HIT_HURTS_ENEMIES 0x330000 /* a mask: the hits that most enemies look for */
+#define HIT_HURTS_HERO 0x1 /* a mask: the hits the hero looks for */
 #define HIT_CRATE_TOUCHED 0x1000000 /* not a hit: something only touched it */
 
 /* A hit as its sender describes it, for coll_line, coll_sphere_mobys and others: HitMessage from push on. */

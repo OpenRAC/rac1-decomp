@@ -41,7 +41,7 @@ struct L07MovingVars {
     int forceReturn;
 };
 extern u8 saved_mission_state[];
-extern u8 umbris_mission_group_state[];
+extern u8 umbris_mission_state_at_load[];
 extern s32 umbris_indicator_states[];
 extern struct Moby *level_mobys MACRO_ADDR;
 
@@ -65,7 +65,7 @@ void MovingMobyL07_Update(struct Moby *moby) {
     /* KEPT: retail loads 0xFF before the byte. A local does that, and it is ordinary C. */
     no_spawn = 255;
     force_start = 0;
-    if (umbris_mission_group_state[spawn_id] == no_spawn) {
+    if (umbris_mission_state_at_load[spawn_id] == no_spawn) {
         if (vars->forceReturn != 0)
             force_end = 1;
         else
@@ -410,7 +410,7 @@ typedef struct {
 } L07SparkState;
 
 extern char *spawn_drifting_glow_particle(void *, int, void *, int, float, float, float, float);
-extern int umbris_scene_state MACRO_ADDR;
+extern int umbris_game_mode MACRO_ADDR;
 extern char umbris_cutscene_state_c[] __asm__("D_L07_0016C960");
 extern float umbris_zero_vec[] MACRO_ADDR;
 
@@ -431,14 +431,14 @@ void cutscene_effects_update(struct Moby *m) {
             m->state = 1;
             break;
         case 1:
-            a = umbris_scene_state;
+            a = umbris_game_mode;
             if (a != 2)
                 return;
             S = umbris_cutscene_state_c;
             t = *(int *)((char *)S + 48) - 3;
             if ((unsigned)t < 2) {
                 int idx = (unsigned)t > 1 ? 0 : 2;
-                cutscene_set_camera_target(S->arr[idx]);
+                spawn_infobot_sparks(S->arr[idx]);
             }
             if (*(int *)((char *)S + 48) != a)
                 return;
@@ -603,7 +603,7 @@ void cutscene_joint_trails_update_l07(unsigned char *moby) {
             moby[32] = 1;
             break;
         case 1:
-            if (umbris_scene_state == 2) {
+            if (umbris_game_mode == 2) {
                 char *g = umbris_cutscene_state;
                 int s = *(int *)(g + 48);
                 if (s == 1 || s == 2) {

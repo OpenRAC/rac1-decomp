@@ -71,7 +71,7 @@ void skids_agent_update(Moby *m) {
             if (aridia_cinematic_mode != 2) {
                 m->state = 1;
                 if (d->f4 == 0) {
-                    jet_clear_persistent(m->mission);
+                    mission_set_done(m->mission);
                     if (d->f150 != -1) {
                         char *t = l02_cuboids + (d->f150 << 7);
                         set_checkpoint(t + 48, t + 112);
@@ -123,7 +123,7 @@ void skids_agent_update(Moby *m) {
                 ApproachValue(&d->f17C, 1.0f, 0.1f);
                 if (d->f17C == 1.0f) {
                     m->state = 4;
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                 }
             }
             aridia_fade_level = d->f17C;

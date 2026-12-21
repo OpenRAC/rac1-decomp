@@ -82,7 +82,7 @@
 #define find_nearest_animation_sequence_entry                          func_L00_0024FD50
 #define compute_selected_world_matrices                                func_L00_00250928
 #define apply_nearest_environment_sample                               func_L00_002510F0
-#define jet_clear_persistent                                           func_L00_002512D8
+#define mission_set_done                                               func_L00_002512D8
 #define MobyAnimAdvance                                                func_L00_002514B8
 #define moby_build_matrix                                              func_L00_00251E30
 #define moby_joints_to_scratchpad                                      func_L00_00254218
@@ -292,8 +292,8 @@
 #define rebuild_follow_camera_pose                                     func_L00_002E7B68
 #define follow_camera_setup                                            func_L00_002E8210
 #define follow_camera_update                                           func_L00_002EB0D8
-#define jet_mount                                                      func_L00_002EBF50
-#define jet_end_mount                                                  func_L00_002EC0C8
+#define pose_camera_start                                              func_L00_002EBF50
+#define pose_camera_end                                                func_L00_002EC0C8
 #define update_sound_emitter_playback_by_distance                      func_L00_002EEE00
 #define update_sound_emitter_playback_at_random_position               func_L00_002EEF88
 #define LoadCachedTexture                                              func_L00_001EB380
@@ -714,7 +714,7 @@
 #define update_joint_animation                                         func_L00_00263950
 #define AddSphericalOffset                                             func_L00_00263D68
 #define draw_offset_textured_effect_quad                               func_L00_00264690
-#define cutscene_set_camera_target                                     func_L00_00264870
+#define spawn_infobot_sparks                                           func_L00_00264870
 #define Manipulator_ApplyScale                                         func_L00_00264B40
 #define manipulator_set_scale                                          func_L00_00264BB0
 #define Manipulator_ResetScale                                         func_L00_00264BC8
@@ -2540,7 +2540,7 @@
 #define coll_hit_normal                                                D_L00_00173F80
 #define vendor_menu                                                    D_L00_001CA7C0
 #define draw_timed_text                                                func_L00_001FCC50
-#define fast_subtract_rotations_cf                                     func_L00_001FEF78
+#define fast_dec_byte_timer                                            func_L00_001FEF78
 #define divide_vector_xyz                                              func_L00_001FF328
 #define lensq_cc2e8                                                    func_L00_001FF3E0
 #define pack_vector_s16                                                func_L00_001FF718

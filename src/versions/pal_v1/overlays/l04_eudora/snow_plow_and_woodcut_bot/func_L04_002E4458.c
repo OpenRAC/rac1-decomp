@@ -34,7 +34,7 @@ void lieutenant_update(Moby *m) {
         case 2:
             if (data->unk_04 == 2) {
                 unlock_planet(6);
-                jet_clear_persistent(m->mission);
+                mission_set_done(m->mission);
                 vec_scale_to_length(a, &m->rot_row0, 2.0f);
                 FastVecAdd(a, a, &m->pos);
                 qcopy(b, &m->rot);

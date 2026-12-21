@@ -232,7 +232,7 @@ void gadgebot_spawn_container_update(Moby *moby) {
         case 2:
             qcopy(tmp, &moby->pos);
             tmp[2] += 0.3f;
-            if (fast_subtract_rotations_cf(&moby->command) != 0) {
+            if (fast_dec_byte_timer(&moby->command) != 0) {
                 DeleteMoby(moby);
             }
             break;
@@ -392,8 +392,8 @@ void gadgebot_spawn_pad_update(Moby *moby) {
     }
 }
 
-/* Sets the moby to state 2 and calls initialize_moby_particle_effect. */
-void initialize_moby_particle_effect_state(char *moby) {
+/* Shows a hidden infobot: state 2, it waits to be picked up. */
+void infobot_appear(char *moby) {
     moby[32] = 2;
     ((Moby *)moby)->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     initialize_moby_particle_effect(moby);
@@ -403,7 +403,7 @@ extern int l06_frog_updates_disabled SDATA(l06_frog_updates_disabled);
 extern int l06_frog_frame_slot_assignment_count SDATA(l06_frog_frame_slot_assignment_count);
 extern short blarg_frog_pvars_d0_table;
 extern int level_game_mode_q MACRO_ADDR;
-extern int blarg_shuttle_at_second_stop MACRO_ADDR;
+extern int blarg_shuttle_at_warship MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern char blarg_coll_hit_normal[];
 extern int *blarg_paths[];
@@ -447,7 +447,7 @@ void frog_update(Moby *m) {
         m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     }
     if (m->state != 16) {
-        if (*(int *)&blarg_shuttle_at_second_stop != 0) {
+        if (*(int *)&blarg_shuttle_at_warship != 0) {
             if (d->unk_242 == 0)
                 return;
         } else {
@@ -2745,9 +2745,9 @@ extern float rotation_group_position_offset_distance_gp SDATA(rotation_group_pos
 extern Moby *CreateMoby_r(int) __asm__("func_0020D348");
 extern int Moby_PlaySound_r2(int, int, void *) __asm__("func_0022ED80");
 
-/* Moby class 1021 update (levels 6, 17, 18): a door ring of seven petals; opens when its trigger fires, eases its
+/* Moby Iris Door update (levels 6, 17, 18): a door ring of seven petals; opens when its trigger fires, eases its
    angle open and shut. */
-void moby_rotation_group_update(Moby *m) {
+void iris_door_update(Moby *m) {
     Vars *d = (Vars *)(*(void **)&m->pvars);
     float tmp[4];
     int i;

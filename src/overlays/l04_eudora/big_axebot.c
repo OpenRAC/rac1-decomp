@@ -716,7 +716,7 @@ void big_axebot_update(M_B7B0 *moby) {
         data->f406 = scale_ticks(240);
     }
     data->f38 = 0;
-    fast_subtract_rotations_cf(&data->f406);
+    fast_dec_byte_timer(&data->f406);
     if (moby->state != 0 && data->f2E != 1) {
         if (data->f424 != 0) {
             DeleteMoby(data->f424);
@@ -774,7 +774,7 @@ void big_axebot_update(M_B7B0 *moby) {
                 moby->fBC |= 1;
                 data->f43A = 1;
             } else {
-                if (moby->f52 == 13 && fast_subtract_rotations_cf(&data->f407) != 0) {
+                if (moby->f52 == 13 && fast_dec_byte_timer(&data->f407) != 0) {
                     Moby_PlaySound(10, 0, (char *)moby);
                     data->f407 = scale_ticks(180);
                 }
@@ -1563,7 +1563,7 @@ void circular_saw_enemy_update(M_35F0 *moby) {
             moby->state = 7;
         }
     }
-    fast_subtract_rotations_cf(&data->f14D);
+    fast_dec_byte_timer(&data->f14D);
     if (moby->state != 8 && moby->state != 0) {
         int tmp;
         float dmg;
@@ -2413,7 +2413,7 @@ void BlargTrooperUpdate(Moby *moby) {
         data->alert_timer = scale_ticks(240);
     }
     data->stunned = 0;
-    fast_subtract_rotations_cf(&data->alert_timer);
+    fast_dec_byte_timer(&data->alert_timer);
     fast_dec_timer(&data->swing_timer);
     switch (moby->state) {
         case 0:
@@ -2541,7 +2541,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 } else {
                     k = 0;
                 }
-                if (fast_subtract_rotations_cf(&data->yaw_b) != 0 && k != moby->next_seq) {
+                if (fast_dec_byte_timer(&data->yaw_b) != 0 && k != moby->next_seq) {
                     MobyBlendAnimation(moby, (void *)k, 0, (void *)scale_ticks(10));
                     data->yaw_b = scale_ticks(15);
                 }
@@ -2658,7 +2658,7 @@ void BlargTrooperUpdate(Moby *moby) {
                 Moby_PlaySound(7, 0, moby);
                 spawn_blarg_trooper_projectile(moby, st.w.p.v70, st.w.p.v80,
                                                truncate_float_to_s32(14.0f / (g_frame_time * 10.0f)));
-                fast_subtract_rotations_cf(&data->yaw_a);
+                fast_dec_byte_timer(&data->yaw_a);
             } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && data->attack_timer == 0 && data->yaw_a == 0) {
                 data->attack_timer = scale_ticks(180);
                 moby->state = 5;

@@ -78,7 +78,7 @@ void gold_bolt_update(Moby *moby) {
             at2.z += 1.0f;
             clear_u64_value(&look2);
             look2.z = FastSubRots(vars->home.w, DEG(90));
-            jet_mount(&at2, &look2, 1, 0, 0);
+            pose_camera_start(&at2, &look2, 1, 0, 0);
             set_camera_position(&at2);
             set_camera_rotation(&look2);
             qcopy(&moby->pos, &hero_00309078.motion.pos);
@@ -127,7 +127,7 @@ void gold_bolt_update(Moby *moby) {
             gold_bolts_collected_r[vars->id + g_current_level_index_r * 4] = 1;
             cutscene_active_r = 0;
             place_hero(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
-            jet_end_mount(0);
+            pose_camera_end(0);
             memcard_Save(0, -1);
             DeleteMoby(moby);
             break;

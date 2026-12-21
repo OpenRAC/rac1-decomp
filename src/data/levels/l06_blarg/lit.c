@@ -167,7 +167,7 @@ char D_L06_0015FE68[16] DATA_SECTION(D_L06_0015FE68) =
 #include "data_inc/l06/D_L06_0015FE68.inc"
     ;
 
-u32 blarg_shuttle_at_second_stop[] DATA_SECTION(D_L06_0015FE78) = {
+u32 blarg_shuttle_at_warship[] DATA_SECTION(D_L06_0015FE78) = {
 #include "data_inc/l06/D_L06_0015FE78.inc"
 };
 
@@ -269,7 +269,7 @@ u32 level_mobys_q[] DATA_SECTION(D_L06_00160058) = {
 #include "data_inc/l06/D_L06_00160058.inc"
 };
 
-u32 blarg_scene_points[] DATA_SECTION(D_L06_0016016C) = {
+u32 blarg_cuboids[] DATA_SECTION(D_L06_0016016C) = {
 #include "data_inc/l06/D_L06_0016016C.inc"
 };
 
@@ -699,11 +699,11 @@ float toxic_gas_vent_max_collision_range_gp DATA_SECTION(D_L06_00161D80) =
 #include "data_inc/l06/D_L06_00161D80.inc"
     ;
 
-float spark_dir DATA_SECTION(D_L06_00161D84) =
+float gas_size_start DATA_SECTION(D_L06_00161D84) =
 #include "data_inc/l06/D_L06_00161D84.inc"
     ;
 
-float spark_vel DATA_SECTION(D_L06_00161D88) =
+float gas_size_end DATA_SECTION(D_L06_00161D88) =
 #include "data_inc/l06/D_L06_00161D88.inc"
     ;
 
@@ -715,23 +715,23 @@ u32 spark_color1 DATA_SECTION(D_L06_00161D90) =
 #include "data_inc/l06/D_L06_00161D90.inc"
     ;
 
-u32 spark_life_min DATA_SECTION(D_L06_00161D94) =
+u32 gas_in_ticks_min DATA_SECTION(D_L06_00161D94) =
 #include "data_inc/l06/D_L06_00161D94.inc"
     ;
 
-u32 spark_life_max DATA_SECTION(D_L06_00161D98) =
+u32 gas_in_ticks_max DATA_SECTION(D_L06_00161D98) =
 #include "data_inc/l06/D_L06_00161D98.inc"
     ;
 
-u32 spark_fade_min DATA_SECTION(D_L06_00161D9C) =
+u32 gas_mid_ticks_min DATA_SECTION(D_L06_00161D9C) =
 #include "data_inc/l06/D_L06_00161D9C.inc"
     ;
 
-char spark_fade_max[4] DATA_SECTION(D_L06_00161DA0) =
+char gas_mid_ticks_max[4] DATA_SECTION(D_L06_00161DA0) =
 #include "data_inc/l06/D_L06_00161DA0.inc"
     ;
 
-u32 spark_frames DATA_SECTION(D_L06_00161DA4) =
+u32 gas_out_ticks DATA_SECTION(D_L06_00161DA4) =
 #include "data_inc/l06/D_L06_00161DA4.inc"
     ;
 
@@ -1097,71 +1097,71 @@ u32 l06_alien_queen_glow_tween_end_color[] DATA_SECTION(D_L06_00161FA4) = {
 #include "data_inc/l06/D_L06_00161FA4.inc"
 };
 
-float moby_pair_parent_fixed_distance_gp DATA_SECTION(D_L06_00161FAC) =
+float split_door_open_distance DATA_SECTION(D_L06_00161FAC) =
 #include "data_inc/l06/D_L06_00161FAC.inc"
     ;
 
-float moby_pair_child_fixed_distance_gp DATA_SECTION(D_L06_00161FB0) =
+float split_door_lower_open_distance DATA_SECTION(D_L06_00161FB0) =
 #include "data_inc/l06/D_L06_00161FB0.inc"
     ;
 
-float moby_pair_parent_phase_target_distance_gp DATA_SECTION(D_L06_00161FB4) =
+float split_door_jam_distance DATA_SECTION(D_L06_00161FB4) =
 #include "data_inc/l06/D_L06_00161FB4.inc"
     ;
 
-float moby_pair_child_phase_target_distance_gp DATA_SECTION(D_L06_00161FB8) =
+float split_door_lower_jam_distance DATA_SECTION(D_L06_00161FB8) =
 #include "data_inc/l06/D_L06_00161FB8.inc"
     ;
 
-float moby_pair_parent_phase_two_target_rotation_y_gp DATA_SECTION(D_L06_00161FBC) =
+float split_door_jam_tilt DATA_SECTION(D_L06_00161FBC) =
 #include "data_inc/l06/D_L06_00161FBC.inc"
     ;
 
-float moby_pair_child_phase_two_target_rotation_y_gp DATA_SECTION(D_L06_00161FC0) =
+float split_door_lower_jam_tilt DATA_SECTION(D_L06_00161FC0) =
 #include "data_inc/l06/D_L06_00161FC0.inc"
     ;
 
-float moby_pair_phase_distance_acceleration_gp DATA_SECTION(D_L06_00161FC4) =
+float split_door_jam_accel DATA_SECTION(D_L06_00161FC4) =
 #include "data_inc/l06/D_L06_00161FC4.inc"
     ;
 
-float moby_pair_phase_distance_deceleration_gp DATA_SECTION(D_L06_00161FC8) =
+float split_door_jam_decel DATA_SECTION(D_L06_00161FC8) =
 #include "data_inc/l06/D_L06_00161FC8.inc"
     ;
 
-float moby_pair_phase_distance_max_speed_gp DATA_SECTION(D_L06_00161FCC) =
+float split_door_jam_max_speed DATA_SECTION(D_L06_00161FCC) =
 #include "data_inc/l06/D_L06_00161FCC.inc"
     ;
 
-float moby_pair_phase_rotation_y_acceleration_degrees_gp DATA_SECTION(D_L06_00161FD0) =
+float split_door_jam_tilt_accel DATA_SECTION(D_L06_00161FD0) =
 #include "data_inc/l06/D_L06_00161FD0.inc"
     ;
 
-float moby_pair_phase_rotation_y_deceleration_degrees_gp DATA_SECTION(D_L06_00161FD4) =
+float split_door_jam_tilt_decel DATA_SECTION(D_L06_00161FD4) =
 #include "data_inc/l06/D_L06_00161FD4.inc"
     ;
 
-float moby_pair_phase_rotation_y_max_speed_degrees_gp DATA_SECTION(D_L06_00161FD8) =
+float split_door_jam_tilt_max_speed DATA_SECTION(D_L06_00161FD8) =
 #include "data_inc/l06/D_L06_00161FD8.inc"
     ;
 
-char moby_pair_phase_one_duration_min_frames_gp[4] DATA_SECTION(D_L06_00161FDC) =
+char split_door_rest_ticks_min[4] DATA_SECTION(D_L06_00161FDC) =
 #include "data_inc/l06/D_L06_00161FDC.inc"
     ;
 
-u32 moby_pair_phase_one_duration_max_frames_gp DATA_SECTION(D_L06_00161FE0) =
+u32 split_door_rest_ticks_max DATA_SECTION(D_L06_00161FE0) =
 #include "data_inc/l06/D_L06_00161FE0.inc"
     ;
 
-u32 moby_pair_phase_two_duration_min_frames_gp DATA_SECTION(D_L06_00161FE4) =
+u32 split_door_jerk_ticks_min DATA_SECTION(D_L06_00161FE4) =
 #include "data_inc/l06/D_L06_00161FE4.inc"
     ;
 
-u32 moby_pair_phase_two_duration_max_frames_gp DATA_SECTION(D_L06_00161FE8) =
+u32 split_door_jerk_ticks_max DATA_SECTION(D_L06_00161FE8) =
 #include "data_inc/l06/D_L06_00161FE8.inc"
     ;
 
-u32 moby_pair_reset_enabled_gp DATA_SECTION(D_L06_00161FEC) = 0;
+u32 split_door_jam_repeats DATA_SECTION(D_L06_00161FEC) = 0;
 
 float blarg_lift_scale DATA_SECTION(D_L06_00161FF0) =
 #include "data_inc/l06/D_L06_00161FF0.inc"
@@ -1387,7 +1387,7 @@ float blarg_tube_scale DATA_SECTION(D_L06_001620D8) =
 #include "data_inc/l06/D_L06_001620D8.inc"
     ;
 
-float moby_breakup_z_offset_gp DATA_SECTION(D_L06_001620DC) =
+float blarg_tube_base_z DATA_SECTION(D_L06_001620DC) =
 #include "data_inc/l06/D_L06_001620DC.inc"
     ;
 
@@ -1395,31 +1395,31 @@ float blarg_tube_camera_pitch_deg DATA_SECTION(D_L06_001620E0) =
 #include "data_inc/l06/D_L06_001620E0.inc"
     ;
 
-u32 backdrop_mesh_blend_color_a_selector_gp DATA_SECTION(D_L06_001620E4) = 0;
+u32 blarg_tube_alpha_a DATA_SECTION(D_L06_001620E4) = 0;
 
-u32 backdrop_mesh_blend_color_b_selector_gp DATA_SECTION(D_L06_001620E8) =
+u32 blarg_tube_alpha_b DATA_SECTION(D_L06_001620E8) =
 #include "data_inc/l06/D_L06_001620E8.inc"
     ;
 
-u32 backdrop_mesh_blend_alpha_c_selector_gp DATA_SECTION(D_L06_001620EC) = 0;
+u32 blarg_tube_alpha_c DATA_SECTION(D_L06_001620EC) = 0;
 
-u32 backdrop_mesh_blend_color_d_selector_gp DATA_SECTION(D_L06_001620F0) =
+u32 blarg_tube_alpha_d DATA_SECTION(D_L06_001620F0) =
 #include "data_inc/l06/D_L06_001620F0.inc"
     ;
 
-u32 backdrop_mesh_effect_texture_index_gp DATA_SECTION(D_L06_001620F4) =
+u32 blarg_tube_texture DATA_SECTION(D_L06_001620F4) =
 #include "data_inc/l06/D_L06_001620F4.inc"
     ;
 
-u32 backdrop_mesh_blend_fixed_alpha_gp DATA_SECTION(D_L06_001620F8) =
+u32 blarg_tube_alpha_fix DATA_SECTION(D_L06_001620F8) =
 #include "data_inc/l06/D_L06_001620F8.inc"
     ;
 
-u32 l06_backdrop_mesh_vertex_color[] DATA_SECTION(D_L06_001620FC) = {
+u32 blarg_tube_color[] DATA_SECTION(D_L06_001620FC) = {
 #include "data_inc/l06/D_L06_001620FC.inc"
 };
 
-float backdrop_mesh_vertex_position_scale_gp[] DATA_SECTION(D_L06_00162104) = {
+float blarg_tube_mesh_scale[] DATA_SECTION(D_L06_00162104) = {
 #include "data_inc/l06/D_L06_00162104.inc"
 };
 
@@ -1427,7 +1427,7 @@ u32 spinning_fragment_scale_factor_gp[] DATA_SECTION(D_L06_00162110) = {
 #include "data_inc/l06/D_L06_00162110.inc"
 };
 
-float moby_bobbing_amplitude_gp[] DATA_SECTION(D_L06_00162120) = {
+float warship_bob_height[] DATA_SECTION(D_L06_00162120) = {
 #include "data_inc/l06/D_L06_00162120.inc"
 };
 
@@ -1497,7 +1497,7 @@ char timer_frame_fill_high_byte_gp[12] DATA_SECTION(D_L06_00162178) =
 #include "data_inc/l06/D_L06_00162178.inc"
     ;
 
-float shuttle_second_stop_ride_scale_multiplier_gp DATA_SECTION(D_L06_00162184) =
+float shuttle_scale_at_warship DATA_SECTION(D_L06_00162184) =
 #include "data_inc/l06/D_L06_00162184.inc"
     ;
 
@@ -1507,9 +1507,9 @@ u32 shuttle_scale[] DATA_SECTION(D_L06_00162188) = {
 
 u32 shuttle_forced_return_requested_gp DATA_SECTION(D_L06_00162190) = 0;
 
-u32 class_076a_moby_spawn_requested_gp DATA_SECTION(D_L06_00162194) = 0;
+u32 shuttle_flash_requested DATA_SECTION(D_L06_00162194) = 0;
 
-u32 class_076a_moby_rate_input_frames_gp DATA_SECTION(D_L06_00162198) =
+u32 shuttle_flash_ticks DATA_SECTION(D_L06_00162198) =
 #include "data_inc/l06/D_L06_00162198.inc"
     ;
 

@@ -39,7 +39,7 @@ void SkidMcMarxAridiaUpdate(Moby *m) {
             if (d->dialog_result == 2) {
                 help_request(HELP_GOT_HOVERBOARD, 10);
                 grant_inventory_item(ITEM_HOVERBOARD, 1);
-                jet_clear_persistent(m->mission);
+                mission_set_done(m->mission);
                 set_checkpoint(&g_hero.motion.pos, &g_hero.motion.rot);
                 memcard_Save(0, -1);
                 DeleteMoby(m);

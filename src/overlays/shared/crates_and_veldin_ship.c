@@ -1937,7 +1937,7 @@ void explosion_light_update(Moby *m) {
                     }
                 }
             } else {
-                if (o->unk_6B != 0 && fast_subtract_rotations_cf(&o->unk_7F))
+                if (o->unk_6B != 0 && fast_dec_byte_timer(&o->unk_7F))
                     o->flags ^= 0x2;
             }
         } else {
@@ -1985,7 +1985,7 @@ void explosion_light_update(Moby *m) {
                     }
                 }
             } else {
-                if (o->unk_68 != 0 && fast_subtract_rotations_cf(&o->unk_7C))
+                if (o->unk_68 != 0 && fast_dec_byte_timer(&o->unk_7C))
                     o->flags ^= 0x20;
             }
         } else {
@@ -2035,7 +2035,7 @@ void explosion_light_update(Moby *m) {
                     }
                 }
             } else {
-                if (o->unk_69 != 0 && fast_subtract_rotations_cf(&o->unk_7D))
+                if (o->unk_69 != 0 && fast_dec_byte_timer(&o->unk_7D))
                     o->flags ^= 0x200;
             }
         } else {
@@ -2085,7 +2085,7 @@ void explosion_light_update(Moby *m) {
                     }
                 }
             } else {
-                if (o->unk_6A != 0 && fast_subtract_rotations_cf(&o->unk_7E))
+                if (o->unk_6A != 0 && fast_dec_byte_timer(&o->unk_7E))
                     o->flags ^= 0x2000;
             }
         } else {
@@ -3115,7 +3115,7 @@ void infobot_update(struct Moby *moby) {
         case 8:
             moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             unlock_planet(infobot->planet);
-            jet_clear_persistent(moby->mission);
+            mission_set_done(moby->mission);
             if (infobot->cutscene != -1) {
                 set_checkpoint(&CUTS[infobot->cutscene].pos, &CUTS[infobot->cutscene].dir);
             }

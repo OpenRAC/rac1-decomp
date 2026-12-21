@@ -1177,7 +1177,7 @@ void jet_fighter_update(Moby *moby) {
                         g->nA = 3;
                         g->nB = 3;
                         g->b160F = 0;
-                        jet_mount(camera_pos_b358, camera_pos_b358 + 4, 1, 0, 0);
+                        pose_camera_start(camera_pos_b358, camera_pos_b358 + 4, 1, 0, 0);
                         d->f64 = ship_start_speed;
                         d->h68 = 0;
                         d->i6C = 0;
@@ -1229,7 +1229,7 @@ void jet_fighter_update(Moby *moby) {
                 g->b20A5 = 0;
                 g->p2080->motion.rot.i[2] = 0;
                 Hero_TrySetMoveStateL11(HERO_STATE_IDLE, 1);
-                jet_end_mount(0);
+                pose_camera_end(0);
                 set_hud_element_flags(g->h160C, 0);
                 request_music_track(0, 8);
                 qcopy(((float *)&moby->pos), d->v40);
@@ -1277,7 +1277,7 @@ void jet_fighter_update(Moby *moby) {
                         g->b20A5 = 0;
                         g->p2080->motion.rot.i[2] = 0;
                         Hero_TrySetMoveStateL11(HERO_STATE_IDLE, 1);
-                        jet_end_mount(0);
+                        pose_camera_end(0);
                         request_music_track(0, 8);
                         moby->visible = 0;
                         moby->flags |= MOBY_HIDDEN;
@@ -1301,7 +1301,7 @@ void jet_fighter_update(Moby *moby) {
                             place_hero(e + 48, e + 112, HERO_STATE_IDLE, 1);
                         }
                         if (moby->mission != 255) {
-                            jet_clear_persistent(moby->mission);
+                            mission_set_done(moby->mission);
                         }
                         moby->state = 9;
                     }

@@ -602,11 +602,11 @@ def level_data_results(unit_of_function: dict[str, str]) -> dict[int, tuple[int,
         sys.exit(f"*** {overlay_data.VERIFIED.relative_to(overlay_data.ROOT)} missing -- run "
                  "python3 tools/overlays.py dump, then bash tools/build_sn.sh")
     verified = json.loads(overlay_data.VERIFIED.read_text())
-    if {label for label, _, _ in overlay_data.rows()} != {b[0] for v in verified.values() for b in v["blocks"]}:
-        sys.exit("*** the level data was verified before config/overlays/data_in_c.tsv changed -- "
-                 "run bash tools/build_sn.sh")
+    if verified.get("table") != overlay_data.table_digest():
+        sys.exit("*** the level data was verified before config/overlays/data_in_c.tsv or config/data_types.tsv "
+                 "changed -- run bash tools/build_sn.sh")
     out = {}
-    for key, v in verified.items():
+    for key, v in verified["levels"].items():
         pieces = [(None, size, exact) for _label, size, exact in v["blocks"]]
         pieces += [(unit_of_function.get(owner), size, exact) for _label, size, exact, owner in v["jump_tables"]]
         out[int(key)] = (v["total"], pieces)

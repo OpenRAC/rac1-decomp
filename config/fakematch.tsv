@@ -215,23 +215,68 @@ src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile:
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	leaf_update	marked	volatile: a nop stays in this delay slot (7/1572 bytes differ without it)
 src/overlays/l04_eudora/snow_plow_and_woodcut_bot.c	update_suck_cannon_particles	redeclared	a redeclaration with another type can steer how the global is addressed
 src/overlays/l04_eudora/walker_rig_gait.c	rig_animate	marked	the later fields are read through the rig shifted by one leg stride
-src/overlays/l05_rilgar/electric_gate.c	LayoutCirclePathPoints	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l05_rilgar/electric_gate.c	LiftL05_GetCameraView	redeclared	a redeclaration with another type can steer how the global is addressed
+src/overlays/l05_rilgar/electric_gate.c	-	kept	8204, 636 and 0x28E from hero_pos are g_hero.state.control_mode, ground_moby and air_frames.s; with g_hero the
+src/overlays/l05_rilgar/electric_gate.c	-	kept	`s < t ? 0 : 3`, which always gives 3 since t is below 2, and the order of the stores in state 0: the code is
+src/overlays/l05_rilgar/electric_gate.c	-	kept	a struct, since the NTSC-J copy adds up the address in another order with an array
+src/overlays/l05_rilgar/electric_gate.c	-	kept	sizeof(VoicePoolRow) as an int; with the unsigned sizeof the code is different
+src/overlays/l05_rilgar/electric_gate.c	rising_bridge_update	kept	the sum by hand; indexing the pool swaps the registers
 src/overlays/l05_rilgar/hero_collision.c	l05_apply_hero_motion_and_resolve_collisions	kept	the offsets below go from one field of Hero.motion to the next. With field names the registers change
 src/overlays/l05_rilgar/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	ApproachWithVelocity with its arguments in this order
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	PartType02Spawn with the times as long, for the stack slots
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	SteerAngleWithVelocity with its arguments in this order
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	coll_sphere_mobys with its arguments in this order
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	resolve_point_path_segment_xy_clearance with its arguments in this order
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	the order of the two random numbers
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	the same as a float, for scenery_ship_update
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	-	kept	these are declared short and read as what they are, for the registers
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	advance_scenery_ship_along_path	redeclared	a redeclaration with another type can steer how the global is addressed
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermibot_update	kept	!(flags & MOBY_HIDDEN) gives other code
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermibot_update	kept	a flag, for the match
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	kept	the short declaration is for $gp, so volatile has to be in the cast
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	extermitank_update	marked	volatile: a nop stays in this delay slot (8/3672 bytes differ without it)
 src/overlays/l05_rilgar/sharkigator_and_faucet.c	find_nearest_extermibot_group_target	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/fred_and_commando.c	set_moby_state_5	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/hangar_door_and_gas_vents.c	activate_listed_state_15_mobys_at_raised_positions	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/hangar_door_and_gas_vents.c	finish_alien_queen_intro	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/hangar_door_and_gas_vents.c	start_alien_queen_intro	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/hangar_door_and_gas_vents.c	update_alien_queen_orbit_movement	redeclared	a redeclaration with another type can steer how the global is addressed
-src/overlays/l06_blarg/hangar_door_and_gas_vents.c	update_drawbridge_segment_transforms	redeclared	a redeclaration with another type can steer how the global is addressed
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	floating_platform_update	kept	the three pointers
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	handle_amoeboid_hits	kept	from `step`, as g_hero gives other code
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	scenery_ship_update	kept	one `if` for both gives other code
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	spawn_amoeboid_hit_sparks	kept	the same as spawn_amoeboid_burst_sparks, with the numbers in the code, as in the game
+src/overlays/l05_rilgar/sharkigator_and_faucet.c	synchronize_group_water_heights	kept	the address by hand
+src/overlays/l06_blarg/fred_and_commando.c	-	kept	bytes that are declared as words, for the code of the reads
+src/overlays/l06_blarg/fred_and_commando.c	-	kept	containment_tube_update and ShuttleUpdate add the address up in whole numbers, because
+src/overlays/l06_blarg/fred_and_commando.c	-	kept	three flags in a row, not an array of ints: each is addressed in its own way
+src/overlays/l06_blarg/fred_and_commando.c	-	kept	three vectors for the whole function, qcopy_nc, the path read again, and fade and fade_delay as fields
+src/overlays/l06_blarg/fred_and_commando.c	Level6_UpdateHelpHints	kept	a sum of bytes, because an index adds in the other order
+src/overlays/l06_blarg/fred_and_commando.c	ShuttleUpdate	kept	through a word of it, for the address
+src/overlays/l06_blarg/fred_and_commando.c	break_apart_warship	kept	whole-number sums for these addresses, for the order of the addition
+src/overlays/l06_blarg/fred_and_commando.c	update_shuttle_route_selection_and_prompt	kept	whole-number sums for the address, here and in ShuttleUpdate: an index adds in another order
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	-	kept	MobySpringTurn, SteerAngleWithVelocity, resolve_point_path_segment_xy_clearance, Manipulator_ApplyScale and
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	-	kept	rows of the item tables through the symbol that retail addresses them with. item_available is 1 for what the
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	-	kept	the four velocities are volatile, for the order in which they are cleared
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	-	kept	the second form adds the address of the mobys to the offset, which some functions need
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	-	kept	the size is the fourth argument here, before the whole numbers; other files have it last
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	alien_snapper_update	kept	3.14159f is not DEG(180)
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	beam_barrier_update	kept	one block for the vectors of all states, which gives them the places on the stack that they have
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	beam_barrier_update	kept	two uses of one pointer
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	split_door_update	kept	Moby.pos; three vectors on is Moby.rot
+src/overlays/l06_blarg/hangar_door_and_gas_vents.c	update_alien_queen_orbit_movement	kept	3.14159f is not DEG(180)
 src/overlays/l06_blarg/hero_idle_and_items.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
 src/overlays/l07_umbris/scene_mobys_and_trails.c	MovingMobyL07_Update	kept	retail loads 0xFF before the byte. A local does that, and it is ordinary C
-src/overlays/l07_umbris/taxi_platform.c	initialize_level07_water_grid_neighbors	redeclared	a redeclaration with another type can steer how the global is addressed
+src/overlays/l07_umbris/snagglebeast.c	-	kept	configure_timed_point_light with its arguments in another order, for the same code
+src/overlays/l07_umbris/snagglebeast.c	-	kept	g_hero.gravity_dir, reached from hero_pos as in the rest of the function
+src/overlays/l07_umbris/snagglebeast.c	-	kept	level_mobys[n] adds the two the other way round in some places
+src/overlays/l07_umbris/taxi_platform.c	-	kept	MobySpringTurn and handle_sharkigator_contact_attack with their arguments in another order, for the same
+src/overlays/l07_umbris/taxi_platform.c	-	kept	coll_sphere_mobys with its arguments in another order, for the same code
+src/overlays/l07_umbris/taxi_platform.c	-	kept	declared as short, for the same code
+src/overlays/l07_umbris/taxi_platform.c	-	kept	gSpecialItems[SEEN_BOSS_SCENE] through another symbol, for the same code
+src/overlays/l07_umbris/taxi_platform.c	-	kept	qcopy makes other code here
+src/overlays/l07_umbris/taxi_platform.c	-	kept	umbris_coll_hit_point as bytes
+src/overlays/l07_umbris/taxi_platform.c	SharkigatorUpdate	kept	neither qcopy nor g_hero.motion.pos.q
+src/overlays/l07_umbris/taxi_platform.c	bombomatic_update	kept	one test for all of this, without the goto, changes the code further down
+src/overlays/l07_umbris/taxi_platform.c	handle_sharkigator_contact_attack	kept	*& gives `vars` the register that retail uses
+src/overlays/l07_umbris/taxi_platform.c	mission_gated_taxi_platform_update	kept	as a float it is stored in another place
+src/overlays/l07_umbris/taxi_platform.c	mission_gated_taxi_platform_update	kept	points + (path->count - 1) changes the code
+src/overlays/l07_umbris/taxi_platform.c	taxi_platform_update	kept	as a float it is stored in another place
+src/overlays/l07_umbris/taxi_platform.c	taxi_platform_update	kept	points + (path->count - 1) changes the code
 src/overlays/l08_batalia/commando_deserter_and_effects.c	-	kept	it takes a char * here
 src/overlays/l08_batalia/commando_deserter_and_effects.c	-	kept	one that returns nothing
 src/overlays/l08_batalia/commando_deserter_and_effects.c	-	kept	short and MACRO_ADDR select how each function addresses this global
@@ -468,7 +513,15 @@ src/overlays/shared/trespasser_and_throwing_gloves.c	swingshot_hook_update	kept	
 src/overlays/shared/trespasser_pad_and_background_ships.c	-	kept	here the multiplication by 16 is a shift of its own
 src/overlays/shared/trespasser_pad_and_background_ships.c	-	kept	the two ways the places are added up
 src/overlays/shared/trespasser_pad_and_background_ships.c	try_select_camera_offset_effect_moby	redeclared	a redeclaration with another type can steer how the global is addressed
+src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	ApproachWithVelocity with the floats first; the order of the arguments decides the order of the code
+src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	GetEffectTex returning a long; with its own type the stores after it are in another order
+src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	moby_pool_4f60 through the gp register, for the next function; apply_spatial_trigger_to_moby does not
+src/overlays/shared/trigger_switches_and_hoverboard.c	boost_racer_at_rings_and_pads	kept	a second pointer for the same registers
 src/overlays/shared/trigger_switches_and_hoverboard.c	breakable_lamp_update	marked	the distance passes through a second variable; assigned directly,
+src/overlays/shared/trigger_switches_and_hoverboard.c	floor_button_update	kept	the two loops with do and PATH_FROM_POINT; a for, or points[i], gives other code
+src/overlays/shared/trigger_switches_and_hoverboard.c	hoverboard_update	kept	two ifs; with && the compiler tests both modes at once
+src/overlays/shared/trigger_switches_and_hoverboard.c	searchlight_update	kept	27 degrees; DEG(27) is one bit more
+src/overlays/shared/trigger_switches_and_hoverboard.c	update_hoverboard_camera	kept	one pointer for two things; with a Hero * of its own the copy to probe is in another order
 src/overlays/shared/vendor_beam.c	draw_electric_beam	kept	it fills in three quads but draws only the first
 src/overlays/shared/vendor_menu.c	open_vendor_menu	kept	pos.y; written by its name, the next line loads its offset too early
 src/overlays/shared/visibomb_and_pyrocitor.c	-	kept	each is one byte, but as a byte the compiler would reach it in another way

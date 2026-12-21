@@ -1052,7 +1052,7 @@ void novalis_elevator_update(Moby *moby) {
         vars->info.weight = 4;
         vars->info.flags = MOBY_INFO_LEDGE | 4;
         *(int *)&vars->info.health = 0;
-        vars->info.kind = 0;
+        vars->info.max_health = 0;
         at_end = 0.0f;
         if ((moby->command = vars->start_command) == ELEVATOR_AT_END) {
             at_end = 1.0f;
@@ -1312,7 +1312,7 @@ void bolt_crank_update(Moby *moby) {
             if (novalis_camera_moby == 0) {
                 return;
             }
-            jet_end_mount(4);
+            pose_camera_end(4);
             return;
         }
     }
@@ -1359,7 +1359,7 @@ void bolt_crank_update(Moby *moby) {
                                         goto done;
                                     }
                                     l01_hero_set_state(HERO_STATE_CRANK, 1);
-                                    jet_mount(camera_pos, camera_pos + 0x10, 3, scale_ticks(180), 0);
+                                    pose_camera_start(camera_pos, camera_pos + 0x10, 3, scale_ticks(180), 0);
                                     set_camera_rotation(&camera_points[vars->camera_cuboid].rot);
                                     set_camera_position(&camera_points[vars->camera_cuboid].pos);
                                     set_camera_5_track_acceleration_yz(vars->camera_accel_y, vars->camera_accel_z);
@@ -1390,7 +1390,7 @@ void bolt_crank_update(Moby *moby) {
                 if (vars->checkpoint != -1 &&
                     ((unsigned char *)saved_mission_state)[moby->mission + (g_current_level_index << 4)] != 255) {
                     record_moby_context_bytes(vars, 4, moby, 2, novalis_saved_moby_bytes);
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
                     if (vars->checkpoint != -1) {
                         LevelCuboid *start = &camera_points[vars->checkpoint];
                         set_checkpoint(&start->pos, &start->rot);
@@ -1430,14 +1430,14 @@ void bolt_crank_update(Moby *moby) {
                             ((unsigned char *)saved_mission_state)[moby->mission + (g_current_level_index << 4)] !=
                                 255) {
                             record_moby_context_bytes(vars, 4, moby, 2, novalis_saved_moby_bytes);
-                            jet_clear_persistent(moby->mission);
+                            mission_set_done(moby->mission);
                             if (vars->checkpoint != -1) {
                                 LevelCuboid *start = &camera_points[vars->checkpoint];
                                 set_checkpoint(&start->pos, &start->rot);
                             }
                         }
                     }
-                    jet_end_mount(4);
+                    pose_camera_end(4);
                     return;
                 }
             }

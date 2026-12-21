@@ -12,7 +12,7 @@ extern void *SpawnBreakFragment(void *, int, void *, void *, int, int, float, vo
 extern void clear_moby_transform_history(void *);
 extern void compose_target_euler_rotation(void *, float, float, float);
 extern void create_moby_transform_history_entry(void *, int, int);
-extern void cutscene_set_camera_target(int);
+extern void func_L00_00264870(int);
 extern void draw_offset_textured_effect_quad(void *, int, float, float);
 extern void draw_trail(void *, void *, void *, float, float);
 extern float ground_height_at(void *);

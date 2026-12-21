@@ -3,6 +3,10 @@
 
 #include "structs/vector.h"
 
+/* Bits that MobySteerToward and ClassifyTargetInCone return */
+#define WALK_BLOCKED 2 /* a wall, a steep place or an edge stops it */
+#define WALK_ARRIVED 4
+
 /* How a moby walks to a place (MobySteerToward, ClassifyTargetInCone). All speeds are per frame. */
 typedef struct MobyWalk {
     s32 radius; /* 0x00 of the ball it is for collisions, in 1024ths */

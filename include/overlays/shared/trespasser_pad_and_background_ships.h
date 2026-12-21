@@ -12,7 +12,7 @@ extern void prepare_scaled_float_table_with_target_byte(void *, float, int);
 extern void prepare_scaled_table_with_byte_128(void *, float);
 extern void restore_view_after_textured_grid(void *);
 extern void set_nonzero_follow_camera_parameters(float, float, float);
-extern void set_selected_object_float_triplets(float, float, float, float, float, float);
+extern void func_L02_002F9ED8(float, float, float, float, float, float);
 extern void update_collectible_sprite_effect(void *);
 
 #endif /* OVERLAYS_SHARED_TRESPASSER_PAD_AND_BACKGROUND_SHIPS_H */

@@ -1,341 +1,328 @@
 /* The US version. The shared one, in src/overlays/l06_blarg/hangar_door_and_gas_vents.c, says what it does. */
 void alien_queen_update(Moby *moby) {
-    struct AlienQueenVars *data = (struct AlienQueenVars *)moby->pvars;
-    struct Moby *target;
-    float v[4];
+    struct AlienQueenVars *vars = (struct AlienQueenVars *)moby->pvars;
+    Moby *target;
+    float step[4]; /* also the place of the explosion */
 
     update_alien_queen_hit_response_and_recovery(moby);
-    target = (struct Moby *)(*(char **)&data->target);
-    Manipulator_ApplyScale_q(moby, alien_queen_scale_manip_flag, 1.9f, &data->manip);
-    if ((unsigned char)moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 45.0f) {
+    target = vars->lock.moby;
+    scale_joint(moby, alien_queen_scale_manip_flag, 1.9f, &vars->manip);
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 45.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 36;
     }
-    if ((unsigned char)moby->state >= 3 && (unsigned char)moby->state <= 13) {
-        data->hud_handle = show_hud_element(22, 65535, init_hud_counter, Hud_UpdateCounter,
-                                            draw_segmented_hud_meter_base + 32, &data->hud_value, 495);
+    if (moby->state >= QUEEN_CALLS_FROGS && moby->state <= QUEEN_GOES_HOME) {
+        vars->hud_element =
+            show_hud_element(QUEEN_HUD_ELEMENT, HUD_NO_ICON, (int)init_hud_counter, (int)Hud_UpdateCounter,
+                             (int)draw_segmented_hud_meter_base + 32, (int)&vars->hud_value, QUEEN_HUD_MAX);
     }
-    switch ((unsigned char)moby->state) {
-        case 0: {
-            int *p;
-            data->health = 30.0f;
-            data->unk_24 = 30;
-            data->unk_29 = 1;
-            data->unk_28 = 3;
-            data->hit_state = 1;
-            data->unk_58 = truncate_float_to_s32(14.0f);
-            data->unk_5A = truncate_float_to_s32(18.4f);
-            data->timer = scale_ticks(1200);
-            data->unk_178 = 0;
-            qcopy(&data->home_x, &moby->pos);
-            data->hud_handle = -1;
-            data->path_len = *blarg_paths_q[data->path];
-            p = blarg_paths_q[data->path];
-            lerp_vector(data->path_mid, p + 4, (char *)p + ((*p / 2) * 16 + 16), 0.5f);
-            data->path_mid_dist = vec_distance_xy(&data->home_x, data->path_mid);
-            data->angle = random_angle_radians();
-            data->timer2 = scale_ticks(30);
+    switch (moby->state) {
+        case QUEEN_SETUP: {
+            LevelPath *path;
+            vars->info.health = QUEEN_HEALTH;
+            vars->info.max_health = (int)QUEEN_HEALTH;
+            vars->info.wrench_sound = 1;
+            vars->info.weight = 3;
+            vars->info.unk_E = MORPH_ALLOWED;
+            vars->info.look_range = truncate_float_to_s32(14.0f);
+            vars->info.look_height = truncate_float_to_s32(2.3f * 8.0f);
+            vars->timer = scale_ticks(QUEEN_CHASE_TICKS);
+            vars->used_item = 0;
+            qcopy(&vars->home, &moby->pos);
+            vars->hud_element = -1;
+            vars->path_count = blarg_paths[vars->path]->count;
+            path = blarg_paths[vars->path];
+            lerp_vector(&vars->middle, &path->points[0], &path->points[path->count / 2], 0.5f);
+            vars->radius = vec_distance_xy(&vars->home, &vars->middle);
+            vars->glow_phase = random_angle_radians();
+            vars->fade_timer = scale_ticks(30);
             moby->collision = 0;
-            moby->flags = (moby->flags | 0x4001) & 0xEFFF;
-            moby->pos.z = moby->pos.z + 17.5f;
-            set_moby_list_state_18(data->list_f4);
-            if (menu_item_enabled_19[4] != 0 && race_gates_base[8] == 0) {
+            moby->flags = (moby->flags | (0x4000 | MOBY_HIDDEN)) & (0xFFFF & ~MOBY_IS_TARGET);
+            moby->pos.z = moby->pos.z + QUEEN_FALL_HEIGHT;
+            moby_group_sleep(vars->snapper_group);
+            if (QUEEN_IS_DEAD != 0 && !GOT_GRINDBOOTS) {
                 DeleteMoby(moby);
                 return;
             }
-            moby->state = 1;
+            moby->state = QUEEN_WAITS;
             break;
         }
-        case 1:
-            if (data->phase == 2)
+        case QUEEN_WAITS:
+            if (vars->lock.result == LOCK_NONE)
                 return;
             if (target->oclass != MOBY_CLASS_RATCHET)
                 return;
-            if (data->unk_170 == 0) {
-                data->unk_170 = 1;
-                data->timer2 = scale_ticks(10);
+            if (vars->fades_out == 0) {
+                vars->fades_out = 1;
+                vars->fade_timer = scale_ticks(10);
                 break;
             }
-            if (data->timer2 != 0)
+            if (vars->fade_timer != 0)
                 return;
-            set_moby_and_links_to_states_8_and_9(level_mobys_q + (data->door_a << 8));
-            set_moby_and_links_to_states_8_and_9(level_mobys_q + (data->door_b << 8));
-            set_listed_alien_queen_sliders_state_2_and_data_28_to_one(data->list_16f);
-            data->unk_170 = 0;
-            moby->state = 2;
+            iris_door_close(&level_mobys_q[vars->entry_door]);
+            iris_door_close(&level_mobys_q[vars->exit_door]);
+            bridge_panels_pull_away(vars->panel_group);
+            vars->fades_out = 0;
+            moby->state = QUEEN_FALLS_IN;
             moby->collision = moby->pclass->collision;
-            moby->flags = (moby->flags | MOBY_IS_TARGET) & 0xFFFE;
-            if ((unsigned char)moby->next_seq != 8) {
-                MobyBlendAnimation(moby, 8, 0, scale_ticks(1));
-            }
+            moby->flags = (moby->flags | MOBY_IS_TARGET) & (0xFFFF & ~MOBY_HIDDEN);
+            BLEND_TO_ANIM(moby, QUEEN_ANIM_FALL, 0, scale_ticks(1))
             start_alien_queen_intro(moby);
             return;
-        case 2: {
-            float g = g_frame_time_sq_q * 30.0f;
-            moby->pos.z = moby->pos.z + data->vel_z;
-            data->vel_z = data->vel_z - g;
-            if ((unsigned char)moby->next_seq == 8) {
-                if (absolute_float((moby->pos.z - data->home_z) / data->vel_z) <= 6.0f &&
-                    (unsigned char)moby->next_seq != 9) {
-                    MobyBlendAnimation(moby, 9, 0, scale_ticks(5));
+        case QUEEN_FALLS_IN: {
+            float gravity = g_frame_time_sq * 30.0f;
+            moby->pos.z = moby->pos.z + vars->info.velocity.z;
+            vars->info.velocity.z = vars->info.velocity.z - gravity;
+            if (moby->next_seq == QUEEN_ANIM_FALL) {
+                if (absolute_float((moby->pos.z - vars->home.z) / vars->info.velocity.z) <= 6.0f &&
+                    moby->next_seq != QUEEN_ANIM_LAND) {
+                    MobyBlendAnimation(moby, QUEEN_ANIM_LAND, 0, scale_ticks(5));
                 }
             } else {
-                if (moby->pos.z < data->home_z) {
-                    moby->pos.z = data->home_z;
+                if (moby->pos.z < vars->home.z) {
+                    moby->pos.z = vars->home.z;
                 }
                 if (moby->anim_time == 0.0f && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                    if ((unsigned char)moby->next_seq == 9) {
-                        MobyBlendAnimation(moby, 6, 0, scale_ticks(30));
-                    } else if ((unsigned char)moby->next_seq != 1) {
-                        MobyBlendAnimation(moby, 1, 0, scale_ticks(30));
+                    if (moby->next_seq == QUEEN_ANIM_LAND) {
+                        MobyBlendAnimation(moby, QUEEN_ANIM_ROAR, 0, scale_ticks(30));
+                    } else {
+                        BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(30))
                     }
                 }
             }
             if (update_alien_queen_intro_camera(moby) != 0) {
-                moby->state = 7;
+                moby->state = QUEEN_STANDS;
                 finish_alien_queen_intro(moby);
             }
             break;
         }
-        case 3:
-            if ((unsigned char)moby->next_seq == 6 && moby->anim_time == 0.0f &&
-                (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
-                activate_listed_state_15_mobys_at_raised_positions(moby);
+        case QUEEN_CALLS_FROGS:
+            if (moby->next_seq == QUEEN_ANIM_ROAR && moby->anim_time == 0.0f && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
+                alien_queen_drop_frogs(moby);
             }
             if (update_alien_queen_first_recovery_camera(moby) != 0) {
-                moby->state = 4;
+                moby->state = QUEEN_FROG_STAGE;
                 finish_alien_queen_first_recovery(moby);
                 return;
             }
             break;
-        case 5:
-            if ((unsigned char)moby->next_seq == 6 && moby->anim_time == 0.0f &&
-                (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
-                clear_moby_list_state_18(data->list_f4);
+        case QUEEN_CALLS_SNAPPERS:
+            if (moby->next_seq == QUEEN_ANIM_ROAR && moby->anim_time == 0.0f && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
+                moby_group_wake(vars->snapper_group);
             }
             if (update_alien_queen_second_recovery_camera(moby) != 0) {
-                moby->state = 6;
+                moby->state = QUEEN_SNAPPER_STAGE;
                 finish_alien_queen_second_recovery(moby);
             }
             break;
-        case 4:
-            activate_listed_state_15_mobys_at_raised_positions(moby); /* fall through */
-        case 6:
+        case QUEEN_FROG_STAGE:
+            alien_queen_drop_frogs(moby); /* fall through */
+        case QUEEN_SNAPPER_STAGE:
             update_alien_queen_orbit_movement(moby);
-            if (((unsigned char)moby->state == 4 && check_all_listed_frog_states_fe_fd_or_10(data->unk_F0) != 0) ||
-                ((unsigned char)moby->state == 6 && count_active_moby_group_members(data->list_f4, -1) == 0)) {
-                moby->state = 8;
-                data->timer = scale_ticks(1200);
-                if ((unsigned char)moby->next_seq != 3) {
-                    MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
-                }
+            if ((moby->state == QUEEN_FROG_STAGE && frog_group_is_gone(vars->frog_group) != 0) ||
+                (moby->state == QUEEN_SNAPPER_STAGE && count_active_moby_group_members(vars->snapper_group, -1) == 0)) {
+                moby->state = QUEEN_CHASES;
+                vars->timer = scale_ticks(QUEEN_CHASE_TICKS);
+                BLEND_TO_ANIM(moby, QUEEN_ANIM_WALK, 0, scale_ticks(20))
             }
             return;
-        case 7:
-            if (data->phase == 2)
+        case QUEEN_STANDS:
+            if (vars->lock.result == LOCK_NONE)
                 break;
-            moby->state = 8;
-            if ((unsigned char)moby->next_seq == 3)
+            moby->state = QUEEN_CHASES;
+            if (moby->next_seq == QUEEN_ANIM_WALK)
                 break;
-            MobyBlendAnimation(moby, 3, 0, scale_ticks(20));
+            MobyBlendAnimation(moby, QUEEN_ANIM_WALK, 0, scale_ticks(20));
             return;
-        case 8: {
-            float dist = vec_distance_xy(&moby->pos, &target->pos);
+        case QUEEN_CHASES: {
+            float distance = vec_distance_xy(&moby->pos, &target->pos);
             float turn =
                 FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y));
-            SteerAngleWithVelocity_q(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                                     &data->unk_E0, g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
-                                     g_frame_time_q * DEG(180));
-            if (turn < DEG(45) && alien_queen_attack_range < dist) {
-                ApproachValue(&data->unk_E8, alien_queen_walk_speed * g_frame_time_q,
-                              alien_queen_movement_acceleration_gp * g_frame_time_sq_q);
-            } else if (dist < alien_queen_back_off_range) {
-                ApproachValue(&data->unk_E8, -(alien_queen_walk_speed * g_frame_time_q),
-                              alien_queen_movement_acceleration_gp * g_frame_time_sq_q);
+            steer_angle_to(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                           g_frame_time * DEG(180));
+            if (turn < DEG(45) && alien_queen_attack_range < distance) {
+                ApproachValue(&vars->speed, alien_queen_walk_speed * g_frame_time,
+                              alien_queen_movement_acceleration_gp * g_frame_time_sq);
+            } else if (distance < alien_queen_back_off_range) {
+                ApproachValue(&vars->speed, -(alien_queen_walk_speed * g_frame_time),
+                              alien_queen_movement_acceleration_gp * g_frame_time_sq);
             } else {
-                ApproachValue(&data->unk_E8, 0.0f, g_frame_time_sq_q * 8.0f);
+                ApproachValue(&vars->speed, 0.0f, g_frame_time_sq * 8.0f);
             }
-            FastVecSub(v, &target->pos, &moby->pos);
-            v[2] = 0.0f;
-            vec_scale_to_length(v, v, data->unk_E8);
-            FastVecAdd(&moby->pos, &moby->pos, v);
-            resolve_point_path_segment_xy_clearance_q(data->path, &moby->pos, 1.0f, &moby->pos);
-            if (data->phase == 2) {
-                moby->state = 13;
+            FastVecSub(step, &target->pos, &moby->pos);
+            step[2] = 0.0f;
+            vec_scale_to_length(step, step, vars->speed);
+            FastVecAdd(&moby->pos, &moby->pos, step);
+            stay_in_path(vars->path, &moby->pos, &moby->pos, 1.0f);
+            if (vars->lock.result == LOCK_NONE) {
+                moby->state = QUEEN_GOES_HOME;
                 break;
             }
-            if (fast_dec_timer(&data->timer) != 0) {
-                data->timer = scale_ticks(360);
-                moby->state = 12;
+            if (fast_dec_timer(&vars->timer) != 0) {
+                vars->timer = scale_ticks(360);
+                moby->state = QUEEN_CIRCLES;
                 break;
             }
-            if (dist < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
-                moby->state = 9;
-                moby->command = 7;
-                if ((unsigned char)moby->next_seq != 4) {
-                    MobyBlendAnimation(moby, 4, 0, scale_ticks(20));
+            if (distance < alien_queen_attack_range && turn < alien_queen_attack_arc * DEG_TO_RAD) {
+                moby->state = QUEEN_WINDS_UP;
+                moby->command = QUEEN_STANDS; /* the state after the bite */
+                if (moby->next_seq != QUEEN_ANIM_WIND_UP) {
+                    MobyBlendAnimation(moby, QUEEN_ANIM_WIND_UP, 0, scale_ticks(20));
                     return;
                 }
             }
             break;
         }
-        case 12:
+        case QUEEN_CIRCLES:
             update_alien_queen_orbit_movement(moby);
-            if (fast_dec_timer(&data->timer) != 0) {
-                data->timer = scale_ticks(1200);
-                moby->state = 11;
-                moby->command = 7;
-                if ((unsigned char)moby->next_seq != 6) {
-                    MobyBlendAnimation(moby, 6, 0, scale_ticks(20));
-                }
+            if (fast_dec_timer(&vars->timer) != 0) {
+                vars->timer = scale_ticks(QUEEN_CHASE_TICKS);
+                moby->state = QUEEN_ROARS;
+                moby->command = QUEEN_STANDS; /* the state after the roar */
+                BLEND_TO_ANIM(moby, QUEEN_ANIM_ROAR, 0, scale_ticks(20))
             }
             return;
-        case 9:
-            fast_dec_timer(&data->timer);
-            SteerAngleWithVelocity_q(&moby->rot.z, moby->rot.z, &data->unk_E0, g_frame_time_sq_q * DEG(360),
-                                     g_frame_time_sq_q * DEG(360), g_frame_time_q * DEG(180));
+        case QUEEN_WINDS_UP:
+            fast_dec_timer(&vars->timer);
+            steer_angle_to(&moby->rot.z, moby->rot.z, &vars->turn_velocity, g_frame_time_sq * DEG(360),
+                           g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                moby->state = 10;
-                if ((unsigned char)moby->next_seq != 5) {
-                    MobyBlendAnimation(moby, 5, 0, scale_ticks(20));
+                moby->state = QUEEN_BITES;
+                if (moby->next_seq != QUEEN_ANIM_BITE) {
+                    MobyBlendAnimation(moby, QUEEN_ANIM_BITE, 0, scale_ticks(20));
                     return;
                 }
             }
             break;
-        case 10: {
-            QueenProbe probe;
-            float buf[4];
-            fast_dec_timer(&data->timer);
+        case QUEEN_BITES: {
+            HitInfo hit; /* kind, strength and source_class are never set: they are what was on the stack */
+            float joint[4];
+            fast_dec_timer(&vars->timer);
             if (1.0f < get_moby_anim_frame(moby) && get_moby_anim_frame(moby) < 8.0f) {
-                v[0] = FastCos(moby->rot.z) * 0.45f;
-                v[1] = FastSin(moby->rot.z) * 0.45f;
-                v[2] = 0.0f;
-                probe.owner = (char *)moby;
-                probe.flags = 1;
-                probe.scale = 1.0f;
-                probe.count = 1;
-                probe.dir[0] = FastCos(moby->rot.z);
-                probe.dir[1] = FastSin(moby->rot.z);
-                probe.dir[2] = 0.0f;
-                moby_point_position(moby, 0, buf);
-                coll_sphere_mobys_q(buf, 0.5f, 0, moby, &probe);
-                moby_point_position(moby, 1, buf);
-                coll_sphere_mobys_q(buf, 0.5f, 0, moby, &probe);
-                moby_point_position(moby, 2, buf);
-                coll_sphere_mobys_q(buf, 0.5f, 0, moby, &probe);
-                moby_point_position(moby, 3, buf);
-                coll_sphere_mobys_q(buf, 0.5f, 0, moby, &probe);
-                moby_point_position(moby, 4, buf);
-                coll_sphere_mobys_q(buf, 0.5f, 0, moby, &probe);
-                moby_point_position(moby, 5, buf);
-                coll_sphere_mobys_q(buf, 1.1f, 0, moby, &probe);
-                moby_point_position(moby, 6, buf);
-                coll_sphere_mobys_q(buf, 1.1f, 0, moby, &probe);
+                step[0] = FastCos(moby->rot.z) * 0.45f; /* not used here */
+                step[1] = FastSin(moby->rot.z) * 0.45f;
+                step[2] = 0.0f;
+                hit.source = moby;
+                hit.flags = HIT_HURTS_HERO;
+                hit.damage = 1.0f;
+                hit.has_push = 1;
+                hit.push.f[0] = FastCos(moby->rot.z);
+                hit.push.f[1] = FastSin(moby->rot.z);
+                hit.push.f[2] = 0.0f;
+                moby_point_position(moby, 0, joint);
+                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                moby_point_position(moby, 1, joint);
+                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                moby_point_position(moby, 2, joint);
+                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                moby_point_position(moby, 3, joint);
+                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                moby_point_position(moby, 4, joint);
+                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                moby_point_position(moby, 5, joint);
+                hit_sphere(joint, 1.1f, 0, moby, &hit);
+                moby_point_position(moby, 6, joint);
+                hit_sphere(joint, 1.1f, 0, moby, &hit);
                 return;
             }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = moby->command;
-                if ((unsigned char)moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
-                }
+                BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20))
             }
             return;
         }
-        case 11:
+        case QUEEN_ROARS:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = moby->command;
-                if ((unsigned char)moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
-                }
+                BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20))
             }
             return;
-        case 13: {
-            char *pos = (unsigned char *)&moby->pos;
-            char *home = (unsigned char *)&data->home_x;
-            float dist = vec_distance_xy(pos, home);
-            float turn = FastDiffRots(moby->rot.z, fast_atan2(data->home_x - moby->pos.x, data->home_y - moby->pos.y));
-            SteerAngleWithVelocity_q(&moby->rot.z, fast_atan2(data->home_x - moby->pos.x, data->home_y - moby->pos.y),
-                                     &data->unk_E0, g_frame_time_sq_q * DEG(360), g_frame_time_sq_q * DEG(360),
-                                     g_frame_time_q * DEG(180));
+        case QUEEN_GOES_HOME: {
+            Vec4f *pos = &moby->pos;
+            Vec4f *home = &vars->home;
+            float distance = vec_distance_xy(pos, home);
+            float turn = FastDiffRots(moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y));
+            steer_angle_to(&moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
+                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                           g_frame_time * DEG(180));
             if (turn < DEG(45)) {
-                FastVecSub(v, home, pos);
-                v[2] = 0.0f;
-                vec_scale_to_length(v, v, alien_queen_walk_speed * g_frame_time_q);
-                FastVecAdd(pos, pos, v);
-                resolve_point_path_segment_xy_clearance_q(data->path, pos, 1.0f, pos);
+                FastVecSub(step, home, pos);
+                step[2] = 0.0f;
+                vec_scale_to_length(step, step, alien_queen_walk_speed * g_frame_time);
+                FastVecAdd(pos, pos, step);
+                stay_in_path(vars->path, pos, pos, 1.0f);
             }
-            if (data->phase != 2) {
-                moby->state = 7;
+            if (vars->lock.result != LOCK_NONE) {
+                moby->state = QUEEN_STANDS;
                 break;
             }
-            if (dist < 1.0f) {
-                moby->state = 7;
-                if ((unsigned char)moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
+            if (distance < 1.0f) {
+                moby->state = QUEEN_STANDS;
+                if (moby->next_seq != QUEEN_ANIM_STAND) {
+                    MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
                     return;
                 }
             }
             break;
         }
-        case 14: {
-            unsigned char *flag;
-            menu_item_enabled_19[4] = 1;
-            data->hud_value = 0;
+        case QUEEN_DIES: {
+            unsigned char *skill_points;
+            QUEEN_IS_DEAD = 1;
+            vars->hud_value = 0;
             moby->update_dist = 255;
-            if (data->hit_state == 2) {
-                set_moby_and_links_to_states_4_and_5(level_mobys_q + (data->door_b << 8));
-                set_listed_alien_queen_sliders_state_2_and_clear_data_28(data->list_16f);
+            if (vars->info.unk_E == MORPH_DONE) {
+                iris_door_open(&level_mobys_q[vars->exit_door]);
+                bridge_panels_put_back(vars->panel_group);
                 moby->flags |= MOBY_HIDDEN;
-                moby->state = 15;
+                moby->state = QUEEN_DEAD;
                 moby->visible = 0;
                 moby->collision = 0;
-                if ((unsigned char)moby->next_seq != 1) {
-                    MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
+                if (moby->next_seq != QUEEN_ANIM_STAND) {
+                    MobyBlendAnimation(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20));
                     return;
                 }
                 break;
             }
             if (!(moby->anim_flags & MOBY_ANIM_LOOPED))
                 break;
-            qcopy(v, &moby->pos);
-            v[2] = v[2] + 1.0f;
-            spawn_small_gold_explosion(moby, v, -1, 2.0f, 20.0f);
-            spawn_moby_break_fragments(moby, 1698, 1, 1699, 3, 6, 2);
-            set_moby_and_links_to_states_4_and_5(level_mobys_q + (data->door_b << 8));
-            set_listed_alien_queen_sliders_state_2_and_clear_data_28(data->list_16f);
-            moby->state = 15;
-            if ((unsigned char)moby->next_seq != 1) {
-                MobyBlendAnimation(moby, 1, 0, scale_ticks(20));
-            }
+            qcopy(step, &moby->pos);
+            step[2] = step[2] + 1.0f;
+            spawn_small_gold_explosion(moby, step, -1, 2.0f, 20.0f);
+            spawn_moby_break_fragments(moby, QUEEN_PIECE_A, 1, QUEEN_PIECES_B, 3, 6, 2);
+            iris_door_open(&level_mobys_q[vars->exit_door]);
+            bridge_panels_put_back(vars->panel_group);
+            moby->state = QUEEN_DEAD;
+            BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20))
             moby->collision = 0;
             moby->visible = 0;
             moby->flags |= MOBY_HIDDEN;
-            if (data->unk_178 != 0)
+            if (vars->used_item != 0)
                 return;
-            flag = gSkillPoints;
-            if (flag[10] != 0)
+            skill_points = gSkillPoints;
+            if (skill_points[QUEEN_SKILL_POINT] != 0)
                 return;
-            flag[10] = 1;
+            skill_points[QUEEN_SKILL_POINT] = 1;
             allocate_voice_for_bank_entry(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             return;
         }
-        case 15: {
+        case QUEEN_DEAD: {
             int i;
-            char *m = 0;
-            for (i = 0; i < 48; i++) {
+            Camera *camera = 0;
+            for (i = 0; i < CAMERA_SLOTS; i++) {
                 if (l06_post_death_scan_record_gates[i] != 0) {
-                    m = l06_post_death_scan_records + i * 160;
-                    if (*(short *)(m + 134) == 18) {
-                        release_moby_camera_control(m);
+                    camera = &l06_camera_records[i];
+                    if (camera->id == CAMERA_ID_18) {
+                        release_moby_camera_control((char *)camera);
                         break;
                     }
                 }
             }
-            if (level_game_mode_q == 2) {
-                set_moby_and_links_to_states_4_and_5(level_mobys_q + (data->door_a << 8));
+            if (level_game_mode_q == GAME_MODE_CUTSCENE) {
+                iris_door_open(&level_mobys_q[vars->entry_door]);
                 DeleteMoby(moby);
             }
             break;

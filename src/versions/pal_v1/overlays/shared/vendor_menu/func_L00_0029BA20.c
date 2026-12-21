@@ -90,7 +90,7 @@ void open_vendor_menu(Moby *moby) {
                                   &vendor_menu.moby->rot_row0);
         FastVecAdd(&vendor_menu.camera_pos, &vendor_menu.camera_pos, &vendor_menu.moby->pos);
         vendor_menu.camera_rot.f[2] = FastAddRots(vendor_menu.moby->rot.z, DEG(180));
-        jet_mount(&vendor_menu.camera_pos, &vendor_menu.camera_rot, 1, 0, 0);
+        pose_camera_start(&vendor_menu.camera_pos, &vendor_menu.camera_rot, 1, 0, 0);
         set_camera_position(&vendor_menu.camera_pos);
         set_camera_rotation(&vendor_menu.camera_rot);
     }

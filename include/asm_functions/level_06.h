@@ -7,8 +7,8 @@
 
 extern void blarg_draw_strand_strip(void *, void *);
 extern void draw_segmented_hud_meter_base();
-extern void draw_tube_mesh64_twin(void);
-extern void draw_tube_mesh96_twin(void);
+extern void func_L06_003019E0(void);
+extern void func_L06_00301DB0(void);
 extern void finish_alien_queen_first_recovery(void *);
 extern void finish_alien_queen_second_recovery(void *);
 extern void handle_gadgebot_hit_knockback(void *);

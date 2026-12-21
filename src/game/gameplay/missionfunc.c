@@ -219,11 +219,11 @@ int MissionCond_Obj18AndSpecial18(void) {
     return 0;
 }
 
-extern int race_gates_47_flag NOT_SDA;
+extern int fred_place_state NOT_SDA;
 
 /* Whether point 47 was reached and the hero has special items 32 and 33. */
 int MissionCond_Obj2FAndSpecials(void) {
-    if (race_gates_47_flag != 0 && gSpecialItems[32] != 0 && gSpecialItems[33] != 0)
+    if (fred_place_state != 0 && gSpecialItems[32] != 0 && gSpecialItems[33] != 0)
         return 1;
     return 0;
 }
@@ -300,7 +300,7 @@ extern unsigned char menu_item_enabled_20 NOT_SDA;
 
 /* The step of a mission: 0 before point 47, then 1, and 2 with special item 32. */
 int MissionCond_Obj2FVariant(void) {
-    if (race_gates_47_flag != 0) {
+    if (fred_place_state != 0) {
         return menu_item_enabled_20 ? 2 : 1;
     }
     return 0;

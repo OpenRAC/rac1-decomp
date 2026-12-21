@@ -161,7 +161,7 @@ void update_resort_owner_state_transitions(void *mp) {
             if (Npc_TryStartDialog(moby, d->f20)) {
                 int ofs;
                 int base;
-                jet_clear_persistent(d->f10C);
+                mission_set_done(d->f10C);
                 menu_item_enabled_69[3] = 1;
                 set_moby_dialogue_record_value(moby, 2);
                 ofs = d->fE0[d->idx] << 7;

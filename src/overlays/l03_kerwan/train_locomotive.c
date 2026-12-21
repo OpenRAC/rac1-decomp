@@ -1017,7 +1017,7 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
         case MOBY_CLASS_TEN_GRAY_PARTICLE_BURST_EMITTER:
             if (a2 != 0)
                 return;
-            if (!fast_subtract_rotations_cf(&data->emit_timer_a))
+            if (!fast_dec_byte_timer(&data->emit_timer_a))
                 return;
             if (FastVecLength(vp) < g_frame_time * 40.0f && fast_vec_dist(&moby->pos, kerwan_camera_pos) < 75.0f) {
                 FastVecScale(vp, vp, 0.7f);
@@ -1040,7 +1040,7 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
         case MOBY_CLASS_FIFTEEN_PARTICLE_BURST_EMITTER:
             if (a2 != 0)
                 return;
-            if (!fast_subtract_rotations_cf(&data->emit_timer_a))
+            if (!fast_dec_byte_timer(&data->emit_timer_a))
                 return;
             if (FastVecLength(vp) < g_frame_time * 40.0f && fast_vec_dist(&moby->pos, kerwan_camera_pos) < 90.0f) {
                 FastVecScale(vp, vp, 0.5f);
@@ -1062,10 +1062,10 @@ void update_moby_emitter_effects(Moby *moby, float *a1, int a2) {
             return;
         case MOBY_CLASS_ALTERNATE_COLOR_CHILD_EFFECT_EMITTER:
         case MOBY_CLASS_DEFAULT_COLOR_CHILD_EFFECT_EMITTER:
-            fast_subtract_rotations_cf(&data->emit_timer_b);
+            fast_dec_byte_timer(&data->emit_timer_b);
             if (a2 != 0 && data->emit_timer_b == 0)
                 return;
-            fast_subtract_rotations_cf(&data->emit_timer_a);
+            fast_dec_byte_timer(&data->emit_timer_a);
             if (data->emit_timer_a == 0 || data->emit_timer_b != 0) {
                 moby_point_position(moby, 0, &data->emitter_pos);
             }
@@ -2193,7 +2193,7 @@ void kerwan_path_enemy_update(Moby *m) {
         return;
     }
     update_kerwan_path_enemy_hit_reaction(m);
-    fast_subtract_rotations_cf(&d->b263);
+    fast_dec_byte_timer(&d->b263);
     if (m->visible != 0 || dist < 24.0f) {
         if (m->state == 12) {
             d->look0.f68 = FastSubRots(d->f28C, (*(float (*)[4]) & m->rot)[2]) * 0.25f;

@@ -21,9 +21,9 @@ u32 D_L05_001672C8[4] DATA_SECTION(D_L05_001672C8) = {0};
 
 u32 rilgar_player_camera_yaw[10] DATA_SECTION(D_L05_001672D8) = {0};
 
-u32 rilgar_camera_moby DATA_SECTION(D_L05_00167300) = 0;
+u32 rilgar_current_camera DATA_SECTION(D_L05_00167300) = 0;
 
-u32 rilgar_camera_init_source[115] DATA_SECTION(D_L05_00167304) = {0};
+u32 rilgar_previous_camera[115] DATA_SECTION(D_L05_00167304) = {0};
 
 u32 D_L05_001674D0[] DATA_SECTION(D_L05_001674D0) = {
 #include "data_inc/l05/D_L05_001674D0.inc"
@@ -541,7 +541,7 @@ u32 D_L05_001B1E20[] DATA_SECTION(D_L05_001B1E20) = {
 #include "data_inc/l05/D_L05_001B1E20.inc"
 };
 
-u32 race_entries[] DATA_SECTION(D_L05_001B1E78) = {
+u32 rilgar_dialogue_step_lists[] DATA_SECTION(D_L05_001B1E78) = {
 #include "data_inc/l05/D_L05_001B1E78.inc"
 };
 
@@ -1591,11 +1591,11 @@ u32 D_L05_001BAB90[14] DATA_SECTION(D_L05_001BAB90) = {0};
 
 u32 D_L05_001BABC8[134] DATA_SECTION(D_L05_001BABC8) = {0};
 
-u32 l05_moby_save_flags[20] DATA_SECTION(D_L05_001BADE0) = {0};
+u32 rilgar_current_level_state[20] DATA_SECTION(D_L05_001BADE0) = {0};
 
 u32 pipe_mounted_grating_command_records[772] DATA_SECTION(D_L05_001BAE30) = {0};
 
-u32 l05_mission_gated_moby_save_flags[] DATA_SECTION(D_L05_001BBA40) = {
+u32 rilgar_checkpoint_level_state[] DATA_SECTION(D_L05_001BBA40) = {
 #include "data_inc/l05/D_L05_001BBA40.inc"
 };
 
@@ -1703,7 +1703,7 @@ u32 ledge_shimmy_planar_speed_samples[] DATA_SECTION(D_L05_001C4430) = {
 #include "data_inc/l05/D_L05_001C4430.inc"
 };
 
-u32 g_light[] DATA_SECTION(D_L05_001CB000) = {
+u32 rilgar_pool_layout[] DATA_SECTION(D_L05_001CB000) = {
 #include "data_inc/l05/D_L05_001CB000.inc"
 };
 
@@ -1789,15 +1789,15 @@ u16 D_L05_001D0A0A[] DATA_SECTION(D_L05_001D0A0A) = {
 #include "data_inc/l05/D_L05_001D0A0A.inc"
 };
 
-float wobble_quad_texcoords[] DATA_SECTION(D_L05_001D6B00) = {
+float searchlight_beam_texcoords[] DATA_SECTION(D_L05_001D6B00) = {
 #include "data_inc/l05/D_L05_001D6B00.inc"
 };
 
-float wobble_quad_a_base_vertices[] DATA_SECTION(D_L05_001D6B20) = {
+float searchlight_beam_wide_corners[] DATA_SECTION(D_L05_001D6B20) = {
 #include "data_inc/l05/D_L05_001D6B20.inc"
 };
 
-u32 wobble_quad_b_base_vertices[] DATA_SECTION(D_L05_001D6B60) = {
+u32 searchlight_beam_narrow_corners[] DATA_SECTION(D_L05_001D6B60) = {
 #include "data_inc/l05/D_L05_001D6B60.inc"
 };
 
@@ -1895,7 +1895,7 @@ u32 D_L05_00208080[] DATA_SECTION(D_L05_00208080) = {
 #include "data_inc/l05/D_L05_00208080.inc"
 };
 
-u32 rilgar_water_patch_h1e[] DATA_SECTION(D_L05_0020B6C0) = {
+u32 rilgar_water_tile_blocks[] DATA_SECTION(D_L05_0020B6C0) = {
 #include "data_inc/l05/D_L05_0020B6C0.inc"
 };
 
@@ -1995,7 +1995,7 @@ u32 D_L05_00211E68[] DATA_SECTION(D_L05_00211E68) = {
 
 u32 D_L05_00211EC0[4112] DATA_SECTION(D_L05_00211EC0) = {0};
 
-float rilgar_race_camera_vectors[] DATA_SECTION(D_L05_00215F00) = {
+float rilgar_race_places[] DATA_SECTION(D_L05_00215F00) = {
 #include "data_inc/l05/D_L05_00215F00.inc"
 };
 
@@ -2003,7 +2003,7 @@ float D_L05_00215F20[] DATA_SECTION(D_L05_00215F20) = {
 #include "data_inc/l05/D_L05_00215F20.inc"
 };
 
-float moby_vector_table_local_vectors[] DATA_SECTION(D_L05_00215F40) = {
+float taxi_barrier_points[] DATA_SECTION(D_L05_00215F40) = {
 #include "data_inc/l05/D_L05_00215F40.inc"
 };
 

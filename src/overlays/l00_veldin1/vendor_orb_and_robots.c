@@ -848,7 +848,7 @@ void phase_effect_controller_update(M2 *m) {
                         idx = 3;
                     else if (cutscene_state.a == 3)
                         idx = 2;
-                    cutscene_set_camera_target(cutscene_state.arr[idx]);
+                    spawn_infobot_sparks(cutscene_state.arr[idx]);
                 }
                 if (cinematic_mode == 2) {
                     if (cutscene_state.a == 4) {

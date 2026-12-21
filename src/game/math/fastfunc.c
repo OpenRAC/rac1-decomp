@@ -19,7 +19,8 @@ LINKER_REMNANT("asm/remnants/text", func_001F9810);
 /* scale_by_frame_scale: x for this frame: for things that are given for each frame at 60 frames a second. */
 ASM_FUNC("asm/handwritten/text", func_001F9840);
 
-/* scale_ticks: a time in frames, for the rate of this picture. */
+/* scale_ticks: x * frame_scale, rounded: x at 60 frames a second, 1.2 times x at 50. The timers count one down in each
+   frame, so at 50 a time that is set with it lasts 1.44 times as long. On a count of frames it gives 1/60 seconds. */
 ASM_FUNC("asm/handwritten/text", func_001F9850);
 
 /* multiply_global_factor: x * g_frame_scale_sq, for an acceleration. */

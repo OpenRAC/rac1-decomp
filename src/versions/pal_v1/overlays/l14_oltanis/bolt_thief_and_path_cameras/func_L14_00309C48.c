@@ -25,7 +25,7 @@ void SkillPointUpdate(unsigned char *moby) {
                     i = 0;
                     if (v <= oltanis_game_mode)
                         i = moby[0x20];
-                    cutscene_set_camera_target(oltanis_cutscene_state.v178[i]);
+                    spawn_infobot_sparks(oltanis_cutscene_state.v178[i]);
                 }
             }
             break;

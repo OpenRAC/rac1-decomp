@@ -7,6 +7,7 @@
 struct Moby;
 struct Knockback;
 struct MobyRide;
+struct MobyWalk;
 
 /* What other code may know about a moby that can be hit, aimed at, looked at or stood on. It is the first block that
    the
@@ -14,8 +15,8 @@ struct MobyRide;
    it. */
 typedef struct MobyTargetInfo {
     f32 health; /* 0x00 alive while above 0 */
-    s16 kind; /* 0x04 */
-    u8 pad_6[2];
+    s16 max_health; /* 0x04 the health it was placed with */
+    s16 unk_6; /* 0x06 only written, with a time in ticks when a hit makes the moby flash; no reader is known */
     u8 weight; /* 0x08 0 light to 3 heavy: how much hits push it (structs/hit_response.h) */
     u8 wrench_sound; /* 0x09 1: the wrench makes another sound when it hits it */
     u8 radius; /* 0x0A */
@@ -31,7 +32,8 @@ typedef struct MobyTargetInfo {
     s16 hit_timer; /* 0x1C while it runs, last_hit does not hurt it again */
     u16 flags; /* 0x1E MOBY_INFO_* */
     Vec4f velocity; /* 0x20 per frame */
-    u8 pad_30[8];
+    f32 unk_30; /* 0x30 */
+    f32 unk_34; /* 0x34 */
     u8 look_range; /* 0x38 the hero looks at it from this close */
     u8 look_priority; /* 0x39 the highest one wins */
     u8 look_height; /* 0x3A how far above Moby.pos to look, in eighths */
@@ -54,7 +56,8 @@ typedef struct MobyBlocks {
     u8 *color; /* 0x0C the colour of its light is at 4, 5 and 6 */
     struct Knockback *knockback; /* 0x10 */
     void *suck_record; /* 0x14 SuckRecord */
-    void *unk18[2];
+    struct MobyWalk *walk; /* 0x18 */
+    void *unk1C;
 } MobyBlocks;
 
 #endif /* STRUCTS_TARGET_INFO_H */

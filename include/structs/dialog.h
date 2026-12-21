@@ -44,7 +44,9 @@ typedef struct DialogState {
     u8 is_set_up; /* 0x09 */
     u8 padA[2];
     f32 range; /* 0x0C the hero is near at twice this; also how far the moby may look away from it, in radians */
-    u8 pad10[38];
+    u8 pad10[16];
+    char *name; /* 0x20 of the one who talks, for debug texts; nothing here reads it (assumed) */
+    u8 pad24[18];
     s16 step; /* 0x36 -1: nothing more to say */
     s32 step_since; /* 0x38 the frame when the step began */
     DialogStep *steps; /* 0x3C */

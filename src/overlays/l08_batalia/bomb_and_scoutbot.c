@@ -1164,8 +1164,7 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
             c[1] = FastSin(ang) * (g_frame_time * 15.0f);
             c[2] = 0.0f;
             c[2] = random_float_between(g_frame_time * 8.0f, g_frame_time * 12.0f);
-            initialize_moby_launch_motion(m, (int)moby, c, b,
-                                          truncate_float_to_s32(random_float_between(60.0f, 90.0f)));
+            launch_flying_piece(m, (int)moby, c, b, truncate_float_to_s32(random_float_between(60.0f, 90.0f)));
         }
     }
     while (1) {
@@ -1261,11 +1260,11 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
                 if (FastDiffRots(fast_atan2(a[0], a[1]), fast_atan2(batalia_player_camera_r[80] - moby->pos.x,
                                                                     batalia_player_camera_r[81] - moby->pos.y)) <
                     DEG(15)) {
-                    initialize_moby_launch_motion(other, (int)moby, a, b,
-                                                  truncate_float_to_s32(random_float_between(10.0f, 20.0f)));
+                    launch_flying_piece(other, (int)moby, a, b,
+                                        truncate_float_to_s32(random_float_between(10.0f, 20.0f)));
                 } else {
-                    initialize_moby_launch_motion(other, (int)moby, a, b,
-                                                  truncate_float_to_s32(random_float_between(30.0f, 45.0f)));
+                    launch_flying_piece(other, (int)moby, a, b,
+                                        truncate_float_to_s32(random_float_between(30.0f, 45.0f)));
                 }
             } else if ((short)cls == 472) {
                 clear_u64_value(a);
@@ -2657,8 +2656,8 @@ void GuidedRocketUpdate(M46 *m) {
                                 lo = 60.0f;
                                 hi = 90.0f;
                             }
-                            initialize_moby_launch_motion(other, (int)m, accel, launch_offset,
-                                                          truncate_float_to_s32(random_float_between(lo, hi)));
+                            launch_flying_piece(other, (int)m, accel, launch_offset,
+                                                truncate_float_to_s32(random_float_between(lo, hi)));
                         }
                     } else if ((short)cls == 424) {
                         special = 1;
@@ -2795,8 +2794,7 @@ void func_L08_002DF8A0_r(char *moby, int a, int n, int flag) {
             FastVecSub(vec3, vec, moby + 16);
             vec_set_length_xy(vec3, vec3, random_float_between(g_frame_time * 12.0f, g_frame_time * 15.0f));
             vec3[2] = random_float_between(g_frame_time * 6.0f, g_frame_time * 18.0f);
-            initialize_moby_launch_motion(m, (int)moby, vec3, vec2,
-                                          truncate_float_to_s32(random_float_between(60.0f, 90.0f)));
+            launch_flying_piece(m, (int)moby, vec3, vec2, truncate_float_to_s32(random_float_between(60.0f, 90.0f)));
         }
     }
 }

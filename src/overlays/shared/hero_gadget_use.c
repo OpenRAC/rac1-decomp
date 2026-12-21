@@ -962,7 +962,7 @@ int process_hero_primary_item_input(void) {
             if (m == 0) {
                 break;
             }
-            if (fast_subtract_rotations_cf(&g_hero.shot_cooldown) == 2 && g_hero.race_ammo != 0) {
+            if (fast_dec_byte_timer(&g_hero.shot_cooldown) == 2 && g_hero.race_ammo != 0) {
                 g_hero.race_ammo--;
             }
             if (g_hero.race_ammo == 0) {
@@ -1145,7 +1145,7 @@ void process_hero_race_object_interactions(void) {
         get_first_moby_in_group((void **)&ring, board->ring_group, 0, 0);
         if (ring != 0) {
             do {
-                if (ring->oclass == MOBY_CLASS_HOVERBOARD_RING && fast_subtract_rotations_cf(&ring->command) != 0) {
+                if (ring->oclass == MOBY_CLASS_HOVERBOARD_RING && fast_dec_byte_timer(&ring->command) != 0) {
                     FastVecSub(delta, &ring->pos, (char *)VIA_BASE(g_hero_body_center));
                     set_identity_matrix(matrix);
                     matrix_from_basis_rows(matrix, &ring->rot_row0);
@@ -1182,7 +1182,7 @@ void process_hero_race_object_interactions(void) {
                     if (pad->oclass == MOBY_CLASS_HOVERBOARD_BOOST_PAD) {
                         pad->flags |= MOBY_GLOWS;
                         *(unsigned int *)&pad->glow_color = color;
-                        if (fast_subtract_rotations_cf(&pad->command) != 0) {
+                        if (fast_dec_byte_timer(&pad->command) != 0) {
                             FastVecSub(delta, &pad->pos, (char *)VIA_BASE(hero_pos));
                             set_identity_matrix(matrix);
                             matrix_from_basis_rows(matrix, &pad->rot_row0);
@@ -1207,7 +1207,7 @@ void process_hero_race_object_interactions(void) {
         if (rocket != 0) {
             ammo = (int *)VIA_BASE(weapon_ammo_counts);
             do {
-                if (rocket->oclass == MOBY_CLASS_ROCKET_470 && fast_subtract_rotations_cf(&rocket->command) != 0 &&
+                if (rocket->oclass == MOBY_CLASS_ROCKET_470 && fast_dec_byte_timer(&rocket->command) != 0 &&
                     fast_vec_dist((char *)VIA_BASE(g_hero_body_center), &rocket->pos) < 1.5f) {
                     Hero *g = HERO;
                     rocket->command = scale_ticks(300);

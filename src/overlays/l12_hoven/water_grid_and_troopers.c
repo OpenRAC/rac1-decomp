@@ -1652,7 +1652,7 @@ void miner_update(Moby *m) {
                 flags->f1 = 1;
                 queue_dialogue_message(TEXT_GOT_RARITANIUM, scale_ticks(300));
                 flags->f61 = 1;
-                jet_clear_persistent(m->mission);
+                mission_set_done(m->mission);
                 if (d->node != -1) {
                     char *t = hoven_camera_points + (d->node << 7);
                     set_checkpoint(t + 48, t + 112);
@@ -3252,7 +3252,7 @@ void edwina_update(Moby *m) {
         case 2:
             if (hoven_cinematic_mode_r2 != 2) {
                 moby->anim_speed = 1.0f;
-                jet_clear_persistent(moby->mission);
+                mission_set_done(moby->mission);
                 if (moby_data->region != -1) {
                     char *t = hoven_camera_points + (moby_data->region << 7);
                     set_checkpoint(t + 48, t + 112);
@@ -3536,7 +3536,7 @@ void crane_arm_update(Moby *m) {
                 m->command = 2;
             if (dist < 12.0f && m->seq == m->next_seq && m->seq != 0)
                 m->command = 0;
-            if (fast_subtract_rotations_cf(&m->command)) {
+            if (fast_dec_byte_timer(&m->command)) {
                 switch (m->seq) {
                     case 0:
                         if (random_integer_below(0x100) & 1) {

@@ -1,38 +1,39 @@
 /* The US version. The shared one, in src/overlays/l05_rilgar/sharkigator_and_faucet.c, says what it does. */
 void WaterSurfaceUpdate(Moby *moby) {
-    Data_0030DED8 *d = *(Data_0030DED8 **)&moby->pvars;
+    WaterVars *vars = (WaterVars *)moby->pvars;
 
     switch (moby->state) {
-        case 0:
-            if (d->f14 == 0) {
+        case WATER_STARTS:
+            if (vars->tile == 0) {
                 int i;
                 int j;
-                float a;
+                float heading;
 
                 rilgar_flood_water_z = moby->pos.z;
                 rilgar_flood_stage = 0;
                 rilgar_flood_checkpoint_reached = 0;
-                pool_init_tiles(water_records_r, 48);
+                pool_init_tiles(l05_water_grids, WATER_TILES);
                 pool_set_scale(1.0f);
-                g_light.f0 = 16.0f;
-                g_light.f4 = 16.0f;
-                g_light.f8 = -8.0f;
-                g_light.fC = -8.0f;
-                g_light.f10 = 1.0f;
-                g_light.f14 = 1.0f;
-                g_light.f18 = 0.9f;
-                g_light.f20 = 0.1f;
-                a = fast_atan2(l05_water_light_heading_source.f10, l05_water_light_heading_source.f14);
-                g_light.f30 = FastCos(a) * 0.57735002f;
-                g_light.f34 = FastSin(a) * 0.57735002f;
-                g_light.f38 = -0.57735002f;
-                g_light.f28 = 41;
-                g_light.f2C = 42;
-                g_light.b3C = 28;
-                g_light.b3D = 64;
-                rilgar_water_patches = water_records_r;
+                rilgar_pool_layout.size[0] = 16.0f;
+                rilgar_pool_layout.size[1] = 16.0f;
+                rilgar_pool_layout.first[0] = -8.0f;
+                rilgar_pool_layout.first[1] = -8.0f;
+                rilgar_pool_layout.step[0] = 1.0f;
+                rilgar_pool_layout.step[1] = 1.0f;
+                rilgar_pool_layout.unk_18 = 0.9f;
+                rilgar_pool_layout.wave_rate = 0.1f;
+                /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
+                heading = fast_atan2(l05_water_light_heading_source.x, l05_water_light_heading_source.y);
+                rilgar_pool_layout.light[0] = FastCos(heading) * 0.57735002f;
+                rilgar_pool_layout.light[1] = FastSin(heading) * 0.57735002f;
+                rilgar_pool_layout.light[2] = -0.57735002f;
+                rilgar_pool_layout.texture = 41;
+                rilgar_pool_layout.second_texture = 42;
+                rilgar_pool_layout.second_alpha = 28;
+                rilgar_pool_layout.alpha = 64;
+                rilgar_water_patches = l05_water_grids;
                 rilgar_water_patch_position_table = rilgar_water_patch_positions;
-                rilgar_water_patch_count = 48;
+                rilgar_water_patch_count = WATER_TILES;
                 rilgar_zone_tint2_red[0] = 0;
                 rilgar_zone_tint2_green[0] = 11;
                 rilgar_zone_tint2_blue[0] = 62;
@@ -40,208 +41,202 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_water_ripple_params_1 = 20480.0f;
                 rilgar_water_ripple_params_2 = 255.0f;
                 rilgar_water_ripple_params_3 = 26.0f;
-                for (i = 0; i < 48; i++) {
-                    pool_bind_tile(&water_records_r[i].x, rilgar_water_patch_positions[i]);
-                    water_records_r[d->f14].h1E = rilgar_water_patch_h1e[d->f14];
+                for (i = 0; i < WATER_TILES; i++) {
+                    pool_bind_tile(&l05_water_grids[i], rilgar_water_patch_positions[i]);
+                    /* BUG: sets tile 0 each time, not tile i. Each tile's own moby sets it anyway, below. */
+                    l05_water_grids[vars->tile].blocks = rilgar_water_tile_blocks[vars->tile];
                 }
-                for (j = 0; j < 48; j++) {
+                for (j = 0; j < WATER_TILES; j++) {
                     record_grid_entry_neighbor_indices(j);
                 }
             }
             moby->draw_dist = 0;
             moby->flags |= MOBY_HIDDEN;
-            if (d->fC != 0) {
-                if (d->f10 >= 0) {
-                    moby->update_dist = 255;
+            if (vars->floods != 0) {
+                if (vars->button >= 0) {
+                    moby->update_dist = 255; /* the one that leads must not stop */
                     if (rilgar_flood_slowdown_count >= 2) {
                         int k;
-                        float s = (float)(rilgar_flood_slowdown_count - 1) * 0.014285714f + 1.0f;
-                        if (s > 1.4f) {
-                            s = 1.4f;
+                        float slower = (float)(rilgar_flood_slowdown_count - 1) * 0.014285714f + 1.0f; /* 1 / 70 */
+                        if (slower > 1.4f) {
+                            slower = 1.4f;
                         }
-                        for (k = 0; k < 6; k++) {
+                        for (k = 0; k <= LAST_FLOOD_STAGE; k++) {
                             rilgar_flood_stage_ticks[k] =
-                                truncate_float_to_s32((float)rilgar_flood_stage_base_ticks[k] * s);
-                            rilgar_flood_stage_speeds[k] = rilgar_flood_stage_base_speeds[k] / s;
+                                truncate_float_to_s32((float)rilgar_flood_stage_base_ticks[k] * slower);
+                            rilgar_flood_stage_speeds[k] = rilgar_flood_stage_base_speeds[k] / slower;
                         }
                     }
                 }
-                if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
-                    moby->state = 7;
-                    moby->pos.z = 44.0f;
+                if (MISSION_STATE(moby) == MISSION_DONE) {
+                    moby->state = FLOOD_DONE;
+                    moby->pos.z = FLOOD_TOP_Z;
                 } else {
-                    moby->state = 3;
-                    d->f18 = scale_ticks(60);
-                    if (moby->pos.z < d->f4) {
-                        water_records_r[d->f14].h1E = 0;
+                    moby->state = FLOOD_WAITS;
+                    vars->timer = scale_ticks(60);
+                    if (moby->pos.z < vars->low_z) {
+                        l05_water_grids[vars->tile].blocks = 0;
                     }
                 }
             } else {
-                if (d->f10 < 0) {
+                if (vars->button < 0) {
                     float z = moby->pos.z;
-                    d->f4 = z;
-                    d->f0 = z + 4.5f;
-                    if (d->f8 != 0) {
-                        moby->state = 1;
-                        moby->pos.z = d->f0;
+                    vars->low_z = z;
+                    vars->high_z = z + 4.5f;
+                    if (vars->starts_high != 0) {
+                        moby->state = WATER_HIGH;
+                        moby->pos.z = vars->high_z;
                     } else {
-                        moby->state = 2;
-                        moby->pos.z = d->f4;
+                        moby->state = WATER_LOW;
+                        moby->pos.z = vars->low_z;
                     }
                 } else {
-                    moby->state = 2;
-                    moby->pos.z = d->f4;
+                    moby->state = WATER_LOW;
+                    moby->pos.z = vars->low_z;
                 }
             }
-            if (d->f14 == 47) {
+            if (vars->tile == 47) { /* why this one is without is not known */
                 moby->collision = 0;
             }
             break;
-        case 2:
-            if (moby->command & 4) {
-                d->f24 = 1;
-                set_moby_list_state(moby->group, 1);
-            } else if (d->f10 >= 0) {
-                if ((VIA_BASE(saved_mission_state))[moby->mission + (g_current_level_index << 4)] == 255) {
-                    moby->state = 1;
-                    moby->pos.z = d->f0;
+        case WATER_LOW:
+            if (moby->command & WATER_RISES) {
+                vars->moves = 1;
+                set_moby_list_state(moby->group, WATER_HIGH);
+            } else if (vars->button >= 0) {
+                if (MISSION_STATE(moby) == MISSION_DONE) {
+                    moby->state = WATER_HIGH;
+                    moby->pos.z = vars->high_z;
                 }
             }
-            if (d->f24 != 0) {
-                ApproachWithVelocity(&moby->pos.z, &d->f20, d->f4, rilgar_water_gate_accel * g_frame_time_sq,
-                                     rilgar_water_gate_accel * g_frame_time_sq,
-                                     rilgar_water_gate_max_speed * g_frame_time);
-                synchronize_group_water_heights((char *)moby);
+            if (vars->moves != 0) {
+                ApproachWithVelocity(
+                    &moby->pos.z, &vars->z_velocity, vars->low_z, rilgar_water_gate_accel * g_frame_time_sq,
+                    rilgar_water_gate_accel * g_frame_time_sq, rilgar_water_gate_max_speed * g_frame_time);
+                synchronize_group_water_heights(moby);
             }
-            moby->command = 1;
+            moby->command = WATER_IS_LOW;
             if (random_integer_below(200) == 0) {
-                float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
-                float r = random_float_between(-4.0f, 4.0f);
-                Rec_0030DED8 *e = &water_records_r[d->f14];
-                pool_splash(e, 1, 1, x, e->y + r, 1.0f, -0.05f);
+                SPLASH_ON_TILE(-0.05f);
             }
             break;
-        case 1:
-            if (moby->command & 8) {
-                d->f24 = 1;
-                set_moby_list_state(moby->group, 2);
+        case WATER_HIGH:
+            if (moby->command & WATER_SINKS) {
+                vars->moves = 1;
+                set_moby_list_state(moby->group, WATER_LOW);
             } else {
-                moby->command = 2;
+                moby->command = WATER_IS_HIGH;
             }
-            if (d->f24 != 0) {
-                ApproachWithVelocity(&moby->pos.z, &d->f20, d->f0, rilgar_water_gate_accel * g_frame_time_sq,
-                                     rilgar_water_gate_accel * g_frame_time_sq,
-                                     rilgar_water_gate_max_speed * g_frame_time);
-                synchronize_group_water_heights((char *)moby);
+            if (vars->moves != 0) {
+                ApproachWithVelocity(
+                    &moby->pos.z, &vars->z_velocity, vars->high_z, rilgar_water_gate_accel * g_frame_time_sq,
+                    rilgar_water_gate_accel * g_frame_time_sq, rilgar_water_gate_max_speed * g_frame_time);
+                synchronize_group_water_heights(moby);
             }
             if (random_integer_below(200) == 0) {
-                float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
-                float r = random_float_between(-4.0f, 4.0f);
-                Rec_0030DED8 *e = &water_records_r[d->f14];
-                pool_splash(e, 1, 1, x, e->y + r, 1.0f, -0.05f);
+                SPLASH_ON_TILE(-0.05f);
             }
             break;
-        case 3:
-            if (vec_distance_xy(((float *)&moby->pos), ((Hero *)VIA_BASE(g_hero))->motion.pos.f) < 16.0f) {
-                Hero *h = (Hero *)VIA_BASE(g_hero);
-                if (h->motion.pos.f[2] < moby->pos.z) {
-                    if (h->state.control_mode == HERO_MODE_SWIM) {
-                        if (h->water_surface_z < moby->pos.z) {
-                            h->water_surface_z = moby->pos.z;
+        case FLOOD_WAITS:
+            if (vec_distance_xy(&moby->pos, &((Hero *)VIA_BASE(g_hero))->motion.pos) < 16.0f) {
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
+                if (hero->motion.pos.f[2] < moby->pos.z) {
+                    if (hero->state.control_mode == HERO_MODE_SWIM) {
+                        if (hero->water_surface_z < moby->pos.z) {
+                            hero->water_surface_z = moby->pos.z;
                         }
                     }
                 }
             }
-            if (d->f10 >= 0) {
-                if (vec_distance_xy(((float *)&moby->pos), ((Hero *)VIA_BASE(g_hero))->motion.pos.f) < 10.0f) {
-                    Hero *h = (Hero *)VIA_BASE(g_hero);
-                    if (h->ground_moby != 0 && h->air_frames.s == 0 &&
-                        h->ground_moby->oclass == MOBY_CLASS_FLOOR_BUTTON) {
-                        d->f1C = 0;
-                        moby->state = 8;
+            if (vars->button >= 0) {
+                if (vec_distance_xy(&moby->pos, &((Hero *)VIA_BASE(g_hero))->motion.pos) < 10.0f) {
+                    Hero *hero = (Hero *)VIA_BASE(g_hero);
+                    if (hero->ground_moby != 0 && hero->air_frames.s == 0 &&
+                        hero->ground_moby->oclass == MOBY_CLASS_FLOOR_BUTTON) {
+                        vars->unk_1C = 0;
+                        moby->state = FLOOD_RISES;
                         rilgar_flood_stage = 0;
-                        d->f18 = scale_ticks(rilgar_flood_stage_ticks[0]);
+                        vars->timer = scale_ticks(rilgar_flood_stage_ticks[0]);
                     }
                 }
             }
             if (random_integer_below(50) == 0) {
-                float x = water_records_r[d->f14].x + random_float_between(-4.0f, 4.0f);
-                float r = random_float_between(-4.0f, 4.0f);
-                Rec_0030DED8 *e = &water_records_r[d->f14];
-                pool_splash(e, 1, 1, x, e->y + r, 1.0f, -0.01f);
+                SPLASH_ON_TILE(-0.01f);
             }
             break;
-        case 7:
-            if (d->f10 >= 0) {
-                Hero *h = (Hero *)VIA_BASE(g_hero);
-                if (h->state.current == HERO_STATE_DROWN && h->state_timer == 2) {
+        case FLOOD_DONE:
+            if (vars->button >= 0) {
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
+                if (hero->state.current == HERO_STATE_DROWN && hero->state_timer == 2 /* once */) {
                     rilgar_flood_slowdown_count++;
                 }
-            } else if (d->f0 < moby->pos.z) {
-                water_records_r[d->f14].h1E = 0;
-                DeleteMoby(moby);
+            } else if (vars->high_z < moby->pos.z) {
+                l05_water_grids[vars->tile].blocks = 0;
+                DeleteMoby(moby); /* the water has gone over it */
                 return;
             }
             break;
-        case 8:
-            if (fast_dec_timer(&d->f18) != 0) {
-                if (rilgar_flood_stage < 5) {
+        case FLOOD_RISES:
+            if (fast_dec_timer(&vars->timer) != 0) {
+                if (rilgar_flood_stage < LAST_FLOOD_STAGE) {
                     rilgar_flood_stage++;
-                    d->f18 = scale_ticks(rilgar_flood_stage_ticks[rilgar_flood_stage]);
+                    vars->timer = scale_ticks(rilgar_flood_stage_ticks[rilgar_flood_stage]);
                 }
             }
             moby->pos.z += rilgar_flood_stage_speeds[rilgar_flood_stage] * g_frame_time;
-            synchronize_group_water_heights((char *)moby);
+            synchronize_group_water_heights(moby);
             rilgar_flood_water_z = moby->pos.z;
             {
-                Vec4 v;
+                Vec4 checkpoint; /* a place on his way */
 
-                v.q = 0;
-                v.f[0] = 211.0f;
-                v.f[1] = 338.0f;
-                v.f[2] = 25.0f;
-                if (fast_vec_dist(v.f, &((struct Hero *)VIA_BASE(g_hero))->motion.pos) < 6.0f) {
+                checkpoint.q = 0;
+                checkpoint.f[0] = 211.0f;
+                checkpoint.f[1] = 338.0f;
+                checkpoint.f[2] = 25.0f;
+                if (fast_vec_dist(checkpoint.f, &((Hero *)VIA_BASE(g_hero))->motion.pos) < 6.0f) {
                     if (rilgar_flood_checkpoint_reached == 0) {
                         rilgar_flood_checkpoint_reached = 1;
+                        /* The last stage is the fastest. If that is to help him or to press him is not known. */
                         if (moby->pos.z > rilgar_flood_skip_height) {
-                            rilgar_flood_stage = 5;
+                            rilgar_flood_stage = LAST_FLOOD_STAGE;
                         }
                     }
                 }
             }
-            if (d->f10 >= 0) {
-                Hero *h = (Hero *)VIA_BASE(g_hero);
-                if (h->state.current == HERO_STATE_DROWN && h->state_timer == 2) {
+            if (vars->button >= 0) {
+                Hero *hero = (Hero *)VIA_BASE(g_hero);
+                if (hero->state.current == HERO_STATE_DROWN && hero->state_timer == 2 /* once */) {
                     rilgar_flood_slowdown_count++;
                 }
             }
-            if (moby->pos.z >= 44.0f) {
-                set_moby_list_state(moby->group, 7);
+            if (moby->pos.z >= FLOOD_TOP_Z) {
+                set_moby_list_state(moby->group, FLOOD_DONE);
             }
             break;
     }
-    if (d->f14 >= 0) {
-        Rec_0030DED8 *e = &water_records_r[d->f14];
-        float t;
+    if (vars->tile >= 0) {
+        PoolTile *tile = &l05_water_grids[vars->tile];
+        float is_drawn;
 
-        e->z = moby->pos.z;
-        t = 0.0f;
-        if (check_scaled_vector_bsphere((char *)moby, 48.0f) != -1 &&
-            (!(moby->state >= 3 && moby->state <= 7) || (moby->pos.z > d->f4 && moby->pos.z < d->f0))) {
-            t = 1.0f;
+        tile->z = moby->pos.z;
+        is_drawn = 0.0f;
+        if (check_scaled_vector_bsphere(moby, 48.0f) != -1 &&
+            (moby->state < FLOOD_WAITS || moby->state > FLOOD_DONE ||
+             (moby->pos.z > vars->low_z && moby->pos.z < vars->high_z))) {
+            is_drawn = 1.0f;
         }
-        if (t == 0.0f) {
-            water_records_r[d->f14].h1E = 0;
+        if (is_drawn == 0.0f) {
+            l05_water_grids[vars->tile].blocks = 0;
         } else {
-            water_records_r[d->f14].h1E = rilgar_water_patch_h1e[d->f14];
+            l05_water_grids[vars->tile].blocks = rilgar_water_tile_blocks[vars->tile];
         }
-        if (d->f14 == 0) {
-            pool_flush((char *)water_records_r, 48);
+        if (vars->tile == 0) {
+            pool_flush(l05_water_grids, WATER_TILES);
             AddDrawCallback(DrawRipplePatches, moby);
         }
-        if (d->f14 == rilgar_water_override_patch) {
-            water_records_r[d->f14].h1E = rilgar_water_override_value;
-            rilgar_water_patch_h1e[d->f14] = rilgar_water_override_value;
+        if (vars->tile == rilgar_water_override_patch) {
+            l05_water_grids[vars->tile].blocks = rilgar_water_override_value;
+            rilgar_water_tile_blocks[vars->tile] = rilgar_water_override_value;
         }
     }
 }

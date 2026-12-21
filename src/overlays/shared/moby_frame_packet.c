@@ -419,8 +419,8 @@ void apply_nearest_environment_sample(char *o) {
 }
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char saved_mission_state[];
-/* Clears saved mission state entry idx of the current level, unless idx is 0xFF. */
-void jet_clear_persistent(int idx) {
+/* Marks mission idx of the current level as done (255), unless idx is 255: no mission. */
+void mission_set_done(int idx) {
     if (idx != 255) {
         saved_mission_state[idx + g_current_level_index * 16] = 255;
     }

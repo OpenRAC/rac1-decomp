@@ -25,7 +25,7 @@ A block the name table names takes that name, as in src/data/ (docs/contributing
     MenuPage pause_menu_default_page DATA_SECTION(D_L00_001B2908) = {
 
 include/names.h turns the name back into the label, so the object does not change. When a name changes,
-tools/names.py rename puts the label back, and `rewrite` writes the new name.
+tools/names.py rename runs `rewrite` to write the new one, if the levels are dumped.
 
 Its values come from an include file generated locally from your baserom/overlays/ (tools/overlays.py dump), so
 they are never committed. A level is not linked yet ("Plan" step 4), so a pointer is still the number retail
@@ -43,6 +43,7 @@ type's header.
 config/overlays/data_in_c.tsv lists the blocks: label, element type (u32, u16, u8, float, char, or a type of
 config/data_types.tsv), source file.
 """
+import hashlib
 import json
 import math
 import re
@@ -81,6 +82,12 @@ def rows():
         return []
     lines = (line.split("\t") for line in TABLE.read_text().splitlines() if line and not line.startswith("#"))
     return [(label, element, source) for label, element, source in lines]
+
+
+def table_digest():
+    """A hash of the table and of the layouts its struct types have, to tell what `verify` checked."""
+    types = ROOT / "config/data_types.tsv"
+    return hashlib.sha1(TABLE.read_bytes() + types.read_bytes()).hexdigest()
 
 
 def address(label):
@@ -510,7 +517,7 @@ def verify():
                             for s, e, owner, _ in tables[level]],
         }
     BUILD.mkdir(parents=True, exist_ok=True)
-    VERIFIED.write_text(json.dumps(result, indent=1) + "\n")
+    VERIFIED.write_text(json.dumps({"table": table_digest(), "levels": result}, indent=1) + "\n")
     for line in bad[:20]:
         print("***", line)
     if bad:

@@ -33,7 +33,7 @@ void qwark_oltanis_update(char *m) {
                 if ((help_stats_base_r + 0xAA35)[*(unsigned char *)(m + 0xB0) + (g_current_level_index_m << 4)] !=
                     255) {
                     char *t;
-                    jet_clear_persistent((unsigned char)m[0xB0]);
+                    mission_set_done((unsigned char)m[0xB0]);
                     t = oltanis_clip_volumes_r + (*(int *)(d + 0x48) << 7);
                     set_checkpoint(t + 0x30, t + 0x70);
                 }

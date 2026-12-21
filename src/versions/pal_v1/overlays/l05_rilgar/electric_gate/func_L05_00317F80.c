@@ -1,9 +1,9 @@
 /* The PAL v1.00 version. The shared one, in src/overlays/l05_rilgar/electric_gate.c, says what it does. */
 void hoverboard_girl_update(Moby *moby) {
-    HGState *state = (HGState *)moby->pvars;
-    HGVec target_position;
-    HGVec head_position;
-    HGVec direction;
+    HoverboardGirlVars *vars = (HoverboardGirlVars *)moby->pvars;
+    Vec4 target_position;
+    Vec4 head_position;
+    Vec4 direction;
     int animation;
     int look_enabled;
     float rotation_step;
@@ -13,92 +13,93 @@ void hoverboard_girl_update(Moby *moby) {
     float pitch;
     float delta;
 
-    update_hoverboard_girl_cutscene_instances_r(moby);
+    update_hoverboard_girl_cutscene_instances(moby);
     switch (moby->state) {
-        case 0:
+        case RACE_GIRL_SETS_UP:
             if (moby->next_seq != 0) {
-                blend_moby_animation(moby, 0, 0, scale_frame_count(20));
+                MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
             }
-            moby->pos.z = find_ground_height(0.5f, (HGVec *)&moby->pos, 0);
-            if ((*(HGGates *)level_object_states).first_gate == 0 ||
-                (*(HGGates *)level_object_states).second_gate == 0) {
-                HGRaceEntry **entries = race_entries_r;
-                int entry = get_dialogue_entry_r(moby);
-                entries[entry]->state = 13;
+            moby->pos.z = probe_ground_height(&moby->pos, 0, 0.5f);
+            if ((*(AridiaTalks *)level_object_states).aridia_talk.state == 0 ||
+                (*(AridiaTalks *)level_object_states).aridia_zoomerator_talk.state == 0) {
+                DialogStep **entries = rilgar_dialogue_step_lists;
+                int entry = ((int (*)(Moby *))get_dialogue_entry)(moby);
+                entries[entry]->scene = 13; /* another first scene */
             }
-            state->dialogue_name = race_girl_name;
-            moby->state = 1;
-            initialize_npc_dialogue(moby, state);
-            init_moby_height_range_r(moby);
+            vars->dialog.name = race_girl_dialogue_name;
+            moby->state = RACE_GIRL_WAITS;
+            DialogRequest_Init(moby, &vars->dialog);
+            init_moby_height_range(moby);
             break;
-        case 1: {
-            if (update_npc_dialogue(moby, state) != 0) {
-                begin_dialogue_camera_transition_fn(2.0f, moby);
-                moby->state = 3;
+        case RACE_GIRL_WAITS: {
+            if (Npc_TryStartDialog(moby, &vars->dialog) != 0) {
+                begin_dialogue_camera_transition(2.0f, moby);
+                moby->state = RACE_GIRL_TALKS;
             }
-            if (state->dialogue_state == 3) {
-                state->previous_dialogue_state = state->dialogue_state;
-                state->dialogue_state = 2;
-                state->dialogue_state_frame = frame_number;
+            if (vars->dialog.step == RACE_GIRL_STARTS_RACE) {
+                vars->dialog.last_step = vars->dialog.step;
+                vars->dialog.step = RACE_GIRL_OFFERS_RACE;
+                vars->dialog.step_since = rilgar_frame_count;
                 moby->command = 0;
-                place_hero_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
-                qcopy(&((HGVec *)(g_hero.saved_pos_rot))[0], &race_camera_vectors[2]);
-                qcopy(&((HGVec *)(g_hero.saved_pos_rot))[1], &race_camera_vectors[3]);
-                place_hero_mode(2, 6);
+                place_hero(&rilgar_race_places[0], &rilgar_race_places[1], HERO_STATE_IDLE, 1);
+                qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[0], &rilgar_race_places[2]);
+                qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
+                request_music_track(2, 6); /* of the race */
             }
         }
-            if (moby->command == 1) {
-                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
-                place_hero_mode(0, 8);
-                if ((*(unsigned char *)VIA_BASE(gSpecialItems)) == 0) {
-                    state->previous_dialogue_state = state->dialogue_state;
-                    state->dialogue_state = 4;
-                    state->dialogue_state_frame = frame_number;
-                    state->race_return_pending = 1;
+            if (moby->command == RACE_WON) {
+                place_hero(&rilgar_race_places[2], &rilgar_race_places[3], HERO_STATE_IDLE, 1);
+                request_music_track(0, 8);
+                if (((unsigned char *)VIA_BASE(gSpecialItems))[SPECIAL_ITEM_ZOOMERATOR] == 0) {
+                    vars->dialog.last_step = vars->dialog.step;
+                    vars->dialog.step = RACE_GIRL_GIVES_PRIZE;
+                    vars->dialog.step_since = rilgar_frame_count;
+                    vars->dialog.starts_itself = 1;
                 }
                 moby->command = 0;
             }
-            if (moby->command == 2) {
-                place_hero_mode(0, 8);
-                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
+            if (moby->command == RACE_ENDED) {
+                request_music_track(0, 8);
+                place_hero(&rilgar_race_places[2], &rilgar_race_places[3], HERO_STATE_IDLE, 1);
                 moby->command = 0;
             }
-            if (moby->command == 3) {
-                place_hero_mode(0, 8);
+            if (moby->command == RACE_AGAIN) {
+                request_music_track(0, 8);
                 moby->command = 0;
-                place_hero_fn(&race_camera_vectors[0], &race_camera_vectors[1], HERO_STATE_IDLE, 1);
-                qcopy(&((HGVec *)(g_hero.saved_pos_rot))[0], &race_camera_vectors[2]);
-                qcopy(&((HGVec *)(g_hero.saved_pos_rot))[1], &race_camera_vectors[3]);
+                place_hero(&rilgar_race_places[0], &rilgar_race_places[1], HERO_STATE_IDLE, 1);
+                qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[0], &rilgar_race_places[2]);
+                qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
             }
-            if ((moby->next_seq == 0 || moby->next_seq == 2) && advance_timer(&state->idle_animation_timer)) {
-                state->idle_animation_timer = truncate_time(scale_time(random_float(1200.0f, 2400.0f)));
+            if ((moby->next_seq == 0 || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
+                vars->idle_timer =
+                    truncate_float_to_s32_r(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != 1) {
-                    blend_moby_animation(moby, 1, 0, scale_frame_count(10));
+                    MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
             } else if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                animation = random_remainder(2) != 0 ? 0 : 2;
+                animation = random_integer_below(2) != 0 ? 0 : 2;
                 if (moby->next_seq != animation) {
-                    blend_moby_animation(moby, animation, 0, scale_frame_count(10));
+                    MobyBlendAnimation(moby, animation, 0, scale_ticks(10));
                 }
             }
             break;
-        case 3:
-            if (game_mode != 2) {
-                moby->state = 1;
-                if (state->previous_dialogue_state == 4) {
-                    (*(unsigned char *)VIA_BASE(gSpecialItems)) = 1;
-                    queue_dialogue_message_fn(TEXT_WON_ZOOMERATOR, scale_frame_count(300));
-                    if (menu_item_enabled_115[10] != 0) {
-                        func_0022EE28_x(1, 0, 0);
-                        queue_dialogue_message_fn(TEXT_GOT_SKILL_POINT, -1);
+        case RACE_GIRL_TALKS:
+            if (game_mode != GAME_MODE_CUTSCENE) {
+                moby->state = RACE_GIRL_WAITS;
+                if (vars->dialog.last_step == RACE_GIRL_GIVES_PRIZE) {
+                    ((unsigned char *)VIA_BASE(gSpecialItems))[SPECIAL_ITEM_ZOOMERATOR] = 1;
+                    queue_dialogue_message(TEXT_WON_ZOOMERATOR, scale_ticks(300));
+                    if (((unsigned char *)VIA_BASE(gSkillPoints))[SKILL_POINT_RILGAR_RACE] != 0) {
+                        allocate_voice_for_bank_entry(1, 0, 0);
+                        queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
-                    func_0020BFC8_x(0, -1);
+                    memcard_Save(0, -1);
                 }
             }
             break;
         default:
             if (moby->command != 0) {
-                place_hero_fn(&race_camera_vectors[2], &race_camera_vectors[3], HERO_STATE_IDLE, 1);
+                place_hero(&rilgar_race_places[2], &rilgar_race_places[3], HERO_STATE_IDLE, 1);
                 moby->command = 0;
             }
             break;
@@ -109,41 +110,40 @@ void hoverboard_girl_update(Moby *moby) {
     look_enabled = 0;
     if (moby->next_seq == 0 || moby->next_seq == 2) {
         look_enabled = 1;
-        if (vector_distance(&moby->pos, &(*(Hero *)&g_hero.rot_matrix[0]).motion.pos) < 8.0f &&
-            absolute_angle_difference(
-                moby->rot.z, angle_from_xy((*(Hero *)&g_hero.rot_matrix[0]).motion.body_center.f[0] - moby->pos.x,
-                                           (*(Hero *)&g_hero.rot_matrix[0]).motion.body_center.f[1] - moby->pos.y)) <
-                DEG(90)) {
-            if (vector_length(&(*(Hero *)&g_hero.rot_matrix[0]).motion.displacement) > 0.01f) {
-                state->player_look_timer = scale_frame_count(120);
+        if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 8.0f &&
+            FastDiffRots(moby->rot.z, fast_atan2(g_hero.motion.body_center.f[0] - moby->pos.x,
+                                                 g_hero.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
+            if (FastVecLength(&g_hero.motion.displacement) > 0.01f) {
+                vars->hero_look_timer = scale_ticks(120);
             } else {
-                advance_timer(&state->player_look_timer);
+                fast_dec_timer(&vars->hero_look_timer);
             }
-        } else if (state->player_look_timer != 0) {
-            state->player_look_timer = 0;
-            qcopy(&state->look_target, &(*(Hero *)&g_hero.rot_matrix[0]).motion.body_center);
+        } else if (vars->hero_look_timer != 0) {
+            vars->hero_look_timer = 0;
+            qcopy(&vars->look_target, &g_hero.motion.body_center);
         }
-        if (advance_timer(&state->random_look_timer)) {
-            state->random_look_timer = truncate_time(scale_time(random_float(180.0f, 300.0f)));
-            heading = add_angle(moby->rot.z, random_float(-90.0f, 90.0f) * DEG_TO_RAD);
-            pitch = random_float(0.0f, 30.0f) * DEG_TO_RAD;
-            vector_from_angles(6.0f, heading, pitch, &state->look_target);
-            add_vector(&state->look_target, &state->look_target, &moby->pos);
+        if (fast_dec_timer(&vars->random_look_timer)) {
+            vars->random_look_timer =
+                truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
+            heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
+            pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
+            BuildSphericalOffset(&vars->look_target, 6.0f, heading, pitch);
+            FastVecAdd(&vars->look_target, &vars->look_target, &moby->pos);
         }
-        if (state->player_look_timer != 0) {
-            qcopy(&target_position, &(*(Hero *)&g_hero.rot_matrix[0]).motion.body_center);
+        if (vars->hero_look_timer != 0) {
+            qcopy(&target_position, &g_hero.motion.body_center);
             rotation_step = 0.03f;
             rotation_limit = 0.3f;
         } else {
-            qcopy(&target_position, &state->look_target);
+            qcopy(&target_position, &vars->look_target);
         }
     }
     if (look_enabled) {
         qcopy(&head_position, &moby->pos);
-        head_position.component[2] += 1.0f;
-        subtract_vector(&direction, &target_position, &head_position);
-        yaw = signed_angle_difference(angle_from_xy(direction.component[0], direction.component[1]), moby->rot.z);
-        pitch = -angle_from_xy(vector_length_xy_fn(&direction), direction.component[2]);
+        head_position.f[2] += 1.0f;
+        FastVecSub(&direction, &target_position, &head_position);
+        yaw = FastSubRots(fast_atan2(direction.f[0], direction.f[1]), moby->rot.z);
+        pitch = -fast_atan2(vector_length_xy(&direction), direction.f[2]);
         if (yaw > DEG(90))
             yaw = DEG(90);
         else if (yaw < -DEG(90))
@@ -152,39 +152,38 @@ void hoverboard_girl_update(Moby *moby) {
             pitch = DEG(30);
         else if (pitch < -DEG(30))
             pitch = -DEG(30);
-        state->joints[0].target_rotation[1] = pitch;
-        state->joints[0].target_rotation[2] = yaw * 0.6f;
-        state->joints[1].target_rotation[2] = yaw * 0.4f;
+        vars->joints[0].pitch = pitch;
+        vars->joints[0].yaw = yaw * 0.6f;
+        vars->joints[1].yaw = yaw * 0.4f;
     }
 
-    if (vector_distance(&moby->pos, &(*(Hero *)&g_hero.rot_matrix[0]).motion.pos) < 15.0f &&
-        absolute_angle_difference(
-            moby->rot.z, angle_from_xy((*(Hero *)&g_hero.rot_matrix[0]).motion.pos.f[0] - moby->pos.x,
-                                       (*(Hero *)&g_hero.rot_matrix[0]).motion.pos.f[1] - moby->pos.y)) < DEG(70)) {
-        if ((*(Hero *)&g_hero.rot_matrix[0]).state.current == HERO_STATE_HIGH_JUMP &&
-            (*(Hero *)&g_hero.rot_matrix[0]).state_timer == 15) {
-            state->breast_growth_count_gp++;
-            if (state->breast_growth_count_gp > 20)
-                state->breast_growth_count_gp = 20;
-            breast_growth_count_gp_q = state->breast_growth_count_gp;
+    /* A high jump in front of her adds one, crouching takes one away every 10 frames. */
+    if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 15.0f &&
+        FastDiffRots(moby->rot.z, fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x,
+                                             g_hero.motion.pos.f[1] - moby->pos.y)) < DEG(70)) {
+        if (g_hero.state.current == HERO_STATE_HIGH_JUMP && g_hero.state_timer == 15) {
+            vars->growth_count++;
+            if (vars->growth_count > 20)
+                vars->growth_count = 20;
+            g_breast_growth_count = vars->growth_count;
         }
-        if ((*(Hero *)&g_hero.rot_matrix[0]).state.current == HERO_STATE_CROUCH &&
-            scale_frame_count(20) < (*(Hero *)&g_hero.rot_matrix[0]).state_timer && frame_number % 10 == 0) {
-            state->breast_growth_count_gp--;
-            if (state->breast_growth_count_gp < 0)
-                state->breast_growth_count_gp = 0;
-            breast_growth_count_gp_q = state->breast_growth_count_gp;
+        if (g_hero.state.current == HERO_STATE_CROUCH && scale_ticks(20) < g_hero.state_timer &&
+            rilgar_frame_count % 10 == 0) {
+            vars->growth_count--;
+            if (vars->growth_count < 0)
+                vars->growth_count = 0;
+            g_breast_growth_count = vars->growth_count;
         }
     }
-    if (game_mode != 2) {
-        update_hoverboard_girl_boobs_animation_r(moby, state);
+    if (game_mode != GAME_MODE_CUTSCENE) {
+        update_hoverboard_girl_boobs_animation(moby, vars);
         if ((gCheats[CHEAT_BIG_HEAD_NPCS]) != 0)
-            state->joints[0].target_scale = 2.75f;
-        update_joint_animation_fn(moby, &state->joints[0], 0, rotation_step * frame_scale_sq,
-                                  rotation_limit * frame_scale_sq);
+            vars->joints[0].scale = 2.75f;
+        update_joint_animation(moby, &vars->joints[0], 0, rotation_step * g_frame_scale_sq,
+                               rotation_limit * g_frame_scale_sq);
         {
-            float fs = frame_scale_sq;
-            update_joint_animation_fn(moby, &state->joints[1], 1, rotation_step * fs, rotation_limit * fs);
+            float fs = g_frame_scale_sq;
+            update_joint_animation(moby, &vars->joints[1], 1, rotation_step * fs, rotation_limit * fs);
         }
     }
 }

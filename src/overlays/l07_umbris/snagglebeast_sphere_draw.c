@@ -15,12 +15,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "game/render/vuchain.h"
 #include "structs/gs_packet.h"
-
-/* Snagglebeast sphere effect: only the draw state is read here. */
-struct SnaggleSphereVars {
-    u8 pad_00[454];
-    u8 brightness;                  /* 0x1C6 */
-};
+#include "pvars/snagglebeast.h"
 
 extern int truncate_float_to_s32(float);
 
@@ -42,11 +37,11 @@ static inline int fx_tint(int col) {
     return k;
 }
 
-/* Umbris effect: builds GS packets for a flare strip from the moby's data and draws its segments */
+/* Draws the shield of the Snagglebeast: a sphere, up to the angle `fc` from its lowest point. */
 void draw_snagglebeast_sphere_quad_strips(Moby *moby, int frame_offset, float fa, float fb, float fc, float fd,
                                           float fe) {
-    struct SnaggleSphereVars *data = (struct SnaggleSphereVars *)moby->pvars;
-    int c = data->brightness;
+    SnagglebeastVars *data = (SnagglebeastVars *)moby->pvars;
+    int c = data->shield_brightness;
     int col = (c << 24) | (c << 16) | (c << 8) | c;
     u64 ts = 0xFF9000000260L;
     u64 prim = 0xA000000029L;

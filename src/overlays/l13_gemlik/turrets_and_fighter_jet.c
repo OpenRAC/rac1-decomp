@@ -391,7 +391,7 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
                 }
                 if (m->command != 0) {
                     HeroEnterMoveState(HERO_STATE_IDLE, 0);
-                    jet_end_mount(1);
+                    pose_camera_end(1);
                 }
             }
             break;
@@ -443,7 +443,7 @@ void LiftL13_UpdateAlt(unsigned char *moby) {
                     }
                     m->state = 1;
                     HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
-                    jet_mount(gemlik_camera_pos, gemlik_camera_pos + 4, 1, 0, 0);
+                    pose_camera_start(gemlik_camera_pos, gemlik_camera_pos + 4, 1, 0, 0);
                     (*(int *)((char *)vars + 112)) = 0;
                     break;
                 }
@@ -2638,7 +2638,7 @@ void PlayerFighterFlight(void *a0, void *a1) {
         set_camera_rotation(ang);
         if (*(short *)(gemlik_player_camera + 134) != 5) {
             STUB_printf(fighter_jet_camera_mode_correction_message);
-            jet_mount(w, ang, 0, 0, 0);
+            pose_camera_start(w, ang, 0, 0, 0);
         }
     }
     Spring(&o->fB0, &o->fC0, DEG(65) + (DEG(85) - DEG(65)) * ratio, 0.05f, 1.0f, 1.0f);
@@ -2958,7 +2958,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                         qcopy(m->rotation, paths[index].rotation);
                     }
                 }
-                jet_mount(m->position, m->rotation, 0, 0, 0);
+                pose_camera_start(m->position, m->rotation, 0, 0, 0);
                 d->missile_index = 0;
                 d->counter6C = 0;
                 d->counter70 = 0;
@@ -3038,7 +3038,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
             *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
-            jet_end_mount(0);
+            pose_camera_end(0);
             set_hud_element_flags(((JetPlayer47 *)VIA_BASE(g_hero))->weapon, 0);
             qcopy(m->position, d->spawn_position);
             qcopy(m->rotation, d->spawn_rotation);
@@ -3108,7 +3108,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                     int active = transition->active;
                     if (active == -1) {
                         hero_respawn();
-                        jet_end_mount(0);
+                        pose_camera_end(0);
                         qcopy(m->position, d->spawn_position);
                         qcopy(m->rotation, d->spawn_rotation);
                         refresh_moby_spatial_bounds_from_basis(m);
@@ -3139,7 +3139,7 @@ void JetFighterUpdateL13(Jet47 *m) {
             ((JetPlayer47 *)VIA_BASE(g_hero))->in_craft = 0;
             *(int *)((char *)((JetPlayer47 *)VIA_BASE(g_hero))->moby + 152) = 0;
             HeroEnterMoveState(HERO_STATE_IDLE, 1);
-            jet_end_mount(0);
+            pose_camera_end(0);
             if (d->escape_path == -1) {
                 STUB_printf(jet_no_escape_path_msg);
                 qcopy(m->position, d->spawn_position);
@@ -3168,7 +3168,7 @@ void JetFighterUpdateL13(Jet47 *m) {
                 place_hero(path->position, path->rotation, HERO_STATE_IDLE, 1);
             }
             if (m->persistent != 255)
-                jet_clear_persistent(m->persistent);
+                mission_set_done(m->persistent);
             {
                 int id = d->engine_sound;
                 unsigned char *audio;

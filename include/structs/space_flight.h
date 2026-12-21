@@ -7,11 +7,11 @@
 
 /* SpaceFlight.stage */
 enum SpaceFlightStage {
-    SPACE_FLIGHT_LANDS = 0, /* the scene in which the ship lands */
+    SPACE_FLIGHT_BOARDS = 0, /* the scene in which the hero gets in; then the menu of the levels opens */
     SPACE_FLIGHT_LEAVES = 3, /* it flies away from the level along a path */
     SPACE_FLIGHT_IN_SPACE = 4, /* on the way to the next level, while that loads */
     SPACE_FLIGHT_SHIP_STANDS = 7, /* it waits in the level */
-    SPACE_FLIGHT_STARTS = 8 /* the scene in which the hero gets in */
+    SPACE_FLIGHT_LANDS = 8 /* the scene in which the ship lands and he gets out */
 };
 
 /* SpaceFlight.scene: the first four are parts of the way, one after the other in any order. */
@@ -32,7 +32,7 @@ typedef struct SpaceFlight {
     s32 stage; /* 0x20 enum SpaceFlightStage */
     s16 timer; /* 0x24 frames in this stage, from 0 */
     s16 ship_model; /* 0x26 which ship the hero has: 0 to 2 */
-    s16 skip; /* 0x28 1: goes to the end of the landing at once */
+    s16 skip; /* 0x28 1: goes to the end of the scene at once */
     s16 unk2A; /* 0x2A */
     s16 keeps_hero_place; /* 0x2C 1: do not put the hero at hero_pos after the landing */
     u8 pad2E[2];

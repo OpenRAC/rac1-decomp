@@ -1,34 +1,37 @@
-/* The PAL v1.00 version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does. */
-void spawn_moby_breakup_effect(char *m, int burst) {
-    struct Moby *n;
-    float w[4];
-    float v[4];
+/*
+ * The PAL v1.00 version. The shared one, in src/overlays/l06_blarg/fred_and_commando.c, says what it does.
+ * Here the shards always fly.
+ */
+void containment_tube_break(Moby *tube, int burst) {
+    Moby *broken;
+    float pos[4];
+    float velocity[4];
     int i;
-    *(int *)(((char *)((Moby *)m)->pvars) + 4) = 0;
-    n = (struct Moby *)CreateMoby(1084);
-    n->draw_dist = 64;
-    n->visible = 1;
-    *(long *)&n->spawn_frame = *(long *)(m + 56);
-    n->flags = ((Moby *)m)->flags;
-    qcopy(&n->pos, m + 16);
-    qcopy(&n->rot, m + 64);
-    n->scale = ((Moby *)m)->scale;
-    moby_build_matrix(n);
-    ((Moby *)m)->flags |= MOBY_HIDDEN;
+    ((struct ContainmentTubeVars *)tube->pvars)->is_whole = 0;
+    broken = CreateMoby(MOBY_CLASS_CONTAINMENT_TUBE_BROKEN);
+    broken->draw_dist = 64;
+    broken->visible = 1;
+    broken->spawn_frame = tube->spawn_frame;
+    broken->flags = tube->flags;
+    qcopy(&broken->pos, &tube->pos);
+    qcopy(&broken->rot, &tube->rot);
+    broken->scale = tube->scale;
+    moby_build_matrix(broken);
+    tube->flags |= MOBY_HIDDEN;
     {
-        for (i = 0; i < 50; i++) {
-            float spd = random_float_between(1.0f, 6.0f) * g_frame_time;
-            float a = random_angle_radians();
-            float c = FastCos(a);
-            float s;
-            v[0] = c + c;
-            s = FastSin(a);
-            v[1] = s + s;
-            v[2] = 0.0f;
-            FastVecAdd(w, m + 16, v);
-            w[2] += random_float_between(moby_breakup_z_offset_gp + 0.5f, moby_breakup_z_offset_gp + 4.5f);
-            vec_scale_to_length(v, v, spd);
-            spawn_spinning_moby_fragment(m, w, v);
+        for (i = 0; i < TUBE_SHARDS; i++) {
+            float speed = random_float_between(1.0f, 6.0f) * g_frame_time;
+            float angle = random_angle_radians();
+            float x = FastCos(angle);
+            float y;
+            velocity[0] = x + x;
+            y = FastSin(angle);
+            velocity[1] = y + y;
+            velocity[2] = 0.0f;
+            FastVecAdd(pos, &tube->pos, velocity);
+            pos[2] += random_float_between(blarg_tube_base_z + 0.5f, blarg_tube_base_z + 4.5f);
+            vec_scale_to_length(velocity, velocity, speed);
+            spawn_spinning_moby_fragment(tube, pos, velocity);
         }
     }
 }

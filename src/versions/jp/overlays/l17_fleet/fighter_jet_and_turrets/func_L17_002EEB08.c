@@ -154,7 +154,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         }
                     }
                     force_help_message(6, 0);
-                    jet_mount(moby->pos, moby->rot, 1, 0, 0);
+                    pose_camera_start(moby->pos, moby->rot, 1, 0, 0);
                     d->f64 = fleet_jet_launch_speed;
                     d->h68 = 0;
                     d->i6C = 0;
@@ -219,7 +219,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                 g->b20A5 = 0;
                 g->p2080->i98 = 0;
                 l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
-                jet_end_mount(0);
+                pose_camera_end(0);
                 set_hud_element_flags(g->h160C, 0);
                 qcopy(moby->pos, d->v40);
                 qcopy(moby->rot, d->v50);
@@ -257,7 +257,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         g->p2080->i98 = 0;
                     }
                     hero_respawn();
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                     request_music_track(0, 5);
                     qcopy(moby->pos, d->v40);
                     qcopy(moby->rot, d->v50);
@@ -293,7 +293,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                     g->b20A5 = 0;
                     g->p2080->i98 = 0;
                     l17_HeroEnterMoveState(HERO_STATE_IDLE, 1);
-                    jet_end_mount(0);
+                    pose_camera_end(0);
                     request_music_track(0, 5);
                     i = d->i100;
                     if (i == -1) {
@@ -320,7 +320,7 @@ void FighterJetUpdate(FighterJet1379 *moby) {
                         place_hero(e + 48, e + 112, HERO_STATE_IDLE, 1);
                     }
                     if (moby->b0 != 255) {
-                        jet_clear_persistent(moby->b0);
+                        mission_set_done(moby->b0);
                     }
                     if (d->i108 != -1) {
                         char *e = voice_pool + d->i108 * 112;

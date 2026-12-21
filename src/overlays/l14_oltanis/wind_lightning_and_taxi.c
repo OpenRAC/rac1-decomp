@@ -2278,7 +2278,7 @@ void TaxiUpdate(Moby *moby) {
             if (g->ground_moby == moby && g->air_frames.s == 0) {
                 follow_camera_set_distance(7.0f, 0.003f, 0);
             }
-            if (advance_moby_path((char *)moby)) {
+            if (advance_taxi_on_route((char *)moby)) {
                 taxi_vars->t = 0.0f;
                 taxi_vars->v = 0.0f;
                 moby->state = 5;
@@ -2302,7 +2302,7 @@ void TaxiUpdate(Moby *moby) {
                 taxi_vars->t = 0.0f;
                 taxi_vars->v = 0.0f;
                 moby->state = 1;
-                reset_selected_moby_to_current_placement((char *)moby);
+                move_hidden_taxi_to_free_stop((char *)moby);
             }
             g = &g_hero;
             if (g->ground_moby == moby && g->air_frames.s == 0) {
@@ -2350,13 +2350,13 @@ void TaxiUpdate(Moby *moby) {
             break;
         }
     }
-    apply_moby_position_and_rotation_wobble((char *)moby);
+    sway_taxi((char *)moby);
     if (moby->state >= 3 && moby->state <= 4) {
         Hero *g = &g_hero;
         if (g->ground_moby == moby && g->air_frames.s == 0) {
             g->jump_lock_timer = 2;
             g->carried_timer = 2;
-            transform_moby_vector_table_to_world_space((char *)moby);
+            lay_taxi_barrier_path((char *)moby);
         }
         if (voice_is_playing(moby, taxi_vars->sound) == 0) {
             taxi_vars->sound = Moby_PlaySound(0, 4, moby);
@@ -2562,7 +2562,7 @@ void qwark_oltanis_update(Moby *m) {
             if (d->started == 1 && is_point_in_cuboid(&g_hero.motion.pos, d->clip_volume) != 0) {
                 if ((help_stats_base_r + 43573)[m->mission + (g_current_level_index_m << 4)] != 255) {
                     char *t;
-                    jet_clear_persistent((unsigned char)m->mission);
+                    mission_set_done((unsigned char)m->mission);
                     t = oltanis_clip_volumes_r + (d->clip_volume_b << 7);
                     set_checkpoint(t + 48, t + 112);
                 }

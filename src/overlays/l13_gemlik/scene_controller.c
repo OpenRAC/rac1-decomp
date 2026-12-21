@@ -334,7 +334,7 @@ void SparksTriggerL13_Update(unsigned char *moby) {
             break;
         case 1:
             if (gemlik_game_mode == 2 && l13_cutscene_target_effect_controller.state == 2) {
-                cutscene_set_camera_target(l13_cutscene_target_effect_controller.target);
+                spawn_infobot_sparks(l13_cutscene_target_effect_controller.target);
             }
             break;
     }

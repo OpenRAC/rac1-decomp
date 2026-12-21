@@ -1610,7 +1610,7 @@ void spawner_egg_update(struct Moby *moby) {
     f32 dist;
     f32 rate;
 
-    fast_subtract_rotations_cf(&vars->sound_delay);
+    fast_dec_byte_timer(&vars->sound_delay);
     qcopy(&prev, &moby->pos);
     switch (moby->state) {
         case 0:

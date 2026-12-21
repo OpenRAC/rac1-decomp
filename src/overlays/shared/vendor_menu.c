@@ -270,7 +270,7 @@ void open_vendor_menu(Moby *moby) {
                                   &vendor_menu.moby->rot_row0);
         FastVecAdd(&vendor_menu.camera_pos, &vendor_menu.camera_pos, &vendor_menu.moby->pos);
         vendor_menu.camera_rot.f[2] = FastAddRots(vendor_menu.moby->rot.z, DEG(180));
-        jet_mount(&vendor_menu.camera_pos, &vendor_menu.camera_rot, 1, 0, 0);
+        pose_camera_start(&vendor_menu.camera_pos, &vendor_menu.camera_rot, 1, 0, 0);
         set_camera_position(&vendor_menu.camera_pos);
         set_camera_rotation(&vendor_menu.camera_rot);
     }
@@ -336,7 +336,7 @@ void close_vendor_menu(int after_scene) {
         euler_rotation.z = FastAddRots(vendor->moby->rot.z, DEG(180));
         if (after_scene == 0) {
             place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 0);
-            jet_end_mount(2);
+            pose_camera_end(2);
         } else {
             place_hero(&world_position, &euler_rotation, HERO_STATE_IDLE, 1);
         }
@@ -381,7 +381,7 @@ void start_vendor_exit_cutscene(void) {
     s32 *selected;
     s16 voice_state;
 
-    jet_end_mount(2);
+    pose_camera_end(2);
     if ((u16)(cd_read_state.secondary.state - STREAM_STOPPING) >= 2)
         cd_read_state.secondary.state = STREAM_STOP;
     vendor = &vendor_menu;

@@ -26,7 +26,7 @@ void sam_update(Moby *m) {
                 is_point_in_cuboid(&((struct Hero *)VIA_BASE(g_hero))->motion.pos, d->clip_volume) != 0) {
                 if ((VIA_BASE(saved_mission_state))[m->mission + (g_current_level_index << 4)] != 255) {
                     char *t;
-                    jet_clear_persistent((unsigned char)m->mission);
+                    mission_set_done((unsigned char)m->mission);
                     t = l14_cuboids + (d->clip_start << 7);
                     set_checkpoint(t + 48, t + 112);
                 }

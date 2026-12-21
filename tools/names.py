@@ -1020,6 +1020,13 @@ def rename() -> None:
     header()
     apply_defs()
     apply()
+    # The levels' data blocks take their names from names.h too, and writing them needs the dumped levels.
+    import overlay_data
+    if overlay_data.DUMP.is_dir() and overlay_data.ASM.is_dir():
+        overlay_data.rewrite()
+    else:
+        print("src/data/levels/ not rewritten: with the levels dumped and asm/ set up, "
+              "run python3 tools/overlay_data.py rewrite")
 
 
 # ---------------------------------------------------------------- lookup

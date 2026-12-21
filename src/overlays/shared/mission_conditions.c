@@ -61,13 +61,13 @@ int CollectMissionNodes(int *out, int *mask, int *nums, int texts) {
     return count;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024EF28);
-extern int race_gates_47_flag NOT_SDA;
+extern int fred_place_state NOT_SDA;
 extern unsigned char gSpecialItems[];
 
-/* Mission condition: race_gates_47_flag set, along with gSpecialItems[0x20] (Zoomerator/raritanium) and [0x21]. Joined
+/* Mission condition: fred_place_state set, along with gSpecialItems[0x20] (Zoomerator/raritanium) and [0x21]. Joined
    with MissionCond_Items1FAnd21. */
 int mission_cond_obj2f_and_specials(void) {
-    if (race_gates_47_flag != 0) {
+    if (fred_place_state != 0) {
         if (gSpecialItems[32] != 0 && gSpecialItems[33] != 0) {
             return 1;
         }
@@ -92,11 +92,11 @@ int GetMapPointMissionStatus(void) {
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024F198);
-extern int race_gates_47_flag NOT_SDA;
+extern int fred_place_state NOT_SDA;
 extern u8 menu_item_enabled_20 NOT_SDA;
 /* 0 when the word at 0x13D9B4 is 0, else 1 or 2 by whether the byte at 0x13D4B0 is set */
 int mission_cond_obj2f_variant(void) {
-    if (race_gates_47_flag == 0)
+    if (fred_place_state == 0)
         return 0;
     if (menu_item_enabled_20 == 0)
         return 1;

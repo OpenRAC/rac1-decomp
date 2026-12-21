@@ -33,8 +33,19 @@
 
 ## Progress
 
-All 5116 functions of the PAL v2.00 executable match. The work now is making the code easier to read:
+All 5118 functions of the PAL v2.00 release match. The work now is making the code easier to read:
 names, types and structs. Live numbers are on [ByteMatch](https://bytematch.dev/OpenRAC/rac1-decomp).
+
+## Documentation
+
+**[docs/README.md](docs/README.md) lists every page.** Good places to start:
+
+| I want to | Read |
+| --- | --- |
+| Build the game | [Building](docs/build/building.md) |
+| Understand the game code | [How the game works](docs/game/README.md), [architecture](docs/game/architecture.md), [mobys (game objects)](docs/game/mobys.md), [data structures](docs/game/data-structures.md) |
+| Read how a level works | [Rilgar](docs/game/rilgar.md), [Blarg Station](docs/game/blarg_station.md) and its [Alien Queen](docs/game/blarg_alien_queen.md), [Umbris](docs/game/umbris.md) and its [Snagglebeast](docs/game/umbris_snagglebeast.md) |
+| Help out | [CONTRIBUTING.md](CONTRIBUTING.md), [workflow](docs/contributing/workflow.md), [cleaning up matched code](docs/contributing/refactor.md) |
 
 ## Supported versions
 
@@ -75,11 +86,11 @@ Windows, the other versions and every step in detail: [docs/build/building.md](d
 
 ## Contributing
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). All docs are listed in [docs/README.md](docs/README.md):
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). All docs are listed in [docs/README.md](docs/README.md), by folder:
 
 - [docs/build/](docs/build) - building, toolchain, versions and level code
 - [docs/contributing/](docs/contributing) - matching workflow, code style, names and reviews
-- [docs/game/](docs/game) - how the game works: architecture, data structures, mobys
+- [docs/game/](docs/game) - how the game works: architecture, data structures, mobys, levels
 - [docs/agents/](docs/agents) - instructions for AI agents
 - [docs/history/](docs/history) - progress log and old investigations
 

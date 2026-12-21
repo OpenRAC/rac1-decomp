@@ -344,7 +344,7 @@ s3:
     if (*(int *)(p + 248) != 0) {
         return;
     }
-    if (fast_subtract_rotations_cf(p + 253) == 0) {
+    if (fast_dec_byte_timer(p + 253) == 0) {
         goto s2e;
     }
     if (*(int *)(p + 292) != 0) {
@@ -402,7 +402,7 @@ s2:
     if (moby->command != 2) {
         goto s2b;
     }
-    if (fast_subtract_rotations_cf(p + 253) == 0) {
+    if (fast_dec_byte_timer(p + 253) == 0) {
         goto s2z;
     }
     e = ((unsigned char *)p)[254] ^ 1;
@@ -3602,7 +3602,7 @@ void Lift1270Update(char *mobyp) {
                     moby->state = 7;
                 }
                 if (moby->command != 0) {
-                    jet_end_mount(2);
+                    pose_camera_end(2);
                 }
             }
             break;
@@ -3646,7 +3646,7 @@ void Lift1270Update(char *mobyp) {
                 }
                 moby->state = 1;
                 HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
-                jet_mount(gemlik_camera_pos, gemlik_camera_pos + 16, 1, 0, 0);
+                pose_camera_start(gemlik_camera_pos, gemlik_camera_pos + 16, 1, 0, 0);
                 vars->blend.i = 0;
             } else if (moby->state == 4) {
                 struct LiftHeroMotion *p = (struct LiftHeroMotion *)(&((struct Hero *)g_hero)->motion.pos);

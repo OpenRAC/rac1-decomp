@@ -33,7 +33,8 @@ typedef struct Knockback {
     u8 burns; /* 0x2E 1: the last hit was fire, and it leaves particles */
     u8 burn_particles; /* 0x2F which ones, 0 none */
     f32 bounce; /* 0x30 off walls */
-    u8 pad_34[8];
+    f32 unk_34; /* 0x34 */
+    f32 unk_38;
     u8 unk_3C;
     u8 unk_3D;
     s16 phase; /* 0x3E KNOCK_* */

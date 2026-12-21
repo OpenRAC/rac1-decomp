@@ -44,7 +44,7 @@
 #include "enums/hero_state.h"
 #include "enums/cheat.h"
 #include "structs/moby_anim.h"
-extern unsigned short active_marker_id NOT_SDA;
+extern unsigned short hero_path_constrain_pending NOT_SDA;
 extern char gSpecialItems[];
 extern char g_hero[];
 extern int pad0_pressed;
@@ -2614,13 +2614,13 @@ void test_dummy_challenge_update(char *m) {
             moby->state = 2;
             if (scene_data->camera >= 0)
                 *(unsigned short *)(player + 8794) = *(unsigned short *)&scene_data->camera;
-            jet_mount(kalebo3_camera_pos, kalebo3_camera_pos + 16, 1, 0, 0);
+            pose_camera_start(kalebo3_camera_pos, kalebo3_camera_pos + 16, 1, 0, 0);
             helper = activate_door_647_group_and_find_nearest(scene_data->helper, 0);
             goto notify;
         }
         case SCENE_STATE_WAIT_TO_HIDE:
             if (scene_data->camera >= 0)
-                active_marker_id = *(unsigned short *)&scene_data->camera;
+                hero_path_constrain_pending = *(unsigned short *)&scene_data->camera;
             if (fast_dec_timer(&scene_data->timer)) {
                 moby->state = 3;
                 scene_data->timer = scale_ticks(60);
@@ -2634,7 +2634,7 @@ void test_dummy_challenge_update(char *m) {
             set_camera_position(position);
             set_camera_rotation(rotation);
             if (scene_data->camera >= 0)
-                active_marker_id = *(unsigned short *)&scene_data->camera;
+                hero_path_constrain_pending = *(unsigned short *)&scene_data->camera;
             if (count_active_moby_group_members(scene_data->path, -1))
                 break;
             if (!fast_dec_timer(&scene_data->timer))
@@ -2642,7 +2642,7 @@ void test_dummy_challenge_update(char *m) {
             moby->visible = 1;
             moby->state = 4;
             moby->flags &= ~MOBY_HIDDEN;
-            jet_end_mount(3);
+            pose_camera_end(3);
             place_hero(kalebo3_level_cuboids_m + (scene_data->pose << 7) + 48,
                        kalebo3_level_cuboids_m + (scene_data->pose << 7) + 112, HERO_STATE_IDLE, 1);
             MobySphereHitDirectional((int)m, 5.0f, kalebo3_level_cuboids_m + (scene_data->pose << 7) + 48, 0x10000,
@@ -2836,7 +2836,7 @@ void help_desk_lady_update(Moby *moby) {
                 place_hero(help_desk_hero_reset_pose, help_desk_hero_reset_pose + 4, HERO_STATE_IDLE, 1);
                 help_request(HELP_GOT_MAP_O_MATIC, 132);
                 grant_inventory_item(ITEM_MAP_O_MATIC, 1);
-                jet_clear_persistent(moby->mission);
+                mission_set_done(moby->mission);
                 player = &((struct Hero *)((char *)&hero_globals_base + 3613))->motion.pos;
                 set_checkpoint(player, player + 16);
                 memcard_Save(0, -1);
@@ -3260,7 +3260,7 @@ void PathPickup_Update(Moby *moby) {
                     request_taxi_destination_help_message(moby);
                     if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_help_message_selector == 8) {
                         moby->state = 3;
-                        m = FindMobyByDataId(moby, d->spawn_id);
+                        m = find_taxi_at_stop(moby, d->spawn_id);
                         if (m != 0) {
                             m[32] = 2;
                             ((Moby *)m)->flags |= MOBY_HIDDEN;
@@ -3423,7 +3423,7 @@ void prepare_taxi_departure_path(char *moby) {
 void transfer_moby_placement_to_linked_moby(void *moby_v) {
     Moby *moby = moby_v;
     struct PathVehicleVars *data = (struct PathVehicleVars *)moby->pvars;
-    char *spawn = FindMobyByDataId(moby, data->spawn_id);
+    char *spawn = find_taxi_at_stop(moby, data->spawn_id);
     char *position;
     if (spawn != 0) {
         int index;

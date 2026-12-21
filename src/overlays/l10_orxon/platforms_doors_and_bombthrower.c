@@ -2846,7 +2846,7 @@ void darter_update(Moby *m) {
                 break;
             if (!(3.0f < vec_distance_xy(&m->pos, &P->pos)))
                 break;
-            if (fast_subtract_rotations_cf(&m->command) == 0)
+            if (fast_dec_byte_timer(&m->command) == 0)
                 break;
             if (m->group != 255)
                 set_moby_group_command_frames((unsigned char *)m);
@@ -2857,8 +2857,7 @@ void darter_update(Moby *m) {
         }
         case 4:
             m->anim_speed = 4.0f;
-            if (d->f104 != 2 && 3.0f < vec_distance_xy(&m->pos, &P->pos) &&
-                fast_subtract_rotations_cf(&m->command) != 0) {
+            if (d->f104 != 2 && 3.0f < vec_distance_xy(&m->pos, &P->pos) && fast_dec_byte_timer(&m->command) != 0) {
                 if (m->group != 255)
                     set_moby_group_command_frames((unsigned char *)m);
                 m->state = 6;
@@ -3004,7 +3003,7 @@ void darter_update(Moby *m) {
             move_moby_with_collision_integer_radius(m, &d->v120, 0.5f, 512, 0.0f, 0);
             if (d->f104 == 2)
                 break;
-            if (fast_subtract_rotations_cf(&m->command) == 0)
+            if (fast_dec_byte_timer(&m->command) == 0)
                 break;
             if (!(l10_darter_attack_distance < dist))
                 break;

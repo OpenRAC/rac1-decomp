@@ -199,7 +199,7 @@ void timed_activation_pads_update(Moby *moby) {
         case 7:
             if (moby->mission != 255) {
                 if (saved_mission_state_r[moby->mission + (D_0015EE84_30D370 << 4)] != 255)
-                    jet_clear_persistent(moby->mission);
+                    mission_set_done(moby->mission);
             }
             if (FastDecTimer(&d->blink_timer)) {
                 d->blink_timer = scale_ticks(20);

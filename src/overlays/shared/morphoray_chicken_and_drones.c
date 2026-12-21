@@ -1555,7 +1555,7 @@ void damped_falling_moby_update(Moby *m) {
         return;
     }
     if (vars->life < scale_ticks(30)) {
-        if (fast_subtract_rotations_cf(&m->alpha)) {
+        if (fast_dec_byte_timer(&m->alpha)) {
             DeleteMoby(m);
         }
     }
@@ -2938,7 +2938,7 @@ void crate_update(Moby *m) {
             if (FastBSphereCheck(&blast.push, m->draw_dist) != -1) {
                 break;
             }
-            if (!fast_subtract_rotations_cf(&vars->wait_frames)) {
+            if (!fast_dec_byte_timer(&vars->wait_frames)) {
                 break;
             }
             if (m->group == 255) {
@@ -3034,7 +3034,7 @@ void crate_update(Moby *m) {
             break;
 
         case CRATE_HIDDEN:
-            if (fast_subtract_rotations_cf(&m->command)) {
+            if (fast_dec_byte_timer(&m->command)) {
                 m->state = CRATE_WHOLE;
                 m->flags &= ~MOBY_HIDDEN;
             }

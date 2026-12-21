@@ -21,6 +21,11 @@ access), not observable results, outside the matched C where possible.
 | [conventions.md](conventions.md) | Symbol names, `names.tsv`/`names.h`, aliases and `MACRO_ADDR`/`NOT_SDA`/`SDATA`, shared headers, private views, provenance, verification commands |
 | [data-structures.md](data-structures.md) | Field tables for `Moby`, `MobyClass`, `PadState`, hero records; vectors; pad bits and input; globals |
 | [mobys.md](mobys.md) | Moby lifecycle, save ids, pvars, animation fields, class-to-update tables, class ids named by debug strings |
+| [umbris_snagglebeast.md](umbris_snagglebeast.md) | The Snagglebeast fight (stages, attacks, damage), the two Umbris mines, the arena pillars and the machine-gun turret |
+| [umbris.md](umbris.md) | Umbris: the taxi platforms, the scenes, the water, the doors, the Bombomatics, the Sharkigators, and the bridges and attacks of the boss fight |
+| [blarg_station.md](blarg_station.md) | Blarg Station: the red button, the escape, the shuttle, Fred, the containment tubes, the fences, the doors, the force fields, the lift and the small objects around them |
+| [blarg_alien_queen.md](blarg_alien_queen.md) | The Alien Queen fight (stages, attack, damage), the alien snappers and the bridge panels |
+| [rilgar.md](rilgar.md) | Rilgar: the gates, doors and bridges of the sewers, the drain covers, the lift, the taxis, the hoverboard race and its camera, the floor buttons, the RYNO salesman, the hints, the sharkigators, the Extermibots and tanks, the flood and the Hydrodisplacer pools |
 | [datamining.md](datamining.md) | Retail leftovers: debug menu, profiler, dev paths, NPC names, designer errors, button-code decoder, memory budget, SDK versions |
 | [refactor-camera.md](camera.md) | Camera system map: state, layouts (`include/structs/camera.h`), functions and callers, names, and the byte-neutral rules for turning its raw offsets into fields |
 

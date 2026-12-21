@@ -17,6 +17,7 @@ enum MoveUsageId {
     USAGE_WRENCH_SLAM = 0,
     USAGE_CROUCH_SWING = 1,
     USAGE_TURN_CAMERA = 8, /* turned the camera for a second; counts to three */
+    USAGE_MAP = 9, /* opened the map (assumed) */
     USAGE_LONG_FLAME = 10, /* held the button of the Pyrocitor for two seconds */
     USAGE_SWIM_HARD_PRESS = 11, /* Cross held hard while swimming */
     USAGE_DROWN = 12,
