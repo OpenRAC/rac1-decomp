@@ -18,7 +18,8 @@
 extern Hero g_hero;
 
 /* Fills in a MobyWalk with values that suit a walker of normal size. Its owner sets what differs after this. The
-   speeds have to be set: they are 0 here, or per second (assumed) where the walk needs them per frame. */
+   speeds have to be set: they are 0 here, and max_speed is 2.7, a number for a second where the walk needs one for a
+   frame. */
 void MoveCtl_Init(MobyWalk *walk) {
     walk->radius = 640;
     walk->height = 1.0f;

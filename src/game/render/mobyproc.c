@@ -80,9 +80,9 @@ ASM_FUNC("asm/handwritten/text", func_00212508);
    then cmecpu_process. So it works out the pose, the corners and the light of the mobys that are drawn. */
 ASM_FUNC("asm/handwritten/text", func_00212578);
 
-/* moby_proc(mobys, records, last, shadows_last): writes the packets that draw the mobys of a list up to number `last`,
-   or to the end of the list with -1. Sets Moby.visible of each: is it near enough and in the picture? For each one that
-   is, it leaves a record for MobyAnimProc, 0 after the last one, and lists those with a shadow for
-   build_shadow_command_stream. With `shadows_last` those with a shadow come after all others. Returns where the records
-   end. */
+/* moby_proc(mobys, records, count, shadows_last): writes the packets that draw the first `count` mobys of a list, or
+   all of it with -1. Sets Moby.visible of each: is it near enough and in the picture? For each one that is, it
+   leaves a record for MobyAnimProc, 0 after the last one, and lists those with a shadow for
+   build_shadow_command_stream. With `shadows_last` those with a shadow come after all others. Returns where the
+   records end. */
 ASM_FUNC("asm/handwritten/text", func_00212658);

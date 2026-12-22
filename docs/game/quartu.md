@@ -27,7 +27,7 @@ moby in the list of the level.
 | Find out more about the Ultra-Mech | from the start | when the hero has talked to the scientist |
 | Destroy the Ultra-Mechs | after that | when the player has the coordinates of Kalebo III (level 16) |
 | Explore the coolant system | from the start | when the player has the Bolt Grabber |
-| Infiltrate the secure area | when the hero was in cuboid 58 | when scene 3 starts there; the coordinates of the Fleet (level 17) come after scene 4 |
+| Infiltrate the secure area | when the hero was in cuboid 58 | when the player has the coordinates of the Fleet (level 17): the scenes 3 and 4 and a film start there, and they come after them |
 
 ## Objects
 
@@ -47,7 +47,7 @@ moby in the list of the level.
 | 1388 | Bolt Grabber | `bolt_grabber_update` | 1 |
 | 1394 | what makes the vessels | `poison_vessel_spawner_update` | 2 |
 | 1419 | end of the secure area | `secure_area_end_update` | 1 |
-| 1425 | puff emitter | `puff_emitter_update` | 6 |
+| 1425 | bubble emitter | `bubble_emitter_update` | 6 |
 | 1430 | slot for the Codebot | `codebot_slot_update` | 1 |
 | 1446 | Ultra-Mech scientist | `ultramech_scientist_update` | 1 |
 | 1469 | help messages | `help_hints_update_l15` | 1 |

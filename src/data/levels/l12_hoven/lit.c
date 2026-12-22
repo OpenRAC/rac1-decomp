@@ -37,7 +37,7 @@ u32 hoven_letterbox_enabled[] DATA_SECTION(D_L12_0015F504) = {
 
 u32 hoven_zero_vec[5] DATA_SECTION(D_L12_0015F660) = {0};
 
-float hoven_shown_help_message[] DATA_SECTION(D_L12_0015F674) = {
+float hoven_help_message_owner[] DATA_SECTION(D_L12_0015F674) = {
 #include "data_inc/l12/D_L12_0015F674.inc"
 };
 

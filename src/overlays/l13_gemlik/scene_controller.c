@@ -90,7 +90,7 @@ typedef struct GemlikSceneVars {
     s32 ship; /* 0x20 moby: the purple ship, which is the hero's from then on */
 } GemlikSceneVars;
 
-/* What happened in earlier visits. They are saved with the special items (assumed), as rows of this. */
+/* What happened in earlier visits. They are special items, which go into the save. */
 extern unsigned char gSpecialItems[];
 #define SAW_GEMLIK_ARRIVAL 100
 #define SAW_QWARK_MEETING 101
@@ -401,7 +401,8 @@ typedef struct GroupWatcherVars {
     s32 classes[8]; /* 0x30 what they were at the start, -1 when it is gone */
 } GroupWatcherVars;
 
-/* Deletes itself when fewer than `needed` of its mobys are left. Others can look whether it is still there (assumed).
+/* Deletes itself when fewer than `needed` of its mobys are left. No moby of this level has the number of one, so
+   nothing here looks whether it is still there.
    BUG: at the start it reads the moby before the first one for each -1.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l13/gameplay/vendor/003058a8.c, FUN_L13_0030be60. */

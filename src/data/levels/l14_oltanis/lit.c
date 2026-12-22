@@ -39,7 +39,7 @@ u32 oltanis_letterbox_enabled[] DATA_SECTION(D_L14_0015F504) = {
 
 u32 oltanis_zero_vector[5] DATA_SECTION(D_L14_0015F660) = {0};
 
-float oltanis_shown_help_message[] DATA_SECTION(D_L14_0015F674) = {
+float oltanis_help_message_owner[] DATA_SECTION(D_L14_0015F674) = {
 #include "data_inc/l14/D_L14_0015F674.inc"
 };
 

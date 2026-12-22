@@ -66,7 +66,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float batalia_death_height MACRO_ADDR;
-extern int batalia_shown_help_message MACRO_ADDR;
+extern int batalia_help_message_owner MACRO_ADDR;
 extern int batalia_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int batalia_hero_hover_end_tap_timer SDATA(batalia_hero_hover_end_tap_timer);
 
@@ -100,7 +100,7 @@ void l08_hero_update_transitions(void) {
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define shown_help_message batalia_shown_help_message
+#define level_help_message_owner batalia_help_message_owner
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define hero_hover_end_tap_timer batalia_hero_hover_end_tap_timer
 #define level_death_height batalia_death_height
@@ -121,7 +121,7 @@ void l08_hero_update_transitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef shown_help_message
+#undef level_help_message_owner
 #undef update_hero_locomotion_state
 #undef hero_hover_end_tap_timer
 #undef level_death_height

@@ -24,7 +24,7 @@ moby in the list of the level.
 | Mission | In the list | Done |
 |---|---|---|
 | Find a new ship | from the start | when the player has the coordinates of Kerwan (level 3) |
-| Explore the waterworks | from the start | when the hero has met the mechanic (a mission byte, 3) |
+| Explore the waterworks | from the start | when the hero has met the mechanic (map point 3 changed) |
 | Buy the Infobot from the mechanic | after that | when the player has the coordinates of Aridia (level 2) |
 
 The first one ends in the way described under [Ship of Agnogg](#ship-of-agnogg-730-790). The code of the mechanic is not

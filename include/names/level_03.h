@@ -176,7 +176,7 @@
 #define kerwan_hero_anim_blend_curves                    D_L03_0017BF70
 #define kerwan_hero_state_d_jump_velocity_keys           D_L03_0017C0A0
 #define kerwan_hero_state_12_jump_velocity_keys          D_L03_0017C0E0
-#define kerwan_shown_help_message                        D_L03_0015F674
+#define kerwan_help_message_owner                        D_L03_0015F674
 #define kerwan_death_height                              D_L03_0015F718
 #define kerwan_hero_hover_end_tap_timer                  D_L03_0015F758
 #define kerwan_idle_fidgets                              D_L03_00179A10
@@ -210,6 +210,9 @@
 #define l03_nearest_rail_point                           func_L03_00205E28
 #define kerwan_rail_count                                D_L03_0015F7F0
 #define kerwan_slot_buffers                              D_L03_00187140
+#define kerwan_moby_update_table                         D_L03_001E3B80
+#define kerwan_camera_types                              D_L03_001E4480
+#define kerwan_sound_box_updates                         D_L03_001E4580
 #define blarg_helicopter_bob_period                      D_L03_00161A14
 #define blarg_helicopter_bob_amplitude                   D_L03_00161A18
 #define path_mover_distance_step                         D_L03_00161C40

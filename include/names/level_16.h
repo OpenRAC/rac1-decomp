@@ -281,7 +281,7 @@
 #define kalebo3_hero_swim_speed_by_frame                    D_L16_0017C4A0
 #define kalebo3_look_stat_count                             D_L16_0015F76C
 #define kalebo3_hero_ledge_shimmy_speeds                    D_L16_001C43B0
-#define kalebo3_shown_help_message                          D_L16_0015F674
+#define kalebo3_help_message_owner                          D_L16_0015F674
 #define kalebo3_death_height                                D_L16_0015F718
 #define kalebo3_hero_hover_end_tap_timer                    D_L16_0015F758
 #define kalebo3_hero_run_step_start_frames_1                D_L16_0015F7CC
@@ -320,6 +320,9 @@
 #define kalebo3_barrier_pass_z_step                         D_L16_00161ABC
 #define kalebo3_barrier_texture_id                          D_L16_00161AC0
 #define kalebo3_barrier_vertex_color                        D_L16_00161AC4
+#define kalebo3_moby_update_table                           D_L16_001E8C00
+#define kalebo3_camera_types                                D_L16_001E9380
+#define kalebo3_sound_box_updates                           D_L16_001E9480
 #define test_dummy_glow_phase_rate_degrees                  D_L16_00161A9C
 #define elevator_height_offset                              D_L16_00161F6C
 #define elevator_height_acceleration                        D_L16_00161F7C

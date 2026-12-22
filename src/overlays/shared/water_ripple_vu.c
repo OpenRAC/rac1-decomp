@@ -19,8 +19,8 @@ ASM_FUNC("asm/overlays", func_L01_00262D28);
 ASM_FUNC("asm/overlays", func_L01_00262DA8);
 
 /* ripple_patch_step: moves the waves of a tile one step on: a quarter of the sum of the eight points around, less the
-   height before, and that a sixteenth smaller, so that the waves die out. Then the tiles next to it get its edge as
-   their border. */
+   height before. Where that is WaterLook.damp_above or more it gets a sixteenth smaller, so that high waves die out.
+   Then the tiles next to it get its edge as their border. */
 ASM_FUNC("asm/overlays", func_L01_00262FE8);
 
 /* ripple_emit_sub_block: writes a block of a tile to the packet of the frame. */

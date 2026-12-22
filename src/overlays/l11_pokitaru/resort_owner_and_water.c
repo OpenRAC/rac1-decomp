@@ -222,7 +222,7 @@ extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 /* Vars of Bob. Which joint a JointTurn moves: 0 has the scale of the big head cheat, so it is the head. */
 typedef struct BobVars {
     DialogState dialog; /* 0x000 */
-    s32 talk_cuboid; /* 0x040 the hero has to be in it: at the counter (assumed) */
+    s32 talk_cuboid; /* 0x040 the hero has to be in it: right in front of Bob */
     u8 pad_044[44];
     JointTurn head; /* 0x070 */
     JointTurn body; /* 0x0F0 */
@@ -385,9 +385,9 @@ enum ResortOwnerAnim {
 /* What classify_resort_owner_target_proximity returns: enemies in this piece of land */
 enum ResortOwnerDanger { OWNER_ENEMIES_DEAD = 0, OWNER_ENEMIES_FAR = 1, OWNER_ENEMIES_NEAR = 2 };
 
-/* DialogState.step of the owner. The second name is (assumed). */
+/* DialogState.step of the owner */
 #define OWNER_STEP_FIRST_TALK 0
-#define OWNER_STEP_SHIPS_COME 2 /* set in OWNER_WAITS_FOR_SHIPS */
+#define OWNER_STEP_GIVES_MASK 2 /* set in OWNER_WAITS_FOR_SHIPS: the talk after the tankers are shot down */
 
 /* A group of enemies. The game reads only the first half of the number. */
 struct EnemyGroup {
@@ -833,7 +833,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
                 vars->dialog.range = 10.0f;
             clear_vector(&vars->velocity);
             if (moby->state == OWNER_WAITS_FOR_SHIPS)
-                vars->dialog.step = OWNER_STEP_SHIPS_COME;
+                vars->dialog.step = OWNER_STEP_GIVES_MASK;
             break;
         case OWNER_WALKS:
             if (moby->next_seq != OWNER_ANIM_WALK)
@@ -1281,7 +1281,7 @@ enum TeleporterState {
 #define SEWER_TOP_Z 138.0f /* the sewers are lower than this */
 
 extern float g_hero_pos_z;
-extern int pokitaru_shown_help_message MACRO_ADDR;
+extern int pokitaru_help_message_owner MACRO_ADDR;
 extern unsigned char hero_hidden NOT_SDA; /* Hero.hide_hero */
 extern unsigned char special_item_pokitaru_was_in_sewers NOT_SDA; /* gSpecialItems[POKITARU_WAS_IN_SEWERS] */
 extern float pokitaru_teleporter_accel SDATA(pokitaru_teleporter_accel);
@@ -1345,7 +1345,7 @@ void teleporter_318_update(struct Moby *moby) {
             if (!(pad0_pressed & PAD_TRIANGLE))
                 break;
             /* A more important question was on the screen: the button was for that one. */
-            if (pokitaru_shown_help_message != TELEPORTER_PROMPT)
+            if (pokitaru_help_message_owner != TELEPORTER_PROMPT)
                 break;
             Moby_PlaySound(0, 0, (void *)moby);
             moby->state = TELEPORTER_ARMS_OPEN;
@@ -1366,8 +1366,8 @@ void teleporter_318_update(struct Moby *moby) {
                 ApproachWithVelocity(
                     &vars->arms_up, &vars->arms_up_velocity, 1.0f, (pokitaru_teleporter_accel)*g_frame_time_sq,
                     (pokitaru_teleporter_decel)*g_frame_time_sq, (pokitaru_teleporter_max_speed)*g_frame_time);
-            } else if (pokitaru_shown_help_message != TELEPORTER_PROMPT || !(vars->arms_out > 0.25f)) {
-                /* 2: the hero stands in the middle; 0: they were stopped (assumed) */
+            } else if (pokitaru_help_message_owner != TELEPORTER_PROMPT || !(vars->arms_out > 0.25f)) {
+                /* 2: the hero stands in the middle; 0: they no longer walk there */
                 if (pose == 2) {
                     vars->ring_radius = TELEPORTER_RING_RADIUS;
                     moby->state = TELEPORTER_SENDS;
@@ -1416,8 +1416,8 @@ void teleporter_318_update(struct Moby *moby) {
         case TELEPORTER_RECEIVES:
             if (g_hero_pos_z < SEWER_TOP_Z)
                 special_item_pokitaru_was_in_sewers = 1;
-            /* BUG: on the way back each part uses the velocity of the other one. It does no harm: both are 0 by then
-               (assumed). */
+            /* BUG: on the way back each part uses the velocity of the other one. It does no harm: after a journey both
+               start at 0 here, and they are set to 0 again before the arms open. */
             if (vars->ring_radius < TELEPORTER_RING_RADIUS) {
                 AddDrawCallback(draw_teleporter_ring, moby);
                 ApproachValue(&vars->ring_radius, TELEPORTER_RING_RADIUS, g_frame_time * 4.0f);
@@ -2683,7 +2683,7 @@ void water_tile_update(struct Moby *m) {
                 look->first_y = -8.0f;
                 look->step_x = 1.0f;
                 look->step_y = 1.0f;
-                look->unk_18 = 0.9f;
+                look->mirror_scale = 0.9f;
                 look->wave_rate = 0.1f;
                 angle = fast_atan2(pokitaru_directional_lights[4], pokitaru_directional_lights[5]);
                 look->light_x = FastCos(angle) * 0.57735f;

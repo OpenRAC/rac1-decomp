@@ -37,7 +37,7 @@ u32 fleet_effect_texture_data_base[] DATA_SECTION(D_L17_0015F520) = {
 
 u32 fleet_zero_vec[5] DATA_SECTION(D_L17_0015F660) = {0};
 
-float fleet_shown_help_message[] DATA_SECTION(D_L17_0015F674) = {
+float fleet_help_message_owner[] DATA_SECTION(D_L17_0015F674) = {
 #include "data_inc/l17/D_L17_0015F674.inc"
 };
 

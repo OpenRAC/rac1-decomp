@@ -45,13 +45,15 @@ Times are in [ticks](README.md#words). A mission is done when its byte in `saved
 
 ## Missions and the order of things
 
-The numbers are those that the objects carry (measured). What missions 1 and 4 are called is not known; 1 has
-Constructorbots and sharks, 4 only sharks.
+The numbers are those that the objects carry (measured). They are not the order of the mission list, which has
+other rows: Locate Skid McMarx, Help Skid get to his ship, Find Skid's agent, Bring prize to agent, Use your Swingshot.
+Mission 1 has Constructorbots and sharks, 4 only sharks.
 
 - **Mission 0, Skid's agent.** The first talk with the agent does it. That also starts the transport pod.
 - **Mission 2, the hunt for Skid.** Kill all sharks and nests round the rocket. Skid comes out and gives the Hoverboard.
   That also starts the lift car.
-- **Mission 3, the Trespasser.** It lies high up, where the Swingshot targets lead (assumed). With it the lock of its pad can be opened.
+- **Mission 3, the Trespasser.** It lies high up, where the Swingshot targets lead (measured). With it the lock of its
+  pad can be opened.
 
 The Zoomerator comes later: the hero wins it with the Hoverboard on Rilgar, brings it back, and the agent gives the
 Sonic Summoner for it.
@@ -156,7 +158,7 @@ A bug of the game: the hint to try the Pyrocitor should not come when that was u
 code looks 20 rows too far in the table of uses.
 
 The skill point is for a swing from cuboid 83 to cuboid 82 without touching the ground. The same object also sets
-special item 20 when the hero comes into cuboid 44; nothing found reads it.
+special item 20 when the hero comes into cuboid 44. From then on the mission "Use your Swingshot" is in the list.
 
 ## Scenery
 

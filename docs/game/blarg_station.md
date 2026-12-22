@@ -116,7 +116,7 @@ The voice (`queue_moby_dialogue_line`) has one line for the start, three for the
 
 His talk has three steps (measured): he introduces himself, he names the price of the Grindboots when the hero has too few bolts, and he sells them. The mission is done after the first step, because it is only to find him, and the door to the shuttle opens so that the hero can go for more bolts. The sale takes the bolts, closes that door, saves the game and shows a help text, while the camera points out the other door, to the grind rail. Fred is hidden from then on. When the hero grinds, the door to the shuttle opens again and Fred is deleted. The rail leads back to the dock (measured). He does not come back once the hero has the Grindboots.
 
-The doors are iris doors (class 1021). A door that got a call to open or to close no longer opens when the hero comes near: it stays as it is until the next call (seen in game code). Fred's code also opens the door to the rail for a hero who grinds before the sale; without the boots that does not happen in play (assumed).
+The doors are iris doors (class 1021). A door that got a call to open or to close no longer opens when the hero comes near: it stays as it is until the next call (seen in game code). Fred's code also opens the door to the rail for a hero who grinds before the sale; without the boots that does not happen in play: Fred is gone once the hero has them.
 
 His head and body turn to the hero, the head for the larger part. With nobody near he looks at a random place every 3 to 5 seconds.
 
@@ -273,7 +273,7 @@ They break at one hit, give bolts, throw two shards and leave a broken copy. 166
 
 ## The two-layer meshes
 
-`draw_dual_texture_50_quad_mesh`, `_58_` and `_864_` are draw callbacks of class 1062 in hangar_door_and_gas_vents.c. Each draws a mesh twice; the first texture slides with the turn of the camera, like a reflection (assumed). They are glass (assumed). `dual_texture_mesh_update` registers them.
+`draw_dual_texture_50_quad_mesh`, `_58_` and `_864_` are draw callbacks of class 1062 in hangar_door_and_gas_vents.c. Each draws a mesh twice; the first texture slides with the turn of the camera, like a reflection, and the second one is see-through. So they are glass. `dual_texture_mesh_update` registers them.
 
 | Quads | Where (measured) | Drawn |
 |---|---|---|

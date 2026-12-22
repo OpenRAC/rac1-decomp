@@ -1238,7 +1238,7 @@ int poll_red_lock(Moby *moby) {
     return 0;
 }
 
-/* The end of the function before, once more; nothing calls it. */
+/* The end of poll_red_lock: in the game the two are one function (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L18_002D9460);
 
 extern int timer_text_x SDATA(timer_text_x);
@@ -1500,7 +1500,7 @@ int loosen_platform(Moby *moby, int ticks, int unknown) {
     return 0;
 }
 
-/* The end of the function before, once more; nothing calls it. */
+/* The end of loosen_platform: in the game the two are one function (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L18_002D9C90);
 
 /* The sparks of a loose platform: speeds per second, sizes, frames, colours. */
@@ -3336,7 +3336,8 @@ int activate_drek_fight_missiles_in_group(Moby *owner, int group, float *pos) {
     }
 }
 
-/* The end of the function before, once more; nothing calls it (assumed). */
+/* The end of activate_drek_fight_missiles_in_group: in the game the two are one function
+   (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L18_002F1444);
 
 /* Radians it looks up or down for each metre per frame that it climbs: -4 */

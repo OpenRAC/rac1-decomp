@@ -477,12 +477,12 @@ enum HoverFighterState {
 /* Moby.command in HOVER_FIGHTER_ATTACKS: the animation with that number plays */
 enum HoverFighterStep {
     HOVER_STEP_RESTARTS = 0,
-    HOVER_STEP_LOWERS = 1, /* the names of 1, 2, 4, 5 and 6 are (assumed) */
-    HOVER_STEP_OPENS = 2,
+    HOVER_STEP_HATCH_OPENS = 1, /* two doors under it go to the sides */
+    HOVER_STEP_RACK_LOWERS = 2, /* the rockets hang on it */
     HOVER_STEP_FIRES = 3, /* a rocket each second, from both sides in turn */
-    HOVER_STEP_CLOSES = 4,
+    HOVER_STEP_RACK_RISES = 4,
     HOVER_STEP_LOOKS = 5, /* fires again when the target is back */
-    HOVER_STEP_RISES = 6
+    HOVER_STEP_HATCH_CLOSES = 6
 };
 #define HOVER_ANIM_HURT 7
 
@@ -501,9 +501,9 @@ typedef struct HoverFighterVars {
     s32 shot_timer; /* 0xE8 */
     f32 shot_range; /* 0xEC 5 m more with each rocket, up to the target */
     f32 speed; /* 0xF0 to its place */
-    s32 fires_right; /* 0xF4 the next one is right_rocket */
-    Moby *right_rocket; /* 0xF8 on joint 1 */
-    Moby *left_rocket; /* 0xFC on joint 0; which side is which is (assumed) */
+    s32 fires_left; /* 0xF4 the next one is left_rocket */
+    Moby *left_rocket; /* 0xF8 on joint 1 */
+    Moby *right_rocket; /* 0xFC on joint 0 */
     f32 bob_angle; /* 0x100 */
     f32 bob_height; /* 0x104 */
     f32 sway_x; /* 0x108 angles */
@@ -556,8 +556,8 @@ void hover_fighter_update(Moby *m) {
                 MobyBlendAnimation(moby, 0, 0, 10);
             }
             moby->command = HOVER_STEP_RESTARTS;
-            vars->left_rocket = create_attached_rocket(moby, 0);
-            vars->right_rocket = create_attached_rocket(moby, 1);
+            vars->right_rocket = create_attached_rocket(moby, 0);
+            vars->left_rocket = create_attached_rocket(moby, 1);
             if (vars->place_cuboid != -1) {
                 moby->state = HOVER_FIGHTER_HIDES;
             } else {
@@ -609,9 +609,9 @@ void hover_fighter_update(Moby *m) {
                 return;
             }
             vars->shot_range = 15.0f;
-            moby->command = HOVER_STEP_LOWERS;
-            if (moby->next_seq != HOVER_STEP_LOWERS) {
-                MobyBlendAnimation(moby, HOVER_STEP_LOWERS, 0, 0);
+            moby->command = HOVER_STEP_HATCH_OPENS;
+            if (moby->next_seq != HOVER_STEP_HATCH_OPENS) {
+                MobyBlendAnimation(moby, HOVER_STEP_HATCH_OPENS, 0, 0);
             }
             moby->state = HOVER_FIGHTER_ATTACKS;
             return;
@@ -621,17 +621,17 @@ void hover_fighter_update(Moby *m) {
             SteerAngleWithVelocity(moby_yaw_2, &vars->yaw_speed, yaw, g_frame_time_sq * DEG(720),
                                    g_frame_time_sq * DEG(1440), g_frame_time * DEG(360));
             switch (moby->command) {
-                case HOVER_STEP_LOWERS:
+                case HOVER_STEP_HATCH_OPENS:
                     if (!(moby->anim_flags & MOBY_ANIM_LOOPED)) {
                         return;
                     }
-                    moby->command = HOVER_STEP_OPENS;
-                    if (moby->next_seq != HOVER_STEP_OPENS) {
-                        MobyBlendAnimation(moby, HOVER_STEP_OPENS, 0, 2);
+                    moby->command = HOVER_STEP_RACK_LOWERS;
+                    if (moby->next_seq != HOVER_STEP_RACK_LOWERS) {
+                        MobyBlendAnimation(moby, HOVER_STEP_RACK_LOWERS, 0, 2);
                     }
                     vars->shot_timer = 0;
                     return;
-                case HOVER_STEP_OPENS:
+                case HOVER_STEP_RACK_LOWERS:
                     if (!(moby->anim_flags & MOBY_ANIM_LOOPED)) {
                         return;
                     }
@@ -643,7 +643,7 @@ void hover_fighter_update(Moby *m) {
                 case HOVER_STEP_FIRES:
                     if (fast_dec_timer(&vars->shot_timer) != 0) {
                         vars->shot_timer = scale_ticks(60);
-                        if (vars->fires_right) {
+                        if (vars->fires_left) {
                             moby_point_position(moby, 1, pos);
                         } else {
                             moby_point_position(moby, 0, pos);
@@ -652,20 +652,20 @@ void hover_fighter_update(Moby *m) {
                         FastVecSub(velocity, &target->pos, pos);
                         vec_scale_to_length(velocity, velocity,
                                             hovering_rocket_attacker_launch_vector_speed * g_frame_time);
-                        if (vars->fires_right != 0) {
-                            if (vars->right_rocket) {
-                                launch_attached_rocket(vars->right_rocket, velocity, target, vars->shot_range);
-                                Moby_PlaySound(0, 0, (int)moby);
-                            }
-                            vars->right_rocket = create_attached_rocket(moby, 1);
-                            vars->fires_right = 0;
-                        } else {
+                        if (vars->fires_left != 0) {
                             if (vars->left_rocket) {
                                 launch_attached_rocket(vars->left_rocket, velocity, target, vars->shot_range);
                                 Moby_PlaySound(0, 0, (int)moby);
                             }
-                            vars->left_rocket = create_attached_rocket(moby, 0);
-                            vars->fires_right = 1;
+                            vars->left_rocket = create_attached_rocket(moby, 1);
+                            vars->fires_left = 0;
+                        } else {
+                            if (vars->right_rocket) {
+                                launch_attached_rocket(vars->right_rocket, velocity, target, vars->shot_range);
+                                Moby_PlaySound(0, 0, (int)moby);
+                            }
+                            vars->right_rocket = create_attached_rocket(moby, 0);
+                            vars->fires_left = 1;
                         }
                         vars->shot_range = vars->shot_range + 5.0f;
                         moby_pos_2 = &moby->pos;
@@ -677,12 +677,12 @@ void hover_fighter_update(Moby *m) {
                     if (vars->lock.result != LOCK_NONE) {
                         return;
                     }
-                    if (moby->next_seq != HOVER_STEP_CLOSES) {
-                        MobyBlendAnimation(moby, HOVER_STEP_CLOSES, 0, 2);
+                    if (moby->next_seq != HOVER_STEP_RACK_RISES) {
+                        MobyBlendAnimation(moby, HOVER_STEP_RACK_RISES, 0, 2);
                     }
-                    moby->command = HOVER_STEP_CLOSES;
+                    moby->command = HOVER_STEP_RACK_RISES;
                     return;
-                case HOVER_STEP_CLOSES:
+                case HOVER_STEP_RACK_RISES:
                     if (!(moby->anim_flags & MOBY_ANIM_LOOPED)) {
                         return;
                     }
@@ -693,25 +693,25 @@ void hover_fighter_update(Moby *m) {
                     return;
                 case HOVER_STEP_LOOKS:
                     if (vars->lock.result == LOCK_NONE) {
-                        if (moby->next_seq != HOVER_STEP_RISES) {
-                            MobyBlendAnimation(moby, HOVER_STEP_RISES, 0, 2);
+                        if (moby->next_seq != HOVER_STEP_HATCH_CLOSES) {
+                            MobyBlendAnimation(moby, HOVER_STEP_HATCH_CLOSES, 0, 2);
                         }
-                        moby->command = HOVER_STEP_RISES;
+                        moby->command = HOVER_STEP_HATCH_CLOSES;
                         return;
                     }
-                    moby->command = HOVER_STEP_OPENS;
-                    if (moby->next_seq != HOVER_STEP_OPENS) {
-                        MobyBlendAnimation(moby, HOVER_STEP_OPENS, 0, 2);
+                    moby->command = HOVER_STEP_RACK_LOWERS;
+                    if (moby->next_seq != HOVER_STEP_RACK_LOWERS) {
+                        MobyBlendAnimation(moby, HOVER_STEP_RACK_LOWERS, 0, 2);
                     }
                     return;
-                case HOVER_STEP_RISES:
+                case HOVER_STEP_HATCH_CLOSES:
                     if (!(moby->anim_flags & MOBY_ANIM_LOOPED)) {
                         return;
                     }
                     if (vars->lock.result != LOCK_NONE) {
-                        moby->command = HOVER_STEP_LOWERS;
-                        if (moby->next_seq != HOVER_STEP_LOWERS) {
-                            MobyBlendAnimation(moby, HOVER_STEP_LOWERS, 0, 2);
+                        moby->command = HOVER_STEP_HATCH_OPENS;
+                        if (moby->next_seq != HOVER_STEP_HATCH_OPENS) {
+                            MobyBlendAnimation(moby, HOVER_STEP_HATCH_OPENS, 0, 2);
                         }
                         return;
                     }
@@ -722,9 +722,9 @@ void hover_fighter_update(Moby *m) {
                     moby->command = HOVER_STEP_RESTARTS;
                     return;
                 case HOVER_STEP_RESTARTS:
-                    moby->command = HOVER_STEP_LOWERS;
-                    if (moby->next_seq != HOVER_STEP_LOWERS) {
-                        MobyBlendAnimation(moby, HOVER_STEP_LOWERS, 0, 2);
+                    moby->command = HOVER_STEP_HATCH_OPENS;
+                    if (moby->next_seq != HOVER_STEP_HATCH_OPENS) {
+                        MobyBlendAnimation(moby, HOVER_STEP_HATCH_OPENS, 0, 2);
                     }
                     return;
                 default:
@@ -734,11 +734,11 @@ void hover_fighter_update(Moby *m) {
             clear_vector(pos);
             spawn_explosion(moby, pos, &moby->pos, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 2, 15.0f, 1, 1, -1,
                             0);
-            if (vars->right_rocket) {
-                DeleteMoby(vars->right_rocket);
-            }
             if (vars->left_rocket) {
                 DeleteMoby(vars->left_rocket);
+            }
+            if (vars->right_rocket) {
+                DeleteMoby(vars->right_rocket);
             }
             DeleteMoby(moby);
             return;
@@ -1223,7 +1223,7 @@ done:
 typedef float AlignedVec[4] __attribute__((aligned(16)));
 
 extern char blarg_space_fighter_missing_path_debug_format[];
-/* Both say how long the frames take: 0 no longer than they should (assumed). */
+/* The part of a frame that the processor and the drawing took: 1 is a whole frame. */
 extern float gemlik_cpu_frame_load MACRO_ADDR;
 extern float gemlik_draw_frame_load MACRO_ADDR;
 
@@ -2476,7 +2476,7 @@ Moby *spawn_qwarks_starfighter_shield(Moby *owner) {
         qcopy(&moby->pos, &owner->pos);
         vars->owner = owner;
         vars->strength = 0.0f;
-        moby->flags |= MOBY_FADES;
+        moby->flags |= MOBY_BLENDS_ADD;
         moby_build_matrix(moby);
         copy_hero_light(moby);
         moby->scale = moby->pclass->scale;

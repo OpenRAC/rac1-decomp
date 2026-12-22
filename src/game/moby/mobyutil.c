@@ -46,7 +46,7 @@ extern MobyClass *moby_class_resources[];
 extern int resident_moby_class_count MACRO_ADDR;
 
 /* Gives the class that is loaded next its update function and callbacks, from the table; a class that is not in it gets
-   those of the last row (no functions, assumed).
+   those of the last row, which are 0. In this build the last row is the only one.
    KEPT: reads resident_moby_class_count again at each use. */
 void assign_moby_class_data(int oclass) {
     MobyClass *class;

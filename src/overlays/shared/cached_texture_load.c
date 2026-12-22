@@ -1,5 +1,6 @@
-/* A copy of LoadDebugFont (src/game/system/bloaders.c) in the level programs. Nothing calls it: the font is loaded
-   once, at the start of the game. Starts at 0x001EB380 (was bloaders_001EB380.c). */
+/* A copy of LoadDebugFont (src/game/system/bloaders.c) in the level programs. Only the level's copy of InitOnce calls
+   it, and nothing calls that: the font is loaded once, at the start of the game. Starts at 0x001EB380 (was
+   bloaders_001EB380.c). */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/disc.h"

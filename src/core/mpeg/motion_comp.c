@@ -1531,8 +1531,8 @@ void mpeg_output_frame(void *decoder_arg, int frame, int held) {
             _dispRefImageField(decoder, image, bottom_field, frame - 1);
         }
     }
-    if (decoder->unk_F8 == 1) {
-        decoder->unk_F8 = 2;
+    if (decoder->replacement_pts_state == 1) {
+        decoder->replacement_pts_state = 2;
     }
 }
 
@@ -1806,10 +1806,10 @@ long _getPtsDtsFlags(void *decoder_arg, void *ref_image, void *pts_out, void *dt
     } else {
         *pts = image->pts;
     }
-    if (decoder->unk_F8 == 2 && (given_pts = decoder->unk_F0) >= 0) {
+    if (decoder->replacement_pts_state == 2 && (given_pts = decoder->replacement_pts) >= 0) {
         *pts = given_pts;
-        decoder->unk_F8 = 0;
-        decoder->unk_F0 = -1;
+        decoder->replacement_pts_state = 0;
+        decoder->replacement_pts = -1;
     }
     *(long *)dts_out = image->dts;
     packed = ((long)image->progressive_sequence << 8) | ((long)image->progressive_frame << 7) |

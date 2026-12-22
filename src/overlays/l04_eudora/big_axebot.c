@@ -320,8 +320,8 @@ typedef struct BigAxebotVars {
     u8 pad_60[80];
     ColorFade color; /* 0xB0 */
     Knockback knockback; /* 0xC0 */
-    Manip body; /* 0x120 leans back when it is hit */
-    Manip head; /* 0x160 looks at the target */
+    Manip head; /* 0x120 leans back when it is hit */
+    Manip waist; /* 0x160 turns the whole upper body to the target */
     LegRig legs; /* 0x1A0 only for the states that it never comes to */
     Vec4 home; /* 0x3F0 where it was placed */
     u8 starts_waiting; /* 0x400 */
@@ -330,7 +330,7 @@ typedef struct BigAxebotVars {
     s16 steady_timer; /* 0x404 while it runs, hits hurt it and do not move it */
     u8 alert_timer; /* 0x406 while it runs, it sees twice as far */
     u8 sound_timer; /* 0x407 */
-    f32 lean; /* 0x408 angle of `body` */
+    f32 lean; /* 0x408 angle of `head` */
     u8 pad_40C[4];
     f32 turn_velocity; /* 0x410 */
     f32 walk_yaw; /* 0x414 */
@@ -338,7 +338,7 @@ typedef struct BigAxebotVars {
     s32 area_path; /* 0x41C it chases the hero inside this path, -1 everywhere */
     f32 fall_speed; /* 0x420 */
     Moby *axe; /* 0x424 */
-    f32 head_yaw; /* 0x428 */
+    f32 waist_yaw; /* 0x428 */
     f32 push_speed; /* 0x42C a hit pushes it away from the hero, slower and slower */
     s32 start_cuboid; /* 0x430 the hero in here makes it follow the path, -1 none */
     s32 path; /* 0x434 -1 none */
@@ -405,7 +405,7 @@ void big_axebot_update(Moby *moby) {
     if (vars->info.taunter != 0 || vars->alert_timer != 0) {
         alert = 1;
     }
-    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->body);
+    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->head);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, &eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
@@ -586,11 +586,11 @@ void big_axebot_update(Moby *moby) {
             vars->axe = 0;
             vars->sound_timer = 0;
             qcopy(&vars->home, &moby->pos);
-            if (vars->body.attached == 0) {
-                AttachManipulator(moby, 0, &vars->body);
+            if (vars->head.attached == 0) {
+                AttachManipulator(moby, 0, &vars->head);
             }
-            AttachManipulator(moby, 12, &vars->head);
-            vars->head_yaw = moby->rot.z;
+            AttachManipulator(moby, 12, &vars->waist);
+            vars->waist_yaw = moby->rot.z;
             vars->info.look_range = 10;
             vars->info.look_height = 12;
             if (vars->starts_waiting != 0) {
@@ -886,8 +886,8 @@ void big_axebot_update(Moby *moby) {
     vars->lean *= 0.96f;
     fast_dec_timer(&vars->lean_timer);
     build_axis_rotation_quaternion(&v, 1, vars->lean);
-    build_axis_rotation_quaternion(&vars->body.quat, 2, 0.0f);
-    multiply_quaternions(&vars->body.quat, &vars->body.quat, &v);
+    build_axis_rotation_quaternion(&vars->head.quat, 2, 0.0f);
+    multiply_quaternions(&vars->head.quat, &vars->head.quat, &v);
     if (moby->state != AXEBOT_STAGGERS) {
         vars->last_state = moby->state;
     }
@@ -916,13 +916,13 @@ void big_axebot_update(Moby *moby) {
         float matrix[4][4];
         float unused[4];
         {
-            /* The head turns with the target, from where it looked before. */
-            vars->head_yaw = FastAddRots(vars->head_yaw, FastSubRots(moby->rot.z, old_yaw));
+            /* The upper body turns with the target, from where it looked before. */
+            vars->waist_yaw = FastAddRots(vars->waist_yaw, FastSubRots(moby->rot.z, old_yaw));
             get_moby_joint_matrix_in_level(moby, 12, matrix);
             matrix_to_euler(matrix, unused);
-            build_axis_rotation_quaternion(turn, 2, FastSubRots(target_yaw, vars->head_yaw));
-            vars->head_yaw = target_yaw;
-            multiply_quaternions(&vars->head.quat, &vars->head.quat, turn);
+            build_axis_rotation_quaternion(turn, 2, FastSubRots(target_yaw, vars->waist_yaw));
+            vars->waist_yaw = target_yaw;
+            multiply_quaternions(&vars->waist.quat, &vars->waist.quat, turn);
         }
     }
     if (vars->axe != 0) {
@@ -1225,7 +1225,7 @@ typedef struct FourInts {
     int v[4];
 } FourInts;
 
-extern FourInts eudora_circular_saw_hit_joints; /* the four teeth of the saw (assumed) */
+extern FourInts eudora_circular_saw_hit_joints; /* the middle of its two saws, and its two shoulders */
 extern FourInts eudora_circular_saw_walk_anims; /* by walk_side */
 extern u8 circular_saw_suck_anims; /* the first of SuckRecord.anims; KEPT: not an array */
 /* The same function with its arguments in another order, as SpringTurn_v. */
@@ -1875,7 +1875,7 @@ void spawn_smoke_puff_trail_with_endpoint_bursts(Moby *owner, void *from, void *
         grey = grey | (grey << 16 | grey << 8);
         size_factor = random_float_between(1.0f, 1.02f);
         spin = random_int_between(-2, 2);
-        /* BUG: `growth` is not multiplied by i, so all puffs have nearly the same size (assumed). */
+        /* BUG: `growth` is not multiplied by i, so all puffs have nearly the same size. */
         puff = spawn_drifting_glow_particle(&pos, (smoke_trail_puff_position_jitter_scale_gp), 1.0f, size_factor, spin,
                                             &velocity, growth + from_size * 210000.0f, alpha << 24 | grey);
         if (puff != 0) {
@@ -1967,8 +1967,8 @@ typedef struct BlargTrooperVars {
     s32 unk_100[2]; /* 0x100 1 and 3 (data); nothing reads them */
     s32 run_timer; /* 0x108 it does not run away again until this is 0 */
     u8 pad_10C[4];
-    JointTurn chest; /* 0x110 joint 5 */
-    JointTurn head; /* 0x190 joint 6 */
+    JointTurn head; /* 0x110 joint 5 */
+    JointTurn chest; /* 0x190 joint 6 */
 } BlargTrooperVars;
 
 #define TROOPER_FIRE_RANGE 14.0f
@@ -2041,7 +2041,7 @@ void BlargTrooperUpdate(Moby *moby) {
         alert = 1;
     }
     pos = (float *)&moby->pos;
-    set_joint_turn_cheat_scale(&vars->chest, 3.0f);
+    set_joint_turn_cheat_scale(&vars->head, 3.0f);
     if (moby->visible != 0) {
         if (fast_vec_dist(pos, &eudora_camera_pos) < 27.0f) {
             set_ground_height_band(moby);
@@ -2283,8 +2283,8 @@ void BlargTrooperUpdate(Moby *moby) {
                 } else if (lean < -DEG(45)) {
                     lean = -DEG(45);
                 }
-                vars->chest.yaw = lean * 0.7f;
-                vars->head.yaw = lean * 0.4f;
+                vars->head.yaw = lean * 0.7f;
+                vars->chest.yaw = lean * 0.4f;
                 st.u.v.a[0] = FastCos(moby->rot.z) * (g_frame_time * 2.5f);
                 st.u.v.a[1] = FastSin(moby->rot.z) * (g_frame_time * 2.5f);
                 st.u.v.a[2] = 0.0f;
@@ -2527,17 +2527,17 @@ void BlargTrooperUpdate(Moby *moby) {
                 } else if (turn < -DEG(55)) {
                     turn = -DEG(55);
                 }
-                vars->chest.yaw = turn * 0.5f;
                 vars->head.yaw = turn * 0.5f;
+                vars->chest.yaw = turn * 0.5f;
             }
         }
     }
     if (moby->flags & MOBY_MIRRORED) {
-        vars->chest.yaw = -vars->chest.yaw;
         vars->head.yaw = -vars->head.yaw;
+        vars->chest.yaw = -vars->chest.yaw;
     }
-    update_joint_turn(moby, &vars->chest, 5, g_frame_scale_sq * 0.018f, g_frame_scale_sq * 0.3f);
-    update_joint_turn(moby, &vars->head, 6, g_frame_scale_sq * 0.024f, g_frame_scale_sq * 0.3f);
+    update_joint_turn(moby, &vars->head, 5, g_frame_scale_sq * 0.018f, g_frame_scale_sq * 0.3f);
+    update_joint_turn(moby, &vars->chest, 6, g_frame_scale_sq * 0.024f, g_frame_scale_sq * 0.3f);
     if (vars->gun != 0) {
         /* The gun is in its hand, joint 1. */
         Moby *gun;
@@ -2606,8 +2606,8 @@ extern u8 eudora_class_slot[];
 extern MobyClass *eudora_moby_class_headers[];
 
 /* A half of a bridge. How far it is out goes with its bolt crank: Moby.anim_time is the progress of the crank. While it
-   moves it is of MOBY_CLASS_BRIDGE_1052, another model with other collision (assumed); when it is out it gets its own
-   class again and stays.
+   moves it is of MOBY_CLASS_BRIDGE_1052, the same model with a simpler collision; when it is out it gets its own class
+   again and stays.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l04/gameplay/entities/0029eb20.c, FUN_L04_002c6858. */
 void eudora_bridge_update(Moby *moby) {
@@ -2712,7 +2712,7 @@ void eudora_bridge_update(Moby *moby) {
 enum BoosterState {
     BOOSTER_STARTS = 0,
     BOOSTER_FOLLOWS_CRANK = 1,
-    BOOSTER_RISES = 2 /* (assumed: up) by itself, and turns the crank back */
+    BOOSTER_RISES = 2 /* by itself, and turns the crank back */
 };
 
 /* pvars */
@@ -2723,8 +2723,8 @@ typedef struct BoosterVars {
     s32 stays; /* 0x0C not 0: it does not go by itself when the hero stands on the platform */
 } BoosterVars;
 
-/* The arm that lifts a floating platform. While the hero turns the crank it goes down (assumed); when they let
-   the crank go before the end, or stand on the platform, it goes back in 2 seconds and takes the crank with it.
+/* The arm that lifts a floating platform. While the hero turns the crank it goes down; when they let the
+   crank go before the end, or stand on the platform, it goes back in 2 seconds and takes the crank with it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l04/gameplay/entities/0029eb20.c, FUN_L04_002c6bb8. */
 void platform_booster_update(Moby *moby) {

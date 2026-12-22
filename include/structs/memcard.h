@@ -136,7 +136,7 @@ enum CardWholeSaveStep { WHOLE_STEP_OPEN = 0, WHOLE_STEP_WRITE = 1, WHOLE_STEP_C
 enum CardCheck { CARD_CHECK_OK = 0, CARD_CHECK_NO_CARD = 1, CARD_CHECK_FULL = 2 };
 
 #define CARD_SAVE_KB 350 /* what the save folder takes */
-#define SAVE_FILES 10 /* five saves, three other files, and the entries "." and ".." (assumed) */
+#define SAVE_FILES 10 /* five saves, three other files, and the entries "." and ".." */
 
 /* McCard.request: a check of the card that a menu waits for. */
 enum CardRequest {

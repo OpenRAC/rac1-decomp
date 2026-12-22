@@ -109,7 +109,7 @@ extern void activate_listed_spark_emitters(int group);
 /*
  * ---- Meshes with two textures ----
  *
- * Glass (assumed) of the station, drawn by dual_texture_mesh_update of hangar_door_and_gas_vents.c. Where they are
+ * Glass of the station, drawn by dual_texture_mesh_update of hangar_door_and_gas_vents.c. Where they are
  * (measured): 50 quads are a half circle of windows by the dock, 58 are a round bay there and one window in the room of
  * the red button, 864 are the tube around the grind rail from Fred back to the dock.
  */
@@ -937,7 +937,8 @@ void fred_update(Moby *moby) {
                     set_hero_in_front_of_moby_after_scene(2.2f, moby);
                 }
             }
-            /* Lets out a hero who grinds here. They have no Grindboots yet, so it does not happen in play (assumed). */
+            /* Lets out a hero who grinds here. It does not happen in play: he only waits for a hero without the
+               Grindboots, and challenge mode does not keep them. */
             if (g_hero.state.control_mode == HERO_MODE_GRIND) {
                 iris_door_open(&blarg_mobys[vars->rail_door]);
             }
@@ -1443,7 +1444,7 @@ extern int update_shuttle_path_ride(Moby *moby, int route);
 extern unsigned char special_item_eudora_crank_2_done[];
 extern unsigned char gHaveMorphORay[];
 
-extern int blarg_shown_help_message MACRO_ADDR;
+extern int blarg_help_message_owner MACRO_ADDR;
 extern int blarg_rotated_map_transform_enabled MACRO_ADDR;
 extern float shuttle_scale_at_warship SDATA(shuttle_scale_at_warship);
 extern float shuttle_scale SDATA(shuttle_scale);
@@ -1517,7 +1518,7 @@ void ShuttleUpdate(Moby *moby) {
                  */
                 forced = shuttle_forced_return_requested_gp;
                 if (forced != 0 || ((pad0_pressed & PAD_TRIANGLE) &&
-                                    blarg_shown_help_message == SHUTTLE_HELP_SELECTOR && vars->offered_route >= 0)) {
+                                    blarg_help_message_owner == SHUTTLE_HELP_SELECTOR && vars->offered_route >= 0)) {
                     vars->leaves = 1;
                     blarg_rotated_map_transform_enabled = 0;
                     if (forced != 0) {
@@ -2025,7 +2026,7 @@ void break_apart_warship(Moby *moby) {
     float largest;
     Particle *particle;
     *(VecQuad *)center = 0;
-    /* The flash is at a fixed place, near the middle of the warship (assumed). */
+    /* The flash is at a fixed place, 10 units from the middle of the pieces of the warship. */
     center[0] = 426.0f;
     center[1] = 189.75f;
     center[2] = 173.07f;

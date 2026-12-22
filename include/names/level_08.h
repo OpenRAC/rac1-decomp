@@ -422,7 +422,7 @@
 #define heavy_gunship_updates_disabled_gp                     D_L08_00161DD0
 #define heavy_gunship_path_speed_gp                           D_L08_00161DC4
 #define draw_fire                                             func_L08_002F7318
-#define batalia_shown_help_message                            D_L08_0015F674
+#define batalia_help_message_owner                            D_L08_0015F674
 #define batalia_death_height                                  D_L08_0015F718
 #define batalia_hero_hover_end_tap_timer                      D_L08_0015F758
 #define batalia_hero_run_step_start_frames_1                  D_L08_0015F7BC
@@ -496,6 +496,9 @@
 #define batalia_mesh11_scroll_offset                          D_L08_00161EA0
 #define batalia_mesh11_scroll_offset_y                        D_L08_00161EA4
 #define batalia_moving_surface_mesh11_second_pass_fixed_alpha D_L08_00161E84
+#define batalia_moby_update_table                             D_L08_001FCC00
+#define batalia_camera_types                                  D_L08_001FD580
+#define batalia_sound_box_updates                             D_L08_001FD680
 #define update_float_countdown                                func_L08_00211A38
 #define bolt_pickup_collection_alpha_fade_enabled             D_L08_00161D50
 #define bolt_pickup_rotating_quad_enabled                     D_L08_00161D58

@@ -62,7 +62,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float rilgar_death_height MACRO_ADDR;
-extern int rilgar_shown_help_message MACRO_ADDR;
+extern int rilgar_help_message_owner MACRO_ADDR;
 extern int rilgar_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int rilgar_hero_hover_end_tap_timer SDATA(rilgar_hero_hover_end_tap_timer);
 
@@ -97,7 +97,7 @@ void l05_hero_update_transitions(void) {
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l05_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define shown_help_message rilgar_shown_help_message
+#define level_help_message_owner rilgar_help_message_owner
 #define try_enter_hero_water_state l05_try_enter_hero_water_state
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
@@ -121,7 +121,7 @@ void l05_hero_update_transitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef shown_help_message
+#undef level_help_message_owner
 #undef try_enter_hero_water_state
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick

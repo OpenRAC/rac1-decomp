@@ -135,8 +135,8 @@ extern float deplanetizer_burst_local_spawn_offset_x_gp[4]
 extern float deplanetizer_burst_velocity_scale_gp SDATA(deplanetizer_burst_velocity_scale_gp);
 extern float deplanetizer_burst_particle_size_gp SDATA(deplanetizer_burst_particle_size_gp);
 
-/* The class of a particle: which list it is in (assumed). */
-#define GLOW_LIST 64
+/* The high half of Particle.draw_range: drawn up to 4 * 32 units away. */
+#define GLOW_DRAW_FAR 64
 
 extern void spawn_deplanetizer_gun_trail_effects(void *near_pos, void *far_pos, void *velocity, float near_size,
                                                  float far_size);
@@ -396,7 +396,7 @@ void scene_effects_update(Moby *moby) {
                         if (spark != 0) {
                             DriftingGlowData *glow = (DriftingGlowData *)spark->data;
                             spark->timer = scale_ticks(60);
-                            *(s8 *)&spark->draw_range = truncate_float_to_s32(4.0f) + GLOW_LIST;
+                            *(s8 *)&spark->draw_range = truncate_float_to_s32(4.0f) + GLOW_DRAW_FAR;
                             glow->state = GLOW_FADES_OUT_FROM_MAX;
                             glow->max_alpha = 127;
                             glow->max_timer = spark->timer;
@@ -643,7 +643,7 @@ void spawn_deplanetizer_gun_trail_effects(void *near_pos, void *far_pos, void *v
         data = (DriftingGlowData *)glow->data;
         if (glow) {
             glow->timer = scale_ticks(15);
-            *(s8 *)&glow->draw_range = truncate_float_to_s32(4.0f) + GLOW_LIST;
+            *(s8 *)&glow->draw_range = truncate_float_to_s32(4.0f) + GLOW_DRAW_FAR;
             data->state = GLOW_FADES_OUT_FROM_MAX;
             data->max_alpha = 127;
             data->max_timer = glow->timer;
@@ -660,7 +660,7 @@ void spawn_deplanetizer_gun_trail_effects(void *near_pos, void *far_pos, void *v
         glow = spawn_drifting_glow_particle(white_pos, 0.0f, 1.0f, 0.97f, spin, velocity, far_size, 0x7FFFFFFF);
         data = (DriftingGlowData *)glow->data;
         if (glow) {
-            *(s8 *)&glow->draw_range = truncate_float_to_s32(4.0f) + GLOW_LIST;
+            *(s8 *)&glow->draw_range = truncate_float_to_s32(4.0f) + GLOW_DRAW_FAR;
             glow->timer = scale_ticks(4);
             glow->spin = random_integer_below(255);
             data->state = state;
@@ -701,8 +701,8 @@ void deplanetizer_gun_part_update(Moby *moby) {
 /* ---- The links of the arena pieces (moby 1584) ---- */
 
 /* A moby that lies on an arena piece: the piece moves it (apply_linked_moby_relative_transforms), and it tells what
-   stands on it how it moves. When the piece breaks it gets a second moby (moby 1892) on top: how the broken piece
-   looks (assumed). The hero counts as standing on the piece when they stand on that one. */
+   stands on it how it moves. When the piece breaks it gets a second moby (MOBY_CLASS_BROKEN_ARENA_LINK) on top: the rim
+   of the broken piece, with glowing cracks. The hero counts as standing on the piece when they stand on that one. */
 typedef struct ArenaLinkVars {
     MobyBlocks blocks; /* 0x00 */
     MobyRide ride; /* 0x20 */
@@ -779,7 +779,7 @@ extern float cutscene_joint_trail_orange_size_gp SDATA(cutscene_joint_trail_oran
 extern float cutscene_joint_trail_white_size_gp SDATA(cutscene_joint_trail_white_size_gp);
 
 /* A frame of it: in the scenes 0 to 3 actor 3 (actor 4 in SCENE_AFTER_GIANT_CLANK) leaves a trail at its joint 8,
-   which goes away from joint 9: the flame of an engine (assumed). */
+   which goes away from joint 9: the flame of the engine under the robot. */
 void cutscene_joint_trail_update(Moby *moby) {
     float pos[4];
     float before[4];

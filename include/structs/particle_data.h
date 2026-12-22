@@ -100,7 +100,7 @@ typedef struct RisingCloudData {
 /* PART_TYPE_FALLING, as a whole: its struct is not only of the data */
 typedef struct FallingParticle {
     u8 type; /* 0x00 PART_TYPE_FALLING */
-    u8 is_streak; /* 0x01: PartBase.shape, always 3: a line between two places */
+    u8 shape; /* 0x01: as in PartBase; always 3: a line between two places */
     u8 texture; /* 0x02 */
     u8 blend; /* 0x03 PART_BLENDS */
     s32 color; /* 0x04 at pos */

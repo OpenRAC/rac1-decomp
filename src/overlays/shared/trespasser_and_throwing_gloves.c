@@ -565,7 +565,7 @@ void doom_bot_update(Moby *m) {
             do {
                 float direction = fast_atan2(vars->velocity.f[0], vars->velocity.f[1]);
                 Hero *hero = &g_hero;
-                /* (BUG, assumed: these are the numbers for the speed, not those for the turn.) */
+                /* (BUG: these are the numbers for the speed, not those for the turn, as in the two other places.) */
                 MobySpringTurn(m, &vars->speed, direction, hero->bot_walk.acceleration, hero->bot_walk.braking,
                                hero->bot_walk.max_speed);
                 vars = (DoomBotVars *)((int)vars | ((unsigned char)(int)vars >> 8));
@@ -1305,7 +1305,7 @@ s32 predict_decoy_landing(DecoyVars *vars, Moby *m, s32 mode) {
         }
         if (!coll_line_v(&last_pos, &pos, COLL_BOTH_SIDES, m, 0))
             continue;
-        if (!CollType() && 0.0f < velocity.f[2])
+        if (CollType() == GROUND_WATER && 0.0f < velocity.f[2])
             continue;
         if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if ((HIT_MOBY == g_hero.moby || HIT_MOBY == vars->owner) && !(frames < scale_ticks(300) - scale_ticks(10)))

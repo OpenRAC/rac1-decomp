@@ -31,7 +31,7 @@ Times are in [ticks](README.md#words). A mission is done when its byte in `saved
 | 1046 | shock wave | `shock_wave_update` | made by code |
 | 1049 | glow ball | `glow_ball_update` | made by code |
 | 1128 | what rises after the fight | `boss_riser_update` | 1 |
-| 1133 | swinging gate | `swing_gate_update_l07` | 1 |
+| 1133 | round hatch that swings, 36 above the arena | `swing_gate_update_l07` | 1 |
 | 1142 | ammo spawner | `equalizer_ammo_spawner_update` | 1 |
 | 1552, 1789 | sparks and trails of the scenes | `cutscene_effects_update`, `cutscene_joint_trails_update_l07` | 1 of each |
 | 1650, 1663, 1686 | mushroom, robot head, shell | `mushroom_update`, `robot_head_update`, `seashell_update` | 11, 7, 5 |
@@ -141,13 +141,13 @@ height 2 and does not come back.
 - **Light**: the boss has one light. An attack that is not its owner takes it over
   (`configure_timed_point_light`), and `update_timed_point_light_color` fades it.
 
-## Around the arena: riser, gate, ammo
+## Around the arena: riser, hatch, ammo
 
 - **Riser (1128).** Goes up by 9, at 0.6 per second, when the Snagglebeast gets to `SNAGGLEBEAST_DIES` (data). What it
   looks like is not known. The code can also bring it back, but the boss never has the state for that again. When the
   mission was done before the level was loaded it stays down.
-- **Swinging gate (1133).** Held level until the scenes get to `SCENES_FIGHT_STARTS`. Then it falls and swings like a
-  pendulum until it hangs down. The way back does not work: its step is 30 radians, where degrees were most likely meant,
+- **Swinging hatch (1133).** Lies 36 above the arena, where the scene of the boss plays (data). Held level until the
+  scenes get to `SCENES_FIGHT_STARTS`. Then it falls and swings like a pendulum until it hangs down. The way back does not work: its step is 30 radians, where degrees were most likely meant,
   and the test for the end is the wrong way round. No state of the scenes asks for it.
 - **Ammo spawner (1142).** Works once, when the hero comes into its cuboid above the arena. The Bomb Glove, the Blaster and
   the Glove of Doom each get what is missing, and at least a quarter of the most they can have (data). It lies in three

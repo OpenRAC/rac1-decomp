@@ -34,7 +34,7 @@ extern int read_mpeg(VideoDec *, ReadBuf *, StrFile *);
 extern void termAll(void);
 /* Plays a movie: `buffer` is for the unpacked pictures and what makes and sends them (MOVIE_PACKETS and on), `state`
    for everything else (MovieState). `language` says which sound.
-   movie_play_step says how far it came, for when it hangs (assumed: nothing here reads it).
+   movie_play_step says how far it came; no code reads it.
    KEPT: both names of the state. */
 int play_mpeg_movie(int sector, int size, int buffer, char *state, int language) {
     decoder_buffer_address = buffer;

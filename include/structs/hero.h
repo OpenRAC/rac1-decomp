@@ -817,7 +817,7 @@ struct Hero {
     MobyWalk bot_walk; /* 0x1EC0: of the Doom Bot that gets its turn */
     MobyHop bot_hop; /* 0x1F10 */
     u8 pad_1F50[16];
-    struct Manip visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile (assumed) */
+    struct Manip visibomb_fins[2]; /* 0x1F60: the manipulators that turn the fins of the missile */
     u8 *visibomb_missile; /* 0x1FE0: the missile that the player steers */
     u8 pad_1FE4[16];
     u8 drones_updated; /* 0x1FF4: how many had their turn this frame */

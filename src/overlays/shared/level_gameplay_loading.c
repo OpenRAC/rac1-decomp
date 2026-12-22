@@ -266,8 +266,8 @@ extern int coll_hit_result_a[] __asm__("D_L00_00173F40");
 extern const int *level_collision_row_list SDATA(level_collision_row_list);
 
 /* Takes the collision of the level into use. The part starts with two offsets, 0 for none: the triangles
-   (CollisionHit.grid, assumed), and a list of rows of 16 bytes with an offset at 0x0C in each, that become addresses.
-   Nothing that is known reads that list. */
+   (CollisionHit.mesh), and a list of rows of 16 bytes with an offset at 0x0C in each, that become addresses. Nothing
+   that is known reads that list. */
 void use_level_collision(char *data) {
     const int *list;
     int i;
@@ -524,7 +524,8 @@ extern char *level_render_setup_packet_copy MACRO_ADDR;
 #define SHRUB_COLORS_SIZE (SHRUB_COLORS * 4)
 
 #define MAX_DIRECTIONAL_LIGHTS 12
-/* Stands for "none": the last one, which is black as long as a level has fewer (assumed). */
+/* Stands for "none": the last one. The lights are cleared before those of the level come in, so it is black as long as
+   a level has fewer. */
 #define NO_DIRECTIONAL_LIGHT (MAX_DIRECTIONAL_LIGHTS - 1)
 
 /* The mission of a moby is done (mission_state). */
@@ -1168,7 +1169,7 @@ char *load_level_gameplay(int full) {
         CHECK_LEVEL_HEAP(mem, ((u64)count + (u64)spare) << 8);
         mem += (count + spare) << 8;
         level_moby_memory_end = mem;
-        /* 128 bytes more for each of these (assumed: for their variables) */
+        /* 128 bytes more for each of these, for their variables (MOBY_VARS_SIZE of CreateMoby) */
         CHECK_LEVEL_HEAP(mem, (u64)spare << 7);
         mem += spare << 7;
         mem = ALIGN64(mem);
@@ -1780,7 +1781,7 @@ char *load_level_gameplay(int full) {
     if (level_render_state.ship != 0) {
         *(long *)((int *)&level_render_state.ship->light) = *(long *)((int *)&g_hero.moby->light);
     }
-    /* A packet that differs only in the registers for the depth buffer (assumed). */
+    /* The two differ in one word, the sixth: 0x0FFFFFFF for these levels, 0x17FFFFFF for the others. */
     switch (g_current_level_index) {
         case LEVEL_ARIDIA:
         case LEVEL_RILGAR:
@@ -1816,7 +1817,7 @@ extern u32 level_textured_spheres MACRO_ADDR;
 extern u32 level_textured_sphere_textures MACRO_ADDR;
 extern s32 level_sound_slot_count MACRO_ADDR;
 extern VoiceDefinition *level_sound_slots MACRO_ADDR;
-extern char *level_index_data_a8 MACRO_ADDR;
+extern char *level_occl_oct MACRO_ADDR;
 extern char mem_report_separator_msg[];
 extern s32 height_map_width MACRO_ADDR;
 extern s32 height_map_rows MACRO_ADDR;
@@ -1902,7 +1903,8 @@ extern LevelArchiveLoad level_archive_load_state MACRO_ADDR;
       GS_TEX0_PIXELS(GS_PIXELS_8) | GS_TEX0_WIDTH_LOG2(size_log2) | GS_TEX0_HEIGHT_LOG2(size_log2) | \
       GS_TEX0_HAS_ALPHA | GS_TEX0_PALETTE_BLOCK((g_gs_texture_allocation_base + (palette)) >> 8) |   \
       GS_TEX0_PALETTE_PIXELS(GS_PIXELS_32) | GS_TEX0_LOAD_PALETTE))
-#define MIRROR_TEX1 0x0000FFA0000000E0 /* smooth, one size; the distance does not count (assumed) */
+/* One size (MXL is 0), so the distance only chooses the filter: between the pixels up close. */
+#define MIRROR_TEX1 0x0000FFA0000000E0
 #define MIRROR_MIPTBP1 0x0040000400004000 /* there are no smaller copies */
 
 /* One of the lists that the index leads to. */
@@ -2075,10 +2077,10 @@ s32 start_level_from_files(s32 full, s32 keep) {
             height_map_min_height = 0;
             height_map_data = 0;
         }
-        if (index->unk_A8)
-            level_index_data_a8 = base + index->unk_A8;
+        if (index->occlusion_octants)
+            level_occl_oct = base + index->occlusion_octants;
         else
-            level_index_data_a8 = 0;
+            level_occl_oct = 0;
         {
             char *pixels = base + index->particle_texture_data;
             char *rows = LIST(particle_textures);

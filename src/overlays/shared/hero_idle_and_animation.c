@@ -1264,8 +1264,9 @@ extern int screen_fade_phase SDATA(screen_fade_phase);
 
 enum ScreenFadePhase { SCREEN_FADES_OUT = 0, SCREEN_FULL = 1, SCREEN_FADES_IN = 2 };
 
-/* Fades the screen out and in again: out, one frame full, in. The three words above are the step of a
-   frame (0.1), whether it runs, and where it is: enum ScreenFadePhase. No C starts it. */
+/* Fades the screen out and in again: out, one frame full, in. The three words above are the step of a frame (0.1 at
+   the start), whether it runs, and where it is: enum ScreenFadePhase. Only the hoverboard race starts it, with 0.08,
+   for a hero who is off the track for too long (hero_gadget_use.c). */
 void update_screen_fade(void) {
     if (screen_fade_active != 0) {
         int phase = screen_fade_phase;
@@ -1296,8 +1297,8 @@ void enqueue_hero_glow_draw_callback_once(void) {
 extern int level_game_mode MACRO_ADDR;
 
 /* Draws the glows: those of the queue, and those of the pack, the antenna or the Hologuise at glow_pos. During
-   cinematics of modes 2 and 6 only the queue. A size is in units; the last number moves the glow toward the camera
-   (assumed). */
+   cinematics of modes 2 and 6 only the queue. A size is in units; the last number moves the glow toward the
+   camera. */
 void draw_hero_glow_quads(void) {
     int i;
     float size;
@@ -1356,8 +1357,8 @@ void draw_hero_glow_quads(void) {
     }
 }
 
-/* Adds a glow at vec to the queue: its colour, its size, and how far it goes toward the camera (assumed). There is
-   room for 8 and no test for it. */
+/* Adds a glow at vec to the queue: its colour, its size, and how far it goes toward the camera. There is room for 8
+   and no test for it. */
 void enqueue_hero_glow_quad(void *vec, int color, float size, float toward_camera) {
     Hero *hero = &g_hero;
     Vec4 *queue = hero->draw_queue_vec;
@@ -2538,8 +2539,8 @@ extern void spawn_small_cloud_particle_v(void *, void *, f32) __asm__("func_L00_
 /* Puts the feet flat on uneven ground, and bends the legs for it: foot_height is how much higher the ground is under
    each foot, foot_pitch and foot_roll how it slopes there. Not with the Magneboots at work. With boots on, the
    hero's own feet are made tiny, to hide them in the boots. Then dust at the feet, as
-   configure_hero_point_effect_emission asked, and of its own accord while stopping and after landing
-   (frames_since_landing, assumed).
+   configure_hero_point_effect_emission asked, and of its own accord while stopping and in the first 12 ticks after
+   landing.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_0020b1d8. */
 void update_hero_easing_targets_and_point_effects(void) {
     u8 foot[16] __attribute__((aligned(16)));

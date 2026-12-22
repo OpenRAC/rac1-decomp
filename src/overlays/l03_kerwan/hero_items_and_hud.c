@@ -62,7 +62,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float kerwan_death_height MACRO_ADDR;
-extern int kerwan_shown_help_message MACRO_ADDR;
+extern int kerwan_help_message_owner MACRO_ADDR;
 extern int kerwan_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int kerwan_hero_hover_end_tap_timer SDATA(kerwan_hero_hover_end_tap_timer);
 
@@ -95,7 +95,7 @@ void l03_hero_update_transitions(void) {
 #define level_render_setup_packet_default kerwan_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define shown_help_message kerwan_shown_help_message
+#define level_help_message_owner kerwan_help_message_owner
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
 #define hero_hover_end_tap_timer kerwan_hero_hover_end_tap_timer
@@ -116,7 +116,7 @@ void l03_hero_update_transitions(void) {
 #undef level_render_setup_packet_default
 #undef probe_hero_ledge_edge
 #undef set_hero_idle_state_for_vehicle_mode
-#undef shown_help_message
+#undef level_help_message_owner
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
 #undef hero_hover_end_tap_timer

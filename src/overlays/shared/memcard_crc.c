@@ -1,5 +1,5 @@
-/* A copy of memcard_Checksum (src/game/system/memcard.c) in the level programs. Nothing calls it: the main program
-   makes the checksums. Starts at 0x0024DFB0 (was memcard_0024DFB0.c). */
+/* A copy of memcard_Checksum (src/game/system/memcard.c) in the level programs; their copies of
+   memcard_TestChecksum and memcard_PrepData call it. Starts at 0x0024DFB0 (was memcard_0024DFB0.c). */
 #include "common.h"
 #include "include_asm.h"
 

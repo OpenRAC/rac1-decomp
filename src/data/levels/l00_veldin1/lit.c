@@ -365,7 +365,7 @@ u32 level_screen_overlay_gs_reg[] DATA_SECTION(D_L00_0015F438) = {
 #include "data_inc/l00/D_L00_0015F438.inc"
 };
 
-u32 debug_profiler_color DATA_SECTION(D_L00_0015F4F4) = 0;
+u32 level_draw_enable_mask DATA_SECTION(D_L00_0015F4F4) = 0;
 
 u32 rendered_frame_count DATA_SECTION(D_L00_0015F4F8) = 0;
 
@@ -431,7 +431,7 @@ u32 veldin1_zero_vec[4] DATA_SECTION(D_L00_0015F660) = {0};
 
 u32 help_message_frames_left DATA_SECTION(D_L00_0015F670) = 0;
 
-u32 shown_help_message DATA_SECTION(D_L00_0015F674) = 0;
+u32 level_help_message_owner DATA_SECTION(D_L00_0015F674) = 0;
 
 u32 current_moby_mission_complete DATA_SECTION(D_L00_0015F678) = 0;
 
@@ -469,7 +469,7 @@ u32 level_sound_slots[3] DATA_SECTION(D_L00_0015F6D4) = {0};
 
 u32 occlusion_grid DATA_SECTION(D_L00_0015F6E0) = 0;
 
-u32 level_index_data_a8 DATA_SECTION(D_L00_0015F6E4) = 0;
+u32 level_occl_oct DATA_SECTION(D_L00_0015F6E4) = 0;
 
 u32 level_occl_fallback_mode[3] DATA_SECTION(D_L00_0015F6E8) = {0};
 
@@ -1405,7 +1405,7 @@ u32 unlock_code_input_count[] DATA_SECTION(D_L00_001604B8) = {
 
 u32 D_L00_001604CC DATA_SECTION(D_L00_001604CC) = 0;
 
-u32 queued_record_count[] DATA_SECTION(D_L00_001604D0) = {
+u32 level_preview_animation_request_count[] DATA_SECTION(D_L00_001604D0) = {
 #include "data_inc/l00/D_L00_001604D0.inc"
 };
 

@@ -116,5 +116,8 @@
 #define eudora_banner_frames_left                    D_L04_0015F720
 #define eudora_rails                                 D_L04_0015F7EC
 #define eudora_slot_buffers                          D_L04_001871C0
+#define eudora_moby_update_table                     D_L04_001DCC00
+#define eudora_camera_types                          D_L04_001DD480
+#define eudora_sound_box_updates                     D_L04_001DD580
 #define invalid_animation_message                    D_L04_001DB660
 #define rig_size_message                             D_L04_001DB6F0

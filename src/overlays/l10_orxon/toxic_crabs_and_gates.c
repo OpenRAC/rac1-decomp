@@ -1680,7 +1680,7 @@ typedef struct OrxonHintVars {
 
 /* From the code of the lab door */
 #define LAB_DOOR_IS_OPEN 4
-#define GADGEBOT_IS_AWAY 1 /* Moby.state of a Gadgebot that is not with the hero (assumed) */
+#define BOT_IN_CONTAINER 1 /* Moby.state of a Gadgebot that is still in its container */
 #define HERO_IS_CALM \
     ((unsigned int)g_hero.state.control_mode <= HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_NO_CONTROL)
 
@@ -1735,7 +1735,7 @@ void help_hints_update_l10(Moby *m) {
             }
             has_gadgebot = 0;
             for (moby = orxon_updated_mobys; moby != 0; moby = moby->next) {
-                if (moby->oclass == MOBY_CLASS_GADGEBOT_857 && moby->state != GADGEBOT_IS_AWAY) {
+                if (moby->oclass == MOBY_CLASS_GADGEBOT_857 && moby->state != BOT_IN_CONTAINER) {
                     has_gadgebot = 1;
                 }
             }
@@ -2454,7 +2454,7 @@ extern int drip_pause_min SDATA(orxon_drip_pause_ticks_min_gp), drip_pause_max S
     drip_interval_max SDATA(orxon_drip_interval_max_gp);
 
 /* Drips in bursts, as emit_burst_spark_particle. BUG: a drip lives as long as it takes to
-   fall `height`, but the caller gives the z of the ground there, not how far it is below (assumed). */
+   fall `height`, but the caller gives the z of the ground there, not how far it is below. */
 void emit_falling_drip_particle(void *pos, short *timer, short *burst, float height) {
     Vec4A bounds;
     Vec4A velocity;

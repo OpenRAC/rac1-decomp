@@ -387,7 +387,7 @@ typedef struct VisibombVars {
 } VisibombVars;
 
 /* Visibomb Gun: one frame. With the button it fires a missile, which the player then steers. The hero must stand on
-   firm ground, not on a teleporter (assumed), and be free to do so. */
+   firm ground, not on a teleporter, and be free to do so. */
 void visibomb_update(Moby *m) {
     VisibombVars *vars;
     struct Hero *hero;
@@ -579,7 +579,7 @@ typedef struct JointPair {
 } JointPair;
 
 #define CONE_POINTS 196
-#define CONE_STRIP_POINTS 146 /* in the first of its two strips, with some points used twice (assumed) */
+#define CONE_SECOND_STRIP 146 /* its second strip starts here, with the last two points of the first */
 
 extern JointPair thruster_flame_alt_joint_ids;
 extern JointPair thruster_flame_joint_ids;
@@ -708,9 +708,9 @@ void draw_thruster_flame(Moby *moby) {
         }
     }
     draw_env_overlay_mesh(148, thruster_flame_world_points, thruster_flame_ribbon_colors, thruster_flame_ribbon_uvs, 1);
-    draw_env_overlay_mesh(50, &thruster_flame_world_points[CONE_STRIP_POINTS],
-                          &thruster_flame_ribbon_colors[CONE_STRIP_POINTS],
-                          &thruster_flame_ribbon_uvs[CONE_STRIP_POINTS], 1);
+    draw_env_overlay_mesh(50, &thruster_flame_world_points[CONE_SECOND_STRIP],
+                          &thruster_flame_ribbon_colors[CONE_SECOND_STRIP],
+                          &thruster_flame_ribbon_uvs[CONE_SECOND_STRIP], 1);
 }
 
 extern u8 *spawn_drifting_glow_particle_v(Vec4 *, f32, f32, f32, f32, s32, Vec4 *, u32) __asm__("func_L00_0026DEA0");
@@ -1293,7 +1293,7 @@ typedef struct VisibombMissileVars {
     f32 turn_x; /* 0x18 the stick, smoothed */
     f32 turn_y;
     Moby *flame; /* 0x20 */
-    Manip *fin[2]; /* 0x24 they turn the two fins (assumed) */
+    Manip *fin[2]; /* 0x24 they turn the two fins */
     s32 sound; /* 0x2C voice of the engine, -1 none */
     f32 fog_near; /* 0x30 the fog of the level, to bring it back at the end */
     f32 fog_far;
@@ -1643,7 +1643,7 @@ void visibomb_missile_update(Moby *m) {
         if (visibomb_missile_boost_speed * g_frame_time < vars->speed)
             vars->speed = visibomb_missile_boost_speed * g_frame_time;
     }
-    /* The engine sounds higher when it is faster. (BUG, assumed: brackets are missing; the default speed is divided
+    /* The engine sounds higher when it is faster. (BUG: brackets are missing; the default speed is divided
        before it is taken off.) */
     Sound_SetPitchBend(vars->sound, truncate_float_to_s32(
                                         (vars->wanted_speed - visibomb_missile_default_speed_gp * g_frame_time /
@@ -2516,7 +2516,7 @@ void update_pyrocitor_flame_effect_slots(Moby *m) {
                     random[3] = pyrocitor_spark_end_size;
                     color = FastTweenColor(pyrocitor_spark_initial_color_start_gp, pyrocitor_spark_initial_color_end_gp,
                                            random_float_between(0.0f, 1.0f));
-                    /* (BUG, assumed: the swapped colour is not used, so these sparks look the same for both.) */
+                    /* (BUG: the swapped colour is not used, so these sparks look the same for both.) */
                     swap_packed_color_channels(color, gold[ITEM_PYROCITOR]);
                     color2 = FastTweenColor(pyrocitor_spark_second_color_start_gp, pyrocitor_spark_second_color_end_gp,
                                             random_float_between(0.0f, 1.0f));

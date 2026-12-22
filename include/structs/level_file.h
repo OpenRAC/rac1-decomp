@@ -57,7 +57,7 @@ typedef struct LevelIndex {
     s32 mirror_2_palette;
     s32 textured_spheres; /* 0xA0 data; 0: none */
     s32 height_map; /* 0xA4 data; 0: none */
-    s32 unk_A8; /* 0xA8 data; 0: none. Only Pokitaru, Gemlik and Fleet have it, and nothing reads it */
+    s32 occlusion_octants; /* 0xA8 data; 0: none (occl_oct). Only Pokitaru, Gemlik and Fleet have it */
     s32 ship_image_64; /* 0xAC the ship of the hero: its texture at 64x64 */
     s32 ship_image_32; /* 0xB0 and at 32x32 */
     s32 ship_palette; /* 0xB4 */

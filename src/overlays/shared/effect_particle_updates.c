@@ -49,7 +49,7 @@ void update_three_phase_particle(Particle *part) {
         (*(char *)&part->spin)++;
     }
     if (data->in_ticks != 0) {
-        *(volatile int *)0x10000000 = 0; /* KEPT: sets timer 0 of the machine to 0, for a measurement (assumed) */
+        *(volatile int *)0x10000000 = 0; /* KEPT: sets timer 0 of the machine to 0; nothing reads it for this */
         unpack_vector_xyz_with_shared_scale(step, &data->vel_start);
         FastVecAdd(&part->pos, &part->pos, step);
         left = IntToFloat(part->timer);
@@ -1262,16 +1262,16 @@ void update_sinking_dust_particle(Particle *part) {
 /* Type 19 as a whole: its struct is not only of the data. */
 typedef struct StreakParticle {
     u8 type; /* 0x00 PART_TYPE_STREAK */
-    u8 is_streak; /* 0x01: 3 (assumed) */
+    u8 shape; /* 0x01 as in PartBase; 3: a line between two places */
     u8 texture;
     u8 blend;
     s32 color; /* 0x04 */
     u8 spin;
-    u8 unk_09; /* 0x09 as in PartBase */
+    u8 draw_range; /* 0x09 as in PartBase */
     s16 timer;
     s32 end_color; /* 0x0C */
     Vec4 pos; /* 0x10 */
-    Vec4 end; /* 0x20 (w of both places: the width, assumed) */
+    Vec4 end; /* 0x20 (w of pos: the width of the line; that of end goes to the VU program with it) */
     Vec4 vel; /* 0x30 */
 } StreakParticle;
 
@@ -1283,9 +1283,9 @@ void spawn_streak_particle(char *pos, char *vel) {
         color = (random_integer_below(6) * 6 + 64) | 0x78404000;
         part->color = color;
         part->end_color = color;
-        part->unk_09 = truncate_float_to_s32_r(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32_r(2.0f) + 32;
         part->blend = PART_ADDS;
-        part->is_streak = 3;
+        part->shape = 3;
         part->texture = *part_type_textures[PART_TYPE_STREAK];
         qcopy(&part->pos, pos);
         qcopy(&part->vel, vel);

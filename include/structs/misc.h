@@ -37,7 +37,7 @@ typedef enum SaveGameBlockId {
     SAVE_BLOCK_HELP_GADGETS = 18, /* item_usage */
     SAVE_BLOCK_CAMERA_UP_DOWN_MODE = 25,
     SAVE_BLOCK_CAMERA_LEFT_RIGHT_MODE = 26,
-    SAVE_BLOCK_CAMERA_ROTATION_SPEED = 27, /* (assumed) */
+    SAVE_BLOCK_CAMERA_ROTATION_SPEED = 27, /* 0 to 2, set in the options; follow_camera_update has a table for it */
     SAVE_BLOCK_CHEATS_UNLOCKED = 37, /* selector_available, a byte for each: the ones that the player may turn on */
     SAVE_BLOCK_TOTAL_PLAY_TIME = 1003, /* gameplay_event_frame_count, in frames */
     SAVE_BLOCK_TOTAL_DEATHS = 1005,

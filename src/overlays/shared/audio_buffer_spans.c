@@ -1,5 +1,5 @@
-/* A copy of audioDecBeginPut (src/game/movie/audiodec.c) in the level programs. Nothing calls it: movies play with the
-   functions of the main program. Starts at 0x002EFC90 (was movie_audiodec_002EFC90.c). */
+/* A copy of audioDecBeginPut (src/game/movie/audiodec.c) in the level programs. The level's copy of pcmCallback calls
+   it, for the movies that a level plays. Starts at 0x002EFC90 (was movie_audiodec_002EFC90.c). */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/movie.h"

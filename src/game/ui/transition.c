@@ -253,7 +253,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     fog_near_intensity = ((float *)settings)[2];
     fog_far_intensity = ((float *)settings)[3];
     UpdateFog();
-    /* So far away things are still drawn. The first and the last are in 1/1024 (assumed). */
+    /* So far away things are still drawn. The first and the last are in 1/1024. */
     tfrag_draw_distance = 500.0f * 1024;
     tie_draw_distance = 720.0f;
     occl_fog_density_set = 500.0f;
@@ -1201,7 +1201,7 @@ void transition_do_transition(void) {
         game_frame_counter++;
     }
     if (pal_mode == 0) {
-        g_gs_texture_allocation_base_v = 0x280000; /* at 60 Hz the pictures of the screen are smaller (assumed) */
+        g_gs_texture_allocation_base_v = 0x280000; /* as SetPalMode: at 60 Hz the pictures of the screen are smaller */
     }
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = g_gs_texture_allocation_base_v;
 }

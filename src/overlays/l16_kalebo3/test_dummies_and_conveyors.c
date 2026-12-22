@@ -211,7 +211,7 @@ void race_rocket_update(Moby *m) {
                         if (hit_moby == hero->moby || hit_moby == vars->owner) {
                             break;
                         }
-                    } else if (result->surface <= 0) { /* nor the level (assumed) */
+                    } else if (result->surface <= 0) { /* nor a triangle of the level */
                         break;
                     }
                     qcopy(position, &result->point);
@@ -1289,7 +1289,7 @@ void update_test_dummy_damage_and_respawn(Moby *m) {
         vec_scale_to_length(&vars->held->rot_row2, &vars->held->rot_row2, 1.0f);
         moby_build_matrix(vars->held);
     }
-    /* BUG: the second time in this frame, so its flash takes half as long as it should (assumed). */
+    /* BUG: the second time in this frame, so its flash takes half as long as it should. */
     StepColorFade(m, &vars->fade);
 }
 
@@ -1919,8 +1919,7 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
         float distance;
         next = offset_path_index(vars->path, vars->path_point, 1, 1);
         distance = vec_distance_xy(&vars->path->points[vars->path_point], &vars->path->points[next]);
-        /* BUG: uphill this is above 0, which turns the front down: every other pitch in this file has a minus
-           (assumed). */
+        /* BUG: uphill this is above 0, which turns the front down: every other pitch in this file has a minus. */
         pitch = fast_atan2(distance, vars->path->points[next].z - vars->path->points[vars->path_point].z);
     }
     spring_angle_v(&m->rot.y, &vars->pitch_velocity, 0, pitch, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
@@ -2149,7 +2148,7 @@ void test_dummy_on_hoverboard_update(Moby *m) {
             angle = fast_atan2(pos[0] - m->pos.x, pos[1] - m->pos.y);
             spring_angle_v(&m->rot.z, &vars->turn_velocity, 0, angle, g_frame_scale_sq * 0.035f,
                            g_frame_scale_sq * 0.3f, g_frame_time * DEG(400));
-            /* It fell through the ground (assumed): back up to its path. */
+            /* More than 5 metres below its path: back up to it. */
             if (vars->pos.z < pos[2] - 5.0f) {
                 vars->pos.z = pos[2];
             }
@@ -2559,7 +2558,7 @@ void dummy_room_update(Moby *moby) {
             pose_camera_end(3);
             place_hero(&kalebo3_cuboids_m[vars->end_place].pos, &kalebo3_cuboids_m[vars->end_place].rot,
                        HERO_STATE_IDLE, 1);
-            /* Clears what is there out of the way (assumed). */
+            /* Hits all mobys within 5 metres of there. */
             MobySphereHitDirectional((int)moby, 5.0f, &kalebo3_cuboids_m[vars->end_place].pos, HIT_FROM_MOBY, 50.0f,
                                      1.0f, HIT_KIND_WRENCH, 1, 0);
             ((Kalebo3Done *)(gSpecialItems + vars->number))->dummy_rooms[0] = 1;
@@ -2907,7 +2906,7 @@ typedef struct MineBotVars {
     ColorFade fade; /* 0x60 */
     Knockback knock; /* 0x70 */
     s32 path_point; /* 0xD0 */
-    f32 path_distance; /* 0xD4 past that point (assumed) */
+    f32 path_distance; /* 0xD4 past that point */
     s32 fly_path; /* 0xD8 on which it comes */
     s32 exit_path; /* 0xDC on which it goes away, only for MINE_BOT_BRINGS_MINE */
     s32 volume; /* 0xE0 cuboid */
@@ -3191,9 +3190,9 @@ extern void lay_taxi_barrier_path_l16(Moby *);
 extern void sample_camera_path_r(float, LevelPath *, int, void *, float *, int) __asm__("func_00215CA8");
 extern LevelCuboid *kalebo3_cuboids MACRO_ADDR;
 extern unsigned char gHaveMapOMatic NOT_SDA;
-extern int kalebo3_shown_help_message SDATA(kalebo3_shown_help_message);
+extern int kalebo3_help_message_owner SDATA(kalebo3_help_message_owner);
 
-#define HELP_ASKS_TAXI 8 /* kalebo3_shown_help_message: the help text on the screen is the question of the taxi */
+#define HELP_ASKS_TAXI 8 /* kalebo3_shown_help_message, the number of the one that asked for the message: the taxi */
 
 /* Taxi: waits for Triangle, flies along its path and lands at the next stop. The taxi that stands there hides; when
    this one has landed, that one gets the stop it came from. */
@@ -3228,7 +3227,7 @@ void taxi_update_l16(Moby *moby) {
                 if (absolute_float(hero_offset[1]) < 1.2f) {
                     select_taxi_route_l16(moby);
                     request_taxi_destination_help_message(moby);
-                    if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_shown_help_message == HELP_ASKS_TAXI) {
+                    if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_help_message_owner == HELP_ASKS_TAXI) {
                         moby->state = TAXI_STARTS;
                         other = find_taxi_at_stop(moby, vars->end_stop);
                         if (other != 0) {
@@ -3610,9 +3609,9 @@ enum GrindrailButtonState {
     GRINDRAIL_BUTTON_PRESSED = 2 /* for good; has no code */
 };
 
-/* Hero.grind_pose while the hero leans out to one side and swings the wrench (assumed) */
-#define GRIND_POSE_ONE_SIDE 2
-#define GRIND_POSE_OTHER_SIDE 3
+/* Hero.grind_pose while the hero leans out to one side */
+#define GRIND_POSE_LEANS_LEFT 2
+#define GRIND_POSE_LEANS_RIGHT 3
 
 /* Four floats. KEPT: a short, for the address from $gp. */
 extern short grindrail_button_local_offset;
@@ -3637,14 +3636,14 @@ void grindrail_button_update(Moby *moby) {
                 if (vec_distance_xy(&moby->pos, hero_pos) < 4.0f) {
                     hero = HERO_OF_POS(hero_pos);
                     if (hero->state.current == HERO_STATE_GRIND && hero->grind_pose != -1) {
-                        /* The place to hit, seen from the hero: y is along the rail (assumed), x to the side. */
+                        /* The place to hit, seen from the hero: y is along the rail, x to the right. */
                         transform_vector_by_basis(offset, &grindrail_button_local_offset, &moby->rot_row0);
                         FastVecAdd(offset, offset, &moby->pos);
                         FastVecSub(offset, offset, hero_pos);
                         transform_vector_by_basis(offset, offset, (char *)hero_pos - 64); /* Hero.inv_rot_matrix */
                         if (absolute_float(offset[1]) < 0.1f) {
-                            if ((offset[0] > 0.0f && hero->grind_pose == GRIND_POSE_OTHER_SIDE) ||
-                                (offset[0] < 0.0f && hero->grind_pose == GRIND_POSE_ONE_SIDE)) {
+                            if ((offset[0] > 0.0f && hero->grind_pose == GRIND_POSE_LEANS_RIGHT) ||
+                                (offset[0] < 0.0f && hero->grind_pose == GRIND_POSE_LEANS_LEFT)) {
                                 activate_grindrail_button(moby);
                                 Moby_PlaySound(1, 0, (int)moby);
                             }
@@ -3677,7 +3676,7 @@ void activate_grindrail_button(Moby *moby) {
 
 /* ---- Chomper (1445) ---- */
 
-/* A trap with teeth (assumed) that runs on the ground of an area and bites. */
+/* A big head on two legs, with two antennas, that runs on the ground of an area and bites. */
 typedef struct ChomperVars {
     MobyBlocks blocks; /* 0x000 */
     MobyTargetInfo info; /* 0x020 */
@@ -3694,7 +3693,7 @@ typedef struct ChomperVars {
     f32 speed; /* 0x204 */
     f32 fall; /* 0x208 how far it came down in the last frame */
     u8 pad_20C[20];
-    Manip jaw_scale; /* 0x220 of joint 1, for the cheat */
+    Manip head_scale; /* 0x220 of joint 1, for the cheat */
 } ChomperVars;
 
 enum ChomperState {
@@ -3723,7 +3722,7 @@ extern short kalebo3_chomper_suck_anims;
 void chomper_update(Moby *moby) {
     ChomperVars *vars = (ChomperVars *)moby->pvars;
     update_chomper_hit_reaction_and_target(moby);
-    apply_big_head_cheat(2.1f, (int)moby, 1, &vars->jaw_scale);
+    apply_big_head_cheat(2.1f, (int)moby, 1, &vars->head_scale);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, kalebo3_camera_pos) < 29.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 23;
@@ -3892,10 +3891,10 @@ float move_chomper_toward_position(Moby *moby, void *place) {
     ApproachWithVelocity_r(&moved, distance, g_frame_time_sq * 8.0f, g_frame_time_sq * 12.0f, g_frame_time * 4.0f,
                            &vars->speed);
     vec_scale_to_length(step, &moby->rot_row0, vars->speed);
-    /* BUG: `fall` is above 0 on the way down, so this takes the fall back instead of adding to it (assumed). */
+    /* BUG: `fall` is above 0 on the way down, so this takes the fall back instead of adding to it. */
     step[2] = vars->fall - g_frame_time_sq * 10.0f;
     MoveMobyWithCollision(moby, step, 0.5f, 0.5f, 0.0f, 16);
-    /* The area: the function takes a path number in place of a pointer (assumed). */
+    /* The area: push_point_out_of_path takes a path number, not a pointer. */
     push_point_out_of_path(0.333f, *(void **)&vars->path, &moby->pos, &moby->pos);
     vars->fall = old_z - moby->pos.z;
     return distance;

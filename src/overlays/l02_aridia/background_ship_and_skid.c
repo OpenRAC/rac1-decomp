@@ -906,7 +906,7 @@ typedef struct TutorialHintVars {
     s32 pyrocitor_cuboid; /* 0x10 */
     s32 swingshot_cuboid; /* 0x14 */
     s32 swing_done_cuboid; /* 0x18 on the other side: they can do it */
-    s32 swing_cuboid; /* 0x1C at the swing target, on the ground (assumed) */
+    s32 swing_cuboid; /* 0x1C round the swing target, down to 4 below it */
     Vec4 last_hero_pos; /* 0x20 no code here reads it */
     s32 swings; /* 0x30 that the hero has ended */
     u8 pad_34[12];

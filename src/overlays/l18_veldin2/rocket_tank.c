@@ -45,7 +45,7 @@ extern int drek_boss_is_beaten MACRO_ADDR;
 
 /* ---- The gun of the Deplanetizer (mobys 1434 and 1435) ---- */
 
-#define GUN_SCENE 3 /* in this scene it is hidden: the scene has a gun of its own (assumed) */
+#define GUN_SCENE 3 /* in this scene it is hidden: the scene has a gun of its own */
 #define GUN_MIDDLE_Z 101.6f
 
 /* A frame of a part of the gun. Hidden during GUN_SCENE. When Drek is beaten it is turned upside down, once: half a
@@ -95,7 +95,7 @@ enum TankAnim { TANK_ANIM_FIRST = 0, TANK_ANIM_DRIVE = 1, TANK_ANIM_FIRE = 2 };
 #define FIRE_FRAME_1 4.0f
 #define FIRE_FRAME_2 10.0f
 
-/* Moby 331 has two of them: the crawler tracks (assumed: they are a mirrored pair and run as fast as it drives) */
+/* The tank has two of moby 331: the crawler tracks. */
 
 #define TANK_SEES_FROM 30.0f /* metres */
 #define TANK_PREFERS_HERO_WITHIN 10.0f
@@ -284,7 +284,7 @@ void update_rocket_tank_damage_and_aim(Moby *tank) {
     if (vars->target.result != LOCK_NONE) {
         float yaw, pitch;
         FastVecSub(v, &vars->target, &tank->pos);
-        v[2] = v[2] - 3.0f; /* the height of the turret (assumed) */
+        v[2] = v[2] - 3.0f; /* about the height of the barrels: 3.3 in the model */
         if (FastVecLength(v) > vars->aim_distance) {
             vec_set_length_xy(v, v, vars->aim_distance);
         }

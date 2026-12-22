@@ -160,7 +160,7 @@ extern void start_space_commando_wave_r(struct Moby *) __asm__("func_L06_0030053
 /* Space commando: one frame. A target in its place that is not near gets waves of light on the ground; one that is near
    gets a blow. When a Taunter calls it, it walks after the target, and home again after that. Some wait until the hero
    comes into a box of the level, and then walk to their post first.
-   BUG (assumed): where it walks, MobySteerToward gets the way ahead and not the place. It takes only the distance from
+   BUG: where it walks, MobySteerToward gets the way ahead and not the place. It takes only the distance from
    that, so the commando does not brake.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002fdbd0.c, FUN_L06_002fdbd0. */
@@ -865,7 +865,7 @@ extern short space_commando_beam_spark_lift_min, space_commando_beam_spark_lift_
     space_commando_beam_spark_texture_gp;
 
 /* Sparks along the wave of a space commando: for each piece with an end that is still whole, by chance, one that starts
-   on it, goes one way and then another. BUG (assumed): lerp_vector gets the same point twice, so the sparks are at the
+   on it, goes one way and then another. BUG: lerp_vector gets the same point twice, so the sparks are at the
    points and not between them. */
 void spawn_space_commando_wave_sparks(char *moby) {
     char *data = ((char *)((Moby *)moby)->pvars);
@@ -935,7 +935,7 @@ typedef struct FallingSpinVars {
 } FallingSpinVars;
 
 /* A bit that broke off: one frame. It falls and turns, through everything, until its time (Moby.command) is over.
-   BUG (assumed): it turns by rot_vel twice in a frame, first as numbers and then as angles. */
+   BUG: it turns by rot_vel twice in a frame, first as numbers and then as angles. */
 void falling_spinning_moby_update(char *moby) {
     struct Moby *m = (struct Moby *)moby;
     FallingSpinVars *data;
@@ -1379,7 +1379,7 @@ extern float blarg_zero_vec[] MACRO_ADDR;
 enum BreakableState { BREAKABLE_STARTS = 0, BREAKABLE_STANDS = 1, BREAKABLE_BREAKS = 2 };
 
 /* A thing of the station that one hit breaks: into three pieces, with bolts, and another moby stays
-   where it stood (assumed: its broken foot). */
+   where it stood: its lower half. */
 void station_breakable_update(Moby *moby) {
     HitMessage *hit;
     int is_hit;
@@ -1549,12 +1549,12 @@ extern char *blarg_camera_descriptors MACRO_ADDR;
 
 /* ---- Camera ---- */
 
-#define CAMERA_KIND_SCRIPTED 18 /* Camera.id (assumed) */
+#define CAMERA_OF_BOSS 18 /* Camera.id: the camera of the fights with the Blarg queen and Drek */
 
-/* Sets a word in the settings of a camera to 1, so that the camera lets go (assumed from the name). Only for one kind
-   of them. */
+/* Sets a word in the settings of a camera to 1; the camera sets it to 0 when it starts, and nothing found reads it.
+   Only for one kind of them. The bosses call this when they are dead. */
 void release_moby_camera_control(Camera *camera) {
-    if (camera->id == CAMERA_KIND_SCRIPTED) {
+    if (camera->id == CAMERA_OF_BOSS) {
         *(int *)((char *)((CameraDef *)blarg_camera_descriptors)[camera->def_index].info + 80) = 1;
     }
 }

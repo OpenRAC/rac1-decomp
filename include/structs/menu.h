@@ -24,7 +24,7 @@ enum MenuState {
     MENU_OPEN_PLANETS = 14,
     MENU_PLANETS = 15, /* choose the planet to fly to */
     MENU_PLANET_CHOSEN = 16, /* the same, one page further: closing the menu from here flies there */
-    MENU_STATE_17 = 17, /* opens the menu like the others that do; nothing sets it (assumed) */
+    MENU_STATE_17 = 17, /* opens the menu like the others that do; no caller of open_pause_menu gives it */
     MENU_STATE_18 = 18, /* unpacks the pictures as MENU_MAP; no page has this number */
     MENU_CLOSING = 20,
     MENU_CARD_QUESTION = 26, /* a yes or no about the memory card */
@@ -32,7 +32,7 @@ enum MenuState {
     MENU_LOAD = 31,
     MENU_OPEN_GAME_WON = 33, /* after the last movie: save the game */
     MENU_GAME_WON = 34,
-    MENU_CREDITS = 35, /* the credits, which cannot be left with one button; nothing in the game opens it (assumed) */
+    MENU_CREDITS = 35, /* the credits, which cannot be left with one button; no caller of open_pause_menu gives it */
     MENU_OPEN_TITLE = 45 /* the menu of the title screen */
 };
 
@@ -530,13 +530,13 @@ struct MenuSystem {
     s32 question; /* 0x0D4: MenuQuestion */
     s32 has_goodies; /* 0x0D8: the page with the goodies (gold weapons, skill points and so on) is there */
     s32 credits_only; /* 0x0DC: opened with MENU_CREDITS */
-    s32 kept_save; /* 0x0E0: buffer with the game as it was at the start of the last level (assumed) */
+    s32 kept_save; /* 0x0E0: the game as keep_game_in_buffer_once kept it at the start of the last level */
     s32 action_value; /* 0x0E4: movie, scene or level of close_request */
     f32 saved_tan_half_fov; /* 0x0E8 */
     s32 scene_moby; /* 0x0EC: address of the moby that is hidden while the scene of close_request plays, 0 none */
     struct MenuPage *return_page; /* 0x0F0: open here the next time, after a movie from the menu; 0 none */
     s32 return_state; /* 0x0F4: its MenuState */
-    s32 goodies_always; /* 0x0F8: has_goodies is set before the first challenge mode too; nothing sets it (assumed) */
+    s32 goodies_always; /* 0x0F8: has_goodies is set before the first challenge mode too; nothing sets it */
 
     /* The memory that the menu takes from the two draw lists (initialize_title_menu) */
     s32 free_memory; /* 0x0FC: the rest of the first piece; the map takes its buffers from it */

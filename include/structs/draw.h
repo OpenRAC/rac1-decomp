@@ -25,7 +25,7 @@ enum DrawConfig {
     DRAW_CONFIG_COUNT = 20
 };
 
-/* What a frame shows (draw_enable_mask). */
+/* What a frame shows: draw_enable_mask, and the copy of a level at D_L00_0015F4F4. */
 enum DrawMask {
     DRAW_SKY = 0x1,
     DRAW_TFRAGS = 0x2,

@@ -665,7 +665,7 @@ func_L00_002512D8	mission_set_done	descriptive	config/names_local.tsv	writes 255
 func_L00_00251388	get_moby_light_direction_level	descriptive	config/names_local.tsv	asm: lights table + 0x10 + 64 * byte 0 of moby+0x38 to the second argument; goes on for a mix of two lights, like get_moby_light_direction	LightMoby
 func_L00_002514B8	MobyAnimAdvance	descriptive	ReRAC doc_names.csv	verified at US level 01 0x265260 (docs/plan/moby_update_catalogue.md:43): boot fun_0020d580; algorithm verified in moby_animation.md; fingerprint	
 func_L00_00251E30	moby_build_matrix	descriptive	config/names_local.tsv	held-alias symbol: the NTSC decomp names it MobyBuildMatrix among others; this name is free in src (g_ when a local takes the plain word)	MobyBuildMatrix,update_entity
-func_L00_00252018	MobyAnimEval	candidate	ReRAC doc_names.csv	suggested at US level 01 0x265DC0 (docs/plan/moby_animation.md:94): level01 copy of fun_0020e0e0; fingerprint	
+func_L00_00252018	evaluate_moby_anim_pose_level	descriptive	config/names_local.tsv	was MobyAnimEval: the level copy of func_0020EF30, evaluate_moby_anim_pose: fun_0020e0e0 of the NTSC boot is 0x20EF30 here (0x20E098 is 0x20EEE8); called by the copy of MobyProc for each moby	MobyAnimEval
 func_L00_00254218	moby_joints_to_scratchpad	descriptive	config/names_local.tsv	handwritten: builds moby joint transforms up to the given joint into scratchpad 0x70000000; callers then read joint vectors there	MobyCollXformCached
 func_L00_00255B90	decode_moby_local_pose	descriptive	config/names_local.tsv	asm: sends the joints of the moby's class (+0x24) and frames (+0x68, +0x6C, mix +0x54) to the scratchpad and writes the local pose there; pack_pose packs what it leaves	MobyAnimDecodeLocalPose
 func_L00_002569F8	MobyProc	descriptive	ReRAC doc_names.csv	verified at US level 01 0x26A7A0 (docs/plan/moby_untextured.md:33): also docs/plan/render_pipeline.md; fingerprint	
@@ -690,7 +690,7 @@ func_L00_00264570	spawn_rain_splash	descriptive	config/names_local.tsv	called fo
 func_L00_00264DB8	queue_dialogue_message	descriptive	the NTSC decomp	queue_dialogue_message at US level 00 0x00263D40 (include/rnc/overlay/shared/mobys/select_auto_aim_target_moby.h); US function table counterpart	ShowBanner
 func_L00_00264E28	queue_formatted_dialogue_message	descriptive	the NTSC decomp	queue_formatted_dialogue_message at US level 00 0x00263DB0 (include/rnc/overlay/shared/mobys/select_auto_aim_target_moby.h); US function table counterpart	ShowBannerf
 func_L00_00265050	SpawnBreakFragment	descriptive	config/names_local.tsv	comment: spawns break-effect fragment moby of class cls from src and initialises motion data	BreakFxB,spawn_debris_c8e0
-func_L00_002653A0	update_timed_help_message	descriptive	config/names_local.tsv	shows and ends the help text of shown_help_message	CountdownDisplayUpdate,RaceTimerShow,update_timed_hud_visibility
+func_L00_002653A0	update_timed_help_message	descriptive	config/names_local.tsv	shows and ends the help text of level_help_message_owner	CountdownDisplayUpdate,RaceTimerShow,update_timed_hud_visibility
 func_L00_00265558	remove_help_message_for_selector	descriptive	the NTSC decomp	remove_help_message_for_selector at US level 00 0x002644E0 (include/rnc/overlay/shared/ui/help/remove_help_message_for_selector.h); US function table counterpart	Hud_ClosePopupIfActive,OpenShipMenu
 func_L00_002657B8	link_and_update_all_mobys	descriptive	config/names_local.tsv	asm: links live mobys via +0x28, calls each update at +0x74 then moby_build_matrix	MobyLoadTimeUpdatePass
 func_L00_002664B0	request_music_track	descriptive	the NTSC decomp	request_music_track at US level 01 0x0027A248 (include/rnc/overlay/shared/audio/music/request_music_track.h); US function table counterpart	MusicRequestTrack
@@ -1040,7 +1040,7 @@ func_L00_002644E0	ground_height_at	descriptive	the NTSC decomp	ground_height_at 
 func_L00_00264BE8	spawn_engine_flame	descriptive	config/names_local.tsv	makes 2 orange and 3 white drifting glows; draws nothing itself	SpawnSparkRings,draw_trail
 func_L00_00264EA8	spawn_moby_break_fragments	descriptive	the NTSC decomp	spawn_moby_break_fragments at US level 00 0x00263E30 (include/rnc/overlay/shared/mobys/select_auto_aim_target_moby.h); US function table counterpart	SpawnMobyBurstFx
 func_L00_00284410	process_unlock_code_input	descriptive	the NTSC decomp	process_unlock_code_input at US level 00 0x002831C0 (src/overlays/shared/ui/menus/initialize_pause_menu.c); US function table counterpart	PauseCheatEntry
-func_L00_00285698	QueueRecord	descriptive	config/names_local.tsv	appends one 13-argument record to an 8-entry queue (comment)	
+func_L00_00285698	queue_preview_animation_level	descriptive	config/names_local.tsv	was QueueRecord: the level copy of queue_preview_animation (func_00227890): the copy of LoadHandGadget calls it in the same two places	QueueRecord
 func_L00_0028A198	sky_particles_init	descriptive	the NTSC decomp	sky_particles_init at US level 00 0x00288EC0 (include/rnc/rendering/sky_particles.h); US function table counterpart	SkyInitParticles
 func_L00_0028A3E0	sky_particles_update	descriptive	the NTSC decomp	sky_particles_update at US level 00 0x00289108 (include/rnc/rendering/sky_particles.h); US function table counterpart	StepSkySparkles
 func_L00_0028A878	draw_four_sky_shells_with_animated_particles	descriptive	the NTSC decomp	draw_four_sky_shells_with_animated_particles at US level 00 0x002895A0 (include/rnc/overlay/shared/rendering/sky/sky_particle_effects.h); US function table counterpart	SkyStarFieldUpdate
@@ -2968,7 +2968,7 @@ func_L15_002E92C8	spawn_poison_vessel	descriptive	the NTSC decomp	spawn_poison_v
 func_L15_002EBFC8	poison_vessel_spawner_update	descriptive	the NTSC decomp	poison_vessel_spawner_update at US level 15 0x002EABD8 (src/overlays/l15/level_class_tables.c); US function table counterpart	Moby1257SpawnerUpdate
 func_L15_002EC490	ripple_strips_moby_update	descriptive	the NTSC decomp	ripple_strips_moby_update at US level 15 0x002EB0A0 (include/rnc/overlay/shared/props.h); US function table counterpart	RippleStripsMobyUpdate
 func_L15_002ECAA8	draw_quartu_cutscene_messages	descriptive	the NTSC decomp	draw_quartu_cutscene_messages at US level 15 0x002EB6B8 (src/overlays/l15/mobys/quartu_cutscene_trigger.c); US function table counterpart	DrawTimedMessages
-func_L15_002ECD18	puff_emitter_update	descriptive	the NTSC decomp	puff_emitter_update at US level 15 0x002EB928 (src/overlays/l15/level_class_tables.c); US function table counterpart	EmitRisingParticles
+func_L15_002ECD18	bubble_emitter_update	descriptive	config/names_local.tsv	it calls spawn_bubble_particle (type 34), the emitters stand under water	EmitRisingParticles,puff_emitter_update
 func_L15_002ED168	codebot_update	descriptive	the NTSC decomp	codebot_update at US level 15 0x002EBD78 (include/rnc/overlay/shared/pickups.h); US function table counterpart	Moby1428Update
 func_L15_002ED318	set_moby_list_visibility	descriptive	the NTSC decomp	set_moby_list_visibility at US level 15 0x002EBF28 (src/overlays/l15/mobys/codebot_slot.c); US function table counterpart	SetMobyGroupVisible
 func_L15_002EE458	giant_clank_pad_update	descriptive	the NTSC decomp	giant_clank_pad_update at US level 15 0x002ED068 (include/rnc/overlay/shared/vehicles.h); US function table counterpart	GiantClankPadUpdate
@@ -5362,7 +5362,7 @@ D_L00_0016A940	l00_debug_text_queue_entries	descriptive	the NTSC decomp	l00_debu
 D_L00_0015F170	debug_menu_section_heading_underline	descriptive	the NTSC decomp	debug_menu_section_heading_underline at US level 00 0x0015F070 (src/overlays/shared/rendering/debug/update_debug_menu.c); US/PAL address translation (code of both refers to it)	debug_menu_header_underline
 D_L00_0015F348	debug_menu_fog_float_format	descriptive	the NTSC decomp	debug_menu_fog_float_format at US level 00 0x0015F248 (src/overlays/shared/rendering/debug/update_debug_menu.c); US/PAL address translation (code of both refers to it)	debug_fog_value_format
 D_L00_0015F0E0	level_file_path_format	descriptive	config/names_local.tsv	update_debug_menu: sprintf format with directory, level index, file name and iso suffix	
-D_L00_0015F4F4	debug_profiler_color	descriptive	config/names_local.tsv	draw_debug_profiler_if_enabled/draw_dialog_background_and_text: 0x100FF, or 0x7F in mode 3, before DrawDebugProfiler	
+D_L00_0015F4F4	level_draw_enable_mask	descriptive	config/names_local.tsv	was level_draw_enable_mask: the copy of draw_enable_mask (0x15F534) in the level: the copy of draw_whole_frame (0x1F8940 on) tests DRAW_SKY to DRAW_HUD and DRAW_EMPTY_HOOK in it; 0x100FF is all of them, 0x7F is DRAW_GAME_SCENE	debug_profiler_color
 D_L00_0015F0C4	debug_text_queue_count	descriptive	config/names_local.tsv	flush_debug_text_queue: number of queued debug text records, cleared after the flush	
 D_L00_001E7C88	level_directory	descriptive	config/names_local.tsv	update_debug_menu: first string arg of level_file_path_format	
 D_L00_0015F0C0	debug_text_queue_cursor	descriptive	config/names_local.tsv	flush_debug_text_queue: reset to the text buffer after the flush	
@@ -6175,8 +6175,8 @@ D_L15_001DEA20	ripple_mesh_colours	descriptive	the NTSC decomp	ripple_mesh_colou
 D_L15_001621F0	ripple_mesh_uv_scroll_factors	descriptive	the NTSC decomp	ripple_mesh_uv_scroll_factors at US level 15 0x00162170 (src/overlays/l15/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	ring_wave_uv_scroll_factors
 D_L15_00162208	quartu_cutscene_msg_color	descriptive	config/names_local.tsv	text color of the cutscene message	
 D_L15_0016220C	quartu_cutscene_msg_shadow_color	descriptive	config/names_local.tsv	shadow color of the cutscene message	
-D_L15_0016221C	l15_puff_emission_random_range	descriptive	the NTSC decomp	l15_puff_emission_random_range at US level 15 0x0016219C (src/overlays/l15/mobys/puff_emitter.c); US/PAL address translation (code of both refers to it)	quartu_rising_puff_chance
-D_L15_00162218	quartu_puff_rise_speed	descriptive	config/names_local.tsv	puff_emitter_update only	quartu_rising_puff_speed,vertical_effect_motion_scale_gp
+D_L15_0016221C	l15_bubble_emission_random_range	descriptive	config/names_local.tsv	the same emitter	l15_puff_emission_random_range,quartu_rising_puff_chance
+D_L15_00162218	quartu_bubble_rise_speed	descriptive	config/names_local.tsv	the same emitter	quartu_puff_rise_speed,quartu_rising_puff_speed,vertical_effect_motion_scale_gp
 D_L15_00161578	vertical_gate_travel	descriptive	config/names_local.tsv	distance the vertical gate moves (0.6 s at base speed)	vertical_gate_travel_distance
 D_L15_0016157C	swinging_door_open_angle	descriptive	config/names_local.tsv	degrees the door swings	swinging_door_swing_angle_degrees
 D_L15_00161580	swinging_door_open_time	descriptive	config/names_local.tsv	swing speed = angle / this	swinging_door_swing_duration
@@ -6275,7 +6275,7 @@ D_L11_00161F90	building_bridge_attached_child_source_axis1_offset_length	descrip
 D_L11_00161F94	building_bridge_attached_child_rotation_y_degrees	descriptive	config/names_local.tsv	only the self building bridge (self_building_bridge_update, update_child_set_poses) uses it: "child sets" are its parts	attached_child_rotation_y_degrees_gp,child_sets_tip_turn_deg
 D_L11_00161F98	building_bridge_slider_height	descriptive	config/names_local.tsv	only the self building bridge (self_building_bridge_update, update_child_set_poses) uses it: "child sets" are its parts	child_sets_slider_height,final_child_set_z_offset
 D_L11_001DAB40	l11_water_grids	descriptive	the NTSC decomp	l11_water_grids at US level 11 0x001DA880 (include/rnc/overlay/shared/world/water_grid.h); US/PAL address translation (code of both refers to it)	pokitaru_pool_tiles
-D_L11_0015F674	pokitaru_shown_help_message	descriptive	config/names_local.tsv	teleporter acts only when it == 0xB; same slot remove_help_message_for_selector compares	
+D_L11_0015F674	pokitaru_help_message_owner	descriptive	config/names_local.tsv	was pokitaru_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	pokitaru_shown_help_message
 D_L11_001619A0	pokitaru_teleporter_accel	descriptive	config/names_local.tsv	ApproachWithVelocity accel (b) for teleporter child progress	teleporter_parts_acceleration
 D_L11_001619A4	pokitaru_teleporter_decel	descriptive	config/names_local.tsv	ApproachWithVelocity brake (c) for teleporter child progress	teleporter_parts_deceleration
 D_L11_001619A8	pokitaru_teleporter_max_speed	descriptive	config/names_local.tsv	ApproachWithVelocity max speed (d) times frame time	teleporter_parts_max_speed
@@ -6663,7 +6663,7 @@ D_L15_00161C58	electric_water_countdown_text_y	descriptive	the NTSC decomp	elect
 D_L15_001D3CF0	water_bolt_twist_offsets	descriptive	config/names_local.tsv	update_electric_water_bolt_effect: sideways offset per point of the mirror bolt, reused mirrored past point 10	
 D_L15_001744D8	quartu_coll_hit_moby	descriptive	config/names_local.tsv	update_spinning_projectile: moby hit by the last coll_line/coll_sphere (L00 g_coll_hit_moby slot)	
 D_L15_0015F720	quartu_banner_frames_left	descriptive	config/names_local.tsv	D_L15_0015F720: frames that the big message still shows	quartu_dialogue_message_duration
-D_L15_0015F674	quartu_shown_help_message	descriptive	config/names_local.tsv	D_L15_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	quartu_help_message_selector
+D_L15_0015F674	quartu_help_message_owner	descriptive	config/names_local.tsv	was quartu_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	quartu_help_message_selector,quartu_shown_help_message
 D_L15_00161C78	water_bolt_is_new	descriptive	config/names_local.tsv	initialize_electric_water_bolt_effect: runs the reset once while nonzero, then clears it	electric_water_bolt_init_requested
 D_L15_001D3CA0	water_bolt_wave_heights	descriptive	config/names_local.tsv	update_electric_water_bolt_effect: z offset added per point last frame, taken off before the new one	
 D_L15_001D3E30	water_bolt_twist_heights	descriptive	config/names_local.tsv	update_electric_water_bolt_effect: height offset per mirror bolt point, reused mirrored past point 10	
@@ -8352,7 +8352,7 @@ D_L00_001604B8	unlock_code_input_count	descriptive	config/names_local.tsv	proces
 D_L00_00160330	pause_menu_panel_bg_color	descriptive	config/names_local.tsv	draw_pause_menu_pages: color for the panel rect fill and render-target clear	pause_menu_rectangle_color
 D_L00_0015F6A4	memcard_last_save_level	descriptive	config/names_local.tsv	it holds the level given to memcard_Save(0, level) (ship_mode_and_level_entry.c), -1 after a quit (pause_menu.c)	memcard_last_save_slot
 D_L00_001BA838	unlock_code_input	descriptive	config/names_local.tsv	process_unlock_code_input: the 20 entered button directions	
-D_L00_001604D0	queued_record_count	descriptive	config/names_local.tsv	QueueRecord: entries used in the 8-entry record queue	
+D_L00_001604D0	level_preview_animation_request_count	descriptive	config/names_local.tsv	was level_preview_animation_request_count: the copy of preview_animation_request_count in the level	queued_record_count
 D_L00_001BA9B0	current_moby_states	descriptive	config/names_local.tsv	jet_reset_camera: current_level_state +0x50, per-save-id byte states	
 D_L00_001BB610	checkpoint_moby_states	descriptive	config/names_local.tsv	jet_reset_camera: checkpoint_level_state +0x50, per-save-id byte states	
 D_L00_001B2908	pause_menu_default_page	descriptive	config/names_local.tsv	initialize_pause_menu: page used when no special menu state is set	
@@ -8360,7 +8360,7 @@ D_L00_001E9530	level_transition_target_fmt	descriptive	config/names_local.tsv	up
 D_L00_0015F650	level_loop_exit_requested	descriptive	config/names_local.tsv	run_level_main_loop: loop runs while 0; PauseMenu_EntryInput sets 1 on quit	
 D_L00_001B9F20	unlock_code_key_table	descriptive	config/names_local.tsv	process_unlock_code_input: byte table the entered buttons are matched against per code	
 D_L00_001BA548	stream_slots	descriptive	config/names_local.tsv	StreamSlot_GetSize: five {id, flags} pairs searched by id	
-D_L00_001BA350	queued_records	descriptive	config/names_local.tsv	QueueRecord: 8 records of 14 ints	
+D_L00_001BA350	level_preview_animation_requests	descriptive	config/names_local.tsv	was level_preview_animation_requests: the copy of preview_animation_requests in the level, 8 of PreviewAnimationRequest	queued_records
 D_L00_001B2400	part_type_textures	descriptive	config/names_local.tsv	mine_update: [11] is part_type11_textures (+0x2C); table of per-part-type texture lists	
 D_L00_001614D8	bomb_trail_spark_time_jitter	descriptive	config/names_local.tsv	bomb_update: +- fraction applied to the second and third spark tick counts	
 D_L00_00161518	crate_fragment_spin_min_degrees_gp	descriptive	the NTSC decomp	crate_fragment_spin_min_degrees_gp at US level 00 0x00161448 (src/overlays/shared/pickups/crate_fragment.c); US/PAL address translation (code of both refers to it)	crate_debris_spin_min
@@ -8765,7 +8765,7 @@ D_L00_0015F680	big_head_cutscene_camera_pullback	descriptive	config/names_local.
 D_L00_00173F04	movie_work_buffer	descriptive	config/names_local.tsv	stored as buf0 of the movie request in prepare_movie_playback	
 D_L00_001E9800	mpeg_memory_alloc_error_format	descriptive	the NTSC decomp	mpeg_memory_alloc_error_format at US level 00 0x001E9480 (src/overlays/shared/cutscenes/update_cutscene_playback.c); US/PAL address translation (code of both refers to it)	movie_gs_overflow_message
 D_L00_00161108	queued_movie_request	descriptive	config/names_local.tsv	movie load block: sector, size, flags, two buffers; passed to Movie_Play	
-D_L00_00173D00	slideshow_slide_durations	descriptive	config/names_local.tsv	per-slide time compared with the slideshow timer in update_slideshow	
+D_L00_00173D00	slideshow_slide_end_times	descriptive	config/names_local.tsv	was slideshow_slide_end_times: the numbers only grow (420, 720, 1020 ... 14360) and are compared with a clock that never starts again; the jumps set it to 5520, 8760, 12980	slideshow_slide_durations
 D_L10_0015F050	orxon_camera_descriptors	descriptive	config/names_local.tsv	CameraDef rows of the level, at the address of camera_descriptors in the other levels	l10_descriptor_table
 D_L10_0016CF40	orxon_view_params	descriptive	config/names_local.tsv	D_L10_0016CF40: the ViewParams of the level (render_view_params)	l10_camera_view
 D_L10_00167180	orxon_player_camera	descriptive	config/names_local.tsv	camera object with source at +0x184, at the address of the other levels' player_camera	
@@ -8805,10 +8805,10 @@ D_L00_00161930	morphoray_chicken_feather_speed_max	descriptive	config/names_loca
 D_L00_00161934	morphoray_chicken_feather_lift	descriptive	config/names_local.tsv	z added to each feather spawn point	
 D_L00_00161938	morphoray_chicken_feather_radius_min	descriptive	config/names_local.tsv	low end of the feather spawn radius	
 D_L00_0016193C	morphoray_chicken_feather_radius_max	descriptive	config/names_local.tsv	high end of the feather spawn radius	
-D_L00_0015F674	shown_help_message	descriptive	config/names_local.tsv	D_L00_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	timed_hud_visible
+D_L00_0015F674	level_help_message_owner	descriptive	config/names_local.tsv	was level_help_message_owner: the copy of help_message_owner (0x15F6B4) in the level: the number of the one that asked, not of the text	timed_hud_visible,shown_help_message
 D_L00_0015FD60	height_map_min_height	descriptive	config/names_local.tsv	low end of the height map range in ground_height_at	
 D_L00_0015FD64	height_map_max_height	descriptive	config/names_local.tsv	high end of the height map range in ground_height_at	
-D_L00_0015F670	help_message_frames_left	descriptive	config/names_local.tsv	D_L00_0015F670: counts down for shown_help_message; at 0 it goes away	timed_hud_frames_left
+D_L00_0015F670	help_message_frames_left	descriptive	config/names_local.tsv	D_L00_0015F670: counts down for level_help_message_owner; at 0 it goes away	timed_hud_frames_left
 D_L00_0015F720	banner_frames_left	descriptive	config/names_local.tsv	frames that a message still shows	banner_display_ticks
 D_0015EF28	active_play_frame_count	descriptive	config/names_local.tsv	counts frames with pad input in the last 15 s; scales the bolt drop bonus	
 D_L00_00179218	level_banner_text	descriptive	config/names_local.tsv	D_L00_00179218: the big message that shows for banner_frames_left frames	banner_text_buffer,l00_dialogue_message_text_buffer
@@ -8915,22 +8915,22 @@ D_L05_0017C338	rilgar_hero_run_jump_anim_ids	descriptive	config/names_local.tsv	
 D_L05_0017C350	rilgar_hero_anim_blend_curves	descriptive	config/names_local.tsv	D_L05_0017C350: 25 numbers for each curve (hero_enter_state.inc)	level05_hero_animation_blend_curves
 D_L05_0017C480	rilgar_hero_state_d_jump_velocity_keys	descriptive	config/names_local.tsv	L05 copy: hero+0x3E4 keys for state 0xD	
 D_L05_0017C4C0	rilgar_hero_state_12_jump_velocity_keys	descriptive	config/names_local.tsv	L05 copy: hero+0x3E4 keys for state 0x12	
-D_L08_0015F674	batalia_shown_help_message	descriptive	config/names_local.tsv	D_L08_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	batalia_help_message_selector
+D_L08_0015F674	batalia_help_message_owner	descriptive	config/names_local.tsv	was batalia_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	batalia_help_message_selector,batalia_shown_help_message
 D_L08_0015F718	batalia_death_height	descriptive	config/names_local.tsv	D_L08_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	batalia_hero_fall_state_height
 D_L08_0015F758	batalia_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L08_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	batalia_hero_double_tap_timer
 D_L08_0015F7BC	batalia_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L08_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	batalia_hero_run_step1_start_frame,hero_animation_4_start_frame
 D_L08_0017A110	batalia_idle_fidgets	descriptive	config/names_local.tsv	D_L08_0017A110: HeroIdleFidget rows that pick_idle_fidget takes from	l08_hero_idle_fidget_entries
-D_L12_0015F674	hoven_shown_help_message	descriptive	config/names_local.tsv	was hoven_shown_help_message (D_L12_0015F674): shown_help_message of level 12, the help message that shows, 0 none	hoven_help_message_selector,item_selector_hud_activation_blocked
+D_L12_0015F674	hoven_help_message_owner	descriptive	config/names_local.tsv	was hoven_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	hoven_help_message_selector,hoven_shown_help_message,item_selector_hud_activation_blocked
 D_L12_0015F718	hoven_death_height	descriptive	config/names_local.tsv	D_L12_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	hoven_hero_fall_state_height
 D_L12_0015F758	hoven_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L12_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	hoven_hero_double_tap_timer
 D_L12_0015F7BC	hoven_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L12_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	hoven_hero_run_step1_start_frame,l12_hero_run_start_frame
 D_L12_00179D90	hoven_idle_fidgets	descriptive	config/names_local.tsv	D_L12_00179D90: HeroIdleFidget rows that pick_idle_fidget takes from	l12_idle_fidget_entries
-D_L16_0015F674	kalebo3_shown_help_message	descriptive	config/names_local.tsv	D_L16_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	kalebo3_help_message_selector
+D_L16_0015F674	kalebo3_help_message_owner	descriptive	config/names_local.tsv	was kalebo3_shown_help_message: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	kalebo3_help_message_selector,kalebo3_shown_help_message
 D_L16_0015F718	kalebo3_death_height	descriptive	config/names_local.tsv	D_L16_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	kalebo3_hero_fall_state_height
 D_L16_0015F758	kalebo3_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L16_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	kalebo3_hero_double_tap_timer
 D_L16_0015F7CC	kalebo3_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L16_0015F7CC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	kalebo3_hero_run_step1_start_frame,run_animation_start_frame_after_landing
 D_L16_00179D70	kalebo3_idle_fidgets	descriptive	config/names_local.tsv	D_L16_00179D70: HeroIdleFidget rows that pick_idle_fidget takes from	l16_idle_fidget_entries
-D_L18_0015F674	veldin2_shown_help_message	descriptive	config/names_local.tsv	D_L18_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	hero_triangle_hud_activation_inhibit,veldin2_help_message_selector
+D_L18_0015F674	veldin2_help_message_owner	descriptive	config/names_local.tsv	was veldin2_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	hero_triangle_hud_activation_inhibit,veldin2_help_message_selector,veldin2_shown_help_message
 D_L18_0015F718	veldin2_death_height	descriptive	config/names_local.tsv	D_L18_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	veldin2_hero_fall_state_height
 D_L18_0015F758	veldin2_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L18_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	veldin2_hero_double_tap_timer
 D_L18_0015F7BC	veldin2_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L18_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	l18_hero_run_start_frame,veldin2_hero_run_step1_start_frame
@@ -9020,12 +9020,12 @@ D_L00_00161CB4	veldin1_robot_beam_length	descriptive	config/names_local.tsv	veld
 D_L00_00161CB8	veldin1_robot_beam_loops	descriptive	config/names_local.tsv	the number (3) is compared with the count of times that the animation of the beam looped; no frames and no hit	veldin1_robot_beam_sweep_cycles,veldin_robot_beam_hit_frames
 D_L00_00161CBC	veldin1_robot_beam_sweep_angle	descriptive	config/names_local.tsv	heading offset added or subtracted from the home direction while the beam sweeps	veldin_robot_probe_heading_offset
 D_L00_001E6FF0	l00_veldin_robot_effect_quad_template_corners	descriptive	the NTSC decomp	l00_veldin_robot_effect_quad_template_corners at US level 00 0x001E6CA0 (src/overlays/l00/mobys/veldin_robot_enemy.c); US/PAL address translation (code of both refers to it)	veldin1_robot_effect_quad_corners
-D_L02_0015F674	aridia_shown_help_message	descriptive	config/names_local.tsv	D_L02_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	item_selector_hud_inhibit
-D_L05_0015F674	rilgar_shown_help_message	descriptive	config/names_local.tsv	D_L05_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	item_selector_hud_open_blocker
+D_L02_0015F674	aridia_help_message_owner	descriptive	config/names_local.tsv	was aridia_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	aridia_shown_help_message,item_selector_hud_inhibit
+D_L05_0015F674	rilgar_help_message_owner	descriptive	config/names_local.tsv	was rilgar_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	item_selector_hud_open_blocker,rilgar_shown_help_message
 D_L05_0015F718	rilgar_death_height	descriptive	config/names_local.tsv	D_L05_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	rilgar_hero_fall_state_height
 D_L05_0015F758	rilgar_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L05_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	rilgar_hero_double_tap_timer
 D_L05_00179DF0	rilgar_idle_fidgets	descriptive	config/names_local.tsv	D_L05_00179DF0: HeroIdleFidget rows that pick_idle_fidget takes from	l05_idle_fidget_entries
-D_L14_0015F674	oltanis_shown_help_message	descriptive	config/names_local.tsv	idle item input needs 0, taxi needs 4, like pokitaru_shown_help_message	
+D_L14_0015F674	oltanis_help_message_owner	descriptive	config/names_local.tsv	was oltanis_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	oltanis_shown_help_message
 D_L14_0015F718	oltanis_death_height	descriptive	config/names_local.tsv	D_L14_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	oltanis_hero_fall_state_height
 D_L14_0015F758	oltanis_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L14_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	oltanis_hero_double_tap_timer
 D_L14_0017A090	oltanis_idle_fidgets	descriptive	config/names_local.tsv	D_L14_0017A090: HeroIdleFidget rows that pick_idle_fidget takes from	l14_idle_fidget_entries
@@ -9153,11 +9153,11 @@ D_L12_00179FC0	hoven_item_defs	descriptive	config/names_local.tsv	0x4C-byte reco
 D_L01_0015F718	novalis_death_height	descriptive	config/names_local.tsv	D_L01_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	novalis_hero_fall_state_height
 D_L01_0015F758	novalis_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L01_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	novalis_hero_double_tap_timer
 D_L01_00179D90	novalis_idle_fidgets	descriptive	config/names_local.tsv	D_L01_00179D90: HeroIdleFidget rows that pick_idle_fidget takes from	l01_hero_idle_fidget_records
-D_L06_0015F674	blarg_shown_help_message	descriptive	config/names_local.tsv	pad 0x10 item action blocked while nonzero; compared with help ids (4, 10) elsewhere	
+D_L06_0015F674	blarg_help_message_owner	descriptive	config/names_local.tsv	was blarg_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	blarg_shown_help_message
 D_L06_0015F718	blarg_death_height	descriptive	config/names_local.tsv	D_L06_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	blarg_hero_fall_state_height
 D_L06_0015F758	blarg_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L06_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	blarg_hero_double_tap_timer
 D_L06_0015F7BC	blarg_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L06_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	blarg_hero_run_start_anim_mode,landing_run_animation_start_frame
-D_L17_0015F674	fleet_shown_help_message	descriptive	config/names_local.tsv	pad 0x10 item action blocked while nonzero; compared with help ids (4, 10) elsewhere	
+D_L17_0015F674	fleet_help_message_owner	descriptive	config/names_local.tsv	was fleet_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	fleet_shown_help_message
 D_L17_0015F718	fleet_death_height	descriptive	config/names_local.tsv	D_L17_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	fleet_hero_fall_state_height
 D_L17_0015F758	fleet_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L17_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	fleet_hero_double_tap_timer
 D_L17_0015F7BC	fleet_hero_run_step_start_frames_1	descriptive	config/names_local.tsv	D_L17_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	fleet_hero_run_start_anim_mode,l17_hero_run_start_frame
@@ -9288,7 +9288,7 @@ D_L18_0017C858	veldin2_hero_run_jump_anim_ids	descriptive	config/names_local.tsv
 D_L18_0017C870	veldin2_hero_anim_blend_curves	descriptive	config/names_local.tsv	D_L18_0017C870: 25 numbers for each curve (hero_enter_state.inc)	hero_hurt_animation_blend_curves,veldin2_hero_anim_time_curves
 D_L18_0017C9A0	veldin2_hero_state_d_jump_velocity_keys	descriptive	config/names_local.tsv	hero +0x3E4 velocity keys set when the jump starts from state 0xD (as aridia_hero_state_d_jump_velocity_keys)	
 D_L18_0017C9E0	veldin2_hero_state_12_jump_velocity_keys	descriptive	config/names_local.tsv	hero +0x3E4 velocity keys set in the state 0x12 jump branch	
-D_L03_0015F674	kerwan_shown_help_message	descriptive	config/names_local.tsv	D_L03_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	kerwan_help_message_selector
+D_L03_0015F674	kerwan_help_message_owner	descriptive	config/names_local.tsv	was kerwan_shown_help_message: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	kerwan_help_message_selector,kerwan_shown_help_message
 D_L03_0015F718	kerwan_death_height	descriptive	config/names_local.tsv	D_L03_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	kerwan_hero_fall_state_height
 D_L03_0015F758	kerwan_hero_hover_end_tap_timer	descriptive	config/names_local.tsv	D_L03_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	kerwan_hero_double_tap_timer
 D_L03_00179A10	kerwan_idle_fidgets	descriptive	config/names_local.tsv	D_L03_00179A10: HeroIdleFidget rows that pick_idle_fidget takes from	l03_hero_idle_fidget_records
@@ -9762,9 +9762,9 @@ D_001D641C	current_preview_animation_request_field_c	descriptive	config/names_lo
 D_001D6508	pause_item_variant_values	descriptive	the NTSC decomp	pause_item_variant_values at US boot 0x001D6178 (src/ui/menus/initialize_menu_preview_scene.c); US/PAL address translation (code of both refers to it)	pause_weapon_menu_item_field40
 D_001D65D8	gadget_help_name_text_ids	descriptive	the NTSC decomp	gadget_help_name_text_ids at US boot 0x001D6248 (include/rnc/ui/menus/menu_pages.h); US/PAL address translation (code of both refers to it)	gadget_menu_item_field40
 D_001D6610	gadget_help_text_ids	descriptive	the NTSC decomp	gadget_help_text_ids at US boot 0x001D6280 (include/rnc/ui/menus/menu_pages.h); US/PAL address translation (code of both refers to it)	gadget_menu_item_field44
-D_001D6860	scene_state_buffer_0	descriptive	config/names_local.tsv	first 0xC60-byte buffer zeroed by clear_scene_state_buffers	
-D_001D74C0	scene_state_buffer_1	descriptive	config/names_local.tsv	second 0xC60-byte buffer zeroed by clear_scene_state_buffers	
-D_001D6760	scene_state_reset_buffer	descriptive	the NTSC decomp	scene_state_reset_buffer at US boot 0x001D63D0 (src/game/clear_scene_state_buffers.c); US/PAL address translation (code of both refers to it)	scene_state_buffer_2
+D_001D6860	boot_current_level_state	descriptive	config/names_local.tsv	the level copy of its only user (clear_level_moby_states) has current_level_state there; 3168 bytes, CheckpointState	scene_state_buffer_0
+D_001D74C0	boot_checkpoint_level_state	descriptive	config/names_local.tsv	the same, checkpoint_level_state	scene_state_buffer_1
+D_001D6760	boot_session_moby_killed	descriptive	config/names_local.tsv	the same, session_moby_killed, 256 bytes	scene_state_buffer_2,scene_state_reset_buffer
 D_0015EE78	frame_scale_fifths	descriptive	config/names_local.tsv	set_video_timing stores 5 (NTSC) or 6 (PAL), frame_scale * 5	
 D_001600C8	blaster_damage_by_weight	descriptive	config/names_local.tsv	floats indexed by the damage byte +8, stored to +0x2C for classes 0x131/0xA8	
 D_001CE35C	default_spark_lookup	descriptive	the NTSC decomp	default_spark_lookup at US boot 0x001CDFDC (src/rendering/effects/spawn_spark.c); US/PAL address translation (code of both refers to it)	particle_texture_ptrs_23
@@ -10044,7 +10044,7 @@ func_L00_001F767C	occl_grid_lookup_tail	descriptive	config/names_local.tsv	x-lev
 D_L00_0015F410	level_render_setup_packet_copy	descriptive	config/names_local.tsv	load_level_gameplay copies level_render_setup_packet into it	
 D_L00_0015F418	level_render_setup_packet	descriptive	config/names_local.tsv	load_level_gameplay picks D_L00_0016C8B0 or D_L00_0016C880 by level index	
 D_L00_0015F520	effect_texture_data_base	descriptive	the NTSC decomp	effect_texture_data_base at US level 00 0x0015F420 (src/overlays/shared/world/load_level_gameplay.c); US/PAL address translation (code of both refers to it)	level_effects_data
-D_L00_0015F6E4	level_index_data_a8	descriptive	config/names_local.tsv	base + header slot 0x2A, or 0 when the slot is empty	
+D_L00_0015F6E4	level_occl_oct	descriptive	config/names_local.tsv	the level copy of occl_oct (D_0015F724): BuildOcclVisibility reads it (+0x2BC) as a point and 8 masks of 128 bytes; from LevelIndex.occlusion_octants	level_index_data_a8
 D_L00_0015F6F8	level_collision_row_list	descriptive	config/names_local.tsv	the second list in the collision data of the level (rows of 16 bytes); no assets	collision_header_entry_table,l00_level_asset_entry_table
 D_L00_001600D0	swap_moby_class_block_field_8	descriptive	config/names_local.tsv	zeroed with the swap moby class setup; swap_moby_class_count + 8	
 D_L00_00160230	particle_pool_field_4	descriptive	config/names_local.tsv	zeroed right after particle_pool is carved; particle_pool + 4	
@@ -10088,7 +10088,7 @@ D_L11_0016D4C0	pokitaru_view_params	descriptive	config/names_local.tsv	D_L11_001
 D_L11_00179B98	pokitaru_banner_text	descriptive	config/names_local.tsv	D_L11_00179B98: the big message that shows for banner_frames_left frames	pokitaru_pickup_message_buffer
 D_L11_001B2D80	pokitaru_part_type_textures	descriptive	config/names_local.tsv	D_L11_001B2D80: by PartType the numbers of the textures	pokitaru_particle_textures_ptr_base,rocket_smoke_texture
 D_L11_0021ABF0	raritanium_acquired_text	descriptive	the NTSC decomp	raritanium_acquired_text at US level 11 0x0021A900 (src/overlays/shared/mobys/remove_when_near_hero_update.c); US/PAL address translation (code of both refers to it)	pokitaru_raritanium_acquired_text
-D_L01_0015F674	novalis_shown_help_message	descriptive	config/names_local.tsv	D_L01_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	novalis_help_message_selector
+D_L01_0015F674	novalis_help_message_owner	descriptive	config/names_local.tsv	was novalis_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	novalis_help_message_selector,novalis_shown_help_message
 D_L00_0015F678	current_moby_mission_complete	descriptive	config/names_local.tsv	set from mission_state[moby mission] == 0xFF; gates play-time frames and bolt totals	
 D_0013CC14	g_controller_state_no_direction	descriptive	config/names_local.tsv	g_controller_state + 0x1D4 is no_direction (structs/pad.h)	
 D_0013F580	g_hero_resolved_velocity_xy	descriptive	config/names_local.tsv	g_hero + 0x130 is motion.resolved_velocity_xy (structs/hero.h); -0x50 is velocity	
@@ -10243,7 +10243,7 @@ D_L00_001DC208	walloper_arc_state_b	descriptive	config/names_local.tsv	10 shorts
 D_L00_001DC360	morphoray_previous_ring_vertices	descriptive	config/names_local.tsv	row i is ring i - 1 of morphoray_ring_vertices, as morphoray_previous_nodes	morphoray_ring_vertices_base
 D_0013D5CD	item_available_5	descriptive	config/names_local.tsv	item_available + 5; sandmouse_house_update turns only while it is set	
 D_0013F520	g_hero_body_center	descriptive	config/names_local.tsv	g_hero + 0xD0 = body_center (structs/hero.h); tested against the clip volume	
-D_001405A8	extermibot_strike_flags_selector	descriptive	the NTSC decomp	extermibot_strike_flags_selector at US boot 0x001404A8 (src/overlays/l05/mobys/extermibot.c); US/PAL address translation (code of both refers to it)	g_hero_items_2_item_id
+D_001405A8	g_hero_items_2_item_id	descriptive	config/names_local.tsv	was g_hero_items_2_item_id: 0x1405A8 is g_hero 0x13F450 + 0x1090 + 2 * 0x50 + 0x28: items[2].item_id; compared with ITEM_SONIC_SUMMONER	extermibot_strike_flags_selector
 D_L01_00161AD0	amoeboid_suck_anims	descriptive	config/names_local.tsv	given to vars->suck.anims: the animations while the Suck Cannon pulls it, like sand_shark_suck_anims	amoeboid_pvar130_data
 D_L01_00161AE0	small_amoeboid_suck_anims	descriptive	config/names_local.tsv	given to vars->suck.anims: the animations while the Suck Cannon pulls it, like sand_shark_suck_anims	small_amoeboid_pvar130_data
 D_L01_001672D8	novalis_camera_yaw	descriptive	config/names_local.tsv	D_L01_001672D8: CameraSystem.rot.z (0x158)	novalis_player_camera_yaw
@@ -11663,7 +11663,7 @@ D_L15_0015F4F8	quartu_rendered_frame_count	descriptive	config/names_local.tsv	fr
 D_L15_001CE4D0	force_field_wave_lengths	descriptive	config/names_local.tsv	draw_force_field takes value * 360 as the period in frames, so a larger number swings slower	force_field_wave_rates,spark_emitter_uv_phase_divisors_by_pass
 D_L15_001CE510	force_field_wave_is_cosine	descriptive	config/names_local.tsv	per pass two flags: cos instead of sin	spark_emitter_uv_cosine_flags_by_pass
 D_L15_001CE550	force_field_uvs	descriptive	config/names_local.tsv	base uv of the 4 corners before the wobble	spark_emitter_base_uvs
-D_L15_001CE570	force_field_spark_corners	descriptive	config/names_local.tsv	4 corner vectors of the second quad	spark_emitter_second_quad_vertex_template
+D_L15_001CE570	force_field_top_corners	descriptive	config/names_local.tsv	was force_field_top_corners: no sparks: the corners of the strip from 5 to 6 above the field, which fades out upwards	force_field_spark_corners,spark_emitter_second_quad_vertex_template
 D_L15_001CE5B0	force_field_corners	descriptive	config/names_local.tsv	4 corner vectors of the first quad	spark_emitter_first_quad_vertex_template
 D_L15_001615D8	spiderbot_spark_count	descriptive	config/names_local.tsv	loop count of sparks per spiderbot effect	spiderbot_effect_spawn_count_gp
 D_L15_001615DC	spiderbot_spark_size	descriptive	config/names_local.tsv	scale arg of the spiderbot alpha-fade sparks	spiderbot_effect_scale_gp
@@ -12141,6 +12141,84 @@ D_L18_001D3940	rocket_target_pulse_quad_uvs	descriptive	config/names_local.tsv	d
 D_L18_00162110	electric_bolt_start_ticks	descriptive	config/names_local.tsv	before scale_ticks; word of water_bolt_* on level 15	electric_bolt_initial_frame_count_gp
 D_L18_00162168	electric_bolt_start_frames	descriptive	config/names_local.tsv	the same after scale_ticks	electric_bolt_scaled_initial_frame_count
 D_L18_001625B0	deplanetizer_flash_size	descriptive	config/names_local.tsv	draw_deplanetizer_flash: the size now	deplanetizer_camera_quad_base_scale
+D_L00_001EA680	veldin1_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L01_0020BE00	novalis_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L02_001FB280	aridia_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L03_001E3B80	kerwan_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L04_001DCC00	eudora_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L05_00219000	rilgar_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L06_00201F00	blarg_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L07_00212000	umbris_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L08_001FCC00	batalia_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L09_00209600	gaspar_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L10_001DD900	orxon_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L11_0021BC00	pokitaru_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L12_0020CE80	hoven_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L13_001F5B80	gemlik_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L14_001FD600	oltanis_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L15_001E3980	quartu_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L16_001E8C00	kalebo3_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L17_001E7400	fleet_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L18_001F3000	veldin2_moby_update_table	descriptive	config/names_local.tsv	table of 12-byte rows: a moby class, its update function, the end of the table	moby_classes
+D_L00_00161F08	level_help_message_id	descriptive	config/names_local.tsv	was level_help_message_id: the copy of help_message_id (0x161388) in the level; the setters at 0x265440 and 0x2654E8 store the number of the text here	timed_hud_visibility_gate
+D_00160600	resident_quad_step	descriptive	config/names_local.tsv	the third of a row with resident_quad_start_pos and resident_quad_pos: update_flight_in_space adds it times the slowdown to resident_quad_pos each frame of the arrival	mode4_render_vector_delta
+D_L06_001C5480	blarg_tfrag_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	level_06_tfrag_texture_references
+D_L06_001C7180	blarg_tie_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	level_06_object_texture_references
+D_L07_001C4D00	umbris_tfrag_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	l07_tfrag_texture_address_words
+D_L07_001C6A00	umbris_tie_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	l07_tie_texture_address_words
+D_L13_00161F18	commando_wave_blend_a	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_blend_color_a_selector
+D_L13_00161F1C	commando_wave_blend_b	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_blend_color_b_selector
+D_L13_00161F20	commando_wave_blend_c	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_blend_alpha_selector
+D_L13_00161F24	commando_wave_blend_d	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_blend_color_d_selector
+D_L13_00161F28	commando_wave_blend_fixed_alpha	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_blend_fixed_alpha
+D_L13_00161F2C	commando_wave_texture	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_effect_texture_index
+D_L13_00161F30	commando_wave_outer_color_a	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_even_corner_color_start
+D_L13_00161F34	commando_wave_outer_color_b	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_even_corner_color_end
+D_L13_00161F38	commando_wave_inner_color_a	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_inset_corner_color_start
+D_L13_00161F3C	commando_wave_inner_color_b	descriptive	config/names_local.tsv	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	l13_point_table_quad_inset_corner_color_end
+D_L15_00161548	seeking_mine_glow_colors	descriptive	config/names_local.tsv	draw_seeking_mine_glows takes the colour of each picture from here	group_moby_effect_first_quad_color_gp
+D_L18_001C5680	veldin2_tfrag_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	level_tfrag_encoded_texture_refs
+D_L18_001C7380	veldin2_tie_packed_texture_refs	descriptive	config/names_local.tsv	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	level_object_encoded_texture_refs
+D_L01_0020C780	novalis_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L01_0020C880	novalis_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L02_001FBA00	aridia_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L02_001FBB00	aridia_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L03_001E4480	kerwan_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L03_001E4580	kerwan_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L04_001DD480	eudora_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L04_001DD580	eudora_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L05_00219800	rilgar_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L05_00219900	rilgar_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L06_00202780	blarg_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L06_00202880	blarg_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L07_00212900	umbris_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L07_00212A00	umbris_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L08_001FD580	batalia_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L08_001FD680	batalia_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L09_00209E00	gaspar_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L09_00209F00	gaspar_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L10_001DE180	orxon_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L10_001DE280	orxon_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L11_0021C380	pokitaru_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L11_0021C480	pokitaru_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L12_0020D580	hoven_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L12_0020D680	hoven_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L13_001F6500	gemlik_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L13_001F6600	gemlik_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L14_001FDD80	oltanis_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L14_001FDE80	oltanis_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L15_001E4200	quartu_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L15_001E4300	quartu_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L16_001E9380	kalebo3_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L16_001E9480	kalebo3_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L17_001E7C80	fleet_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L17_001E7D80	fleet_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L18_001F3800	veldin2_camera_types	descriptive	config/names_local.tsv	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	level_camera_types
+D_L18_001F3900	veldin2_sound_box_updates	descriptive	config/names_local.tsv	pairs of type and function, -1 ends it; sound_box_updates of this level	sound_handlers
+D_L12_001620BC	hoven_unused_float_001620BC	descriptive	config/names_local.tsv	nothing reads it; the name of the NTSC decomp belongs to D_L12_0016203C	hoven_jittered_first_packet_blend_minuend_selector
+D_L15_001620BC	quartu_unused_float_001620BC	descriptive	config/names_local.tsv	nothing reads it; the name of the NTSC decomp belongs to D_L15_0016203C	poison_vessel_gravity
+D_L14_001620BC	oltanis_sam_dialogue_name_part	descriptive	config/names_local.tsv	inside the text oltanis_sam_dialogue_name (0x001620B8)	bolt_thief_path_spring_gain
+D_L11_001625EC	green_pool_uv_table_3	descriptive	config/names_local.tsv	entry 3 of green_pool_uv_tables (0x001625E0), an address	layered_effect_position_y
 func_001E9770	noop_callback_a	descriptive	the NTSC decomp	noop_callback_a at US boot 0x001E93F0 (src/game/update_resident_gameplay_state.c); US function table counterpart	
 func_001E9788	noop_callback_d	descriptive	the NTSC decomp	noop_callback_d at US boot 0x001E9408 (src/game/update_resident_gameplay_state.c); US function table counterpart	
 func_001E9790	noop_callback_e	descriptive	the NTSC decomp	noop_callback_e at US boot 0x001E9410 (src/game/update_gameplay_frame.c); US function table counterpart	
@@ -12634,7 +12712,6 @@ D_L00_00161A58	l00_horny_toad_knockback_landing_animation_frame	descriptive	the 
 D_L00_00161A5C	l00_horny_toad_knockback_apex_animation_frame	descriptive	the NTSC decomp	l00_horny_toad_knockback_apex_animation_frame at US level 00 0x0016198C (src/overlays/shared/enemies/horny_toad.c); US/PAL address translation (code of both refers to it)	
 D_L00_00161A68	smoke_fire_particle_steady_alpha_gp	descriptive	the NTSC decomp	smoke_fire_particle_steady_alpha_gp at US level 00 0x00161998 (src/overlays/shared/props/particle_spawner_smoke_fire.c); US/PAL address translation (code of both refers to it)	
 D_L00_00161DA8	follow_cam_min_distance_gp	descriptive	the NTSC decomp	follow_cam_min_distance_gp at US level 00 0x00161CD8 (src/overlays/shared/camera/follow_camera_setup.c); US/PAL address translation (code of both refers to it)	
-D_L00_00161F08	timed_hud_visibility_gate	descriptive	the NTSC decomp	timed_hud_visibility_gate at US level 00 0x00161E08 (include/rnc/overlay/shared/mobys/select_auto_aim_target_moby_globals.h); US/PAL address translation (code of both refers to it)	
 D_L00_0016EB40	glints	descriptive	the NTSC decomp	glints at US level 00 0x0016EA40 (src/overlays/shared/math/vu0_vector_ops.c); US/PAL address translation (code of both refers to it)	
 D_L00_00178200	moby_hits	descriptive	the NTSC decomp	moby_hits at US level 00 0x00178100 (src/overlays/shared/hero/hero_switch_item.c); US/PAL address translation (code of both refers to it)	
 D_L00_00179990	idle_fidgets	descriptive	the NTSC decomp	idle_fidgets at US level 00 0x00179890 (src/overlays/shared/hero/hero_handle_jump_press.c); US/PAL address translation (code of both refers to it)	
@@ -12713,66 +12790,7 @@ D_L18_001625F0	deplanetizer_glow_local_offset_x	descriptive	the NTSC decomp	depl
 D_L18_001625F4	deplanetizer_glow_local_offset_y	descriptive	the NTSC decomp	deplanetizer_glow_local_offset_y at US level 18 0x00162564 (include/rnc/overlay/l18/mobys/cutscene_effects_globals.h); US/PAL address translation (code of both refers to it)	
 D_L18_001625F8	deplanetizer_glow_local_offset_z	descriptive	the NTSC decomp	deplanetizer_glow_local_offset_z at US level 18 0x00162568 (include/rnc/overlay/l18/mobys/cutscene_effects_globals.h); US/PAL address translation (code of both refers to it)	
 D_L18_001625FC	deplanetizer_glow_local_offset_w	descriptive	the NTSC decomp	deplanetizer_glow_local_offset_w at US level 18 0x0016256C (include/rnc/overlay/l18/mobys/cutscene_effects_globals.h); US/PAL address translation (code of both refers to it)	
-D_00160600	mode4_render_vector_delta	candidate	the NTSC decomp	held-alias: mode4_render_vector_delta at US boot 0x00160500 (include/rnc/game/update_level_gameplay_frame_globals.h); US/PAL address translation (code of both refers to it)	mode4_render_vector_delta_gp
 D_L00_0015F818	eight_slot_hud_selector_table_pointer	candidate	the NTSC decomp	held-alias: eight_slot_hud_selector_table_pointer at US level 00 0x0015F738 (include/rnc/overlay/shared/ui/hud/draw_hud_item_selector_panel_globals.h); US/PAL address translation (code of both refers to it)	eight_slot_hud_selector_table_pointer_gp
-D_L12_001620BC	hoven_jittered_first_packet_blend_minuend_selector	candidate	the NTSC decomp	held-alias: hoven_jittered_first_packet_blend_minuend_selector at US level 12 0x00161FBC (include/rnc/overlay/l12/mobys/jittered_quad_layers_globals.h); US/PAL address translation (code of both refers to it)	hoven_jittered_first_packet_blend_minuend_selector_gp
-D_L14_001620BC	bolt_thief_path_spring_gain	candidate	the NTSC decomp	held-alias: bolt_thief_path_spring_gain at US level 14 0x00161FBC (include/rnc/overlay/l14/mobys/bolt_thief_globals.h); US/PAL address translation (code of both refers to it)	bolt_thief_path_spring_gain_gp
-D_L15_001620BC	poison_vessel_gravity	candidate	the NTSC decomp	held-alias: poison_vessel_gravity at US level 15 0x00161FBC (include/rnc/overlay/l15/mobys/poison_vessel_globals.h); US/PAL address translation (code of both refers to it)	poison_vessel_gravity_gp
-D_L00_001EA680	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 00 0x001EA300 (src/overlays/l00/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L01_0020BE00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 01 0x0020BB00 (src/overlays/l01/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L01_0020C780	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 01 0x0020C480 (src/overlays/l01/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L01_0020C880	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 01 0x0020C580 (src/overlays/l01/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L02_001FB280	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 02 0x001FAF80 (src/overlays/l02/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L02_001FBA00	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 02 0x001FB700 (src/overlays/l02/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L02_001FBB00	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 02 0x001FB800 (src/overlays/l02/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L03_001E3B80	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 03 0x001E3880 (src/overlays/l03/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L03_001E4480	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 03 0x001E4180 (src/overlays/l03/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L03_001E4580	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 03 0x001E4280 (src/overlays/l03/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L04_001DCC00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 04 0x001DC900 (src/overlays/l04/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L04_001DD480	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 04 0x001DD180 (src/overlays/l04/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L04_001DD580	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 04 0x001DD280 (src/overlays/l04/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L05_00219000	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 05 0x00218C80 (src/overlays/l05/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L05_00219800	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 05 0x00219480 (src/overlays/l05/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L05_00219900	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 05 0x00219580 (src/overlays/l05/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L06_00201F00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 06 0x00201B80 (src/overlays/l06/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L06_00202780	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 06 0x00202400 (src/overlays/l06/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L06_00202880	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 06 0x00202500 (src/overlays/l06/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L07_00212000	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 07 0x00211D00 (src/overlays/l07/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L07_00212900	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 07 0x00212600 (src/overlays/l07/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L07_00212A00	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 07 0x00212700 (src/overlays/l07/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L08_001FCC00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 08 0x001FC900 (src/overlays/l08/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L08_001FD580	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 08 0x001FD280 (src/overlays/l08/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L08_001FD680	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 08 0x001FD380 (src/overlays/l08/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L09_00209600	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 09 0x00209380 (src/overlays/l09/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L09_00209E00	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 09 0x00209B80 (src/overlays/l09/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L09_00209F00	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 09 0x00209C80 (src/overlays/l09/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L10_001DD900	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 10 0x001DD600 (src/overlays/l10/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L10_001DE180	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 10 0x001DDE80 (src/overlays/l10/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L10_001DE280	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 10 0x001DDF80 (src/overlays/l10/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L11_0021BC00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 11 0x0021B900 (src/overlays/l11/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L11_0021C380	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 11 0x0021C080 (src/overlays/l11/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L11_0021C480	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 11 0x0021C180 (src/overlays/l11/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L12_0020CE80	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 12 0x0020CB80 (src/overlays/l12/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L12_0020D580	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 12 0x0020D280 (src/overlays/l12/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L12_0020D680	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 12 0x0020D380 (src/overlays/l12/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L13_001F5B80	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 13 0x001F5880 (src/overlays/l13/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L13_001F6500	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 13 0x001F6200 (src/overlays/l13/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L13_001F6600	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 13 0x001F6300 (src/overlays/l13/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L14_001FD600	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 14 0x001FD280 (src/overlays/l14/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L14_001FDD80	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 14 0x001FDA00 (src/overlays/l14/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L14_001FDE80	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 14 0x001FDB00 (src/overlays/l14/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L15_001E3980	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 15 0x001E3680 (src/overlays/l15/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L15_001E4200	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 15 0x001E3F00 (src/overlays/l15/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L15_001E4300	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 15 0x001E4000 (src/overlays/l15/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L16_001E8C00	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 16 0x001E8900 (src/overlays/l16/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L16_001E9380	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 16 0x001E9080 (src/overlays/l16/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L16_001E9480	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 16 0x001E9180 (src/overlays/l16/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L17_001E7400	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 17 0x001E7080 (src/overlays/l17/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L17_001E7C80	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 17 0x001E7880 (src/overlays/l17/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L17_001E7D80	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 17 0x001E7980 (src/overlays/l17/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L18_001F3000	moby_classes	candidate	the NTSC decomp	held-several-symbols: moby_classes at US level 18 0x001F2D00 (src/overlays/l18/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L18_001F3800	level_camera_types	candidate	the NTSC decomp	held-several-symbols: level_camera_types at US level 18 0x001F3500 (src/overlays/l18/level_class_tables.c); US/PAL address translation (code of both refers to it)	
-D_L18_001F3900	sound_handlers	candidate	the NTSC decomp	held-several-symbols: sound_handlers at US level 18 0x001F3600 (src/overlays/l18/level_class_tables.c); US/PAL address translation (code of both refers to it)	
 D_0015EEB2	l05_scenery_ship_extended_trail_selector	candidate	the NTSC decomp	held-several-names: l05_scenery_ship_extended_trail_selector at US level 05 0x0015EDB2 (src/overlays/l05/mobys/scenery_ship.c); US/PAL address translation (code of both refers to it)	linked_moby_trail_long_span_enabled
 D_0012A718	csc_dma_chunk_handler	candidate	the NTSC decomp	held-unreferenced: csc_dma_chunk_handler at US boot 0x0012A5D8 (src/sdk/mpeg/ref_images/csc_store_ref_image.c); US/PAL address translation (code of both refers to it)	
 D_0013D4B9	umbris_open_volume_triggered	candidate	the NTSC decomp	held-unreferenced: umbris_open_volume_triggered at US boot 0x0013D3B1 (src/overlays/l07/mobys/umbris_scene_progression.c); US/PAL address translation (code of both refers to it)	
@@ -12798,22 +12816,6 @@ D_L00_00179552	message_list_value_lookup	candidate	the NTSC decomp	held-unrefere
 D_L00_001C34D0	dialog_font_glyph_metrics	candidate	the NTSC decomp	held-unreferenced: dialog_font_glyph_metrics at US level 00 0x001C3150 (src/overlays/shared/ui/text/level_draw_dialog_text.c); US/PAL address translation (code of both refers to it)	
 D_L00_001E98B0	vu1_render_buffer_overflow_message	candidate	the NTSC decomp	held-unreferenced: vu1_render_buffer_overflow_message at US level 00 0x001E9530 (src/overlays/shared/rendering/buffers/vu1_send_chain_render_buffer.c); US/PAL address translation (code of both refers to it)	
 D_L00_001E98C8	vu1_sync_timeout_message	candidate	the NTSC decomp	held-unreferenced: vu1_sync_timeout_message at US level 00 0x001E9548 (src/overlays/shared/rendering/buffers/vu1_send_chain_render_buffer.c); US/PAL address translation (code of both refers to it)	
-D_L06_001C5480	level_06_tfrag_texture_references	candidate	the NTSC decomp	held-unreferenced: level_06_tfrag_texture_references at US level 06 0x001C5180 (src/overlays/l06/load_level_archive_resources.c); US/PAL address translation (code of both refers to it)	
-D_L06_001C7180	level_06_object_texture_references	candidate	the NTSC decomp	held-unreferenced: level_06_object_texture_references at US level 06 0x001C6E80 (src/overlays/l06/load_level_archive_resources.c); US/PAL address translation (code of both refers to it)	
-D_L07_001C4D00	l07_tfrag_texture_address_words	candidate	the NTSC decomp	held-unreferenced: l07_tfrag_texture_address_words at US level 07 0x001C4A80 (src/overlays/l07/load_level_assets.c); US/PAL address translation (code of both refers to it)	
-D_L07_001C6A00	l07_tie_texture_address_words	candidate	the NTSC decomp	held-unreferenced: l07_tie_texture_address_words at US level 07 0x001C6780 (src/overlays/l07/load_level_assets.c); US/PAL address translation (code of both refers to it)	
-D_L11_001625EC	layered_effect_position_y	candidate	the NTSC decomp	held-unreferenced: layered_effect_position_y at US level 11 0x001624EC (include/rnc/overlay/l11/mobys/layered_scroll_effect_globals.h); US/PAL address translation (code of both refers to it)	
-D_L13_00161F18	l13_point_table_quad_blend_color_a_selector	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_blend_color_a_selector at US level 13 0x00161E88 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F1C	l13_point_table_quad_blend_color_b_selector	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_blend_color_b_selector at US level 13 0x00161E8C (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F20	l13_point_table_quad_blend_alpha_selector	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_blend_alpha_selector at US level 13 0x00161E90 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F24	l13_point_table_quad_blend_color_d_selector	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_blend_color_d_selector at US level 13 0x00161E94 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F28	l13_point_table_quad_blend_fixed_alpha	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_blend_fixed_alpha at US level 13 0x00161E98 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F2C	l13_point_table_quad_effect_texture_index	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_effect_texture_index at US level 13 0x00161E9C (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F30	l13_point_table_quad_even_corner_color_start	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_even_corner_color_start at US level 13 0x00161EA0 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F34	l13_point_table_quad_even_corner_color_end	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_even_corner_color_end at US level 13 0x00161EA4 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F38	l13_point_table_quad_inset_corner_color_start	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_inset_corner_color_start at US level 13 0x00161EA8 (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L13_00161F3C	l13_point_table_quad_inset_corner_color_end	candidate	the NTSC decomp	held-unreferenced: l13_point_table_quad_inset_corner_color_end at US level 13 0x00161EAC (src/overlays/l13/mobys/blarg_space_commando.c); US/PAL address translation (code of both refers to it)	
-D_L15_00161548	group_moby_effect_first_quad_color_gp	candidate	the NTSC decomp	held-unreferenced: group_moby_effect_first_quad_color_gp at US level 15 0x001614C8 (src/overlays/shared/enemies/hero_seeking_mine.c); US/PAL address translation (code of both refers to it)	
 D_L17_00162360	ring_ripple_copy2_vertex_counts	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_vertex_counts at US level 17 0x001622E0 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
 D_L17_00162380	ring_ripple_copy2_world_vertex_tables	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_world_vertex_tables at US level 17 0x00162300 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
 D_L17_00162388	ring_ripple_copy2_scrolled_uv_tables	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_scrolled_uv_tables at US level 17 0x00162308 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
@@ -12839,8 +12841,6 @@ D_L17_001DD3D0	ring_ripple_copy2_template_uvs	candidate	the NTSC decomp	held-unr
 D_L17_001DD5F0	ring_ripple_copy2_world_vertices	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_world_vertices at US level 17 0x001DD320 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
 D_L17_001DD810	ring_ripple_copy2_scrolled_uvs	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_scrolled_uvs at US level 17 0x001DD540 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
 D_L17_001DD978	ring_ripple_copy2_colours	candidate	the NTSC decomp	held-unreferenced: ring_ripple_copy2_colours at US level 17 0x001DD6A8 (src/overlays/l17/mobys/radial_ripple_mesh.c); US/PAL address translation (code of both refers to it)	
-D_L18_001C5680	level_tfrag_encoded_texture_refs	candidate	the NTSC decomp	held-unreferenced: level_tfrag_encoded_texture_refs at US level 18 0x001C5400 (src/overlays/l18/load_level_core_data.c); US/PAL address translation (code of both refers to it)	
-D_L18_001C7380	level_object_encoded_texture_refs	candidate	the NTSC decomp	held-unreferenced: level_object_encoded_texture_refs at US level 18 0x001C7100 (src/overlays/l18/load_level_core_data.c); US/PAL address translation (code of both refers to it)	
 func_0011DF18	run_global_constructors	candidate	the NTSC decomp	held-library: run_global_constructors at US boot 0x0011DC18 (src/runtime/startup/run_global_constructors.c); US function table counterpart	
 func_0011DFE8	__divdi3	candidate	the NTSC decomp	held-library: __divdi3 at US boot 0x0011DCE8 (src/sdk/soft_float/__divdi3.c); US function table counterpart	
 func_0011E7C8	__floatdidf	candidate	the NTSC decomp	held-library: __floatdidf at US boot 0x0011E4C8 (src/sdk/soft_float/__floatdidf.c); US function table counterpart	

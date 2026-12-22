@@ -2713,8 +2713,7 @@ extern int menu_preview_slot_draw_enabled[];
 /* MenuPreviewSceneData.attachments[0], as a number in the row of mobys. */
 #define PREVIEW_ATTACHMENT 7
 
-/* Draws Ratchet and what he wears. Some things are left out in the frames 77 to 145 of one animation, when they would
-   be seen in the wrong place (assumed). */
+/* Draws Ratchet and what he wears. Some things are left out in the frames 77 to 145 of one animation. */
 int draw_menu_preview_objects(MenuScreen *screen) {
     int i;
 
@@ -4811,9 +4810,9 @@ extern unsigned char gold_bolts_collected_18[];
 #define LAST_SKILL_POINT 29
 
 
-/* The buttons after the game was won. Circle saves the game first. Cross goes back to the last level (assumed): the
-   game from the start of the level comes back, but the cheats, the goodies, the gold bolts of the last level and
-   the last skill point stay. */
+/* The buttons after the game was won. Circle saves the game first. Cross goes back to the last level: the game as
+   keep_game_in_buffer_once kept it at the start of the level comes back, but the cheats, the goodies, the gold bolts of
+   the last level and the last skill point stay. */
 int update_menu_game_won(void) {
     int pressed = g_controller_state.pressed;
 
@@ -6370,7 +6369,7 @@ void update_menu_helmet(Moby *moby) {
     moby->next_frame_data = item_info_table;
 }
 
-/* The update of a boot: it stays on his foot, and his own foot is made so small that it cannot be seen (assumed).
+/* The update of a boot: it stays on his foot, and his own foot gets the scale 0, so it cannot be seen.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/fun_00224e18.c, update_menu_preview_pose_and_attachments. */
 void update_menu_boot(Moby *moby) {
@@ -7482,15 +7481,16 @@ void update_goodies_list(void) {
 }
 __asm__(".section .text\n\tnop\n\tnop\n");
 
-extern int scene_state_buffer_0[];
-extern int scene_state_buffer_1[];
-extern int scene_state_reset_buffer[];
+extern int boot_current_level_state[];
+extern int boot_checkpoint_level_state[];
+extern int boot_session_moby_killed[];
 
-/* Forgets what the levels remember of their mobys and checkpoints (assumed). */
+/* Forgets where the hero comes back, which mobys were killed, and session_moby_killed: in the level programs the same
+   function clears current_level_state, checkpoint_level_state and that one. */
 void clear_level_moby_states(void) {
-    FastMemSet(scene_state_buffer_0, 0, 3168);
-    FastMemSet(scene_state_buffer_1, 0, 3168);
-    FastMemSet(scene_state_reset_buffer, 0, 256);
+    FastMemSet(boot_current_level_state, 0, 3168);
+    FastMemSet(boot_checkpoint_level_state, 0, 3168);
+    FastMemSet(boot_session_moby_killed, 0, 256);
 }
 
 LINKER_REMNANT("asm/remnants/text", func_002282B8);
@@ -7566,7 +7566,8 @@ extern short graphics_packet_payload_words_by_slot;
 
 /* The strips multiply the alpha on the screen by their own: the setup packet makes the screen its own texture. The
    kind 2 has 130/128 and the kind 1 127/128, so the start value of 127 becomes 128 behind the one, and 127 again behind
-   the other. What keeps 128 is inside a volume (assumed, from the values of the packets). */
+   the other. Where only one side of a volume passes the depth test 128 stays: that point is inside, and
+   darken_shadowed_pixels takes those with 128 and more. */
 enum VolumeStrips { VOLUME_COUNT_DOWN = 1, VOLUME_COUNT_UP = 2 };
 #define VOLUME_TEST_CLOSER 2 /* the record that draws only what is in front, and leaves the depth alone */
 

@@ -25,7 +25,7 @@
                    try_start_hero_weapon_fire_state() == 0) {
             /* Triangle opens the quick select. */
             if ((g_controller_state.pressed & PAD_TRIANGLE) || (g_controller_state.pressed_unmasked & PAD_TRIANGLE)) {
-                if (g_hero.items[0].switch_lock != HERO_SWITCH_LOCKED && shown_help_message == 0 &&
+                if (g_hero.items[0].switch_lock != HERO_SWITCH_LOCKED && level_help_message_owner == 0 &&
                     (g_hero.item_use_locked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK ||
                      g_hero.item_select_unlock_timer != 0) &&
                     (g_hero.item_select_blocked == 0 || g_hero.vehicle_mode == HERO_AS_CLANK ||

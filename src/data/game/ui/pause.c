@@ -430,9 +430,9 @@ MenuTextItem D_001D6648[23] DATA_SECTION(D_001D6648) = {0};
 
 int D_001D6760[64] DATA_SECTION(D_001D6760) = {0};
 
-int scene_state_buffer_0[792] DATA_SECTION(D_001D6860) = {0};
+int boot_current_level_state[792] DATA_SECTION(D_001D6860) = {0};
 
-int scene_state_buffer_1[792] DATA_SECTION(D_001D74C0) = {0};
+int boot_checkpoint_level_state[792] DATA_SECTION(D_001D74C0) = {0};
 
 u32 D_001D8120[] DATA_SECTION(D_001D8120) = {
 #include "data_inc/D_001D8120.inc"

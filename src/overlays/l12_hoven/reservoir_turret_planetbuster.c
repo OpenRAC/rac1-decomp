@@ -1057,7 +1057,7 @@ void hoven_turret_update(Moby *moby) {
 
                 stick[0] = g_hero.stick_x;
                 up = g_hero.stick_y;
-                if (vendor_stock[3] == 0) { /* the option "invert52" is off (assumed: its name) */
+                if (vendor_stock[3] == 0) { /* this is aim_is_inverted, the option for up and down */
                     up = -up;
                 }
                 stick[1] = up;
@@ -1385,7 +1385,7 @@ typedef struct MineVars {
 } MineVars;
 
 enum MineState { MINE_STARTS = 0, MINE_CHASES = 1, MINE_BURSTS = 2 };
-enum MineAnim { MINE_ANIM_SHUT = 0, MINE_ANIM_OPENS = 1, MINE_ANIM_OPEN = 2 }; /* its spikes come out (assumed) */
+enum MineAnim { MINE_ANIM_SHUT = 0, MINE_ANIM_OPENS = 1, MINE_ANIM_OPEN = 2 }; /* its spikes come out */
 
 #define MINE_RISE_TICKS 30 /* it goes up; from the 15th on it also flies */
 #define MINE_SPEED 5.75f /* metres per second */
@@ -1502,11 +1502,11 @@ void HovenHomingMineUpdate(struct Moby *moby) {
 
 /* The Planetbuster is a bomb (MOBY_CLASS_PLANETBUSTER) below a ship. The ship is one moby, the middle
    of its hull (..._1274), with the vars here, and 17 parts that follow it: pieces of the hull, 5 guns (..._1278), 6
-   barrels (..._1277; assumed from their shape) and the bomb. */
+   engines at its tail (..._1277) and the bomb. */
 #define SHIP_PARTS 17
 #define SHIP_GUNS 5
 #define SHIP_ITSELF 17 /* as the number of a part: the moby with the vars */
-#define SHIP_BARREL_CLASS MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1277
+#define SHIP_ENGINE_CLASS MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1277
 
 /* A part of the ship, and where it is: capture_linked_moby_relative_transforms writes it, and
    apply_linked_moby_relative_transforms puts the part there. */
@@ -1521,7 +1521,7 @@ typedef struct ShipPart {
 typedef struct PlanetbusterVars {
     ShipPart part[SHIP_PARTS]; /* 0x000 */
     Vec4f velocity[SHIP_PARTS + 1]; /* 0x330 per frame */
-    Vec4f spin[SHIP_PARTS + 1]; /* 0x450 per frame; w: how fast a barrel turns downwards */
+    Vec4f spin[SHIP_PARTS + 1]; /* 0x450 per frame; w: how fast an engine turns downwards */
     f32 gravity[SHIP_PARTS + 1]; /* 0x570 per frame */
     u8 pad_5B8[8];
     s32 path; /* 0x5C0 of hoven_paths */
@@ -1614,7 +1614,7 @@ extern void update_planetbuster_maximus_detached_parts(char *);
    in the turret they only shoot at a hero within 80 metres of the ship and 4 of its height, and only when near_ticks is
    over 20 seconds or the hero has shot at a gun. Only hits from the turret hurt them: 1 for a gun, 0.2 for the part it
    stands on. When the health of the ship is 0 it falls. A gun that is gone makes smoke once and its part comes off;
-   with number 4 of vars->gun the barrels come off too. A gun with less than all of its health smokes, the more the less
+   with number 4 of vars->gun the engines come off too. A gun with less than all of its health smokes, the more the less
    it has. */
 void update_planetbuster_maximus_guns(Moby *moby) {
     PlanetbusterVars *vars = (PlanetbusterVars *)moby->pvars;
@@ -1804,7 +1804,7 @@ void update_planetbuster_maximus_guns(Moby *moby) {
                             if (i == 4) {
                                 for (j = 0; j < SHIP_PARTS; j++) {
                                     int id = PART(j)->moby;
-                                    if (id != -1 && HOVEN_MOBY_R(id)->oclass == SHIP_BARREL_CLASS) {
+                                    if (id != -1 && HOVEN_MOBY_R(id)->oclass == SHIP_ENGINE_CLASS) {
                                         planetbuster_detached_part_ids[j] = id;
                                         PART(j)->moby = -1;
                                         initialize_planetbuster_maximus_detached_part_motion(moby, j);
@@ -1877,7 +1877,7 @@ void update_planetbuster_maximus_guns(Moby *moby) {
     }
 }
 
-/* Gives a part that comes off its gravity and how it turns; barrels fall faster, the bomb the fastest.
+/* Gives a part that comes off its gravity and how it turns; engines fall faster, the bomb the fastest.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l12/gameplay/vendor/003028c8.c, FUN_L12_00306350. */
 void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int number) {
@@ -1974,7 +1974,7 @@ void update_planetbuster_maximus_detached_parts(char *m) {
         FALL(i)->velocity[0].z = f;
         part->pos.z = part->pos.z + f;
         if (part->oclass == MOBY_CLASS_PLANETBUSTER) {
-            /* the bomb: with its tip down (assumed) */
+            /* the bomb: with its tip down */
             part->rot.x = FastAddRots(part->rot.x, g_frame_time * DEG(20));
             spring_angle(&part->rot.y, DEG(90), &FALL(i)->spin[0].y, 0, 0.002f, 0.3f, 0.0f);
         } else if (part->oclass == MOBY_CLASS_PLANETBUSTER_MAXIMUS_PART_1277) {
@@ -2055,7 +2055,7 @@ extern void MobySpringTurn_v(char *moby, float target, float *vel, float k, floa
 extern unsigned char saved_mission_state_v[][16] __asm__("D_0014C150");
 
 #define SHIP_LOW_Z 52.0f /* below this the hero is on the ground of the level, and the ship stays higher */
-#define SHIP_END_YAW 3.0543261f /* 175 degrees: with its side to the turret (assumed) */
+#define SHIP_END_YAW 3.0543261f /* 175 degrees: with its side to the turret */
 #define SCENE_SHIP_FALLS 7
 
 /* The ship goes up and down a little, and leans to all sides. */

@@ -1266,7 +1266,7 @@ void extermibot_update(Moby *moby) {
                 direction[3] = extermibot_spray_size_start;
                 step[2] = 0.0f;
                 step[3] = extermibot_spray_size_end;
-                moby_point_position(moby, 0, gun); /* point 0 is at its muzzle (assumed) */
+                moby_point_position(moby, 0, gun); /* point 0 is at its muzzle */
                 for (i = 29; i >= 0; i--) {
                     int in_ticks, mid_ticks;
                     qcopy(place, gun);
@@ -1323,7 +1323,7 @@ void extermibot_update(Moby *moby) {
                 direction[3] = HIT_PUSH_MARK;
                 qcopy(step, &target->pos);
                 step[2] += 0.75f;
-                /* The spray does not hurt a hero with the O2 Mask. items[2]: what they wear on their head (assumed). */
+                /* The spray does not hurt a hero with the O2 Mask. items[2]: what they wear on their head. */
                 PostHitMessage(target, (int)moby,
                                g_hero.items[2].item_id != ITEM_O2_MASK ? HIT_FROM_MOBY | HIT_HURTS_HERO : HIT_FROM_MOBY,
                                step, direction, 1.0f);
@@ -1417,7 +1417,7 @@ void extermibot_update(Moby *moby) {
             }
             break;
     }
-    /* timer 0 of the machine, for a measurement (assumed) */
+    /* timer 0 of the machine; nothing reads the stamp. For a measurement (assumed) */
     extermibot_timer0_stamp = *(volatile int *)0x10000000;
 }
 extern float extermibot_knockback_gravity_gp SDATA(extermibot_knockback_gravity_gp);
@@ -2315,7 +2315,7 @@ void process_extermitank_particle_hits(Moby *moby) {
         }
     }
     hero = &g_hero;
-    if (hero->items[2].item_id == ITEM_O2_MASK) { /* what they wear on their head (assumed) */
+    if (hero->items[2].item_id == ITEM_O2_MASK) { /* what they wear on their head */
         return;
     }
     hit.has_push |= 1; /* BUG: nothing has set it before */
@@ -2554,7 +2554,7 @@ void update_racer_jump_animations(Moby *moby) {
             }
         }
         if (moby->seq == moby->next_seq && moby->seq == RACER_ANIM_JUMP && frames_left != 0.0f) {
-            /* It lands with frame 25; the animation has two of the game's frames for each of its own (assumed). */
+            /* It lands with frame 25; two of the game's frames go by for each frame of this animation. */
             anim_left = 25.0f;
             anim_left = anim_left - get_moby_anim_frame(moby);
             moby->anim_speed = anim_left / (frames_left * 0.5f);
@@ -3019,9 +3019,9 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_pool_layout.first_y = -8.0f;
                 rilgar_pool_layout.step_x = 1.0f;
                 rilgar_pool_layout.step_y = 1.0f;
-                rilgar_pool_layout.unk_18 = 0.9f;
+                rilgar_pool_layout.mirror_scale = 0.9f;
                 rilgar_pool_layout.wave_rate = 0.1f;
-                /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
+                /* 45 degrees down. Of length 0.82, not 1: 0.57735 is 1 / sqrt(3). */
                 heading = fast_atan2(rilgar_directional_lights.x, rilgar_directional_lights.y);
                 rilgar_pool_layout.light_x = FastCos(heading) * 0.57735002f;
                 rilgar_pool_layout.light_y = FastSin(heading) * 0.57735002f;

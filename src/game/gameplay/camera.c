@@ -671,7 +671,7 @@ int step_camera_orbit_blend(Camera *cam, CamBlendOrbit *orbit) {
         }
     }
     turn = yaw * step;
-    /* A turn this small gives no usable quaternion axis (assumed). */
+    /* A turn this small leaves the view as it is. */
     if (absolute_float(turn) < 1e-5f) {
         qcopy(&new_fwd, &view[0]);
         qcopy(&new_side, &view[1]);
@@ -815,7 +815,7 @@ void update_camera_tracking_state(void) {
     }
     f->yaw_hist[i] = g_hero_r.motion.rot.f[2];
 
-    /* The trains move too fast to follow as ground (assumed), so they count as no moby. */
+    /* The trains count as no moby, so the camera does not move with them. */
     m = g_hero_r.ground_moby;
     if (m != 0 && m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_CARRIAGE &&
         m->oclass != MOBY_CLASS_METROPOLIS_TRAIN_LOCOMOTIVE) {
@@ -860,7 +860,7 @@ void update_camera_underwater_flag(void) {
     i = 0;
     while (i < 6 && coll_line_fix(from, to, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0, 0) != 0) {
         if (collision_hit_material() == GROUND_WATER) {
-            /* 0.04 of margin, so the near plane does not show through the surface (assumed). */
+            /* Under water already a little above the surface. */
             float surface = resolve_camera_surface_height(coll_hit_pos, 0) + 0.04f;
             CameraSystem *system = &gCamera;
 

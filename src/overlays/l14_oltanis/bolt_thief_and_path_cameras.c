@@ -495,7 +495,7 @@ extern char oltanis_sam_dialogue_name[];
 extern CutsceneState oltanis_cutscene_state;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
-extern unsigned char gemlik_available[] NOT_SDA; /* one byte for each planet from Gemlik on (assumed) */
+extern unsigned char gemlik_available[] NOT_SDA; /* level_available from Gemlik on; [2] is Quartu */
 extern unsigned char help_stats_base[] NOT_SDA;
 extern unsigned char hero_globals_base[] NOT_SDA;
 
@@ -884,7 +884,7 @@ void textured_grid_update_l14(Moby *moby) {
 /* ---- Swingshot targets that come up (moby 1352) ---- */
 
 typedef struct TargetLiftVars {
-    s32 group; /* 0x00 the mobys that come up: all Swingshot targets of the way to Sam (assumed) */
+    s32 group; /* 0x00 the mobys that come up: 18 Swingshot targets */
     s32 timer; /* 0x04 */
     f32 inv_time; /* 0x08 */
     s32 button; /* 0x0C number of the button (moby 1416) that starts it */
@@ -1339,7 +1339,8 @@ void unfolding_column_piece_update(Moby *moby) {
     }
 }
 
-/* The first state of such a piece as a function of its own. Nothing is known that calls it. */
+/* The first state of unfolding_column_piece_update, which jumps here: in the game the two and the piece below are one
+   function (config/overlays/joined.tsv). */
 void start_column_piece(int unused, Moby *moby) {
     ColumnPieceVars *vars = (ColumnPieceVars *)moby->pvars;
     vars->info.weight = 4;
@@ -2251,7 +2252,7 @@ extern float Cam_InterpValues(void *, float, float, float, float, float);
 /* The race camera. It goes around the hero by the rows of its table; a row starts when that much of the rail is done.
    The angles go to those of the next row with springs; a row can also give the way from hero to camera in the level.
    How much of the rail is done is measured with the last entry of its table, which is only filled for a rail of 1000
-   points (assumed: all three have as many). At two points of the rail it changes how far the hero leans; at three it
+   points; all three have as many. At two points of the rail it changes how far the hero leans; at three it
    lets rail robots shoot: the one behind the hero at once, at the second point one of the others 80 ticks later, at
    the third both, after 45 and 110 ticks. */
 void update_race_camera(Camera *cam) {

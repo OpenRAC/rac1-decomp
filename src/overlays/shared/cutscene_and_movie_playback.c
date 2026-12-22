@@ -190,7 +190,7 @@ extern void func_U_L00_002648E0(void);
    whether an automatic save failed, the Visibomb flies or the card is busy.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/unclassified_00295100.c, FUN_L00_00297f78. */
 void update_play_frame(void) {
-    int mode, level, no_pad, on_rail_ship;
+    int mode, level, no_pad, flies_jet;
     unsigned char *special_items;
 
     if (gDebugFreeCamLvl.step_delay) {
@@ -225,16 +225,16 @@ void update_play_frame(void) {
         return;
     }
 
-    /* In a ship that flies by itself (assumed) there is no menu, only the question to stop. */
-    on_rail_ship = 0;
+    /* While the player flies a fighter jet there is no menu, only the question to stop. */
+    flies_jet = 0;
     if (g_hero.state.control_mode == HERO_MODE_NO_CONTROL && g_hero.state.current == HERO_STATE_RIDE &&
         g_hero.ship_moby) {
         int oclass = ((Moby *)g_hero.ship_moby)->oclass;
         if (oclass == MOBY_CLASS_FIGHTER_JET_69 || oclass == MOBY_CLASS_FIGHTER_JET_1379 ||
             oclass == MOBY_CLASS_JET_FIGHTER)
-            on_rail_ship = 1;
+            flies_jet = 1;
     }
-    if (on_rail_ship && level_game_mode_frames >= MODE_START_FRAMES &&
+    if (flies_jet && level_game_mode_frames >= MODE_START_FRAMES &&
         ((g_controller_state.pressed & PAD_START) || no_pad) && g_hero.state.current != HERO_STATE_STAND_STILL &&
         g_current_follow_cam->id != CAMERA_ID_PATH) {
         SHOW_MESSAGE(FREEZE_LEAVE_FLIGHT);
@@ -261,7 +261,7 @@ void update_play_frame(void) {
         (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
         g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp && CARD_IS_IDLE &&
-        mode == GAME_MODE_PLAY && !on_rail_ship && !gDebugFreeCamLvl.step_delay) {
+        mode == GAME_MODE_PLAY && !flies_jet && !gDebugFreeCamLvl.step_delay) {
         open_pause_menu(MENU_OPEN_MAP);
         return;
     }
@@ -607,7 +607,7 @@ extern s32 update_audio_stream_until_idle(s32);
 /* At 50 Hz a part of a scene has fewer frames. */
 #define SCENE_CHUNK_FRAMES_50HZ 80
 
-/* These skip any scene, also when Start does not: L1, L2, R1 and R2 held, and Start pressed (assumed: for tests). */
+/* These skip any scene, also when Start alone does not: L1, L2, R1 and R2 held, and Start pressed. */
 #define SCENE_PAD_KEYS (((PadDwords *)&g_controller_state)->held_pressed.l)
 #define SKIP_SCENE_KEYS (PAD_L1 | PAD_L2 | PAD_R1 | PAD_R2 | ((s64)PAD_START << 32))
 
@@ -702,7 +702,7 @@ void update_cutscene_playback(void) {
             if (actor->oclass == MOBY_CLASS_RATCHET) {
                 HeroAttachManipulators(actor);
             }
-            /* 10 and 1365 are Clank too (assumed) */
+            /* 10 and 1365 are Clank too: the big head of Clank from the cheat goes on them */
             if (actor->oclass == MOBY_CLASS_CLANK_10 || actor->oclass == MOBY_CLASS_GIANT_CLANK ||
                 actor->oclass == MOBY_CLASS_CLANK_1365) {
                 update_moby_pulsing_glow_effects(actor);
@@ -995,15 +995,15 @@ void end_slideshow(void) {
 }
 extern void end_slideshow(void);
 
-/* The time at which each slide ends (assumed). In the US version and PAL v1.00 the list ends two slides
-   sooner, for America and for the rest of the world. */
+/* The time at which each slide ends, in frames from the start of the slideshow. In the US version and PAL v1.00 the
+   list ends two slides sooner, for America and for the rest of the world. */
 #if defined(VERSION_US) || defined(VERSION_PAL_V1)
 extern int slideshow_image_end_times[];
 #define SLIDE_END_TIMES slideshow_image_end_times
 #define SLIDES_LESS 2
 #else
-extern int slideshow_slide_durations[];
-#define SLIDE_END_TIMES slideshow_slide_durations
+extern int slideshow_slide_end_times[];
+#define SLIDE_END_TIMES slideshow_slide_end_times
 #define SLIDES_LESS 0
 #endif
 

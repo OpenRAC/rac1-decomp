@@ -1615,7 +1615,7 @@ int count_moby_group_members(struct Moby *moby) {
     return count;
 }
 
-/* The end of count_moby_group_members once more: a loop that nothing calls. */
+/* The end of count_moby_group_members: in the game the two are one function (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L14_002B02B0);
 
 /* ---- Machine-gun turret (moby 30) ---- */
@@ -2057,7 +2057,7 @@ scan:
     } while (1);
 }
 
-/* The loop of is_turret_group_activated_or_empty once more, which nothing calls. */
+/* The loop of is_turret_group_activated_or_empty: in the game the two are one function (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L14_002B58E4);
 
 /* ---- Hovertank that throws bombs (moby 31) ---- */
@@ -2628,7 +2628,7 @@ void ease_hovertank_position_and_heading(struct Moby *moby, float *goal, float g
     }
 }
 
-extern char hovertank_bomb_release_flash[]; /* a flash of light (assumed) */
+extern char hovertank_bomb_release_flash[]; /* the light of the flash, for spawn_flash_light */
 
 /* When it throws a bomb: six puffs of smoke in front of the gun, and 16 streaks that fly forwards in a cone.
    `angle` is that of the gun, seen from the tank. */
@@ -3004,7 +3004,7 @@ typedef struct RacerVars {
     Vec4A exhaust_glow; /* 0xE0 */
     s32 light; /* 0xF0 its point light, -1 none */
     s32 unk_F4; /* 0xF4 only set to -1 */
-    s32 unk_F8; /* 0xF8 0, 2, 4 for the three of them; nothing reads it (assumed) */
+    s32 unk_F8; /* 0xF8 0, 2, 4 for the three of them; nothing here reads it */
     s32 unk_FC; /* 0xFC 1, 3, 5; the same */
     Manip head; /* 0x100 of joint 2: looks at the hero */
     Manip arm; /* 0x140 of joint 3: turns the gun */

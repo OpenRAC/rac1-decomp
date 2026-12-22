@@ -237,7 +237,8 @@ void scoutbot_update(Moby *moby) {
                 d->info.velocity.x += FastCos(moby->rot.z) * (g_frame_time_sq * 12.0f);
                 d->info.velocity.y += FastSin(moby->rot.z) * (g_frame_time_sq * 12.0f);
             }
-            /* BUG (assumed): one with no ground below hovers at the height of home, and never gets out of here. */
+            /* BUG: one with no ground below hovers at the height of home itself (update_scoutbot_movement), so it is
+               never 3.9 above it and does not get out of here. */
             if (vec_distance_xy(&moby->pos, d->home.f) < 1.0f && absolute_float(d->home.f[2] - moby->pos.z) >= 3.9f) {
                 if (moby->next_seq != SCOUTBOT_ANIM_WAIT) {
                     MobyBlendAnimation(moby, SCOUTBOT_ANIM_WAIT, 0, 3);
@@ -760,8 +761,7 @@ struct TargetRocketVars {
 /* Flies a shell. It leaves a trail of puffs, turns around its nose, and bends its way to where the rocket it is aimed
    at will be. It vanishes at the edge of the level or when its time is over, and explodes at the first thing it
    touches, with a blast that does not reach outside of the level. KEPT: qcopy of `offset` to itself. BUG: so the puffs
-   do not keep their speed at the end, but go sideways (assumed: the source should be `velocity`, as in
-   spawn_turret_shell).
+   do not keep their speed at the end: the speed at the end is only its part along rot_row1.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002937a0.c, FUN_L08_002e8210. */
 void turret_shell_update(Moby *moby) {
@@ -1212,7 +1212,8 @@ enum ParatrooperState {
     PARATROOPER_DIES = 11
 };
 
-/* Animations of the paratrooper. What 10 and 14 look like is assumed. */
+/* Animations of the paratrooper, named by what it does while they play (10: it stays behind after its jumps, 14: the
+   hero dies near it). */
 enum ParatrooperAnim {
     PARATROOPER_ANIM_STAND = 0,
     PARATROOPER_ANIM_STAND_2 = 1,
@@ -1908,7 +1909,7 @@ void pick_next_wind(int snow) {
     rain_and_snow_wind_countdown = random_float_between(min_time, scale_frames(10.0f));
     limit[0] = max_wind * g_frame_time;
     limit[1] = limit[0];
-    /* BUG (assumed): FastVecLength takes three numbers and limit has two. */
+    /* BUG: FastVecLength takes three numbers and limit has two. */
     strength = vector_length_xy(rain_and_snow_wind) / FastVecLength(limit);
     rain_and_snow_drop_count = (int)(strength * (most - fewest) + fewest);
 }
@@ -2209,9 +2210,9 @@ typedef struct WindVars {
 
 #define WIND_PROBES 20
 
-/* The sound of the wind, a SoundUpdater of the level (assumed). It looks at 20 places in a circle of 4 around the
-   camera: the more of them have their ground below the camera, the more open the place is, and the louder the
-   wind. It gets louder in 5 seconds and softer in a bit more than one. */
+/* The sound of the wind, a SoundUpdater of Batalia (number 4 of its table). It looks at 20 places in a circle of 4
+   around the camera: the more of them have their ground below the camera, the more open the place is, and the louder
+   the wind. It gets louder in 5 seconds and softer in a bit more than one. */
 void update_wind_sound(char *m) {
     float place[4];
     float off[4];

@@ -263,8 +263,8 @@ void settle_crate_on_ground(Moby *moby) {
                         vars->attach_lift = below_vars->attach_lift + 1.0f;
                     }
                 }
-                /* An ammo or nanotech crate with another one on it loses its path when the path has fewer points than
-                   crates that use it (assumed). The first time clears the count again, so it never gets that far. */
+                /* An ammo or nanotech crate with another one on it loses its path when as many crates use the path as
+                   it has points. The first time clears the count again (it is in a point), so it never gets there. */
                 if ((vars->ammo_item != 0 || moby->oclass == MOBY_CLASS_NANOTECH_CRATE) && vars->above != 0 &&
                     vars->path != -1) {
                     path = level_paths[vars->path];
@@ -1327,7 +1327,8 @@ void increment_metal_detector_collection_counter(Moby *moby) {
         }
     }
 }
-/* Not C yet; by its name the end of the function above once more (assumed). */
+/* The end of the function above, from its `else` on: it uses two registers that only that function sets. The C above
+   has it already. */
 INCLUDE_ASM("asm/overlays", func_L00_002D4348);
 
 typedef f32 DetectorMatrix[4][4] __attribute__((aligned(16)));

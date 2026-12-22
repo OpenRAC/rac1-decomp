@@ -886,7 +886,7 @@ extern int MoveMobyWithCollision_v(void *, void *, float, float, float, int) __a
 extern int gemlik_game_mode MACRO_ADDR;
 extern int robosquawker_explosion_slots[] MACRO_ADDR;
 extern Moby *gemlik_updated_mobys MACRO_ADDR;
-/* Both say how long the frames take: 0 no longer than they should (assumed). */
+/* The part of a frame that the drawing and the processor took: 1 is a whole frame. */
 extern float gemlik_draw_frame_load MACRO_ADDR;
 extern float gemlik_cpu_frame_load MACRO_ADDR;
 extern float robosquawker_knockback_lift SDATA(robosquawker_knockback_lift);
@@ -1015,7 +1015,8 @@ void robosquawker_update(Moby *moby) {
                 vars->fade.color[0] = 120;
                 StartColorFade(moby, &vars->fade);
                 if (absolute_float(g_hero.motion.pos.f[2] - 248.0f) < 4.0f) {
-                    /* the hero is within 4 m of height 248, on the lowest floor (assumed): as with Hero.quick_drops */
+                    /* the hero is within 4 m of height 248, the floor of the last six of them: as with
+                       Hero.quick_drops */
                     SetDeathBits(moby, 512, -1);
                 } else {
                     SetDeathBits(moby, 0, -1);
@@ -1797,7 +1798,7 @@ void draw_fighter_jet_radar_icon(float *camera_rot, char *camera_pos, Moby *moby
     }
 }
 
-extern float gemlik_camera_lateral_axis[]; /* set to 1 along the picture (assumed) */
+extern float gemlik_camera_lateral_axis[]; /* CameraSystem.matrix[1], the side axis: of length 1 */
 extern char fighter_jet_target_marker_vertices[];
 extern char gemlik_camera_matrix[]; /* CameraSystem.matrix */
 extern short l13_fighter_jet_offscreen_arrow_vertices;

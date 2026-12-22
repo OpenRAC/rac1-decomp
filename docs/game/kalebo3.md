@@ -82,7 +82,8 @@ collision. Bug of the game (assumed): only a collision stops it, so leaving the 
 
 **Rooms (654).** Four, three of them with a camera on a rail (data). The hero comes in: the doors shut, the dummies come
 out, and the camera follows as far along its rail as the hero is along the room. When none is left the room is done, the
-doors open, and a byte of `gSpecialItems` is set; what reads it is not known.
+doors open, and a byte of `gSpecialItems` is set (114 to 117). The map shows the room from
+then on (`map_filter_l16_*`).
 
 **Test dummy (541).** Comes out of its door (650), which goes up by 3 for it. `TestDummyKind` is what it holds:
 

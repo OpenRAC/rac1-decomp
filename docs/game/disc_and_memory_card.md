@@ -48,7 +48,7 @@ the game starts again after an error. The game does this in three ways:
 | in the game, needed at once | `Load`: the same, and keeps the music going until it is done | yes |
 
 `request_audio_stream_break` stops a read that is no longer needed. The movie player has a thread of its own that reads
-with `libcdvd` directly (`movie/strfile.c`); the sound streams are off then (assumed).
+with `libcdvd` directly (`movie/strfile.c`); the game stops all sounds and the music before a film.
 
 Two functions in `cdvd/callbacks.c` tell whether the drive is busy: `sce_cd_sync` looks at N commands and is `sceCdSync`; `sce_cd_sync_s` looks at S commands and is `sceCdSyncS`.
 
@@ -151,7 +151,7 @@ The values of the game (`mc_gamedata`, read from the executable of PAL v2.00):
 | 24 | 4 | `D_0015EE9C`, no name yet |
 | 25 | 4 | `opt_cam_invert` |
 | 26 | 4 | `invert52` |
-| 27 | 4 | `D_0015EEE4`, how fast the camera turns (assumed) |
+| 27 | 4 | `D_0015EEE4`, the third camera option: how fast the camera behind the hero turns (three speeds) |
 | 28 | 1 | `gHelpDeskVoice` |
 | 29 | 1 | `gHelpDeskText` |
 | 30 | 40 | `gold_weapon_purchased` |
@@ -200,7 +200,7 @@ There are two ways:
   argument, when it is not -1, is the level that the save should start in.
 
 The card is written in place: first the game's part, then the level's. If the card is taken out in between, the save
-has a new first part and an old second one (assumed).
+has a new first part and an old second one.
 
 ### A new game
 

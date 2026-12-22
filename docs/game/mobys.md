@@ -184,7 +184,8 @@ pad and of a light before it begins; and 50 for a ship in space, which is how br
 
 `seqs[i]` -> `AnimSeq` (`include/structs/records.h`, u8 `nframes` at +0x10); `MobyClass.seq_count` (+0x0C) bounds
 `seq`. Entry points (more in names.tsv): `MobySetAnimation`, `MobyBlendAnimation`, `blend_moby_animation_ex`,
-`MobyAnimProc`, level helpers `MobyAnimAdvance` and `MobyAnimEval`.
+`MobyAnimProc`, level helpers `MobyAnimAdvance` and
+`evaluate_moby_anim_pose_level`.
 
 ## What mobys share
 

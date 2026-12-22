@@ -45,7 +45,8 @@ extern unsigned char hero_vehicle_mode NOT_SDA;
 extern int pad_held NOT_SDA;
 
 extern int vendor_stock[] MACRO_ADDR;
-/* A word right after the vendor's stock: the player's setting of how fast the camera turns, 0 to 2 (assumed). */
+/* A word behind the vendor's stock: how fast the camera turns, 0 to 2, the third entry of the camera options in the
+   menu. The game starts with 1. */
 #define CAMERA_SPEED_SETTING vendor_stock[5]
 extern short follow_camera_yaw_rate_table; /* KEPT: three floats, 1, 1.3 and 1.6 degrees a frame */
 extern float follow_camera_yaw_speed SDATA(follow_camera_yaw_speed); /* the one in use */
@@ -240,8 +241,8 @@ void update_first_person_camera(Camera *camera) {
         angle = absolute_float(FastAddRots(state->pitch, turn));
         if (PITCH_SLOW < angle && absolute_float(state->pitch) < angle)
             turn += (0.0f - turn) * (FastSubRots(angle, PITCH_SLOW) / PITCH_SLOW_RANGE);
-        /* Looking steeply one way pushes the eye up to 0.5 forward, out of the hero's body (assumed). 1.1152654 is just
-           under 64 degrees. */
+        /* Looking steeply down moves the eye up to 0.5 to the front, not up or down. 1.1152654 is just under 64
+           degrees. */
         if (angle >= 1.1152654f && state->pitch > 0.0f)
             state->push = Cam_InterpValues_v(state->push, 0.5f, 0.005f, 0.2f, 0.0f, &state->push_vel);
         else
@@ -362,7 +363,7 @@ int first_person_camera_check(Camera *camera, Camera *best) {
     }
     if (length != 0.0f) {
         angle = FastArcSin(FastVecDot(&hero_flat, &view_flat) / length);
-        /* 80 degrees or more apart: cut to the camera behind the hero, as a turn that far looks bad (assumed). */
+        /* 80 degrees or more apart: a cut to the camera behind the hero, not a turn. */
         if (DEG(80) <= DEG(90) - angle) {
             init_camera_system();
             return CAMERA_CHECK_RULE_DECIDES;
@@ -1298,7 +1299,7 @@ typedef struct {
     VolumeCameraVolumes volumes; /* 0x08 */
     s32 path; /* 0x14: a closed path the hero has to be inside of; below 0 is none */
     u8 pad18[8];
-    f32 pitch; /* 0x20: not a pitch: with a bigger angle than this left it does not turn; 0 is no limit */
+    f32 max_angle; /* 0x20: with a bigger angle than this left it does not turn; 0 is no limit */
     f32 distance; /* 0x24: 0 keeps the follow camera's own, as for the next two */
     f32 height; /* 0x28 */
     union {
@@ -1550,7 +1551,7 @@ void volume_camera_swing(char *arg) {
     swing = params->swing * DEG_TO_RAD * (params->timer / total);
     if ((!TYPE_IS(SWING_CAMERA_REPEATS) && !TYPE_IS(SWING_CAMERA_REPEATS_7) && !TYPE_IS(SWING_CAMERA_REPEATS_9)) ||
         at_end == 0) {
-        set_follow_camera_angle_blend_from_direction(dir, swing, params->pitch * DEG_TO_RAD);
+        set_follow_camera_angle_blend_from_direction(dir, swing, params->max_angle * DEG_TO_RAD);
     }
     if (params->distance != 0.0f) {
         if (TYPE_IS(SWING_CAMERA_NOT_NEAR_MOBY) || TYPE_IS(SWING_CAMERA_NEAR_MOBY)) {

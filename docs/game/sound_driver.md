@@ -40,7 +40,7 @@ together, and a sound starts at the earliest one frame after the game asked for 
 | 11 | mono or stereo | `snd_SetPlaybackMode` |
 | 13 | mixer mode | `snd_set_mixer_mode` |
 | 16 | automatic reverb | `snd_AutoReverb` |
-| 17 | play a sound | `snd_PlaySoundVolPanPMPB_CB` |
+| 17 | play a sound | `snd_play_sound_vol_pan_pmpb` |
 | 21, 24 | stop a sound, all sounds | `snd_stop_sound`, `snd_StopAllSounds` |
 | 22, 23 | pause groups, go on | `snd_PauseAllSoundsInGroup`, `snd_ContinueAllSoundsInGroup` |
 | 25 | does it still play? | `snd_SoundIsStillPlaying_CB` |

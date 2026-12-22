@@ -21,9 +21,9 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_pool_layout.first_y = -8.0f;
                 rilgar_pool_layout.step_x = 1.0f;
                 rilgar_pool_layout.step_y = 1.0f;
-                rilgar_pool_layout.unk_18 = 0.9f;
+                rilgar_pool_layout.mirror_scale = 0.9f;
                 rilgar_pool_layout.wave_rate = 0.1f;
-                /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
+                /* 45 degrees down. Its length is 0.82, not 1: with 1 / sqrt(3) three parts would be needed. */
                 heading = fast_atan2(rilgar_directional_lights.x, rilgar_directional_lights.y);
                 rilgar_pool_layout.light_x = FastCos(heading) * 0.57735002f;
                 rilgar_pool_layout.light_y = FastSin(heading) * 0.57735002f;

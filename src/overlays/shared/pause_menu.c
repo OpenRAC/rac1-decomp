@@ -15,6 +15,7 @@
 #include "structs/pad.h"
 #include "structs/vector.h"
 #include "structs/menu.h"
+#include "structs/data/game_ui_pause.h"
 #include "structs/hero.h"
 #include "core/sound/989snd.h"
 #include "game/render/draw.h"
@@ -130,7 +131,7 @@ extern void initialize_menu_stream_buffers(int);
 #define MENU_CHAIN_RESERVE (8 * 1024)
 #define LEVEL_CHAIN_RESERVE (120 * 1024)
 
-/* CollisionHit.flags: set while the menu is open (assumed: collisions leave the level alone then). */
+/* CollisionHit.flags: set while the menu is open; then no collision test hits anything. */
 #define HIT_FLAG_MENU_OPEN 0x80000000
 
 /* The view of the menu: tan of half the angle, and fog so far away that there is none. */
@@ -142,13 +143,13 @@ extern void initialize_menu_stream_buffers(int);
 #define MENU_TURN_TIME 12 /* from one page to the next */
 #define MENU_CLOSE_TIME 2
 #define COUNT_MAX 32000 /* where the counters of updates stop */
-#define CARD_WARNING_DELAY 8 /* frames of play before the message that the card is gone (assumed) */
+#define CARD_WARNING_DELAY 8 /* frames of the menu before the message that the card is gone */
 
 #define FADE_BEFORE_MOVIE 16
 #define COUNTERS_SHOWN 180 /* health and bolts after the menu, in ticks */
 #define MAX_BOLTS_SHOWN 9999999
 
-/* Hero.pending_item when the hands, the feet, the head or the back must become free (assumed). */
+/* Hero.pending_item when the hands, the feet, the head or the back must become free: ITEM_TAKE_OFF. */
 #define PENDING_NO_ITEM 38
 
 /* The room that the animations of the panels take in the class header of Ratchet, behind their own. */
@@ -1235,40 +1236,37 @@ int StreamSlot_ClearFlag4(int address) {
     return 1;
 }
 
-#define RECORD_QUEUE_SIZE 8
+/* The copy of preview_animation_requests in the level: the animations that Ratchet plays next in the menu. */
+extern int level_preview_animation_request_count MACRO_ADDR;
+extern PreviewAnimationRequest level_preview_animation_requests[];
 
-/* What the 13 numbers mean is not known: nothing in C calls QueueRecord, and no C reads the queue. */
-typedef struct {
-    int state;
-    int values[13];
-} QueuedRecord;
-extern int queued_record_count MACRO_ADDR;
-extern QueuedRecord queued_records[];
-
-/* Puts a record of 13 numbers in the queue, which has room for 8. Returns -1 when it is full. */
-int QueueRecord(int value0, int value1, int value2, int value3, int value4, int value5, int value6, int value7,
-                int value8, int value9, int value10, int value11, int value12) {
-    int count = queued_record_count;
-    QueuedRecord *record;
-    if (count >= RECORD_QUEUE_SIZE) {
+/* Adds an animation to the queue. -1 when it is full. The copy of queue_preview_animation (src/game/ui/pause.c) in the
+   level: the level's copy of LoadHandGadget calls it. */
+int queue_preview_animation_level(int animation, int start, int delay, int item, int item_animation,
+                                  int attachment0_class, int attachment0_animation, int attachment1_class,
+                                  int attachment1_animation, int attachment2_class, int attachment2_animation,
+                                  int first_binding, int binding_count) {
+    int count = level_preview_animation_request_count;
+    PreviewAnimationRequest *request;
+    if (count >= PREVIEW_REQUESTS) {
         return -1;
     }
-    queued_record_count = count + 1;
-    record = &queued_records[count];
-    record->values[0] = value0;
-    record->values[1] = value1;
-    record->values[2] = value2;
-    record->values[3] = value3;
-    record->values[4] = value4;
-    record->values[5] = value5;
-    record->values[6] = value6;
-    record->values[7] = value7;
-    record->values[8] = value8;
-    record->values[9] = value9;
-    record->values[10] = value10;
-    record->state = 0;
-    record->values[11] = value11;
-    record->values[12] = value12;
+    level_preview_animation_request_count = count + 1;
+    request = &level_preview_animation_requests[count];
+    request->animation = animation;
+    request->start = start;
+    request->delay = delay;
+    request->item = item;
+    request->item_animation = item_animation;
+    request->attachment0_class = attachment0_class;
+    request->attachment0_animation = attachment0_animation;
+    request->attachment1_class = attachment1_class;
+    request->attachment1_animation = attachment1_animation;
+    request->attachment2_class = attachment2_class;
+    request->attachment2_animation = attachment2_animation;
+    request->state = 0; /* it waits */
+    request->first_binding = first_binding;
+    request->binding_count = binding_count;
     return 0;
 }
 

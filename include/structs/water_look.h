@@ -11,8 +11,8 @@ typedef struct WaterLook {
     f32 first_y; /* 0x0C */
     f32 step_x; /* 0x10 from one point to the next */
     f32 step_y; /* 0x14 */
-    f32 unk_18; /* 0x18 only set to 0.9; 0.95 in the data */
-    f32 unk_1C; /* 0x1C 0.16 in the data, nothing in C reads it */
+    f32 mirror_scale; /* 0x18 how much of the picture of the surroundings is used: 1 up to its edge; 0.9 */
+    f32 damp_above; /* 0x1C 0.16: only waves of this height or more get smaller with time */
     f32 wave_rate; /* 0x20 steps of the waves in a frame */
     f32 pad_24; /* 0x24 */
     s32 texture; /* 0x28 */

@@ -477,7 +477,7 @@ int map_filter_l10_4(void) {
     return special_item_orxon_door_3_opened != 0;
 }
 
-/* Map filter: shown once special item 81 is set; what it is, is not known. */
+/* Map filter: shown once special item 81 is set; nothing found sets it. */
 int map_filter_l10_5(void) {
     return special_item_81 != 0;
 }

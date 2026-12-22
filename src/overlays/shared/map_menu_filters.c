@@ -20,7 +20,7 @@
    the level images have a symbol. The INCLUDE_ASM pieces are such second halves too.
 
    special_item_... are rows of gSpecialItems, which says what the player has done in the levels: such a filter uncovers
-   a part of the map that the hero could not get to before (assumed). */
+   what lies behind a door, a gate or a bridge only once that is open or built. */
 
 extern int hero_control_mode;
 extern unsigned char special_item_novalis_cave_open NOT_SDA;

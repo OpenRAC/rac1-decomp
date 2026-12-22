@@ -83,7 +83,7 @@ struct DiscTable {
     struct DiscFile movies_alt[12]; /* 0x1998, the same at 50 Hz (pal_mode) */
     struct DiscFile extra_movies[3]; /* 0x19F8, at 60 Hz: of Aridia, Batalia and Kalebo III (play_extra_movie) */
     struct DiscFile extra_movies_50hz[3]; /* 0x1A10 */
-    struct DiscFile movies_one_language[5]; /* 0x1A28, movies with no speech (assumed) */
+    struct DiscFile movies_one_language[5]; /* 0x1A28, always with language 0 (queue_language_zero_movie) */
     struct DiscFile movies_one_language_50hz[5]; /* 0x1A50 */
     struct DiscFile start_movies[4]; /* 0x1A78, played by play_title_movie */
     struct DiscFile start_movies_alt[4]; /* 0x1A98, at 50 Hz (pal_mode) */
@@ -99,9 +99,9 @@ struct DiscTable {
 
 /* The start of the core file of a level (DiscTable.shared_archive): what it is made of. */
 typedef struct CommonArchive {
-    FilePart code; /* 0x00 the program of the level (assumed) */
+    FilePart code; /* 0x00 the program of the level */
     int sound_bank; /* 0x08 */
-    int sound_bank_size; /* 0x0C (assumed) */
+    int sound_bank_size; /* 0x0C not read here */
     FilePart index; /* 0x10 LevelIndex (structs/level_file.h) */
     FilePart textures; /* 0x18 the pictures that stay in the memory of the GS */
     FilePart hud; /* 0x20 the list of the pictures */

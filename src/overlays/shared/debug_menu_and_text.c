@@ -7,6 +7,7 @@
 #include "structs/debug_menu.h"
 #include "structs/display.h"
 #include "structs/item_def.h"
+#include "structs/draw.h"
 #include "structs/moby.h"
 #include "structs/slideshow.h"
 #include "structs/view.h"
@@ -67,7 +68,7 @@ void flush_debug_text_queue(void) {
 
 extern int *dma_packet_cursor MACRO_ADDR;
 extern long debug_font_tex0 MACRO_ADDR; /* the TEX0 of the font */
-extern int debug_font_glyph_texture_coordinates[]; /* -1 for a letter without a picture, like the space (assumed) */
+extern int debug_font_glyph_texture_coordinates[]; /* -1 for a letter without a picture, like the space and "@" */
 extern int debug_font_glyph_advances[]; /* how wide each letter is */
 extern ScreenExtent g_screen_extent;
 
@@ -79,7 +80,7 @@ extern ScreenExtent g_screen_extent;
 #define GS_UV_32(u, v) ((v) << 16 | (u))
 
 /* Draws a line of debug text, each letter as a sprite of 10 by 12 pixels. What is not in the font (it has 96 letters,
-   from the space on) becomes an "@". The sizes in the tags are filled in at the end. */
+   from the space on) counts as "@", which has no picture: a gap. The sizes in the tags are filled in at the end. */
 void draw_debug_text(int x, int y, int colour, int text_address) {
     const unsigned char *text = (const unsigned char *)text_address;
     int glyph_count = 0;
@@ -1218,7 +1219,7 @@ void draw_debug_menu(void) {
         print_debug_text(458, 321, DEBUG_VALUE_COLOUR, buf);
         flush_debug_text_queue();
         while (debug_text_flush_wait_flag & 1) {
-            /* an empty loop: one frame can be held here from a debugger (assumed) */
+            /* an empty loop, and nothing in the game sets the flag: only a debugger can hold a frame here */
         }
     }
 }
@@ -1327,24 +1328,23 @@ void Level_ResetGameplayGlobals(void) {
 }
 extern int skip_frame MACRO_ADDR;
 extern int level_game_mode MACRO_ADDR;
-extern int debug_profiler_color MACRO_ADDR;
+extern int level_draw_enable_mask MACRO_ADDR;
 extern unsigned char hero_hidden[] NOT_SDA; /* &g_hero.hide_hero */
 
 /* g_hero.fall_fade_pending: the screen is black and the level starts again, as after a death (count_hero_death).
    KEPT: the bytes need the name of an earlier field. */
 #define HERO_FALL_FADE_PENDING (hero_hidden[12])
 
-/* debug_profiler_color, 0xBBGGRR; nothing in the C reads it. */
-#define PROFILER_RED 0x100FF
-#define PROFILER_DARK_RED 0x7F
+/* level_draw_enable_mask: all there is, and the world without the HUD behind the menu. */
+#define SHOW_ALL (DRAW_GAME_SCENE | DRAW_HUD | DRAW_EMPTY_HOOK)
 
 /* GAME_MODE_PLAY: draws the whole frame of the game, but not when the level is about to start again. The frame itself
    is in draw_whole_frame (src/game/render/draw.c). */
 void draw_play_frame(void) {
     if (skip_frame == 0 && HERO_FALL_FADE_PENDING == 0) {
-        debug_profiler_color = PROFILER_RED;
+        level_draw_enable_mask = SHOW_ALL;
         if (level_game_mode == GAME_MODE_MENU)
-            debug_profiler_color = PROFILER_DARK_RED;
+            level_draw_enable_mask = DRAW_GAME_SCENE;
         draw_whole_frame();
     }
 }
@@ -1355,7 +1355,7 @@ void draw_message_frame(void) {
     if (skip_frame == 0) {
         if (get_mode_before_message() == GAME_MODE_PLAY) {
             clear_large_picture();
-            debug_profiler_color = PROFILER_RED;
+            level_draw_enable_mask = SHOW_ALL;
             draw_whole_frame();
         } else {
             if (get_mode_before_message() == GAME_MODE_MENU)

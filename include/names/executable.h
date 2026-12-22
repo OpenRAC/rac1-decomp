@@ -1666,9 +1666,9 @@
 #define pause_item_variant_values                        D_001D6508
 #define gadget_help_name_text_ids                        D_001D65D8
 #define gadget_help_text_ids                             D_001D6610
-#define scene_state_buffer_0                             D_001D6860
-#define scene_state_buffer_1                             D_001D74C0
-#define scene_state_reset_buffer                         D_001D6760
+#define boot_current_level_state                         D_001D6860
+#define boot_checkpoint_level_state                      D_001D74C0
+#define boot_session_moby_killed                         D_001D6760
 #define frame_scale_fifths                               D_0015EE78
 #define blaster_damage_by_weight                         D_001600C8
 #define default_spark_lookup                             D_001CE35C
@@ -1738,7 +1738,7 @@
 #define gGoldMorphORay                                   D_0013E635
 #define item_available_5                                 D_0013D5CD
 #define g_hero_body_center                               D_0013F520
-#define extermibot_strike_flags_selector                 D_001405A8
+#define g_hero_items_2_item_id                           D_001405A8
 #define g_hero_vehicle_triangle_cooldown                 D_00140A86
 #define hud_item_selector_close_timer                    D_00141722
 #define dtoa_infinity_text                               D_00152410
@@ -2518,6 +2518,7 @@
 #define water_fog                                        D_001611C4
 #define moby_instances                                   D_00160018
 #define dbc_rpc_client                                   D_0015B108
+#define resident_quad_step                               D_00160600
 #define noop_callback_a                                  func_001E9770
 #define noop_callback_d                                  func_001E9788
 #define noop_callback_e                                  func_001E9790

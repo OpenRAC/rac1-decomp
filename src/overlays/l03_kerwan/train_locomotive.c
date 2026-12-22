@@ -517,7 +517,7 @@ void metropolis_train_locomotive_update(Moby *moby) {
                 if (kerwan_mobys[vars->start_scene].command != CAMERA_TRIGGER_OFF) {
                     return;
                 }
-                /* BUG (assumed): the break is for the first robot that is left on the train, so the others stay. */
+                /* BUG (assumed): the loop ends with the first robot that is left on the train, so the others stay. */
                 for (i = 0; i < 8; i++) {
                     Moby *enemy = &kerwan_mobys[vars->enemies[i]];
                     if (vars->enemies[i] != -1 && enemy != 0 && enemy->state != MOBY_FREE &&
@@ -555,8 +555,8 @@ void metropolis_train_locomotive_update(Moby *moby) {
                 guide_vars->walk.path_number = vars->end_path;
                 guide_vars->walk.point = 1;
                 guide_vars->progress = 1.0f;
-                /* BUG (assumed): this was to make it twice as fast, but nothing raises vars->speed after this. It only
-                   brakes twice as hard and turns half as fast. */
+                /* BUG (assumed): the top speed is doubled, but nothing raises vars->speed after this. So the train does
+                   not go faster; it only brakes twice as hard and turns half as fast. */
                 vars->top_speed = vars->top_speed * 2.0f;
                 guide_vars->speed = vars->top_speed;
                 follow_smooth_path(guide);
@@ -590,7 +590,7 @@ void metropolis_train_locomotive_update(Moby *moby) {
         case TRAIN_HAS_ARRIVED:
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->again_volume) != 0) {
                 int i;
-                /* BUG (assumed): the robots have no states 16 and 17, so this does nothing. */
+                /* BUG: the robots have no states 16 and 17, so this does nothing. */
                 for (i = 0; i < 8; i++) {
                     Moby *enemy = &kerwan_mobys[vars->enemies[i]];
                     if (vars->enemies[i] != -1 && enemy != 0 && enemy->state != MOBY_FREE &&
@@ -1078,7 +1078,7 @@ void turn_ship(Moby *m) {
 
 /* The horn of a ship: the first time after the wait from the level, then every 2200 to 3200 ticks, 15 to 90 from the
    camera. The yellow, beige and purple ships have none; (51) and (64) are not in this level.
-   BUG (assumed): these waits are scaled twice, so at 50 Hz they are shorter. */
+   BUG: these waits are scaled twice, so at 50 Hz they are shorter. */
 void update_ship_horn(Moby *moby) {
     Moby *m = moby;
     ShipVars *vars = (ShipVars *)m->pvars;
@@ -1123,7 +1123,7 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
 void kerwan_ship_update(Moby *moby);
 
 #define HIT_HURTS_SHIPS \
-    (HIT_FROM_HERO | HIT_ELECTRIC) /* a mask: hits of the hero, of the Visibomb and others (assumed) */
+    (HIT_FROM_HERO | HIT_ELECTRIC) /* a mask: nearly every hit, as HIT_FROM_MOBY is in HIT_FROM_HERO */
 #define HIT_WEAK_BOMB (HIT_KIND_BOMB | 1 << 8) /* HitMessage.kind and strength together */
 #define SKILL_POINT_BLIMP 4 /* shoot a blimp of Kerwan down */
 
@@ -1477,7 +1477,7 @@ Moby *func_L03_002BC038_r(Moby *ship, int unused, int color, int end_color, int 
 typedef struct RobotDogVars {
     MobyBlocks blocks; /* 0x000 */
     MobyTargetInfo info; /* 0x020 */
-    SuckRecord suck; /* 0x060 the Suck Cannon can take it */
+    SuckRecord suck; /* 0x060 for the Suck Cannon, which cannot take it on this level (DOG_IN_SUCK_CANNON) */
     ColorFade fade; /* 0x110 */
     Knockback knock; /* 0x120 */
     MobyWalk walk; /* 0x180 */
@@ -1517,7 +1517,7 @@ enum RobotDogState {
     DOG_BITES = 6,
     DOG_GOES_HOME = 7,
     DOG_IS_THROWN = 8, /* nothing found sets it: every hit is deadly */
-    DOG_IN_SUCK_CANNON = 9, /* the cannon sets it (assumed) */
+    DOG_IN_SUCK_CANNON = 9, /* nothing sets it on this level: the class has the empty SuckHooks here */
     DOG_DIES = 21
 };
 
@@ -1550,7 +1550,7 @@ extern void update_robot_dog_hit_reaction(Moby *moby);
      1.5f)
 
 /* Runs straight on, the way it faces. `step` gets what it moved by.
-   BUG (assumed): the place it walks to should be 2 in front of it, but the position of the dog is not added. Only its
+   BUG: MobySteerToward wants a place, but this is 2 in front of the dog without the position of the dog. Only its
    speed depends on that place. */
 #define DOG_RUNS_ON(moby, vars, ahead, step)  \
     ahead[0] = 2.0f * FastCos((moby)->rot.z); \
@@ -1695,7 +1695,8 @@ void robot_dog_573_update(Moby *moby) {
                     }
                 }
             }
-            /* BUG (assumed): a dog without an owner gets here too, and so leaves its path early. */
+            /* BUG (assumed): a dog without an owner gets here too (OWNER_LETS_GO is 1 with owner -1), and so leaves
+               its path early. */
             if (random_integer_below(14) == 0) {
                 if (OWNER_LETS_GO(vars, owner)) {
                     vars->entry_path = -1;
@@ -1853,8 +1854,8 @@ typedef struct RobotVars {
     MobyWalk walk; /* 0x0D0 */
     PathWalk path; /* 0x120 the points between which it walks; state: the step from one to the next */
     u8 pad_140[16];
-    JointTurn waist; /* 0x150 joint 2 */
-    JointTurn head; /* 0x1D0 joint 3 (assumed: the head) */
+    JointTurn head; /* 0x150 joint 2 */
+    JointTurn waist; /* 0x1D0 joint 3 */
     s16 shoot_timer; /* 0x250 */
     s16 alarm_timer; /* 0x252 */
     u8 shots; /* 0x254 of this time */
@@ -2139,7 +2140,7 @@ void rocket_robot_update(Moby *m) {
 
     FindNearestTargetMoby(m, &target, vars->sight_now);
     distance = vec_distance_xy(&m->pos, &target);
-    set_joint_turn_cheat_scale(&vars->waist, 2.5f);
+    set_joint_turn_cheat_scale(&vars->head, 2.5f);
     if (vars->is_statue == 1) {
         if (MISSION_OF_ROBOT(m) == MISSION_DONE) {
             HIDE_ROBOT(m)
@@ -2160,19 +2161,19 @@ void rocket_robot_update(Moby *m) {
     fast_dec_byte_timer(&vars->turn_timer);
     if (m->visible != 0 || distance < 24.0f) {
         if (m->state == ROBOT_TURNS) {
-            vars->waist.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.25f;
-            vars->head.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.75f;
+            vars->head.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.25f;
+            vars->waist.yaw = FastSubRots(vars->goal_yaw, m->rot.z) * 0.75f;
         } else if (m->state < ROBOT_WALKS && distance < vars->sight_now) {
-            vars->head.yaw = FastSubRots(YAW_TO_TARGET(m, target), m->rot.z);
+            vars->waist.yaw = FastSubRots(YAW_TO_TARGET(m, target), m->rot.z);
         }
-        LIMIT_JOINT(vars->waist)
         LIMIT_JOINT(vars->head)
-        update_joint_turn(m, &vars->waist, 2, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
-        update_joint_turn(m, &vars->head, 3, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
+        LIMIT_JOINT(vars->waist)
+        update_joint_turn(m, &vars->head, 2, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
+        update_joint_turn(m, &vars->waist, 3, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f);
     }
     switch (m->state) {
         case ROBOT_STARTS:
-            /* The same light as on the hero (assumed). */
+            /* The same light as on the hero. */
             *(long *)&m->light = *(long *)&((Hero *)VIA_BASE(g_hero))->moby->light;
             m->shadow_range = 28;
             MoveCtl_Init(&vars->walk);
@@ -2211,7 +2212,7 @@ void rocket_robot_update(Moby *m) {
             rocket_robot_counter_i++;
             vars->turn_timer = 0;
             {
-                /* Each point gets the way to the next one, for find_nearest_path_point (assumed). */
+                /* Each point gets the way to the next one, for find_nearest_path_point. */
                 LevelPath *path = vars->path.path;
                 if (path != 0) {
                     int i;
@@ -2510,7 +2511,7 @@ void rocket_robot_update(Moby *m) {
                 FastVecAdd(&m->pos, &m->pos, knock);
                 qcopy(to, &m->pos);
                 to[2] += knock->height;
-                /* BUG (assumed): a length against a radius in 1024ths, so this line test never happens. */
+                /* BUG: a length against a radius in 1024ths, so this line test never happens. */
                 if (FastVecLength(knock) > (float)knock->radius) {
                     coll_line(from, to, COLL_SOLID, m, 0);
                     qcopy(to, kerwan_coll_hit_point);

@@ -97,7 +97,7 @@ extern float ApproachWithVelocity_v(float goal, float accel, float brake, float 
 
 /* Classes that enums/moby_class.h does not have. The names say what they do in the code. */
 #define LINK_CLASS MOBY_CLASS_ARENA_LINK /* carries a moby that lies on an arena piece */
-#define LINK_CHILD_CLASS MOBY_CLASS_BROKEN_ARENA_LINK /* what such a carrier makes to be stood on (assumed) */
+#define LINK_CHILD_CLASS MOBY_CLASS_BROKEN_ARENA_LINK /* what such a carrier makes when its piece breaks */
 #define DEBRIS_CLASS MOBY_CLASS_ROCK_PIECE_696
 
 /* Stops a sound if it is still the one of that moby. */
@@ -366,7 +366,7 @@ void hide_ties_in_cuboid(int class_number, int cuboid) {
 /* Moby.state of a barrier */
 enum BarrierState { BARRIER_STARTS = 0, BARRIER_IS_CLOSED = 1, BARRIER_FADES = 2 };
 
-#define PAD_IS_SOLVED 3 /* Moby.state of the Trespasser pad from here on (assumed) */
+#define PAD_IS_SOLVED 3 /* Moby.state of the Trespasser pad from here on */
 
 typedef struct BarrierVars {
     s32 pad; /* 0x00 number of the Trespasser pad that opens it, -1 none */
@@ -522,7 +522,7 @@ typedef struct PoolVars {
 } PoolVars;
 
 extern int veldin2_pool_count SDATA(veldin2_pool_count); /* numbers the pools while they start */
-/* If the hero had water in the Hydrodisplacer: kept here, to be put back when the level starts again (assumed). */
+/* If the hero had water in the Hydrodisplacer: kept here, to be put back when the level starts again. */
 extern int veldin2_hydro_tank_full SDATA(veldin2_hydro_tank_full);
 extern float pool_mesh_u_offset SDATA(pool_mesh_u_offset);
 extern float pool_mesh_scroll_speed SDATA(pool_mesh_scroll_speed); /* 0.05 per second */
@@ -877,11 +877,11 @@ enum BossJoint {
     BOSS_JOINT_SEAT = 4,
     BOSS_JOINT_GADGEBOTS_1 = 5,
     BOSS_JOINT_GADGEBOTS_2 = 6,
-    BOSS_JOINT_BODY = 7, /* turns by itself (BossVars.body) */
+    BOSS_JOINT_LEFT_ARM = 7, /* it shoots the rings (BossVars.left_arm) */
     BOSS_JOINT_TRAIL = 8,
     BOSS_JOINT_TRAIL_END = 9,
     BOSS_JOINT_LAMPS = 11, /* eight of them */
-    BOSS_JOINT_HEAD = 19 /* turns by itself (BossVars.head) (assumed: the part that aims the balls) */
+    BOSS_JOINT_RIGHT_ARM = 19 /* it throws the balls (BossVars.right_arm) */
 };
 
 /* The sound that goes on while it chases the hero */
@@ -912,8 +912,8 @@ typedef struct BossVars {
     MobyTargetInfo info; /* 0x20 its health is not used; see `health` */
     ColorFade color_fade; /* 0x60 */
     TargetLock target; /* 0x70 the hero, or a decoy inside arena_path */
-    JointTurn body; /* 0xC0 */
-    JointTurn head; /* 0x140 */
+    JointTurn left_arm; /* 0xC0 */
+    JointTurn right_arm; /* 0x140 */
     Manip big_head; /* 0x1C0 of Drek, for the cheat */
     s32 green_locks; /* 0x200 group */
     s32 platforms[3]; /* 0x204 groups: the way to each arena */
@@ -1544,9 +1544,9 @@ void drek_final_boss_robot_update(Moby *moby) {
         /* Stands outside of the arena and throws an electric ball every two seconds. */
         case BOSS_THROWS_BALLS:
             TURN_TO(vars->aim.f[0], vars->aim.f[1]);
-            moby_point_position(moby, BOSS_JOINT_HEAD, v0);
+            moby_point_position(moby, BOSS_JOINT_RIGHT_ARM, v0);
             *(QuadCorner *)v1 = *(QuadCorner *)&vars->aim;
-            aim_drek_boss_joint(moby, &vars->head, (union PosBits *)v0, (union PosBits *)v1);
+            aim_drek_boss_joint(moby, &vars->right_arm, (union PosBits *)v0, (union PosBits *)v1);
             vars->lift = -3.0f;
             if ((moby->anim_flags & MOBY_ANIM_LOOPED) != 0 && moby->next_seq != BOSS_ANIM_BALL_GROWS) {
                 MobyBlendAnimation(moby, BOSS_ANIM_BALL_GROWS, 0, scale_ticks(20));
@@ -1655,7 +1655,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             TURN_TO(target->pos.x, target->pos.y);
             update_drek_boss_arena_circling_movement(moby);
             if (vars->timer < vars->attack_timer + vars->extra_timer) {
-                vars->body.yaw = fast_atan2(1.0f, vars->ring_side);
+                vars->left_arm.yaw = fast_atan2(1.0f, vars->ring_side);
             }
             if (moby->next_seq == BOSS_ANIM_RING_STARTS) {
                 if ((moby->anim_flags & MOBY_ANIM_LOOPED) != 0) {
@@ -1867,7 +1867,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 vars->lock_is_open = 1;
                 vars->phase = vars->phase + 1;
             }
-            /* the time of the red lock was over in the phase before (assumed): shows it, and starts it again */
+            /* the time of the red lock was over in the phase before: shows it, and starts it again */
             if (drek_boss_camera_move_request != 0) {
                 moby->state = BOSS_STARTS_TIME;
             }
@@ -1910,7 +1910,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             break;
         }
         /* The end of the game: the scene of its fall; the hero slams a green lock, that is the trigger of the
-           last scenes; the slideshow; the film with the credits (assumed); the menu of the won game. */
+           last scenes; the slideshow with the credits; the film MOVIE_END; the menu of the won game. */
         case BOSS_IS_GONE:
             moby->collision = 0;
             moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
@@ -2000,8 +2000,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                            g_frame_time_sq * 4.0f, g_frame_time * 4.0f, &vars->bob, &vars->bob_speed);
     moby->pos.z = moby->pos.z + vars->bob;
     vars->lift = 0.0f;
-    update_joint_turn(moby, &vars->body, BOSS_JOINT_BODY, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
-    update_joint_turn(moby, &vars->head, BOSS_JOINT_HEAD, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
+    update_joint_turn(moby, &vars->left_arm, BOSS_JOINT_LEFT_ARM, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
+    update_joint_turn(moby, &vars->right_arm, BOSS_JOINT_RIGHT_ARM, g_frame_scale_sq * fast, g_frame_scale_sq * slow);
     vars->glow_phase = FastAddRots(vars->glow_phase, g_frame_time * DEG(200));
     {
         int color = FastTweenColor(0x30C8C8C8, 0x1C393939, FastSin(vars->glow_phase) * 0.5f + 0.5f);

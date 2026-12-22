@@ -42,7 +42,8 @@ typedef struct SpaceFlight {
     s16 ship_model; /* 0x26 which ship the hero has: enum ShipModel */
     s16 skip; /* 0x28 1: goes near the end of the scene at once */
     s16 from_title; /* 0x2A set by the title screen; the first level that starts clears it */
-    s16 keeps_hero_place; /* 0x2C 1: do not put the hero at hero_pos after the landing. Each level sets it */
+    s16 keeps_hero_place; /* 0x2C 1: do not put the hero at hero_pos after a landing. 1 from the start of a level, 0 once
+                             the hero got into the ship */
     u8 pad2E[2];
     s32 path; /* 0x30 of space_flight_paths, below 0 for none */
     s32 camera_from; /* 0x34 cuboids between which the camera moves, below 0 for none */

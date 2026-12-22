@@ -476,7 +476,7 @@ frozen:
     /* A mirrored level flips the view, so its side vector has to turn round too. */
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
         FastVecCross((char *)shake + 512, (char *)shake + 528,
-                     (char *)shake + 496); /* matrix[1] = matrix[2] x matrix[0] */
+                     (char *)shake + 496); /* matrix[1] = matrix[0] x matrix[2] */
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_001ED460);

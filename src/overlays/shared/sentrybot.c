@@ -241,7 +241,8 @@ void sentrybot_update(Moby *m) {
             is_off &= is_point_in_cuboid(quartu_camera_pos, vars->show_volume[1]) == 0;
         }
     } else if (vars->hide_volume[0] != -1) {
-        /* BUG (assumed): `volume` is show_volume[0], which is -1 here. hide_volume[0] is never looked at. */
+        /* BUG: `volume` is show_volume[0], which is -1 here. hide_volume[0] is never looked at, and ten of the 21 on
+           Quartu have one. */
         is_off = is_point_in_cuboid(quartu_camera_pos, volume);
         if (vars->hide_volume[1] != -1) {
             is_off |= is_point_in_cuboid(quartu_camera_pos, vars->hide_volume[1]);
@@ -304,7 +305,7 @@ void sentrybot_update(Moby *m) {
         case SENTRYBOT_SLEEPS: {
             int i;
             for (i = 0; i < 4; i++) {
-                /* BUG (assumed): an empty entry, -1, reads the memory before the first moby. */
+                /* BUG: an empty entry, -1, reads the memory before the first moby. */
                 if (MOBY(vars->wake_mobys[i])->state >= 2) {
                     m->state = SENTRYBOT_STANDS;
                     break;
@@ -797,12 +798,13 @@ int can_sentrybot_go_to_alarm(Moby *m) {
     return 1;
 }
 
-#define CLASS_TO_LOOK_AT 635 /* what it is is not known */
+#define CLASS_TO_LOOK_AT 635 /* no level of the game has it */
 
 /* The moby that a Sentrybot likes to look at: the closest one of its attention group that does something, within 8
    metres and 70 degrees, with nothing in between; 0 when there is none. Once one of them is in state 7 or 15, the angle
-   and the 8 metres no longer count, for that one and all after it in the list. (BUG, assumed: the place it looks from
-   goes up by a metre for each moby that it tests.) */
+   and the 8 metres no longer count, for that one and all after it in the list. (BUG: the place it looks from
+   goes up by a metre for each moby that it tests.) In the game it finds nothing: nine Sentrybots of Fleet
+   have such a group, but no level has a moby of that class. */
 Moby *find_sentrybot_attention_target(Moby *m) {
     SentrybotVars *vars = (SentrybotVars *)m->pvars;
     int best = 0;
@@ -1688,7 +1690,7 @@ enum ChargedBlastState { BLAST_CHARGES = 0, BLAST_FLIES = 1 };
 
 /* The charged blast of Giant Clank. While he charges it, sparks fly into it, its light gets brighter and the screen
    darker. When he lets go it flies straight on for a second, gets bigger and bigger, and hits what it touches.
-   BUG (assumed): the twelve flames follow FLICKER_AT_PVARS_E0, but its pvars hold nothing there.
+   BUG: the twelve flames follow FLICKER_AT_PVARS_E0, but its pvars (ChargedBlastVars) are only 0x30 long.
    (The three random parts of a colour are for blue, green and red, in this order.) */
 void giant_clank_charged_blast_update(Moby *m) {
     float way[4];
@@ -1882,7 +1884,7 @@ typedef struct SeekingMineVars {
     u8 pad_00[100];
     f32 off_yaw; /* 0x64 it does not go straight to the hero but this much next to them */
     s32 timer; /* 0x68 */
-    s32 *drawn_frame; /* 0x6C shared by a group: the frame in which the glows of all of them were drawn (assumed) */
+    s32 *drawn_frame; /* 0x6C shared by all of them: the frame in which the last draw of their glows was asked for */
 } SeekingMineVars;
 
 extern void draw_seeking_mine_glows(Moby *);
@@ -2131,8 +2133,8 @@ static inline int is_not_saved_as_killed(u16 save_id) {
 }
 
 /* A force field: hums and throws sparks while it is on, then fades in 60 frames. It is switched off when its linked
-   moby is, or when its mission is over. (BUG, assumed: state 3 is only reached after 61 frames, but the colour fades in
-   60.) */
+   moby is, or when its mission is over. (BUG: it fades in 60 frames but is drawn for 61, and in the
+   last one the parts of its colour are a little below 0, which comes out as nearly 255.) */
 void force_field_update(Moby *m) {
     ForceFieldVars *vars = (ForceFieldVars *)m->pvars;
     float way[4];
@@ -2250,7 +2252,7 @@ extern int force_field_colors[]; /* by layer */
 extern float force_field_wave_lengths[][2];
 extern int force_field_wave_is_cosine[][2];
 extern float force_field_uvs[][2];
-extern VecQuad force_field_spark_corners[]; /* of the bright strip at its edge (assumed) */
+extern VecQuad force_field_top_corners[]; /* of the strip on top of it, a metre high */
 extern VecQuad force_field_corners[];
 
 #define FORCE_FIELD_LAYERS 6
@@ -2270,7 +2272,7 @@ extern VecQuad force_field_corners[];
     first.color[0] = second.color[2];
 
 /* Draws a force field: six layers, each a tenth of a metre behind the other, whose textures swing, and for each a strip
-   that fades out at the edge. */
+   on top that fades out upwards. */
 void draw_force_field(Moby *m) {
     ForceFieldQuad first, second;
     float matrix[12] __attribute__((aligned(16)));
@@ -2306,7 +2308,7 @@ void draw_force_field(Moby *m) {
     second.color[1] = 0;
     for (corner = 0; corner < 4; corner++) {
         qcopy(&first.corner[corner], &force_field_corners[corner]);
-        qcopy(&second_corners[corner], &force_field_spark_corners[corner]);
+        qcopy(&second_corners[corner], &force_field_top_corners[corner]);
     }
     for (layer = 0; layer < FORCE_FIELD_LAYERS; layer = next_layer) {
         int odd = layer & 1;
@@ -2676,7 +2678,7 @@ void underwater_door_update(Moby *m) {
     switch (m->state) {
         case UNDERWATER_DOOR_STARTS:
             vars->closed_pos.q = *(VecQuad *)&m->pos;
-            /* BUG (assumed): this should test for -1, as the rest does; so a door with -1 waits for moby -1. */
+            /* BUG: the rest tests for -1; so a door with -1 waits for moby -1. All in the game have a moby. */
             if (vars->trigger != 0) {
                 m->state = UNDERWATER_DOOR_WAITS;
                 return;
@@ -3004,7 +3006,7 @@ extern float alarm_flash_depth SDATA(alarm_flash_depth);
 extern int alarm_flash_color SDATA(alarm_flash_color);
 
 /* Makes the whole screen red, more and less in turn.
-   (BUG, assumed: green and blue are only 0 or 1; the shifts became comparisons.) */
+   (BUG: green and blue are only 0 or 1: comparisons stand where the two bytes of the colour should be.) */
 void draw_alarm_flash(void) {
     int period = scale_ticks(alarm_flash_period);
     float ticks = IntToFloat(period);

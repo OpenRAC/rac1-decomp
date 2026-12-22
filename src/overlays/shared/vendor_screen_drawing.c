@@ -148,7 +148,7 @@ purchase:
 
 #define VENDOR_GLASS_TEXTURE 25 /* GetEffectTex */
 #define VENDOR_CONE_TEXTURE 24
-#define TEX1_SMOOTH_NO_MIPMAPS 1 /* GS_REG_TEX1: smooth when it is drawn bigger (assumed) */
+#define TEX1_NOT_SMOOTH 1 /* GS_REG_TEX1: the nearest point of the texture, also when it is drawn bigger */
 
 /* For each screen how much smaller its glass is. 0 and 1: how far its first corner is moved in, to the right and
    down; 2 and 3: half of how much narrower and lower it is. */
@@ -193,7 +193,7 @@ void draw_vendor_inset_quads(char *vendor) {
         FastVecAdd(quad.corner[2], corner, down);
         FastVecAdd(quad.corner[3], quad.corner[2], side);
         quad.clamp = GS_CLAMP_EDGE;
-        quad.tex1 = TEX1_SMOOTH_NO_MIPMAPS;
+        quad.tex1 = TEX1_NOT_SMOOTH;
         quad.alpha = GS_BLEND_MIX | GS_BLEND_FIXED(128);
         quad.color[0] = 0x80808080;
         quad.color[1] = 0x80808080;
@@ -212,7 +212,7 @@ void draw_vendor_inset_quads(char *vendor) {
         quad.uv[2][1] = texture_end;
         quad.uv[3][0] = texture_end;
         quad.uv[3][1] = texture_end;
-        VU1_addGSregister(GS_REG_TEST, 0x32003); /* always drawn, whatever is in front of it (assumed) */
+        VU1_addGSregister(GS_REG_TEST, 0x32003); /* always drawn, whatever is in front of it */
         draw_world_quad(&quad, 0, 1);
     }
 }
@@ -293,7 +293,7 @@ void draw_vendor_hologram_cone(void) {
     vendor_hologram_cone_uv_scroll = vendor_hologram_cone_uv_scroll + 0.01f;
     if (vendor_hologram_cone_uv_scroll > 1.0f)
         vendor_hologram_cone_uv_scroll = vendor_hologram_cone_uv_scroll - 1.0f;
-    quad.tex1 = TEX1_SMOOTH_NO_MIPMAPS;
+    quad.tex1 = TEX1_NOT_SMOOTH;
     quad.alpha = GS_BLEND_MIX | GS_BLEND_FIXED(64);
     quad.clamp = GS_CLAMP_REPEAT;
     quad.tex0 = GetEffectTex(VENDOR_CONE_TEXTURE);
@@ -339,7 +339,7 @@ void draw_vendor_hologram_cone(void) {
 }
 
 extern s32 skip_frame MACRO_ADDR;
-extern s32 debug_profiler_color MACRO_ADDR;
+extern s32 level_draw_enable_mask MACRO_ADDR;
 extern s32 rendered_frame_count MACRO_ADDR;
 extern s32 lvl_vu_chain_buffer_size MACRO_ADDR;
 extern s32 shopkeeper_load_pending MACRO_ADDR;
@@ -363,7 +363,7 @@ extern s32 start_audio_stream_read(void *, s32, s32);
 #define VENDOR_AMBIENT 0x202020
 #define VENDOR_LIGHT 14
 
-/* The size of the vendor while the player buys (assumed: the same as that of its class). */
+/* The size of the vendor while the player buys; that of its class is 0.14318, a hundredth more. */
 #define VENDOR_SCALE 0.141908f
 
 /* In the memory of the menu: the shopkeeper and the mobys (there is room for 20), then the text that scrolls by, then
@@ -371,10 +371,9 @@ extern s32 start_audio_stream_read(void *, s32, s32);
 #define VENDOR_MOBY_ROOM 20
 #define VENDOR_STATUS_SIZE 1024
 
-/* debug_profiler_color: the colour of this part of the frame in the profiler of the developers (assumed). Nothing in
-   the C reads it. */
-#define PROFILER_COLOUR_LEVEL 0x100FF
-#define PROFILER_COLOUR_VENDOR 0x7F
+/* level_draw_enable_mask: what draw_whole_frame shows (enum DrawMask), the copy of draw_enable_mask in the level. */
+#define SHOW_ALL (DRAW_GAME_SCENE | DRAW_HUD | DRAW_EMPTY_HOOK)
+#define SHOW_NO_HUD DRAW_GAME_SCENE
 
 /* Draws the vendor instead of the level. While the vendor opens or closes, and in the scene of a new item, it still
    draws the level (draw_whole_frame). The first time it keeps a copy of the screen, which is the
@@ -392,9 +391,9 @@ void draw_vendor_screen(void) {
             if (vendor_menu.draw_wanted != 0) {
                 vendor_menu.moby->flags |= MOBY_HIDDEN;
             }
-            debug_profiler_color = PROFILER_COLOUR_LEVEL;
+            level_draw_enable_mask = SHOW_ALL;
             if (vendor_menu.draw_wanted != 0 || vendor_menu.step == VENDOR_GIVES_ITEM) {
-                debug_profiler_color = PROFILER_COLOUR_VENDOR;
+                level_draw_enable_mask = SHOW_NO_HUD;
             }
             draw_whole_frame();
             if (vendor_menu.draw_wanted == 0) {

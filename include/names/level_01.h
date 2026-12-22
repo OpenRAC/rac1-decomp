@@ -473,7 +473,7 @@
 #define novalis_water_fog_near_intensity                     D_L01_00161290
 #define novalis_water_fog_far_intensity                      D_L01_00161294
 #define novalis_env_mesh_unused_args                         D_L01_002083E0
-#define novalis_shown_help_message                           D_L01_0015F674
+#define novalis_help_message_owner                           D_L01_0015F674
 #define novalis_coll_resolved_pos                            D_L01_00174370
 #define novalis_idle_fidget_wait_timers                      D_L01_00179DF0
 #define novalis_hologuise_joint_ease_head_scale              D_L01_0017C0CC
@@ -546,6 +546,9 @@
 #define novalis_moby_killed                                  D_L01_001BAC60
 #define novalis_teleporter_ring_blend_subtrahend_selector    D_L01_001620BC
 #define novalis_crashing_ship_trail_prev_pos                 D_L01_00162100
+#define novalis_moby_update_table                            D_L01_0020BE00
+#define novalis_camera_types                                 D_L01_0020C780
+#define novalis_sound_box_updates                            D_L01_0020C880
 #define select_sand_mouse_spawn_target                       func_L01_002E4620
 #define activate_smaller_amoeboid                            func_L01_002F0728
 #define update_gold_bolt_pickup_camera                       func_L01_00309BB8

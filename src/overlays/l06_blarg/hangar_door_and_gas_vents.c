@@ -2336,9 +2336,9 @@ enum {
 /* The skill point for killing her with the wrench only. */
 #define QUEEN_SKILL_POINT 10
 
-/* The cameras of the level (camera_selection_records); a gate is 0 for a row that is not used (assumed). */
+/* The cameras of the level (camera_selection_records); blarg_camera_present_flags is 0 for a row that is not used. */
 #define CAMERA_SLOTS 48
-#define CAMERA_ID_18 18 /* release_moby_camera_control works only on it; what camera it is is not known */
+#define CAMERA_ID_BOSS 18 /* the camera of the boss fight, as on Veldin at the end */
 
 extern int blarg_camera_present_flags[];
 extern Camera blarg_cameras[];
@@ -2683,7 +2683,7 @@ void alien_queen_update(Moby *moby) {
             for (i = 0; i < CAMERA_SLOTS; i++) {
                 if (blarg_camera_present_flags[i] != 0) {
                     camera = &blarg_cameras[i];
-                    if (camera->id == CAMERA_ID_18) {
+                    if (camera->id == CAMERA_ID_BOSS) {
                         release_moby_camera_control(camera);
                         break;
                     }
@@ -3220,7 +3220,8 @@ void split_door_update(Moby *moby) {
         jerks:
             goal = split_door_jam_distance;
             lower_goal = split_door_lower_jam_distance;
-            /* BUG: the goals are degrees, but the tilt is in radians (assumed). A phase is too short to get there. */
+            /* BUG: the goals are degrees (20 and -20), but the tilt is in radians. A phase is too short to get
+               there. */
             tilt_goal = split_door_jam_tilt;
             lower_tilt_goal = split_door_lower_jam_tilt;
             accel = split_door_jam_accel;
@@ -3567,7 +3568,7 @@ struct DualTextureMeshVars {
 };
 
 /*
- * Draws glass (assumed) in three parts: 50 quads are a half circle of windows by the dock and 864 the tube around the
+ * Draws glass in three parts: 50 quads are a half circle of windows by the dock and 864 the tube around the
  * grind rail, both only with the camera in one of their cuboids, the tube also while the hero grinds. The 58 quads of
  * the round bay near the dock and of a window in the room of the red button are always drawn.
  */

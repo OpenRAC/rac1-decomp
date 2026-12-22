@@ -507,7 +507,7 @@
 #define oltanis_hero_run_jump_anim_ids                                           D_L14_0017C5D8
 #define oltanis_hero_anim_blend_curves                                           D_L14_0017C5F0
 #define oltanis_hero_state_d_jump_velocity_keys                                  D_L14_0017C720
-#define oltanis_shown_help_message                                               D_L14_0015F674
+#define oltanis_help_message_owner                                               D_L14_0015F674
 #define oltanis_death_height                                                     D_L14_0015F718
 #define oltanis_hero_hover_end_tap_timer                                         D_L14_0015F758
 #define oltanis_idle_fidgets                                                     D_L14_0017A090
@@ -575,6 +575,10 @@
 #define lightning_arc_start_pos_w                                                D_L14_00161D9C
 #define lightning_arc_end_pos_y                                                  D_L14_00161DA4
 #define lightning_arc_end_pos_z                                                  D_L14_00161DA8
+#define oltanis_moby_update_table                                                D_L14_001FD600
+#define oltanis_camera_types                                                     D_L14_001FDD80
+#define oltanis_sound_box_updates                                                D_L14_001FDE80
+#define oltanis_sam_dialogue_name_part                                           D_L14_001620BC
 #define update_electric_beam_animation                                           func_L14_00303270
 #define draw_electric_beam                                                       func_L14_00303430
 #define plasmabot_path_traversal_delay_frames                                    D_L14_001615B8

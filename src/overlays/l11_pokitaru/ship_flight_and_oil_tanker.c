@@ -1437,7 +1437,7 @@ typedef struct PuffoidVars {
     s32 point; /* 0x25C of its path */
     Vec4 wander_goal; /* 0x260 */
     u8 pad_270[16];
-    Manip head; /* 0x280 for the cheat with big heads (assumed: joint 0) */
+    Manip head; /* 0x280 for the cheat with big heads */
 } PuffoidVars;
 
 enum PuffoidStart {
@@ -3466,8 +3466,8 @@ char *spawn_oil_tanker_drop(void *pos, void *velocity, void *surface, float scal
 extern int tanker_drop_ring_color_a_gp SDATA(tanker_drop_ring_color_a_gp);
 extern int tanker_drop_ring_color_b_gp SDATA(tanker_drop_ring_color_b_gp);
 
-/* What a drop does to the sea: `drops` drops of water fly up from it, and `rings` rings spread on the surface, only the
-   first of which makes a sound (assumed: its last argument is 1). */
+/* What a drop does to the sea: `drops` drops of water fly up from it, and `rings` rings spread on the surface, the
+   first of which turns the other way. */
 void spawn_tanker_drop_surface_effects(char *m, float *surface, int drops, int rings) {
     float v[4];
     int i;

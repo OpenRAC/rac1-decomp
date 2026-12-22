@@ -511,7 +511,7 @@ int try_enter_hero_water_state(void) {
     }
     if (enter != 0) {
         HeroEnterMoveState(HERO_STATE_WATER_SURFACE_ENTRY, 1);
-        play_hero_sound(3 /* the splash (assumed) */, 0);
+        play_hero_sound(3 /* the hero goes into water */, 0);
     }
     return enter;
 }

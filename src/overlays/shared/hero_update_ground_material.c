@@ -290,7 +290,7 @@ f32 ApproachValue_v(f32, f32, f32 *) __asm__("func_00214D28");
 
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is
-   touched on the way, which would push them (assumed).
+   nearer than half the radius, so that it does not grow into the wall (assumed).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_00226f10.c, FUN_L01_00231ae0. */
 void l01_update_hero_collision_capsule_dimensions(void){

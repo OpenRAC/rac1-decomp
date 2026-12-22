@@ -31,7 +31,7 @@ enum SkyStarKind {
     SKY_STAR_TWINKLES_2 = 3 /* the same as SKY_STAR_TWINKLES */
 };
 
-/* SkyStar.flags in all code: the number of GS_BLEND_ADD, so it makes brighter what is behind it (assumed). */
+/* SkyStar.flags in all code: GS_BLEND_ADD, so it makes brighter what is behind it. */
 #define SKY_STAR_ADDS 72
 
 /* A part of a shell, with a sphere around it. */

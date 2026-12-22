@@ -638,7 +638,7 @@ void nanotech_ball_update(Moby *m) {
                 GET_MAX_HEALTH(hero, max)
                 if (hero->health.hp == max && hero->invulnerable_frames != 0 && CHEAT_INVINCIBLE) {
                     int time = scale_ticks(nanotech_invincible_time);
-                    /* With the cheat the rings stay until the ten seconds are nearly over (assumed). */
+                    /* With the cheat the rings stay as long as the hero cannot be hurt, and 250 ticks more. */
                     if (vars->collect_timer < time) {
                         int i;
                         vars->collect_timer = time;
@@ -757,7 +757,7 @@ extern char nanotech_mesh_turned_vertices[]; /* room for the vertices of this fr
 /* The halo around it: 32 pictures with the numbers of their four corners. */
 extern char nanotech_halo_vertices[];
 extern char nanotech_halo_quads[];
-/* A piece of glass in front of the ball while it is in its crate: four pictures (assumed). */
+/* The glass around the ball while it is in its crate: a pane in each of the four sides. */
 extern char nanotech_glass_vertices[];
 extern char nanotech_glass_quads[];
 
@@ -2138,7 +2138,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                         PLAY_HIT_SOUND
                         END_SHOT(1)
                     }
-                    /* (BUG, assumed: no return as in END_SHOT, so the rest still runs for the ended shot.) */
+                    /* (BUG: no return as in END_SHOT, so the rest still runs for the ended shot.) */
                     if (gGoldSuckCannon_v[0] != 0 && hit_type >= MOBY_TYPE_CREATURE) {
                         PLAY_HIT_SOUND
                         end_sucked_moby_shot(m, record, 1);
@@ -2811,7 +2811,7 @@ extern int red_orb_color_a SDATA(red_orb_color_a);
 extern int red_orb_color_b SDATA(red_orb_color_b);
 
 /* Red orb: its light goes to and fro between two colours.
-   (BUG, assumed: set_moby_color gets red, blue and the top byte of the colour, not red, green and blue.) */
+   (BUG: set_moby_color gets red, blue and the top byte of the colour, which is 0, not red, green and blue.) */
 void red_orb_update(Moby *m) {
     RedOrbVars *vars = (RedOrbVars *)m->pvars;
     unsigned char state = m->state;

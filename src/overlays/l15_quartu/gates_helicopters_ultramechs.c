@@ -6,12 +6,12 @@
  *   two kinds of things that only Giant Clank can break (148 and 255, 154)
  *   construction arm (221), which works in the factory and can be broken
  *   the enemies of Giant Clank: helicopter (233) and Ultra-Mech (491)
- *   the hinges and pistons of the doors that swing (937, assumed), conveyor belt (1250)
+ *   the wheels that turn beside the doors that swing (937), conveyor belt (1250)
  *   poison vessel (1257) and what lets it fall on a belt (1394)
  *   the Bolt Grabber to pick up (1388)
  *   two functions that draw water with ripples for shared/electric_water.c
  *   the scenes at the end of the secure area (1419) and the big words on the screen in them
- *   an emitter of puffs (1425) and the slot for the Codebot (1430) with its room full of crates
+ *   an emitter of bubbles (1425) and the slot for the Codebot (1430) with its room full of crates
  *
  * The game calls each *_update function once per frame for each moby of its class. The scientist and the help messages
  * are in scientist_and_hint_triggers.c. docs/game/quartu.md tells how it all fits together.
@@ -133,7 +133,7 @@ typedef struct SlidingGateVars {
 } SlidingGateVars;
 
 #define GATE_SECONDS 0.6f /* to open or close, for all gates of the level */
-#define RING_IS_DONE 4 /* Moby.state of an underwater ring that the hero went through (assumed) */
+#define RING_IS_DONE 4 /* Moby.state of the first underwater ring: the run through all of them is won */
 #define CODEBOT_SLOT_DONE 4 /* Moby.state of the Codebot slot: the Codebot is in */
 
 extern SoundVoices voice_pool;
@@ -1819,7 +1819,7 @@ enum MechAnim {
     MECH_ANIM_THROWN = 8
 };
 
-#define MECH_LAND_TICKS 26.0f /* the landing animation should start so long before it touches the ground (assumed) */
+#define MECH_LAND_TICKS 26.0f /* the landing animation should start so long before it touches the ground */
 #define MECH_PUNCH_FIRST_FRAME 17.0f /* of MECH_ANIM_PUNCH: the hand hits from here on */
 #define MECH_PUNCH_LAST_FRAME 24.0f
 
@@ -1839,7 +1839,7 @@ typedef struct UltramechVars {
     f32 wake_sight; /* 0x174 90 */
     f32 fight_sight; /* 0x178 60 */
     f32 unk_17C; /* 0x17C 8 in the level file; not read here */
-    MechJumpPaths jump_paths; /* 0x180 one on each side (assumed), -1 none: it does not jump */
+    MechJumpPaths jump_paths; /* 0x180 two ways that it jumps along, in turn; -1 none: it does not jump */
     f32 pause; /* 0x188 seconds between two rounds of shots, 3 */
     s32 unk_18C; /* 0x18C 1 in the level file; not read here */
     u8 pad_190[16];
@@ -2911,7 +2911,7 @@ void poison_vessel_spawner_update(Moby *moby) {
 
 /* A round sheet of water around the moby: the points of a fixed mesh go up and down in rings, and two layers of a
    texture move over it. ripple_strips_moby_update in shared/electric_water.c starts the larger one; the smaller one
-   has a copy of that function (assumed). */
+   (moby 1409) has a copy of that function. */
 
 typedef struct UvPair {
     float v[2];
@@ -3160,8 +3160,8 @@ void secure_area_end_update(Moby *moby) {
 
 /* ---- Big words on the screen in the scenes ---- */
 
-/* The words of a line appear letter by letter, one every 4 frames, and then a cursor blinks (assumed: the last
-   character of the format). */
+/* The words of a line appear letter by letter, one every 4 frames, and then a cursor blinks: the "_" that
+   ends each text. */
 
 extern CutsceneState quartu_cutscene_state; /* the scene that plays */
 extern char quartu_cutscene_msg_format[];
@@ -3230,22 +3230,23 @@ void draw_quartu_cutscene_messages(void) {
                               (void *)quartu_cutscene_msg_color, buf, (void *)length);
 }
 
-/* ---- Puffs (1425) ---- */
+/* ---- Bubbles (1425) ---- */
 
 /* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
 extern void spawn_bubble_particle_v(float, float, char *, float *) __asm__("func_L00_0026FF20");
-extern int l15_puff_emission_random_range SDATA(l15_puff_emission_random_range); /* 3 */
-extern float quartu_puff_rise_speed SDATA(quartu_puff_rise_speed); /* 6 metres a second */
+extern int l15_bubble_emission_random_range SDATA(l15_bubble_emission_random_range); /* 3 */
+extern float quartu_bubble_rise_speed SDATA(quartu_bubble_rise_speed); /* 6 metres a second */
 
-/* Blows a puff up in every second frame, on the average. Its first variable goes to the puff: -1 for one of the six, 8
-   for the others (assumed: how far it goes). */
-void puff_emitter_update(Moby *moby) {
+/* Under water: lets a bubble go in every second frame, on the average. Its first variable is the height of the surface
+   for the bubble: -1 for one of the six (the water where the hero is), 8 for the others. That is far below them, so
+   those bubbles fade out at once. */
+void bubble_emitter_update(Moby *moby) {
     float velocity[4];
     float *data = ((float *)moby->pvars);
-    if (random_integer_below(l15_puff_emission_random_range - 1) == 0) {
+    if (random_integer_below(l15_bubble_emission_random_range - 1) == 0) {
         char *pos = (char *)&moby->pos;
         clear_vector(velocity);
-        velocity[2] = random_float_between(0.75f, 1.5f) * quartu_puff_rise_speed * g_frame_time;
+        velocity[2] = random_float_between(0.75f, 1.5f) * quartu_bubble_rise_speed * g_frame_time;
         spawn_bubble_particle_v(random_float_between(0.06f, 0.12f) * 210000.0f, *data, pos, velocity);
     }
 }

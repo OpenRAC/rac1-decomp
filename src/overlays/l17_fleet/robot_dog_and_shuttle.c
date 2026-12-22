@@ -550,7 +550,7 @@ extern char *fleet_cuboids MACRO_ADDR;
 
 extern float shuttle_scale_near SDATA(shuttle_scale_near);
 extern float shuttle_scale_far SDATA(shuttle_scale_far);
-extern int fleet_shown_help_message SDATA(fleet_shown_help_message);
+extern int fleet_help_message_owner SDATA(fleet_help_message_owner);
 
 /* The shuttle is at one of two stops: ShuttleVars.stop */
 enum ShuttleStop { LAUNCH_BAY = 0, OBSERVATION_DECK = 1 };
@@ -673,7 +673,7 @@ void shuttle_1448_update(Moby *moby) {
 #endif
             ) {
                 update_shuttle_help_message(moby);
-                if ((pad0_pressed & PAD_TRIANGLE) && fleet_shown_help_message == HELP_SLOT_SHUTTLE) {
+                if ((pad0_pressed & PAD_TRIANGLE) && fleet_help_message_owner == HELP_SLOT_SHUTTLE) {
                     int question = vars->question;
                     if (question >= 0) {
                         vars->go = 1;

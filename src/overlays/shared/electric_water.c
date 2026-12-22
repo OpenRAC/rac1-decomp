@@ -160,8 +160,8 @@ enum FloorButtonState { BUTTON_IS_UP = 1, BUTTON_IS_PRESSED = 2 };
    along the wire nearest to the hero, and a hero who stands in it gets a shock, with a bright fog. One of its
    switches turns it off, with a clock on the screen; it goes on again after that time, or when the hero gets to the
    other side.
-   BUG (assumed): the fog is only put back when the water goes off by itself while the hero stands in it; who
-   leaves earlier takes it along. */
+   BUG: the fog is only put back when the water goes off by itself while the hero stands in it. Who leaves earlier
+   takes it along, as nothing else on Quartu puts it back. */
 void electric_water_update(Moby *m) {
     extern float quartu_camera_pos[];
     float unused_vector_argument[4];
@@ -586,7 +586,7 @@ void start_water_bolt(Moby *m) {
     }
 }
 
-extern char hero_globals_base[]; /* its first byte is gold_weapon_purchased[ITEM_TESLA_CLAW] (assumed) */
+extern char hero_globals_base[]; /* its first byte is gold_weapon_purchased[ITEM_TESLA_CLAW] */
 extern char hero_gravity_dir[];
 /* The wave: its phase goes on by `speed` each frame and by `step` from point to point. */
 extern float water_bolt_wave_phase_speed SDATA(water_bolt_wave_phase_speed);
@@ -968,7 +968,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
         vars->life = scale_ticks(240);
         vars->owner = (Moby *)owner;
         m->alpha = 48;
-        m->flags |= MOBY_FADES;
+        m->flags |= MOBY_BLENDS_ADD;
         m->rot.z = fast_atan2(way[0], way[1]);
         m->rot.y = -fast_atan2(vector_length_xy(way), way[2]);
         moby_build_matrix(m);
@@ -1008,7 +1008,7 @@ typedef struct RingVars {
 
 /* A ring under water: one frame. The hero starts the run at any ring of the group and must swim through all of them in
    time. Rings that are done are green. When all are, they flash, and it is saved. The time is that of the
-   ring that they swim through first, or 900 frames when the ring that keeps the count has none (a mix-up, assumed).
+   ring that they swim through first, but 900 frames when the ring that keeps the count has none.
    BUG (assumed): through a ring is below 0.2 on one side of it, but any distance (within its radius) on the other. */
 void underwater_ring_update(Moby *m) {
     RingVars *vars = (RingVars *)m->pvars;
@@ -1212,7 +1212,8 @@ void codebot_update(Moby *m) {
                     quartu_banner_frames_left = scale_ticks(180);
                     items = gSpecialItems;
                     items[SPECIAL_ITEM_CODEBOT] = 1;
-                    items[120] = 1; /* in the list of what is new (assumed) */
+                    /* the fleet's mission in the water tanker is done (MISSION_IF_SPECIAL_ITEM) */
+                    items[SPECIAL_ITEM_FLEET_CODEBOT_FOUND] = 1;
                     m->state = CODEBOT_IS_GONE;
                     memcard_Save(0, -1);
                 }
@@ -1227,7 +1228,7 @@ void codebot_update(Moby *m) {
 extern Hero g_hero_r __asm__("D_0013F450");
 extern PadState g_controller_state;
 extern Moby *quartu_mobys_m __asm__("D_L15_00160058") MACRO_ADDR;
-extern int quartu_shown_help_message MACRO_ADDR;
+extern int quartu_help_message_owner MACRO_ADDR;
 
 /* Moby.state of the pad */
 enum GiantClankPadState {
@@ -1242,12 +1243,12 @@ typedef struct GiantClankPadVars {
     u8 pad_00[96];
     s32 giant; /* 0x60 moby number of the giant */
     u8 pad_64[4];
-    s32 unk_68; /* 0x68 always -1 */
+    s32 unk_68; /* 0x68 only set: -1 */
     u8 pad_6C[4];
     s32 removed; /* 0x70 moby number of one that is gone when the giant is there, -1 none */
 } GiantClankPadVars;
 
-#define PROMPT_GIANT_PAD 4 /* quartu_shown_help_message */
+#define PROMPT_GIANT_PAD 4 /* quartu_help_message_owner */
 
 /* A frame of the pad for giant Clank. Who stands on it can press Triangle to become a giant; on Quartu also to become
    small again. Each change starts its scene, and on Quartu its music. */
@@ -1312,7 +1313,7 @@ void giant_clank_pad_update(Moby *m) {
             }
             if ((g_controller_state.pressed & PAD_TRIANGLE) == 0)
                 return;
-            if (quartu_shown_help_message != PROMPT_GIANT_PAD)
+            if (quartu_help_message_owner != PROMPT_GIANT_PAD)
                 return;
             if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (level = g_current_level_index) == LEVEL_QUARTU) {
                 giant = quartu_mobys_m;

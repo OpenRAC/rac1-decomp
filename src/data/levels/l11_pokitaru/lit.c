@@ -37,7 +37,7 @@ u32 pokitaru_effect_texture_data_base[] DATA_SECTION(D_L11_0015F520) = {
 
 u32 pokitaru_zero_vec[5] DATA_SECTION(D_L11_0015F660) = {0};
 
-float pokitaru_shown_help_message[] DATA_SECTION(D_L11_0015F674) = {
+float pokitaru_help_message_owner[] DATA_SECTION(D_L11_0015F674) = {
 #include "data_inc/l11/D_L11_0015F674.inc"
 };
 

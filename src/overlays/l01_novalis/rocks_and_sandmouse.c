@@ -679,7 +679,7 @@ void agnogg_ship_update(Moby *moby) {
                         items[15] = 1; /* the first scene was shown */
                     }
                 }
-                hide_hero_ship(); /* hides the ship of the hero (assumed) until show_hero_ship below */
+                hide_hero_ship(); /* until show_hero_ship below */
                 if (is_point_in_cuboid(&((Hero *)VIA_BASE(g_hero))->motion.pos, vars->cuboid) != 0) {
                     moby->flags = moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                     moby->collision = moby->pclass->collision;
@@ -991,9 +991,9 @@ void pool_tiles_and_effects_update(Moby *moby) {
                 layout->first_y = -8.0f;
                 layout->step_x = 1.0f;
                 layout->step_y = 1.0f;
-                layout->unk_18 = 0.9f;
+                layout->mirror_scale = 0.9f;
                 layout->wave_rate = 0.1f;
-                /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
+                /* 45 degrees down. Of length 0.82, not 1: 0.57735 is 1 / sqrt(3). */
                 heading = fast_atan2(novalis_directional_lights[4], novalis_directional_lights[5]);
                 layout->light_x = FastCos(heading) * 0.57735f;
                 layout->light_y = FastSin(heading) * 0.57735f;
@@ -1677,7 +1677,7 @@ extern unsigned char level_available[]; /* the player has the coordinates of the
 extern MoveUsage usage_stats[];
 extern MoveUsage help_records[];
 extern HelpState novalis_help_popup_state;
-extern int novalis_look_stat_timer MACRO_ADDR; /* -1: looking around has been counted (assumed) */
+extern int novalis_look_stat_timer MACRO_ADDR; /* -1: looking around has been counted */
 extern int novalis_look_stat_count MACRO_ADDR; /* how often the player looked around */
 extern Moby *novalis_updated_mobys MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
@@ -2055,7 +2055,8 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                         }
                     }
                 }
-                /* A ship crashes in the first two seconds, with a trail behind both wings (assumed). */
+                /* A ship crashes in the first two seconds, with a flame behind both engines (points 1 and 2 of its
+                   model). */
                 if (novalis_cutscene_state.scene == 5 && novalis_cutscene_state.frame < scale_ticks(120)) {
                     ship = novalis_cutscene_state.mobys[2];
                     if (ship != 0) {

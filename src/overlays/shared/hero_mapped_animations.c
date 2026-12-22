@@ -1457,8 +1457,8 @@ void show_health_hud(void) {
                      health_hud_bank_data, 8);
 }
 
-/* No linked moby. That is all that the levels without a hoverboard need: they call this where Rilgar, which has one,
-   calls hero_update_linked_target (assumed). So here the functions for the linked moby never do anything. */
+/* No linked moby. That is all that the levels without a hoverboard need: they call this where Rilgar and Kalebo III,
+   which have one, call hero_update_linked_target. So here the functions for the linked moby never do anything. */
 void clear_hero_mapped_moby_animation_state(void) {
     Hero *base = &g_hero;
     *(int *)&base->linked_moby = 0;

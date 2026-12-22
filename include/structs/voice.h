@@ -21,7 +21,7 @@ typedef struct VoicePoolRow {
     s32 volume;
     s32 pitch_bend;
     struct Moby *owner;
-    s32 owner_context; /* a SoundUpdater that plays it (assumed to be 0 for others) */
+    s32 owner_context; /* a SoundUpdater that plays it, 0 for others */
     Vec4f position;
 } VoicePoolRow;
 

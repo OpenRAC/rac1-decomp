@@ -553,7 +553,8 @@ extern char rilgar_fmt_race_time_value[];
 
 /* Draws the score, once the hero has the Zoomerator, the prize of the first race, and the time as
    minutes, seconds and hundredths. Both are in the middle: rilgar_fmt_race_score_width and _time_width give the text
-   whose width counts, so that the changing numbers do not make it jump (assumed).
+   whose width counts. For the time it has zeros in place of the numbers, so that these do not make it jump; the one
+   for the score is "%s: %d", so the line moves when the width of the number changes.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui/hud/002661a0.c, FUN_L05_00266710. */
 int draw_hud_timer(HudElement *e) {
     char text[64];

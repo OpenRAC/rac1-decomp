@@ -182,7 +182,7 @@ void hoven_water_tile_update(Moby *moby) {
                 look->first_y = -8.0f;
                 look->step_x = 1.0f;
                 look->step_y = 1.0f;
-                look->unk_18 = 0.9f;
+                look->mirror_scale = 0.9f;
                 look->wave_rate = 0.1f;
                 angle = fast_atan2(*(float *)((light = hoven_directional_lights) + 16), *(float *)(light + 20));
                 look->light_x = FastCos(angle) * light_length;
@@ -332,7 +332,7 @@ void link_hoven_water_tiles(int number) {
 /* How a moby walks about near its home (update_object_wander_movement). Speeds are per frame. */
 typedef struct WanderState {
     Vec4f home; /* 0x00 */
-    f32 radius; /* 0x10 its size (assumed, as in structs/wander.h); not read */
+    f32 radius; /* 0x10 how far it stays from walls */
     f32 speed; /* 0x14 */
     f32 turn_rate; /* 0x18 */
     f32 max_distance; /* 0x1C from its home */
@@ -456,7 +456,7 @@ extern int store_moby_in_suck_cannon(void *, void *, void *, float);
 
 /* SuckHooks.store of an anklebiter. SuckHooks.fire has the same code but calls the function that fires it; the
    decompilation counts such copies as one function. So the arguments go on as they came, although storing needs only
-   the first two. Returns 0 when the cannon did not take it (or, for the fire, when the shot is over; assumed). */
+   the first two. Returns 0 when the cannon could not take it (or, for the fire, could not fire it). */
 int store_hoven_anklebiter_in_suck_cannon(Moby *moby, void *velocity, void *target, float height) {
     int done = store_moby_in_suck_cannon(moby, velocity, target, height);
     if (done == 0) {
@@ -906,7 +906,7 @@ void hoven_anklebiter_update(Moby *m) {
                 m->anim_speed = 0.0f;
                 SetDeathBits(m, 0, -1);
                 m->state = BITER_BURSTS;
-                m->flags |= 8;
+                m->flags |= MOBY_SEE_THROUGH;
             } else if (m->pos.z < 10.0f) {
                 SetDeathBits(m, 0, -1);
                 {
@@ -1532,7 +1532,8 @@ void HovenPlatformUpdate(Moby *moby) {
 /* ---- The miner ---- */
 
 #define RARITANIUM 1 /* of gSpecialItems */
-#define GOT_SPECIAL_ITEM 96 /* a second list in gSpecialItems: what the hero ever got (assumed) */
+/* RARITANIUM + 96 is SPECIAL_ITEM_GOT_RARITANIUM of enums/special_item.h: it stays when the hero trades it away. */
+#define GOT_SPECIAL_ITEM 96
 #define HAS_RARITANIUM ((u8 *)gSpecialItems)[RARITANIUM]
 
 /* Vars of the miner */
@@ -1717,8 +1718,8 @@ typedef struct TrooperVars {
     ColorFade fade; /* 0x060 */
     Knockback knock; /* 0x070 */
     MobyWalk walk; /* 0x0D0 */
-    JointTurn body; /* 0x120 */
-    JointTurn arms; /* 0x1A0 they hold the gun (assumed) */
+    JointTurn head; /* 0x120 */
+    JointTurn chest; /* 0x1A0 with the arms and the gun */
     Vec4f home; /* 0x220 */
     f32 range; /* 0x230 how far it sees */
     u8 pad_234[8];
@@ -1736,7 +1737,7 @@ typedef struct TrooperVars {
     s32 path_point; /* 0x260 */
     f32 leave_path_distance; /* 0x264 from the target */
     u8 is_ambush; /* 0x268 1 or 2: hidden until it wakes; 1: it also breaks the crates in its way */
-    u8 goes_after_scene; /* 0x269 1: it is deleted when the hero was put in a place for a scene (assumed) */
+    u8 goes_after_teleport; /* 0x269 1: it is deleted when a teleporter puts the hero down within 30 metres */
     u8 pad_26A[2];
     s32 area_path; /* 0x26C of hoven_paths, all round its place; -1 none */
     s32 camera_cuboid; /* 0x270 it is only there while the camera is in there; -1 always */
@@ -1840,7 +1841,7 @@ void blarg_trooper_294_update(char *m) {
     char **near;
 
     vars = (TrooperVars *)moby->pvars;
-    set_joint_turn_cheat_scale(&vars->body, 3.0f);
+    set_joint_turn_cheat_scale(&vars->head, 3.0f);
 
     if (hoven_game_mode == GAME_MODE_CUTSCENE) {
         goto hide;
@@ -1848,7 +1849,7 @@ void blarg_trooper_294_update(char *m) {
     if (moby->state >= TROOPER_CHASES) {
         SHOW_BOTH(moby, vars->gun)
     }
-    if (vars->goes_after_scene != 0) {
+    if (vars->goes_after_teleport != 0) {
         Hero *hero = (Hero *)VIA_BASE(g_hero);
         if (hero->state.current == HERO_STATE_IDLE && hero->state.prev == HERO_STATE_AT_TARGET_POSE) {
             if (vec_distance_xy(&moby->pos, &hero->motion.pos) < 30.0f) {
@@ -2042,8 +2043,8 @@ void blarg_trooper_294_update(char *m) {
                 }
                 {
                     float half = yaw * 0.5f;
-                    vars->body.yaw = half;
-                    vars->arms.yaw = half;
+                    vars->head.yaw = half;
+                    vars->chest.yaw = half;
                 }
             }
             steer_blarg_trooper_toward_point(moby, (float *)&target->pos, vars->weave, 0.0f);
@@ -2079,7 +2080,7 @@ void blarg_trooper_294_update(char *m) {
                     moby_point_position(vars->gun, 0, v);
                     FastVecSub(way, &lock.ground_point, v);
                     shot_yaw = fast_atan2(way[0], way[1]);
-                    body_yaw = FastAddRots(moby->rot.z, vars->arms.yaw);
+                    body_yaw = FastAddRots(moby->rot.z, vars->chest.yaw);
                     shot_yaw = (FastDiffRots(shot_yaw, body_yaw) > DEG(13)) ? body_yaw : shot_yaw;
                     pitch = vector_length_xy(way);
                     pitch = fast_atan2(pitch, way[2]);
@@ -2123,8 +2124,8 @@ void blarg_trooper_294_update(char *m) {
             } else if (f < -DEG(45)) {
                 f = -DEG(45);
             }
-            vars->body.yaw = f * 0.7f;
-            vars->arms.yaw = f * 0.4f;
+            vars->head.yaw = f * 0.7f;
+            vars->chest.yaw = f * 0.4f;
             if (vec_distance_xy(&moby->pos, &vars->home) < 1.0f) {
                 moby->state = TROOPER_WAITS;
             }
@@ -2177,11 +2178,11 @@ end:
     }
     update_blarg_trooper_attachment((unsigned char *)moby);
     if (moby->flags & MOBY_MIRRORED) {
-        vars->body.yaw = -vars->body.yaw;
-        vars->arms.yaw = -vars->arms.yaw;
+        vars->head.yaw = -vars->head.yaw;
+        vars->chest.yaw = -vars->chest.yaw;
     }
-    update_joint_turn(moby, &vars->body, 5, g_frame_scale_sq * 0.018f, g_frame_scale_sq * 0.3f);
-    update_joint_turn(moby, &vars->arms, 6, g_frame_scale_sq * 0.024f, g_frame_scale_sq * 0.3f);
+    update_joint_turn(moby, &vars->head, 5, g_frame_scale_sq * 0.018f, g_frame_scale_sq * 0.3f);
+    update_joint_turn(moby, &vars->chest, 6, g_frame_scale_sq * 0.024f, g_frame_scale_sq * 0.3f);
     return;
 }
 
@@ -2309,8 +2310,8 @@ void set_blarg_trooper_aim_yaw_offsets(char *m, float *pos) {
     } else if (yaw < -DEG(70)) {
         yaw = -DEG(70);
     }
-    vars->body.yaw = yaw * 0.35f;
-    vars->arms.yaw = yaw * 0.8f;
+    vars->head.yaw = yaw * 0.35f;
+    vars->chest.yaw = yaw * 0.8f;
 }
 
 /* Deletes a trooper and its gun. It counts as dead, but leaves no bolts. */
@@ -2448,7 +2449,7 @@ typedef struct GunshipVars {
     s32 is_for_turret; /* 0x0C0 1: it comes while the hero is in the turret, again and again */
     s32 return_timer; /* 0x0C4 for that */
     u8 pad_0C8[8];
-    Manip pilot_head; /* 0x0D0 (assumed) */
+    Manip pilot_head; /* 0x0D0 for the cheat with big heads */
 } GunshipVars;
 
 enum GunshipState {

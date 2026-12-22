@@ -404,7 +404,7 @@
 #define rilgar_hero_state_12_jump_velocity_keys                      D_L05_0017C4C0
 #define rilgar_velocity_particle_texture_ptr                         D_L05_001B2940
 #define rilgar_random_particle_textures_ptr                          D_L05_001B2948
-#define rilgar_shown_help_message                                    D_L05_0015F674
+#define rilgar_help_message_owner                                    D_L05_0015F674
 #define rilgar_death_height                                          D_L05_0015F718
 #define rilgar_hero_hover_end_tap_timer                              D_L05_0015F758
 #define rilgar_idle_fidgets                                          D_L05_00179DF0
@@ -465,6 +465,9 @@
 #define spawn_chip_particle                                          func_L05_0029CCB8
 #define rilgar_mobys                                                 D_L05_00160098
 #define rilgar_slot_buffers                                          D_L05_00187540
+#define rilgar_moby_update_table                                     D_L05_00219000
+#define rilgar_camera_types                                          D_L05_00219800
+#define rilgar_sound_box_updates                                     D_L05_00219900
 #define update_hero_hoverboard_trick_score                           func_L05_00254838
 #define draw_hud_progress_and_rank                                   func_L05_00266D10
 #define electric_gate_update                                         func_L05_0030F130

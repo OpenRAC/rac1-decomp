@@ -31,7 +31,7 @@ int send_dma_to_stash_slot(int address, unsigned int slot, int offset, int qwc) 
     return 0;
 }
 
-/* How long a block is, in units of 16 bytes, or STASH_NO_BLOCK. Nothing calls it. */
+/* How long a block is, in units of 16 bytes, or STASH_NO_BLOCK. */
 int GetStashSlotSize(unsigned int slot) {
     if (slot >= STASH_BLOCKS)
         return STASH_NO_BLOCK;

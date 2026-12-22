@@ -66,7 +66,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float fleet_death_height MACRO_ADDR;
-extern int fleet_shown_help_message MACRO_ADDR;
+extern int fleet_help_message_owner MACRO_ADDR;
 extern int fleet_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int fleet_hero_hover_end_tap_timer SDATA(fleet_hero_hover_end_tap_timer);
 
@@ -97,7 +97,7 @@ void l17_hero_update_transitions(void) {
 #define item_defs fleet_item_defs
 #define level_render_setup_packet_default fleet_render_setup_packet_default
 #define set_hero_idle_state_for_vehicle_mode l06_set_hero_idle_state_for_vehicle_mode
-#define shown_help_message fleet_shown_help_message
+#define level_help_message_owner fleet_help_message_owner
 #define hero_hover_end_tap_timer fleet_hero_hover_end_tap_timer
 #define level_death_height fleet_death_height
 #include "overlays/shared/hero_update_transitions.inc"
@@ -114,7 +114,7 @@ void l17_hero_update_transitions(void) {
 #undef item_defs
 #undef level_render_setup_packet_default
 #undef set_hero_idle_state_for_vehicle_mode
-#undef shown_help_message
+#undef level_help_message_owner
 #undef hero_hover_end_tap_timer
 #undef level_death_height
 }

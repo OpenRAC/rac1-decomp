@@ -22,7 +22,8 @@ int find_edge_left_of_point(Vec4 *point, Vec4 *corners, int count) {
     return 0;
 }
 
-/* The last five instructions of the function above once more. Nothing calls them. */
+/* The last five instructions of the function above: in the game the two are one function
+   (config/overlays/joined.tsv). */
 INCLUDE_ASM("asm/overlays", func_L04_0024D534);
 
 /* Writes the place on the edge from `from` to `to` that is closest to `point` into `out`. It crosses the line of the

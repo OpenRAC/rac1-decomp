@@ -109,7 +109,7 @@ the aim is where the camera looks.
   mark there. The bomb goes off when it touches something, or after 300 ticks.
 - **Hit**: 2 damage to what it touches. The blast also does 2: at once to all in a ball with a radius of 0.5 (1 gold),
   which then grows for 15 ticks to 2.5 (5.5 gold). A bomb that was in water for 20 ticks has no blast damage.
-  It can hurt the hero after its first 10 ticks (assumed).
+  It can hurt the hero after its first 10 ticks.
 
 ### Mine Glove
 
@@ -328,7 +328,6 @@ US and PAL v1.00 differ from v2.00 in these ways:
 ## Unknown
 
 - Animation 130 of the hero, which `walloper_update` tests for, and who reads the factor that it sets.
-- Whether the marks **(assumed)** above are right in the running game.
 - Classes 166 and 167 have no name in `moby_class.h`. 166 is a spawner that is no weapon.
 - `select_doom_bot_target` stops testing for walls after the first creature that is more than 30 away. That looks like a
   mistake.

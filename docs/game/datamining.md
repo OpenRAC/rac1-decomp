@@ -472,5 +472,5 @@ Functions per level (all / level-unique / unique bytes): smallest 00
 - What set `gGameMode` to -1 in development builds, and can the saved-mode
   field still do it?
 - What special item 3 is.
-- Does the code system work in game as derived (pad 0 only, while `unk18C`
+- Does the code system work in game as derived (pad 0 only, while `ignore_polls`
   is zero)?

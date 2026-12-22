@@ -737,7 +737,7 @@ typedef struct HoverboardCameraUnused {
 CAMERA_SIZE(HoverboardCameraUnused, 0x50);
 
 typedef struct HoverboardCameraTarget {
-    Vec4A pos; /* 0x00 a point above the hero, kept above the water (assumed) while the camera moves */
+    Vec4A pos; /* 0x00 a point above the hero; on Rilgar and Kalebo III kept above a fixed height */
     u8 pad10[16];
     Vec4A up; /* 0x20 minus the hero's gravity */
     Vec4A start; /* 0x30 the direction where yaw is 0 */
@@ -806,7 +806,7 @@ typedef struct HoverboardCameraState {
     Vec4A board_up; /* 0x1A0 kept in the overhead mode, not read */
     Vec4A bias; /* 0x1B0 is added to its goal; nothing sets it but to 0 */
     Vec4f bias_velocity; /* 0x1C0 */
-    Vec4A target_pos; /* 0x1D0 target.pos before it was kept above the water (assumed) */
+    Vec4A target_pos; /* 0x1D0 target.pos before it was kept above that height */
 } HoverboardCameraState;
 CAMERA_AT(HoverboardCameraState, target, 0x80);
 CAMERA_AT(HoverboardCameraState, side, 0x100);

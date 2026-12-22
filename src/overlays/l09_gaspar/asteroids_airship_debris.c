@@ -1281,7 +1281,7 @@ extern int g_current_level_index MACRO_ADDR;
 /* A display that breaks in three steps, one for each hit: MOBY_CLASS_DISPLAY, 1298, 1299, and at last 1300, the
    remains, which have no update. Each hit throws out sparks and small explosions. BUG: SetDeathBits gets the third
    moby, which was made here and has save_id 0, and not the display that the level placed. So that one is whole again
-   on a later visit (assumed). Moby.command counts down the time in which it cannot be hit.
+   on a later visit. Moby.command counts down the time in which it cannot be hit.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l09/gameplay/entities/0021e538.c, FUN_L09_002edc30. */
 void display_update(Moby *moby) {
@@ -2470,7 +2470,7 @@ enum TurretPoint {
 #define TURRET_MAX_PITCH DEG(30)
 #define TURRET_SEAT_RANGE 1.2f
 #define TURRET_SHOT_SPEED 60.0f /* per second */
-#define RETICLE_TURRET 13 /* which picture (assumed) */
+#define RETICLE_TURRET 13 /* the picture, for GetEffectTex */
 
 typedef struct TurretVars {
     Manip barrels; /* 0x00 turns joint 0 by pitch */

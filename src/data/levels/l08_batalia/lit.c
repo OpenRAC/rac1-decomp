@@ -35,7 +35,7 @@ u32 batalia_rendered_frame_count[] DATA_SECTION(D_L08_0015F4F8) = {
 
 u32 batalia_zero_vec[5] DATA_SECTION(D_L08_0015F660) = {0};
 
-u32 batalia_shown_help_message[2] DATA_SECTION(D_L08_0015F674) = {0};
+u32 batalia_help_message_owner[2] DATA_SECTION(D_L08_0015F674) = {0};
 
 float batalia_big_head_cutscene_fov_scale DATA_SECTION(D_L08_0015F67C) =
 #include "data_inc/l08/D_L08_0015F67C.inc"

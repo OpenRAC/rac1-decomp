@@ -1782,7 +1782,7 @@ float force_field_uvs[] DATA_SECTION(D_L15_001CE550) = {
 #include "data_inc/l15/D_L15_001CE550.inc"
 };
 
-float force_field_spark_corners[] DATA_SECTION(D_L15_001CE570) = {
+float force_field_top_corners[] DATA_SECTION(D_L15_001CE570) = {
 #include "data_inc/l15/D_L15_001CE570.inc"
 };
 

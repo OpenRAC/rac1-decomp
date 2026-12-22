@@ -1,7 +1,7 @@
 /*
  * Vibration of the controller: eight waves (ActuatorWave) that are mixed to a strength for each of the two motors.
- * Nothing in the C calls the mixer, and system/pad.c never sends a strength to the pad, so this game does not vibrate
- * (assumed: nothing in assembly does it either).
+ * Nothing calls the mixer, in no program, and system/pad.c never sends a strength to the pad, so this game does not
+ * vibrate.
  *
  * The second function has nothing to do with it: it gives all texture memory of the GS back.
  *

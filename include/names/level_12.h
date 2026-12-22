@@ -248,7 +248,7 @@
 #define anklebiter_drop_speed                                D_L12_00161958
 #define anklebiter_drop_gravity                              D_L12_0016195C
 #define anklebiter_suck_anims                                D_L12_00161968
-#define hoven_shown_help_message                             D_L12_0015F674
+#define hoven_help_message_owner                             D_L12_0015F674
 #define hoven_death_height                                   D_L12_0015F718
 #define hoven_hero_hover_end_tap_timer                       D_L12_0015F758
 #define hoven_hero_run_step_start_frames_1                   D_L12_0015F7BC
@@ -307,4 +307,8 @@
 #define electric_arc_life_ticks                              D_L12_00161E84
 #define electric_arc_fade_out_ticks                          D_L12_00161E88
 #define planetbuster_fall_rot                                D_L12_00161FD0
+#define hoven_moby_update_table                              D_L12_0020CE80
+#define hoven_camera_types                                   D_L12_0020D580
+#define hoven_sound_box_updates                              D_L12_0020D680
+#define hoven_unused_float_001620BC                          D_L12_001620BC
 #define hoven_scrolling_second_layer_fixed_alpha             D_L12_00162154

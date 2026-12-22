@@ -146,7 +146,7 @@ struct ArmedTransportVars {
     f32 speed; /* 0x170: per frame */
     f32 node_length; /* 0x174: of the first piece of the path, used for all */
     f32 turn_velocity; /* 0x178 */
-    f32 door_angle; /* 0x17C: joint 2: assumed to be a door, it opens for the passengers */
+    f32 door_angle; /* 0x17C: of joint 2, which opens by 90 degrees before the passengers get out, and shuts after it */
     f32 door_velocity; /* 0x180 */
     s32 unload_timer; /* 0x184 */
     f32 tilt_velocity; /* 0x188: a hit tilts it */
@@ -1355,7 +1355,7 @@ void compute_armed_transport_path_headings(void *arg) {
     }
 }
 
-/* Turns the door of the transport (assumed; joint 2) to door_angle. */
+/* Turns the door of the transport (joint 2) to door_angle. */
 void update_armed_transport_joint_animation(char *moby) {
     float ticks = g_frame_scale_sq;
     float stiffness = ticks * 0.03f;

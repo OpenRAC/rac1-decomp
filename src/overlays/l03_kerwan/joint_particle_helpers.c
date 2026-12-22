@@ -20,7 +20,8 @@ extern CutsceneState kerwan_cutscene_state;
 #define SPARK_ACTOR 3 /* in CutsceneState.mobys */
 
 /* In scene 5, from tick 900 to 1100, lets four particles a frame fly from the first two points of the fourth
-   actor. No caller was found, and who that actor is was not looked up. */
+   actor. update_cutscene_playback calls it on Kerwan. In the data of PAL v2.00 scene 5 (Robot Qwark) has only one
+   actor, so which scene this was made for is not known. */
 void emit_cutscene_sparks(void) {
     float pos[4], velocity[4];
     CutsceneState *state;

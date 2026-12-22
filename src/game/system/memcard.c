@@ -1228,8 +1228,8 @@ void memcard_update_state(void) {
             }
             break;
 
-        /* BUG (assumed): this step and the next set `sub` to the number of the step that follows, not `state`. So
-           this one would read the file again each frame. No job for it is seen in this program. */
+        /* BUG: this step and the next set `sub` to the number of the step that follows, not `state`. So this one would
+           read the file again each frame. No code asks for it (MemoryCardState.job). */
         case CARD_READ_EMPTY_SAVE: {
             McTemplate *template;
             s32 size;

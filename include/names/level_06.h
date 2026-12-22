@@ -573,7 +573,7 @@
 #define blarg_hero_run_jump_anim_ids                            D_L06_0017C658
 #define blarg_hero_anim_blend_curves                            D_L06_0017C670
 #define blarg_hero_state_d_jump_velocity_keys                   D_L06_0017C7A0
-#define blarg_shown_help_message                                D_L06_0015F674
+#define blarg_help_message_owner                                D_L06_0015F674
 #define blarg_death_height                                      D_L06_0015F718
 #define blarg_hero_hover_end_tap_timer                          D_L06_0015F758
 #define blarg_hero_run_step_start_frames_1                      D_L06_0015F7BC
@@ -668,3 +668,8 @@
 #define toxic_gas_puff_drift                                    D_L06_00161DA8
 #define toxic_gas_puff_drift_scale                              D_L06_00161DAC
 #define toxic_gas_puff_spread                                   D_L06_00161DB0
+#define blarg_moby_update_table                                 D_L06_00201F00
+#define blarg_tfrag_packed_texture_refs                         D_L06_001C5480
+#define blarg_tie_packed_texture_refs                           D_L06_001C7180
+#define blarg_camera_types                                      D_L06_00202780
+#define blarg_sound_box_updates                                 D_L06_00202880

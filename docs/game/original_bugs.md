@@ -23,7 +23,7 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | A near target of low priority can beat one of high priority | `update_hero_target_tracking` |
 | Automatic aim: after the first target it finds, the angle of the others is measured from that one | `select_auto_aim_target_moby` |
 | The yaw between two camera places jumps by a full turn where it wraps | `compute_spherical_offset_from_positions` |
-| The text for a trick counts turns where degrees were meant (assumed), so one turn gives "1 Flips" | `draw_trick_combo_hud` |
+| The text for a trick counts turns where degrees were meant, so one turn gives "1 Flips" | `draw_trick_combo_hud` |
 | Drops of a splash start a little off: x is used where y should be | `emit_hero_surface_effect_burst` |
 
 ## Time, and differences between 50 and 60 Hz
@@ -48,7 +48,7 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | The help that tells to try a weapon should wait when it was used lately; it looks at the wrong row and does not | `help_hints_update_l02`, `help_hints_update_l04`, `help_hints_update_l05` |
 | Drowning, and a hard press of Cross under water, save the time and level of a use even when it does not count | `COUNT_USE` in `hero_enter_state.inc`, `hero_update_movement.inc` |
 | The flame of the gold Pyrocitor should have swapped colours too; only its pictures are different | `spawn_flame_particle` |
-| The default speed of the Visibomb is divided before it is taken off (assumed) | `visibomb_missile_update` |
+| The default speed of the Visibomb is divided before it is taken off | `visibomb_missile_update` |
 | A mine of Kerwan, and the Mine Glove, make more debris the further away the camera is (assumed) | `mine_layer_mine_update` |
 | Pieces that break off ignore the gravity they are given | `SpawnBreakFragment` |
 | The last row and column of a map are never uncovered | `reveal_map_around_position` |
@@ -65,10 +65,10 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | A hit while the colour of the last one goes back makes the colour jump | `StartColorFade` |
 | An angle below -180 degrees is not brought back | `normalize_angle` |
 | Hits round a point give the flags as the damage | `hit_mobys_around_moby_point` |
-| The electric beam of the plasmabots hurts while it is off (assumed) | `electric_beam_update` |
+| The electric beam of the plasmabots hurts while it is off | `electric_beam_update` |
 | A shot of a sentrybot does not stop at walls or after its time | `sentrybot_projectile_update` |
-| A scoutbot on its way home with no ground below it stays in that state (assumed) | `scoutbot_update` |
-| Fog of the electric water goes along with a hero who leaves the water early (assumed) | `electric_water_update` |
+| A scoutbot on its way home with no ground below it stays in that state | `scoutbot_update` |
+| Fog of the electric water goes along with a hero who leaves the water early | `electric_water_update` |
 | Doors and bridges mix up the sounds of their ends | `door_update`, `bridge_update` |
 
 ## By planet
@@ -89,14 +89,14 @@ PAL version ([gameplay.md](gameplay.md#frames-and-time)).
 | Batalia | The skill point for the bomber tanks needs only the first two (assumed) | `update_bomber_tank_damage_and_aim` |
 | Batalia | The bolt thieves look for a class of bolts that the level does not have, so they never take one | `build_bolt_thief_target_list` |
 | Batalia | With mirrored levels the ships in the radar of the cannon are not mirrored; the rockets are | `draw_batalia_cannon_hud` |
-| Orxon | The upper half of a force field does not hit (assumed) | `hit_mobys_in_force_field` |
+| Orxon | The upper half of a force field does not hit | `hit_mobys_in_force_field` |
 | Orxon | A bomb does not hurt what it touches before it explodes | `bomb_938_update` |
-| Pokitaru | The flight cannot be won while the jet has no rockets: the tankers are not counted then (assumed) | `update_ship_lock_on_target` |
+| Pokitaru | The flight cannot be won while the jet has no rockets: the tankers are not counted then | `update_ship_lock_on_target` |
 | Pokitaru | The jet takes a crate from any height, far above or below it | `ship_crate_update` |
 | Hoven | The third animation of the anklebiters is never chosen | `select_hoven_anklebiter_pursuit_animation` |
 | Gemlik | A hover fighter only goes up and down | `hover_fighter_update` |
 | Oltanis | Catching the shuttle again while it speeds up makes it jump to its normal speed | `swing_shuttle_update_l14` |
-| Oltanis | A taxi can start from the wrong stop (assumed) | `taxi_update_l14` |
+| Oltanis | A taxi can start from the wrong stop | `taxi_update_l14` |
 | Quartu | One enemy outside is enough for a door to close | `swinging_door_update` |
 | Quartu | The rocket of an Ultramech always starts level | `ultramech_unlimited_update` |
 | Kalebo III | The skill point of the grind rail can be had without staying on the rail (assumed) | `grindrail_skill_point_update` |
@@ -117,7 +117,7 @@ differently.
 - `steer_swarm_member` (Eudora): the distance to a place that nothing sets.
 - `airship_part_update` (Gaspar), `gunship_part_update` (Batalia), `gadgebot_teleport_pad_update` (Orxon),
   `process_gadgebot_interaction_candidate`: sparks and drops get left-over speeds.
-- `robosquawker_update` (Gemlik) and `chomper_update_l09` (Gaspar, assumed): a target that was not set yet.
+- `robosquawker_update` (Gemlik) and `chomper_update_l09` (Gaspar): a target that was not set yet.
 - `call_with_stack_grid` (Aridia): takes a number from the register where the caller happened to have it.
 - `particle_create_kill.c` and `partproc.c`: a new particle is cleared only in part and keeps values of the one before.
 
@@ -126,8 +126,8 @@ differently.
 - `allocate_moby_animation_slot`: with all six slots in use it takes the memory behind the last one.
 - `thruster_pack_lock_red_update`, `update_moby_hit_stats_and_state`: a text number is used as a row of `help_records`.
 - `swingshot_versatarget_update`: with a guard and no mission it reads the last byte of the level before.
-- `containment_tube_update`, `Level6_UpdateHelpHints` (Blarg Station), `tracked_group_watcher_update` (Gemlik), `sentrybot_update`
-  (assumed): a moby number of -1 reads in front of the mobys.
+- `containment_tube_update`, `Level6_UpdateHelpHints` (Blarg Station), `tracked_group_watcher_update` (Gemlik),
+  `sentrybot_update`: a moby number of -1 reads in front of the mobys.
 - `update_planetbuster_maximus_glow_color` (Hoven): the same, but it **writes** there.
 - `fred_pokitaru_update`: a checkpoint of -1 gives Fred a place from in front of the cuboids.
 - `boss_riser_update` (Umbris): with mission 255 it reads behind the end of the mission table.

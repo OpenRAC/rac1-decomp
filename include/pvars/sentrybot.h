@@ -104,7 +104,7 @@ typedef struct SentrybotVars {
     JointTurn body; /* 0x220 */
     Vec4A lights[3]; /* 0x2A0 */
     s32 show_volume[2]; /* 0x2D0 it is only there while the camera is in one of these volumes */
-    /* 0x2D8 or: not there while it is in one of these. The first is never looked at (BUG, assumed) */
+    /* 0x2D8 or: not there while it is in one of these. BUG: the first is never looked at */
     s32 hide_volume[2];
 } SentrybotVars;
 

@@ -262,7 +262,7 @@ enum LiftDoorState { LIFT_DOOR_STARTS = 0, LIFT_DOOR_FOLLOWS = 1, LIFT_DOOR_OPEN
 #define CLASS_FLYING_PIECE 588 /* the first of the pieces, see flying_piece_update */
 #define FLYING_PIECE_CLASSES 11
 #define CLASS_OTHER_PAD 575
-#define PAD_SOLVED 4 /* Moby.state of a Trespasser pad (assumed) */
+#define PAD_SOLVED 4 /* Moby.state of a Trespasser pad: its puzzle is solved, and the hero is free again */
 
 /* Update of a door that rises: with the float at the start of the vars of its bolt crank, or all the way once its
    Trespasser pad is solved. The one without either is the wall that a tank breaks (bomber_tank_update); on a later
@@ -737,7 +737,7 @@ typedef struct FireVars {
     f32 smoke_base, smoke_arc; /* 0x12C */
     u8 light_red, light_green, light_blue; /* 0x134 percent */
     u8 light_radius;
-    u8 light_falloff; /* 0x138 percent (assumed) */
+    u8 light_falloff; /* 0x138 percent; it ends in the word of PointLight that nothing uses */
     u8 light_range_x, light_range_y; /* how far it wanders over the sheet */
     s8 light; /* 0x13B its slot in batalia_point_lights, -1 none */
     f32 light_speed; /* 0x13C */

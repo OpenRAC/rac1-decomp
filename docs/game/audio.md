@@ -89,7 +89,7 @@ has only the code of those that it uses (its `sndvtbl`):
 | 1 | a sound from a whole box: full inside, softer outside; all the time or now and then | 1, 5, 8, 9, 11, 12, 13, 14, 16 |
 | 2 | a sound now and then at a random place in the box, while the camera is in it | 0, 1, 2, 5, 18 |
 | 3 | an echo that gets stronger from one end of the box to the other | 1, 2, 3, 5, 7, 8, 9, 10, 12, 14, 15, 16, 18 |
-| 4 | the wind: louder where the ground around the camera lies deep (assumed) | 8, 14 |
+| 4 | louder the more of 20 places round the camera have ground below them; that it is the wind is (assumed) | 8, 14 |
 | 5 | the sound that one hears while the camera is under water | 1, 5, 11, 12, 15, 17, 18 |
 | 6 | asks for other music when the hero leaves the box, by the end they leave it at | 1, 2, 3, 4, 5, 7, 8, 12, 14, 16, 18 |
 
@@ -133,13 +133,13 @@ a function of its own:
 | Number | What |
 |---|---|
 | below 10000 | the sound of a cutscene, in the language of the player |
-| 10000, 20000, 60000 and up | other speech (assumed; it uses the speech volume) |
+| 10000, 20000, 60000 and up | other speech, for example of a vendor (10036), of Fred on Blarg (20000) and of the helper in the pause menu (60000) |
 | 30000 and up | the voice of the help desk; plays silently when the player turned it off |
 | 40000 and up | the sounds of the scenes with the ship |
 | 50000 and up | other speech, with a file for each language |
 
 It loads and waits. `continue_audio_stream_if_ready` lets it sound and gives 0 while it is not loaded, so that the
-lips and the voice start together (assumed).
+picture and the voice start together: a scene waits for it.
 
 ## Reading from the disc
 

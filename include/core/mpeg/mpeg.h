@@ -199,8 +199,8 @@ struct MpegDecoder {
 
     s32 unk_E8; /* 0xE8: only set to 0; if it were not, it would do the same as broken_link */
     s32 pad_EC;
-    s64 unk_F0; /* 0xF0: a pts for the picture shown when unk_F8 is 2, -1 none; nothing here sets another value */
-    s32 unk_F8; /* 0xF8: 1 becomes 2 in _outputFrame, but it is only set to 0 here */
+    s64 replacement_pts; /* 0xF0: for the picture shown in state 2; -1 none, the only value set here */
+    s32 replacement_pts_state; /* 0xF8: 1 becomes 2 in _outputFrame, but it is only set to 0 here */
     s32 frame_buffers[3]; /* reserved in _sequenceHeader, passed to _initRefImages */
     struct MpegWorkArea heap; /* 0x108: the rest of the work area, after MPEG_DECODER_SIZE */
     s32 frame_count; /* +1 per frame or pair of fields, decoded or skipped */
@@ -243,10 +243,10 @@ struct MpegDecoder {
 
     /* picture_display_extension */
     s32 frame_centre_horizontal_offset[3]; /* 0x18C */
-    s32 frame_centre_vertical_offset[3];   /* 0x198 */
-    s32 closed_gop;                        /* 0x1A4 */
-    s32 broken_link;                       /* 0x1A8 */
-    s32 temporal_reference_framenum;       /* 0x1AC */
+    s32 frame_centre_vertical_offset[3]; /* 0x198 */
+    s32 closed_gop; /* 0x1A4 */
+    s32 broken_link; /* 0x1A8 */
+    s32 temporal_reference_framenum; /* 0x1AC */
     s32 dc_reset; /* DCR bit of the IPU BDEC command (_decMB0): 1 at the start of a slice and after a macroblock
                      that is not intra */
     s32 quantiser_scale_code; /* 5 bits, from the slice header (_sliceB) or a macroblock; QSC of BDEC */
@@ -264,11 +264,11 @@ struct MpegDecoder {
     s64 pts;
     s64 dts;
     s32 bit_buffer; /* 0x838: top bits cached from IPU */
-    s32 bit_count;  /* 0x83C: bits left in bit_buffer (0x20 = 32) */
+    s32 bit_count; /* 0x83C: bits left in bit_buffer (0x20 = 32) */
 
     /* quant_matrix_extension / sequence_header */
     s32 load_intra_quantiser_matrix; /* set -> IPU SETIQ intra (0x50000000) */
-    s32 load_non_intra_quantiser_matrix;/* set -> IPU SETIQ non-intra (0x58000000) */
+    s32 load_non_intra_quantiser_matrix; /* set -> IPU SETIQ non-intra (0x58000000) */
     s32 is_mpeg2; /* 0x848: 0 for MPEG-1, where _initSeq loads frame-picture defaults */
     s32 temporal_reference_base;
     s32 true_framenum_max;

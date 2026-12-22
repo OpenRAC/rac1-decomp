@@ -1622,7 +1622,7 @@ extern unsigned char hero_hidden[] NOT_SDA;
 extern float teleporter_child_motion_acceleration_gp SDATA(teleporter_child_motion_acceleration_gp);
 extern float teleporter_child_motion_deceleration_gp SDATA(teleporter_child_motion_deceleration_gp);
 extern float teleporter_child_motion_max_speed_gp SDATA(teleporter_child_motion_max_speed_gp);
-extern int novalis_shown_help_message SDATA(novalis_shown_help_message);
+extern int novalis_help_message_owner SDATA(novalis_help_message_owner);
 
 void place_teleporter_parts(Moby *moby);
 void try_set_teleporter_help_message(Moby *moby);
@@ -1752,7 +1752,7 @@ void teleporter_update(Moby *moby) {
                                      teleporter_child_motion_acceleration_gp * g_frame_time_sq,
                                      teleporter_child_motion_deceleration_gp * g_frame_time_sq,
                                      teleporter_child_motion_max_speed_gp * g_frame_time);
-            } else if (novalis_shown_help_message != HELP_SLOT_TELEPORTER || !(data->raised > 0.25f)) {
+            } else if (novalis_help_message_owner != HELP_SLOT_TELEPORTER || !(data->raised > 0.25f)) {
                 if (hero_pose == 2) { /* there */
                     data->ring_radius = TELEPORTER_RING_RADIUS;
                     moby->state = TELEPORTER_TAKES_HERO;
@@ -2255,7 +2255,7 @@ char *spawn_sandmouse_projectile(char *owner, char *pos_, float target_yaw, floa
         e->life = t;
         e->life_max = t;
         shot->alpha = 64;
-        shot->flags |= MOBY_FADES | 0x800;
+        shot->flags |= MOBY_BLENDS_ADD | 0x800;
         shot->scale = shot->scale * 0.5f;
     }
     return (char *)shot;
@@ -2266,8 +2266,7 @@ extern f32 SpringTurn(f32 *, f32, f32, f32, f32, f32);
 extern Vec4 novalis_coll_hit_point;
 
 /* The shot grows to its full size, turns softly to its target direction and flies 40 per second. It ends after 35
-   ticks, at the first thing that it hits, or 64 from the camera; behind something that CollType says 0 for (assumed:
-   nothing solid) it lives for 3 ticks more.
+   ticks, at the first thing that it hits, or 64 from the camera. Water does not stop it, but it goes out in 3 ticks.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/vendor/0030b618.c, FUN_L01_0030c9a8. */
 void sandmouse_shot_update(Moby *m) {
@@ -2330,7 +2329,7 @@ void sandmouse_shot_update(Moby *m) {
     {
         if (!coll_line(&old_pos, pos, 0, vars->owner, &hit))
             return;
-        if (!CollType()) {
+        if (CollType() == GROUND_WATER) {
             if (vars->life > scale_ticks(3))
                 vars->life = scale_ticks(3);
             return;
@@ -2987,7 +2986,7 @@ void sandmouse_update(Moby *m) {
                 qcopy(vars, &vars->home);
                 qzero(&vars->velocity);
                 m->state = SANDMOUSE_GOES_HOME;
-                m->flags &= ~MOBY_FADES;
+                m->flags &= ~MOBY_BLENDS_ADD;
             } else {
                 Vec4 pos;
                 Vec4 vel = {0};
@@ -3008,7 +3007,7 @@ void sandmouse_update(Moby *m) {
                 spawn_flare_particle(&pos, life, size, 0.001f, color, 2, spin, &vel,
                                      sandmouse_dust_accel * g_frame_time_sq);
                 dv = sandmouse_fade_duration_frames_gp;
-                m->flags |= MOBY_FADES;
+                m->flags |= MOBY_BLENDS_ADD;
                 m->alpha -= 128 / dv;
                 m->rot.z = FastAddRots(m->rot.z, g_frame_time * DEG(1440));
             }

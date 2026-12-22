@@ -85,7 +85,7 @@ The place can ask for an item. The old one goes to `saved_item[i]` and comes bac
 `ITEM_TAKE_OFF` in `saved_item` or `pending_item` stands for an empty slot.
 
 A slot does not change while its `timer` runs (each attack with the Wrench sets it) or while `switch_lock` is 2: the
-Wrench flies, or the Suck Cannon or the RYNO is busy (assumed). With `switch_lock` 1 the timer starts again each time.
+Wrench flies, or the Suck Cannon or the RYNO fires. With `switch_lock` 1 the timer starts again each time.
 
 ## Drawing it and putting it away
 
@@ -244,7 +244,7 @@ Circle shoots. A press counts for 5 ticks, 8 in the air. Holding it works too, o
 
 `fixed_direction` makes the hero swing along the direction of the target. A bug in the original compares the angle in
 radians with 90, so it never turns the direction around: a hero who comes from the other side is turned to face
-the direction of the target (assumed, from the code).
+the direction of the target.
 
 After both, the hook comes back at 80 a second.
 

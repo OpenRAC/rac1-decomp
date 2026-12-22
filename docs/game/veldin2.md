@@ -103,7 +103,8 @@ hidden in scene 3. If the level starts after that, 1434 and 1435 are turned in t
 
 ## What is odd
 
-- `keep_game_in_buffer_once` keeps the game in a buffer for the menu. Nothing is known to call it.
+- `keep_game_in_buffer_once` keeps the game in a buffer for the menu. The update of moby class 1750 calls it,
+  once, at the first update of the level.
 - `set_weapon_radius_from_hero_distance` has nothing to do with an effect. It makes the robot's radius for
   weapons half its distance to the hero, so that weapons with a short range reach it too.
 - `inert_moby_update` does nothing; what the 13 hidden mobys in the pools are for is not known.

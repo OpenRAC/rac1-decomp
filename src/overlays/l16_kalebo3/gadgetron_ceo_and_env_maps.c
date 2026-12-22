@@ -73,7 +73,7 @@ extern Vec4 race_places[]; /* place and angles of the hero at the start of the r
 extern Vec4 gadgetron_ceo_hero_return_pose[]; /* the same beside the CEO; it comes right after the first two */
 extern int kalebo3_game_mode MACRO_ADDR;
 extern int kalebo3_frame_count MACRO_ADDR;
-extern float kalebo3_death_height MACRO_ADDR; /* below this height a fall is a deadly one (assumed) */
+extern float kalebo3_death_height MACRO_ADDR; /* below this height the hero dies */
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -120,7 +120,7 @@ enum CeoState {
 /* Steps of the talk. */
 enum CeoStep { CEO_OFFERS_RACE = 2, CEO_STARTS_RACE = 3, CEO_GIVES_PRIZE = 4 };
 
-/* The row of global_map_points that is 0 until the hero knows of the CEO (assumed). */
+/* The row of global_map_points of the CEO: 0 until the first talk */
 #define MAP_POINT_CEO 102
 /* From Hero.motion.pos to two other fields. KEPT: the code has only the address of the place there. */
 #define DISPLACEMENT_FROM_POS 128
@@ -167,7 +167,7 @@ void gadgetron_ceo_update(Moby *m) {
             DialogRequest_Init(m, dialog);
             vars->dialog.range = 3.7f;
             vars->talk_yaw = m->rot.z;
-            /* The CEO has their back to the hero until the first visit (assumed). */
+            /* The CEO has their back to the hero until the first talk. */
             if (((MapPoint *)VIA_BASE(global_map_points))[MAP_POINT_CEO].state == MAP_POINT_NOTHING_YET) {
                 m->rot.z = FastAddRots(m->rot.z, DEG(180));
             }
@@ -258,7 +258,7 @@ void gadgetron_ceo_update(Moby *m) {
                     Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
-                /* Only the first score of this size; the race keeps the best ones itself (assumed). */
+                /* Only the first score of this size; the race keeps the best ones itself. */
                 if (race_best_records[1] < 4500) {
                     race_best_records[1] = racer->race_score;
                 }
@@ -688,7 +688,8 @@ extern CutsceneState kalebo3_cutscene_state;
 
 typedef float W[4] __attribute__((aligned(16)));
 
-/* Sparks in scene 0, out of the points 6 and 7 of actor 3 and away from 4 and 5: its two engines (assumed). */
+/* Sparks in scene 0, out of the points 6 and 7 of actor 3 and away from 4 and 5: the two jets at the back of the
+   hoverboard of the test dummy. */
 void scene_engine_sparks_update(Moby *moby) {
     W end1, end2, start1, start2, way1, way2;
     float speed1 = 0.075f, big_size1 = 20000.0f, small_size1 = 1000.0f;

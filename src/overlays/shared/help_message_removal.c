@@ -6,17 +6,18 @@
 #include "game/ui/hud.h"
 #include "asm_functions/shared_levels.h"
 
-/* The help message that shows for some time: its text id, the frames that are left, and its HUD element (-1 none). */
-extern int shown_help_message MACRO_ADDR;
+/* The help message that shows for some time: the number of the one that asked for it, the frames that are left, and its
+   HUD element (-1 none). */
+extern int level_help_message_owner MACRO_ADDR;
 extern int help_message_frames_left MACRO_ADDR;
 extern int timed_hud_handle MACRO_ADDR;
 
-/* Takes the timed help message away if it is the one with this number. Returns 1 when it did. */
-int remove_help_message_for_selector(int message) {
-    if (shown_help_message == message) {
+/* Takes the timed help message away if the one with this number asked for it. Returns 1 when it did. */
+int remove_help_message_for_selector(int owner) {
+    if (level_help_message_owner == owner) {
         if (timed_hud_handle != -1) {
             help_message_frames_left = 0;
-            shown_help_message = 0;
+            level_help_message_owner = 0;
             remove_hud_item(timed_hud_handle);
             timed_hud_handle = -1;
             return 1;

@@ -501,13 +501,13 @@ int sce_mpeg_create(void *mpeg_arg, void *workarea, int size) {
     decoder->out_max_height = 0;
     decoder->out_max_size = 0;
     decoder->unk_E8 = 0;
-    decoder->unk_F8 = 0;
+    decoder->replacement_pts_state = 0;
     decoder->handlers[MPEG_CB_ERROR].func = 0;
     decoder->handlers[MPEG_CB_NODATA].func = 0;
     decoder->handlers[MPEG_CB_BACKGROUND].func = 0;
     decoder->handlers[MPEG_CB_TIME_STAMP].func = 0;
     decoder->handlers[MPEG_CB_STREAM].func = 0;
-    decoder->unk_F0 = -1;
+    decoder->replacement_pts = -1;
     decoder->handlers[MPEG_CB_STOP_DMA].func = (MpegCallback)mpeg_stop_ipu_dma;
     decoder->handlers[MPEG_CB_RESTART_DMA].func = (MpegCallback)mpeg_restart_ipu_dma;
 

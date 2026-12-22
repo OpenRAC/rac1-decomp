@@ -100,7 +100,7 @@ void calculate_voice_volume(SoundVoice *voice, int place) {
 
 extern void truncate_float_to_s32(float);
 
-/* From where a sound at PLACE comes, in degrees: 0 ahead, 90 right (assumed). Sounds within 2 m move to the middle.
+/* From where a sound at PLACE comes, in degrees: 0 ahead, 90 right. Sounds within 2 m move to the middle.
    CAMERA turns a vector to the view. KEPT: void, but the callers use the result of truncate_float_to_s32. */
 void calculate_voice_pan(void *voice, void *place, void *camera) {
     float way[4];

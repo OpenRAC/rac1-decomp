@@ -324,7 +324,8 @@ extern MessageLabel message_too_long_label NOT_SDA;
 /* Copies a message into the shared buffer. */
 void copy_text_to_shared_buffer(void *text) {
     if ((unsigned int)libc_strlen(text) < MESSAGE_SIZE) {
-        /* BUG: meant for text that is too long (assumed); the copy below writes over it either way. */
+        /* BUG: the label is "(Message too long)", but the test is true for text that fits; and the copy below writes
+           over it either way. */
         message_text_buffer = message_too_long_label;
     }
     libc_strcpy(&message_text_buffer, text);

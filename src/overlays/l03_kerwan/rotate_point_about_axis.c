@@ -13,7 +13,7 @@ typedef unsigned int Quad __attribute__((mode(TI), aligned(16)));
 /* Writes the angles (x, y, z) of a rotation by `angle` around `axis`, which must have the length 1. It adds up three
    matrices (the formula of Rodrigues): the identity, sin * skew and (1 - cos) * skew * skew, where skew is the matrix
    of the cross product with the axis. KEPT: cos_part is used again for the identity.
-   BUG (assumed): the angles go to a copy of `point` on the stack, so the caller gets nothing back.
+   BUG: the angles go to a copy of `point` on the stack, so the caller gets nothing back.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/math/rotations/rotate_point_about_axis.c, FUN_L03_0024fba8. */
 void axis_angle_rotation_to_euler(Quad *axis, Quad *point, float angle) {

@@ -206,7 +206,7 @@ int test_point_in_camera_collision_volume(Vec4 *point, CameraVolume *volume, flo
 }
 
 /* The level's own copy of cmecpu_process (src/game/render/cmecpu.c), which turns the points of a moby's model with its
-   skeleton and works out the light on them. No C code calls it. */
+   skeleton and works out the light on them. The level's copy of MobyAnimProc calls it. */
 ASM_FUNC("asm/overlays", func_L00_001EEBD8);
 /* The code above goes on here where it has to wait. */
 ASM_FUNC("asm/overlays", func_L00_001EF944);

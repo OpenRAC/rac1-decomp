@@ -264,7 +264,8 @@ void VU1_gsRegsNormal(void) {
 
 extern char vu1_gs_regs_alt_dma_source[];
 
-/* Sets some registers of the GS the way that the effects need (assumed). */
+/* The same with an alpha test at 128, not 96: what is thinner writes its colour but no depth. draw.c uses it for the
+   draw callbacks, the effects, the particles and the HUD. */
 void vu1_gs_regs_alt(void) {
     g_render_packet_cursor[0] = DMA_REF(3);
     g_render_packet_cursor[1] = (int)vu1_gs_regs_alt_dma_source;

@@ -499,7 +499,7 @@ typedef struct ChomperVars {
     f32 range; /* 0x1FC: how far it looks for a Decoy or a chicken, and how far from home it goes */
     u8 pad200[4];
     f32 max_speed; /* 0x204: per second */
-    s32 unk_208; /* 0x208: a timer that nothing here reads */
+    s32 unk_208; /* 0x208: a timer that is only set to 0 and counted down */
     u8 pad20C[4];
     s32 side_timer; /* 0x210: until it changes the side */
     s16 taunt_timer; /* 0x214: while it runs, it looks further */
@@ -585,7 +585,7 @@ void chomper_update_l09(Moby *m) {
     if (m->state != CHOMPER_DEAD && m->state != CHOMPER_SUCKED) {
         HitMessage *hit;
         damage = 0.0f;
-        /* BUG (assumed): `lock` is set only further down, so a hit throws it away from whatever is in that memory. */
+        /* BUG: `lock` is set only further down, so a hit throws it away from whatever is in that memory. */
         hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
         ComputeHitResponse(m, hit, &d->info.health, 0, &hit_result, &damage, 0, 4);
         FastDecTimer(&d->info.hurt_timer);
@@ -1027,7 +1027,7 @@ struct Moby *spawn_turret_shot(void *owner, Vec4 *pos, Vec4 *vel, s32 life) {
         vars->came_nearer = 0;
         vars->passed = 0;
         glow_life = life * 5 / 4; /* until the end of SHOT_FADES */
-        m->flags |= MOBY_FADES;
+        m->flags |= MOBY_BLENDS_ADD;
         m->alpha = 64;
         spawn_glow_on_moby_particle_v(400000.0f, m, 0x2F7F4F4F, glow_life, -1);
         spawn_glow_on_moby_particle_v(160000.0f, m, 0x4F7F7F7F, glow_life, -1);
@@ -1145,7 +1145,7 @@ struct SpawnerVars {
     MobyBlocks blocks; /* 0x00 */
     MobyTargetInfo info; /* 0x20 */
     ColorFade color_fade; /* 0x60 */
-    u8 explosion_pos[16]; /* 0x70: goes to spawn_explosion as the way it blows (assumed) */
+    u8 unk_70[16]; /* 0x70: 0 in the levels; only given to spawn_explosion, for the argument that it does not use */
     f32 range; /* 0x80: how far it looks for a Decoy or a chicken; it sees the hero at any distance */
     s32 safe_cuboid; /* 0x84: meant as a box in which it sees no target, -1 none; see spawner_1885_update */
     s32 path; /* 0x88: the edge of the place where it sees targets, -1 none */
@@ -1352,8 +1352,8 @@ void spawner_1885_update(Moby *moby) {
                 int point_count = 0;
                 if (d->safe_cuboid != -1) {
                     cuboids = &d->safe_cuboid;
-                    /* BUG (assumed): the search looks at one cuboid less than this, so at none; and it leaves out the
-                       test with the path. */
+                    /* BUG: the search looks at one cuboid less than this, so at none; and it leaves out the test with
+                       the path. */
                     cuboids_end = 1;
                 }
                 if (d->path != -1) {
@@ -1466,8 +1466,7 @@ void spawner_1885_update(Moby *moby) {
             return;
         }
         case SPAWNER_BREAKS:
-            spawn_explosion(moby, d->explosion_pos, 0, 0.0f, 0.0f, 30, 8, 20, 8.0f, 4.0f, 18.0f, 1.0f, 1, 15.0f, 1, 1,
-                            -1, 0);
+            spawn_explosion(moby, d->unk_70, 0, 0.0f, 0.0f, 30, 8, 20, 8.0f, 4.0f, 18.0f, 1.0f, 1, 15.0f, 1, 1, -1, 0);
             /* its three pieces */
             SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1733, &moby->pos, &moby->rot, 0, 0, 0.0f, gaspar_zero_vec,
                                gaspar_zero_vec, gaspar_zero_vec);
@@ -1610,7 +1609,7 @@ void spawner_egg_update(struct Moby *moby) {
             if (FastDecTimer(&vars->life) != 0) {
                 moby->state = EGG_SHRINKS;
             }
-            /* BUG (assumed): the speed itself goes into the angles, not the way that it rolls; so it hardly turns. */
+            /* BUG: the speed itself goes into the angles, and nothing adds up; so it hardly turns. */
             moby->rot.x = normalize_angle(vars->velocity.f[0]);
             moby->rot.y = normalize_angle(vars->velocity.f[1]);
             moby->collision = moby->pclass->collision;

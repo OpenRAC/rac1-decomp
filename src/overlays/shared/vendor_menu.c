@@ -117,7 +117,7 @@ enum VendorAnimation {
 #define SELECTED vendor_menu.rows[vendor_menu.selected]
 #define BUY_PANEL vendor_menu.models[VENDOR_MODEL_BUY_PANEL]
 
-/* The price of the selected row. The PDA takes more for ammo (assumed); the Persuader makes the items cheaper. */
+/* The price of the selected row. The PDA takes more for ammo; the Persuader makes the items cheaper. */
 #define SELECTED_AMMO_PRICE                                                   \
     (vendor_menu.is_portable ? item_price_table[SELECTED.item].ammo_price_alt \
                              : item_price_table[SELECTED.item].ammo_price)
@@ -145,7 +145,7 @@ enum VendorAnimation {
 #define VENDOR_AMBIENT_OF_PANEL 0x101010
 #define VENDOR_LIGHT 14
 
-#define VENDOR_DOORS 4 /* parts that cover the ends of a short row (assumed) */
+#define VENDOR_DOORS 4 /* parts in the four corners of its opening; they move when the row is short */
 #define VENDOR_FIRST_DOOR_JOINT 20
 #define VENDOR_ROW_FITS 7 /* more items than this do not fit; then the row turns round without an end */
 #define VENDOR_DOOR_STEP 1665 /* how far the doors move for each item less */
@@ -690,7 +690,7 @@ void initialize_vendor_selected_item_mobys(void) {
     }
     hologram = &vendor_menu;
     InitMobyInstance(&MODEL(hologram, ITEM_HOLOGRAM), oclass);
-    /* BUG: this looks at the ammo hologram again; the item hologram is meant (assumed). */
+    /* BUG: this looks at the ammo hologram again; the item hologram is meant. */
     if (((u8 *)MODEL(hologram, AMMO_HOLOGRAM).pclass)[6] != 0) {
         MODEL(hologram, AMMO_HOLOGRAM).metal_dist = 24;
     }

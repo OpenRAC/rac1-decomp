@@ -634,7 +634,7 @@ src/overlays/l18_veldin2/rockets_and_platforms.c	update_drek_fight_missile_trail
 src/overlays/shared/alpha_fade_particle_updates.c	-	kept	the last 20 of its animation_streams as an array of their own
 src/overlays/shared/alpha_fade_particle_updates.c	update_animated_glow_on_joint_particle	kept	alpha_step through a pointer
 src/overlays/shared/alpha_fade_particle_updates.c	update_cloud_particle	kept	Hero.gravity_dir
-src/overlays/shared/alpha_fade_particle_updates.c	update_three_phase_pulled_particle	kept	sets timer 0 of the machine to 0, for a measurement (assumed)
+src/overlays/shared/alpha_fade_particle_updates.c	update_three_phase_pulled_particle	kept	sets timer 0 of the machine to 0; nothing reads it for this
 src/overlays/shared/bolts_and_wrench.c	-	kept	coll_sphere_mobys with the radius as the second argument, as the code sets it up in that order
 src/overlays/shared/bolts_and_wrench.c	-	kept	spawn_flare_particle with its floats behind the rest; with the order of the header the code is different
 src/overlays/shared/bolts_and_wrench.c	-	kept	the next ones have two names each: later code reaches them in another way
@@ -692,7 +692,7 @@ src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a 
 src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a test of something that is not set, with the same in both branches. Without it GCC orders the code of
 src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	level_coll_hit_point, from the normal
 src/overlays/shared/effect_particle_updates.c	update_pulsing_particle	kept	the order of these arguments changes the code
-src/overlays/shared/effect_particle_updates.c	update_three_phase_particle	kept	sets timer 0 of the machine to 0, for a measurement (assumed)
+src/overlays/shared/effect_particle_updates.c	update_three_phase_particle	kept	sets timer 0 of the machine to 0; nothing reads it for this
 src/overlays/shared/electric_water.c	-	kept	a second symbol for the point before, as in points_prev[i] == points[i - 1]
 src/overlays/shared/electric_water.c	-	kept	gSpecialItems, from another symbol
 src/overlays/shared/electric_water.c	-	kept	two ways to the same moby or cuboid
@@ -713,7 +713,7 @@ src/overlays/shared/follow_camera.c	-	kept	the callers in this file want the pro
 src/overlays/shared/follow_camera.c	-	kept	the phases as floats; register_beam_slot sets them to 0 with integer stores
 src/overlays/shared/follow_camera.c	-	kept	the shorts below are ints and floats, read through a cast
 src/overlays/shared/follow_camera.c	-	kept	with the float last, as here
-src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: probably a volatile field of a record not known yet
+src/overlays/shared/follow_camera.c	cam_set_eye_offset_tail	kept	swc1, jr, nop: volatile keeps the store out of the delay slot, as the end of that function has it
 src/overlays/shared/follow_camera.c	compute_follow_camera_collision_delta	kept	to FollowCameraState.target.origin; retail moves the pointer itself
 src/overlays/shared/follow_camera.c	compute_follow_camera_radial_collision_positions	kept	LevelCuboid.pos; with the field name the compiler adds it later
 src/overlays/shared/follow_camera.c	draw_pickup_glow	kept	to Moby.pos; retail moves the pointer itself
@@ -921,6 +921,7 @@ src/overlays/shared/sentrybot.c	giant_clank_charged_blast_update	kept	add_vector
 src/overlays/shared/sentrybot.c	hero_seeking_mine_update	kept	a switch gives other bytes
 src/overlays/shared/sentrybot.c	underwater_door_update	kept	3.0f, as its bits
 src/overlays/shared/ship_mode_and_level_entry.c	-	kept	names of their own for the same things, here and further down: how they are declared decides how the
+src/overlays/shared/ship_mode_and_level_entry.c	prepare_level_transition_with_help_cleanup	kept	level_render_state.keeps_hero_place
 src/overlays/shared/sky_particles.c	-	kept	`- -color` for the sum
 src/overlays/shared/sky_particles.c	-	kept	float; `short` reads it from $gp
 src/overlays/shared/sky_particles.c	-	kept	words, read through `short` so that they come from $gp

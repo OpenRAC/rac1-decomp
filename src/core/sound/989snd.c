@@ -717,16 +717,17 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012ED40);
 extern int snd_SendIOPCommandNoWait_l(int, int, void *, int, long) __asm__("func_0012E820");
 
 /* Plays a VAG stream: seven words, the third and fourth each packing two 16-bit
-   values; the last two arguments are passed through. */
+   values; the last two arguments are passed through. AFTER_STREAM is the stream that
+   plays now and that this one follows, 0 for none; unk_1, unk_2, unk_3 and unk_5 are 0 in all calls. */
 void snd_PlayVAGStreamByLocEx_CB(int stream, int unk_1, int unk_2, int unk_3, int volume, int unk_5, int group,
-                                 int unk_7, int flags, int callback, long data) {
+                                 int after_stream, int flags, int callback, long data) {
     int local[7];
     local[0] = stream;
     local[1] = unk_1;
     local[2] = (volume << 16) | (unk_2 & 0xFFFF);
     local[3] = (unk_5 << 16) | (unk_3 & 0xFFFF);
     local[4] = group;
-    local[5] = unk_7;
+    local[5] = after_stream;
     local[6] = flags;
     snd_SendIOPCommandNoWait_l(SND_CMD_PLAY_VAG_STREAM, 28, local, callback, data);
 }
@@ -930,7 +931,7 @@ int snd_UpdateMovieADPCM(int size, int place) {
     return snd_SendIOPCommandAndWait(SND_CMD_UPDATE_MOVIE_ADPCM, 8, local);
 }
 
-/* Asks the IOP where the movie sound is playing: NAX is the SPU's register for a voice's next address (assumed). */
+/* Asks the IOP where the movie sound is playing: NAX is the SPU's register for a voice's next address. */
 void snd_GetMovieNAX(void) {
     snd_SendIOPCommandAndWait(SND_CMD_GET_MOVIE_NAX, 0, 0);
 }

@@ -448,7 +448,7 @@ enum UmbrisScene {
     SCENE_INFOBOT = 3,
     SCENE_LAST = 4
 };
-#define MOVIE_BATALIA 8 /* what the infobot shows (assumed) */
+#define MOVIE_BATALIA 8 /* what the infobot shows; after it Batalia is unlocked */
 
 /* Entries of gSpecialItems: 1 when that scene was seen */
 #define SEEN_ARRIVAL_SCENE 0x28
@@ -464,8 +464,8 @@ typedef struct UmbrisSceneVars {
     s32 infobot_scene_cuboid; /* 0x04 */
     s32 early_moby; /* 0x08 only there before the boss scene */
     s32 boss; /* 0x0C the Snagglebeast */
-    s32 infobot; /* 0x10 (assumed) the reward of the fight */
-    s32 fight_moby; /* 0x14 hidden during the boss scenes, as the boss */
+    s32 infobot; /* 0x10 the reward of the fight */
+    s32 fight_moby; /* 0x14 the hatch above the arena; hidden during the boss scenes, as the boss */
     s32 fight_start_cuboid; /* 0x18 where the hero stands after the boss scenes */
     s32 infobot_start_cuboid; /* 0x1C and before and after the infobot scenes */
 } UmbrisSceneVars;
@@ -667,7 +667,7 @@ void reset_moby_from_class_defaults(Moby *moby) {
     moby->update_dist = 255;
     moby->draw_dist = 255;
     moby->visible = 1;
-    moby_set_coll_cell_range(moby, 0x80807F7F); /* in no cell of the grid of mobys (assumed) */
+    moby_set_coll_cell_range(moby, 0x80807F7F); /* in no cell of the grid of mobys */
     moby->occlusion = 0x7F80;
     moby->lod_dist = 255;
     moby->hit_slot = MOBY_NO_HIT;
@@ -870,7 +870,7 @@ void *spawn_machinegun_turret_projectile(void *pos, float *velocity, void *turre
         vars->hit.kind = HIT_KIND_SHOT;
         vars->hit.strength = 1;
         MobyBlendAnimation(shot, 1, 0, scale_ticks(5));
-        shot->flags = MOBY_FADES | 8;
+        shot->flags = MOBY_BLENDS_ADD | MOBY_SEE_THROUGH;
         vars->turret = turret;
         vars->shot_kind = shot_kind;
         shot->alpha = 16;
@@ -1144,7 +1144,7 @@ void WaterPlateUpdate(Moby *moby) {
                 look->first_y = -8.0f;
                 look->step_x = 1.0f;
                 look->step_y = 1.0f;
-                look->unk_18 = 0.9f;
+                look->mirror_scale = 0.9f;
                 look->wave_rate = 0.1f;
                 angle = fast_atan2(light->x, light->y);
                 look->light_x = FastCos(angle) * 0.57735f;
@@ -1790,7 +1790,7 @@ void *spawn_shock_wave(int sender, void *pos, int texture, float start_radius, f
         vars->radius = start_radius;
         vars->texture = texture;
         vars->damage = damage;
-        moby->flags |= MOBY_FADES;
+        moby->flags |= MOBY_BLENDS_ADD;
         camera_pos = umbris_camera_pos;
         camera = CAMERA_OF_POS(camera_pos);
         /* BUG: below 0 beyond 30. A shake below 0 is as strong as one above, so from there on it grows again. */
@@ -1914,7 +1914,7 @@ void hit_with_shock_wave(Moby *target, Moby *wave, ShockWaveVars *vars) {
     }
 }
 
-extern Moby *umbris_updated_mobys MACRO_ADDR; /* the mobys that something can hit, by Moby.next (assumed) */
+extern Moby *umbris_updated_mobys MACRO_ADDR; /* all mobys that get an update, by Moby.next */
 
 /* A shock wave grows, and is gone at its full size. It fades in and out, and hits what it goes through. */
 void shock_wave_update(Moby *moby) {
@@ -1967,7 +1967,7 @@ void *spawn_glow_ball(void *pos, void *velocity, int thrower) {
         qcopy(&vars->velocity, velocity);
         vars->thrower = thrower;
         ball->alpha = 48;
-        ball->flags |= MOBY_FADES;
+        ball->flags |= MOBY_BLENDS_ADD;
         moby_build_matrix(ball);
         spawn_glow_on_moby_particle(ball, 0x800040FF, 128, -1, 500000.0f);
     }
@@ -3454,7 +3454,7 @@ int throw_snagglebeast_glow_balls(void *moby_, SnagglebeastVars *vars, float *ta
 extern char umbris_camera_matrix[]; /* the beam is a flat strip, at a right angle to this */
 extern char umbris_coll_hit_point_r[] __asm__("D_L07_00173F60"); /* KEPT: umbris_coll_hit_point as bytes */
 
-/* SNAGGLEBEAST_SWEEPS: draws the beam from its head (joint 2, assumed) to the ground, and sets the ground on fire
+/* SNAGGLEBEAST_SWEEPS: draws the beam from its head (joint 2) to the ground, and sets the ground on fire
    there. From the last place towards this one it makes four more fires, always 0.2 apart: they can end before this
    place, or go past it. The third burns and the others only glow. */
 void draw_snagglebeast_sweep_beam(Moby *moby) {

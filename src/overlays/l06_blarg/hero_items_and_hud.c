@@ -64,7 +64,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float blarg_death_height MACRO_ADDR;
-extern int blarg_shown_help_message MACRO_ADDR;
+extern int blarg_help_message_owner MACRO_ADDR;
 extern int blarg_hero_run_step_start_frames_1 MACRO_ADDR;
 extern int blarg_hero_hover_end_tap_timer SDATA(blarg_hero_hover_end_tap_timer);
 
@@ -98,7 +98,7 @@ void l06_hero_update_transitions(void) {
 #define predict_hero_trajectory_intercept_time l06_predict_hero_trajectory_intercept_time
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l06_set_hero_idle_state_for_vehicle_mode
-#define shown_help_message blarg_shown_help_message
+#define level_help_message_owner blarg_help_message_owner
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l06_update_hero_target_speed_from_stick
 #define hero_hover_end_tap_timer blarg_hero_hover_end_tap_timer
@@ -120,7 +120,7 @@ void l06_hero_update_transitions(void) {
 #undef predict_hero_trajectory_intercept_time
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef shown_help_message
+#undef level_help_message_owner
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
 #undef hero_hover_end_tap_timer

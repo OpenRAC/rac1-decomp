@@ -336,7 +336,7 @@ extern int sand_mouse_fade_particle_color_alpha_gp SDATA(sand_mouse_fade_particl
 extern float sand_mouse_fade_particle_time_squared_coefficient_gp
     SDATA(sand_mouse_fade_particle_time_squared_coefficient_gp);
 
-extern int extermibot_strike_flags_selector; /* ItemId of the gadget in use (assumed) */
+extern int g_hero_items_2_item_id; /* g_hero.items[2].item_id */
 
 /* ---- Burning debris */
 
@@ -1957,7 +1957,7 @@ void sand_mouse_update(Moby *moby) {
                 qcopy(&vars->target, &vars->home);
                 qzero(&vars->velocity);
                 moby->state = SAND_MOUSE_FALLS;
-                moby->flags &= ~MOBY_FADES;
+                moby->flags &= ~MOBY_BLENDS_ADD;
             } else {
                 int red;
                 int green;
@@ -1982,7 +1982,7 @@ void sand_mouse_update(Moby *moby) {
                 size = random_float_between(sand_mouse_fade_particle_min_size_gp, sand_mouse_fade_particle_max_size_gp);
                 spawn_flare_particle(place, life, color, 2, spin, goal, size, 0.001f,
                                      sand_mouse_fade_particle_time_squared_coefficient_gp * g_frame_time_sq);
-                moby->flags |= MOBY_FADES;
+                moby->flags |= MOBY_BLENDS_ADD;
                 moby->alpha -= 128 / sand_mouse_fade_duration_frames_gp;
                 moby->rot.z = FastAddRots(moby->rot.z, g_frame_time * DEG(1440));
             }
@@ -2945,7 +2945,7 @@ void sandmouse_house_update(Moby *moby) {
     if (vars != 0) {
         if (moby->state != 0) {
             if (item_available_5 != 0) {
-                if (extermibot_strike_flags_selector == ITEM_SONIC_SUMMONER) {
+                if (g_hero_items_2_item_id == ITEM_SONIC_SUMMONER) {
                     float time_sq = g_frame_time_sq;
                     moby->rot.z = SpringTurn(&vars->turn_velocity, moby->rot.z, vars->yaw, time_sq * DEG(360),
                                              time_sq * DEG(330), 0.0f);
@@ -3143,7 +3143,7 @@ void add_smooth_path_offsets(Moby *moby, float *pos) {
 
 /* Moves something along a smooth path: it looks the way it goes, rolls in turns, may carry other mobys and leave
    sparks, sounds its horn, and can be shot down in Kerwan and Gaspar.
-   BUG (assumed): one that was shot down comes back only if it is out of view in the very frame in which gone_timer
+   BUG: one that was shot down comes back only if it is out of view in the very frame in which gone_timer
    ends. Else it stays hidden. */
 void follow_smooth_path(Moby *moby) {
     Vec4 moved;

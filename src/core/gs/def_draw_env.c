@@ -17,8 +17,8 @@
 
 /*
  * sceGszbufaddr: where the Z buffer starts, in pages of 8 KB: after the W x H frame buffer at 0. A page is 64 pixels
- * wide, and 64 high for a 16-bit PSM (bit 1 set) or 32 high otherwise. Doubled, for two frame buffers (assumed), except
- * in interlaced field mode. The GParam test has to be one 64-bit mask: interlace 1 and field mode 0.
+ * wide, and 64 high for a 16-bit PSM (bit 1 set) or 32 high otherwise. Doubled, which is the size of two frame buffers,
+ * except in interlaced field mode. The GParam test has to be one 64-bit mask: interlace 1 and field mode 0.
  */
 short sceGszbufaddr(short psm, short w, short h) {
     unsigned long *g = sceGsGetGParam();

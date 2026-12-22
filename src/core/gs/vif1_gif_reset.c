@@ -19,7 +19,8 @@ typedef unsigned int u128_t __attribute__((mode(TI)));
 extern u128_t vif1_reset_fifo_qword_0;
 extern u128_t vif1_reset_fifo_qword_1;
 
-/* Resets VIF1, VU1 and the GIF. The two quadwords put VIF1's own settings back to their start values (assumed). */
+/* Resets VIF1, VU1 and the GIF. The two quadwords are commands for VIF1 that
+   set its cycle to 4, 4 and its mask, mode, base, offset and top to 0, and let PATH3 work. */
 void sceGsResetPath(void) {
     HW_REG(VIF1_RESET) = 1;
     HW_REG(VIF1_ERROR) = 2;

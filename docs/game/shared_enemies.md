@@ -97,8 +97,8 @@ A frame goes like this:
   goes home.
 - The hero as Hologuise is no enemy, unless it knew them already. When they do the gesture, it salutes and turns its
   force fields off. A Decoy fools it.
-- The wrench always throws it, whatever else the hit would do. The colour of its lights, and of the hero's Hologuise
-  (assumed), beats faster the more it knows: 170, 90 or 50 ticks.
+- The wrench always throws it, whatever else the hit would do. The colour of its lights, and of the hero's Hologuise,
+  beats faster the more it knows: 170, 90 or 50 ticks.
 
 **Its alarm (408)** makes the screen red and sounds for 180 ticks. One kind sends seeking mines while the hero is
 within 16 and in sight. **A seeking mine (77)** rises for a second, floats after the hero for four, and explodes for 1
@@ -195,7 +195,8 @@ path and looks along another one or at a moby. A point of the path can set a fie
 
 ## Bugs of the game
 
-All are assumed; the code is kept as it is. The comment at each function says more.
+What the code does is certain, also in the data of the levels where it needs them. Only for `walker_update_gait` is it a
+guess that it is a mistake. The code is kept as it is. The comment at each function says more.
 
 | Where | What |
 |---|---|

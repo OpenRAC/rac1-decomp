@@ -39,6 +39,7 @@ enum SpecialItem {
     SPECIAL_ITEM_GOT_RARITANIUM = 97, /* the miner on Hoven gave it; it stays when it is traded for the Persuader */
     SPECIAL_ITEM_OLTANIS_SAW_ARRIVAL = 104, /* scene */
     SPECIAL_ITEM_KALEBO3_ROOM_BEATEN = 114, /* and the number of the room, 0 to 3: all test dummies there */
+    SPECIAL_ITEM_FLEET_CODEBOT_FOUND = 120, /* with SPECIAL_ITEM_CODEBOT; it is what ends a mission of Fleet */
     SPECIAL_ITEM_VELDIN2_WATER_MOVED = 126, /* the pools that started empty are full, and the other way round */
     SPECIAL_ITEM_VELDIN2_RED_LOCK_DOWN = 127
 };

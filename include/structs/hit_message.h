@@ -15,9 +15,9 @@ struct Moby;
 #define HIT_BREAKS_METAL 0x20000 /* the hero's own body and gadgets: metal crates break only by it */
 #define HIT_FROM_GUN 0x40000 /* shells of the big guns: some walls and barriers look only for it */
 #define HIT_FROM_GIANT_CLANK 0x80000 /* his punch and his charged blast */
-#define HIT_ELECTRIC 0x200000 /* the Tesla Claw and the electricity on the rails of Oltanis (assumed: electric) */
+#define HIT_ELECTRIC 0x200000 /* the Tesla Claw and the electricity on the rails of Oltanis */
 #define HIT_FROM_SUCK_CANNON 0x400000 /* a moby that the Suck Cannon shot */
-#define HIT_STRONG 0x800000 /* blasts and the hero's weapons (assumed) */
+#define HIT_STRONG 0x800000 /* blasts and the hero's weapons, not the wrench or the body */
 #define HIT_CRATE_TOUCHED 0x1000000 /* not a hit: something only touched it */
 
 /* Bits that go together */

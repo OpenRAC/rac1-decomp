@@ -159,5 +159,8 @@
 #define gaspar_visibomb_missile_cam_flag                           D_L09_0015F558
 #define gaspar_rails                                               D_L09_0015F7EC
 #define gaspar_slot_buffers                                        D_L09_001871C0
+#define gaspar_moby_update_table                                   D_L09_00209600
+#define gaspar_camera_types                                        D_L09_00209E00
+#define gaspar_sound_box_updates                                   D_L09_00209F00
 #define l09_packet                                                 D_L09_00161240
 #define seeker_knockback_gravity_scale                             D_L09_00161480

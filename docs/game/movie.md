@@ -97,7 +97,7 @@ The library asks the player for help through callbacks (`include/core/mpeg/mpeg.
 | 2, 3 | `MPEG_CB_STOP_DMA`, `MPEG_CB_RESTART_DMA` | the library needs the IPU for itself, for a matrix or the colour conversion |
 | 4 | `MPEG_CB_BACKGROUND` | the CPU has nothing to do while the IPU converts |
 | 5 | `MPEG_CB_TIME_STAMP` | the time stamps of the picture are wanted |
-| 6 | `MPEG_CB_STREAM` | a packet of a stream without a callback of its own (assumed) |
+| 6 | `MPEG_CB_STREAM` | a packet, for the callback of its stream: the type that each callback of `sce_mpeg_add_str_callback` gets |
 
 The game sets 0, 1, 2, 3 and 5.
 

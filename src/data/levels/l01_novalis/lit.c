@@ -47,7 +47,7 @@ u32 novalis_letterbox_enabled[] DATA_SECTION(D_L01_0015F504) = {
 
 u32 novalis_zero_vec[5] DATA_SECTION(D_L01_0015F660) = {0};
 
-float novalis_shown_help_message[] DATA_SECTION(D_L01_0015F674) = {
+float novalis_help_message_owner[] DATA_SECTION(D_L01_0015F674) = {
 #include "data_inc/l01/D_L01_0015F674.inc"
 };
 

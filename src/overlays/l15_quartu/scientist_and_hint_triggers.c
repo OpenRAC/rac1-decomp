@@ -433,8 +433,8 @@ void ultramech_scientist_update(Moby *moby) {
 enum HelpHintState { HELP_HINTS_START = 0, HELP_HINTS_RUN = 1 };
 
 #define FORCE_FIELD_CLASS 78 /* Moby.oclass of a force field that only opens for the Hologuise */
-#define FIELD_IS_OPEN 3 /* its Moby.state (assumed) */
-#define GIANT_CLANK_BLAST_ANIM 12 /* Moby.seq of Giant Clank (assumed) */
+#define FIELD_IS_OPEN 3 /* its Moby.state: FORCE_FIELD_OFF */
+#define GIANT_CLANK_BLAST_ANIM 12 /* Moby.seq of Giant Clank: GIANT_CLANK_ANIM_TRIANGLE_ATTACK */
 
 /* Rows of gSpecialItems. */
 #define KNOWS_SECURE_AREA 110 /* the player was at the secure area: that mission is in the list */

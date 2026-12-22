@@ -45,7 +45,7 @@ u32 blarg_letterbox_bar_height[] DATA_SECTION(D_L06_0015F508) = {
 
 u32 blarg_zero_vec[5] DATA_SECTION(D_L06_0015F660) = {0};
 
-float blarg_shown_help_message[] DATA_SECTION(D_L06_0015F674) = {
+float blarg_help_message_owner[] DATA_SECTION(D_L06_0015F674) = {
 #include "data_inc/l06/D_L06_0015F674.inc"
 };
 

@@ -472,7 +472,7 @@ void update_tesla_beam(Moby *m) {
                 qcopy(&beam[point], &level_coll_hit_point);
                 vars->point_count = point;
                 qcopy(&vars->end, &level_coll_hit_point);
-                /* The level, or a moby that counts as such (assumed): the target is lost. */
+                /* The level, or a moby with triangles, like a wall or a platform: the target is lost. */
                 if (!BEFORE_HIT_POINT || moby_has_collision_triangles(BEFORE_HIT_POINT)) {
                     vars->target = 0;
                     vars->may_change = 0;
@@ -2039,7 +2039,7 @@ Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int 
         distance = fast_vec_dist(pos, &other->pos);
         if (distance > 40.0f)
             continue;
-        /* (BUG, assumed: it stays off for all that follow.) */
+        /* (BUG: it stays off for all that follow.) */
         if (distance > 30.0f)
             test_walls = 0;
         qcopy(target, &other->pos);

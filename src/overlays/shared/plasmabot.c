@@ -591,7 +591,7 @@ extern void moby_point_position_r(struct Moby *, s32, void *) __asm__("func_L00_
 extern void get_moby_joint_matrix_in_level_r(struct Moby *, s32, void *) __asm__("func_0020DAF8");
 
 /* The jet of the Plasmabot at its joint 1, and where its lights are; draw_plasmabot_effect_quads draws them.
-   BUG (assumed): the three flames of the jet follow FLICKER_AT_PVARS_E0. That is lock.rot of a Plasmabot; its jet is at
+   BUG: the three flames of the jet follow FLICKER_AT_PVARS_E0. That is lock.rot of a Plasmabot; its jet is at
    0x1E0.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/entities/002b17d8.c, FUN_L14_002b2600. */
 void update_plasmabot_visual_effects(struct Moby *m) {
@@ -1768,7 +1768,7 @@ enum FloatMineState {
 #define MINE_HEIGHT 0.7f /* over the ground */
 #define MINE_LOOKS_FOR (HIT_HURTS_ENEMIES & ~0x100000)
 
-/* A bound to tell the mines of the level from those that a MineBot brought (assumed): only the first come back. */
+/* The mobys that the level placed are below it, those made later (by a MineBot) above: only the first come back. */
 extern char *oltanis_mobys_end MACRO_ADDR;
 extern float floating_mine_glow_phase_step_gp SDATA(floating_mine_glow_phase_step_gp);
 extern float probe_ground_height_v(float, void *, int) __asm__("func_00214358");
@@ -1923,7 +1923,7 @@ extern void apply_electric_beam_damage(char *);
 extern void update_electric_beam_animation(char *);
 
 /* The beam is on for some time and off for some time. It is drawn as pulses, one after the other.
-   BUG (assumed): it hurts the hero while it is off too, as only the distance is looked at. */
+   BUG: it hurts the hero while it is off too, as only the distance is looked at. */
 void electric_beam_update(Moby *m) {
     ElectricBeamVars *vars = (ElectricBeamVars *)m->pvars;
     float sphere[4] __attribute__((aligned(16)));

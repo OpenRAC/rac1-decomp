@@ -119,7 +119,7 @@ ASM_FUNC("asm/overlays", func_L00_00200210);
 ASM_FUNC("asm/overlays", func_L00_00200290);
 
 /* bitmap_run_length_encode: packs a row of bits, in the order that a table gives, as the lengths of its runs. Returns
-   how many bytes that is, or -1 when they do not fit. No C code calls it. */
+   how many bytes that is, or -1 when they do not fit. The level's copy of save_map_coverage calls it. */
 ASM_FUNC("asm/overlays", func_L00_002003C8);
 
 /* Turns an angle towards another one, the short way and by no more than STEP. */

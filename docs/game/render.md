@@ -37,7 +37,8 @@ late.
 ## A frame
 
 `draw_whole_frame` draws all of it. The calls with labels between the steps are for a profiler, and they do nothing here. What is drawn follows two sets of switches: `draw_enable_mask_f`, and
-`draw_config` for the debug menu.
+`draw_config` for the debug menu. A level has its own copy of the function, with a mask of its own,
+`level_draw_enable_mask`.
 
 1. `update_camera_view_matrices`, then `UpdateOcclusion`: what can be seen from here.
 2. The sky (the picture is cleared only when there is none).

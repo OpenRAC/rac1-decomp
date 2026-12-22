@@ -277,7 +277,7 @@ enum VeldinRobotAnim {
     ROBOT_ANIM_SEES = 4, /* the hero is near */
     ROBOT_ANIM_AIM = 5,
     ROBOT_ANIM_FIRE = 6,
-    ROBOT_ANIM_CHEER = 7, /* the beam hit the hero (assumed) */
+    ROBOT_ANIM_CHEER = 7, /* its beam hit the hero: it hops with both arms up */
     ROBOT_ANIM_HIT = 8,
     ROBOT_ANIM_WALK = 9,
     ROBOT_ANIM_DIE = 11,

@@ -676,7 +676,8 @@ void path_sample_at_distance(LevelPath *path, s32 *point_out, f32 *along, Vec4 *
     out->q = way.q;
 }
 
-/* Turns a moby by three angles, around its own axes (assumed), on top of the way it stands. */
+/* Turns a moby by three angles, around its own axes, on top of the way it stands: the axes of `turn` are
+   taken as places in the moby (multiply_matrix sends each row of its last matrix through the one before). */
 void turn_moby_by_angles(char *moby, float x, float y, float z) {
     float angles[3];
     float turn[16], matrix[16];
@@ -1024,7 +1025,7 @@ void spawn_rain_splash(V *place) {
 typedef int u128 __attribute__((mode(TI)));
 
 extern float level_camera_pos[]; /* where the camera is */
-extern float camera_glow_corners[]; /* four, with y and z of 1 or -1 (assumed) */
+extern float camera_glow_corners[]; /* four, with x 0, and y and z 1 or -1 */
 
 /* Draws a round glow that faces the camera, `nearer` in front of a place so that what is there does not hide it. */
 void draw_glow_facing_camera(float *place_in, int color, float size, float nearer) {
@@ -1372,12 +1373,12 @@ void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int lif
 /* ---- Timed help messages ---- */
 
 extern int help_message_frames_left MACRO_ADDR; /* 0: it stays until something takes it away */
-extern int shown_help_message MACRO_ADDR; /* the text that shows, 0 none */
+extern int level_help_message_owner MACRO_ADDR; /* the number of the one that asked for it, 0 none */
 /* KEPT: ints, read through `short` so that they come from $gp. */
 extern short timed_hud_handle; /* the id of its HUD element, -1 none */
-extern short timed_hud_visibility_gate; /* 0: help messages do not show (assumed) */
+extern short level_help_message_id; /* the number of its text, 0 none; its setters give it to the text code too */
 #define TIMED_HUD_HANDLE (*(int *)&timed_hud_handle)
-#define TIMED_HUD_VISIBILITY_GATE (*(int *)&timed_hud_visibility_gate)
+#define HELP_TEXT_NUMBER (*(int *)&level_help_message_id)
 
 /* One frame of the help message at the edge of the screen, as "press triangle to talk": counts its time down, and shows
    it as long as there is one. help_message_removal.c takes it away. */
@@ -1385,10 +1386,10 @@ void update_timed_help_message(void) {
     if (help_message_frames_left != 0) {
         help_message_frames_left = help_message_frames_left - 1;
         if (help_message_frames_left == 0) {
-            shown_help_message = 0;
+            level_help_message_owner = 0;
         }
     }
-    if (shown_help_message == 0 || TIMED_HUD_VISIBILITY_GATE == 0) {
+    if (level_help_message_owner == 0 || HELP_TEXT_NUMBER == 0) {
         TIMED_HUD_HANDLE = -1;
     } else if (TIMED_HUD_HANDLE == -1) {
         /* KEPT: init_hud_counter_short, as a place after another function. */

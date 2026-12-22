@@ -27,11 +27,11 @@ The mission list (measured) has seven entries:
 | Mission | Shown from | Done when |
 |---|---|---|
 | Scout the area | the start | the hero has been on the grind rail (special item 47) |
-| Ride the grind rail | special item 47 | map point 56 changed: the hero was with the deserter (assumed) |
+| Ride the grind rail | special item 47 | map point 56 changed: the hero talked to the deserter |
 | Buy Deserter's Infobot | map point 56 | Gaspar (level 9) is unlocked |
-| Talk to the Commando | the start | map point 55 changed: the hero had the first talk (assumed) |
+| Talk to the Commando | the start | map point 55 changed: the hero had the first talk with the Commando |
 | Meet the Commando at city | map point 55 | Orxon (level 10) is unlocked |
-| Explore the walled city | Orxon is unlocked | map point 57 changed: the hero was in the city (assumed) |
+| Explore the walled city | Orxon is unlocked | map point 57 changed: the hero talked to the plumber in the city |
 | Destroy the bombers | map point 57 | the hero has the Metal Detector |
 
 1. **The deserter** (#819) is at the end of the grind rail. For the rail the hero needs the Grindboots. Their infobot

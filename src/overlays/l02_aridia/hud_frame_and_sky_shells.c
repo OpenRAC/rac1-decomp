@@ -27,8 +27,8 @@
 #define COUNTER_TICKS scale_ticks(8)
 
 /* Update function of the counters: opens the bar and then shows the number; in the last 5 ticks the other way round.
-   Each call is one step, so closing takes up to 16, longer than those 5 ticks: `slide` is set to 1 meanwhile, which
-   keeps the element from leaving before the bar is closed (assumed). */
+   Each call is one step, so closing takes up to 16, longer than those 5 ticks: `slide` is set to 1 meanwhile, so
+   update_hud_elements does not put the element that waits in its place before the bar is closed. */
 void update_hud_counter_transition(HudElement *hud) {
     unsigned char *fade = hud->fade;
     if (hud->timer >= scale_ticks(5)) {

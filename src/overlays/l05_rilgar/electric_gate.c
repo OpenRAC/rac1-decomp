@@ -1434,7 +1434,7 @@ extern char *g_hero_moby;
 /* Vars of one leaf of a latched door. */
 struct LatchedDoorVars {
     Vec4 shut_pos; /* 0x00 */
-    Manip latch; /* 0x10: turns the second joint; that it is a latch is assumed */
+    Manip latch; /* 0x10: turns the bar on the door */
     s32 upside_down; /* 0x50: the leaf on the other side */
     s32 starts_open; /* 0x54 */
     s32 trigger; /* 0x58: number of its floor button */
@@ -2491,13 +2491,13 @@ typedef struct HelpHintsVars {
     s32 faucet_volume; /* 0x24: with the Insta-Faucets */
     s32 unk_28; /* 0x28: 41 in the level; nothing reads it, nor the other unknown ones */
     s32 mission_volume; /* 0x2C */
-    s32 unk_30; /* 0x30: 23 in the level, as mission_volume */
+    s32 unk_30; /* 0x30: 23 in the level, as mission_volume; not read here */
     s32 gap_volume[2]; /* 0x34: at the gap for the stretch jump */
-    s32 unk_3C; /* 0x3C: 56 in the level */
+    s32 unk_3C; /* 0x3C: 56 in the level; not read here */
     s32 map_volume; /* 0x40 */
-    s32 unk_44; /* 0x44: 54 in the level */
+    s32 unk_44; /* 0x44: 54 in the level; not read here */
     s32 blaster_volume; /* 0x48 */
-    s32 unk_4C; /* 0x4C: 59 in the level */
+    s32 unk_4C; /* 0x4C: 59 in the level; not read here */
     s32 water_volume; /* 0x50 */
     s32 button; /* 0x54: number of a floor button that it presses for the hero, -1 once done */
     s32 button_mission; /* 0x58 */
@@ -2527,7 +2527,8 @@ void help_hints_update_l05(Moby *moby) {
             help_records[HELP_RECORD_DIVE_AND_RISE].count = HELP_RECORD_NEVER;
         }
     }
-    /* Map: not opened for an hour, and not told on this level. */
+    /* Map: an hour of play since the last frame in a level that has its map (USAGE_MAP), and not told on this
+       level. */
     if (is_point_in_cuboid(hero_pos, data->map_volume)) {
         elapsed = scale_ticks(gameplay_event_frame_count) - usage_stats[USAGE_MAP].last_time * USAGE_TIME_UNIT;
         limit = (int)((float)scale_ticks(3600) * 60.0f);

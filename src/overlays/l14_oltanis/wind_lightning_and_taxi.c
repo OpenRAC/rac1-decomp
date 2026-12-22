@@ -885,7 +885,7 @@ char *spawn_flying_bolt(void *pos, float *velocity, int owner, int hits_level) {
         qcopy(&vars->origin, pos);
         qcopy(&vars->velocity, velocity);
         MobyBlendAnimation(m, 1, 0, scale_ticks(5));
-        m->flags = 0x8 /* not known */ | MOBY_FADES;
+        m->flags = MOBY_SEE_THROUGH | MOBY_BLENDS_ADD;
         *(int *)&vars->owner = owner;
         vars->hits_level = hits_level;
         m->alpha = 16;
@@ -1011,7 +1011,7 @@ enum LightningState {
 #define LIGHTNING_POINTS 40 /* of the main flash */
 #define LIGHTNING_BRANCHES 3
 #define LIGHTNING_BRANCH_POINTS 16
-#define SPECIAL_ITEM_SAW_OLTANIS_SCENE 104 /* the first scene of the level was shown (assumed) */
+#define SPECIAL_ITEM_SAW_OLTANIS_SCENE 104 /* the first scene of the level was shown */
 
 extern int g_current_level_index MACRO_ADDR;
 extern int oltanis_game_mode MACRO_ADDR;
@@ -2046,7 +2046,7 @@ enum OltanisTaxiState {
     OLTANIS_TAXI_TURNS_BACK = 7 /* from where it was, to the start of the way back */
 };
 
-#define HELP_TAXI 4 /* the first number of try_set_help_message, and what oltanis_shown_help_message then has */
+#define HELP_TAXI 4 /* the first number of try_set_help_message, and what oltanis_help_message_owner then has */
 
 void initialize_taxi_stop_state_l14(char *);
 void select_taxi_route_l14(char *);
@@ -2058,7 +2058,7 @@ extern float ApproachWithVelocity_v(float, float, float, float, float *, float *
 extern void sample_camera_path_r2(float, int *, int, void *, float *, int) __asm__("func_00215CA8");
 
 extern int oltanis_frame_count MACRO_ADDR;
-extern int oltanis_shown_help_message MACRO_ADDR;
+extern int oltanis_help_message_owner MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern PadState g_controller_state;
 
@@ -2083,7 +2083,7 @@ extern PadState g_controller_state;
 /* Taxi: the hero stands on it and presses Triangle: it goes to the other end of its route. It also comes when it is
    called: the hero walks into the cuboid of a stop where it is not. In the first 10 ticks of the level it is put there
    at once. taxi_update_l05 (electric_gate.c) is the same for Rilgar, where each stop has a taxi of its own.
-   BUG (assumed): start_stop 2 and 3 look mixed up when the hero is at the ship. A taxi at the third stop takes the way
+   BUG: start_stop 2 and 3 are mixed up when the hero is at the ship. A taxi at the third stop takes the way
    from the upper city, so it jumps to that first; one at stop 2, which is there already, starts from the third stop. */
 void taxi_update_l14(Moby *moby) {
     OltanisTaxiVars *vars = (OltanisTaxiVars *)moby->pvars;
@@ -2115,7 +2115,7 @@ void taxi_update_l14(Moby *moby) {
                 if (absolute_float(hero_offset[1]) < 1.2f) {
                     select_taxi_route_l14((char *)moby);
                     ask_taxi_destination_l14((char *)moby);
-                    if ((g_controller_state.pressed & button) && oltanis_shown_help_message == HELP_TAXI) {
+                    if ((g_controller_state.pressed & button) && oltanis_help_message_owner == HELP_TAXI) {
                         Moby *other;
                         moby->state = OLTANIS_TAXI_STARTS;
                         other = find_taxi_at_stop_l14((char *)moby, vars->taxi.end_stop);
@@ -2438,7 +2438,7 @@ enum QwarkOltanisState {
 
 /* DialogState.last_step after the talk */
 #define QWARK_SOLD_PDA 3
-#define QWARK_SOLD_PDA_AGAIN 4 /* the hero has it from an earlier game (assumed) */
+#define QWARK_SOLD_PDA_AGAIN 4 /* the hero has it from an earlier game */
 
 /* KEPT: this function reaches both tables through one base. */
 #define MISSION_STATE_VIA(mission) VIA_BASE(saved_mission_state)[(mission) + (g_current_level_index << 4)]

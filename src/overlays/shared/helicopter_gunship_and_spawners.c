@@ -192,7 +192,7 @@ enum SpawnerWakes {
 enum SpawnerAim {
     SPAWNER_AROUND = 0, /* in a ring around it, half as far away as the hero */
     SPAWNER_TO_HERO = 1, /* half way to the hero */
-    SPAWNER_BY_DISTANCE = 2, /* in a landing place, meant to go by the distance of the hero (assumed) */
+    SPAWNER_BY_DISTANCE = 2, /* in the first landing place that is free (see the BUG in the case) */
     SPAWNER_RANDOM = 3, /* in one of the landing places */
     SPAWNER_IN_TURN = 4, /* in the next one */
     SPAWNER_AIM_5 = 5 /* chooses no place, as every other number */
@@ -592,8 +592,8 @@ void bomb_spawner_update(Moby *moby) {
                     break;
                 }
                 case SPAWNER_BY_DISTANCE: {
-                    /* BUG (assumed): this measures from the spawner to the hero, not from the place, so it is the same
-                       for all and the first free place always wins. */
+                    /* BUG: this measures from the spawner to the hero, not from the place, so it is the same for all
+                       and the first free place always wins. */
                     float best = 100000.0f;
                     int bi = -1;
                     int j;
@@ -860,7 +860,8 @@ void spawner_ball_update(Moby *moby) {
             }
             if (FastDecTimer(&d->life_timer))
                 moby->state = BALL_SHRINKS;
-            /* BUG (assumed): the speed itself, not the way that it rolls, goes into the angles; so it hardly turns. */
+            /* BUG: the speed itself goes into the angles in each frame. So the turn below does not add up, and the ball
+               hardly turns. */
             moby->rot.x = normalize_angle(d->velocity.x);
             moby->rot.y = normalize_angle(d->velocity.y);
             moby->collision_disable = own_disable;
@@ -1324,8 +1325,8 @@ void blarg_helicopter_update(Moby *m) {
                                       g_frame_time_sq * DEG(60), g_frame_time * DEG(45));
                 break;
             }
-            /* BUG (assumed): only exit_path was tested above. On route B without an other_exit_path this reads entry
-               -1. */
+            /* BUG: only exit_path was tested above. On route B without an other_exit_path (HELI_FIGHTS tests it for -1)
+               this reads entry -1. */
             path = kerwan_paths_r[d->on_route_b ? d->other_exit_path : d->exit_path];
             find_nearest_path_point(path, &m->pos, &w.projected, &w.segment_b, &w.fraction_b, 0, 999.0f, 5.0f, 0.0f);
             progress = IntToFloat(w.segment_b) * path->points[0].f[3] + w.fraction_b + 2.0f;
@@ -1961,7 +1962,8 @@ void qwark_rilgar_update(Moby *m) {
 
 extern char kerwan_textured_grid[];
 
-/* ---- Sea of Kerwan (994; assumed: the ocean of Umbris has nearly the same code) ---- */
+/* ---- Sea of Kerwan (994): a plane of 1680 by 1400 with moving pictures, at -24, under the whole level. That it is the
+   sea is assumed: the ocean of Umbris has nearly the same code. ---- */
 
 /* Sets up its grid in its first frame, and draws it in each later one. */
 void kerwan_ocean_update(Moby *moby) {
@@ -2057,7 +2059,7 @@ typedef struct {
     float turn_velocity; /* 0x00 */
     float stiffness; /* 0x04 */
     float damping; /* 0x08 */
-    float max_speed; /* 0x0C: 0 means no limit (assumed) */
+    float max_speed; /* 0x0C: 0 means no limit (camera_smooth_angle) */
     FixedCameraAim aim; /* 0x10 */
     char pad1[32];
     int unk_80; /* 0x80: only set to 0 */

@@ -722,7 +722,7 @@ void render_three_shell_particle_sky(void) {
 
 /* Veldin, last visit: seven shells. Shells 4 and 5 turn, each at its own speed.
    BUG: shells 0 to 3 are drawn before the first set_identity_matrix; sky_shell_matrix is still right from the end of
-   the last frame, but not in the first one (assumed: it is 0 then).
+   the last frame, but not in the first one: it is 0 then.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_00288ec0.c, FUN_L00_0028b080. */
 void draw_seven_sky_shells_with_modulo_40000_and_60000_rotation(void) {

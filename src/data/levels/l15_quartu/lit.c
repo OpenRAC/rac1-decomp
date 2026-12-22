@@ -72,7 +72,7 @@ u32 quartu_fog_far_intensity[] DATA_SECTION(D_L15_0015F554) = {
 
 u32 quartu_zero_vec[5] DATA_SECTION(D_L15_0015F660) = {0};
 
-float quartu_shown_help_message[] DATA_SECTION(D_L15_0015F674) = {
+float quartu_help_message_owner[] DATA_SECTION(D_L15_0015F674) = {
 #include "data_inc/l15/D_L15_0015F674.inc"
 };
 
@@ -1230,11 +1230,11 @@ char quartu_cutscene_msg_format[8] DATA_SECTION(D_L15_00162210) =
 #include "data_inc/l15/D_L15_00162210.inc"
     ;
 
-float quartu_puff_rise_speed DATA_SECTION(D_L15_00162218) =
+float quartu_bubble_rise_speed DATA_SECTION(D_L15_00162218) =
 #include "data_inc/l15/D_L15_00162218.inc"
     ;
 
-u32 l15_puff_emission_random_range DATA_SECTION(D_L15_0016221C) =
+u32 l15_bubble_emission_random_range DATA_SECTION(D_L15_0016221C) =
 #include "data_inc/l15/D_L15_0016221C.inc"
     ;
 

@@ -31,7 +31,7 @@ u32 D_L16_0015F3E8[] DATA_SECTION(D_L16_0015F3E8) = {
 
 u32 kalebo3_zero_vec[5] DATA_SECTION(D_L16_0015F660) = {0};
 
-float kalebo3_shown_help_message[] DATA_SECTION(D_L16_0015F674) = {
+float kalebo3_help_message_owner[] DATA_SECTION(D_L16_0015F674) = {
 #include "data_inc/l16/D_L16_0015F674.inc"
 };
 

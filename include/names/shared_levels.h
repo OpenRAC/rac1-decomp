@@ -71,6 +71,7 @@
 #define get_moby_light_direction_level                                 func_L00_00251388
 #define MobyAnimAdvance                                                func_L00_002514B8
 #define moby_build_matrix                                              func_L00_00251E30
+#define evaluate_moby_anim_pose_level                                  func_L00_00252018
 #define moby_joints_to_scratchpad                                      func_L00_00254218
 #define decode_moby_local_pose                                         func_L00_00255B90
 #define MobyProc                                                       func_L00_002569F8
@@ -264,7 +265,7 @@
 #define spawn_engine_flame                                             func_L00_00264BE8
 #define spawn_moby_break_fragments                                     func_L00_00264EA8
 #define process_unlock_code_input                                      func_L00_00284410
-#define QueueRecord                                                    func_L00_00285698
+#define queue_preview_animation_level                                  func_L00_00285698
 #define sky_particles_init                                             func_L00_0028A198
 #define sky_particles_update                                           func_L00_0028A3E0
 #define draw_four_sky_shells_with_animated_particles                   func_L00_0028A878
@@ -1072,7 +1073,7 @@
 #define debug_menu_section_heading_underline                           D_L00_0015F170
 #define debug_menu_fog_float_format                                    D_L00_0015F348
 #define level_file_path_format                                         D_L00_0015F0E0
-#define debug_profiler_color                                           D_L00_0015F4F4
+#define level_draw_enable_mask                                         D_L00_0015F4F4
 #define debug_text_queue_count                                         D_L00_0015F0C4
 #define level_directory                                                D_L00_001E7C88
 #define debug_text_queue_cursor                                        D_L00_0015F0C0
@@ -1606,7 +1607,7 @@
 #define pause_menu_panel_bg_color                                      D_L00_00160330
 #define memcard_last_save_level                                        D_L00_0015F6A4
 #define unlock_code_input                                              D_L00_001BA838
-#define queued_record_count                                            D_L00_001604D0
+#define level_preview_animation_request_count                          D_L00_001604D0
 #define current_moby_states                                            D_L00_001BA9B0
 #define checkpoint_moby_states                                         D_L00_001BB610
 #define pause_menu_default_page                                        D_L00_001B2908
@@ -1614,7 +1615,7 @@
 #define level_loop_exit_requested                                      D_L00_0015F650
 #define unlock_code_key_table                                          D_L00_001B9F20
 #define stream_slots                                                   D_L00_001BA548
-#define queued_records                                                 D_L00_001BA350
+#define level_preview_animation_requests                               D_L00_001BA350
 #define part_type_textures                                             D_L00_001B2400
 #define bomb_trail_spark_time_jitter                                   D_L00_001614D8
 #define crate_fragment_spin_min_degrees_gp                             D_L00_00161518
@@ -1712,7 +1713,7 @@
 #define movie_work_buffer                                              D_L00_00173F04
 #define mpeg_memory_alloc_error_format                                 D_L00_001E9800
 #define queued_movie_request                                           D_L00_00161108
-#define slideshow_slide_durations                                      D_L00_00173D00
+#define slideshow_slide_end_times                                      D_L00_00173D00
 #define morphoray_chicken_slots                                        D_L00_001DD450
 #define morphoray_chicken_suck_records                                 D_L00_001DD4A0
 #define morphoray_chicken_knockbacks                                   D_L00_001DE260
@@ -1730,7 +1731,7 @@
 #define morphoray_chicken_feather_lift                                 D_L00_00161934
 #define morphoray_chicken_feather_radius_min                           D_L00_00161938
 #define morphoray_chicken_feather_radius_max                           D_L00_0016193C
-#define shown_help_message                                             D_L00_0015F674
+#define level_help_message_owner                                       D_L00_0015F674
 #define height_map_min_height                                          D_L00_0015FD60
 #define height_map_max_height                                          D_L00_0015FD64
 #define help_message_frames_left                                       D_L00_0015F670
@@ -1933,7 +1934,7 @@
 #define level_render_setup_packet_copy                                 D_L00_0015F410
 #define level_render_setup_packet                                      D_L00_0015F418
 #define effect_texture_data_base                                       D_L00_0015F520
-#define level_index_data_a8                                            D_L00_0015F6E4
+#define level_occl_oct                                                 D_L00_0015F6E4
 #define level_collision_row_list                                       D_L00_0015F6F8
 #define swap_moby_class_block_field_8                                  D_L00_001600D0
 #define particle_pool_field_4                                          D_L00_00160230
@@ -2603,6 +2604,8 @@
 #define wrench_trail_last_frame                                        D_L00_00161488
 #define homing_shot_trail_gap                                          D_L00_00161950
 #define homing_shot_trail_gap_factor                                   D_L00_00161954
+#define veldin1_moby_update_table                                      D_L00_001EA680
+#define level_help_message_id                                          D_L00_00161F08
 #define draw_timed_text                                                func_L00_001FCC50
 #define divide_vector_xyz                                              func_L00_001FF328
 #define lensq_cc2e8                                                    func_L00_001FF3E0
@@ -2667,7 +2670,6 @@
 #define l00_horny_toad_knockback_apex_animation_frame                  D_L00_00161A5C
 #define smoke_fire_particle_steady_alpha_gp                            D_L00_00161A68
 #define follow_cam_min_distance_gp                                     D_L00_00161DA8
-#define timed_hud_visibility_gate                                      D_L00_00161F08
 #define glints                                                         D_L00_0016EB40
 #define moby_hits                                                      D_L00_00178200
 #define idle_fidgets                                                   D_L00_00179990

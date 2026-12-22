@@ -50,7 +50,7 @@ extern int *l12_render_packet_cursor MACRO_ADDR;
 extern char textured_effect_gs_state_packet[];
 
 /* Draws the objects of a list that are in view and near, each with its texture and a second one that shows what is
-   around as a mirror would (assumed from the name of compute_reflection_env_uvs). */
+   around as a mirror would (compute_reflection_env_uvs says which place of it). */
 void draw_textured_effect_list(void *objects, int count, int texture, int mirror_texture) {
     TexturedObject *object = objects;
     int i;
@@ -149,7 +149,7 @@ extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_
 #define PILOT_THROW_DISTANCE 3.0f
 
 /* Throws the pilot out of its helicopter, away from where it faces: 2 up and about 7 over the ground, if no wall is in
-   the way. One time in three it screams (assumed). `helicopter` is not used.
+   the way. One time in three it makes its sound 1. `helicopter` is not used.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/vendor/00308670.c, FUN_L12_00308708. */
 void start_blarg_commander_knockback(void *helicopter, struct Moby *m) {

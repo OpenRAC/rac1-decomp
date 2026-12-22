@@ -349,8 +349,8 @@ int take_smoke_particle_places(int count) {
     return first;
 }
 
-/* Makes the moby that stands where the camera is, so that things can touch it (assumed). Returns 0 if there is no
-   room. */
+/* Makes the moby that stands where the camera is. It is not drawn, but things can touch it (the buttons of the doors on
+   Orxon have to leave it out). Returns 0 if there is no room. */
 void *create_camera_collision_moby(void *pos) {
     Moby *m = CreateMoby(MOBY_CLASS_CAMERA_OBJECT);
 
@@ -364,7 +364,7 @@ void *create_camera_collision_moby(void *pos) {
 }
 
 /* The moby of the camera: one frame. It goes where the camera is. When the camera is at the height of the hero and
-   the hero runs towards it, it goes to their height instead (not while they swim), so that they can push it (assumed).
+   the hero runs towards it, it goes to their height instead (not while they swim).
    At that height, but without the hero running at it, it waits in a corner of the level; so it does without a
    camera. */
 void camera_object_update(Moby *m) {
@@ -465,7 +465,7 @@ void draw_vendor_effects(Moby *m) {
         vendor_sparkle_uv_scroll = vendor_sparkle_uv_scroll - 1.0f;
     }
 
-    quad.tex1 = 1;
+    quad.tex1 = 1; /* not smooth, near or far */
     quad.alpha = GS_BLEND_FIXED(64) | GS_BLEND_MIX;
     quad.clamp = GS_CLAMP_REPEAT;
     quad.tex0 = GetEffectTex(24);

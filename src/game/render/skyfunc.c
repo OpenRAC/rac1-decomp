@@ -431,8 +431,8 @@ extern void sky_bsphere_check_r2(SkyPart *tiles, s32 count, u8 *visibility) __as
 extern s32 VU1_addGSregister_r3(s32, s64) __asm__("func_00234C98");
 
 void func_0022CC40_r(SkyShell *shell) __asm__("func_0022CC40");
-/* Draws a shell of the sky that has only colours, no textures. After it the alpha test is on, and the depths are not
-   written, as the shells with textures need it (assumed). */
+/* Draws a shell of the sky that has only colours, no textures. After it the alpha test and the depths are set as
+   sky_textured_gs_block has them for the shells with textures: test on, depths not written. */
 void func_0022CC40_r(SkyShell *shell) {
     u8 is_seen[shell->part_count];
     s32 i;

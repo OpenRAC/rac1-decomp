@@ -243,7 +243,7 @@ void rocket_819_update(Moby *m) {
                 if ((Moby *)hit->moby != d->owner) {
                     if (hit->moby != 0) {
                         vec_set_length_xy(to_target, d, 1.0f);
-                        d->vel[2] = 1.0f; /* BUG (assumed): meant for to_target[2], the push */
+                        d->vel[2] = 1.0f; /* BUG: meant for to_target[2], the push */
                         PostHitMessage_v(1.0f, hit->moby, m, HIT_FROM_MOBY | HIT_HURTS_HERO | 2, &hit->point,
                                          to_target);
                     }

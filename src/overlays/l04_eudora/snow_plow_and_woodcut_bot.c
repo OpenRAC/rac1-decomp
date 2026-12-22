@@ -609,7 +609,7 @@ typedef struct WoodcutBotVars {
     u8 pad_060[80];
     ColorFade color; /* 0x0B0 */
     Knockback knockback; /* 0x0C0 */
-    Manip body; /* 0x120 joint 6: leans back after a hit */
+    Manip head; /* 0x120 joint 6: leans back after a hit */
     LegRig legs; /* 0x160 */
     Vec4 home; /* 0x3B0 where it was placed */
     u8 starts_working; /* 0x3C0 */
@@ -723,7 +723,7 @@ void emit_woodcut_bot_death_effects(Moby *moby) {
 void woodcut_bot_update(Moby *moby) {
     int alert = 0;
     WoodcutBotVars *vars = (WoodcutBotVars *)moby->pvars;
-    Manip *body;
+    Manip *head;
     s16 *wait;
     Vec4f *pos;
     void *p; /* KEPT: one pointer for the manipulator and the hit; with two, 1600 bytes change */
@@ -738,9 +738,9 @@ void woodcut_bot_update(Moby *moby) {
         alert = 1;
     }
     FindNearestTargetMoby(moby, &lock, alert ? vars->range * 2.0f : vars->range);
-    p = &vars->body;
+    p = &vars->head;
     apply_big_head_cheat(2.5f, (int)moby, 6, p);
-    body = p;
+    head = p;
     pos = &moby->pos;
     if (moby->visible != 0 && fast_vec_dist(pos, &eudora_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
@@ -915,8 +915,8 @@ void woodcut_bot_update(Moby *moby) {
             vars->info.look_range = 8;
             vars->info.look_height = 8;
             qcopy(&vars->home, pos);
-            if (vars->body.attached == 0) {
-                AttachManipulator(moby, 6, body);
+            if (vars->head.attached == 0) {
+                AttachManipulator(moby, 6, head);
             }
             initialize_woodcut_bot_movement_data(moby);
             if (vars->starts_working != 0) {
@@ -1300,13 +1300,14 @@ void woodcut_bot_update(Moby *moby) {
         }
         vars->lean *= 0.96f;
         build_axis_rotation_quaternion(work, 1, vars->lean);
-        build_axis_rotation_quaternion(&vars->body.quat, 2, 0.0f);
-        multiply_quaternions(&vars->body.quat, &vars->body.quat, work);
+        build_axis_rotation_quaternion(&vars->head.quat, 2, 0.0f);
+        multiply_quaternions(&vars->head.quat, &vars->head.quat, work);
         if (moby->state != WOODCUT_STAGGERS) {
             vars->last_state = moby->state;
         }
         /* It falls to the ground; while it chases, the leg rig does that.
-           BUG: the second test looks at the command, not at the state (assumed). On its way home both act. */
+           BUG: the second test looks at the command, not at the state: Moby.command holds bits here, not a
+           WoodcutState. On its way home both act. */
         if (moby->state != WOODCUT_CHASES && moby->command != WOODCUT_GOES_HOME) {
             float ground;
 
@@ -1888,7 +1889,7 @@ extern MoveUsage help_records[];
 extern HelpState eudora_help_popup_state NOT_SDA;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int hero_death_count MACRO_ADDR;
-/* Flags that open parts of the map (assumed): overlays/shared/map_menu_filters.c reads some of the others. */
+/* Flags that show parts of the map: the map filters in game/ui/menu.c read them. */
 extern unsigned char special_item_eudora_lock_1_open NOT_SDA;
 extern unsigned char special_item_eudora_lock_2_open NOT_SDA;
 extern unsigned char special_item_eudora_crank_1_done NOT_SDA;
@@ -2069,7 +2070,8 @@ void help_hints_update_l04(Moby *moby) {
                 }
             }
 
-            /* Map: not opened for an hour, and not told on this level. */
+            /* Map: an hour of play since the last frame in a level that has its map (USAGE_MAP), and not told on
+               this level. */
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->map_place) != 0 && HERO_IS_ON_FOOT && HELP_IS_FREE) {
                 int since =
                     scale_ticks(gameplay_event_frame_count) - usage_stats[USAGE_MAP].last_time * USAGE_TIME_UNIT;

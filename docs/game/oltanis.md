@@ -86,7 +86,7 @@ It goes when the hero steps on it. It comes to another end when the hero walks i
 164). The hero cannot walk off during the ride. US and PAL v1.00 also start when the hero is not upright.
 
 **Taxi (712).** From the ship to the upper city and back, on Triangle; it can be called from cuboids 161, 160 and 159
-too. It knows a third stop at (242, 243, 56), but two of its numbers look mixed up (BUG, assumed). The taxis of Rilgar
+too. It knows a third stop at (242, 243, 56), but two of its numbers are mixed up (BUG). The taxis of Rilgar
 have the same code (`taxi_update_l05`).
 
 **Shuttles (557).** Four, on paths 36 to 39, each with a Swingshot target under it. While the hero hangs on, the shuttle

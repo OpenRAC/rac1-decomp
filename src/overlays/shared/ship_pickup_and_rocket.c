@@ -350,10 +350,10 @@ Moby *spawn_fighter_jet_rocket(Moby *owner, void *pos, Moby *target, void *rot, 
     return m;
 }
 
-/* The textures of the particles, by type; type 23 is the smoke (assumed). */
+/* The textures of the particles, by type (enum PartType). */
 typedef struct PartTextures {
     unsigned char *of_type[23];
-    unsigned char *smoke; /* 0x5C */
+    unsigned char *drifting_glow; /* 0x5C PART_TYPE_DRIFTING_GLOW */
 } PartTextures;
 
 extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
@@ -399,7 +399,7 @@ void fighter_jet_rocket_update(Moby *m) {
                                     -0.0002f, 0.0f);
         if (part != 0) {
             PartTextures *textures = &gemlik_part_type_textures;
-            part->texture = *textures->smoke;
+            part->texture = *textures->drifting_glow; /* not the picture of a cloud */
             part->blend = 72;
         }
         *(Quad128 *)&random = 0;

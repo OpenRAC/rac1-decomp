@@ -540,7 +540,7 @@
 #define veldin2_look_stat_count                                          D_L18_0015F76C
 #define veldin2_hero_speed_steps_3                                       D_L18_0017C844
 #define veldin2_hero_ledge_shimmy_speeds                                 D_L18_001C4930
-#define veldin2_shown_help_message                                       D_L18_0015F674
+#define veldin2_help_message_owner                                       D_L18_0015F674
 #define veldin2_death_height                                             D_L18_0015F718
 #define veldin2_hero_hover_end_tap_timer                                 D_L18_0015F758
 #define veldin2_hero_run_step_start_frames_1                             D_L18_0015F7BC
@@ -632,6 +632,11 @@
 #define electric_bolt_start_ticks                                        D_L18_00162110
 #define electric_bolt_start_frames                                       D_L18_00162168
 #define deplanetizer_flash_size                                          D_L18_001625B0
+#define veldin2_moby_update_table                                        D_L18_001F3000
+#define veldin2_tfrag_packed_texture_refs                                D_L18_001C5680
+#define veldin2_tie_packed_texture_refs                                  D_L18_001C7380
+#define veldin2_camera_types                                             D_L18_001F3800
+#define veldin2_sound_box_updates                                        D_L18_001F3900
 #define draw_rocket_target_pulse_quad                                    func_L18_002D6B58
 #define render_drek_fight_missile_group_effects                          func_L18_002F1AB0
 #define timer_text_x                                                     D_L18_00161AAC

@@ -111,9 +111,9 @@ it keeps the path full and drops one more about every 40 frames.
 ## Things that break
 
 - **Display (276)**: three hits, each puts the next class in its place (1298, 1299, 1300). What is kept
-  for later visits is by mistake not the number of the display (save id 0), so it is whole again then (assumed).
+  for later visits is by mistake not the number of the display (save id 0), so it is whole again then.
 - **Barrier (1285)**: four hits, classes 1285 to 1288, then it is gone. Rows 67 to 69 of `gSpecialItems` are set, but
-  they are cleared at the start of the level and nothing in it reads them.
+  they are cleared at the start of the level. The map reads them, and shows the part behind a broken barrier.
 - **Lamp (1849)**: any hit; four to seven bolts, eight pieces (1851) and the broken lamp (1850).
 
 ## Areas that hurt (1206)

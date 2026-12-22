@@ -72,7 +72,7 @@ it and goes on by its speed, and each carriage is pulled by what is in front of 
 
 Robots 872 to 875 stand on carriages 14 to 17 (data). When the hero reaches the engine, the first of them that still
 shows is hidden; the others stay (bug, assumed). When the train goes back to the start, the engine looks for robots in
-state 16 to set them to 17, but no robot has such states (bug, assumed).
+state 16 to set them to 17, but no robot has such states (bug).
 
 Only the first engine runs; the second has no numbers (data). `kerwan_train_in_motion` is 1 while it moves.
 
@@ -104,8 +104,8 @@ States (`RobotDogState`):
 
 Some belong to a robot (574): they sit with it until it lets them go, is hit, or is dead. A dog sees twice as far while
 its robot lives and has let it go, or while a Taunter calls it, and for 240 ticks after. Some come in along a path when
-the hero is near, is in a cuboid, or another of their group comes in. Every hit is deadly for a dog, and the Suck Cannon
-can take it.
+the hero is near, is in a cuboid, or another of their group comes in. Every hit is deadly for a dog. The Suck Cannon
+cannot take it: its class has the empty functions for that.
 
 ## Robots with a rocket gun (574)
 
@@ -155,7 +155,7 @@ the hero has bought the Swingshot, Helga's lift hides until they are at its plac
 
 - **Moving ramps (898, 899).** Four paths covered with plates 2.9 apart, which go 3 a second.
 - **Hints (1342).** For the moves and gadgets that are first needed here, each at its place. `TutorialHintVars` has the
-  cuboids, `KerwanHint` the rows of the help table.
+  cuboids, `HELP_RECORD_...` are the rows of the help table (`MoveUsage`).
 - **Lamppost (1827).** A hit breaks it into a piece (1829) and a stump (1828), and gives bolts.
 - **Sign (825).** Turns by 27.5 degrees a second; the hero can stand on it.
 - **Camera 14.** Always looks the way the level says, from behind and above the hero. In a jump it keeps its height.

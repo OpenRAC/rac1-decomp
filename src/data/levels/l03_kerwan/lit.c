@@ -35,7 +35,7 @@ u32 D_L03_0015F3E8[] DATA_SECTION(D_L03_0015F3E8) = {
 
 u32 kerwan_zero_vec[5] DATA_SECTION(D_L03_0015F660) = {0};
 
-float kerwan_shown_help_message[] DATA_SECTION(D_L03_0015F674) = {
+float kerwan_help_message_owner[] DATA_SECTION(D_L03_0015F674) = {
 #include "data_inc/l03/D_L03_0015F674.inc"
 };
 

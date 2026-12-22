@@ -115,7 +115,7 @@ typedef struct FleetBeamVars {
     f32 step; /* 0x54 of that per frame, below 0 on the way back */
     f32 anim_start; /* 0x58 the width pulses with the animation */
     f32 anim_scale; /* 0x5C frames of it for each radian */
-    struct FleetBeamVars *next; /* 0x60 a beam that starts where this one ends (assumed); nothing sets it */
+    struct FleetBeamVars *next; /* 0x60 a beam whose foot goes where this one ends; nothing sets it but to 0 */
     u8 pad_64[4];
     s32 goal_moby; /* 0x68 or the other end is where the level put this beam; -1 none */
 } FleetBeamVars;
@@ -2996,7 +2996,8 @@ void rebuild_magnet_elevator_world_path(Moby *moby) {
 #define HERO_AS (hero_globals_base[11969]) /* Hero.vehicle_mode */
 #define DOG_WATCH_FRAMES 120
 #define DOG_BITE_FRAME 17.5f
-#define STEP_LANDED 0x60 /* of step_moby_motion (assumed) */
+#define STEP_LANDED \
+    (KNOCK_NEVER | KNOCK_ANIM_ENDED) /* of step_moby_motion: it lies on the ground, the animation is over */
 #define CLASS_DOG_PIECE 1742
 #define CLASS_DOG_PIECE_2 1743
 #define CLASS_DOG_SCRAP 1917

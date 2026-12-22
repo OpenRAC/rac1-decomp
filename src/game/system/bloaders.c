@@ -19,7 +19,7 @@
 
 /* Sends a picture with 256 colours to the memory of the GS: the palette (colours of 32 or 16 bits) to `cbp` and the
    pixels to `tbp`, both in bytes. The pixels are GS_PIXELS_8H: they use only the top 8 bits of each word, which are
-   free in the depth buffer. tex0_out gets TEX0 for drawing with it, then 1 and 0 (TEX1 and MIPTBP1; assumed). The
+   free in the depth buffer. tex0_out gets TEX0 for drawing with it, then 1 and 0. The
    values go through a struct in memory because the game reads them again after each call. */
 void LoadPifAsPSMT8H(void *pif_data, void *tex0_out, int tbp, int cbp) {
     MipUpload upload;

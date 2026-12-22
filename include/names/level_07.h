@@ -198,6 +198,11 @@
 #define suction_beam_scroll_phase                         D_L07_00161C04
 #define suction_beam_row_phase                            D_L07_00161C08
 #define suction_beam_row_phase_step                       D_L07_00161C0C
+#define umbris_moby_update_table                          D_L07_00212000
+#define umbris_tfrag_packed_texture_refs                  D_L07_001C4D00
+#define umbris_tie_packed_texture_refs                    D_L07_001C6A00
+#define umbris_camera_types                               D_L07_00212900
+#define umbris_sound_box_updates                          D_L07_00212A00
 #define handle_sharkigator_contact_attack                 func_L07_003106E8
 #define bridge_update                                     func_L07_0031C2B0
 #define water_grid_override_index                         D_L07_00161BC0

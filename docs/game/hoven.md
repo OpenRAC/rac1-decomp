@@ -27,7 +27,6 @@ the game. Times are in [ticks](README.md#words).
 | 328 | Edwina; their two things are 406 and 1217 | `edwina_update` | 1 |
 | 336 | small helicopter | `helicopter_336_update` | 11 |
 | 339 | crane arm | `crane_arm_update` | 9 |
-| 346 | sparks round the Infobot in the last scenes (assumed: the class) | `infobot_sparks_update_l12` | 1 |
 | 384 | water reservoir | `water_reservoir_update` | 3 |
 | 422 | hints and a skill point | `hoven_hints_and_skill_point_update` | 1 |
 | 1259 | light with an electric arc | `electric_arc_light_update` | 18 |
@@ -35,10 +34,11 @@ the game. Times are in [ticks](README.md#words).
 | 1269 | homing mine | `HovenHomingMineUpdate` | 20 |
 | 1281 | what the mines come out of | `homing_mine_spawner_update` | 4 |
 | 1274 | ship with the Planetbuster | `planetbuster_ship_update` | 1 |
-| 1272, 1273, 1275 to 1279 | its hull, barrels (1277) and guns (1278) | moved by the ship | 16 |
+| 1272, 1273, 1275 to 1279 | its hull, engines at the tail (1277) and guns (1278) | moved by the ship | 16 |
 | 1280 | the Planetbuster | moved by the ship | 1 |
 | 1345 | electric barrier | `electric_barrier_update` | 3 |
 | 1404 | starts a scene | `hoven_scene_trigger_update` | 2 |
+| 1557 | sparks round the Infobot in scenes 1 and 7 | `infobot_sparks_update_l12` | 1 |
 | 1862 | lamp; broken 1863, its pieces 1864 | `hoven_lamp_update` | 31 |
 | 1901 | water with moving textures | `hoven_scrolling_water_update` | 1 |
 

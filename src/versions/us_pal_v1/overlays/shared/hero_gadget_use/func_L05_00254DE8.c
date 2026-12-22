@@ -89,7 +89,7 @@ void update_hero_hoverboard_race_progress(void) {
                 rilgar_screen_fade_phase = 0;
                 rilgar_screen_fade_step = frame_scale * 0.08f;
             }
-            g_hero.off_course_reset_pending = 1; /* 1: the screen is dark now (assumed). */
+            g_hero.off_course_reset_pending = 1; /* 1: the screen is dark now. */
             if (rilgar_screen_fade_phase == 1) {
                 g_hero.off_course_reset_pending = 0;
                 compute_hero_hoverboard_respawn_transform(place, place_2);

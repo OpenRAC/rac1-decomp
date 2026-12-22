@@ -99,7 +99,7 @@ starts at 564 and 545 instead of 575, so the lock is there earlier.
 |---|---|---|
 | 1 | `STARFIGHTER_WAITS` | hidden, until the hero flies |
 | 2 | `STARFIGHTER_ARRIVES` | |
-| 3, 4 | `STARFIGHTER_FLIES`, `STARFIGHTER_FLIES_AND_FIRES` | two states with the same moves, because of its animation (assumed) |
+| 3, 4 | `STARFIGHTER_FLIES`, `STARFIGHTER_FLIES_AND_FIRES` | the same moves; in the first stage 4 is while it fires 11 rockets, 3 the 300 ticks after them |
 | 5 | `STARFIGHTER_PULLS` | the tractor beam |
 | 6 | `STARFIGHTER_HAS_WON` | the jet is destroyed; one of four lines, in turn |
 | 7, 8 | `STARFIGHTER_FALLS`, `STARFIGHTER_EXPLODES` | along path 45 (data), with a camera of its own |

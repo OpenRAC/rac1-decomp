@@ -1177,7 +1177,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
         }
         if (!coll_line(&last_pos, &pos, COLL_BOTH_SIDES, (int)bomb, 0))
             continue;
-        if (!CollType() && 0.0f < velocity.f[2])
+        if (CollType() == GROUND_WATER && 0.0f < velocity.f[2])
             continue;
         if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if (!(pos.f[2] - start.f[2] < 2.0f))
@@ -1206,7 +1206,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
         if (mode != PREDICT_HIDE_ON_MOVING_GROUND || !g_coll_hit_moby || !get_moby_ride(g_coll_hit_moby))
             AddDrawCallback((void *)draw_bomb_landing_marker, bomb);
         if (!hits_moby && vars->target) {
-            /* The old target stays if it is still there and was aimed at for no more than half a second (assumed). */
+            /* The old target stays if it is still there and was aimed at for no more than half a second. */
             last = vars->target;
             if (last->state == MOBY_FREE) {
                 vars->target_frames = 0;
@@ -1383,8 +1383,8 @@ void bomb_update(Moby *m) {
             hit.source = m;
             hit.flags = HIT_FROM_HERO;
             if (vars->fuse < scale_ticks(300) - scale_ticks(10)) {
-                /* By now it can also hurt the hero. (assumed) */
-                hit.flags |= 1;
+                /* By now it can also hurt the hero. */
+                hit.flags |= HIT_HURTS_HERO;
             }
             hit.has_push = 1;
             /* A direct hit does 2 damage. */
@@ -2661,7 +2661,7 @@ extern Vec4 hero_basis_up; /* g_hero.basis[2] */
 /* KEPT: the next ones by way of basis[2]. */
 #define HERO_BASIS_0 ((char *)&hero_basis_up - 32)
 #define HERO_DISPLACEMENT ((char *)&hero_basis_up - 1376)
-#define HERO_ON_MOVING_GROUND (*(int *)((char *)&hero_basis_up - 864)) /* (assumed) */
+#define HERO_GROUNDED_FRAMES (*(int *)((char *)&hero_basis_up - 864))
 
 /* The flash at the back of the Devastator as it fires: 24 clouds of smoke in a ring and 6 sparks. It also starts the
    smoke of emit_devastator_smoke, for five frames.
@@ -2690,7 +2690,7 @@ void spawn_devastator_shot_flash(Moby *m) {
         frame = random_int_between(0, 3);
         if (random_integer_below(2) != 0)
             frame = -frame;
-        if (HERO_ON_MOVING_GROUND != 0) {
+        if (HERO_GROUNDED_FRAMES != 0) {
             FastVecScale(&motion, HERO_DISPLACEMENT, 1.7f);
             FastVecAdd(&velocity, &velocity, &motion);
         }

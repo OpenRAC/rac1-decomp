@@ -666,7 +666,7 @@ typedef struct TextureRun {
     s32 target; /* 0x0C */
 } TextureRun;
 
-/* A row of MobyClass.sound_defs (assumed). */
+/* A row of MobyClassFile.sound_defs: the end of a VoiceDefinition. */
 typedef struct ClassSound {
     char pad00[26];
     short index; /* 0x1A */
@@ -676,13 +676,13 @@ typedef struct ClassSound {
 /* MobyClass with the parts that only the loader needs. */
 typedef struct MobyClassFile {
     s32 parts; /* 0x00 MeshPart */
-    u8 part_counts[3]; /* 0x04 near, far, and the metal ones (assumed) */
+    u8 part_counts[3]; /* 0x04 near, far, and the metal ones */
     u8 first_metal_part; /* 0x07 */
     u8 pad08[4];
     u8 seq_count; /* 0x0C */
     u8 pad0D[3];
     s32 collision; /* 0x10 */
-    s32 joints; /* 0x14 (assumed) */
+    s32 joints; /* 0x14 a matrix for each joint: from the model to the joint (tools/extract/moby_anim.py) */
     s32 joint_places; /* 0x18 16 bytes for each joint: from the one it hangs on (tools/extract/moby_anim.py) */
     s32 *retarget_table; /* 0x1C how many, then their offsets */
     s32 gifs; /* 0x20 TextureRun */

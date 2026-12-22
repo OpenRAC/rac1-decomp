@@ -316,7 +316,7 @@ void alien_queen_update(Moby *moby) {
             for (i = 0; i < CAMERA_SLOTS; i++) {
                 if (blarg_camera_present_flags[i] != 0) {
                     camera = &blarg_cameras[i];
-                    if (camera->id == CAMERA_ID_18) {
+                    if (camera->id == CAMERA_ID_BOSS) {
                         release_moby_camera_control(camera);
                         break;
                     }

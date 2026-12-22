@@ -205,7 +205,7 @@ long as the hero stands on them.
 - On a later visit the done gun deletes its first target twice in the first frame, and never looks at the third one.
 - When a shut sliding door (1424) finds that it was opened before, or that the player is Clank now, it counts as open
   but stays at its shut place.
-- A drip lives as long as a fall from the height of the ground there, not from the drip to the ground (assumed).
+- A drip lives as long as a fall from the height of the ground there, not from the drip to the ground.
 - A bomb that the hero kicked back belongs to nobody, so its hit has no source.
 - The second explosion of the wall that a missile breaks is not at the wall.
 - The first sparks of a telepot pad take their speed from a vector that nothing cleared.

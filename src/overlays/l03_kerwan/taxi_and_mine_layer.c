@@ -551,7 +551,7 @@ void mine_layer_mine_update(struct Moby *m) {
             l03_camera.shake[0].amplitude = BLAST_SHAKE(distance, 0.050000012f);
             l03_camera.shake[0].frames = scale_ticks(25);
             spawn_flash_light(&flash, &m->pos, 0, 0);
-            /* The list of the mines that the Mine Glove threw (assumed): nothing here puts this one in it. */
+            /* The list of the mines that the Mine Glove threw: nothing here puts this one in it. */
             moby_index_list_remove(m, kerwan_thrown_mine_list);
             DeleteMoby(m);
             return;
@@ -696,7 +696,7 @@ typedef struct RailLiftVars {
     f32 rock_phase_b; /* 0xB4 */
 } RailLiftVars;
 
-/* kerwan_shown_help_message: the help text on the screen is the question of a taxi or of the lift */
+/* kerwan_shown_help_message, the number of the one that asked for the message: a taxi or the lift */
 #define HELP_ASKS_TAXI 8
 
 extern s32 kerwan_rail_taxi_debug_draw_path SDATA(kerwan_rail_taxi_debug_draw_path);
@@ -710,7 +710,7 @@ extern s32 level_moby_killed[][64];
 extern s32 level_index_gp SDATA(D_0015EE84); /* KEPT: g_current_level_index, read from $gp */
 extern CheckpointState kerwan_checkpoint_level_state;
 extern u32 pad0_pressed;
-extern s32 kerwan_shown_help_message SDATA(kerwan_shown_help_message);
+extern s32 kerwan_help_message_owner SDATA(kerwan_help_message_owner);
 
 extern void request_hero_target_pose_v(void *, float, int) __asm__("func_L00_00234768");
 extern f32 SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
@@ -829,7 +829,7 @@ void rail_taxi_update(struct Moby *m) {
             LEVEL_TAXI(m, vars)
             if (g_hero.ground_moby == m && g_hero.air_frames.s == 0) {
                 request_taxi_return_help_message(m, vars->question[m->command]);
-                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_shown_help_message == HELP_ASKS_TAXI) {
+                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_owner == HELP_ASKS_TAXI) {
                     request_hero_target_pose_v(&m->pos, m->rot.z, 0);
                     m->state = TAXI_SEATS_HERO;
                     vars->flight.point = 1;
@@ -1244,7 +1244,7 @@ typedef struct HelgaVars {
     s32 lift_volume; /* 0x0D8 what the lift gets as its volume when the hero has the Swingshot */
     u8 padDC[4];
     JointTurn head; /* 0x0E0 joint 0 */
-    JointTurn body; /* 0x160 joint 1 (assumed); it gets no goal */
+    JointTurn body; /* 0x160 joint 1, her hips; it gets no goal, so it does nothing */
     Vec4 look_at; /* 0x1E0 */
     s32 watch_timer; /* 0x1F0 frames that she still looks at the hero */
     s32 look_timer; /* 0x1F4 frames until the next place to look at */
@@ -1527,7 +1527,7 @@ typedef struct BigAlVars {
     s32 look_timer; /* 0x168 frames until the next place to look at */
 } BigAlVars;
 
-#define MAP_POINT_BIG_AL 20 /* its state is not 0 once the hero has talked to him (assumed) */
+#define MAP_POINT_BIG_AL 20 /* its state is not 0 once the hero has talked to him */
 
 /* Moby.state of the garage door, as in src/overlays/shared/helicopter_gunship_and_spawners.c */
 #define GARAGE_DOOR_CLOSED 0
@@ -1699,8 +1699,9 @@ enum RobotQwarkState {
     ROBOT_QWARK_BROKEN = 3 /* smokes, for good */
 };
 
-/* DialogState.last_step and step. Both are set at the start when the hero met it in an earlier visit. The names are
-   (assumed). */
+/* DialogState.last_step and step. Both are set at the start when the hero met it in an earlier visit. In its list of
+   talks 0 starts by itself when they come near, 1 is the first talk with them, and 2 and 3 are the later ones in
+   turn. */
 enum RobotQwarkStep { ROBOT_QWARK_FIRST_TALK = 1, ROBOT_QWARK_TALKS_AGAIN = 2 };
 
 #define SKILL_POINT_ROBOT_QWARK 5 /* break the Robot Qwark */
@@ -1831,7 +1832,8 @@ int is_rail_lift_started(struct Moby *moby) {
     return 0;
 }
 
-/* As is_rail_lift_started, without a look at the class. Nothing found calls it. */
+/* The second half of is_rail_lift_started, which jumps here: in the game the two are one function
+   (config/overlays/joined.tsv). */
 int IsStateAndPvarFlagSet(Moby *moby, RailLiftVars *vars) {
     if (moby->state && vars->started == 1) {
         return 1;
@@ -1921,7 +1923,7 @@ void rail_lift_update(struct Moby *m) {
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             } else if (vars->ready && is_hero_on_moby(m)) {
                 update_rail_lift_help_and_hud(m, vars->question[m->command ^ 1]);
-                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_shown_help_message == HELP_ASKS_TAXI) {
+                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_owner == HELP_ASKS_TAXI) {
                     request_hero_target_pose_v(&m->pos, m->rot.z, 0);
                     m->command ^= 1;
                     vars->flight.point = 1;
@@ -1993,9 +1995,9 @@ typedef struct TutorialHintVars {
     s32 glide_volume; /* 0x00 */
     s32 unk_04[2]; /* 0x04 -1 in the level; nothing reads them, nor the other unknown ones */
     s32 boost_jump_volume; /* 0x0C */
-    s32 unk_10[2]; /* 0x10 -1 in the level */
+    s32 unk_10[2]; /* 0x10 -1 in the level; not read here */
     s32 stretch_jump_volume; /* 0x18 */
-    s32 unk_1C[2]; /* 0x1C -1 in the level */
+    s32 unk_1C[2]; /* 0x1C -1 in the level; not read here */
     s32 slot_volume; /* 0x24 at the bottom of the jump slot */
     s32 map_volume; /* 0x28 */
     s32 zipline_volume; /* 0x2C */
@@ -2005,11 +2007,11 @@ typedef struct TutorialHintVars {
     s32 blaster_volume; /* 0x3C */
     s32 moving_slot_volume; /* 0x40 */
     s32 camera_volume; /* 0x44 */
-    s32 unk_48[2]; /* 0x48 31 (as camera_volume) and 29 in the level */
+    s32 unk_48[2]; /* 0x48 31 (as camera_volume) and 29 in the level; not read here */
     s32 slot_jumps; /* 0x50 jumps at the bottom of the slot */
     s32 swings; /* 0x54 times the hero let go of the Swingshot */
     s32 jump_timer; /* 0x58 frames until another jump counts */
-    s32 unk_5C[5]; /* 0x5C -1, -1, -1, 0, 0 in the level */
+    s32 unk_5C[5]; /* 0x5C -1, -1, -1, 0, 0 in the level; not read here */
     s32 place_volume; /* 0x70 */
     s32 sign_volume; /* 0x74 on the sign of the Robo Shack */
     s32 jumps_end_volume; /* 0x78 behind the first jumps */
@@ -2119,7 +2121,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 }
             }
 
-            /* Map: when it was not opened for an hour. */
+            /* Map: after an hour of play since the last frame in a level that has its map (USAGE_MAP). */
             if (HERO_IS_IN(vars->map_volume) && HERO_IS_ON_FEET && HELP_IS_CLOSED) {
                 if (help_records[HELP_RECORD_MAP_OF_PLANET].count == 0) {
                     int elapsed =
@@ -2377,7 +2379,7 @@ typedef struct FixedViewCameraState {
     f32 velocity[4]; /* 0x10 */
     f32 stiffness; /* 0x20 */
     f32 damping; /* 0x24 */
-    f32 max_speed; /* 0x28 0: no limit (assumed) */
+    f32 max_speed; /* 0x28 0: no limit */
     u8 pad2C[4];
     s32 unk_30; /* 0x30 only set, to 120 ticks */
     u8 pad34[124];

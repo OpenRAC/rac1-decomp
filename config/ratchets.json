@@ -1,6 +1,6 @@
 {
   "address_names_in_code": 2291,
-  "address_names_in_comments": 695,
+  "address_names_in_comments": 693,
   "asm_aliases": 1259,
   "base_offsets": 1,
   "extern_lines": 13706,
@@ -10,7 +10,7 @@
   "hex_compares": 37,
   "ids_in_comments": 20,
   "include_asm": 205,
-  "local_struct_typedefs": 829,
+  "local_struct_typedefs": 827,
   "long_lines": 0,
   "numbered_names": 5,
   "oclass_literals": 52,

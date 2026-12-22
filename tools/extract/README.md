@@ -139,7 +139,7 @@ To edit a level:
   - the other fields only when they differ from what most mobys store:
     `rc1_spawn_flags` (0), `rc1_draw_distance` and `rc1_update_distance`
     (64), `rc1_mode_bits` (32), `rc1_occlusion` (1), `rc1_light` (0),
-    `rc1_unknown_74` (-1), and a few unknown fields
+    `rc1_unknown_74` (the number of its map point, -1 for none), and a few unknown fields
     ([docs/game/assets.md](../../docs/game/assets.md#mobys)).
 - Textures are ordinary PNGs. Editing one changes every mesh that uses it.
 

@@ -148,7 +148,7 @@ func_L00_002715B0	update_number_particle	particle type 41 callback: index/type i
 func_L00_002715F8	spawn_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (2spawn)	clash
 func_L00_002717E8	update_light_fire_breath_particle	particle type 42 callback: index/type in the RegisterPartTypes table and the body (update)	clash
 func_L00_00271F40	update_rising_cloud_particle	particle type 43 callback: index/type in the RegisterPartTypes table and the body (update)	clash
-func_L00_00285698	QueueRecord	appends one 13-argument record to an 8-entry queue (comment)	
+func_L00_00285698	queue_preview_animation_level	was QueueRecord: the level copy of queue_preview_animation (func_00227890): the copy of LoadHandGadget calls it in the same two places	clash
 func_L00_002951A8	GetStashSlotSize	quadword count of stash slot SLOT or -3 (comment)	
 func_L00_00299250	update_play_frame	the whole frame of GAME_MODE_PLAY	clash
 func_L00_002A2258	append_restore_screen_picture	the way back: Uploads a 64-wide image strip in 0x4000-sized chunks: each chunk is a DMA tag pair around a GS load image.	clash
@@ -583,7 +583,7 @@ func_L00_00264B40	apply_big_head_cheat	scales a Manip only while gCheats[CHEAT_B
 func_L00_00264BB0	set_joint_turn_cheat_scale	sets JointTurn.scale while the same cheat is on, else 1	clash
 func_L00_00264BC8	reset_joint_turn_scale	JointTurn.scale = 1: No scale.	
 func_L00_00265050	SpawnBreakFragment	comment: spawns break-effect fragment moby of class cls from src and initialises motion data	
-func_L00_002653A0	update_timed_help_message	shows and ends the help text of shown_help_message	clash
+func_L00_002653A0	update_timed_help_message	shows and ends the help text of level_help_message_owner	clash
 func_L00_002670E0	Stream_SetSlotValue	comment: stores value in slot, zero resets state otherwise advances state 1 to 4	
 func_L00_00267618	get_moby_map_point	returns the row of a moby in global_map_points, also for mobys that do not talk	clash
 func_L00_00272158	spawn_cloud_particle	body: allocates type 0x2C particle with pos, vel, colour and scale	
@@ -2685,7 +2685,7 @@ D_L06_00161F40	alien_snapper_scale	alien_snapper_update: times the class scale; 
 D_L00_0015F544	level_fog_color_red	update_debug_menu/draw_debug_menu: first fog colour byte stepped 0..255, beside level_fog_color_blue	
 D_L00_0015F545	level_fog_color_green	update_debug_menu/draw_debug_menu: second fog colour byte stepped 0..255	
 D_L00_0015F0E0	level_file_path_format	update_debug_menu: sprintf format with directory, level index, file name and iso suffix	
-D_L00_0015F4F4	debug_profiler_color	draw_play_frame/draw_message_frame: 0x100FF, or 0x7F in mode 3, before DrawDebugProfiler	
+D_L00_0015F4F4	level_draw_enable_mask	was level_draw_enable_mask: the copy of draw_enable_mask (0x15F534) in the level: the copy of draw_whole_frame (0x1F8940 on) tests DRAW_SKY to DRAW_HUD and DRAW_EMPTY_HOOK in it; 0x100FF is all of them, 0x7F is DRAW_GAME_SCENE	clash
 D_L00_0015F0C4	debug_text_queue_count	flush_debug_text_queue: number of queued debug text records, cleared after the flush	
 D_L00_001E7C88	level_directory	update_debug_menu: first string arg of level_file_path_format	
 D_L00_0015F0C0	debug_text_queue_cursor	flush_debug_text_queue: reset to the text buffer after the flush	
@@ -3227,7 +3227,7 @@ D_L11_00161F3C	building_bridge_height_offset	only the self building bridge (self
 D_L11_00161F44	building_bridge_side_offset	only the self building bridge (self_building_bridge_update, update_child_set_poses) uses it: "child sets" are its parts	clash
 D_L11_00161F4C	building_bridge_tilt_deg	only the self building bridge (self_building_bridge_update, update_child_set_poses) uses it: "child sets" are its parts	clash
 D_L11_00161F98	building_bridge_slider_height	only the self building bridge (self_building_bridge_update, update_child_set_poses) uses it: "child sets" are its parts	clash
-D_L11_0015F674	pokitaru_shown_help_message	teleporter acts only when it == 0xB; same slot remove_help_message_for_selector compares	
+D_L11_0015F674	pokitaru_help_message_owner	was pokitaru_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L11_001619A0	pokitaru_teleporter_accel	ApproachWithVelocity accel (b) for teleporter child progress	
 D_L11_001619A4	pokitaru_teleporter_decel	ApproachWithVelocity brake (c) for teleporter child progress	
 D_L11_001619A8	pokitaru_teleporter_max_speed	ApproachWithVelocity max speed (d) times frame time	
@@ -3376,7 +3376,7 @@ D_L15_0015F4F8	quartu_rendered_frame_count	frame counter driving the uv wave; L0
 D_L15_001CE4D0	force_field_wave_lengths	draw_force_field takes value * 360 as the period in frames, so a larger number swings slower	clash
 D_L15_001CE510	force_field_wave_is_cosine	per pass two flags: cos instead of sin	clash
 D_L15_001CE550	force_field_uvs	base uv of the 4 corners before the wobble	clash
-D_L15_001CE570	force_field_spark_corners	4 corner vectors of the second quad	clash
+D_L15_001CE570	force_field_top_corners	was force_field_top_corners: no sparks: the corners of the strip from 5 to 6 above the field, which fades out upwards	clash
 D_L15_001CE5B0	force_field_corners	4 corner vectors of the first quad	clash
 D_L15_001615D8	spiderbot_spark_count	loop count of sparks per spiderbot effect	clash
 D_L15_001615DC	spiderbot_spark_size	scale arg of the spiderbot alpha-fade sparks	clash
@@ -3468,7 +3468,7 @@ D_L15_001D3CF0	water_bolt_twist_offsets	update_water_bolt: sideways offset per p
 D_L15_00161CD4	water_bolt_scroll	draw_water_bolt: wrapping texture scroll (L00 tesla_scroll slot)	clash
 D_L15_001744D8	quartu_coll_hit_moby	sentrybot_projectile_update: moby hit by the last coll_line/coll_sphere (L00 g_coll_hit_moby slot)	
 D_L15_0015F720	quartu_banner_frames_left	D_L15_0015F720: frames that the big message still shows	clash
-D_L15_0015F674	quartu_shown_help_message	D_L15_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L15_0015F674	quartu_help_message_owner	was quartu_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L15_00161C78	water_bolt_is_new	start_water_bolt: runs the reset once while nonzero, then clears it	
 D_L15_00161C8C	water_bolt_wave_height_start	update_water_bolt: z wave amplitude at the bolt's start, lerped to the end value	clash
 D_L15_001D3CA0	water_bolt_wave_heights	update_water_bolt: z offset added per point last frame, taken off before the new one	
@@ -4607,7 +4607,7 @@ D_L00_001604B8	unlock_code_input_count	process_unlock_code_input: number of butt
 D_L00_00160330	pause_menu_panel_bg_color	draw_pause_menu_pages: color for the panel rect fill and render-target clear	
 D_L00_0015F6A4	memcard_last_save_level	it holds the level given to memcard_Save(0, level) (ship_mode_and_level_entry.c), -1 after a quit (pause_menu.c)	clash
 D_L00_001BA838	unlock_code_input	process_unlock_code_input: the 20 entered button directions	
-D_L00_001604D0	queued_record_count	QueueRecord: entries used in the 8-entry record queue	
+D_L00_001604D0	level_preview_animation_request_count	was level_preview_animation_request_count: the copy of preview_animation_request_count in the level	clash
 D_L00_001BA9B0	current_moby_states	set_checkpoint: current_level_state +0x50, per-save-id byte states	
 D_L00_001BB610	checkpoint_moby_states	set_checkpoint: checkpoint_level_state +0x50, per-save-id byte states	
 D_L00_001B2908	pause_menu_default_page	initialize_pause_menu: page used when no special menu state is set	
@@ -4615,7 +4615,7 @@ D_L00_001E9530	level_transition_target_fmt	update_pause_menu: printed with the t
 D_L00_0015F650	level_loop_exit_requested	run_level_main_loop: loop runs while 0; answer_quit_question sets 1 on quit	
 D_L00_001B9F20	unlock_code_key_table	process_unlock_code_input: byte table the entered buttons are matched against per code	
 D_L00_001BA548	stream_slots	StreamSlot_GetSize: five {id, flags} pairs searched by id	
-D_L00_001BA350	queued_records	QueueRecord: 8 records of 14 ints	
+D_L00_001BA350	level_preview_animation_requests	was level_preview_animation_requests: the copy of preview_animation_requests in the level, 8 of PreviewAnimationRequest	clash
 D_L00_001B2400	part_type_textures	mine_update: [11] is part_type11_textures (+0x2C); table of per-part-type texture lists	
 D_L00_001614D8	bomb_trail_spark_time_jitter	bomb_update: +- fraction applied to the second and third spark tick counts	
 D_L00_001E9C50	bomb_flash	a FlashLight given to spawn_flash_light: a light, not a camera effect or a blast (novalis_explosion_light, suck_blast_flash are the pattern)	clash
@@ -4913,7 +4913,7 @@ D_L00_001610F8	level_profile_mark_after_sound	Profile_Mark label (id 6) after so
 D_L00_0015F680	big_head_cutscene_camera_pullback	under gCheats[0], distance the cutscene camera moves back along its axis	
 D_L00_00173F04	movie_work_buffer	stored as buf0 of the movie request in prepare_movie_playback	
 D_L00_00161108	queued_movie_request	movie load block: sector, size, flags, two buffers; passed to play_mpeg_movie	
-D_L00_00173D00	slideshow_slide_durations	per-slide time compared with the slideshow timer in update_slideshow	
+D_L00_00173D00	slideshow_slide_end_times	was slideshow_slide_end_times: the numbers only grow (420, 720, 1020 ... 14360) and are compared with a clock that never starts again; the jumps set it to 5520, 8760, 12980	clash
 D_L10_0015F050	orxon_camera_descriptors	CameraDef rows of the level, at the address of camera_descriptors in the other levels	clash
 D_L10_0016CF40	orxon_view_params	D_L10_0016CF40: the ViewParams of the level (render_view_params)	clash
 D_L10_00167180	orxon_player_camera	camera object with source at +0x184, at the address of the other levels' gCameraLvl	
@@ -4934,10 +4934,10 @@ D_L00_00161930	morphoray_chicken_feather_speed_max	high end of the feather launc
 D_L00_00161934	morphoray_chicken_feather_lift	z added to each feather spawn point	
 D_L00_00161938	morphoray_chicken_feather_radius_min	low end of the feather spawn radius	
 D_L00_0016193C	morphoray_chicken_feather_radius_max	high end of the feather spawn radius	
-D_L00_0015F674	shown_help_message	D_L00_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L00_0015F674	level_help_message_owner	was level_help_message_owner: the copy of help_message_owner (0x15F6B4) in the level: the number of the one that asked, not of the text	clash
 D_L00_0015FD60	height_map_min_height	low end of the height map range in ground_height_at	
 D_L00_0015FD64	height_map_max_height	high end of the height map range in ground_height_at	
-D_L00_0015F670	help_message_frames_left	D_L00_0015F670: counts down for shown_help_message; at 0 it goes away	clash
+D_L00_0015F670	help_message_frames_left	D_L00_0015F670: counts down for level_help_message_owner; at 0 it goes away	clash
 D_L00_0015F720	banner_frames_left	frames that a message still shows	
 D_0015EF28	active_play_frame_count	counts frames with pad input in the last 15 s; scales the bolt drop bonus	
 D_L00_00179218	level_banner_text	D_L00_00179218: the big message that shows for banner_frames_left frames	clash
@@ -5020,22 +5020,22 @@ D_L05_0017C338	rilgar_hero_run_jump_anim_ids	L05 copy of hero_run_jump_anim_ids 
 D_L05_0017C350	rilgar_hero_anim_blend_curves	D_L05_0017C350: 25 numbers for each curve (hero_enter_state.inc)	clash
 D_L05_0017C480	rilgar_hero_state_d_jump_velocity_keys	L05 copy: hero+0x3E4 keys for state 0xD	
 D_L05_0017C4C0	rilgar_hero_state_12_jump_velocity_keys	L05 copy: hero+0x3E4 keys for state 0x12	
-D_L08_0015F674	batalia_shown_help_message	D_L08_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L08_0015F674	batalia_help_message_owner	was batalia_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L08_0015F718	batalia_death_height	D_L08_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L08_0015F758	batalia_hero_hover_end_tap_timer	D_L08_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L08_0015F7BC	batalia_hero_run_step_start_frames_1	D_L08_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
 D_L08_0017A110	batalia_idle_fidgets	D_L08_0017A110: HeroIdleFidget rows that pick_idle_fidget takes from	clash
-D_L12_0015F674	hoven_shown_help_message	was hoven_shown_help_message (D_L12_0015F674): shown_help_message of level 12, the help message that shows, 0 none	clash
+D_L12_0015F674	hoven_help_message_owner	was hoven_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L12_0015F718	hoven_death_height	D_L12_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L12_0015F758	hoven_hero_hover_end_tap_timer	D_L12_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L12_0015F7BC	hoven_hero_run_step_start_frames_1	D_L12_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
 D_L12_00179D90	hoven_idle_fidgets	D_L12_00179D90: HeroIdleFidget rows that pick_idle_fidget takes from	clash
-D_L16_0015F674	kalebo3_shown_help_message	D_L16_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L16_0015F674	kalebo3_help_message_owner	was kalebo3_shown_help_message: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L16_0015F718	kalebo3_death_height	D_L16_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L16_0015F758	kalebo3_hero_hover_end_tap_timer	D_L16_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L16_0015F7CC	kalebo3_hero_run_step_start_frames_1	D_L16_0015F7CC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
 D_L16_00179D70	kalebo3_idle_fidgets	D_L16_00179D70: HeroIdleFidget rows that pick_idle_fidget takes from	clash
-D_L18_0015F674	veldin2_shown_help_message	D_L18_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L18_0015F674	veldin2_help_message_owner	was veldin2_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L18_0015F718	veldin2_death_height	D_L18_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L18_0015F758	veldin2_hero_hover_end_tap_timer	D_L18_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L18_0015F7BC	veldin2_hero_run_step_start_frames_1	D_L18_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
@@ -5117,12 +5117,12 @@ D_L00_00161CB0	veldin1_robot_hit_knock_lift	knock +0x8C times g_frame_time, scal
 D_L00_00161CB4	veldin1_robot_beam_length	veldin1_robot_beam_length (5.0) is how long the beam is, not where it starts	
 D_L00_00161CB8	veldin1_robot_beam_loops	the number (3) is compared with the count of times that the animation of the beam looped; no frames and no hit	clash
 D_L00_00161CBC	veldin1_robot_beam_sweep_angle	heading offset added or subtracted from the home direction while the beam sweeps	
-D_L02_0015F674	aridia_shown_help_message	D_L02_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
-D_L05_0015F674	rilgar_shown_help_message	D_L05_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L02_0015F674	aridia_help_message_owner	was aridia_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
+D_L05_0015F674	rilgar_help_message_owner	was rilgar_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L05_0015F718	rilgar_death_height	D_L05_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L05_0015F758	rilgar_hero_hover_end_tap_timer	D_L05_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L05_00179DF0	rilgar_idle_fidgets	D_L05_00179DF0: HeroIdleFidget rows that pick_idle_fidget takes from	clash
-D_L14_0015F674	oltanis_shown_help_message	idle item input needs 0, taxi needs 4, like pokitaru_shown_help_message	
+D_L14_0015F674	oltanis_help_message_owner	was oltanis_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L14_0015F718	oltanis_death_height	D_L14_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L14_0015F758	oltanis_hero_hover_end_tap_timer	D_L14_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L14_0017A090	oltanis_idle_fidgets	D_L14_0017A090: HeroIdleFidget rows that pick_idle_fidget takes from	clash
@@ -5235,11 +5235,11 @@ D_L12_00179FC0	hoven_item_defs	0x4C-byte records by hero_slot_item_id, +0x24 ani
 D_L01_0015F718	novalis_death_height	D_L01_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L01_0015F758	novalis_hero_hover_end_tap_timer	D_L01_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L01_00179D90	novalis_idle_fidgets	D_L01_00179D90: HeroIdleFidget rows that pick_idle_fidget takes from	clash
-D_L06_0015F674	blarg_shown_help_message	pad 0x10 item action blocked while nonzero; compared with help ids (4, 10) elsewhere	
+D_L06_0015F674	blarg_help_message_owner	was blarg_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L06_0015F718	blarg_death_height	D_L06_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L06_0015F758	blarg_hero_hover_end_tap_timer	D_L06_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L06_0015F7BC	blarg_hero_run_step_start_frames_1	D_L06_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
-D_L17_0015F674	fleet_shown_help_message	pad 0x10 item action blocked while nonzero; compared with help ids (4, 10) elsewhere	
+D_L17_0015F674	fleet_help_message_owner	was fleet_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L17_0015F718	fleet_death_height	D_L17_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L17_0015F758	fleet_hero_hover_end_tap_timer	D_L17_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L17_0015F7BC	fleet_hero_run_step_start_frames_1	D_L17_0015F7BC: element 1 of the table before it (HERO_ANIM_RUN starts at this frame)	clash
@@ -5346,7 +5346,7 @@ D_L18_0017C858	veldin2_hero_run_jump_anim_ids	D_L18_0017C858: which jump animati
 D_L18_0017C870	veldin2_hero_anim_blend_curves	D_L18_0017C870: 25 numbers for each curve (hero_enter_state.inc)	clash
 D_L18_0017C9A0	veldin2_hero_state_d_jump_velocity_keys	hero +0x3E4 velocity keys set when the jump starts from state 0xD (as aridia_hero_state_d_jump_velocity_keys)	
 D_L18_0017C9E0	veldin2_hero_state_12_jump_velocity_keys	hero +0x3E4 velocity keys set in the state 0x12 jump branch	
-D_L03_0015F674	kerwan_shown_help_message	D_L03_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L03_0015F674	kerwan_help_message_owner	was kerwan_shown_help_message: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L03_0015F718	kerwan_death_height	D_L03_0015F718: setting 4 of every level: the hero dies below it (level_gameplay_loading.c 637)	clash
 D_L03_0015F758	kerwan_hero_hover_end_tap_timer	D_L03_0015F758: hero_update_transitions.inc 1796: 30 ticks after R1; R1 again in that time ends HERO_STATE_THRUSTER_HOVER (the twin, 0015F754, starts it)	clash
 D_L03_00179A10	kerwan_idle_fidgets	D_L03_00179A10: HeroIdleFidget rows that pick_idle_fidget takes from	clash
@@ -5776,8 +5776,8 @@ D_00199812	message_id_code_table_b	message_id_code_table+2, the b field of its {
 D_001D6044	menu_system_save_prompt_kind	menu_system+0xD4 (structs/menu.h unkD4: 0 saving_data_menu, 1/2 update_menu_save_at_end)	
 D_001D6094	menu_system_close_locked	menu_system+0x124 is close_locked (structs/menu.h)	
 D_001D641C	current_preview_animation_request_field_c	current_preview_animation_request+0xC, cleared with the request count	
-D_001D6860	scene_state_buffer_0	first 0xC60-byte buffer zeroed by clear_level_moby_states	
-D_001D74C0	scene_state_buffer_1	second 0xC60-byte buffer zeroed by clear_level_moby_states	
+D_001D6860	boot_current_level_state	the level copy of its only user (clear_level_moby_states) has current_level_state there; 3168 bytes, CheckpointState	clash
+D_001D74C0	boot_checkpoint_level_state	the same, checkpoint_level_state	clash
 D_0015EE78	frame_scale_fifths	set_video_timing stores 5 (NTSC) or 6 (PAL), frame_scale * 5	
 D_001600C8	blaster_damage_by_weight	floats indexed by the damage byte +8, stored to +0x2C for classes 0x131/0xA8	
 func_0022D6B4	sky_queue_texture_upload	handwritten: sky_build_gif_textured jumps to it; builds a TEX0 word and adds a pending_texture_uploads entry	
@@ -6040,7 +6040,7 @@ D_L00_00169D80	frame_roll_counters_base	frame_roll_counter moves +0x364 to +0x36
 func_L00_001F767C	occl_grid_lookup_tail	x-level tail of OcclGrid_Lookup (joined.tsv)	
 D_L00_0015F410	level_render_setup_packet_copy	load_level_gameplay copies level_render_setup_packet into it	
 D_L00_0015F418	level_render_setup_packet	load_level_gameplay picks D_L00_0016C8B0 or D_L00_0016C880 by level index	
-D_L00_0015F6E4	level_index_data_a8	base + header slot 0x2A, or 0 when the slot is empty	
+D_L00_0015F6E4	level_occl_oct	the level copy of occl_oct (D_0015F724): BuildOcclVisibility reads it (+0x2BC) as a point and 8 masks of 128 bytes; from LevelIndex.occlusion_octants	clash
 D_L00_001600D0	swap_moby_class_block_field_8	zeroed with the swap moby class setup; swap_class_row_count + 8	
 D_L00_00160230	particle_pool_field_4	zeroed right after particle_pool is carved; particle_pool + 4	
 D_L00_00160234	particle_pool_field_8	set -1 right after particle_pool is carved; particle_pool + 8	
@@ -6084,7 +6084,7 @@ D_L11_0016D200	pokitaru_render_setup_packet_default	L00 level_render_setup_packe
 D_L11_0016D4C0	pokitaru_view_params	D_L11_0016D4C0: the ViewParams of the level (render_view_params)	clash
 D_L11_00179B98	pokitaru_banner_text	D_L11_00179B98: the big message that shows for banner_frames_left frames	clash
 D_L11_001B2D80	pokitaru_part_type_textures	D_L11_001B2D80: by PartType the numbers of the textures	clash
-D_L01_0015F674	novalis_shown_help_message	D_L01_0015F674: the help message that shows, 0 none (update_timed_help_message, remove_help_message_for_selector)	clash
+D_L01_0015F674	novalis_help_message_owner	was novalis_help_message_owner: the number of the one that asked for the message, not of the text; as help_message_owner of the executable	clash
 D_L00_0015F678	current_moby_mission_complete	set from mission_state[moby mission] == 0xFF; gates play-time frames and bolt totals	
 D_0013CC14	g_controller_state_no_direction	g_controller_state + 0x1D4 is no_direction (structs/pad.h)	
 D_0013F580	g_hero_resolved_velocity_xy	g_hero + 0x130 is motion.resolved_velocity_xy (structs/hero.h); -0x50 is velocity	
@@ -7662,7 +7662,7 @@ D_L14_00161B10	rail_racer_final_aim_step	only the rail racer uses it	clash
 D_L14_00161B14	rail_racer_muzzle_flash_joint_axis_offset	only the rail racer uses it	clash
 D_L14_001621E4	electric_beam_spark_size	delta.f[3], the size of the spark	clash
 D_L15_00161F40	quartu_door_part_turn_speed	door_part_update only	clash
-D_L15_00162218	quartu_puff_rise_speed	puff_emitter_update only	clash
+D_L15_00162218	quartu_bubble_rise_speed	the same emitter	clash
 D_L16_00161F54	kalebo3_flying_car_scale	only the flying cars (flying_car_update_l16, emit_flying_car_trail) use it; nobody walks	clash
 D_L16_00161F58	kalebo3_flying_car_trail_start_color	only the flying cars (flying_car_update_l16, emit_flying_car_trail) use it; nobody walks	clash
 D_L16_00161AA8	kalebo3_barrier_blend_a	draw_barrier only	clash
@@ -8064,3 +8064,86 @@ D_L18_001617DC	l18_morphoray_range	update_morphoray_beam's range; level 00 has t
 D_L18_001625B0	deplanetizer_flash_size	draw_deplanetizer_flash: the size now	clash
 D_L18_001625E0	deplanetizer_flash_cam_offset_x	draw_deplanetizer_flash only: one vector with _y, _z, _w	clash
 D_L18_001625E4	deplanetizer_flash_cam_offset_y	the same vector	clash
+D_L00_001EA680	veldin1_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L01_0020BE00	novalis_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L02_001FB280	aridia_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L03_001E3B80	kerwan_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L04_001DCC00	eudora_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L05_00219000	rilgar_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L06_00201F00	blarg_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L07_00212000	umbris_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L08_001FCC00	batalia_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L09_00209600	gaspar_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L10_001DD900	orxon_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L11_0021BC00	pokitaru_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L12_0020CE80	hoven_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L13_001F5B80	gemlik_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L14_001FD600	oltanis_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L15_001E3980	quartu_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L16_001E8C00	kalebo3_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L17_001E7400	fleet_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L18_001F3000	veldin2_moby_update_table	table of 12-byte rows: a moby class, its update function, the end of the table	
+D_L00_00161F08	level_help_message_id	was level_help_message_id: the copy of help_message_id (0x161388) in the level; the setters at 0x265440 and 0x2654E8 store the number of the text here	clash
+D_001405A8	g_hero_items_2_item_id	was g_hero_items_2_item_id: 0x1405A8 is g_hero 0x13F450 + 0x1090 + 2 * 0x50 + 0x28: items[2].item_id; compared with ITEM_SONIC_SUMMONER	clash
+func_L00_00252018	evaluate_moby_anim_pose_level	was MobyAnimEval: the level copy of func_0020EF30, evaluate_moby_anim_pose: fun_0020e0e0 of the NTSC boot is 0x20EF30 here (0x20E098 is 0x20EEE8); called by the copy of MobyProc for each moby	clash
+D_00160600	resident_quad_step	the third of a row with resident_quad_start_pos and resident_quad_pos: update_flight_in_space adds it times the slowdown to resident_quad_pos each frame of the arrival	clash
+D_001D6760	boot_session_moby_killed	the same, session_moby_killed, 256 bytes	clash
+func_L15_002ECD18	bubble_emitter_update	it calls spawn_bubble_particle (type 34), the emitters stand under water	clash
+D_L15_0016221C	l15_bubble_emission_random_range	the same emitter	clash
+D_L06_001C5480	blarg_tfrag_packed_texture_refs	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	clash
+D_L06_001C7180	blarg_tie_packed_texture_refs	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	clash
+D_L07_001C4D00	umbris_tfrag_packed_texture_refs	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	clash
+D_L07_001C6A00	umbris_tie_packed_texture_refs	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	clash
+D_L13_00161F18	commando_wave_blend_a	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F1C	commando_wave_blend_b	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F20	commando_wave_blend_c	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F24	commando_wave_blend_d	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F28	commando_wave_blend_fixed_alpha	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F2C	commando_wave_texture	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F30	commando_wave_outer_color_a	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F34	commando_wave_outer_color_b	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F38	commando_wave_inner_color_a	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L13_00161F3C	commando_wave_inner_color_b	read by draw_space_commando_wave (0x0030AD88) where Blarg has the space_commando_beam_* / beam_blend_* one	clash
+D_L15_00161548	seeking_mine_glow_colors	draw_seeking_mine_glows takes the colour of each picture from here	clash
+D_L18_001C5680	veldin2_tfrag_packed_texture_refs	used by start_level_from_files and BuildTfragTextureDma, as tfrag_packed_texture_refs of Veldin	clash
+D_L18_001C7380	veldin2_tie_packed_texture_refs	used by start_level_from_files and BuildTieTextureDma, as tie_packed_texture_refs of Veldin	clash
+D_L01_0020C780	novalis_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L01_0020C880	novalis_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L02_001FBA00	aridia_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L02_001FBB00	aridia_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L03_001E4480	kerwan_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L03_001E4580	kerwan_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L04_001DD480	eudora_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L04_001DD580	eudora_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L05_00219800	rilgar_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L05_00219900	rilgar_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L06_00202780	blarg_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L06_00202880	blarg_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L07_00212900	umbris_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L07_00212A00	umbris_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L08_001FD580	batalia_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L08_001FD680	batalia_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L09_00209E00	gaspar_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L09_00209F00	gaspar_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L10_001DE180	orxon_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L10_001DE280	orxon_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L11_0021C380	pokitaru_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L11_0021C480	pokitaru_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L12_0020D580	hoven_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L12_0020D680	hoven_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L13_001F6500	gemlik_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L13_001F6600	gemlik_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L14_001FDD80	oltanis_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L14_001FDE80	oltanis_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L15_001E4200	quartu_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L15_001E4300	quartu_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L16_001E9380	kalebo3_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L16_001E9480	kalebo3_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L17_001E7C80	fleet_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L17_001E7D80	fleet_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L18_001F3800	veldin2_camera_types	rows of 0x14: id and four functions, -1 ends it (CameraType); gCameraTypesLvl of this level	
+D_L18_001F3900	veldin2_sound_box_updates	pairs of type and function, -1 ends it; sound_box_updates of this level	
+D_L12_001620BC	hoven_unused_word_001620BC	nothing reads it; the name of the NTSC decomp belongs to D_L12_0016203C	
+D_L15_001620BC	quartu_unused_word_001620BC	nothing reads it; the name of the NTSC decomp belongs to D_L15_0016203C	
+D_L14_001620BC	oltanis_sam_dialogue_name_part	inside the text oltanis_sam_dialogue_name (0x001620B8)	
+D_L11_001625EC	green_pool_uv_table_3	entry 3 of green_pool_uv_tables (0x001625E0), an address	

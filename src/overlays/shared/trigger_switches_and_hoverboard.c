@@ -772,7 +772,7 @@ void attach_big_head_cheat_manipulator(Moby *npc) {
 /* Lets a piece of something that broke fly off for some frames, with a random spin. velocity is per frame, and pivot is
    the point of the model that it turns around. The caller has to set vars->radius too. It may set
    vars->pivot_joint and vars->source, which are 0 in a new moby.
-   BUG (assumed): the parameter `source` is what broke and should go into vars->source, but it is not used. */
+   BUG: the parameter `source` is what broke and should go into vars->source, but it is not used. */
 void launch_flying_piece(Moby *moby, Moby *source, void *velocity, void *pivot, int frames) {
     FlyingPieceVars *vars = (FlyingPieceVars *)moby->pvars;
     moby->state = FLYING_PIECE_FLIES;
@@ -1243,8 +1243,9 @@ Moby *spawn_lamp_destroyed_from_source(Moby *lamp) {
 #define HOVERBOARD_CAMERA(camera) ((HoverboardCameraState *)(camera)->state_buf)
 #define HOVERBOARD_CAMERA_PLACE(camera) ((HoverboardCameraPlace *)(camera)->type_data)
 
-/* Works out the target of the camera: 0.7 above the hero. The height is kept above the water (assumed), so that the
-   camera does not dive with them; Rilgar has one lower place. target_pos is the same without that. */
+/* Works out the target of the camera: 0.7 above the hero. On Rilgar and Kalebo III it is never below a fixed height,
+   over the water (assumed), so that the camera does not dive with them; Rilgar has one lower place. target_pos is the
+   same without that. */
 void update_hoverboard_camera_target(Camera *camera) {
     Vec4 offset;
     HoverboardCameraState *state = HOVERBOARD_CAMERA(camera);

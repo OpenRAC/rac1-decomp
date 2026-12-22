@@ -850,8 +850,8 @@ void hit_mobys_in_force_field(Moby *moby, ForceFieldVars *field) {
             matrix_from_basis_rows(to_local, axes);
             transform_vector(&local, &delta, to_local);
             qcopy(&point, &local);
-            /* BUG: the moby is at the lower edge of the box, but here z counts from the middle: what is in the upper
-               half is put lower than it is, and not hit (assumed). */
+            /* BUG: the moby is at the lower edge of the box, but here z counts from the middle: for what is in the
+               upper half the test is at half the height, so it is only hit when it reaches down to there. */
             if (point.f[0] < -(field->width * 0.5f + field->margin_x)) {
                 point.f[0] = -field->width * 0.5f;
             } else if (field->width * 0.5f + field->margin_x < point.f[0]) {

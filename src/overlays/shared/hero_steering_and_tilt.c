@@ -926,8 +926,8 @@ extern char thrown_wrench_transform_history[];
 
 /* Throws the wrench. While the hero looks around (L1 or L2) for a third of a second or more it is aimed: at its
    target, or where the camera looks, 7 degrees higher. Otherwise it goes straight ahead. A wall right in front is
-   noted, so that the wrench does not start inside it (assumed). The trail is two faint copies of it, 3 and 5 frames
-   behind, with alpha 48 and 23.
+   noted: the wrench then counts as having hit a wall in its first frame, even when its own test finds none. The trail
+   is two faint copies of it, 3 and 5 frames behind, with alpha 48 and 23.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/help/00214658.c, FUN_L00_00217658. */
 void launch_hero_wrench(void) {

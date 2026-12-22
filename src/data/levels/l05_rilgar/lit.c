@@ -53,7 +53,7 @@ u32 rilgar_fog_far_intensity[] DATA_SECTION(D_L05_0015F554) = {
 
 u32 rilgar_zero_vec[5] DATA_SECTION(D_L05_0015F660) = {0};
 
-float rilgar_shown_help_message[] DATA_SECTION(D_L05_0015F674) = {
+float rilgar_help_message_owner[] DATA_SECTION(D_L05_0015F674) = {
 #include "data_inc/l05/D_L05_0015F674.inc"
 };
 

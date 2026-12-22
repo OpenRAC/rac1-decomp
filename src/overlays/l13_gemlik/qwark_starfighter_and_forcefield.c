@@ -214,9 +214,10 @@ void draw_starfighter_tractor_beam(Moby *moby) {
     }
 }
 
-/* What the starfighter does in each stage of the fight: fires rockets and mines by its timers, in two states because of
-   its animation (assumed), and starts or ends the tractor beam. The beam starts when the hero is 60 to 100 m away; the
-   homing rockets then hit the jet that it holds. In STAGE_SHIELD it only waits until its fighters are shot down. */
+/* What the starfighter does in each stage of the fight: fires rockets and mines by its timers, in the state
+   STARFIGHTER_FLIES_AND_FIRES while it is the turn of the rockets, and starts or ends the tractor beam. The beam
+   starts when the hero is 60 to 100 m away; the homing rockets then hit the jet that it holds. In STAGE_SHIELD it only
+   waits until its fighters are shot down. */
 void update_qwarks_starfighter_attack_commands(Moby *moby, StarfighterVars *vars) {
     float muzzle[4];
     float distance;
@@ -1217,7 +1218,7 @@ void forcefield_update(Moby *moby) {
         case FORCEFIELD_STARTS:
             moby->state = FORCEFIELD_IS_ON;
             moby->alpha = FORCEFIELD_ALPHA;
-            moby->flags |= 0x800 | MOBY_FADES | 0x8;
+            moby->flags |= 0x800 | MOBY_BLENDS_ADD | MOBY_SEE_THROUGH;
             vars->light = -1;
             vars->strength = 1.0f;
             set_moby_color(moby, 128, 128, 128);
@@ -1492,7 +1493,7 @@ void controller_linked_gate_update(Moby *moby) {
                 return;
             }
             set_moby_color(moby, 128, 128, 128);
-            moby->flags |= 0x800 | MOBY_FADES | 0x8;
+            moby->flags |= 0x800 | MOBY_BLENDS_ADD | MOBY_SEE_THROUGH;
             if (vars->starts_off == 0) {
                 vars->strength = 1.0f;
                 moby->state = GATE_IS_ON;
@@ -1566,7 +1567,7 @@ typedef struct AttachedRocketVars {
     Vec4A velocity; /* 0x00 per frame */
     Vec4A start; /* 0x10 where it was launched */
     Moby *owner; /* 0x20 */
-    s16 unk_24; /* 0x24 1; with 0 coll_line would get flag 1 */
+    s16 hits_level; /* 0x24 1; with 0 it would only hit mobys (COLL_NO_LEVEL) */
     s16 joint; /* 0x26 of the owner */
     f32 range; /* 0x28 over the ground */
     Moby *target; /* 0x2C it explodes when it is farther from its start than this one */
@@ -1590,7 +1591,7 @@ Moby *create_attached_rocket(Moby *owner, short joint) {
         moby->state = ATTACHED_ROCKET_HANGS;
         vars->owner = owner;
         vars->joint = joint;
-        vars->unk_24 = 1;
+        vars->hits_level = 1;
         pos = &moby->pos;
         moby_point_position(owner, joint, pos);
         qcopy(&moby->rot, &owner->rot);
@@ -1696,7 +1697,7 @@ void attached_rocket_update(Moby *moby) {
     vec_set_length_xy(&work.push, &work.push, 1.0f);
     work.push.z = 1.0f;
     make_hit_descriptor(&work.hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &work.push);
-    coll_flags = vars->unk_24 == 0;
+    coll_flags = vars->hits_level == 0;
     flown = vec_distance_xy(&moby->pos, &vars->start);
     target_distance = vec_distance_xy(&vars->target->pos, &vars->start);
     if (vars->range < flown || target_distance < flown) {
@@ -1786,7 +1787,7 @@ typedef struct GemlikShotVars {
     Vec4A velocity; /* 0x00 per frame; w is SHOT_AT_DRONE when a drone has stopped it */
     Vec4A start; /* 0x10 */
     Moby *owner; /* 0x20 it does not hit this one */
-    s32 unk_24; /* 0x24 1; with 0 coll_line would get flag 1 */
+    s32 hits_level; /* 0x24 1; with 0 it would only hit mobys (COLL_NO_LEVEL) */
     f32 range; /* 0x28 over the ground */
     s32 timer; /* 0x2C it is gone when it is over */
 } GemlikShotVars;
@@ -1815,8 +1816,8 @@ Moby *spawn_gemlik_projectile(float range, float *pos, float *velocity, Moby *ow
         qcopy(&vars->start, pos);
         qcopy(&vars->velocity, velocity);
         MobyBlendAnimation(moby, 1, 0, scale_ticks(5));
-        moby->flags = MOBY_FADES | 0x8;
-        vars->unk_24 = 1;
+        moby->flags = MOBY_BLENDS_ADD | MOBY_SEE_THROUGH;
+        vars->hits_level = 1;
         vars->owner = owner;
         vars->range = range;
         moby->alpha = 16;
@@ -1887,7 +1888,7 @@ void gemlik_projectile_update(Moby *moby) {
     work.hit.source_class = moby->oclass;
     work.hit.kind = HIT_KIND_SHOT;
     work.hit.strength = 1;
-    coll_flags = vars->unk_24 == 0;
+    coll_flags = vars->hits_level == 0;
     if (vars->range < vec_distance_xy(&moby->pos, &vars->start) || fast_dec_timer(&vars->timer) != 0) {
         if (moby->visible != 0) {
             int i;
@@ -2575,7 +2576,8 @@ void BlargSpaceCommandoUpdate(Moby *moby) {
 }
 
 /* The part of its update that all states share: hits (2 health; its own kind does not hurt it), the shock wave, what it
-   aims at, and the ground, which it falls to and which kills it when it is water or the like (assumed). */
+   aims at, and the ground, which it falls to and which kills it when it is water, ice water, quicksand, burning or
+   deadly. */
 void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) {
     CommandoVars *vars = (CommandoVars *)moby->pvars;
     HitMessage *hit;
@@ -2966,7 +2968,7 @@ void gemlik_bobbing_pool_tile_update(Moby *moby) {
                 look->first_y = -8.0f;
                 look->step_x = 1.0f;
                 look->step_y = 1.0f;
-                look->unk_18 = 0.9f;
+                look->mirror_scale = 0.9f;
                 look->wave_rate = 0.1f;
                 angle = fast_atan2(gemlik_directional_lights[4], gemlik_directional_lights[5]);
                 look->light_x = FastCos(angle) * 0.57735f; /* 1 / the square root of 3 */

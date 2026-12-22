@@ -27,25 +27,32 @@ struct MobyAnimSlot;
 /* A moby class header, pointed to by Moby.pclass. Size unknown;
    only fields some matched function reads are named. */
 struct MobyClass {
-    u8 pad_0[6];
+    void *pieces; /* 0x00 those of the near model, then those of the far one */
+    u8 near_count; /* 0x04 pieces of the model from near by */
+    u8 far_count; /* 0x05 of the simple one, from lod_dist on */
     u8 metal_part_count; /* parts that shine like metal; not 0: Moby.metal_dist starts at 24 */
-    u8 pad_7[5];
+    u8 pad_7;
+    u8 joint_count; /* 0x08 */
+    u8 far_joint_count; /* 0x09 of the simple model */
+    u8 pad_A[2];
     u8 seq_count;                     /* number of entries in seqs[] (menu previews clamp the sequence to it) */
     u8 sound_count; /* 0x0D */
     u8 lod_dist; /* goes to Moby.lod_dist */
     u8 has_shadow; /* sets MOBY_HAS_SHADOW */
     u32 collision;                    /* collision data; copied into Moby.collision when a moby is (re)classed */
     u8 pad_14[8];
-    void *retarget_table;             /* word table, indexed id * 4 + 4 (0024eec0) */
-    struct GifEntry *gifs;            /* patched by patch_moby_gifs */
-    f32 scale;                        /* default draw scale: copied into Moby.scale, divides it */
+    /* Lists of joints: how many lists, then where each one is: {u16 count, 2 bytes, u8 joints[]}, the way from joint 0
+       down. The joint number of Manip and get_moby_joint_matrices is an index in here, not one of the skeleton. */
+    void *retarget_table;
+    struct GifEntry *gifs; /* patched by patch_moby_gifs */
+    f32 scale; /* default draw scale: copied into Moby.scale, divides it */
     struct VoiceDefinition *sounds; /* 0x28 */
-    void **callbacks;                 /* function-pointer table, called with the moby */
+    void **callbacks; /* function-pointer table, called with the moby */
     u8 pad_30[16];
     s32 glow_color; /* not 0: sets MOBY_GLOWS and Moby.glow_color */
-    u16 flags;                        /* initial Moby.flags */
-    s16 type;                         /* class type; 5 (a creature) is tested by targeting code */
-    struct AnimSeq *seqs[1];          /* animation sequences, indexed by Moby.seq */
+    u16 flags; /* initial Moby.flags */
+    s16 type; /* class type; 5 (a creature) is tested by targeting code */
+    struct AnimSeq *seqs[1]; /* animation sequences, indexed by Moby.seq */
 };
 
 /* Moby.flags, the ones that are clear so far (docs/game/data-structures.md) */
@@ -53,11 +60,12 @@ enum MobyFlags {
     MOBY_HIDDEN = 0x1, /* not drawn */
     MOBY_NO_UPDATE = 0x2, /* not in the list of the mobys to update */
     MOBY_NO_BOUNDS = 0x4, /* its matrix and bounds are not worked out again each frame */
+    MOBY_SEE_THROUGH = 0x8, /* also what is thin is drawn: the alpha test is at 8, not 96, as for a moby that fades */
     MOBY_GLOWS = 0x10, /* glow_color */
     MOBY_NO_ANIM = 0x40, /* its animation does not go on */
     MOBY_HIDDEN_BY_SCENE = 0x80, /* not drawn while a scene plays */
     MOBY_OWN_MATRIX = 0x100, /* its code sets the matrix; rot is not used */
-    MOBY_FADES = 0x200, /* set while its alpha goes down (assumed) */
+    MOBY_BLENDS_ADD = 0x200, /* its colour is added to what is behind it, not mixed with it */
     MOBY_HAS_SHADOW = 0x400,
     MOBY_IS_TARGET = 0x1000, /* weapons can aim at it */
     MOBY_TAKES_HITS = 0x4000, /* a collision query with a HitInfo gives it the hit */
@@ -93,7 +101,7 @@ enum SimpleMobyState { MOBY_STARTS = 0, MOBY_RUNS = 1 };
 struct Moby {
     Vec4f bsphere;
     Vec4f pos;
-    u8 state;                         /* from MOBY_GONE on it is not there; see above */
+    u8 state; /* from MOBY_GONE on it is not there; see above */
     u8 group; /* linked group: index into the level moby-list table level_moby_groups (0xFF: none) */
     u8 class_slot; /* class slot: pclass = moby_class_resources[class_slot] */
     u8 alpha; /* 0x80 by default; 0x40 for the shot that spawn_turret_shot makes */
@@ -160,7 +168,7 @@ struct Moby {
     s16 full_bolts; /* 0xB6: how many bolts it was placed with */
     void *parent; /* 0xB8: spawner (bolt source record); its byte 0xB1 is a per-level id (collect_bolt) */
     u8 command; /* external command byte */
-    u8 shadow_light; /* 0xBD: which direction its shadow falls: 0, the hero 1 (assumed) */
+    u8 shadow_light; /* 0xBD: the row of shadow_direction that its shadow falls along: 0, the hero 1 */
     u8 padBE[2];
     Vec4f rot_row0; /* 0xC0: rows of the matrix built from rot (euler_rotation_basis) */
     Vec4f rot_row1;

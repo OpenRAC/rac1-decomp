@@ -451,7 +451,7 @@
 #define aridia_hero_run_jump_anim_ids                                    D_L02_0017C458
 #define aridia_death_height                                              D_L02_0015F718
 #define aridia_idle_fidgets                                              D_L02_00179F10
-#define aridia_shown_help_message                                        D_L02_0015F674
+#define aridia_help_message_owner                                        D_L02_0015F674
 #define hud_counter_decimal_format                                       D_L02_0015F930
 #define aridia_hud_counter_open_steps                                    D_L02_0015F9F4
 #define aridia_hud_counter_text_fade_steps                               D_L02_0015F9F8
@@ -526,6 +526,9 @@
 #define textured_grid_points_vif_nop                                     D_L02_00161328
 #define textured_grid_points_vif_unpack                                  D_L02_0016132C
 #define aridia_textured_grid_tex0                                        D_L02_00161370
+#define aridia_moby_update_table                                         D_L02_001FB280
+#define aridia_camera_types                                              D_L02_001FBA00
+#define aridia_sound_box_updates                                         D_L02_001FBB00
 #define enter_hero_idle_or_stop                                          func_L02_00237C98
 #define begin_animated_frame_rendering                                   func_L02_002A59F8
 #define trackdrive_left_update                                           func_L02_002CCD18

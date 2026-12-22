@@ -115,17 +115,17 @@ extern struct MusicStreamState cd_read_state;
 #define SCENE_LANDS_ORXON 4
 #define SCENE_LANDS_OLTANIS 9
 
-/* The sound of each scene, a stream. The UNUSED ones are for a landing with keeps_hero_place 0; but that is 1 from the
-   start of the first level on, and nothing sets it back (assumed). */
+/* The sound of each scene, a stream. The AGAIN ones are for a landing with keeps_hero_place 0: the hero got into the
+   ship and the player chose the level where they are. */
 #define SPACE_FIRST_TRACK 40000
 #define SOUND_LANDS 0
-#define SOUND_LANDS_UNUSED 3
+#define SOUND_LANDS_AGAIN 3
 #define SOUND_BOARDS 6
 #define SOUND_LANDS_ORXON 9
-#define SOUND_LANDS_UNUSED_ORXON 10
+#define SOUND_LANDS_AGAIN_ORXON 10
 #define SOUND_BOARDS_ORXON 11
 #define SOUND_LANDS_OLTANIS 12
-#define SOUND_LANDS_UNUSED_OLTANIS 13
+#define SOUND_LANDS_AGAIN_OLTANIS 13
 #define SOUND_BOARDS_OLTANIS 14
 
 #define HAS_O2_MASK gHaveHeliPack[ITEM_O2_MASK - ITEM_HELI_PACK]
@@ -176,17 +176,17 @@ void start_ship_scene(int stage) {
         int keeps_place, fade;
         model = level_render_state_a.ship_model;
         keeps_place = level_render_state_a.keeps_hero_place;
-        sound = model + SOUND_LANDS_UNUSED;
+        sound = model + SOUND_LANDS_AGAIN;
         if (keeps_place)
             sound = model + SOUND_LANDS;
         landing_scene = model + SCENE_LANDS;
         if (g_current_level_index_m == LEVEL_ORXON && model == SHIP_MODEL_RED && HAS_O2_MASK == 0) {
-            sound = SOUND_LANDS_UNUSED_ORXON;
+            sound = SOUND_LANDS_AGAIN_ORXON;
             if (keeps_place)
                 sound = SOUND_LANDS_ORXON;
             landing_scene = SCENE_LANDS_ORXON;
         } else if (g_current_level_index_m == LEVEL_OLTANIS && level_render_state_a.ship_model == SHIP_MODEL_PURPLE) {
-            sound = SOUND_LANDS_UNUSED_OLTANIS;
+            sound = SOUND_LANDS_AGAIN_OLTANIS;
             if (level_render_state_a.keeps_hero_place)
                 sound = SOUND_LANDS_OLTANIS;
             landing_scene = SCENE_LANDS_OLTANIS;
@@ -230,7 +230,7 @@ void prepare_level_transition_with_help_cleanup(void) {
     sound_update();
     clear_active_help_record();
     start_ship_scene(SPACE_FLIGHT_BOARDS);
-    *(short *)(screen_globals_base + 2) = 0;
+    *(short *)(screen_globals_base + 2) = 0; /* KEPT: level_render_state.keeps_hero_place */
 }
 
 extern int level_draw_frame_load[] MACRO_ADDR; /* [1] is skip_frame */
@@ -346,7 +346,7 @@ void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 
 /* Draws the flames of a ship, some quads for each engine; a copy of DrawResidentEffectQuads in the level programs.
    Moby.command is how bright they are, and Moby.save_id how much that changes from frame to frame. The levels hand
-   it to AddDrawCallback (assumed: no C code here names it).
+   it to AddDrawCallback, in the level's own update_resident_gameplay_state, which has no C code here.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay_space_0028e8a0.c, FUN_L00_0028efc8. */
 void draw_ship_flames(Moby *moby) {

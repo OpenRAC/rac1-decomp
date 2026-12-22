@@ -231,7 +231,7 @@ is so for all that are placed.
 
 - The rest of the boss's pvars 0xD0 to 0xFF: numbers are there, no reader was found. 0x26 (written by several mobys when a hit makes them flash), `ammo_path_length`,
   `suction_cooldown`, `chase_speed` and `start_waypoint` are only written.
-- The two fields of `Hero` that are written while they are caught: the place and direction they are held in (assumed).
+- Names for the two fields of `Hero` that are written while they are caught: the place and direction they are held in.
 - `snagglebeast_start_cleared_word`: set to 0 at the start, no reader found.
 - What mobys 867, 869 and 1045 are.
 - Names for 1046, 1049, 1069 and 1113 to 1116. The names here say what they do, no text in the game names them.

@@ -448,7 +448,7 @@ int leg_walker_update(Moby *moby, LegRig *rig, float speed, float yaw, float acc
         }
         FastVecSub(places, u.ball.pos, &moby->pos);
         FastVecAdd(&moby->pos, u.ball.pos, u.ball.to_moby);
-        /* BUG: it is the way from Moby.pos to the ball that it measures, not how far the moby went (assumed). */
+        /* BUG: it is the way from Moby.pos to the ball that it measures, not how far the moby went. */
         if (vector_length_xy(places) < rig->speed * 0.5f) {
             res |= 2;
         }
@@ -532,7 +532,7 @@ void reset_leg_rig_from_animation(Moby *moby, LegRig *rig) {
         if ((*anims)->id == moby->next_seq) {
             rig->speed = absolute_float(moby->anim_speed * (*anims)->speed);
             /* BUG: the table (data) has GAIT_STOPS for LEG_RIG_RUN and GAIT_RUNS for the animation after it, so a robot
-               that runs stops first (assumed). */
+               that runs gets the gait in which it stops. */
             rig->gait = leg_rig_gait_by_anim[LEG_RIG_ANIMS - 1 - j][0];
         }
     }

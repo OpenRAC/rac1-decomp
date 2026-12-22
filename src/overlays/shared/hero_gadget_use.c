@@ -89,8 +89,8 @@ void smooth_hoverboard_stick(float *out, float *smoothed, float step) {
     out[1] = smoothed[1];
 }
 /* hero_get_state_aim_pitch for the hoverboard levels: 1 when the arms should leave hero animation anim alone, with the
-   angle to hold the item at in *pitch (0 for most). The trick poses with a rocket in hand count too. Nothing calls it
-   (assumed). */
+   angle to hold the item at in *pitch (0 for most). The trick poses with a rocket in hand count too.
+   update_hero_item_slot_blends calls it on those levels. */
 int l05_hero_get_state_aim_pitch(int anim, float *pitch) {
     struct Hero *hero;
     *pitch = 0.0f;
@@ -756,7 +756,7 @@ void update_hero_hoverboard_race_progress(void) {
                 rilgar_screen_fade_step = frame_scale * 0.08f;
             }
             g_hero.off_course_reset_pending = 1;
-            /* 1: the screen is dark now (assumed). */
+            /* 1: the screen is dark now (SCREEN_FULL of update_screen_fade). */
             if (rilgar_screen_fade_phase == 1) {
                 g_hero.off_course_reset_pending = 0;
                 compute_hero_hoverboard_respawn_transform(place, place_2);

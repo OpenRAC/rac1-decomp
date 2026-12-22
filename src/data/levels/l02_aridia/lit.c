@@ -45,7 +45,7 @@ u32 aridia_visibomb_missile_cam_flag[] DATA_SECTION(D_L02_0015F558) = {
 
 u32 aridia_zero_vec[5] DATA_SECTION(D_L02_0015F660) = {0};
 
-float aridia_shown_help_message[] DATA_SECTION(D_L02_0015F674) = {
+float aridia_help_message_owner[] DATA_SECTION(D_L02_0015F674) = {
 #include "data_inc/l02/D_L02_0015F674.inc"
 };
 

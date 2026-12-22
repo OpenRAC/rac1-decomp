@@ -72,9 +72,9 @@ numbers):
 | 151 | the floating platforms 255 to 258. They hang 15 m too high until it is turned all the way |
 | 152, 153 | four Swingshot targets, along the paths 50, 51, 61 and 62 |
 
-A **platform booster** brings its platform down as the hero turns the crank (assumed: the code only shows two
-directions). When the hero lets go before the end, or stands on the platform, it goes back by itself in 2 seconds and
-takes the crank with it. The first one does not go when the hero stands on it (data).
+A **platform booster** brings its platform down as the hero turns the crank, by 6.2 (data). When the hero lets go
+before the end, or stands on the platform, it goes back by itself in 2 seconds and takes the crank with it. The first one
+does not go when the hero stands on it (data).
 
 ## Big Axebot
 
@@ -176,7 +176,7 @@ BUG: while the leaf grows its size is negative for a moment.
 
 ## Help hints (1343)
 
-One moby gives all hints of the level, each at its place (`EudoraHelpRecord`, a row of `help_records`):
+One moby gives all hints of the level, each at its place (a row of `help_records`, `HELP_RECORD_...`):
 
 | Hint | When |
 |---|---|
@@ -186,8 +186,8 @@ One moby gives all hints of the level, each at its place (`EudoraHelpRecord`, a 
 | Trespasser | at the first lock: it is needed, and later how to use it |
 | Invinco lock, map, wall kick, last weapon | each at its cuboid |
 
-It also sets the special items 28 to 31, when the locks 496 and 497 and the cranks 148 and 149 are done. They open parts of
-the map (assumed).
+It also sets the special items 28 to 31, when the locks 496 and 497 and the cranks 148 and 149 are done. The map
+shows four of its parts only after that (`map_filter_l04_*`).
 
 BUG: the time since the Glove of Doom was used is read 20 rows too far in `item_usage`, so using it does not hold the
 hint back.

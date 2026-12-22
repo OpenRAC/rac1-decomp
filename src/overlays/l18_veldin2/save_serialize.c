@@ -1,4 +1,5 @@
-/* Veldin (return), level 18: one function of the menu that only this level has. No call of it is known. */
+/* Veldin (return), level 18: one function of the menu that only this level has. The update of moby 1750
+   calls it in each frame. */
 #include "common.h"
 #include "structs/menu.h"
 #include "game/system/memcard.h"

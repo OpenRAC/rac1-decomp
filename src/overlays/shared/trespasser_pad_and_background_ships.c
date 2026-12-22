@@ -124,7 +124,7 @@ struct TrespasserPuzzleVars {
     f32 camera_velocity; /* 0x114 */
     u8 pad_118[4];
     s16 unk_11C; /* 0x11C only cleared */
-    u16 tried; /* 0x11E PUZZLE_TRIED_*, for the help (assumed) */
+    u16 tried; /* 0x11E PUZZLE_TRIED_*; nothing reads it */
 };
 
 #define PUZZLE_TRIED_TURNING 1
@@ -440,8 +440,7 @@ void restore_view_after_textured_grid(void) {
 
 extern unsigned int aridia_mobys_end MACRO_ADDR;
 
-/* Stops the animation of the wheels of a track that the level has placed. Those that were made later go on turning
-   (assumed). */
+/* Stops the animation of the wheels of a track that the level has placed. Those that were made later go on turning. */
 void trackdrive_left_update(struct Moby *moby) {
     if ((unsigned int)moby < aridia_mobys_end) {
         moby->anim_speed = 0;

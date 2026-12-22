@@ -1818,7 +1818,7 @@ extern char bolt_separator_string[];
 extern char bolt_separator_alt_string[];
 
 /* draw function of the bolt counter: a panel as wide as the number, the turning bolt, the number, and a separator after
-   each three digits: a dot in languages 3 and 5 (German and Italian, assumed), an apostrophe in the others.
+   each three digits: a dot in languages 3 and 5 (German and Italian), an apostrophe in the others.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/text/002377b8.c,
    FUN_L00_00239df8. */
 int draw_bolt_hud(HudElement *e) {

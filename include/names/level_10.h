@@ -264,5 +264,8 @@
 #define orxon_force_field_row_uv_phase_step                  D_L10_00161DE0
 #define orxon_force_field_trigger_msg                        D_L10_001DD0D0
 #define orxon_force_field_no_trigger_msg                     D_L10_001DD100
+#define orxon_moby_update_table                              D_L10_001DD900
+#define orxon_camera_types                                   D_L10_001DE180
+#define orxon_sound_box_updates                              D_L10_001DE280
 #define gate_update                                          func_L10_002C0348
 #define gadgebot_telepot_camera_effect_remaining_frames      D_L10_00161928

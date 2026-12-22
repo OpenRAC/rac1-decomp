@@ -162,7 +162,7 @@ char slideshow_image_end_times[16] DATA_SECTION(D_L00_00173CF0) =
 #include "data_inc/l00/D_L00_00173CF0.inc"
     ;
 
-u32 slideshow_slide_durations[] DATA_SECTION(D_L00_00173D00) = {
+u32 slideshow_slide_end_times[] DATA_SECTION(D_L00_00173D00) = {
 #include "data_inc/l00/D_L00_00173D00.inc"
 };
 
@@ -2198,7 +2198,7 @@ u32 level_menu_system_return_page[48] DATA_SECTION(D_L00_001BA160) = {0};
 
 u32 pause_menu_panel_mobys[76] DATA_SECTION(D_L00_001BA220) = {0};
 
-u32 queued_records[126] DATA_SECTION(D_L00_001BA350) = {0};
+u32 level_preview_animation_requests[126] DATA_SECTION(D_L00_001BA350) = {0};
 
 MenuStreamBuffer stream_slots[5] DATA_SECTION(D_L00_001BA548) = {0};
 

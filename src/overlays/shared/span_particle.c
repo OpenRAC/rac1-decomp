@@ -66,7 +66,7 @@ void spawn_rain_drop(float *pos, int kind, float *vel_in, float ground) {
         part->tip_color = (alpha << 24) | 0x907070;
         part->draw_range = truncate_float_to_s32(4.0f) + 96;
         part->blend = PART_BLENDS;
-        part->is_streak = 3;
+        part->shape = 3;
         part->texture = batalia_part_type_textures[texture];
         *(u128 *)&part->pos = *(u128 *)pos;
         FastVecAdd(tip, pos, along);

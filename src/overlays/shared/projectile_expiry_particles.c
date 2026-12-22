@@ -3,6 +3,7 @@
 #include "common.h"
 #include "enums/part_type.h"
 #include "structs/particle.h"
+#include "structs/particle_data.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/moby_frame_packet.h"
@@ -38,16 +39,6 @@ extern unsigned char *umbris_part_type61_textures;
 extern float frame_scale MACRO_ADDR;
 extern float umbris_camera_pos[];
 
-/* PartBase.data of the particle at a joint */
-typedef struct JointPartData {
-    void *moby; /* 0x00 */
-    f32 phase_start; /* 0x04 (assumed) */
-    f32 phase; /* 0x08 0 to 1; its spin shows it */
-    s16 texture; /* 0x0C of 16 */
-    s16 joint; /* 0x0E */
-    f32 phase_speed; /* 0x10 */
-    f32 to_camera; /* 0x14 how far from the joint, towards the camera */
-} JointPartData;
 
 /* A particle that goes with joint `joint` of a moby, `to_camera` nearer to the camera. 0 when there is no room.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -57,15 +48,15 @@ void *spawn_animated_glow_on_joint_particle(void *moby, short joint, float size,
     float offset[4];
     struct PartBase *part = (struct PartBase *)create_part(PART_TYPE_ANIMATED_GLOW_ON_JOINT);
     if (part != 0) {
-        JointPartData *data = (JointPartData *)part->data;
+        AnimatedGlowData *data = (AnimatedGlowData *)part->data;
         data->moby = moby;
         part->timer = scale_ticks(80);
-        data->phase_start = 0.0f;
-        data->phase = random_float_between(data->phase_start, 1.0f);
+        data->alpha = 0.0f;
+        data->turn = random_float_between(data->alpha, 1.0f);
         {
             int texture = rand() & 15;
             data->to_camera = to_camera;
-            data->texture = texture;
+            data->picture = texture;
         }
         part->spin = rand();
         part->color = 0x7F7F7F;
@@ -77,10 +68,10 @@ void *spawn_animated_glow_on_joint_particle(void *moby, short joint, float size,
         *(volatile unsigned char *)&part->shape = 0;
         /* FAKEMATCH: volatile: store order draw_range, blend, shape, size (6/376 bytes differ without it). */
         *(volatile float *)&part->size = size;
-        part->texture = umbris_part_type61_textures[data->texture];
-        data->phase_speed = frame_scale * 0.015f;
+        part->texture = umbris_part_type61_textures[data->picture];
+        data->alpha_step = frame_scale * 0.015f;
         data->joint = joint;
-        part->spin = truncate_float_to_s32(data->phase * 255.0f);
+        part->spin = truncate_float_to_s32(data->turn * 255.0f);
         moby_point_position(data->moby, data->joint, joint_pos);
         FastVecSub(offset, umbris_camera_pos, joint_pos);
         vec_scale_to_length(offset, offset, data->to_camera);

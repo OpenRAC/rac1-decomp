@@ -433,7 +433,7 @@ void initialize_level_map_archive(void) {
         /* a MapHdr: the first two parts of it are kept */
         archive = archive_base;
         codes_size = archive[1] - archive[0];
-        /* The last argument of Hud_HeapAlloc was the line in the file of the developers (assumed). */
+        /* Hud_HeapAlloc reads only the size. The rest is left from the developers: "map.cpp" and the line in it. */
         maps->mask_codes = Hud_HeapAlloc(codes_size, 0, (char *)heap_tag, 731);
         FastMemCopy(maps->mask_codes, (char *)archive + archive[0], codes_size);
         maps->mask_codes += 8;

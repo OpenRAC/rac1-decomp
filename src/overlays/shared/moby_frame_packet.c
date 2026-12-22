@@ -59,11 +59,11 @@ typedef struct ModelPiece {
     int pad_04[3];
 } ModelPiece;
 
-/* The start of a moby class. */
+/* The start of a MobyClass. */
 typedef struct ClassModel {
     ModelPiece *pieces; /* 0x00 */
-    unsigned char near_count; /* 0x04 of the model from near by (assumed) */
-    unsigned char far_count; /* 0x05 of the simpler one from far away; they come after the others (assumed) */
+    unsigned char near_count; /* 0x04 of the model from near by */
+    unsigned char far_count; /* 0x05 of the simpler one from Moby.lod_dist on; they come after the others */
 } ClassModel;
 
 /* Moves the texture of a moby class by (du, dv), on all mobys of the class: for tracks, belts and what flows. */
@@ -215,20 +215,20 @@ typedef struct FrameData {
     short number;
     short quadwords; /* 0x06 its size, from `turns` on */
     char pad08[2];
-    short moves; /* 0x0A how many joints also change their place (assumed) */
+    short scales; /* 0x0A how many joints also change their size */
     char pad0C[2];
-    short scales; /* 0x0E how many change their size (assumed) */
-    u64 turns[1]; /* 0x10 a quaternion for each joint, of four shorts (assumed) */
+    short moves; /* 0x0E how many change their place */
+    u64 turns[1]; /* 0x10 a quaternion for each joint, of four shorts; then the scales, then the places */
 } FrameData;
 
 /* The same as get_moby_joint_matrices and others read it, with offsets. */
 typedef struct FramePacket {
     char pad00[6];
     short quadwords; /* 0x06 */
-    short moves_offset; /* 0x08 bytes from `turns` on */
-    short moves; /* 0x0A */
-    short scales_offset; /* 0x0C */
-    short scales; /* 0x0E */
+    short scales_offset; /* 0x08 bytes from `turns` on */
+    short scales; /* 0x0A */
+    short moves_offset; /* 0x0C */
+    short moves; /* 0x0E */
     u64 turns[1]; /* 0x10 */
 } FramePacket;
 
@@ -264,7 +264,7 @@ void func_L00_00250478_r(FrameSlot *slot, int seq, int frame, FramePacket *out) 
     int from_joints = from->joints;
     int to_joints = to->joints;
     FrameData *data;
-    unsigned short moves;
+    unsigned short scales;
     int bytes;
     int words;
     unsigned char *joint;
@@ -273,20 +273,20 @@ void func_L00_00250478_r(FrameSlot *slot, int seq, int frame, FramePacket *out) 
 
     data = from->seqs[seq]->frames[frame];
     FastMemZero16(out, ((to_joints + 3) * 8) & 0xFF0);
-    words = to_joints + data->moves;
-    words += data->scales;
-    out->moves_offset = to_joints * 8;
+    words = to_joints + data->scales;
+    words += data->moves;
+    out->scales_offset = to_joints * 8;
     {
-        void *moves_from = &((u64 *)data)[from_joints + 2];
+        void *scales_from = &((u64 *)data)[from_joints + 2];
 
         out->quadwords = (words + 1) >> 1;
-        moves = data->moves;
-        out->moves = moves;
-        out->scales_offset = (moves + to_joints) * 8;
-        out->scales = data->scales;
+        scales = data->scales;
+        out->scales = scales;
+        out->moves_offset = (scales + to_joints) * 8;
+        out->moves = data->moves;
         bytes = data->quadwords * 16 - from_joints * 8;
         if (bytes != 0)
-            copy_memory_by_alignment(&((u64 *)out)[to_joints + 2], moves_from, bytes);
+            copy_memory_by_alignment(&((u64 *)out)[to_joints + 2], scales_from, bytes);
     }
     joint = slot->seq_class->joint_map + 4;
     turn = data->turns;
@@ -444,8 +444,9 @@ void mission_set_done(int mission) {
 }
 
 /* The light on a moby is in Moby.light, 64 bits: from the lowest byte on two numbers of lights from far away
-   (each has two lights), and how much of the second one, 0 to 255; and from bit 32 on red, green and blue of a colour
-   that its own colour is multiplied with (128 changes nothing, assumed).
+   (each has two lights), and how much of the second one, 0 to 255; and from bit 32 on red, green and blue of its own
+   colour of light, the ambient light: DrawMobys hands them on as 65536 + colour / 128, so 128 counts as 1 (assumed:
+   added to the light of the two, as the 65536 makes a whole number of the sum).
 
    set_moby_color(moby, red, green, blue): sets this colour. */
 ASM_FUNC("asm/overlays", func_L00_00251328);

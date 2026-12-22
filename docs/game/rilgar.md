@@ -80,7 +80,7 @@ from the middle of a cuboid, slides out to 6, and then sinks 5.9 into the ground
 trigger 0x14, distance 0x18, mirrored 0x1C.
 
 **Latched door (893).** Two doors of two leaves, one of them turned over, 3 wide and 4 high, with a second joint that
-turns by 34 degrees: a latch (the joint is seen in game code, that it is a latch is assumed). Both hang on the same
+turns by 34 degrees: a latch, a bar on a hinge that reaches the edge of the leaf (measured). Both hang on the same
 button as the spray pipes (measured). One door is shut: the latch turns, bounces once, and the leaves slide 1.9 aside.
 The other starts 2 aside and closes, then its latch turns. So the button opens the way on and shuts the other door
 while the water comes (assumed). If the button's `command` is 2 already, the open door does not close, and the shut
@@ -333,7 +333,7 @@ One hidden object that asks for texts. `help_records` counts what the hero was t
 | Hint | When |
 |---|---|
 | `HELP_DIVE_AND_RISE` | 6 seconds at the surface in a volume, not told in this level |
-| `HELP_MAP_WHEN_LOST` | in a volume, map not opened for an hour (that the row counts the map is assumed) |
+| `HELP_MAP_WHEN_LOST` | in a volume, when the hero was in no level that has its map for an hour; the row counts each frame in such a level, not the looks at the map |
 | `HELP_RISE_QUICKLY`, `HELP_HOLD_TO_RISE` | in the first second of the level, after they drowned |
 | `HELP_NEED_HYDRODISPLACER_RILGAR` | at the Insta-Faucets without the Hydrodisplacer; again when they were away for 8 to 18 seconds (7 to 22 at 50 Hz) |
 | `HELP_HYDRODISPLACER_FAUCETS` | there, with it, from the second visit on, until they use it |

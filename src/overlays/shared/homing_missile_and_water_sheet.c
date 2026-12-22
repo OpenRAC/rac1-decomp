@@ -164,8 +164,8 @@ Moby *select_homing_missile_target(float *pos, float *rot, float max_yaw, float 
                 yaw = FastDiffRots(rot[2], fast_atan2(aim[0] - pos[0], aim[1] - pos[1]));
                 yaw = yaw * yaw;
                 if (yaw < max_yaw * max_yaw) {
-                    /* (BUG, assumed: rot[1] of a missile is less than 0 when it climbs, this angle is more than 0. A
-                       target straight ahead of one that climbs or dives counts as off by twice its slope.) */
+                    /* BUG: rot[1] of a missile is less than 0 when it climbs, this angle is more than 0. A target
+                       straight ahead of one that climbs or dives counts as off by twice its slope. */
                     pitch_off = FastDiffRots(rot[1], fast_atan2(distance, aim[2] - pos[2]));
                     pitch = pitch_off * pitch_off;
                     if (pitch < max_pitch * max_pitch) {
@@ -208,7 +208,7 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
         }
         qcopy(&m->pos, pos);
         vars->timer = vars->lifetime = truncate_float_to_s32(range / speed);
-        *(short *)&m->flags = MOBY_FADES;
+        *(short *)&m->flags = MOBY_BLENDS_ADD;
         m->scale = m->pclass->scale * (owner->scale / owner->pclass->scale);
         m->alpha = truncate_float_to_s32(vars->size * 24.0f);
         set_moby_color(m, 255, 255, 255);
@@ -329,7 +329,7 @@ Moby *spawn_blarg_ship_shot(Moby *owner, float *way, float *pos, float range, fl
         vars->lifetime = lifetime;
         vars->damage = damage;
         vars->timer = lifetime - 13; /* so many frames pass until `size` is below 0.02 */
-        *(short *)&m->flags = MOBY_FADES;
+        *(short *)&m->flags = MOBY_BLENDS_ADD;
         moby_build_matrix(m);
     }
     return m;
@@ -435,7 +435,7 @@ void rocket_1034_update(Moby *m) {
         m->rot.y = -fast_atan2(vec_distance_xy(pos, &vars->target->pos), vars->target->pos.z - m->pos.z);
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
-        /* This steers to the way that it has already, so it changes nothing (assumed). */
+        /* This steers to the way that it has already, and yaw_velocity is always 0, so it changes nothing. */
         SteerAngleWithVelocity(&m->rot.z, &vars->yaw_velocity, m->rot.z, g_frame_time_sq * DEG(14400),
                                g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
         SteerAngleWithVelocity(&m->rot.y, &vars->yaw_velocity, m->rot.y, g_frame_time_sq * DEG(14400),
@@ -702,7 +702,8 @@ extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_L11_001628C0);
 #endif
 extern float pokitaru_ocean_base_height MACRO_ADDR;
 extern TexturePoint pokitaru_wave_scroll_speed[]; /* per second */
-/* Where the hero can fall into the sea (assumed): the whole level. */
+/* The round surface that resolve_camera_surface_height (src/game/moby/mobyutil.c) takes for water: the sea, all over
+   the level. */
 extern int ocean_area_on __asm__("D_L11_0016135C") MACRO_ADDR;
 extern float ocean_area_x __asm__("D_L11_00161360") MACRO_ADDR;
 extern float ocean_area_y __asm__("D_L11_00161364") MACRO_ADDR;
@@ -833,7 +834,7 @@ void Group_CopyZToTableSlots(Moby *m) {
 extern u8 gHaveHeliPack[]; /* [1]: the Thruster-Pack */
 extern CheckpointState pokitaru_checkpoint_level_state; /* checkpoint_level_state */
 extern CheckpointState pokitaru_current_level_state; /* current_level_state */
-extern u8 pokitaru_mission_state_at_load[]; /* by mission: 255 is done, in this visit */
+extern u8 pokitaru_mission_state_at_load[]; /* saved_mission_state of the level when it was loaded; 255 is done */
 
 typedef struct HelpRecordTable {
     MoveUsage row[200];
@@ -884,7 +885,7 @@ void thruster_pack_lock_update(Moby *m) {
             /* The power slam onto it. */
             if (HERO->ground_moby == m && gHaveHeliPack[1] != 0 && HERO->air_frames.s == 0 &&
                 HERO->state.current == HERO_STATE_THRUSTER_SLAM) {
-                /* Remember it. For the checkpoint only if the mission is done, but not in this visit (assumed). */
+                /* Remember it. For the checkpoint only if the mission was done in this visit: not yet at the load. */
                 if (g_current_level_index == LEVEL_POKITARU && m->mission != MISSION_NONE) {
                     int mission;
                     int row;

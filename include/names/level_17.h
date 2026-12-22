@@ -299,7 +299,7 @@
 #define fleet_hero_state_d_jump_velocity_keys               D_L17_0017C8A0
 #define fleet_hero_state_12_jump_velocity_keys              D_L17_0017C8E0
 #define fleet_moby_array_last                               D_L17_00160060
-#define fleet_shown_help_message                            D_L17_0015F674
+#define fleet_help_message_owner                            D_L17_0015F674
 #define fleet_death_height                                  D_L17_0015F718
 #define fleet_hero_hover_end_tap_timer                      D_L17_0015F758
 #define fleet_hero_run_step_start_frames_1                  D_L17_0015F7BC
@@ -327,3 +327,6 @@
 #define reflection_strip1_normal_tables                     D_L17_00162540
 #define reflection_strip_pair2_normal_tables                D_L17_00162568
 #define reflection_strip2_normal_tables                     D_L17_001625B0
+#define fleet_moby_update_table                             D_L17_001E7400
+#define fleet_camera_types                                  D_L17_001E7C80
+#define fleet_sound_box_updates                             D_L17_001E7D80

@@ -589,7 +589,8 @@ extern char hero_item_blend_pose_buffers[];
    KEPT: declared as a short, for the gp-relative address. */
 #define HAND_JOINTS(i) (((int *)&hero_hand_joint_lists)[i])
 
-/* The poses of the sequences below this one are packed, and need a buffer to unpack to (assumed). */
+/* The sequences below this one are played from the class of the arm (MobyAnimSlot.class_header), and
+   Moby_BuildFramePacket builds their poses in a buffer. The others are read from the hero's own class as they are. */
 #define FIRST_UNPACKED_HAND_ANIM 23
 #define HAND_POSE_BUFFER(hand, which) (hero_item_blend_pose_buffers + ((hand) * 2048 + (which) * 1024))
 
@@ -643,7 +644,7 @@ void update_hero_item_slot_blends(void) {
                     MobyAnimSlot *made = (MobyAnimSlot *)allocate_moby_animation_slot(h->moby, HAND_JOINTS(i));
                     HAND_SLOT(i) = made;
                     made->weight = 0.0f;
-                    /* Classes 1 and 2 have the animations of the two arms (assumed). */
+                    /* Classes 1 and 2 have the animations of the two arms. */
                     HAND_SLOT(i)->class_header = moby_class_headers[g_class_slot[i + 1]];
                 }
             } else {
@@ -1478,8 +1479,8 @@ void update_hero_item_mobys(void) {
                             moby->next_frame_data = hero_headgear_packed_pose;
                             *(s32 *)&moby->frame = 0; /* and next_frame, seq, next_seq */
                         } else if (boots != 0) {
-                            /* The boots are as big as the feet are now, so their pose is made with feet of normal
-                               size (assumed). */
+                            /* With boots on the feet are tiny (update_hero_easing_targets_and_point_effects), and
+                               pack_pose works with those sizes: here they have normal size, for the boots only. */
                             scratch.saved[0] = *((VecQuad *)hero_joint_ease_foot_scale3);
                             scratch.saved[1] = *((VecQuad *)(hero_joint_ease_foot_scale3 + sizeof(struct HeroEase)));
                             hero_joint_eases[HERO_JOINT_FOOT_1].scale3.f[0] = 1.0f;
@@ -1714,7 +1715,7 @@ void hero_update_items(void) {
                             }
                         }
                     }
-                    /* Sequence 0 is how it comes out, 1 how it is held (assumed). */
+                    /* An item starts with sequence 0; when that is over it goes on with 1. */
                     if ((item->anim_flags & MOBY_ANIM_LOOPED) && item->next_seq == 0) {
                         MobyBlendAnimation(item, 1, 0, 2);
                     }

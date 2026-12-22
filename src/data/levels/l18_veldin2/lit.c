@@ -41,7 +41,7 @@ u32 veldin2_letterbox_enabled[] DATA_SECTION(D_L18_0015F504) = {
 
 u32 veldin2_zero_vec[5] DATA_SECTION(D_L18_0015F660) = {0};
 
-float veldin2_shown_help_message[] DATA_SECTION(D_L18_0015F674) = {
+float veldin2_help_message_owner[] DATA_SECTION(D_L18_0015F674) = {
 #include "data_inc/l18/D_L18_0015F674.inc"
 };
 

@@ -309,7 +309,7 @@
 #define building_bridge_attached_child_rotation_y_degrees            D_L11_00161F94
 #define building_bridge_slider_height                                D_L11_00161F98
 #define l11_water_grids                                              D_L11_001DAB40
-#define pokitaru_shown_help_message                                  D_L11_0015F674
+#define pokitaru_help_message_owner                                  D_L11_0015F674
 #define pokitaru_teleporter_accel                                    D_L11_001619A0
 #define pokitaru_teleporter_decel                                    D_L11_001619A4
 #define pokitaru_teleporter_max_speed                                D_L11_001619A8
@@ -511,6 +511,10 @@
 #define green_falls_texture_29_fixed_alpha_scale                     D_L11_0016265C
 #define green_falls_texture_2a_pair_one_fixed_alpha                  D_L11_0016267C
 #define pokitaru_wave_texture_scale                                  D_L11_00161E88
+#define pokitaru_moby_update_table                                   D_L11_0021BC00
+#define pokitaru_camera_types                                        D_L11_0021C380
+#define pokitaru_sound_box_updates                                   D_L11_0021C480
+#define green_pool_uv_table_3                                        D_L11_001625EC
 #define fighter_jet_missile_update                                   func_L11_00309DA0
 #define append_rotated_textured_screen_quad                          func_L11_003121C0
 #define wave_offset                                                  D_L11_00161E98

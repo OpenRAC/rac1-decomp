@@ -226,8 +226,8 @@ typedef struct SwingGateVars {
     f32 speed; /* 0x18 of rot.y, per frame */
 } SwingGateVars;
 
-/* The gate at the way into the arena (assumed): it falls when the fight starts, and swings like a pendulum until it
-   hangs down, at rot.y of 90 degrees. Without a trigger it falls at once.
+/* The round hatch above the arena: the hero stands on it, and it falls when the fight starts. It swings like a
+   pendulum until it hangs down, at rot.y of 90 degrees. Without a trigger it falls at once.
    BUG: GATE_SWINGS looks at the trigger without a check for -1. */
 void swing_gate_update_l07(Moby *moby) {
     SwingGateVars *vars = (SwingGateVars *)moby->pvars;
@@ -649,7 +649,7 @@ extern float umbris_scene_flame_orange_size SDATA(umbris_scene_flame_orange_size
 extern float umbris_scene_flame_white_size SDATA(umbris_scene_flame_white_size);
 
 /* Engine flames in the two scenes of the boss (MOBY_CLASS_UMBRIS_SCENE_TRAILS): at three joints of an actor, away
-   from three other joints (assumed: the engines of something that flies). */
+   from three other joints: the engines of the round platform on which Qwark flies. */
 void cutscene_joint_trails_update_l07(Moby *moby) {
     switch (moby->state) {
         case SCENE_EFFECT_STARTS:

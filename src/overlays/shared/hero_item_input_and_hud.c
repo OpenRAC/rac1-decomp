@@ -60,7 +60,7 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float level_death_height MACRO_ADDR;
-extern int shown_help_message MACRO_ADDR;
+extern int level_help_message_owner MACRO_ADDR;
 extern int hero_run_step_start_frames_1 MACRO_ADDR;
 extern int hero_hover_end_tap_timer SDATA(hero_hover_end_tap_timer);
 extern CameraSystem gCameraLvl;

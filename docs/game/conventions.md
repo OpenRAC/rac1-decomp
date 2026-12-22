@@ -128,7 +128,7 @@ Use these, not private struct copies (fields: [data-structures.md](data-structur
 | `include/structs/pad.h` | `struct PadState` (0x350 bytes, `g_controller_state`) |
 | `include/structs/vector.h` | `Vec4f`, `Vec4A` (16-byte aligned), `Vec4` (union moved with one `lq`/`sq`), `VecQuad` (128-bit integer) |
 | `include/structs/disc.h` | `struct DiscTable` (`disc_table`) and `struct DiscFile` |
-| `include/structs/records.h` | `DispatchRec` (0x14-byte function-pointer entry), `PadSlots`, `AnimSeq` |
+| `include/structs/records.h` | `AnimFrame`, `AnimSeq`, `ObjectRenderClass`, `VendorItemPrice`, `LevelState` |
 | `include/callees.h` | prototypes of engine functions that three or more files declared the same way |
 | `include/pvars/*.h` | the private data of mobys, by level or object ([pvars.md](pvars.md)); `moby_pvars.h`, adapted from Wrench, is not included by any source file today |
 | `include/enums/*.h` | named numbers: classes, items, levels, hero states, texts |

@@ -269,7 +269,7 @@ void steer_swarm_member(Moby **list, int count, Moby *moby, SwarmMember *member,
 
 /* Moves a member of a swarm for a frame: its pull changes its velocity, whose size is always gains->speed. Then it is
    pushed out of the level, at most six times, with a ball `lift` above its place. It is turned with its back to where
-   it goes: the butterfly model looks the other way (assumed). */
+   it goes: the butterfly model looks the other way, along -x. */
 void move_swarm_member(Moby *moby, SwarmMember *member, SwarmGains *gains, float lift) {
     int i;
     Vec4 ball;

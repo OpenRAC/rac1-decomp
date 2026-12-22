@@ -403,7 +403,8 @@ void select_snagglebeast_chase_waypoint(Moby *m, SnagglebeastVars *vars, void *g
     }
 }
 extern Hero g_hero NOT_SDA;
-/* Where the suction attack holds the hero, and their yaw there (assumed). Hero has no names for them. */
+/* Where the suction attack holds the hero, and a yaw that turns them there. Only this attack uses the two; Hero has no
+   names for them. */
 #define HERO_HELD_POS STRUCT_OFFSET(&g_hero, 0x1D30, Vec4)
 #define HERO_HELD_YAW(hero) STRUCT_OFFSET(hero, 0x1D48, f32)
 extern float g_frame_time_sq MACRO_ADDR;
@@ -930,7 +931,7 @@ void snagglebeast_update(Moby *m) {
         case SNAGGLEBEAST_STOMPS:
             MobySpringTurn_v(m, target_yaw, &d->turn_vel, g_frame_time_sq * DEG(90), g_frame_time_sq * DEG(40),
                              g_frame_time * DEG(60));
-            /* A foot comes down (assumed): at 31, 67, 101 and, when the animation has looped, 31 again. Four rings. */
+            /* A foot comes down: at 31, 67, 101 and, when the animation has looped, 31 again. Four rings. */
             if (moby_anim_passes_frame(m, 31.0f) || moby_anim_passes_frame(m, 67.0f) ||
                 moby_anim_passes_frame(m, 101.0f)) {
                 d->phase += 1;
@@ -1317,7 +1318,7 @@ void snagglebeast_update(Moby *m) {
                 if (random_integer_below(26) == 0)
                     spawn_ripple_particle(&va, 0, 0x40103080, 1.6f, 14700.0f);
             }
-            /* It climbs up and puts down one foot, then the other (assumed). Each sends out a ring as a stomp does. */
+            /* It jumps out and lands with both feet at 168. Each sends out a ring as a stomp does. */
             if (moby_anim_passes_frame(m, 168.0f)) {
                 moby_point_position(m, 5, &va);
                 spawn_shock_wave((int)m, &va, 58, 1.0f, 25.0f, 2.0f, g_frame_time * 8.0f, 1.0f);
@@ -1891,7 +1892,7 @@ extern char hero_pos[];
 #define HERO_GRAVITY_DIR (hero_pos + 528)
 extern void draw_snagglebeast_suction_beam();
 
-/* A frame of the suction beam, from the mouth (joint 4, assumed) to the hero: each piece swings softly
+/* A frame of the suction beam, from the mouth (joint 4, the end of the tongue) to the hero: each piece swings softly
  * behind the one before, and sparks fly along it. Returns how near the beam comes to the hero. */
 float update_snagglebeast_suction_beam(void *moby, void *mouth) {
     SuctionVec hero_middle;

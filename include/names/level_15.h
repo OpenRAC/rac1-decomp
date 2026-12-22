@@ -64,7 +64,7 @@
 #define poison_vessel_spawner_update                        func_L15_002EBFC8
 #define ripple_strips_moby_update                           func_L15_002EC490
 #define draw_quartu_cutscene_messages                       func_L15_002ECAA8
-#define puff_emitter_update                                 func_L15_002ECD18
+#define bubble_emitter_update                               func_L15_002ECD18
 #define codebot_update                                      func_L15_002ED168
 #define set_moby_list_visibility                            func_L15_002ED318
 #define giant_clank_pad_update                              func_L15_002EE458
@@ -162,8 +162,8 @@
 #define ripple_mesh_uv_scroll_factors                       D_L15_001621F0
 #define quartu_cutscene_msg_color                           D_L15_00162208
 #define quartu_cutscene_msg_shadow_color                    D_L15_0016220C
-#define l15_puff_emission_random_range                      D_L15_0016221C
-#define quartu_puff_rise_speed                              D_L15_00162218
+#define l15_bubble_emission_random_range                    D_L15_0016221C
+#define quartu_bubble_rise_speed                            D_L15_00162218
 #define vertical_gate_travel                                D_L15_00161578
 #define swinging_door_open_angle                            D_L15_0016157C
 #define swinging_door_open_time                             D_L15_00161580
@@ -196,7 +196,7 @@
 #define water_bolt_twist_offsets                            D_L15_001D3CF0
 #define quartu_coll_hit_moby                                D_L15_001744D8
 #define quartu_banner_frames_left                           D_L15_0015F720
-#define quartu_shown_help_message                           D_L15_0015F674
+#define quartu_help_message_owner                           D_L15_0015F674
 #define water_bolt_is_new                                   D_L15_00161C78
 #define water_bolt_wave_heights                             D_L15_001D3CA0
 #define water_bolt_twist_heights                            D_L15_001D3E30
@@ -385,7 +385,7 @@
 #define force_field_wave_lengths                            D_L15_001CE4D0
 #define force_field_wave_is_cosine                          D_L15_001CE510
 #define force_field_uvs                                     D_L15_001CE550
-#define force_field_spark_corners                           D_L15_001CE570
+#define force_field_top_corners                             D_L15_001CE570
 #define force_field_corners                                 D_L15_001CE5B0
 #define spiderbot_spark_count                               D_L15_001615D8
 #define spiderbot_spark_size                                D_L15_001615DC
@@ -435,6 +435,11 @@
 #define quartu_fade_level                                   D_L15_0015F4FC
 #define quartu_rails                                        D_L15_0015F7EC
 #define quartu_slot_buffers                                 D_L15_00187640
+#define quartu_moby_update_table                            D_L15_001E3980
+#define seeking_mine_glow_colors                            D_L15_00161548
+#define quartu_camera_types                                 D_L15_001E4200
+#define quartu_sound_box_updates                            D_L15_001E4300
+#define quartu_unused_float_001620BC                        D_L15_001620BC
 #define can_sentrybot_advance_patrol                        func_L15_0029B1D8
 #define giant_clank_missile_update                          func_L15_0029E8A0
 #define electric_water_update                               func_L15_002D7C00

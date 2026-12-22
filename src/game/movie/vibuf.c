@@ -403,7 +403,7 @@ static inline int ts_dist(int a, int size) {
    The times of the one that is found are cleared, so that they are given only once.
    BUG: it then takes the oldest one off the list, which need not be the one that was found. An older one goes away
    without having been used, and the found one stays, with its times cleared.
-   BUG: the bit comes from the last viBufStopDMA and not from now (assumed); that is less than 16 bytes. */
+   BUG: the bit comes from the last viBufStopDMA (ViBuf.ipu_position) and not from now; that is less than 16 bytes. */
 int viBufGetTs(ViBuf *buf, TimeStamp *stamp) {
     unsigned int address = HW_REG(DMA_TO_IPU_ADDRESS);
     unsigned int position = HW_REG(IPU_POSITION);

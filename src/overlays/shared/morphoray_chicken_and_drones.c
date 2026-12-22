@@ -157,7 +157,7 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
         return 0;
     qcopy(&last_pos, &ball->pos);
     if (ball->state == DOOM_BALL_IN_HAND) {
-        /* Where the hand lets go: 0.86 away, a little to the right (assumed) and 0.39 up. */
+        /* Where the hand lets go: 0.86 away, 21 degrees to the right and 0.39 up. */
         pos.f[0] = FastCos(FastAddRots(-0.36196801f, fast_atan2(g_hero.facing_x, g_hero.facing_y))) * 0.85903901f;
         pos.f[1] = FastSin(FastAddRots(-0.36196801f, fast_atan2(g_hero.facing_x, g_hero.facing_y))) * 0.85903901f;
         pos.f[2] = 0.0f;
@@ -213,7 +213,7 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
         }
         if (!coll_line(&last_pos, &pos, COLL_BOTH_SIDES, ball, 0))
             continue;
-        if (!CollType() && 0.0f < velocity.f[2])
+        if (CollType() == GROUND_WATER && 0.0f < velocity.f[2])
             continue;
         if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if ((HIT_MOBY == g_hero.moby || HIT_MOBY == vars->owner) && !(frames < scale_ticks(300) - scale_ticks(10)))
@@ -620,7 +620,7 @@ char *spawn_morphoray_chicken(Moby *enemy) {
         vars->life = -1;
         vars->gold = gold[ITEM_MORPH_O_RAY];
         m->command = *(unsigned char *)&vars->gold;
-        /* The enemy counts as dead. One whose info says 1 is told and deletes itself (assumed); any other is deleted
+        /* The enemy counts as dead. One whose info says 1 is told and goes away itself; any other is deleted
            here. */
         SetDeathBits(enemy, 0, -1);
         info = (MobyTargetInfo *)get_moby_target_info_lvl(enemy);
@@ -698,7 +698,7 @@ void morphoray_chicken_update(Moby *m) {
     float anim_speed;
     float away;
     float size;
-    float speed;
+    float max_step;
     float radius;
     float angle;
     int can_go; /* what the test of the next step gave: not 0 when it is free */
@@ -848,10 +848,10 @@ void morphoray_chicken_update(Moby *m) {
         vars->sound_timer = random_int_between(scale_ticks(120), scale_ticks(300));
     }
     if (vars->life >= 0) {
-        /* How high or low a step it may take (assumed). */
-        speed = (g_frame_time + g_frame_time) * size;
+        /* How high or low a step it may take. */
+        max_step = (g_frame_time + g_frame_time) * size;
     } else {
-        speed = 0.333f;
+        max_step = 0.333f;
     }
     switch (m->state) {
         case CHICKEN_STARTS:
@@ -866,7 +866,7 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
                                                                  DEG(15));
                 if (can_go != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
                                     fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
@@ -877,17 +877,17 @@ void morphoray_chicken_update(Moby *m) {
                 }
             } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f &&
                        DEG(30) < FastDiffRots(away, m->rot.z)) {
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
                 m->state = CHICKEN_TURNS;
                 MobyBlendAnimation(m, 3, 0, scale_ticks(10));
             } else {
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
             }
             break;
         case CHICKEN_TURNS:
             MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                            g_frame_time * DEG(45));
-            move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+            move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
                 step.x = FastCos(m->rot.z) * g_frame_time * size;
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
@@ -911,7 +911,7 @@ void morphoray_chicken_update(Moby *m) {
                 m->state = CHICKEN_STANDS;
                 vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
-                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, speed, DEG(15));
+                move_moby_xy_with_collision_constraints(m, &pos, &pos, 0, size * 0.2f, size * 0.5f, max_step, DEG(15));
             } else if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 3.0f) {
                 MobySpringTurn(m, &vars->turn_speed, away, g_frame_time_sq * DEG(45), g_frame_time_sq * DEG(90),
                                g_frame_time * DEG(45));
@@ -919,7 +919,7 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time);
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
                                                                  DEG(15));
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
@@ -937,7 +937,7 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
                                                                  DEG(15));
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
@@ -955,7 +955,7 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
                                                                  DEG(15));
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
@@ -973,7 +973,7 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time) * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, max_step,
                                                                  DEG(15));
                 if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
@@ -3019,7 +3019,7 @@ void crate_update(Moby *m) {
             }
             break_crate(m, m->oclass == MOBY_CLASS_OOM_OOM_BOX, message);
             if (vars->comes_back != 0 && message != 0 && message->hit.s.source != 0) {
-                /* On the hoverboard tracks one that comes back gives no bolts to the other racers (assumed). */
+                /* On the hoverboard tracks one that comes back gives no bolts to the other racers. */
                 s16 hit_class = message->hit.s.source->oclass;
 
                 if (hit_class == MOBY_CLASS_SKID_MCMARX_717 || hit_class == MOBY_CLASS_TEST_DUMMY_ON_HOVERBOARD) {

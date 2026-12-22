@@ -95,7 +95,7 @@ and smoke behind an actor from frame 150 to 220.
 ## Sky
 
 `draw_level_sky` is in every level and calls the function of its own level. For Veldin that draws two shells, the
-particles, and three more shells; the fourth turns once in 32768 frames, about nine minutes.
+particles, and three more shells; the fourth turns once in 32768 frames, about nine minutes at 60 Hz and eleven at 50.
 
 `apply_level_specific_cutscene_moby_effects`, in the same file, adds effects to the actors of a cutscene, by level:
 mirror shine for the ships of Veldin and Umbris, smoke on Kerwan, sparks on Oltanis, zone light on Quartu.

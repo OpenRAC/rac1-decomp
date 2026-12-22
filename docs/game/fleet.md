@@ -29,7 +29,7 @@ The mission list (measured) has two entries, both shown from the start:
 | Mission | Done when |
 |---|---|
 | Find the coordinates for Drek's laser | Veldin (level 18) is unlocked |
-| Swim through the water tanker | special item 120 is set: the Codebot (assumed) |
+| Swim through the water tanker | special item 120 is set: the hero found the Codebot |
 
 1. The hero starts at the launch bay. The shuttle #605 waits at the observation deck, and flies from there to the
    launch bay and back.

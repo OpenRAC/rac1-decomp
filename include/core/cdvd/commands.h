@@ -34,7 +34,7 @@ enum CdvdRunning { CDVD_RUNS_NOTHING = 0, CDVD_RUNS_READ = 1, CDVD_RUNS_BREAK = 
 /* sceCdInit */
 enum CdvdInitMode {
     CDVD_INIT = 0,
-    CDVD_INIT_NO_CHECK = 1, /* does not wait for a disc (assumed); here the same as CDVD_INIT */
+    CDVD_INIT_NO_CHECK = 1, /* Sony's SCECdINoD: does not look for a disc; here the same as CDVD_INIT */
     CDVD_INIT_EXIT = 5 /* ends the work with the drive */
 };
 

@@ -498,11 +498,12 @@ void ProcessMobyAnimData(void) {
     MobyAnimProc(render_packet_end, vu1_chain_safe_end);
 }
 
-/* While the mobys are drawn, the scratchpad has for each class the distance of its nearest moby (assumed). */
+/* While the mobys are drawn, the scratchpad has for each class the distance of its nearest moby: how far ahead of the
+   camera its bounds begin, in 1/1024, as a whole number (moby_proc). The textures of the class go by it. */
 #define CLASS_DISTANCES (SCRATCHPAD + 0x3A00)
 #define CLASS_DISTANCES_SIZE (224 * 4)
 
-/* No moby of any class yet: all distances at 2.0, as a float. */
+/* No moby of any class yet: all distances so large that any moby is nearer. */
 void InitMobyClassDists(void) {
     FastMemSet((void *)CLASS_DISTANCES, (void *)0x40000000, CLASS_DISTANCES_SIZE);
 }
@@ -548,13 +549,13 @@ void DrawMobysSetup(void) {
     moby_anim_head = render_packet_end;
 }
 
-/* Draws a list of mobys between DrawMobysSetup and DrawMobysCleanUp; `last` ends it (assumed: -1 for the mark in the
-   list itself). */
-void DrawMobyList(int list, int last) {
+/* Draws the first `count` mobys of a list between DrawMobysSetup and DrawMobysCleanUp; -1 for all, up to the mark that
+   ends the list. */
+void DrawMobyList(int list, int count) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     flush_cache(0);
     RestoreMobyClassDists();
-    moby_anim_head = moby_proc(list, moby_anim_head, last, 0);
+    moby_anim_head = moby_proc(list, moby_anim_head, count, 0);
     StashMobyClassDists();
     moby_anim_head -= 16;
 }

@@ -125,7 +125,7 @@ a sky turns 1.2 times slower at 50 Hz. `draw_level_sky` (`src/overlays/l00_veldi
 | Drek's fleet | as Blarg Station, without the pairs |
 | Veldin, last visit | seven shells; shell 4 turns once in 40000 frames, shell 5 in 60000 |
 
-A frame is 1/50 of a second in the PAL versions, so 65536 frames are about 22 minutes. There is one more sky
+65536 frames are about 22 minutes at 50 Hz and 18 at 60. There is one more sky
 (`SkyShellsEntryUpdate`), for a level 19 that does not exist.
 
 Stars are made when the level starts. Some stand still and twinkle, some go over the sky and blink.

@@ -980,8 +980,7 @@ extern char voice_pool[];
 extern float batalia_bomber_tank_anim_ref_speed SDATA(batalia_bomber_tank_anim_ref_speed);
 
 /* Drives a bomber tank towards the next point of its path, on the ground, with its tracks turning as fast as it
-   goes. The engine gets louder while it moves (assumed: volume goes into the pitch bend, so it may also be the
-   tone) and softer until it stops.
+   goes. The engine gets louder while it moves, and softer until it stops.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l08/gameplay/entities/002b8228.c, FUN_L08_002d55c8. */
 void advance_bomber_tank_along_path(Moby *moby, int path_number) {
@@ -1061,7 +1060,7 @@ extern int tank_smoke_out_ticks SDATA(D_L08_00161984);
 extern float tank_smoke_size_start SDATA(D_L08_00161988);
 extern float tank_smoke_size_end SDATA(D_L08_0016198C);
 
-/* Smoke from a joint of a wrecked tank, in the direction of its up axis (assumed): a third of the puffs are slow
+/* Smoke from a joint of a wrecked tank, in the direction of its up axis: a third of the puffs are slow
    and stay near, the others are thrown out. They move on with the tank at first. */
 void spawn_bomber_tank_joint_particles(Moby *moby, int joint, int count) {
     BomberTankVars *vars = (BomberTankVars *)moby->pvars;
@@ -1133,7 +1132,7 @@ extern CameraSystem l08_camera_r __asm__("D_L08_00167500");
 #define FIRST_WALL_PIECE_CLASS 588
 #define WALL_PIECE_CLASSES 11
 #define WALL_CLEARER_CLASS MOBY_CLASS_CRANK_LIFT_DOOR /* lift_door_update */
-/* Small pieces of rubble (assumed) */
+/* Small pieces of rubble */
 #define RUBBLE_CLASS_A 784
 #define RUBBLE_CLASS_B 785
 
@@ -1366,7 +1365,7 @@ extern float line_puff_initial_z_velocity_range_end_gp SDATA(line_puff_initial_z
 extern float line_puff_position_jitter_range_end_gp SDATA(line_puff_position_jitter_range_end_gp);
 extern u16 line_puff_duration_frames_gp;
 
-/* A line of `count` puffs of smoke from one place to another, and a spark at each end. Nothing found calls it.
+/* A line of `count` puffs of smoke from one place to another, and a spark at each end. spawn_puffs_along_edge calls it.
    BUG: size0 and size1 are most likely the sizes at the two ends, but the step between them is added once, not once
    for each puff, so all have size0. And the puffs live line_puff_duration_frames_gp, which is 0 (data).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -1707,7 +1706,7 @@ void blarg_bombthrower_update(Moby *moby) {
         case THROWER_GOES_IN:
             walk_moby_to_place(moby, &vars->walk, (float *)&vars->bush->pos, (char *)&vars->info.velocity);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
-                MobyBlendAnimation(vars->bush, 1 /* shakes (assumed) */, 0, scale_ticks(6));
+                MobyBlendAnimation(vars->bush, 1 /* shakes */, 0, scale_ticks(6));
                 qcopy(&moby->pos, &vars->bush->pos);
                 moby->pos.z -= 0.1f;
                 if (moby->next_seq != THROWER_ANIM_HIDES) {
@@ -1735,7 +1734,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 break;
             }
         attack:
-            MobyBlendAnimation(vars->bush, 1 /* shakes (assumed) */, 0, scale_ticks(6));
+            MobyBlendAnimation(vars->bush, 1 /* shakes */, 0, scale_ticks(6));
             if (moby->next_seq != THROWER_ANIM_COMES_OUT) {
                 MobyBlendAnimation(moby, THROWER_ANIM_COMES_OUT, 0, scale_ticks(7));
             }
@@ -1913,7 +1912,7 @@ enum ShuttleStop { SHUTTLE_AT_SHIP = 0, SHUTTLE_AT_CITY = 1, SHUTTLE_AT_DESERTER
 
 extern int batalia_game_mode MACRO_ADDR;
 extern HelpState batalia_help_popup_state; /* the help window of the level */
-extern int batalia_shown_help_message MACRO_ADDR; /* who shows a help message now */
+extern int batalia_help_message_owner MACRO_ADDR; /* who shows a help message now */
 extern int pad_globals_base[] NOT_SDA;
 #define PAD_PRESSED pad_globals_base[2433] /* PadState.pressed */
 
@@ -1977,7 +1976,7 @@ void batalia_shuttle_update(Moby *moby) {
                     if (fast_vec_dist(&hero->motion.pos, inside) < 0.001f) {
                         try_set_shuttle_departure_help_message(moby);
                         if ((PAD_PRESSED & PAD_TRIANGLE) && hero->air_frames.s == 0 &&
-                            batalia_shown_help_message == SHUTTLE_HELP_OWNER) {
+                            batalia_help_message_owner == SHUTTLE_HELP_OWNER) {
                             moby->state = SHUTTLE_FLIES;
                         }
                     }
@@ -2661,7 +2660,7 @@ void GuidedRocketUpdate(Moby *moby) {
                 moby->state = ROCKET_EXPLODES;
             return;
         case ROCKET_EXPLODES:
-            /* not for one that the level placed (assumed) */
+            /* not for one that the level placed: batalia_mobys_end is the end of those */
             if (batalia_mobys_end < (unsigned int)moby)
                 spawn_explosion(moby, &vars->info.velocity, &moby->pos, 0.0f, 0.0f, 15, 10, 10, 3.0f, 2.0f, 9.0f, 1.0f,
                                 -1, 15.0f, 1, 1, -1, 0);
@@ -2716,7 +2715,7 @@ Moby *spawn_rocket_435_projectile(void *pos, Moby *target, void *velocity, float
     }
     return moby;
 }
-/* Two sizes of rubble (assumed: 784 and 785 are the ones of a wall) */
+/* Two pieces of a shuttle: a bent plate and a lamp. 784 and 785 are the rubble of a wall. */
 #define SHUTTLE_DEBRIS_CLASS_A 782
 #define SHUTTLE_DEBRIS_CLASS_B 783
 

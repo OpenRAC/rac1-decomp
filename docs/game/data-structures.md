@@ -48,8 +48,10 @@ The names are in `enum MobyFlags`. What sets the main ones:
 | 0x0002 | not in the list of mobys to update. Set when the class has no update function, and cleared again if the class's first sequence has 2+ frames | `InitMobyInstance`, `src/game/moby/mobyfunc.c` |
 | 0x0004 | skip the post-update pass `refresh_moby_spatial_bounds` | `update_visible_resident_objects` |
 | 0x0005 (0x1 and 0x4) | set together when the class has no header (`pclass = 0`) | `InitMobyInstance` (`flags \|= 5`) |
+| 0x0008 | `MOBY_SEE_THROUGH`: parts with an alpha of 8 and more are drawn, and not only from 96 on | `moby_proc` |
 | 0x0010 | has a glow colour (class +0x40 copied to `glow_color`) | `InitMobyInstance` |
 | 0x0040 | skip the per-frame pre-pass `advance_moby_animation`; also set on creation when class byte +0x0C is 1, the first sequence has one frame and its byte +0x11 is negative | `update_visible_resident_objects`, `InitMobyInstance` |
+| 0x0200 | `MOBY_BLENDS_ADD`: its colour is added to what is behind it | `moby_proc` |
 | 0x0400 | class has a shadow (class byte +0x0F); `shadow_range` set to 0x18 | `InitMobyInstance` |
 
 The class header's `flags` (+0x44) is ORed in on creation.
@@ -211,9 +213,13 @@ A device state other than 1 clears input and resets to 0.
 
 | Record | Size | Layout | Used for |
 |---|---|---|---|
-| `DispatchRec` | 0x14 | function pointers at +0x08 and +0x10 | entries of the camera and mode dispatch tables (e.g. `camera_types[]` in `src/game/system/pad.c`) |
-| `PadSlots` | 0x2B8 | `use[5]`, `flags[5]`, `sel`, `size[5]` after 0x278 bytes | the slot tables of the pad-driven selector state at `level_map_selection` |
-| `AnimSeq` | >= 0x11 | `nframes` (u8) at +0x10 | animation sequence header (`MobyClass.seqs[]`); only the frame count is read |
+| `AnimSeq` | 0x1C + 4 for each frame | `nframes` (u8) at +0x10, `loop_sound`, `trigger_count`, `triggers`, then `frames[]` | animation sequence header (`MobyClass.seqs[]`) |
+| `AnimFrame` | | | the head of one frame of a sequence |
+| `ObjectRenderClass` | | tables of the levels of detail, normals | header of a tie class |
+| `VendorItemPrice`, `LevelState` | | | prices of the vendor; what is kept of a level |
+
+The rows of the camera table (`camera_types[]`) are `CameraType` in `include/structs/camera.h`, and `level_map_selection`
+is a `MapState` of `include/structs/map.h`.
 
 ## Global singletons
 

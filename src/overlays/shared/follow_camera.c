@@ -3098,11 +3098,11 @@ void follow_camera_set_look_height(int add, float height, float stiffness) {
         }
     }
 }
-/* Stores value 180 bytes into a record. By its name it is part of the function before it, where that is
-   FollowCameraTarget.look_height_goal; nothing here calls it by name (assumed).
+/* Not a function of its own: the last lines of the one before it, which goes on here when `add` is 0. It stores value
+   in FollowCameraTarget.look_height_goal, 180 bytes into the record. Nothing calls it.
    From Lombyte's project (GPL-3.0), FUN_L00_002e8534 (PR #66), adapted to PAL. */
 void cam_set_eye_offset_tail(void *unused, char *target, float value) {
-    /* KEPT: swc1, jr, nop: probably a volatile field of a record not known yet. */
+    /* KEPT: swc1, jr, nop: volatile keeps the store out of the delay slot, as the end of that function has it. */
     *(volatile float *)(target + 180) = value;
 }
 /* Sets the pitch that the view goes to while the player does not touch the stick. */
@@ -3666,8 +3666,8 @@ void follow_camera_orbit(int camera_address) {
 extern void Profile_Mark_v(void *, float) __asm__("func_001E9768");
 extern char *camera_collision_grid MACRO_ADDR;
 
-/* Visits every sphere among the camera volumes, in all cells of the grid. What it calls for them is empty, so this is
-   left over debug code (assumed). */
+/* Visits every sphere among the camera volumes, in all cells of the grid. What it calls for them is empty, so this
+   does nothing. */
 void visit_camera_sphere_volumes(int unused) {
     int row, column, i;
     for (row = 0; row < CAMERA_GRID_SIZE; row++) {

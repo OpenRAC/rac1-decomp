@@ -292,7 +292,7 @@ typedef struct SandSharkVars {
     f32 lock_range; /* 0x250 of decoys and chickens, and how far from home the hero can be a target */
     f32 run_speed; /* 0x254 per second */
     s32 sand_mouse; /* 0x258 SHARK_WAITS_FOR_MOUSE waits for this moby, -1 none */
-    s16 calm_timer; /* 0x25C a hero within 10 makes it angry only while this runs */
+    s16 alert_timer; /* 0x25C a hero within 10 makes it angry only while this runs */
     s16 anger_timer; /* 0x25E while it runs it comes to a target outside its area */
     s32 roam_timer; /* 0x260 ticks until it changes its way */
     s32 unk_264; /* 0x264 -1 to 31 in the level; no code reads it */
@@ -350,7 +350,8 @@ extern int sand_shark_puff_end_color SDATA(sand_shark_puff_end_color);
 /* KEPT: the same the other way round; the compiler adds in the order it is written. */
 #define LEVEL_MOBY_2(n) ((Moby *)(((n) << 8) + aridia_mobys_m))
 
-/* Timer 0 of the machine: starts it, and reads it for nothing. What is left of a time measurement (assumed). */
+/* Timer 0 of the machine: starts it, and reads it; nothing uses what was read. What is left of a time measurement
+   (assumed). */
 #define EE_TIMER0_COUNT (*(volatile int *)0x10000000)
 #define EE_TIMER0_MODE (*(volatile int *)0x10000010)
 #define TIMER_RUNS_AT_BUS_CLOCK_16 129
@@ -458,13 +459,12 @@ void sand_shark_update(Moby *moby) {
             if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 break;
             }
-            /* It starts again, below the sand. For 90 seconds a hero who comes near makes it angry. The name calm_timer
-               says the opposite: that may be what was meant (assumed). */
+            /* It starts again, below the sand. For 90 seconds a hero who comes near makes it angry. */
             moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             moby->flags |= MOBY_IS_TARGET;
             moby->collision = moby->pclass->collision;
             vars->sand_mouse = -1;
-            vars->calm_timer = scale_ticks(5400);
+            vars->alert_timer = scale_ticks(5400);
             moby->state = SHARK_STARTS;
             moby->pos.z -= sand_shark_sink_depth;
             break;
@@ -1187,10 +1187,10 @@ void handle_sand_shark_damage_and_targeting(Moby *moby) {
         *(int *)&moby->collision = 0;
         moby->pos.z -= 10.0f;
     }
-    /* The Taunter makes it angry for 3 to 4 seconds; so does the hero within 10, but only while calm_timer runs
+    /* The Taunter makes it angry for 3 to 4 seconds; so does the hero within 10, but only while alert_timer runs
        (FastDecTimer is 0 as long as it does). */
     if (vars->info.taunter != 0 ||
-        (!FastDecTimer(&vars->calm_timer) && vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 10.0f)) {
+        (!FastDecTimer(&vars->alert_timer) && vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 10.0f)) {
         vars->anger_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 240.0f)));
     }
     vars->info.taunter = 0;
@@ -2460,7 +2460,8 @@ extern char hero_globals_base[];
 extern MoveUsage usage_stats[];
 extern void advance_transport_pod_rails_to_offsets(Moby *);
 extern void snap_transport_pod_rails_to_offsets(Moby *);
-/* Numbers to try things out (assumed): all 0 */
+/* All 0 in the data, and nothing sets them: the first three are for POD_TEST_STARTS and after, the last one marks the
+   path with numbers. */
 extern float transport_pod_configured_rail_a_height_offset_gp SDATA(transport_pod_configured_rail_a_height_offset_gp);
 extern float transport_pod_configured_rail_b_height_offset_gp SDATA(transport_pod_configured_rail_b_height_offset_gp);
 extern float transport_pod_rail_cycle_enabled_gp SDATA(transport_pod_rail_cycle_enabled_gp);
@@ -2482,7 +2483,7 @@ typedef struct TransportPodVars {
     s32 stop_1; /* 0x64 */
     s32 path; /* 0x68 of the camera, from stop 1 to stop 0 */
     u8 pad_6C[4];
-    s32 hatch[4]; /* 0x70 mobys: the two halves of the hatch over stop 1 (assumed: or 0), then the other two */
+    s32 hatch[4]; /* 0x70 mobys: the two halves of the hatch over stop 0, then those over stop 1 */
     s32 timer; /* 0x80 */
     Moby *rail[2]; /* 0x84 two parts round the pod, that it makes itself */
     f32 rail_speed[2]; /* 0x8C */
@@ -2512,7 +2513,8 @@ enum TransportPodState {
     POD_OPENS_AT_END = 11,
     POD_RISES_SLOWLY = 12, /* nothing sets it */
     POD_WAITS_FOR_EXIT = 13, /* until the hero steps off */
-    /* To try the rails out (assumed). Nothing sets the first one. */
+    /* Nothing sets the first one, so these never run: they move the rails to two heights from the data, or open and
+       close them in turn. */
     POD_TEST_STARTS = 14,
     POD_TEST_OFFSETS = 15,
     POD_TEST_OPENS = 16,
@@ -2773,7 +2775,8 @@ void transport_pod_update(Moby *moby) {
             advance_transport_pod_rails_to_offsets(moby);
             if (absolute_float(vars->rail[0]->pos.z - moby->pos.z - RAIL_A_OPEN_HEIGHT) < 0.01f &&
                 absolute_float(vars->rail[1]->pos.z - moby->pos.z + RAIL_B_OPEN_DEPTH) < 0.01f) {
-                /* the hint about the map: when it was not opened for an hour, and not told on this level */
+                /* the hint about the map: an hour of play since the last frame in a level that has its map
+                   (USAGE_MAP), and not told on this level */
                 elapsed = scale_ticks(gameplay_event_frame_count) - usage_stats[USAGE_MAP].last_time * USAGE_TIME_UNIT;
                 limit = scale_ticks(3600) * 60.0f;
                 if (!(limit < elapsed) ||
@@ -3224,8 +3227,8 @@ void rocket_door1_update(Moby *moby) {
 /* Moby.state of a Trespasser door */
 enum TrespasserDoorState { PAD_DOOR_STARTS = 0, PAD_DOOR_IS_SHUT = 1, PAD_DOOR_OPENS = 2, PAD_DOOR_IS_OPEN = 3 };
 
-#define TRESPASSER_PAD_IS_SOLVED 4 /* Moby.state of the pad (assumed name) */
-#define MOBY_CLASS_575 575 /* not known; not on this level */
+#define TRESPASSER_PAD_IS_SOLVED 4 /* PUZZLE_DONE in overlays/shared/trespasser_pad_and_background_ships.c */
+#define MOBY_CLASS_575 575 /* not known; no level has one */
 
 /* A half of a door that a Trespasser pad opens (MOBY_CLASS_TRESPASSER_DOOR1 and 2) */
 typedef struct TrespasserDoorVars {
@@ -3366,7 +3369,7 @@ void sandshark_egg_update(Moby *moby) {
 /* ---- Rocks ---- */
 
 extern unsigned char special_item_aridia_rocks_gone
-    NOT_SDA; /* saved in the game: the rocks are gone (assumed: only that) */
+    NOT_SDA; /* saved in the game: the rocks are gone; also shows a part of the map (map_filter_l02_0) */
 extern int rocks_debris_classes[]; /* no colours: the classes of the three pieces, 696 to 698 */
 extern int rocks_dust_initial_color SDATA(rocks_dust_initial_color);
 extern int rocks_dust_end_color SDATA(rocks_dust_end_color);

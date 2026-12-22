@@ -49,16 +49,17 @@ the game. Times are in [ticks](README.md#words).
 
 ## Order of events
 
-The missions, by their texts (data): check out the resort; help the resort owner; destroy the Blarg ships; buy the
-Thruster-Pack from Bob; go through the sewers; bring the Raritanium to the inventor, Fred.
+The missions, by their texts (data): check out the resort; help the resort owner; buy the Thruster-Pack from Bob; destroy
+the Blarg ships (known once the hero has the Thruster-Pack); go through the sewers; bring the Raritanium
+to the inventor, Fred.
 
 1. The hero finds the resort owner on the beach and leads them over four pieces of land to the round building. Two
    boats and the fan bridge are on the way.
 2. The owner is safe there and opens the curved door to Bob's shop. They ask the hero to shoot down the Blarg ships.
-3. For the jet the hero needs the Pilot's Helmet. When all four oil tankers are gone the mission is done.
-4. The owner gives the O2 Mask.
-5. Bob sells the Thruster-Pack (2000 bolts, data). It opens two locks (1179): one for the bridge that builds itself,
-   one for the curved gate.
+3. Bob sells the Thruster-Pack (2000 bolts, data). It opens two locks (1179): one for the bridge that builds itself,
+   one for the curved gate, behind which the jet stands (data).
+4. For the jet the hero needs the Pilot's Helmet. When all four oil tankers are gone the flight is won.
+5. The owner gives the O2 Mask.
 6. A teleporter leads into the sewers, with three doors, a pool for the Hydrodisplacer and Fred at the end. Fred
    trades the Persuader for the Raritanium that lies on Hoven.
 
@@ -151,7 +152,7 @@ In the first two versions of the game (US, PAL v1.00) Left changes between two p
   Blarg ships of group 56 comes after the hero, more of them the fewer tankers are left.
 - **End:** when all tankers are gone the jet flies on for a moment, and the hero is back near the beach. The jet is
   hidden from then on. Without rockets the tankers are not counted, so the last one only counts once the jet has
-  rockets again (a bug, assumed).
+  rockets again (a bug).
 
 A shot-down ship leaves a crate with health or missiles, which hangs on a parachute. The jet takes it by coming within
 4; it falls when the parachute is shot.
