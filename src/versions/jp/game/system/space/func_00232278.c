@@ -4,10 +4,10 @@ void initialize_level_runtime(void) {
     SpaceArchive *archive;
     s32 data;
     s32 class_texture_data;
-    ClassTextureRow *class_textures;
-    ClassTextureRow *unused_row;
+    LevelTextureRow *class_textures;
+    LevelTextureRow *unused_row;
     s32 *output;
-    SpaceClassRow *class_row;
+    LevelClassRow *class_row;
     s32 *texture_offsets;
     s32 language;
     s32 archive_bytes;
@@ -39,10 +39,10 @@ void initialize_level_runtime(void) {
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
-    submit_audio_stream_io_request(level_resource_buffers.assets + 4194304, disc_table.unk13B8.sector,
-                                   disc_table.unk13B8.size);
+    submit_audio_stream_io_request(level_resource_buffers.assets + 4194304, disc_table.space_flight.sector,
+                                   disc_table.space_flight.size);
     FadeToBlack(scale_game_frame_count(12));
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     flush_cache(0);
     archive_bytes = fast_decompress(level_resource_buffers.assets + 4194304, level_resource_buffers.assets);
     flush_cache(0);
@@ -56,19 +56,19 @@ void initialize_level_runtime(void) {
         ((s64)((g_gs_texture_allocation_base + archive->special_palette) >> 8) << 37) | 0x8000000000000000LL;
     special_material_template[1] = 0x0000FFA0000000E0LL;
     special_material_template[2] = 0x0040000400004000LL;
-    class_textures = (ClassTextureRow *)((s32)archive + archive->class_textures);
+    class_textures = (LevelTextureRow *)((s32)archive + archive->class_textures);
     resident_indexed_texture_count = archive->class_texture_count;
     for (n = 0; n < resident_indexed_texture_count; n++) {
         moby_texture_lookup_table[n] =
-            class_texture_data + class_textures[n].offset + (log2dim(class_textures[n].width) << 28);
+            class_texture_data + class_textures[n].pixels + (log2dim(class_textures[n].width) << 28);
     }
     FastMemCopy(resident_indexed_textures, class_textures, resident_indexed_texture_count * 16);
     relocate_sky_definition(data + archive->sky);
-    class_row = (SpaceClassRow *)((s32)archive + archive->classes);
+    class_row = (LevelClassRow *)((s32)archive + archive->classes);
     resident_moby_class_count = 0;
     for (k = 0; k < archive->class_count; k++) {
-        register_moby_class(class_row->offset == 0 ? 0 : data + class_row->offset,
-                            (s32)archive + archive->class_textures, (s32)class_row->textures, class_row->oclass);
+        register_moby_class(class_row->data == 0 ? 0 : data + class_row->data, (s32)archive + archive->class_textures,
+                            (s32)class_row->textures, class_row->class_id);
         class_row++;
     }
     level_texture_payload_address = data + archive->material_data;
@@ -141,7 +141,7 @@ void initialize_level_runtime(void) {
     }
     parse_space_scene_chunk(0);
     sound_bank_handle = 0xFFFFFFFF;
-    snd_BankLoadFromEE_CB(data + archive->sounds, store_sound_bank_handle_callback, (u32)&sound_bank_handle);
+    snd_BankLoadFromEE_CB(data + archive->sounds, store_handle_callback, (u32)&sound_bank_handle);
     do {
         flush_cache(0);
         sce_gs_sync_v(0);

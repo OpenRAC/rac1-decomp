@@ -1,3 +1,9 @@
+/*
+ * Makes the particles that fade in and out again. The code that moves and draws them is in partproc.c.
+ *
+ * partupd.cpp in the original source; text 0x219780-0x219C08. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/part_type.h"
 #include "structs/particle.h"
@@ -7,12 +13,6 @@
 #include "structs/misc.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
-
-/*
- * partupd.cpp in the original source; text 0x219780-0x219C08.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 #define PART_TEXTURE_ADDS 0x10000
 
@@ -40,9 +40,9 @@ Particle *PartType02Spawn(void *pos, f32 *vel_start, f32 *vel_end, s32 color_sta
     if (part != 0) {
         qcopy(&part->pos, pos);
         part->color = color_start;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->size = 0.0f;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->blend = PART_BLENDS;
         part->spin = truncate_float_to_s32(random_float_between(part->size, PART_FULL_TURN));
         if (texture == -1) {

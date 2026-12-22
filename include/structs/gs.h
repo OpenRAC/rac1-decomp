@@ -67,7 +67,7 @@ typedef struct DisplayBuffers {
     short display_offset_y;
     short depth_pixels;
     short depth_page;
-    int unk170;
+    int unk_170; /* 0x170 only set to 0 */
 } DisplayBuffers;
 
 #define MAX_TEXTURE_UPLOADS 64
@@ -76,7 +76,7 @@ typedef struct DisplayBuffers {
 /* A texture that waits for its upload to the GS (pending_texture_uploads). */
 typedef struct TextureUpload {
     s32 clut_data;  /* 0x00 address of the palette */
-    s16 unk4;       /* 0x04 always 0 */
+    s16 unk_04; /* 0x04 only set to 0 */
     s16 cbp;        /* 0x06 block in GS memory for the palette (TEX0.CBP) */
     s32 image_data; /* 0x08 address of the pixels */
     u8 tw;          /* 0x0C log2 of the width (TEX0.TW) */
@@ -92,6 +92,42 @@ typedef struct EffectTexture {
     s16 width_log2; /* 0x0C */
     s16 height_log2;
 } EffectTexture;
+
+/* The packet of sceGsSetDefLoadImage: sends a picture to the memory of the GS. */
+typedef struct GsLoadImage {
+    long words[12];
+} GsLoadImage __attribute__((aligned(16)));
+
+/* A picture with a palette in the memory of the GS: what is worked out for its upload. */
+typedef struct MipUpload {
+    s32 palette_address; /* 0x00 */
+    s32 mip_addresses[4]; /* 0x04 the picture, and smaller copies of it */
+    s32 palette_size; /* 0x14 in bytes */
+    s32 mip_sizes[4]; /* 0x18 */
+    s32 palette_block; /* 0x28 */
+    s32 blocks[4]; /* 0x2C */
+    s32 buffer_widths[4]; /* 0x3C */
+    s32 width_log2; /* 0x4C */
+    s32 height_log2; /* 0x50 */
+} MipUpload;
+
+/* A file with one picture of 256 colours. */
+typedef struct PictureFile {
+    u8 pad00[8];
+    s32 width; /* 0x08 */
+    s32 height; /* 0x0C */
+    u8 pad10[4];
+    s32 palette_pixels; /* 0x14 GS_PIXELS_32 or GS_PIXELS_16 */
+    u8 pad18[8];
+    u8 palette[GS_PALETTE_SIZE]; /* 0x20; half as long with 16 bits for each colour, then the pixels start sooner */
+    u8 pixels[1]; /* 0x420 */
+} PictureFile;
+
+/* Where a texture of the level is in the memory of the GS now, in blocks. 0: it did not move. */
+typedef struct TexturePlace {
+    s16 image;
+    s16 mipmap; /* its first smaller copy */
+} TexturePlace;
 
 /* The same in the file of a level. */
 typedef struct TextureRow {

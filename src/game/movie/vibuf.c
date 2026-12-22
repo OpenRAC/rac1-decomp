@@ -1,22 +1,24 @@
+/*
+ * The ring of the picture data for the IPU: slots with a DMA tag each, and the time stamps that belong to them.
+ *
+ * movie/vibuf.cpp in the original source; text 0x23CEC8-0x23DE98. Name and boundary from the NTSC split of this
+ * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "structs/dma_regs.h"
 #include "structs/movie.h"
 #include "asm_functions/executable.h"
+#include "core/kernel/semaphore.h"
 
-/*
- * movie/vibuf.cpp in the original source; text 0x23CEC8-0x23DE98.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
-/* Which slot an address is in. The address behind the last tag is the first slot again. */
+/* Which slot an address is in. When the DMA has read the TAG_NEXT at the end, which has no data, its address is the one
+   just behind that tag, among the tags and not in the ring. It goes on with the first slot. */
 int getFIFOindex(ViBuf *buf, unsigned int address) {
-    unsigned int mask = 0x0FFFFFFF;
+    unsigned int mask = PHYSICAL_ADDRESS;
     if (address == (((buf->slot_count << 4) + (unsigned int)buf->tags + 16) & mask)) {
         return 0;
     }
-    return (address - buf->data) >> 11;
+    return (address - buf->data) >> VI_SLOT_LOG2;
 }
 
 /* Writes the control of the DMA from the IPU; all channels are held while it does. */
@@ -28,7 +30,7 @@ void setD3_CHCR(unsigned int control) {
     enable_interrupts();
 }
 
-/* The same for the DMA to the IPU. */
+/* As setD3_CHCR, for the DMA to the IPU. */
 void setD4_CHCR(unsigned int control) {
     disable_interrupts();
     HW_REG(DMA_HOLD_WRITE) = HW_REG(DMA_HOLD_READ) | DMA_HOLD_ALL;
@@ -48,15 +50,6 @@ void scTag2(unsigned long *tag, unsigned int address, unsigned int id, unsigned 
 #define TAG_REF 3
 #define SLOT_ROWS (VI_SLOT_SIZE / 16)
 
-typedef struct SemaParam {
-    int count;
-    int max;
-    int init;
-    int waiting_threads;
-    int attributes;
-    int option;
-} SemaParam;
-
 extern int viBufReset();
 
 /* Makes an empty ring. */
@@ -69,8 +62,8 @@ int viBufCreate(ViBuf *buf, int data, unsigned int tags, int slot_count, TimeSta
     buf->size = slot_count << VI_SLOT_LOG2;
     buf->stamps = stamps;
     buf->stamp_count = stamp_count;
-    sema.init = 1;
-    sema.max = 1;
+    sema.init_count = 1;
+    sema.max_count = 1;
     buf->sema = create_semaphore(&sema);
     viBufReset(buf);
     buf->total_bytes = 0;
@@ -111,8 +104,8 @@ int viBufReset(ViBuf *buf) {
     return 1;
 }
 
-/* Gives the two places where new bytes can go: the second one is at the start of the ring, or has size 0. One slot
-   always stays free. */
+/* Gives the two places where new bytes can go: the second one is at the start of the ring, or has size 0. Two slots
+   always stay free. */
 void viBufBeginPut(ViBuf *buf, unsigned char **first, int *first_size, unsigned char **second, int *second_size) {
     int used;
     int put;
@@ -151,7 +144,9 @@ void viBufEndPut(ViBuf *buf, int size) {
 extern char dma_add_not_active_message[];
 
 /* Gives the IPU the slots that became full: counts what the DMA has read, writes tags for the new slots (the last one
-   stops), and starts the DMA again. Returns 0 while it is stopped. BUG: then the semaphore is not given back. */
+   stops), and starts the DMA again. The tag that was the last one must not stop any more. It is changed in memory, and
+   also in the control register: that holds the id of the tag that the DMA has read already, and the DMA looks there
+   when the data of the tag is done. Returns 0 while it is stopped. BUG: then the semaphore is not given back. */
 int viBufAddDMA(ViBuf *buf) {
     int had_last = 0;
     unsigned int control;
@@ -215,7 +210,7 @@ int viBufStopDMA(ViBuf *buf) {
     saved->to_ipu_count = HW_REG(DMA_TO_IPU_COUNT);
     saved->to_ipu_control = HW_REG(DMA_TO_IPU_CONTROL);
     for (;;) {
-        if (!(HW_REG(IPU_CONTROL) & 0xF0)) {
+        if (!(HW_REG(IPU_CONTROL) & IPU_OUTPUT_LEFT)) {
             break;
         }
     }
@@ -234,11 +229,13 @@ int viBufStopDMA(ViBuf *buf) {
     ((((i) + (count) - (start)) % (count)) >= 0 && (((i) + (count) - (start)) % (count)) < (len))
 
 /* Goes on where viBufStopDMA stopped. What the IPU had read ahead is gone, so the DMA goes back by that; this may be
-   in the slot before, or at the end of the ring. */
+   in the slot before, or at the end of the ring. The DMA then sends the rest of that slot and goes on with the tag of
+   the old slot. The id in the control register must fit the slot before: TAG_REF to go on, or TAG_REF_LAST to stop
+   after it, when there is no full slot behind it. */
 int viBufRestartDMA(ViBuf *buf) {
     ViBuf *saved = buf;
-    int bit = saved->ipu_position & 127;
-    int ahead = ((saved->ipu_position >> 16) & 3) + ((saved->ipu_position >> 8) & 15);
+    int bit = IPU_BIT(saved->ipu_position);
+    int ahead = IPU_READ_AHEAD(saved->ipu_position);
     unsigned int address = saved->to_ipu_address - (ahead << 4);
     unsigned int rows = saved->to_ipu_count + ahead;
     unsigned int control = saved->to_ipu_control | DMA_BUSY;
@@ -270,8 +267,8 @@ int viBufRestartDMA(ViBuf *buf) {
             tag = ((old_slot << 4) + (unsigned int)buf->tags) & PHYSICAL_ADDRESS;
             id = (buf->data + (saved->to_ipu_address - buf->data) % size ==
                   buf->data + (((buf->first_slot + buf->used_slots) % buf->slot_count) << VI_SLOT_LOG2))
-                     ? 0
-                     : 3;
+                     ? TAG_REF_LAST
+                     : TAG_REF;
             control = (saved->to_ipu_control & PHYSICAL_ADDRESS) | (id << 28) | DMA_BUSY;
             if (!VB_IN_RANGE(slot, buf->first_slot, buf->used_slots, buf->slot_count)) {
                 buf->first_slot = slot;
@@ -286,6 +283,8 @@ int viBufRestartDMA(ViBuf *buf) {
         setD3_CHCR(saved->from_ipu_control | DMA_BUSY);
     }
     if (buf->used_slots != 0) {
+        /* The highest bit is set while the IPU works. A command that is only a number of bits (BCLR) empties its input
+           and makes it start at that bit. */
         for (;;) {
             if ((int)HW_REG(IPU_CONTROL) >= 0) {
                 break;
@@ -395,16 +394,20 @@ int viBufPutTs(ViBuf *buf, TimeStamp *stamp) {
     return ok;
 }
 
-/* The same, with a name of its own for viBufGetTs. */
+/* As viBufPutTs, with a name of its own for viBufGetTs. */
 static inline int ts_dist(int a, int size) {
     return a % size;
 }
 
-/* Finds the time stamp of what the IPU reads now, and takes it out. pts and dts are -1 when there is none. */
+/* Finds the time stamp of what the IPU reads now, looking from the oldest on. pts and dts are -1 when there is none.
+   The times of the one that is found are cleared, so that they are given only once.
+   BUG: it then takes the oldest one off the list, which need not be the one that was found. An older one goes away
+   without having been used, and the found one stays, with its times cleared.
+   BUG: the bit comes from the last viBufStopDMA and not from now (assumed); that is less than 16 bytes. */
 int viBufGetTs(ViBuf *buf, TimeStamp *stamp) {
     unsigned int address = HW_REG(DMA_TO_IPU_ADDRESS);
     unsigned int position = HW_REG(IPU_POSITION);
-    int bit = buf->ipu_position & 127;
+    int bit = IPU_BIT(buf->ipu_position);
     int size = buf->slot_count << VI_SLOT_LOG2;
     int found = 0;
     int pos;
@@ -412,7 +415,7 @@ int viBufGetTs(ViBuf *buf, TimeStamp *stamp) {
     int next;
     int i;
 
-    address -= (((position >> 16) & 3) + ((position >> 8) & 15)) << 4;
+    address -= IPU_READ_AHEAD(position) << 4;
     wait_semaphore(buf->sema);
     stamp->pts = -1;
     stamp->dts = -1;

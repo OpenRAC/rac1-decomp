@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void animate_ribbon_effect_paths(void *);
+extern void move_rail_electricity(void *);
 
 #endif /* OVERLAYS_L14_OLTANIS_RIBBON_EFFECTS_H */

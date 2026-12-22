@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void load_two_int_two_float_header(void *);
-extern void relocate_counted_pointer_table(void *);
+extern void use_height_map(void *);
+extern void use_textured_spheres(void *);
 
 #endif /* OVERLAYS_SHARED_LIGHT_HEADER_LOADING_H */

@@ -5,9 +5,9 @@
 
 #include "common.h"
 
-extern void load_chunks_with_optional_fade(int, int);
-extern int load_level_archive_resources(int, int);
-extern void load_scene_chunks_with_fade(s32);
+extern void load_ship_scene(int, int);
+extern int start_level_from_files(int, int);
+extern void load_vendor_scene(s32);
 extern void start_cutscene_chunk_read(int);
 
 #endif /* OVERLAYS_SHARED_LEVEL_GAMEPLAY_LOADING_H */

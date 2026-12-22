@@ -1,3 +1,9 @@
+/*
+ * Lens flares, pictures at the place of a moby, and the fog that some areas of a level have.
+ *
+ * effects.cpp in the original source; text 0x1EDFF8-0x1EE9F8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/hero_state.h"
 #include "structs/display.h"
@@ -8,14 +14,9 @@
 #include "game/render/draw.h"
 #include "data/executable.h"
 #include "structs/level_records.h"
+#include "structs/queued_sprite.h"
 #include "asm_functions/executable.h"
 #include "game/math/fastfunc.h"
-
-/*
- * effects.cpp in the original source; text 0x1EDFF8-0x1EE9F8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 #define LENS_FLARES 16
 
@@ -25,7 +26,7 @@ typedef struct LensFlare {
     Moby *moby; /* 0x000 the light */
     s32 state; /* 0x004 1 on */
     f32 intensity; /* 0x008 above 0: draw it in this frame */
-    s32 unk0C;
+    u8 pad_0C[4];
     s16 alpha[LENS_FLARES]; /* 0x010 */
     s16 texture[LENS_FLARES]; /* 0x030 */
     s32 color[LENS_FLARES]; /* 0x050 */
@@ -63,7 +64,7 @@ void draw_lens_flare(void) {
     s32 x;
     s32 y;
 
-    if (effect_ribbon.state != 1 || (effect_ribbon.moby->state & 0x80)) {
+    if (effect_ribbon.state != 1 || (effect_ribbon.moby->state & MOBY_GONE)) {
         effect_ribbon.state = 0;
         return;
     }
@@ -114,31 +115,12 @@ void draw_lens_flare(void) {
     effect_ribbon.intensity = 0.0f;
 }
 
-/* A picture to draw in front of everything, at the place of a moby. */
-typedef struct QueuedSprite {
-    f32 pos[4]; /* 0x00 in the level */
-    f32 size; /* 0x10 */
-    s32 color; /* 0x14 */
-    s32 texture; /* 0x18 */
-    f32 angle; /* 0x1C */
-    Moby *moby; /* 0x20 */
-    s16 is_at_pos; /* 0x24 else it is in the middle of the screen */
-    s16 count; /* 0x26 */
-    f32 angle_step; /* 0x28 */
-    s32 shape; /* 0x2C SPRITE_... */
-} QueuedSprite;
-
-enum QueuedSpriteShape {
-    SPRITE_FAN = 0, /* `count` of them, each turned a bit more */
-    SPRITE_FOUR_QUARTERS = 1, /* the picture is one quarter; the others are its mirror pictures */
-    SPRITE_ONE = 2
-};
-
 #define SPRITE_SIZE 40.0f /* pixels for a size of 1 */
+#define SPRITE_TEXELS 63 /* of its texture; the last row and column are left out */
 #define SPRITE_DEPTH 0xFFFFF3 /* in front of everything */
 
 /* Draws a picture of the queue around (x, y). KEPT: `scale` is a variable, and the offsets are an array. */
-void spawn_particle_burst(void *queued, float x, float y) {
+void draw_queued_sprite(void *queued, float x, float y) {
     float scale = SPRITE_SIZE;
     QueuedSprite *sprite = (QueuedSprite *)queued;
     int texture = GetEffectTex(sprite->texture);
@@ -150,8 +132,8 @@ void spawn_particle_burst(void *queued, float x, float y) {
     switch (shape) {
         case SPRITE_FAN:
             for (i = 0; i < sprite->count; i++) {
-                append_rotated_sprite_quad(x, y, scale * sprite->size, scale * sprite->size, angle, 63, 63, texture,
-                                           SPRITE_DEPTH, sprite->color, 0, 0, 0.0f, 0.0f);
+                append_rotated_sprite_quad(x, y, scale * sprite->size, scale * sprite->size, angle, SPRITE_TEXELS,
+                                           SPRITE_TEXELS, texture, SPRITE_DEPTH, sprite->color, 0, 0, 0.0f, 0.0f);
                 angle = FastAddRots(angle, sprite->angle_step);
             }
             break;
@@ -164,30 +146,31 @@ void spawn_particle_burst(void *queued, float x, float y) {
             offsets[5] = FastSin(angle) * -scale * sprite->size;
 
             size = sprite->size * scale;
-            append_rotated_sprite_quad(x, y, size, size, angle, 63, 63, texture, SPRITE_DEPTH, sprite->color, 0, 0,
-                                       0.0f, 0.0f);
+            append_rotated_sprite_quad(x, y, size, size, angle, SPRITE_TEXELS, SPRITE_TEXELS, texture, SPRITE_DEPTH,
+                                       sprite->color, 0, 0, 0.0f, 0.0f);
 
             size = sprite->size;
             size *= scale;
-            append_rotated_sprite_quad(x + offsets[4], y + offsets[5], size, size, angle, 63, 63, texture, SPRITE_DEPTH,
-                                       sprite->color, 1, 0, 0.0f, 0.0f);
+            append_rotated_sprite_quad(x + offsets[4], y + offsets[5], size, size, angle, SPRITE_TEXELS, SPRITE_TEXELS,
+                                       texture, SPRITE_DEPTH, sprite->color, 1, 0, 0.0f, 0.0f);
 
             size = sprite->size;
             size *= scale;
-            append_rotated_sprite_quad(x - offsets[0], y - offsets[1], size, size, angle, 63, 63, texture, SPRITE_DEPTH,
-                                       sprite->color, 0, 1, 0.0f, 0.0f);
+            append_rotated_sprite_quad(x - offsets[0], y - offsets[1], size, size, angle, SPRITE_TEXELS, SPRITE_TEXELS,
+                                       texture, SPRITE_DEPTH, sprite->color, 0, 1, 0.0f, 0.0f);
 
             size = sprite->size;
             size *= scale;
-            append_rotated_sprite_quad(x + offsets[4] - offsets[0], y + offsets[5] - offsets[1], size, size, angle, 63,
-                                       63, texture, SPRITE_DEPTH, sprite->color, 1, 1, 0.0f, 0.0f);
+            append_rotated_sprite_quad(x + offsets[4] - offsets[0], y + offsets[5] - offsets[1], size, size, angle,
+                                       SPRITE_TEXELS, SPRITE_TEXELS, texture, SPRITE_DEPTH, sprite->color, 1, 1, 0.0f,
+                                       0.0f);
             break;
         }
         case SPRITE_ONE:
             size = sprite->size;
             size *= scale;
-            append_rotated_sprite_quad(x, y, size, size, angle, 63, 63, texture, SPRITE_DEPTH, sprite->color, 0, 0,
-                                       0.5f, 0.5f);
+            append_rotated_sprite_quad(x, y, size, size, angle, SPRITE_TEXELS, SPRITE_TEXELS, texture, SPRITE_DEPTH,
+                                       sprite->color, 0, 0, 0.5f, 0.5f);
             break;
     }
 }
@@ -204,7 +187,7 @@ typedef struct SpriteQueue {
 
 extern SpriteQueue rotated_sprite_queue;
 
-extern void spawn_particle_burst(void *, float, float);
+extern void draw_queued_sprite(void *, float, float);
 
 /* Draws the pictures of the queue whose moby is still there, and empties it. */
 void render_queued_rotated_sprites(void) {
@@ -231,7 +214,7 @@ void render_queued_rotated_sprites(void) {
             } else {
                 qcopy(pos, centre);
             }
-            spawn_particle_burst(sprite, pos[0], pos[1]);
+            draw_queued_sprite(sprite, pos[0], pos[1]);
         }
         rotated_sprite_queue.count = 0;
     }

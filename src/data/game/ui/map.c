@@ -1,7 +1,7 @@
 /* Data owned by src/game/ui/map.c. Its values come from your own baserom (tools/data_in_c.py). */
 #include "common.h"
 
-#include "structs/data/game_ui_map.h"
+#include "structs/gs.h"
 
 u8 map_icon_flag800_width[] DATA_SECTION(D_0015FE40) = {
 #include "data_inc/D_0015FE40.inc"
@@ -15,7 +15,7 @@ u8 map_icon_flag1000_width[] DATA_SECTION(D_0015FE50) = {
 #include "data_inc/D_0015FE50.inc"
 };
 
-TexSlot pending_texture_uploads[64] DATA_SECTION(D_0018D140) = {0};
+TextureUpload pending_texture_uploads[64] DATA_SECTION(D_0018D140) = {0};
 
 int D_001A0468[16] DATA_SECTION(D_001A0468) = {0};
 

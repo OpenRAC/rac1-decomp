@@ -5,6 +5,11 @@
 
 #include "common.h"
 
-extern void update_moby_movement_with_sphere_collision(float, void *, void *, void *);
+struct Moby;
+struct SwarmMember;
+struct SwarmGains;
+
+extern void steer_swarm_member(struct Moby **, int, struct Moby *, struct SwarmMember *, struct SwarmGains *);
+extern void move_swarm_member(struct Moby *, struct SwarmMember *, struct SwarmGains *, float);
 
 #endif /* OVERLAYS_L04_EUDORA_POLYGON_EDGE_COLLISION_H */

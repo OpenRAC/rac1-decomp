@@ -8,7 +8,7 @@
 extern char kalebo3_camera_pos[];
 extern float kalebo3_camera_yaw;
 extern char *kalebo3_coll_hit_moby;
-extern int *kalebo3_coll_sphere_moby_hits[];
+extern struct Moby *kalebo3_coll_sphere_moby_hits[];
 extern int kalebo3_look_stat_timer SDATA(kalebo3_look_stat_timer);
 extern char *kalebo3_path_table[];
 

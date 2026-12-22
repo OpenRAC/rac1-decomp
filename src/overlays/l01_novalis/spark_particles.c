@@ -28,16 +28,17 @@ void spawn_configured_particle(int config, float *pos, int life, unsigned char l
             data = (ConfiguredData *)part->data;
             qcopy(&part->pos, place);
             if (blend == 255) {
-                part->unk_09 = ((layer >> 5) << 4) + truncate_float_to_s32(4.0f);
-                if (layer & 1)
+                part->draw_range = ((layer >> 5) << 4) + truncate_float_to_s32(4.0f);
+                if (layer & 1) {
                     part->blend = PART_ADDS;
-                else
+                } else {
                     part->blend = PART_BLENDS;
+                }
             } else {
-                part->unk_09 = layer;
+                part->draw_range = layer;
                 part->blend = blend;
             }
-            part->unk_01 = 0;
+            part->shape = 0;
             part->texture = *spark_texture_table[type];
             data->vel.x = vel_x;
             data->vel.y = vel_y;
@@ -56,6 +57,7 @@ void spawn_configured_particle(int config, float *pos, int life, unsigned char l
         }
     }
 }
+
 extern char *pool_bubble_texture_table;
 
 /* Type 56: a gray piece of random brightness that flies and grows. */
@@ -67,9 +69,9 @@ unsigned char *spawn_pool_bubble_particle(void *pos, void *vel, float size) {
         gray = random_integer_below(16) * 2 + 96;
         green_alpha = (gray << 8) | 0x40000000;
         part->color = (gray << 16) | green_alpha | gray;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 32;
+        part->draw_range = truncate_float_to_s32(4.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = *(unsigned char *)pool_bubble_texture_table;
         part->size = size;
         qcopy(part->data, vel);
@@ -77,6 +79,7 @@ unsigned char *spawn_pool_bubble_particle(void *pos, void *vel, float size) {
     }
     return (unsigned char *)part;
 }
+
 extern char *pool_bubbles_texture_table;
 
 /* Type 57: a ring that flies, grows and turns, for 128 frames. */
@@ -89,9 +92,9 @@ unsigned char *spawn_pool_bubbles_particle(void *pos, void *vel, float size, flo
         data = (PoolBubblesData *)part->data;
         alpha = random_integer_below(16);
         part->color = (alpha << 25) | 0x808080;
-        part->unk_09 = truncate_float_to_s32(12.0f) + 32;
+        part->draw_range = truncate_float_to_s32(12.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 1;
+        part->shape = 1;
         part->texture = *(unsigned char *)pool_bubbles_texture_table;
         part->timer = 128;
         part->size = size * PART_SIZE_ONE;
@@ -102,4 +105,5 @@ unsigned char *spawn_pool_bubbles_particle(void *pos, void *vel, float size, flo
     }
     return (unsigned char *)part;
 }
+
 LINKER_REMNANT("asm/overlays", func_L01_0028C548);

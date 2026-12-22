@@ -8,6 +8,8 @@
  *
  * newlib's fstatr.o (_fstat_r; the SDK's libc.a). Built with Sony's
  * 2.9-ee (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * Used only by __smakebuf (lseek_malloc.c).
  */
 
 int _fstat_r(int *errOut, void *fd, void *st) {

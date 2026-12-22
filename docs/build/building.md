@@ -153,6 +153,6 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ## More
 
-- Toolchain: [reference/TOOLCHAIN.md](toolchain.md)
-- Build steps: [reference/BUILD_FIDELITY.md](build-fidelity.md)
-- Containers: [reference/CONTAINERS.md](containers.md)
+- Toolchain: [toolchain.md](toolchain.md)
+- Build steps: [build-fidelity.md](build-fidelity.md)
+- Containers: [containers.md](containers.md)

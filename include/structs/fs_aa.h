@@ -24,6 +24,6 @@
         ((long)FA->draw_pixels << 20) | GS_TEX0_WIDTH_LOG2(10) | GS_TEX0_HEIGHT_LOG2(10) | GS_TEX0_HAS_ALPHA | \
         GS_TEX0_NO_SHADE
 
-#define FA ((DisplayBuffers *)D_0015EFB8)
+#define FA ((DisplayBuffers *)active_fs_aa_buffer)
 
 #endif /* STRUCTS_FS_AA_H */

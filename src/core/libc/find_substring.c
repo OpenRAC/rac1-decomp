@@ -8,15 +8,13 @@
  *
  * newlib's strstr.o (the SDK's libc.a). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * Used by audio/stream.c, to find the place for a price in a dialog's text.
  */
 
 
-/*
- * strstr, newlib's text. Exact under 2.9-ee. (A goto-structured decode of
- * the same algorithm was reverted under 2.95.3, which duplicated the
- * `return 0` / `return searchee` tails instead of sharing them.)
- */
-char *find_substring(const char *searchee, const char *lookfor) {
+/* strstr, newlib's text: the first place where LOOKFOR is in SEARCHEE, 0 when it is not there. */
+char *libc_strstr(const char *searchee, const char *lookfor) {
     if (*searchee == 0) {
         if (*lookfor)
             return (char *)0;

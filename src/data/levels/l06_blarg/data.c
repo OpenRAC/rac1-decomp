@@ -92,7 +92,7 @@ u32 l06_idle_fidget_records[] DATA_SECTION(D_L06_0017A110) = {
 #include "data_inc/l06/D_L06_0017A110.inc"
 };
 
-u32 l06_hero_countdown_records[] DATA_SECTION(D_L06_0017A170) = {
+u32 l06_idle_fidget_wait_timers[] DATA_SECTION(D_L06_0017A170) = {
 #include "data_inc/l06/D_L06_0017A170.inc"
 };
 
@@ -150,7 +150,7 @@ u32 D_L06_0017E420[] DATA_SECTION(D_L06_0017E420) = {
 #include "data_inc/l06/D_L06_0017E420.inc"
 };
 
-u32 l06_gadgebot_command_range_stats[] DATA_SECTION(D_L06_0017ED58) = {
+u32 l06_gadgebot_command_stats[] DATA_SECTION(D_L06_0017ED58) = {
 #include "data_inc/l06/D_L06_0017ED58.inc"
 };
 

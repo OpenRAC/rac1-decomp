@@ -4,6 +4,8 @@
 #include "structs/misc.h"
 #include "core/cdvd/read.h"
 #include "core/kernel/libkernl_glue.h"
+#include "core/gs/gs_regs.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x1224B0-0x122630. Boundaries are retail's linker fill
@@ -12,40 +14,41 @@
  * Sony's libgraph: graph008.o (sceGsPutDrawEnv) and graph011.o
  * (sceGsSyncV), back to back. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like the prebuilt libgraph.a.
+ *
+ * Offers: sending the drawing settings (render/framebuf.c), and waiting for the
+ * next V-sync, which the main loop, the loaders and the cutscenes do.
  */
 
 extern void scePrintf();
 
 extern char gs_draw_env_dma_timeout_message[];
 
-/* Kicks a DMA transfer on the GIF channel (D2 at 0x1000A000), waiting
-   for the channel with a timeout. Every register access is volatile. */
+/* sceGsPutDrawEnv: sends the drawing settings in PACKET to the GS on the GIF's DMA channel. -1 when the
+   channel does not become free in time. */
 int sceGsPutDrawEnv(void *packet) {
     int p = (int)packet;
     unsigned int i;
 
     i = 0;
-    while (*(volatile int *)0x1000A000 & 0x100) {
-        if (i++ > 0x1000000) {
+    while (HW_REG(DMA_GIF_CONTROL) & DMA_BUSY) {
+        if (i++ > GS_POLL_MAX) {
             scePrintf(gs_draw_env_dma_timeout_message);
             return -1;
         }
     }
-    *(volatile int *)0x1000A020 = (int)(*(long *)packet & 0x7FFF) + 1;
+    HW_REG(DMA_GIF_COUNT) = (int)(*(long *)packet & GIF_TAG_COUNT) + 1;
     if ((p & 0x70000000) == 0x70000000) {
-        *(volatile int *)0x1000A010 = (p & 0x0FFFFFFF) | 0x80000000;
+        HW_REG(DMA_GIF_ADDRESS) = (p & PHYSICAL_ADDRESS) | DMA_FROM_SCRATCHPAD;
     } else {
-        *(volatile int *)0x1000A010 = p & 0x0FFFFFFF;
+        HW_REG(DMA_GIF_ADDRESS) = p & PHYSICAL_ADDRESS;
     }
-    *(volatile int *)0x1000A000 = 0x101;
+    HW_REG(DMA_GIF_CONTROL) = DMA_BUSY | DMA_FROM_MEMORY;
     return 0;
 }
 
 
-/* Returns the current field, bit 13 of the GS CSR (read directly at
-   0x12001000, or through wait_vblank_csr), when the display is
-   interlaced, and 1 otherwise. In the second arm the bit is taken from
-   the call's result before the interlace test, as retail does. */
+/* sceGsSyncV: waits for the next V-sync. Returns the field (bit 13 of the GS CSR) when the display is interlaced, and
+   1 otherwise. With a V-sync callback installed it waits through the kernel, which also gives the CSR. */
 int sce_gs_sync_v(void) {
     GsGParam *gp = sceGsGetGParam();
     long csr;
@@ -55,9 +58,9 @@ int sce_gs_sync_v(void) {
         if (gp->interlace != 1) {
             return 1;
         }
-        return (*(volatile unsigned long *)0x12001000 >> 13) & 1;
+        return (GS_REG64(GS_CSR) >> GS_CSR_FIELD_SHIFT) & 1;
     }
-    csr = (wait_vblank_csr() >> 13) & 1;
+    csr = (wait_vblank_csr() >> GS_CSR_FIELD_SHIFT) & 1;
     if (gp->interlace != 1) {
         return 1;
     }

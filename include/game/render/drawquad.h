@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void append_billboard_batch(void);
+extern void draw_glow_billboards(void);
 
 #endif /* GAME_RENDER_DRAWQUAD_H */

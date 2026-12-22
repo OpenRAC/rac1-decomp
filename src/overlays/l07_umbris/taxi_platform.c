@@ -68,6 +68,7 @@
 #include "structs/voice.h"
 #include "structs/water_pool.h"
 #include "structs/world_quad.h"
+#include "structs/water_look.h"
 extern Hero g_hero;
 extern u8 gSpecialItems[];
 extern char voice_pool[];
@@ -92,7 +93,6 @@ enum TaxiPlatformCommand {
 #define TAXI_SOUND 0 /* of its class, while it travels */
 #define MISSION_WAS_DONE 255 /* in umbris_mission_state_at_load */
 #define WEIGHT_OF_PLATFORM 4 /* one more than ComputeHitResponse knows, but no hit gets there for these mobys */
-#define MOBY_NO_HIT 255 /* in Moby.hit_slot */
 
 /* A taxi platform (MOBY_CLASS_TAXI_PLATFORM_38, MOBY_CLASS_TAXI_PLATFORM_1474). Umbris has one of each. */
 typedef struct TaxiPlatformVars {
@@ -130,7 +130,7 @@ void taxi_platform_update(Moby *moby) {
         float progress;
         Vec4A *points;
         vars->info.weight = WEIGHT_OF_PLATFORM;
-        vars->info.flags = 5;
+        vars->info.flags = MOBY_INFO_LEDGE | 4;
         *(s32 *)&vars->info.health = 0; /* KEPT: as a float it is stored in another place */
         vars->info.max_health = 0;
         progress = 0.0f;
@@ -171,7 +171,7 @@ void taxi_platform_update(Moby *moby) {
                         }
                     }
                     moby->command = TAXI_TRAVELS;
-                    vars->max_speed = 1.0f / multiply_global_factor(vars->duration * 60.0f);
+                    vars->max_speed = 1.0f / scale_by_frame_scale_sq(vars->duration * 60.0f);
                     vars->hero_was_away = 0;
                 }
             }
@@ -262,8 +262,8 @@ void taxi_platform_update(Moby *moby) {
    counts here only on the next visit. */
 extern unsigned char umbris_mission_state_at_load[] MACRO_ADDR;
 
-/* The same for a platform that is only there when its mission was done before the level was loaded. At the end of its
-   path it shrinks only when the hero has left it. */
+/* As taxi_platform_update, for a platform that is only there when its mission was done before the level was loaded. At
+   the end of its path it shrinks only when the hero has left it. */
 void mission_gated_taxi_platform_update(Moby *moby) {
     TaxiPlatformVars *vars = (TaxiPlatformVars *)moby->pvars;
     LevelPath *path;
@@ -283,7 +283,7 @@ void mission_gated_taxi_platform_update(Moby *moby) {
         float progress;
         Vec4A *points;
         vars->info.weight = WEIGHT_OF_PLATFORM;
-        vars->info.flags = 5;
+        vars->info.flags = MOBY_INFO_LEDGE | 4;
         *(s32 *)&vars->info.health = 0; /* KEPT: as a float it is stored in another place */
         vars->info.max_health = 0;
         progress = 0.0f;
@@ -326,7 +326,7 @@ void mission_gated_taxi_platform_update(Moby *moby) {
                         }
                     }
                     moby->command = TAXI_TRAVELS;
-                    vars->max_speed = 1.0f / multiply_global_factor(vars->duration * 60.0f);
+                    vars->max_speed = 1.0f / scale_by_frame_scale_sq(vars->duration * 60.0f);
                     vars->hero_was_away = 0;
                 }
             }
@@ -615,7 +615,7 @@ void umbris_scene_progression_update(Moby *moby) {
                 FastVecAdd(&infobot->pos, &g_hero.motion.pos, &offset);
                 DeleteMoby(infobot);
             }
-            clear_bit_grid_rectangle(135, 12, 86, 60);
+            uncover_map_rectangle(135, 12, 86, 60);
             unlock_planet(LEVEL_BATALIA);
             memcard_Save(0, LEVEL_BATALIA);
             request_space_load(LEVEL_BATALIA);
@@ -641,15 +641,16 @@ void umbris_scene_progression_update(Moby *moby) {
 extern void AddDrawCallback(void *, void *);
 
 /* A ship that stands in the level as scenery (MOBY_CLASS_PURPLE_SHIP_529): drawn shiny, with the environment map that
-   render_environment_mapped_object uses for MOBY_CLASS_PURPLE_SHIP_533. */
+   render_environment_mapped_object uses for MOBY_CLASS_HERO_SHIP_PURPLE. */
 void InitEnvMappedMoby(Moby *moby) {
     moby->update_dist = 8;
-    moby->oclass = MOBY_CLASS_PURPLE_SHIP_533;
+    moby->oclass = MOBY_CLASS_HERO_SHIP_PURPLE;
     AddDrawCallback((void *)render_environment_mapped_object, moby);
 }
 
 /* Puts a moby back as its class starts it, with full health. The mines of a group come back with it.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030af40. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030af40. */
 void reset_moby_from_class_defaults(Moby *moby) {
     MobyClass *pclass;
     MobyTargetInfo *info;
@@ -664,9 +665,9 @@ void reset_moby_from_class_defaults(Moby *moby) {
     moby->visible = 1;
     moby_set_coll_cell_range(moby, 0x80807F7F); /* in no cell of the grid of mobys (assumed) */
     moby->occlusion = 0x7F80;
-    moby->unk72 = 255;
+    moby->lod_dist = 255;
     moby->hit_slot = MOBY_NO_HIT;
-    moby->unk71 = 255;
+    moby->bounds_frame = 255;
     moby->collision = moby->pclass->collision;
     copy_hero_light(moby);
     moby_build_matrix(moby);
@@ -739,7 +740,7 @@ void mine_group_update(Moby *moby) {
             }
             info->health -= damage;
             vars->color_fade.color[0] = 250;
-            vars->info.unk_6 = scale_ticks(60);
+            vars->info.hurt_timer = scale_ticks(60);
             StartColorFade(moby, &vars->color_fade);
         }
         moby->hit_slot = MOBY_NO_HIT;
@@ -836,9 +837,11 @@ typedef struct TurretShotVars {
     Vec4 velocity; /* 0x30 per frame */
     Vec4 origin; /* 0x40 */
     Moby *turret; /* 0x50 it goes through this moby */
-    s32 shot_kind; /* 0x54 as in the turret: the mask of its collision test is 1 with 0, else 0; unknown what for */
+    s32 shot_kind; /* 0x54 as in the turret, TURRET_SHOT_PASSES_LEVEL or another */
 } TurretShotVars;
 
+
+#define TURRET_SHOT_PASSES_LEVEL 0 /* it goes through the level and only hits mobys */
 /* Fires a shot from a place, with a velocity per frame. */
 void *spawn_machinegun_turret_projectile(void *pos, float *velocity, void *turret, int shot_kind) {
     Moby *shot = CreateMoby(TURRET_SHOT_CLASS);
@@ -859,7 +862,7 @@ void *spawn_machinegun_turret_projectile(void *pos, float *velocity, void *turre
         push.z = 0.0f;
         vec_set_length_xy(&push, &push, 1.0f);
         push.z = 1.0f;
-        make_hit_descriptor(&vars->hit, shot, HIT_FROM_MOBY | 1, 1.0f, &push);
+        make_hit_descriptor(&vars->hit, shot, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &push);
         vars->hit.kind = HIT_KIND_SHOT;
         vars->hit.strength = 1;
         MobyBlendAnimation(shot, 1, 0, scale_ticks(5));
@@ -891,7 +894,7 @@ void machinegun_turret_projectile_update(Moby *moby) {
 
     qcopy(&old_pos, &moby->pos);
     FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
-    mask = vars->shot_kind == 0;
+    mask = vars->shot_kind == TURRET_SHOT_PASSES_LEVEL;
     if (vec_distance_xy(&moby->pos, &vars->origin) > TURRET_SHOT_RANGE) {
         if (moby->visible != 0) {
             for (i = 0; i < 3; i++) {
@@ -981,7 +984,8 @@ extern float g_frame_time_sq MACRO_ADDR;
 
 /* Flies and falls, and explodes on what it hits, but not on other bombs. Far from the camera the explosion is simpler,
    and one that nobody sees is only a sound and does no damage, unless it is less than 5 from the hero.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030bbc8. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030bbc8. */
 void bombomatic_bomb_update(Moby *moby) {
     Vec4f *pos = &moby->pos;
     BombomaticBombVars *vars = (BombomaticBombVars *)moby->pvars;
@@ -1037,27 +1041,6 @@ void bombomatic_bomb_update(Moby *moby) {
 #define UMBRIS_WATER_TILES 36
 #define WATER_TILE_SIZE 16.0f
 
-/* l07_water_grid_parameters: how the pools look. Its first part is what enum PoolLayout says for pool_layout. */
-typedef struct WaterParameters {
-    f32 tile_width; /* 0x00 */
-    f32 tile_height; /* 0x04 */
-    f32 first_x; /* 0x08 from the middle of a tile to its first point */
-    f32 first_y; /* 0x0C */
-    f32 step_x; /* 0x10 from one point to the next */
-    f32 step_y; /* 0x14 */
-    f32 unk18;
-    f32 pad1C;
-    f32 wave_rate; /* 0x20 steps of the waves in a frame */
-    f32 pad24;
-    s32 texture; /* 0x28 */
-    s32 second_texture; /* 0x2C drawn over it */
-    f32 light_x; /* 0x30 which way the light falls */
-    f32 light_y; /* 0x34 */
-    f32 light_z; /* 0x38 */
-    u8 second_alpha; /* 0x3C of PoolTile */
-    u8 alpha; /* 0x3D */
-} WaterParameters;
-
 /* Only what WaterPlateUpdate reads */
 typedef struct WaterLightSource {
     u8 pad0[16];
@@ -1096,12 +1079,12 @@ typedef struct WaterPlateVars {
     s32 flood_cuboid; /* 0x10 -1 none */
     s32 tile; /* 0x14 its number in l07_water_grids */
     s32 timer; /* 0x18 ticks */
-    s32 unk1C; /* 0x1C only written */
+    s32 unk_1C; /* 0x1C only set to 0 */
 } WaterPlateVars;
 
 extern PoolTile l07_water_grids[];
 extern WaterLightSource l07_water_direction_source;
-extern WaterParameters l07_water_grid_parameters;
+extern WaterLook l07_water_grid_parameters;
 extern int water_grid_geometry_descriptors[][4];
 extern u16 l07_water_grid_visible_subtiles[]; /* PoolTile.blocks of each tile */
 extern int umbris_pool_draw_count MACRO_ADDR;
@@ -1144,7 +1127,7 @@ void WaterPlateUpdate(Moby *moby) {
         case WATER_STARTS:
             moby->flags |= MOBY_HIDDEN | MOBY_HIDDEN_BY_SCENE;
             if (vars->tile == 0) {
-                WaterParameters *look;
+                WaterLook *look;
                 WaterLightSource *light;
                 int (*p)[4];
                 pool_init_tiles(l07_water_grids, UMBRIS_WATER_TILES);
@@ -1157,7 +1140,7 @@ void WaterPlateUpdate(Moby *moby) {
                 look->first_y = -8.0f;
                 look->step_x = 1.0f;
                 look->step_y = 1.0f;
-                look->unk18 = 0.9f;
+                look->unk_18 = 0.9f;
                 look->wave_rate = 0.1f;
                 angle = fast_atan2(light->x, light->y);
                 look->light_x = FastCos(angle) * 0.57735f;
@@ -1209,9 +1192,9 @@ void WaterPlateUpdate(Moby *moby) {
         case WATER_LOW:
             if (moby->command & WATER_TURNS_HIGH) {
                 set_moby_list_state(moby->group, WATER_HIGH);
-            } else if (matches_first_moby_in_group(moby, moby->group, 1, 0) && moby->command != WATER_GOES_LOW) {
+            } else if (is_first_moby_in_group(moby, moby->group, 1, 0) && moby->command != WATER_GOES_LOW) {
                 ApproachValue(&moby->pos.z, vars->low_z, g_frame_time * 4.0f);
-                alert_group_e81e0(moby->group, WATER_GOES_LOW);
+                set_group_command(moby->group, WATER_GOES_LOW);
             } else if (moby->command == WATER_GOES_LOW) {
                 ApproachValue(&moby->pos.z, vars->low_z, g_frame_time * 4.0f);
             }
@@ -1225,9 +1208,9 @@ void WaterPlateUpdate(Moby *moby) {
         case WATER_HIGH:
             if (moby->command & WATER_TURNS_LOW) {
                 set_moby_list_state(moby->group, WATER_LOW);
-            } else if (matches_first_moby_in_group(moby, moby->group, 1, 0) && moby->command != WATER_GOES_HIGH) {
+            } else if (is_first_moby_in_group(moby, moby->group, 1, 0) && moby->command != WATER_GOES_HIGH) {
                 ApproachValue(&moby->pos.z, vars->high_z, g_frame_time * 4.0f);
-                alert_group_e81e0(moby->group, WATER_GOES_HIGH);
+                set_group_command(moby->group, WATER_GOES_HIGH);
             } else if (moby->command == WATER_GOES_HIGH) {
                 ApproachValue(&moby->pos.z, vars->high_z, g_frame_time * 4.0f);
             }
@@ -1240,7 +1223,7 @@ void WaterPlateUpdate(Moby *moby) {
             break;
         case WATER_WAITS_TO_FLOOD:
             if (vars->flood_cuboid >= 0 && is_point_in_cuboid(&g_hero.motion.pos, vars->flood_cuboid)) {
-                vars->unk1C = 0;
+                vars->unk_1C = 0;
                 set_moby_list_state(moby->group, WATER_BEFORE_FLOOD);
             }
             break;
@@ -1274,7 +1257,7 @@ void WaterPlateUpdate(Moby *moby) {
         return;
     }
     {
-        WaterParameters *look = &l07_water_grid_parameters;
+        WaterLook *look = &l07_water_grid_parameters;
         l07_water_grids[vars->tile].second_alpha = look->second_alpha;
         l07_water_grids[vars->tile].alpha = look->alpha;
     }
@@ -1359,8 +1342,6 @@ extern int g_current_level_index MACRO_ADDR;
 extern u8 saved_mission_state[]; /* 16 for each level; 255: done, also when that was a moment ago */
 extern float frame_scale MACRO_ADDR;
 
-#define SAVED_MISSION_DONE 255
-#define NO_MISSION 255 /* in Moby.mission */
 
 /* The wings of the doors: each door has two mobys, which slide away from each other */
 #define DOOR_LEFT_WING_CLASS 1013
@@ -1409,8 +1390,8 @@ void sliding_door_wing_update(Moby *moby) {
     closed_pos.y = vars->closed_pos.y;
     closed_pos.z = vars->closed_pos.z;
     closed_pos.w = 0.0f;
-    if (moby->mission != NO_MISSION &&
-        saved_mission_state[moby->mission + (g_current_level_index << 4)] == SAVED_MISSION_DONE)
+    if (moby->mission != MISSION_NONE &&
+        saved_mission_state[moby->mission + (g_current_level_index << 4)] == MISSION_DONE)
         vars->switch_moby = -1;
 
     switch (moby->state) {
@@ -1665,7 +1646,7 @@ void bombomatic_update(Moby *moby) {
         health -= damage;
         info->health = health;
         vars->color_fade.color[0] = 250;
-        vars->info.unk_6 = scale_ticks(60);
+        vars->info.hurt_timer = scale_ticks(60);
         StartColorFade(moby, &vars->color_fade);
     }
 not_hurt:
@@ -1926,7 +1907,7 @@ void hit_with_shock_wave(Moby *target, Moby *wave, ShockWaveVars *vars) {
             vec_scale_to_length(&push, &push, 1.0f);
             push.z = 1.0f;
             /* BUG: `place` is seen from the middle of the wave, not a place in the level. */
-            PostHitMessage(target, (int)wave, HIT_FROM_MOBY | 1, &place, &push, vars->damage);
+            PostHitMessage(target, (int)wave, HIT_FROM_MOBY | HIT_HURTS_HERO, &place, &push, vars->damage);
         }
     }
 }
@@ -2104,7 +2085,8 @@ typedef struct SharkigatorVars {
 } SharkigatorVars;
 
 /* Throws a dead Sharkigator, away from the hit.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030e720. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030e720. */
 void start_sharkigator_death_knockback(void *moby, void *knockback, void *hit_push) {
     Knockback *knock = knockback;
     Vec4 push;
@@ -2130,8 +2112,9 @@ void start_sharkigator_death_knockback(void *moby, void *knockback, void *hit_pu
     InitKnockback(moby, knock, yaw, SHARK_ANIM_DIES, 1, 0);
 }
 
-/* The same for one that lives on.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030e858. */
+/* As start_sharkigator_death_knockback, for one that lives on.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030e858. */
 void start_sharkigator_hit_knockback(void *moby, void *knockback, void *hit_push) {
     Knockback *knock = knockback;
     Vec4 push;
@@ -2205,7 +2188,7 @@ void handle_sharkigator_hit(Moby *moby, SharkigatorVars *vars, MobyTargetInfo *i
             } else {
                 info->health -= hit->damage;
                 vars->color_fade.color[0] = 250;
-                vars->info.unk_6 = scale_ticks(60);
+                vars->info.hurt_timer = scale_ticks(60);
                 StartColorFade(moby, &vars->color_fade);
             }
         }
@@ -2225,7 +2208,7 @@ void cache_path_segment_lengths(LevelPath *path) {
 
 /* Finds out how deep the water is and at which height to swim. Returns SHARK_WATER_*. */
 int classify_sharkigator_water_height_gap(Moby *moby, SharkigatorVars *vars) {
-    float ground = probe_ground_height_flag20(&moby->pos);
+    float ground = probe_ground_height_under_water(&moby->pos);
     float depth;
     vars->ground_z = ground;
     depth = *vars->water_z - ground;
@@ -2322,7 +2305,8 @@ int initialize_sharkigator(Moby *moby, SharkigatorVars *vars) {
 
 /* Chooses where to swim or walk: on if the way is free, else the first free way to one side. When there is none, or
    when it is time to rest, towards its guard point. It does not get there: it rests as soon as it faces that way.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030eee8. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030eee8. */
 void select_sharkigator_navigation_heading(Moby *moby, SharkigatorVars *vars) {
     Vec4A probe;
     float angle;
@@ -2404,7 +2388,8 @@ extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func
 
 /* While its bite animation is between two frames, hits what its head touches. When that is the target, the
    Sharkigator itself bounces back, plays an animation and changes its state.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030f308. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l07/gameplay/entities/002cd2b0.c, FUN_L07_0030f308. */
 void handle_sharkigator_contact_attack(Moby *moby, SharkigatorVars *vars, int state, int bite_seq, int next_seq,
                                        int next_frame, int next_state, Moby *target, float first_frame,
                                        float last_frame, float push_speed, float damage, float radius) {
@@ -2430,9 +2415,9 @@ void handle_sharkigator_contact_attack(Moby *moby, SharkigatorVars *vars, int st
     velocity = &vars->velocity;
     vec_scale_to_length(&push, velocity, push_speed);
     push.z = 1.0f;
-    make_hit_descriptor(&hit, moby, 1, damage, &push);
+    make_hit_descriptor(&hit, moby, HIT_HURTS_HERO, damage, &push);
     moby_point_position(moby, 0, &head);
-    if (coll_sphere_mobys_v(&head, radius, 33, moby, &hit) == 0) {
+    if (coll_sphere_mobys_v(&head, radius, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby, &hit) == 0) {
         return;
     }
     if (umbris_coll_hit_moby != target) {
@@ -2451,7 +2436,7 @@ void handle_sharkigator_contact_attack(Moby *moby, SharkigatorVars *vars, int st
 int test_sharkigator_target_sphere_collision(Moby *moby, Moby *target, float radius) {
     Vec4A head;
     moby_point_position(moby, 0, &head);
-    if (coll_sphere(radius, &head, 33, moby) && umbris_coll_hit_moby == target) {
+    if (coll_sphere(radius, &head, COLL_NO_LEVEL | COLL_SKIPS_GROUND, moby) && umbris_coll_hit_moby == target) {
         return 1;
     }
     return 0;
@@ -2533,7 +2518,7 @@ void SharkigatorUpdate(Moby *moby) {
     if (vars == 0) {
         return;
     }
-    Manipulator_ApplyScale(2.2f, moby, 0, &vars->scale);
+    apply_big_head_cheat(2.2f, moby, 0, &vars->scale);
     if (moby->state == SHARK_STARTS) {
         if (initialize_sharkigator(moby, vars)) {
             STUB_printf(umbris_sharkigator_init_failed_msg, MOBY_NUMBER(moby));
@@ -2586,7 +2571,7 @@ void SharkigatorUpdate(Moby *moby) {
     }
     moby_point_position(moby, 0, &head);
     /* its head is in the water: splashes and ripples, larger when it is thrown */
-    if (coll_sphere(0.8f, &head, 1, moby) != 0 && CollType() == GROUND_WATER) {
+    if (coll_sphere(0.8f, &head, COLL_NO_LEVEL, moby) != 0 && CollType() == GROUND_WATER) {
         float height;
         float radius;
         height = *vars->water_z;
@@ -3061,8 +3046,8 @@ void bridge_plate_update(Moby *moby) {
             vars->splash_timer = -1;
             moby->state = PLATE_RESTS;
             moby->command = PLATE_NO_COMMAND;
-            if (moby->mission != NO_MISSION &&
-                saved_mission_state[moby->mission + (g_current_level_index << 4)] == SAVED_MISSION_DONE) {
+            if (moby->mission != MISSION_NONE &&
+                saved_mission_state[moby->mission + (g_current_level_index << 4)] == MISSION_DONE) {
                 moby->pos.z -= 5.0f;
                 if (vars->floats != 0) {
                     moby->state = PLATE_FLOATS;
@@ -3079,7 +3064,7 @@ void bridge_plate_update(Moby *moby) {
                 if (vars->timer == 0)
                     vars->timer = rand() % 10;
                 if (vars->is_middle != 0)
-                    alert_group_e81e0(moby->group, PLATE_MUST_FALL);
+                    set_group_command(moby->group, PLATE_MUST_FALL);
                 size = DEG(1);
                 moby->rot.x =
                     FastAddRots(vars->start_rot_x, FastSin(normalize_angle(IntToFloat(vars->timer) * 0.75f)) * size);
@@ -3487,7 +3472,7 @@ void draw_snagglebeast_sweep_beam(Moby *moby) {
     FastVecSub(&offset, &aim, &start);
     vec_scale_to_length(&offset, &offset, 30.0f);
     FastVecAdd(&end, &aim, &offset);
-    if (coll_line(&start, &end, 2, moby, 0)) {
+    if (coll_line(&start, &end, COLL_NO_SHAPES, moby, 0)) {
         qcopy(&end, umbris_coll_hit_point_r);
     } else {
         hits = 0;
@@ -3510,7 +3495,7 @@ void draw_snagglebeast_sweep_beam(Moby *moby) {
                 vec_scale_to_length(&reach, &reach, 5.0f);
                 FastVecSub(&above, &fire, &reach);
                 FastVecAdd(&below, &fire, &reach);
-                if (coll_line(&above, &below, 2, moby, 0)) {
+                if (coll_line(&above, &below, COLL_NO_SHAPES, moby, 0)) {
                     qcopy(&fire, umbris_coll_hit_point_r);
                 }
                 if (i == 2) {

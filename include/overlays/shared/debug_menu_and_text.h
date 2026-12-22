@@ -8,10 +8,10 @@
 extern void Level_ResetGameplayGlobals(void);
 extern void capture_draw_buffer(int);
 extern void draw_debug_menu(void);
-extern void draw_debug_profiler_if_enabled(void);
-extern void draw_dialog_background_and_text(void);
+extern void draw_play_frame(void);
+extern void draw_message_frame(void);
 extern void draw_framebuffer_with_timed_text(void);
-extern void draw_page_contents(void);
+extern void draw_pause_menu_mode(void);
 extern void flush_debug_text_queue(void);
 extern void frame_roll_counter(void);
 extern void print_text_with_texture_3(int, int, int, void *, int);

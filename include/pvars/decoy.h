@@ -13,7 +13,8 @@ enum DecoyState {
     DECOY_STANDS = 3, /* robots attack it */
     DECOY_AT_WALL = 4, /* it was thrown into a wall: for half a second */
     DECOY_FOLDS = 5,
-    DECOY_SHRINKS = 6
+    DECOY_SHRINKS = 6,
+    DECOY_STATE_7 = 7 /* starts again; nothing sets it */
 };
 
 /* Decoy, normal and gold */
@@ -26,8 +27,8 @@ typedef struct DecoyVars {
     s16 timer; /* 0x44 */
     s16 released; /* 0x46 the glove let go: the mark on the ground is no longer needed */
     f32 health; /* 0x48 */
-    f32 pitch; /* 0x4C it leans with the ground */
-    f32 yaw; /* 0x50 */
+    f32 lean_x; /* 0x4C Moby.rot.x: it leans with the ground */
+    f32 lean_y; /* 0x50 the same for Moby.rot.y */
     s32 age; /* 0x54 frames; the oldest one goes when there are too many */
     s32 attacker; /* 0x58 who hit it last */
     s32 attacker_timer; /* 0x5C frames in which that one does not count again */
@@ -35,7 +36,7 @@ typedef struct DecoyVars {
     f32 push_fall_speed; /* 0x64 */
     s32 is_pushed; /* 0x68 */
     s16 hit_timer; /* 0x6C frames in which it cannot be hurt */
-    u8 hit_once; /* 0x6E */
+    u8 hit_once; /* 0x6E 1: a weak hit came, and hit_timer runs for it */
     u8 sound_timer; /* 0x6F */
 } DecoyVars;
 

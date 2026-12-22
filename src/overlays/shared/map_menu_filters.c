@@ -1,5 +1,8 @@
-/* Shared code following menu: the tests that the level entries use to pick a map, the cache of unpacked map squares,
-   and the steps of the memory card menu. Starts at 0x00249720 (was menu_00249720.c). */
+/* The level copies of functions of src/game/ui/menu.c, which says more about them. In this order:
+   - the map filters: may the hero uncover this point of the map, from the height that they are at?
+   - the unpacked squares of the map, and the way from a place in a level to a point of its map
+   - the steps of the memory card menu
+   docs/game/ui.md describes the map and the card menu. */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/hero.h"
@@ -10,10 +13,14 @@
 #include "game/ui/map.h"
 #include "data/shared_levels.h"
 
-/* The map filters of map_filter_callback_table: each says whether a map icon or area is to be used for a point of the
-   map (px, py) at a place (x, y, z) in the level. map_filter_* in src/game/ui/menu.c are the same ones for the main
-   program. The functions that end in _tail are the second half of the one above them: the level images have a symbol
-   there. */
+/* The map filters of map_filter_callback_table, for MAP_FILTER_CALLBACK_0 to 7: _lNN_K is function K of level NN. Each
+   says if the hero at (x, y, z) in the level can uncover the point (px, py) of the map. The map is 512 x 512 points,
+   and one filter often serves two parts of it, so it first looks on which of them the point is.
+   The functions that end in _tail are not functions of their own: each is the second half of the one above it, where
+   the level images have a symbol. The INCLUDE_ASM pieces are such second halves too.
+
+   menu_item_enabled_N is row N + 12 of gSpecialItems, which says what the player has done in the levels: it uncovers
+   a part of the map that the hero could not get to before (assumed). */
 
 extern int hero_control_mode;
 extern unsigned char menu_item_enabled_2 NOT_SDA;
@@ -22,8 +29,8 @@ extern unsigned char menu_item_enabled_68 NOT_SDA;
 extern unsigned char menu_item_enabled_74 NOT_SDA;
 extern unsigned char menu_item_enabled_75[];
 extern unsigned char menu_item_enabled_78[];
-extern int map_menu_state_field_2d0;
-extern int map_menu_state_field_2c8;
+extern int map_menu_filter_flag_6; /* MapState.filter_flags[6] */
+extern int map_menu_filter_flag_4; /* MapState.filter_flags[4] */
 extern Hero g_hero;
 
 /* 1 when FLAG is set. */
@@ -33,26 +40,27 @@ static inline unsigned char is_flag_set(unsigned char flag) {
     return 0;
 }
 
-/* Map filter: on the left half once flag 2 is set, or on the right half at a height of 58 to 86. */
+/* Map filter: on the left half once flag 2 is set, or on the right half at a height of 58 to 86, but not while the
+   hero slides. */
 int ovl_map_filter_l01_4(int px, int py, float x, float y, float z) {
-    int in_mode_16 = hero_control_mode == 16;
+    int sliding = hero_control_mode == HERO_MODE_SLIDE;
 
     if (px < 256) {
         return is_flag_set(menu_item_enabled_2);
     }
     if (z >= 58.0f && z <= 86.0f) {
-        if (in_mode_16 == 0)
+        if (sliding == 0)
             return 1;
     }
     return 0;
 }
 
-/* The end of ovl_map_filter_l01_4, which is where in_mode_16 is set. */
+/* The end of ovl_map_filter_l01_4, which is where `sliding` is set. */
 int ovl_map_filter_l01_4_tail(float x, float y, float z) {
-    int in_mode_16;
+    int sliding;
 
     if (z >= 58.0f && z <= 86.0f) {
-        if (in_mode_16 == 0) {
+        if (sliding == 0) {
             return 1;
         }
     }
@@ -66,7 +74,7 @@ int ovl_map_filter_l01_5(int px, int py, float x, float y, float z) {
     if (px < 256) {
         in_water = 0;
         if (g_hero.state.control_mode == HERO_MODE_SWIM || g_hero.state.control_mode == HERO_MODE_WATER_SURFACE ||
-            g_hero.base_condition == 1) {
+            g_hero.in_water == 1) {
             in_water = 1;
         }
         return in_water;
@@ -79,14 +87,14 @@ int ovl_map_filter_l01_5_tail(float x, float y, float z) {
     return z >= 95.0f;
 }
 
-/* Map filter: two height bands, each with a word of the map state that has to be set. */
+/* Map filter: two height bands, each with a flag of the map state that has to be set. */
 int ovl_map_filter_l07_5(int px, int py, float x, float y, float z) {
     if (py < 157) {
-        if (z < 73.5f || 80.0f < z || map_menu_state_field_2d0 == 0)
+        if (z < 73.5f || 80.0f < z || map_menu_filter_flag_6 == 0)
             return 0;
         return 1;
     }
-    if (z < 51.5f || 54.0f < z || map_menu_state_field_2c8 == 0)
+    if (z < 51.5f || 54.0f < z || map_menu_filter_flag_4 == 0)
         return 0;
     return 1;
 }
@@ -120,8 +128,8 @@ int ovl_map_filter_l08_2(int px, int py, float x, float y, float z) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A1E4);
 
-/* Map filter: height band 42-43 on the left part, else above 39. */
-int test_selected_z_range(int px, int py, float x, float y, float z) {
+/* Map filter (it would be ovl_map_filter_l08_3): height band 42-43 on the left part, else above 39. */
+int ovl_map_filter_l08_3(int px, int py, float x, float y, float z) {
     if (px < 224)
         return z >= 42.0f && z <= 43.0f;
     return z >= 39.0f;
@@ -177,7 +185,7 @@ int ovl_map_filter_l11_3(int px, int py, float x, float y, float z) {
     int in_water = 0;
 
     if (g_hero.state.control_mode == HERO_MODE_SWIM || g_hero.state.control_mode == HERO_MODE_WATER_SURFACE ||
-        g_hero.base_condition == 1) {
+        g_hero.in_water == 1) {
         in_water = 1;
     }
     if (px < 351) {
@@ -206,7 +214,9 @@ extern MapState map_menu_state;
 extern int rendered_frame_count MACRO_ADDR;
 
 /* Makes sure that square `cell` of the level's map is unpacked, and moves it to the front of the list. A new one
-   takes the place of the one that was not used for the longest time. Returns 1 when it had to be unpacked. */
+   takes the place of the one that was not used for the longest time. Returns 1 when it had to be unpacked.
+   KEPT: the double loop, the pointers that step by 4 words (one MapSquare), and unpacked++ and --; they keep the
+   registers and the order of retail. */
 int ensure_menu_cache_entry(int cell) {
     int i;
     int oldest;
@@ -269,13 +279,15 @@ void store_current_level_table_value(int id, int index) {
 
 extern MapScale map_coefficients[];
 
+#define MAP_POINTS_WIDE 512
+
 /* Turns a place in a level into a place on its map, from 0 to 1. A level of -1 is the current one. With 100 added to
    it, Blarg gives the place on its second map, which is turned by 90 degrees. */
 void map_world_to_uv(float *u, float *v, int level, float x, float y) {
     int second_map = 0;
 
-    if (level >= 100) {
-        level -= 100;
+    if (level >= OTHER_MAP) {
+        level -= OTHER_MAP;
         second_map = 1;
     }
     if (level == -1) {
@@ -288,28 +300,37 @@ void map_world_to_uv(float *u, float *v, int level, float x, float y) {
         level = 0;
     }
     if (level == LEVEL_BLARG && second_map) {
-        *u = (map_coefficients[level].y_scale * y + 1053.0f) * (1.0f / 512);
-        *v = (740.0f - map_coefficients[level].x_scale * x) * (1.0f / 512);
+        *u = (map_coefficients[level].y_scale * y + 1053.0f) * (1.0f / MAP_POINTS_WIDE);
+        *v = (740.0f - map_coefficients[level].x_scale * x) * (1.0f / MAP_POINTS_WIDE);
     } else {
-        *u = (map_coefficients[level].x_start + map_coefficients[level].x_scale * x) * (1.0f / 512);
-        *v = (map_coefficients[level].y_start + map_coefficients[level].y_scale * y) * (1.0f / 512);
+        *u = (map_coefficients[level].x_start + map_coefficients[level].x_scale * x) * (1.0f / MAP_POINTS_WIDE);
+        *v = (map_coefficients[level].y_start + map_coefficients[level].y_scale * y) * (1.0f / MAP_POINTS_WIDE);
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B2A4);
 
 /* The steps of the memory card menu: the level copies of save_card_state_* and CardMenu_State* in
-   src/game/ui/menu.c. Each is the handler of one CardMenuState. */
+   src/game/ui/menu.c. Each is the handler of one CardMenuState: it runs once a frame while mode_freeze_state is that
+   step, and it goes on by setting another one. mode_freeze_flags has the wishes and the answers of the player. The
+   INCLUDE_ASM pieces are again ends of the function before them. */
+
+/* What the save folder takes, in KB. */
+#ifdef VERSION_JP
+#define SAVE_KB 351
+#else
+#define SAVE_KB CARD_SAVE_KB
+#endif
 
 extern MemoryCardState memory_card_state;
 extern int memory_card_status; /* memory_card_state.card[0].result */
 extern int mode_freeze_flags MACRO_ADDR;
 extern int mode_freeze_state MACRO_ADDR;
-extern int memcard_menu_alt_route MACRO_ADDR;
+extern int memcard_menu_alt_route MACRO_ADDR; /* the check at the start of the game, not the pause menu */
 
 /* There is a save on the card: goes to the message when a save or a load failed, or when the card is gone. */
 void AdvanceCardMenu(void) {
     int old = mode_freeze_flags;
-    int not_load = old & ~CARD_FLAG_LOAD;
+    int not_load = old & ~CARD_FLAG_LOAD; /* the wishes to load and to save are done */
     int flags = not_load & ~CARD_FLAG_SAVE;
 
     mode_freeze_flags = flags;
@@ -333,17 +354,17 @@ void AdvanceCardMenu(void) {
 INCLUDE_ASM("asm/overlays", func_L00_0024B788);
 INCLUDE_ASM("asm/overlays", func_L00_0024B7AC);
 
-/* Looks at the card once the card code is ready: is it formatted or not? */
+/* Once a PS2 card is in: is it formatted or not? */
 void CardMenu_AdvanceOnStatus(void) {
     mode_freeze_flags &= ~CARD_FLAG_NO;
-    if (memory_card_state.card[0].type == 2) {
+    if (memory_card_state.card[0].type == CARD_TYPE_PS2) {
         int result = memory_card_state.card[0].result;
         if (result == 0)
             mode_freeze_state = CARD_MENU_FORMATTED;
-        else if (result == -1) {
+        else if (result == MC_NEW_CARD) {
             memory_card_state.card[0].result = 0;
             mode_freeze_state = CARD_MENU_FORMATTED;
-        } else if (result == -2)
+        } else if (result == MC_NO_FORMAT)
             mode_freeze_state = CARD_MENU_UNFORMATTED;
     }
 }
@@ -352,10 +373,9 @@ INCLUDE_ASM("asm/overlays", func_L00_0024B908);
 
 /* The card is not formatted: asks to do it when the player wants to save. */
 void CardMenu_AdvanceOnCardStatus(void) {
-    /* The card status word at 0x13D3AC, reached the way the assembly names it (special_items_base + 0x57). Its
-       neighbours in this file read the same word as memory_card_state.card[0].result; that spelling does not give
-       retail's bytes here. Accepted as a last resort. */
-    if (memory_card_status != -2) {
+    /* KEPT: memory_card_status is memory_card_state.card[0].result by a name of its own; by its field the code is
+       different here and in the next function. */
+    if (memory_card_status != MC_NO_FORMAT) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
@@ -368,7 +388,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024B940);
 /* Asks to format the card. No goes back (or to the start of the game), yes formats it. */
 void card_menu_advance_on_ready_flags(void) {
     int flags;
-    if (memory_card_status != -2) {
+    if (memory_card_status != MC_NO_FORMAT) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
@@ -395,7 +415,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024B9B4);
 void SetMenuStateFromCardStatus(void) {
     MemoryCardState *card = &memory_card_state;
 
-    if (card->state == 2 && card->job < 0) {
+    if (card->state == CARD_IDLE && card->job < 0) {
         if (card->error != 0) {
             mode_freeze_state = CARD_MENU_FORMAT_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
@@ -418,31 +438,33 @@ void CardMenu_AdvanceOnSaveByte(void) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BA8C);
 
-/* Waits for the search: there is a save, there is none, or there is not even room for one (350 KB). */
+/* Waits for the search: there is a save, there is none, or there is not even room for one. While
+   the card code is busy, a check that a menu asked for turns into "there is another card". */
 void MarkSelectedCardSlot(void) {
     MemoryCardState *card = &memory_card_state;
 
-    if (card->state >= 3 || card->job >= 0) {
+    if (card->state > CARD_IDLE || card->job >= 0) {
+        /* KEPT: &card->card[card->cur].request, worked out by hand. */
         int index = card->cur;
         char *requests = (char *)&card->card[0].request;
         int *request = (int *)(index * sizeof(McCard) + requests);
-        if (*request == 1)
-            *request = 2;
+        if (*request == CARD_REQUEST_CHECK)
+            *request = CARD_REQUEST_CHANGED;
     }
     card = &memory_card_state;
-    if (card->card[0].result < -1 || card->error) {
+    if (card->card[0].result < MC_NEW_CARD || card->error) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
-    if (card->card[0].x14 == -2) {
-        if (card->card[0].free + card->card[0].used_blocks < 350) {
+    if (card->card[0].save_index == CARD_NO_SAVES) {
+        if (card->card[0].free + card->card[0].used_blocks < SAVE_KB) {
             mode_freeze_state = CARD_MENU_FULL;
             return;
         }
         mode_freeze_state = CARD_MENU_NO_SAVE;
         return;
     }
-    if (card->card[0].x14 >= -1)
+    if (card->card[0].save_index >= CARD_SLOT_NONE)
         mode_freeze_state = CARD_MENU_HAS_SAVE;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BB5C);
@@ -484,14 +506,14 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BC38);
 void CardMenu_AdvanceOrAlternate(void) {
     MemoryCardState *card = &memory_card_state;
 
-    if (card->state == 2 && card->job < 0) {
+    if (card->state == CARD_IDLE && card->job < 0) {
         if (card->error) {
             mode_freeze_state = CARD_MENU_CREATE_FAILED;
             mode_freeze_flags |= CARD_FLAG_MESSAGE;
         } else {
-            card->xC8 = 0;
-            card->job = CARD_DO_LOOK_FOR_SAVES;
-            card->card[0].x14 = 0;
+            card->chosen_card = 0;
+            card->job = CARD_LOOK_FOR_SAVES;
+            card->card[0].save_index = 0;
             card->job_card = 0;
             mode_freeze_state = CARD_MENU_HAS_SAVE;
         }
@@ -521,7 +543,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BDB8);
 
 /* Waits for the automatic save. If it fails, there is a message, and the save is no longer known to be good. */
 void CardMenu_NextStateOnCounters(void) {
-    if (memory_card_state.state < 3 && memory_card_state.job < 0) {
+    if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0) {
         if (memory_card_state.error != 0) {
             memory_card_state.save_requests = 0;
             mode_freeze_state = CARD_MENU_SAVE_FAILED;

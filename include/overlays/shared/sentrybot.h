@@ -6,7 +6,7 @@
 #include "common.h"
 #include "structs/moby.h"
 
-extern int hero_is_near_ground(void);
+extern int is_hero_in_water_or_at_water_ledge(void);
 extern void spawn_rocket_trail(Moby *);
 
 #endif /* OVERLAYS_SHARED_SENTRYBOT_H */

@@ -2,6 +2,9 @@
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/cdvd/read.h"
+#include "core/gs/gparam.h"
+#include "core/gs/gs_env.h"
+#include "core/gs/gs_regs.h"
 
 /*
  * core_text object 0x122140-0x122200. Boundaries are retail's linker fill
@@ -9,34 +12,27 @@
  *
  * Sony's libgraph, graph004.o (sceGsPutDispEnv). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like the prebuilt libgraph.a.
+ *
+ * Used by render/framebuf.c to show the frame that is ready.
  */
 
-typedef struct {
-    unsigned long f0;
-    unsigned long f8;
-    unsigned long f10;
-    unsigned long f18;
-    unsigned long f20;
-} GsDispEnv122140;
+/* sceGsPutDispEnv: writes the display settings to the GS: PMODE, DISPFB, DISPLAY, and the last field. GS version 1
+ * (GsGParam.version) gets them in read circuit 1 and EXTDATA, without SMODE2; later versions in read circuit 2 and
+ * BGCOLOR, with SMODE2. */
+void sce_gs_put_disp_env(GsDispEnv *env) {
+    GsGParam *gp = sceGsGetGParam();
 
-/* Push a GS display-environment struct's quadword fields to the GS
- * privileged registers, picking the register set (and whether f8 is
- * used at all) by the field/mode flag at offset 6 of CoreDataTable
- * (sceGsGetGParam's return). */
-void sce_gs_put_disp_env(GsDispEnv122140 *env) {
-    void *info = sceGsGetGParam();
-
-    if (*(short *)((char *)info + 6) == 1) {
-        *(volatile unsigned long *)0x12000000 = env->f0;
-        *(volatile unsigned long *)0x12000070 = env->f10;
-        *(volatile unsigned long *)0x12000080 = env->f18;
-        *(volatile unsigned long *)0x120000C0 = env->f20;
+    if (gp->version == 1) {
+        GS_REG64(GS_PMODE) = env->pmode;
+        GS_REG64(GS_DISPFB1) = env->dispfb;
+        GS_REG64(GS_DISPLAY1) = env->display;
+        GS_REG64(GS_EXTDATA) = env->bgcolor;
     } else {
-        *(volatile unsigned long *)0x12000000 = env->f0;
-        *(volatile unsigned long *)0x12000020 = env->f8;
-        *(volatile unsigned long *)0x12000090 = env->f10;
-        *(volatile unsigned long *)0x120000A0 = env->f18;
-        *(volatile unsigned long *)0x120000E0 = env->f20;
+        GS_REG64(GS_PMODE) = env->pmode;
+        GS_REG64(GS_SMODE2) = env->smode2;
+        GS_REG64(GS_DISPFB2) = env->dispfb;
+        GS_REG64(GS_DISPLAY2) = env->display;
+        GS_REG64(GS_BGCOLOR) = env->bgcolor;
     }
 }
 

@@ -17,6 +17,9 @@
  * _malloc_r), mbtowc_r.o (_mbtowc_r), memchr.o, memcmp.o, memcpy.o,
  * memmove.o and memset.o. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like libc.a; _mbtowc_r is newlib's own text.
+ *
+ * The memory functions are the ones the game uses most: memset in 14 files,
+ * memcpy in 3 and memcmp for the save files. malloc serves only newlib.
  */
 
 int _lseek_r(int *errOut, void *a, void *b, void *c) {
@@ -29,13 +32,8 @@ int _lseek_r(int *errOut, void *a, void *b, void *c) {
     return r;
 }
 
-/* newlib makebuf.c __smakebuf(fp): allocate fp's stdio buffer (or fall
- * back to unbuffered). __SNBF -> use the 1-byte fp->_nbuf and return.
- * Otherwise fstat the descriptor to size the buffer and pick __SOPT
- * (regular file, default seek) vs __SNPT; BUFSIZ/blksize are both 0x400
- * here (HAVE_BLKSIZE is off in this build). malloc failure falls back
- * to unbuffered too; success sets _cleanup_r, __SMBF, and __SLBF when
- * the descriptor is a tty. */
+/* __smakebuf asks fstat what kind of file it is: a console becomes line buffered, and a normal file with the default
+ * seek function may seek in whole blocks (__SOPT, else __SNPT). The size is 1024 in every case here. */
 
 struct _reent;
 extern void *_malloc_r(struct _reent *ptr, u32 bytes); /* _malloc_r */
@@ -68,7 +66,7 @@ void __smakebuf(FILE_nl *fp) {
     void *p;
     Stat st;
 
-    if (fp->_flags & 0x2) {
+    if (fp->_flags & __SNBF) {
         fp->_bf._base = fp->_p = fp->_nbuf;
         fp->_bf._size = 1;
         return;
@@ -76,28 +74,28 @@ void __smakebuf(FILE_nl *fp) {
     if (fp->_file < 0 || _fstat_r(fp->_data, fp->_file, &st) < 0) {
         couldbetty = 0;
         size = 1024; /* BUFSIZ */
-        fp->_flags |= 0x800;
+        fp->_flags |= __SNPT;
     } else {
         couldbetty = (st.st_mode & 0xF000) == 0x2000 /* S_IFCHR */;
         size = 1024; /* BUFSIZ */
         if ((st.st_mode & 0xF000) == 0x8000 /* S_IFREG */ && fp->_seek == (long (*)(void *, long, int))__sseek) {
-            fp->_flags |= 0x400;
+            fp->_flags |= __SOPT;
             fp->_blksize = 1024; /* BUFSIZ */
         } else {
-            fp->_flags |= 0x800;
+            fp->_flags |= __SNPT;
         }
     }
     if ((p = _malloc_r(fp->_data, size)) == 0) {
-        fp->_flags |= 0x2;
+        fp->_flags |= __SNBF;
         fp->_bf._base = fp->_p = fp->_nbuf;
         fp->_bf._size = 1;
     } else {
         fp->_data->__cleanup = (void (*)(struct _reent_nl *))_cleanup_r;
-        fp->_flags |= 0x80;
+        fp->_flags |= __SMBF;
         fp->_bf._base = fp->_p = p;
         fp->_bf._size = size;
         if (couldbetty && libc_glue_isatty_v(fp->_file))
-            fp->_flags |= 0x1;
+            fp->_flags |= __SLBF;
     }
 }
 
@@ -107,15 +105,14 @@ extern unsigned long __malloc_top_pad; /* malloc_top_pad (unsigned long) */
 extern unsigned long __malloc_max_sbrked_mem; /* malloc_max_sbrked_mem */
 extern unsigned long __malloc_max_total_mem; /* malloc_max_total_mem */
 
-#define TOP (D_0012F888[2])
-#define INITIAL_TOP ((MallocChunk *)D_0012F888)
+#define TOP (__malloc_av_[2])
+#define INITIAL_TOP ((MallocChunk *)__malloc_av_)
 
 /* newlib malloc_extend_top: grows the arena's top chunk with sbrk for an
  * nb-byte request no free chunk could satisfy, both when sbrk returns
  * memory right after the old top and when it doesn't (then the old top is
- * fenced off and freed). TOP has to be an array element: through a cast
- * pointer the compiler keeps base+8 in a register instead of reloading
- * the address after each sbrk call as retail does. */
+ * fenced off and freed). TOP is written as an array element, which reads
+ * its address again after each sbrk call, as retail does. */
 void malloc_extend_top(void *reent_ptr, unsigned int nb) {
     char *brk;
     unsigned int front_misalign;
@@ -204,7 +201,10 @@ extern struct malloc_chunk malloc_split_remainder_bin_head;
 typedef struct malloc_chunk *mchunkptr;
 typedef struct malloc_chunk *mbinptr;
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/malloc_r.c, _malloc_r. */
+/* newlib _malloc_r: finds memory in the bins of free chunks, else at the top of the heap, which it makes larger when
+   needed.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/library/malloc_r.c, _malloc_r. */
 void *_malloc_r(struct _reent *ptr, u32 bytes) {
     mchunkptr victim;
     u32 victim_size;
@@ -453,11 +453,6 @@ void *_malloc_r(struct _reent *ptr, u32 bytes) {
 /*
  * _mbtowc_r, newlib's text (1999, before multibyte locales): a byte
  * becomes the wide char; NULL s returns 0, n == 0 returns -1.
- *
- * Exact under 2.9-ee. The same logic nested the other way was 56 bytes
- * against 60 under 2.95.3 and stayed a stub: retail's `bnel n,0` puts
- * the byte load of the branch target in its likely slot, which 2.9-ee
- * does from newlib's own two early returns.
  */
 int libc_mbtowc_r(void *r, int *pwc, const char *s, unsigned int n, int *state) {
     int dummy;

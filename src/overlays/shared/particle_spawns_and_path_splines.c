@@ -20,15 +20,15 @@ extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern unsigned char *novalis_part_type10_textures[];
 
-/* Type 10: a yellow light that grows and becomes more blue (update_blue_shift_particle). */
+/* Type 10: a yellow light that grows and fades out (update_blue_shift_particle). */
 void spawn_blue_shift_particle(char *pos, char *vel) {
     Particle *part = (Particle *)create_part(PART_TYPE_BLUE_SHIFT);
     if (part != 0) {
         BlueShiftData *data = (BlueShiftData *)part->data;
         qcopy(&part->pos, pos);
         part->color = PackColorRGBA(0.425f, 0.425f, 0.225f, 1.0f);
-        part->unk_09 = truncate_float_to_s32_r(8.0f) - 96;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32_r(8.0f) - 96;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = random_float_between(60900.0f, 90300.0f);
         part->spin = 0;
@@ -44,7 +44,8 @@ void spawn_blue_shift_particle(char *pos, char *vel) {
 
 extern unsigned char *novalis_part_type14_textures;
 
-/* Type 14: a light on a moby that turns by spin_speed, one way or the other. */
+/* Type 14: a light at the place of a moby that turns by spin_speed, one way or the other. It stays there and fades out
+   in 6 ticks, as its state is 1. */
 char *spawn_attached_particle(int spin_speed, Moby *moby) {
     Particle *part = (Particle *)create_part(PART_TYPE_ATTACHED);
     int value;
@@ -56,8 +57,8 @@ char *spawn_attached_particle(int spin_speed, Moby *moby) {
         part->pos.f[2] += randf_sym(0.0f, 0.03f);
         part->color = -1;
         value = truncate_float_to_s32_r(4.0f);
-        part->unk_09 = value - 96;
-        part->unk_01 = 0;
+        part->draw_range = value - 96;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = 29400.0f;
         part->spin = random_integer_below(255);
@@ -80,10 +81,10 @@ char *spawn_attached_particle(int spin_speed, Moby *moby) {
 extern char *number_particle_lookup_tables[];
 extern int truncate_float_to_s32(float);
 
-/* Type 41: one of the pictures of digits, to show something while debugging. `timer` -1 stays. `blend` 255: `layer` has
-   the blend in its lowest bit.
-
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering/0027f660.c, FUN_L01_00285768. */
+/* Type 41: one of the pictures of digits, to show something while debugging. `timer` -1 stays. With a `blend`
+   of 255 the lowest bit of `layer` says how it is drawn: 1 adds, 0 blends.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/rendering/0027f660.c, FUN_L01_00285768. */
 char *spawn_number_particle(float size, void *pos, int moby, int digit, int color, unsigned char layer, short timer,
                             unsigned char blend) {
     Particle *part = (Particle *)create_part(PART_TYPE_NUMBER);
@@ -92,17 +93,17 @@ char *spawn_number_particle(float size, void *pos, int moby, int digit, int colo
         qcopy(&part->pos, pos);
         part->color = color;
         if (blend == 255) {
-            part->unk_09 = (layer >> 5) * 16 + truncate_float_to_s32(4.0f);
+            part->draw_range = (layer >> 5) * 16 + truncate_float_to_s32(4.0f);
             if (layer & 1) {
                 part->blend = PART_ADDS;
             } else {
                 part->blend = PART_BLENDS;
             }
         } else {
-            part->unk_09 = layer;
+            part->draw_range = layer;
             part->blend = blend;
         }
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = number_particle_lookup_tables[0][digit];
         part->size = size * PART_SIZE_ONE;
         part->timer = timer;
@@ -126,8 +127,8 @@ unsigned char *spawn_tween_particle(void *pos, int color_start, int color_end, i
         part->pos.f[2] += 0.05f;
         part->color = color_start;
         part->blend = PART_BLENDS;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 32;
-        part->unk_01 = 1;
+        part->draw_range = truncate_float_to_s32(4.0f) + 32;
+        part->shape = 1;
         part->texture = *novalis_part_type52_textures;
         part->timer = life;
         part->size = size_start * PART_SIZE_ONE;
@@ -149,12 +150,12 @@ unsigned char *spawn_spark_on_moby_particle(Moby *moby, char *pos, float *vel, M
     Particle *part = (Particle *)create_part(PART_TYPE_SPARK_ON_MOBY);
     if (part) {
         MobySparkData *data;
-        part->unk_09 = truncate_float_to_s32_r(4.0f) - 96;
+        part->draw_range = truncate_float_to_s32_r(4.0f) - 96;
         if (adds)
             part->blend = PART_ADDS;
         else
             part->blend = PART_BLENDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         data = (MobySparkData *)part->data;
         part->texture = **(unsigned char **)novalis_part_type74_textures;
         part->spin = rand();
@@ -189,7 +190,7 @@ void initialize_path_descriptor(PathWalk *walk) {
     int i;
     LevelPath *path;
     walk->started = 0;
-    walk->unk8 = 0;
+    walk->unk_08 = 0;
     walk->path = (LevelPath *)novalis_paths[walk->path_number];
     for (i = 0; i < walk->path->count; i++) {
         path = walk->path;
@@ -273,7 +274,7 @@ void *get_path_node(void *walk_of, int number) {
 
 INCLUDE_ASM("asm/overlays", func_L01_0028C5B8);
 INCLUDE_ASM("asm/overlays", func_L01_0028C5D0);
-/* The same for the number only. BUG: below 0 it counts back from one before the last. */
+/* As get_path_node, for the number only. BUG: below 0 it counts back from one before the last. */
 int resolve_path_node_index(PathWalk *walk, int number) {
     int last = walk->state < 0 ? 0 : walk->path->count - 1;
     if (number < 0) {
@@ -367,7 +368,8 @@ int path_node_index(PathWalk *walk, int number) __asm__("func_L01_0028C5F0");
 
 /* Measures the curve of every piece of a path into the w of its point, and returns the whole length. `show` draws the
    points and the curve with numbers.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering/0027f660.c, FUN_L01_0028bb90. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/rendering/0027f660.c, FUN_L01_0028bb90. */
 float compute_sampled_spline_path_lengths(float tension, float bias, PathWalk *walk, int show, void *moby) {
     Vec4 tangent;
     Vec4 next_tangent;

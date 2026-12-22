@@ -1,5 +1,5 @@
 /* The JP version. The shared one, in src/game/system/memcard.c, says what it does. */
-int check_memory_card(void) {
+int check_memory_card_at_start(void) {
     int type, free, format, cmd, result;
 
     result = sce_mc_get_info(memory_card_state_i[0], memory_card_state_i[1], &type, &free, &format);

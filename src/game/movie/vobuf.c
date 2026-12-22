@@ -1,3 +1,6 @@
+/*
+ * The ring of the unpacked pictures that wait to be shown.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"

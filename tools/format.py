@@ -14,6 +14,7 @@ The tools read source with line regexes, so --check also fails on:
   - a function whose return type is alone on the line above its name
   - a prototype without extern wrapped over two lines: its first line looks like a definition
   - an old-style (K&R) definition joined on one line
+  - a declaration or comment on the line of the brace that closes a body of only preprocessor lines
 """
 import concurrent.futures
 import re
@@ -32,6 +33,13 @@ WRAPPED_PROTO = re.compile(r"^(?!extern\b|typedef\b|#|__asm__|struct\b[^(]*\{)[A
 # An old-style definition joined on one line. Keep these in /* clang-format off */.
 JOINED_KR = re.compile(r"^(?!extern\b|typedef\b)[A-Za-z_][^;{}=\n]*\([A-Za-z_0-9, ]+\) +[A-Za-z_][^;(){}\n]*;[ \t]*\n\{", re.M)
 SPLIT_NAME = re.compile(r"^(?:static\s+|const\s+|unsigned\s+|struct\s+)*[A-Za-z_]\w*[ \t*]*\n[A-Za-z_]\w*\s*\([^;]*$", re.M)
+
+# A body of only preprocessor lines, as `void f(void) {`, `#include "body.inc"`, `}`, and then a line that is not
+# blank. clang-format takes such a body for empty and pulls the next line up: `} extern int x;`. That still compiles,
+# but tools/version_src.py and the counts of the other tools go by lines and lose it.
+DIRECTIVE = r"[ \t]*#(?:[^\n]*\\\n)*[^\n]*\n(?:[ \t]*\n)*"
+DIRECTIVE_BODY = re.compile(rf"(^[^\n]*\{{[ \t]*\n(?:[ \t]*\n)*(?:{DIRECTIVE})+\}}[ \t]*\n)(?=[ \t]*[^\s#}}])", re.M)
+PULLED_UP = re.compile(r"^[ \t]*#[^\n]*\n\}[ \t]*(?:extern\b|typedef\b|static\b|/\*|//)[^\n]*", re.M)
 
 
 def clang_format():
@@ -64,7 +72,13 @@ def squeeze(text):
     return "".join(parts)
 
 
+def separate_directive_bodies(text):
+    """A blank line after each body of only preprocessor lines: then clang-format leaves the next line where it is."""
+    return DIRECTIVE_BODY.sub(r"\1\n", text)
+
+
 def run_format(tool, rel, text):
+    text = separate_directive_bodies(text)
     result = subprocess.run([tool, "--style=file", f"--assume-filename={ROOT / rel}"], input=text, cwd=ROOT,
                             capture_output=True, text=True, errors="surrogateescape")
     if result.returncode:
@@ -78,6 +92,7 @@ def tool_problems(text):
     problems += ["return type on its own line: " + m.group(0).split("\n")[0] for m in SPLIT_NAME.finditer(text)]
     problems += ["wrapped prototype needs extern: " + m.group(0).split("\n")[0] for m in WRAPPED_PROTO.finditer(text)]
     problems += ["old-style definition joined: " + m.group(0).split("\n")[0] for m in JOINED_KR.finditer(text)]
+    problems += ["line pulled up to a closing brace: " + m.group(0).split("\n")[1] for m in PULLED_UP.finditer(text)]
     return problems
 
 

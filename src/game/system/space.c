@@ -1,8 +1,19 @@
+/*
+ * The ship of the hero and its flight from one level to the next. DoSpaceTransition is the whole way: the texts and
+ * films of the story, then the flight, which goes on until service_level_archive_load (loaders.c) has the next
+ * level and the memory card is done. The scenes in which the hero gets in and out play in the level
+ * (update_resident_gameplay_state). Drawing: the trails, the flames, the light on the ground, the planet and its
+ * name, and the glass of the ship with the world mirrored in it. See docs/game/system.md.
+ *
+ * space.cpp in the original source; text 0x22F128-0x233FF8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/voice.h"
 #include "structs/menu.h"
 #include "structs/moby.h"
 #include "structs/camera.h"
+#include "structs/collision.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/vector.h"
@@ -44,6 +55,8 @@
 #include "core/libc/printf_rand.h"
 #include "game/gameplay/camera.h"
 #include "enums/cheat.h"
+#include "structs/draw.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
 #include "enums/game_mode.h"
 #include "enums/item_id.h"
@@ -58,12 +71,7 @@
 #include "structs/space_flight.h"
 #include "structs/view.h"
 #include "structs/world_quad.h"
-
-/*
- * space.cpp in the original source; text 0x22F128-0x233FF8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "structs/level_file.h"
 
 extern char voice_pool[];
 
@@ -102,7 +110,7 @@ unsigned char build_object_rotation_matrix(void) {
     sceVu0RotMatrixX(m, m, ((CutsceneCameraKey *)key)->rot[0]);
     sceVu0RotMatrixY(m, m, rot[1]);
     sceVu0RotMatrixZ(m, m, rot[2]);
-    camera = (CameraSystem *)((char *)pos - 320);
+    camera = (CameraSystem *)CAMERA_FROM(pos, pos, to_view);
     camera->matrix[0].f[0] = -m[8];
     camera->matrix[1].f[0] = -m[0];
     camera->matrix[2].f[0] = m[4];
@@ -113,7 +121,8 @@ unsigned char build_object_rotation_matrix(void) {
     camera->matrix[1].f[2] = -m[2];
     camera->matrix[2].f[2] = m[6];
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-        FastVecCross((char *)pos + 544, (char *)pos + 560, (char *)pos + 528);
+        FastVecCross(CAMERA_FROM(pos, pos, matrix[1]), CAMERA_FROM(pos, pos, matrix[2]),
+                     CAMERA_FROM(pos, pos, matrix[0]));
     }
     return cut;
 }
@@ -147,7 +156,7 @@ void draw_light_flare(Moby *moby) {
             return;
         }
     }
-    q.tex0 = GetEffectTex(0);
+    q.tex0 = GetEffectTex(EFFECT_TEXTURE_LIGHT);
     q.tex1 = GS_TEX1_SMOOTH;
     q.alpha = GS_BLEND_FIXED(128) | GS_BLEND_MIX;
     q.clamp = 0;
@@ -199,6 +208,10 @@ void scale_vector_f(float, void *, void *) __asm__("func_001F9C30");
 
 long GetEffectTex_l(int) __asm__("func_001F4868");
 
+/* What the flames of a ship have in space: how bright they are, and how much they flicker (draw_ship_flames) */
+#define FLAMES_BRIGHTNESS 50
+#define FLAMES_FLICKER 10
+
 /* Draws the flames of a ship, some quads for each engine. Moby.command is how bright they are, and Moby.save_id how
    much that changes from frame to frame.
    Adapted from Lombyte's project (GPL-3.0): src/gameplay/fun_0022e1b0.c, FUN_0022e1b0. */
@@ -230,7 +243,7 @@ void DrawResidentEffectQuads(struct Moby *moby) {
             brightness += random_integer_below(*(short *)&moby->save_id);
         size = IntToFloat(brightness) * (flames[flame].f[3] / 40.0f);
         color = (brightness << 24) | 0x2058B0;
-        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533)
+        if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE)
             color = (brightness << 24) | 0x308000;
         for (corner = 0; corner < 4; corner++) {
             quad.color[corner] = color;
@@ -299,14 +312,15 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
     {
         int segment;
         for (segment = 0; segment < level_render_state.trail_count - 1; segment++) {
-            ring_index = (level_render_state.trail_newest - segment + 31) & 31;
+            ring_index =
+                (level_render_state.trail_newest - segment + SPACE_TRAIL_POINTS - 1) & (SPACE_TRAIL_POINTS - 1);
             secondary_current = &level_render_state.trail[1][ring_index];
             primary_current = &level_render_state.trail[0][ring_index];
-            secondary_next = &level_render_state.trail[1][(ring_index + 1) & 31];
+            secondary_next = &level_render_state.trail[1][(ring_index + 1) & (SPACE_TRAIL_POINTS - 1)];
             {
                 int engine;
-                primary_next = &level_render_state.trail[0][(ring_index + 1) & 31];
-                primary_after_next = &level_render_state.trail[0][(ring_index + 2) & 31];
+                primary_next = &level_render_state.trail[0][(ring_index + 1) & (SPACE_TRAIL_POINTS - 1)];
+                primary_after_next = &level_render_state.trail[0][(ring_index + 2) & (SPACE_TRAIL_POINTS - 1)];
                 for (engine = 0; engine < 2; engine++) {
                     FastVecSub(&workspace.across[0], secondary_current, primary_current);
                     FastVecSub(&workspace.across[1], primary_current, secondary_current);
@@ -340,7 +354,8 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
                             t = 1.0f - t * t;
                             fast_vec_normalize(position_first, &workspace.side[vertex],
                                                t * ((float *)&warp_trail_widths)[level_render_state.ship_model]);
-                            FastVecAdd(position_first, position_first, trail_point(engine, (ring_index + step) & 31));
+                            FastVecAdd(position_first, position_first,
+                                       trail_point(engine, (ring_index + step) & (SPACE_TRAIL_POINTS - 1)));
                             position_first++;
                         }
                     }
@@ -359,7 +374,8 @@ void build_resident_indexed_texture_warp_meshes(int unused) {
                             fast_vec_normalize(position_second, normal_second,
                                                (1.0f - t * t) *
                                                    ((float *)&warp_trail_widths)[level_render_state.ship_model]);
-                            FastVecAdd(position_second, position_second, trail_point(engine, (ring_index + step) & 31));
+                            FastVecAdd(position_second, position_second,
+                                       trail_point(engine, (ring_index + step) & (SPACE_TRAIL_POINTS - 1)));
                             normal_second++;
                             position_second++;
                         }
@@ -445,12 +461,6 @@ typedef struct SpaceArchive {
     s32 sounds; /* 0x64 */
 } SpaceArchive;
 
-/* LevelArchiveLoad: what service_level_archive_load is doing. */
-typedef struct LevelArchiveLoad {
-    u16 stage;
-    s16 busy;
-} LevelArchiveLoad;
-
 /* The colours of the trail for each ship, at the new and at the old end: alpha, blue, green, red. */
 typedef struct TrailColors {
     u32 newest;
@@ -458,6 +468,7 @@ typedef struct TrailColors {
 } TrailColors;
 
 #define SCENE_CHUNKS 70
+#define SEQUENCE_CLEARED 448 /* the part of a CutsceneState that starts from 0 */
 #define SPACE_TAN_HALF_FOV 0.63f
 
 /* KEPT: the plain name is declared as an int for its address. */
@@ -465,9 +476,9 @@ typedef struct TrailColors {
 /* The level shows no ship: Ratchet has none yet. */
 #define HAS_NO_SHIP(level) \
     ((level) == LEVEL_VELDIN1 || ((level) == LEVEL_NOVALIS && level_available[LEVEL_KERWAN] == 0))
-extern u8 D_0013E6C0[] MACRO_ADDR;
+extern u8 voice_volume_records[] MACRO_ADDR;
 extern u32 sound_bank_handle MACRO_ADDR;
-extern short D_0015EF48_m SDATA(D_0015EF48);
+extern short level_archive_load_stage_gp SDATA(D_0015EF48); /* level_archive_load_state.stage */
 extern LevelArchiveLoad level_archive_load_state MACRO_ADDR;
 extern f32 gFade MACRO_ADDR;
 extern f32 sky_shell_base_rot_z MACRO_ADDR;
@@ -484,9 +495,9 @@ extern f32 level_render_depth_by_mode[] NOT_SDA;
 extern f32 cam_mode_min_fov[] NOT_SDA;
 extern u8 level_available[20] NOT_SDA;
 
-/* One frame of the flight through space. It is a cutscene in parts of 96 frames: three parts of the way in any order,
+/* One frame of the flight through space. It is a cutscene in parts of 96 frames: four parts of the way in any order,
    over and over until the level is loaded, and then the arrival. The sky moves past the ship. */
-void update_level_gameplay_frame(void) {
+void update_flight_in_space(void) {
     Vec4 pos;
     Vec4 next_pos;
     Vec4 left_engine[4];
@@ -528,9 +539,10 @@ void update_level_gameplay_frame(void) {
     }
     if (SEQUENCE.frame == 1 && g_current_level_index_m != LEVEL_VELDIN1 &&
         (g_current_level_index_m != LEVEL_NOVALIS || level_available[LEVEL_KERWAN] != 0)) {
-        snd_reenable_command_flush();
-        snd_play_sound_vol_pan_pmpb(sound_bank_handle, level_render_state.scene, 1024, 0, 0, 0, 0, D_0013E6C0);
-        snd_reset_state_and_flush_commands();
+        snd_hold_command_batches();
+        snd_play_sound_vol_pan_pmpb(sound_bank_handle, level_render_state.scene, 1024, 0, 0, 0, 0,
+                                    voice_volume_records);
+        snd_release_command_batches();
         snd_FlushSoundCommands();
     }
     if (SEQUENCE.frame >= SEQUENCE.length) {
@@ -543,7 +555,8 @@ void update_level_gameplay_frame(void) {
             }
         }
         if (g_current_level_index_m != LEVEL_VELDIN1 &&
-            (g_current_level_index_m != LEVEL_NOVALIS || level_available[LEVEL_KERWAN] != 0) && D_0015EF48_m < 3) {
+            (g_current_level_index_m != LEVEL_NOVALIS || level_available[LEVEL_KERWAN] != 0) &&
+            level_archive_load_stage_gp < 3) {
             level_render_state.scenes_done = 0;
         }
         if (level_render_state.scenes_done < 2) {
@@ -557,7 +570,7 @@ void update_level_gameplay_frame(void) {
             level_render_state.trail_count = 0;
             level_render_state.scenes_done++;
             qcopy(&planet_pos_gp, &planet_start_pos_gp);
-            FastMemSet(&SEQUENCE, 0, 448);
+            FastMemSet(&SEQUENCE, 0, SEQUENCE_CLEARED);
             SEQUENCE.memory = level_resource_buffers.draw_lists[0] + current_vu_chain;
             SEQUENCE.memory2 = level_resource_buffers.draw_lists[1] + current_vu_chain;
             archive = (SpaceArchive *)level_resource_buffers.assets;
@@ -619,9 +632,9 @@ void update_level_gameplay_frame(void) {
             update_moby_animation_state(moby);
             FastMemCopy((char *)moby->cur_frame_data + 16, (void *)frame_data, 32);
             FastMemCopy((char *)moby->next_frame_data + 16, (void *)next_frame_data, 32);
-            moby->unk72 = 255;
+            moby->lod_dist = 255;
             moby->draw_dist = 511;
-            moby->unk71 = 255;
+            moby->bounds_frame = 255;
             refresh_moby_spatial_bounds(moby);
             moby->seq = moby->pclass->seq_count - 1;
             moby->next_seq = moby->pclass->seq_count - 1;
@@ -661,7 +674,7 @@ extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern MemoryCardState memory_card_state_r __asm__("D_0013D390");
 extern u8 level_available_base[];
 extern s32 game_frame_counter MACRO_ADDR;
-extern s32 font_state_gp SDATA(D_0015F704);
+extern s32 loaded_vu1_program_gp SDATA(D_0015F704);
 extern s32 render_sequence_time[];
 
 extern s64 GetEffectTex_r(s32) __asm__("func_001F4868");
@@ -689,12 +702,12 @@ void render_level_frame(void) {
     f32 tan_half_fov;
     ScreenExtent *screen;
     s64 texture;
-    append_gif_transfer_packet();
+    clear_large_picture();
     update_camera_view_matrices();
     free_moby_blend_slots();
     ResetGsRegisters();
     tan_half_fov = view_context.tan_half_fov;
-    font_state_gp = -1;
+    loaded_vu1_program_gp = VU_PROGRAM_NONE;
     if (tan_half_fov < SPACE_TAN_HALF_FOV) {
         view_context.tan_half_fov = SPACE_TAN_HALF_FOV;
     }
@@ -710,7 +723,7 @@ void render_level_frame(void) {
         DoGifPaging();
     }
     DrawMobys();
-    append_dma_tag(0x2080000);
+    append_dma_tag(CHAIN_PART_DONE(CHAIN_MOBYS));
     SetupGifPaging(1);
     if ((g_current_level_index_r != LEVEL_VELDIN1) &&
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
@@ -727,7 +740,7 @@ void render_level_frame(void) {
         ((g_current_level_index_r != LEVEL_NOVALIS) || (level_available_base[0] != 0))) {
         render_environment_mapped_object_r(render_sequence_slots[0]);
     }
-    if ((memory_card_state_r.state >= 3) || (memory_card_state_r.job >= 0)) {
+    if ((memory_card_state_r.state > CARD_IDLE) || (memory_card_state_r.job >= 0)) {
         VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
         quad_extent = 272.0f;
         texture = GetEffectTex_r(2);
@@ -744,7 +757,7 @@ void render_level_frame(void) {
         }
         emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32(gFade * 128.0f));
     }
-    VU1_syncChain(16);
+    VU1_syncChain(CHAIN_MOBYS);
     PatchMobyGifs();
 }
 
@@ -753,7 +766,7 @@ extern float g_frame_time MACRO_ADDR;
 
 /* Leaves six clouds of dust under the engines of a ship. They go up or down with `z`.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/effects/fun_0022f5b0.c, FUN_0022f5b0. */
-void emit_six_spark_effects(Moby *moby, float z) {
+void spawn_engine_dust(Moby *moby, float z) {
     float vel[4];
     float vel2[4];
     float pos[4];
@@ -783,7 +796,7 @@ void emit_six_spark_effects(Moby *moby, float z) {
 extern s32 pad0_pressed_s[] __asm__("D_0013CBE4");
 extern u8 item_available_s[] __asm__("D_0013D5C8");
 extern Hero g_hero_s __asm__("D_0013F450");
-extern u8 g_hero_field_20a5_s[] __asm__("D_001414F5");
+extern u8 hero_hidden_s[] __asm__("D_001414F5");
 extern struct MusicStreamState cd_read_state_s __asm__("D_001517D0");
 extern f32 frame_scale_s __asm__("D_0015EE60") MACRO_ADDR;
 extern f32 g_frame_time_s __asm__("D_0015EE6C") MACRO_ADDR;
@@ -830,8 +843,8 @@ extern void sample_path_s(LevelPath *, s32, void *, void *, s32, f32) __asm__("f
 extern void continue_audio_stream_if_ready_s(void) __asm__("func_00216960");
 extern void update_audio_stream_until_idle(s32);
 
-extern void update_level_gameplay_frame_s(void) __asm__("func_0022FDC0");
-extern void emit_six_spark_effects_s(Moby *, f32) __asm__("func_002308C8");
+extern void update_flight_in_space_s(void) __asm__("func_0022FDC0");
+extern void spawn_engine_dust_s(Moby *, f32) __asm__("func_002308C8");
 extern void draw_light_flare_s() __asm__("func_0022F258");
 extern void draw_trails_s() __asm__("func_0022F738");
 extern void render_environment_mapped_object_s() __asm__("func_00233AB8");
@@ -880,7 +893,7 @@ void update_resident_gameplay_state(void) {
         case SPACE_FLIGHT_LANDS:
             noop_callback_i();
             update_visible_resident_objects();
-            enqueue_voice_request();
+            run_sound_updaters();
             noop_callback_g();
             UpdateParts();
             gFade_s -= 0.125f;
@@ -952,15 +965,15 @@ void update_resident_gameplay_state(void) {
                     }
                 }
                 if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
-                    PauseAllSounds(MENU_OPEN);
-                    menu_system_s = 14;
+                    open_pause_menu(MENU_OPEN);
+                    menu_system_s = MENU_OPEN_PLANETS;
                     space_load_in_progress_s[0] = 1;
                     return;
                 }
-                g_game_mode_s = 0;
+                g_game_mode_s = GAME_MODE_PLAY;
                 music_Unpause();
                 space_load_in_progress_s[0] = 1;
-                g_hero_field_20a5_s[0] = 0;
+                hero_hidden_s[0] = 0;
                 noop_callback_j();
                 if (level_render_state.keeps_hero_place != 0) {
                     noop_callback_d();
@@ -1015,7 +1028,7 @@ void update_resident_gameplay_state(void) {
                 transform_vector_by_basis(&moby->pos, &moby->pos, &level_render_state.ship->rot_row0);
                 FastVecAdd(&moby->pos, &moby->pos, &level_render_state.ship->pos);
                 moby->rot.z = level_render_state.ship->rot.z;
-                moby->unk71 = 255;
+                moby->bounds_frame = 255;
                 refresh_moby_spatial_bounds_s(moby);
                 if (moby->oclass == MOBY_CLASS_RATCHET) {
                     if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
@@ -1063,20 +1076,20 @@ void update_resident_gameplay_state(void) {
                             level_render_state.mask->draw_dist = 64;
                             level_render_state.mask->flags |= 0x800 | MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
                             level_render_state.mask->spawn_frame = moby->spawn_frame;
-                            if (level_render_state.mask->pclass->unk06 != 0) {
-                                level_render_state.mask->unk73 = 24;
+                            if (level_render_state.mask->pclass->metal_part_count != 0) {
+                                level_render_state.mask->metal_dist = 24;
                             }
                         }
                         noop_callback_m(moby, level_render_state.mask);
                     }
                 }
                 if ((u16)moby->oclass - 531U < 3 /* the three ships */) {
-                    enqueue_callback_list_4(render_environment_mapped_object_s, moby);
+                    add_draw_callback_after_particles(render_environment_mapped_object_s, moby);
                     AddDrawCallback_s(draw_light_flare_s, moby);
                     if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                         if (sequence_s.frame < scale_game_frame_count(360)) {
                             s32 light = BLINK(sequence_s.frame);
-                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                                 moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                             } else {
                                 moby->glow_color = GREY(light);
@@ -1087,7 +1100,7 @@ void update_resident_gameplay_state(void) {
                             if (light >= 256) {
                                 light = 255;
                             }
-                            if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                            if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                                 moby->glow_color = (light << 8) | (light << 16);
                             } else {
                                 moby->glow_color = GREY(light);
@@ -1115,17 +1128,17 @@ void update_resident_gameplay_state(void) {
                     } else if (sequence_s.frame < scale_game_frame_count(240)) {
                         s32 light;
                         if (sequence_s.frame < scale_game_frame_count(200)) {
-                            emit_six_spark_effects_s(moby, g_frame_time_s * -4.0f);
-                            emit_six_spark_effects_s(moby, g_frame_time_s * -3.0f);
+                            spawn_engine_dust_s(moby, g_frame_time_s * -4.0f);
+                            spawn_engine_dust_s(moby, g_frame_time_s * -3.0f);
                         }
                         light = BLINK(sequence_s.frame);
-                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                        if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
                             moby->glow_color = GREY(light);
                         }
-                        moby->command = 50;
-                        moby->save_id = 10;
+                        moby->command = FLAMES_BRIGHTNESS;
+                        moby->save_id = FLAMES_FLICKER;
                         AddDrawCallback_s(DRAW_FLAMES, moby);
                     } else if (sequence_s.frame <= scale_game_frame_count(360)) {
                         s32 light;
@@ -1137,14 +1150,14 @@ void update_resident_gameplay_state(void) {
                         }
                         light =
                             (s32)((multiply_global_scale(360.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.25f));
-                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                        if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light << 8) | (light << 16);
                         } else {
                             moby->glow_color = GREY(light);
                         }
                     } else {
                         s32 light = BLINK(sequence_s.frame);
-                        if (moby->oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+                        if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
                             moby->glow_color = GREY(light);
@@ -1161,7 +1174,7 @@ void update_resident_gameplay_state(void) {
         case SPACE_FLIGHT_LEAVES:
             noop_callback_i();
             update_visible_resident_objects();
-            enqueue_voice_request();
+            run_sound_updaters();
             noop_callback_g();
             UpdateParts();
             if (level_render_state.timer == 0) {
@@ -1178,18 +1191,18 @@ void update_resident_gameplay_state(void) {
                 level_render_state.ship->next_seq = 2;
                 level_render_state.ship->anim_time = 0.0f;
                 update_moby_animation_state_s(level_render_state.ship);
-                level_render_state.ship->unk72 = 255;
+                level_render_state.ship->lod_dist = 255;
                 level_render_state.ship->collision = 0;
                 if (level_render_state.path >= 0) {
-                    level_render_state.ratchet = CreateMoby_s(0);
+                    level_render_state.ratchet = CreateMoby_s(MOBY_CLASS_RATCHET);
                     level_render_state.ratchet->draw_dist = 511;
-                    level_render_state.ratchet->unk72 = 255;
+                    level_render_state.ratchet->lod_dist = 255;
                     level_render_state.ratchet->collision = 0;
                     level_render_state.ratchet->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
                     level_render_state.ratchet->spawn_frame = g_hero_s.moby->spawn_frame;
-                    level_render_state.clank = CreateMoby_s(10);
+                    level_render_state.clank = CreateMoby_s(MOBY_CLASS_CLANK_10);
                     level_render_state.clank->draw_dist = 511;
-                    level_render_state.clank->unk72 = 255;
+                    level_render_state.clank->lod_dist = 255;
                     level_render_state.clank->collision = 0;
                     level_render_state.clank->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
                     level_render_state.clank->spawn_frame = g_hero_s.moby->spawn_frame;
@@ -1280,7 +1293,7 @@ void update_resident_gameplay_state(void) {
                         }
                     }
                     if (blend < 1.0f) {
-                        emit_six_spark_effects_s(level_render_state.ship, g_frame_time_s * -3.75f);
+                        spawn_engine_dust_s(level_render_state.ship, g_frame_time_s * -3.75f);
                     }
                 } else {
                     LevelPath *active_path;
@@ -1296,8 +1309,8 @@ void update_resident_gameplay_state(void) {
                         gFade_s = 0.0625f;
                     }
                     if (level_render_state.ship_model < 2) {
-                        level_render_state.ship->command = 50;
-                        level_render_state.ship->save_id = 10;
+                        level_render_state.ship->command = FLAMES_BRIGHTNESS;
+                        level_render_state.ship->save_id = FLAMES_FLICKER;
                         AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                     }
                     level_render_state.path_progress +=
@@ -1365,13 +1378,13 @@ void update_resident_gameplay_state(void) {
             break;
 
         case SPACE_FLIGHT_IN_SPACE:
-            update_level_gameplay_frame_s();
+            update_flight_in_space_s();
             break;
-        case 1:
-        case 2:
-        case 5:
-        case 6:
-        case 7:
+        case SPACE_FLIGHT_STAGE_1:
+        case SPACE_FLIGHT_STAGE_2:
+        case SPACE_FLIGHT_STAGE_5:
+        case SPACE_FLIGHT_STAGE_6:
+        case SPACE_FLIGHT_SHIP_STANDS:
             break;
     }
 }
@@ -1386,12 +1399,12 @@ void dispatch_game_state_update(void) {
         switch (ship_substate) {
             case SPACE_FLIGHT_BOARDS:
             case SPACE_FLIGHT_LANDS:
-                prepare_debug_profiler_render();
+                draw_frame_without_hud();
                 break;
             case SPACE_FLIGHT_LEAVES:
             case SPACE_FLIGHT_SHIP_STANDS:
-                *(int *)&draw_enable_mask = 0x7F;
-                DrawDebugProfiler();
+                *(int *)&draw_enable_mask = DRAW_GAME_SCENE;
+                draw_whole_frame();
                 break;
             case SPACE_FLIGHT_IN_SPACE:
                 render_level_frame();
@@ -1401,22 +1414,6 @@ void dispatch_game_state_update(void) {
 }
 
 extern s32 current_vu_chain MACRO_ADDR;
-
-/* SpaceArchive.class_textures: a texture of the classes. */
-typedef struct ClassTextureRow {
-    s32 offset; /* 0x00 */
-    u16 width; /* 0x04 */
-    u16 height; /* 0x06 */
-    s32 unk08[2];
-} ClassTextureRow;
-
-/* SpaceArchive.classes */
-typedef struct SpaceClassRow {
-    s32 offset; /* 0x00 0: no model */
-    s32 oclass; /* 0x04 */
-    s32 unk08[2];
-    u8 textures[16]; /* 0x10 */
-} SpaceClassRow;
 
 extern s32 white_fade_level MACRO_ADDR;
 extern s32 g_gs_texture_allocation_base MACRO_ADDR;
@@ -1454,17 +1451,22 @@ extern u8 level_init_cleared_block2[];
 
 extern s32 submit_audio_stream_io_request(void *buf, u32 lsn, u32 sectors);
 
-extern void store_sound_bank_handle_callback();
+extern void store_handle_callback();
+
+#define ARCHIVE_PACKED 0x400000 /* it is read here, and unpacked to the start of the memory */
+#define MOBY_LIST_SIZE 16384
+#define VARS_SIZE 8192
+
 /* Gets everything for a flight from the disc: its classes, textures, sounds, the sky and the first scene. */
 void initialize_level_runtime(void) {
     s64 tex0[4];
     SpaceArchive *archive;
     s32 data;
     s32 class_texture_data;
-    ClassTextureRow *class_textures;
-    ClassTextureRow *unused_row;
+    LevelTextureRow *class_textures;
+    LevelTextureRow *unused_row;
     s32 *output;
-    SpaceClassRow *class_row;
+    LevelClassRow *class_row;
     s32 *texture_offsets;
     s32 language;
     s32 archive_bytes;
@@ -1483,7 +1485,7 @@ void initialize_level_runtime(void) {
     level_render_state.timer = -1;
     gFade = 1.0f;
     g_hero_moby = 0;
-    current_vu_chain = 0x100000;
+    current_vu_chain = 1024 * 1024;
     space_load_in_progress_m = 0;
     white_fade_level = 0;
     InitMemSlots();
@@ -1491,17 +1493,17 @@ void initialize_level_runtime(void) {
     g_gs_texture_allocation_start = g_gs_texture_allocation_base;
     FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, 2048);
-    FastMemSet(resident_class_material_maps, -1, 3584);
+    FastMemSet(resident_class_material_maps, -1, sizeof(resident_class_material_maps));
     FastMemSet(resident_class_original_field_2c, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
-    submit_audio_stream_io_request(level_resource_buffers.assets + 4194304, disc_table.unk13B8.sector,
-                                   disc_table.unk13B8.size);
+    submit_audio_stream_io_request(level_resource_buffers.assets + ARCHIVE_PACKED, disc_table.space_flight.sector,
+                                   disc_table.space_flight.size);
     FadeToBlack(scale_game_frame_count(12));
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     flush_cache(0);
-    archive_bytes = fast_decompress(level_resource_buffers.assets + 4194304, level_resource_buffers.assets);
+    archive_bytes = fast_decompress(level_resource_buffers.assets + ARCHIVE_PACKED, level_resource_buffers.assets);
     flush_cache(0);
     archive = (SpaceArchive *)level_resource_buffers.assets;
     upload_texture_images((s32)archive + archive->textures, archive->texture_count,
@@ -1509,23 +1511,25 @@ void initialize_level_runtime(void) {
     data = (s32)archive + archive->data;
     class_texture_data = data + archive->class_texture_data;
     special_material_template[0] =
-        (s32)((g_gs_texture_allocation_base + archive->special_image) >> 8) | 0x1D308000 | ((s64)0xB800 << 19) |
-        ((s64)((g_gs_texture_allocation_base + archive->special_palette) >> 8) << 37) | 0x8000000000000000LL;
-    special_material_template[1] = 0x0000FFA0000000E0LL;
-    special_material_template[2] = 0x0040000400004000LL;
-    class_textures = (ClassTextureRow *)((s32)archive + archive->class_textures);
+        (s32)((g_gs_texture_allocation_base + archive->special_image) >> 8) |
+        (s32)(GS_TEX0_BUFFER_WIDTH(128 / 64) | GS_TEX0_PIXELS(GS_PIXELS_8) | GS_TEX0_WIDTH_LOG2(7)) |
+        (s64)(GS_TEX0_HEIGHT_LOG2(7) | GS_TEX0_HAS_ALPHA) |
+        ((s64)((g_gs_texture_allocation_base + archive->special_palette) >> 8) << 37) | (s64)GS_TEX0_LOAD_PALETTE;
+    special_material_template[1] = 0x0000FFA0000000E0LL; /* TEX1: linear filter */
+    special_material_template[2] = 0x0040000400004000LL; /* MIPTBP1: no smaller copies */
+    class_textures = (LevelTextureRow *)((s32)archive + archive->class_textures);
     resident_indexed_texture_count = archive->class_texture_count;
     for (n = 0; n < resident_indexed_texture_count; n++) {
         moby_texture_lookup_table[n] =
-            class_texture_data + class_textures[n].offset + (log2dim(class_textures[n].width) << 28);
+            class_texture_data + class_textures[n].pixels + (log2dim(class_textures[n].width) << 28);
     }
     FastMemCopy(resident_indexed_textures, class_textures, resident_indexed_texture_count * 16);
     relocate_sky_definition(data + archive->sky);
-    class_row = (SpaceClassRow *)((s32)archive + archive->classes);
+    class_row = (LevelClassRow *)((s32)archive + archive->classes);
     resident_moby_class_count = 0;
     for (k = 0; k < archive->class_count; k++) {
-        register_moby_class(class_row->offset == 0 ? 0 : data + class_row->offset,
-                            (s32)archive + archive->class_textures, (s32)class_row->textures, class_row->oclass);
+        register_moby_class(class_row->data == 0 ? 0 : data + class_row->data, (s32)archive + archive->class_textures,
+                            (s32)class_row->textures, class_row->class_id);
         class_row++;
     }
     level_texture_payload_address = data + archive->material_data;
@@ -1544,7 +1548,9 @@ void initialize_level_runtime(void) {
     }
     upload_mip_texture((s32)texture_offsets + texture_offsets[g_current_level_index_m + 1], tex0);
     resident_quad_texture = tex0[0];
-    upload_mip_texture((s32)texture_offsets + texture_offsets[language * 19 + g_current_level_index_m + 20], tex0);
+    upload_mip_texture((s32)texture_offsets +
+                           texture_offsets[language * LEVEL_COUNT + g_current_level_index_m + LEVEL_COUNT + 1],
+                       tex0);
     gs_cursor = g_gs_texture_allocation_cursor + 8192;
     memory = level_resource_buffers.assets + archive_bytes;
     g_gs_texture_allocation_cursor = gs_cursor;
@@ -1556,21 +1562,21 @@ void initialize_level_runtime(void) {
     FastMemZero16(dir_lights, 1024);
     FastMemCopy(dir_lights, default_directional_light_template, 64);
     resident_object_pool = memory;
-    FastMemSet(memory, 0, 16384);
-    memory += 16384;
+    FastMemSet(memory, 0, MOBY_LIST_SIZE);
+    memory += MOBY_LIST_SIZE;
     moby_instance_end = resident_object_pool;
     resident_object_pool[32] = MOBY_LIST_END;
     g_moby_vars = memory;
-    memory += 8192;
+    memory += VARS_SIZE;
     part_instance_pool = memory;
     part_slot_high_water = -1;
-    moby_instance_perm_end = resident_object_pool + 16128;
+    moby_instance_perm_end = resident_object_pool + MOBY_LIST_SIZE - sizeof(Moby);
     part_slot_search_start = 0;
     part_active_count = 0;
     FastMemZero16(part_slot_bitmap, 512);
     ResetDrawGlobals();
     occl_fog_count = 500;
-    part_clip_dist = 2048000;
+    part_clip_dist = 2000 * 1024;
     scene = (rand() >> 16) & 3;
     level_render_state.scenes_done = 0;
     level_render_state.scene = scene;
@@ -1582,7 +1588,7 @@ void initialize_level_runtime(void) {
         level_render_state.scene = SPACE_SCENE_ARRIVES;
         level_render_state.scenes_done = 2;
     }
-    FastMemSet(&SEQUENCE, 0, 448);
+    FastMemSet(&SEQUENCE, 0, SEQUENCE_CLEARED);
     FastMemSet(level_init_cleared_block, 0, 64);
     FastMemSet(level_init_cleared_block2, 0, 64);
     scene_offsets = archive->scenes;
@@ -1601,7 +1607,7 @@ void initialize_level_runtime(void) {
     }
     parse_space_scene_chunk(0);
     sound_bank_handle = 0xFFFFFFFF;
-    snd_BankLoadFromEE_CB(data + archive->sounds, store_sound_bank_handle_callback, (u32)&sound_bank_handle);
+    snd_BankLoadFromEE_CB(data + archive->sounds, store_handle_callback, (u32)&sound_bank_handle);
     do {
         flush_cache(0);
         sce_gs_sync_v(0);
@@ -1643,13 +1649,13 @@ extern int g_screen_extent[];
 extern char loading_quad_packet_header_template[];
 
 /* The place in a texture, 0 to 1, as the GS takes it: an ST value. */
-typedef union TexturePlace {
+typedef union TexturePoint {
     struct {
         float u;
         float v;
     } f;
     long bits;
-} TexturePlace;
+} TexturePoint;
 
 #define SCREEN_DEPTH_FRONT ((long)0xFFFFF0 << 32)
 
@@ -1660,7 +1666,7 @@ void append_scrolling_textured_quad(int x, int y, int width, int height, unsigne
     int x1 = (x + width) * 16 + g_screen_extent[4] - 8;
     int y0 = y * 16 + g_screen_extent[5] - 8;
     int y1 = (y + height) * 16 + g_screen_extent[5] - 8;
-    TexturePlace uv[4];
+    TexturePoint uv[4];
     long *regs;
     int *base;
 
@@ -1697,12 +1703,20 @@ void append_scrolling_textured_quad(int x, int y, int width, int height, unsigne
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 96);
 }
 
-typedef struct {
-    u64 q[12];
-} sceGsLoadImage __attribute__((aligned(16)));
-
 /* The file of the pictures is read here, then unpacked to the start of the memory for levels. */
 #define SLIDES_PACKED 0x100000
+
+/* The start of the unpacked file: where each picture (PictureFile) is in it. */
+typedef struct SlideArchive {
+    s32 unk_00; /* 0x00 from the disc; nothing reads it */
+    s32 back; /* 0x04 64 x 64 */
+    s32 slides[1]; /* 0x08 512 x 64, one for each text */
+} SlideArchive;
+
+/* KEPT: archive->slides[n], with the sum in the order of the game. */
+#define SLIDE(n) (*(s32 *)((u8 *)archive + (n) * 4 + 8))
+#define PALETTE_AT(offset) ((s32)((PictureFile *)((u8 *)archive + (offset)))->palette)
+#define PIXELS_AT(offset) ((s32)((PictureFile *)((u8 *)archive + (offset)))->pixels)
 
 extern s32 wait_for_graphics_pipeline_idle_r(s32 a0, s32 a1) __asm__("func_00120858");
 
@@ -1714,15 +1728,15 @@ extern s32 submit_audio_stream_io_request(void *a0, u32 a1, u32 a2);
    prepare_loading_slide_textures. */
 void prepare_loading_slide_textures(s32 language, s32 first_slide, s32 second_slide, u64 *back_tex0, u64 *first_tex0,
                                     u64 *second_tex0) {
-    s32 places[6];
-    sceGsLoadImage load;
+    s32 blocks[6]; /* of the palette and the picture of each texture */
+    GsLoadImage load;
     u64 *first_out;
     u64 *second_out;
     s32 n;
-    s32 *place_out;
+    s32 *block_out;
     s32 bytes;
     s32 image;
-    s32 archive;
+    SlideArchive *archive;
     LevelMemory *memory;
 
     first_out = first_tex0;
@@ -1730,78 +1744,77 @@ void prepare_loading_slide_textures(s32 language, s32 first_slide, s32 second_sl
     memory = &level_resource_buffers;
     submit_audio_stream_io_request((void *)(memory->assets + SLIDES_PACKED), disc_table.loading_slides[language].sector,
                                    disc_table.loading_slides[language].size);
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     flush_cache(0);
     fast_decompress(memory->assets + SLIDES_PACKED, memory->assets);
     flush_cache(0);
-    archive = memory->assets;
+    archive = (SlideArchive *)memory->assets;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
     g_gs_texture_allocation_start = g_gs_texture_allocation_base;
-    place_out = places;
+    block_out = blocks;
     for (n = 0; n < 6; n++) {
         if (n == 0) {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            bytes = 1024;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + 4)) + 32;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, GS_PIXELS_32, 0, 0, 16, 16);
+            bytes = GS_PALETTE_SIZE;
+            image = PALETTE_AT(archive->back);
         } else if (n == 1) {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 19, 0, 0, 64, 64);
-            bytes = 4096;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + 4)) + 1056;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, GS_PIXELS_8, 0, 0, 64, 64);
+            bytes = 64 * 64;
+            image = PIXELS_AT(archive->back);
         } else if (n == 2) {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            bytes = 1024;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + first_slide * 4 + 8)) + 32;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, GS_PIXELS_32, 0, 0, 16, 16);
+            bytes = GS_PALETTE_SIZE;
+            image = PALETTE_AT(SLIDE(first_slide));
         } else if (n == 3) {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 512, 64);
-            bytes = 32768;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + first_slide * 4 + 8)) + 1056;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 512 / 64, GS_PIXELS_8, 0, 0, 512,
+                                 64);
+            bytes = 512 * 64;
+            image = PIXELS_AT(SLIDE(first_slide));
         } else if (n == 4) {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, 0, 0, 0, 16, 16);
-            bytes = 1024;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + second_slide * 4 + 8)) + 32;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 1, GS_PIXELS_32, 0, 0, 16, 16);
+            bytes = GS_PALETTE_SIZE;
+            image = PALETTE_AT(SLIDE(second_slide));
         } else {
-            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 8, 19, 0, 0, 512, 64);
-            bytes = 32768;
-            image = (s32)((u8 *)archive + *(s32 *)((u8 *)archive + second_slide * 4 + 8)) + 1056;
+            sceGsSetDefLoadImage(&load, (g_gs_texture_allocation_cursor << 8) >> 16, 512 / 64, GS_PIXELS_8, 0, 0, 512,
+                                 64);
+            bytes = 512 * 64;
+            image = PIXELS_AT(SLIDE(second_slide));
         }
         flush_cache(0);
         sceGsExecLoadImage(&load, image);
         wait_for_graphics_pipeline_idle_r(0, 0);
-        *place_out = g_gs_texture_allocation_cursor >> 8;
+        *block_out = g_gs_texture_allocation_cursor >> 8;
         g_gs_texture_allocation_cursor = g_gs_texture_allocation_cursor + bytes;
-        place_out++;
+        block_out++;
     }
     /* Each TEX0 combines an image base with its paired palette base. */
     {
-        u64 palette_bits = ((u64)places[0] << 37) | (0xB000ULL << 19);
-        u64 image_bits = (u64)(places[1] | 0x19304000);
-        *back_tex0 = (image_bits | palette_bits) | (1ULL << 63);
+        u64 palette_bits = GS_TEX0_PALETTE_BLOCK(blocks[0]) | (GS_TEX0_HEIGHT_LOG2(6) | GS_TEX0_HAS_ALPHA);
+        u64 image_bits =
+            (u64)(blocks[1] | (s32)(GS_TEX0_BUFFER_WIDTH(1) | GS_TEX0_PIXELS(GS_PIXELS_8) | GS_TEX0_WIDTH_LOG2(6)));
+        *back_tex0 = (image_bits | palette_bits) | GS_TEX0_LOAD_PALETTE;
     }
     {
-        u64 image_bits = (u64)(places[3] | 0x25320000);
-        u64 palette_bits = ((u64)places[2] << 37) | (0xB000ULL << 19);
-        *first_out = (image_bits | palette_bits) | (1ULL << 63);
+        u64 image_bits = (u64)(blocks[3] | (s32)(GS_TEX0_BUFFER_WIDTH(512 / 64) | GS_TEX0_PIXELS(GS_PIXELS_8) |
+                                                 GS_TEX0_WIDTH_LOG2(9)));
+        u64 palette_bits = GS_TEX0_PALETTE_BLOCK(blocks[2]) | (GS_TEX0_HEIGHT_LOG2(6) | GS_TEX0_HAS_ALPHA);
+        *first_out = (image_bits | palette_bits) | GS_TEX0_LOAD_PALETTE;
     }
     {
-        u64 image_bits = (u64)(places[5] | 0x25320000);
-        u64 palette_bits = ((u64)places[4] << 37) | (0xB000ULL << 19);
-        *second_out = (image_bits | palette_bits) | (1ULL << 63);
+        u64 image_bits = (u64)(blocks[5] | (s32)(GS_TEX0_BUFFER_WIDTH(512 / 64) | GS_TEX0_PIXELS(GS_PIXELS_8) |
+                                                 GS_TEX0_WIDTH_LOG2(9)));
+        u64 palette_bits = GS_TEX0_PALETTE_BLOCK(blocks[4]) | (GS_TEX0_HEIGHT_LOG2(6) | GS_TEX0_HAS_ALPHA);
+        *second_out = (image_bits | palette_bits) | GS_TEX0_LOAD_PALETTE;
     }
 }
 
 extern u8 second_clear_packet[];
-/* KEPT: the place to write in the draw list, as a union. */
-union PacketCursor {
-    s32 *words;
-    u8 *bytes;
-    s32 addr;
-};
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
 extern ScreenExtent g_screen_extent_r2 __asm__("D_0013E600");
 /* KEPT: the parts of level_archive_load_state, declared with no size so that they are not small data. */
 extern s16 level_archive_load_state_r[] __asm__("D_0015EF48") MACRO_ADDR;
 extern s16 level_archive_load_busy_r[] __asm__("D_0015EF4A") MACRO_ADDR;
-extern void read_file_entry_with_retry_r(s32) __asm__("func_0012F4A8");
+extern void load_level_archive_table_r(s32) __asm__("func_0012F4A8");
 
 extern void DrawTexturedQuad_r(s32, s32, s32, s32, s32, s32, s32, s32, u64, u64) __asm__("func_001F5800");
 
@@ -1814,7 +1827,7 @@ extern void VU1_addGSregister_r2(s32, u64) __asm__("func_00234C98");
    after the first. With `loads_level` it loads the level at the same time, and stays until that is done.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/play_level_loading_slides.c, play_level_loading_slides. */
-void play_level_loading_slides(s32 language, s32 first_slide, s32 second_slide, s32 duration, s32 loads_level) {
+void show_story_slides(s32 language, s32 first_slide, s32 second_slide, s32 duration, s32 loads_level) {
     u64 back_tex0;
     u64 first_tex0;
     u64 second_tex0;
@@ -1827,13 +1840,14 @@ void play_level_loading_slides(s32 language, s32 first_slide, s32 second_slide, 
 
     prepare_loading_slide_textures(language, first_slide, second_slide, &back_tex0, &first_tex0, &second_tex0);
     if (loads_level != 0) {
-        read_file_entry_with_retry_r((*(s32 *)&g_current_level_index));
+        load_level_archive_table_r((*(s32 *)&g_current_level_index));
         level_archive_load_state_r[0] = 0;
         level_archive_load_busy_r[0] = 0;
     }
     sce_gs_sync_v(0);
     VU1_initChain();
-    for (frame = 0; frame < duration && memory_card_state_r.state < 3 && memory_card_state_r.job < 0; frame++) {
+    for (frame = 0; frame < duration && memory_card_state_r.state <= CARD_IDLE && memory_card_state_r.job < 0;
+         frame++) {
         alpha = 128;
         ResetGsRegisters();
         PutDrawBufferSmall();
@@ -1873,7 +1887,7 @@ void play_level_loading_slides(s32 language, s32 first_slide, s32 second_slide, 
         }
         memcard_update_state();
         Menu_RunStateHandler();
-        VU1_syncChain(1);
+        VU1_syncChain(CHAIN_END);
         sce_gs_sync_v(0);
         ResetGsRegistersPr();
         VU1_sendChain();
@@ -1891,12 +1905,7 @@ void play_level_loading_slides(s32 language, s32 first_slide, s32 second_slide, 
     FadeToBlack(2);
 }
 
-/* The start of coll_output. */
-typedef struct CollisionOutput {
-    int pad0[4];
-    unsigned int flags; /* 0x10 */
-} CollisionOutput;
-extern CollisionOutput coll_output;
+extern CollisionHit coll_output;
 /* KEPT: level_available and others once more, declared so that their address is loaded the other way. */
 extern u8 level_available_b[16] __asm__("D_0013DE48");
 /* For each level: 0 never there, LEVEL_FINISHED its story is over. */
@@ -1908,11 +1917,11 @@ extern MemoryCardState memory_card_state_b __asm__("D_0013D390");
 extern char *level_sound_defs MACRO_ADDR;
 extern int game_frame_counter MACRO_ADDR;
 extern int sound_bank_handle_m __asm__("D_0015EE5C") MACRO_ADDR;
-extern short D_0015EF48_m SDATA(D_0015EF48);
+extern short level_archive_load_stage_gp SDATA(D_0015EF48); /* level_archive_load_state.stage */
 extern int level_archive_load_busy_i __asm__("D_0015EF4A") MACRO_ADDR;
 extern char unloaded_sound_bank_format[];
 
-extern void play_level_loading_slides(int, int, int, int, int);
+extern void show_story_slides(int, int, int, int, int);
 extern void initialize_level_runtime(void);
 
 extern void update_resident_gameplay_state(void);
@@ -1940,15 +1949,15 @@ void DoSpaceTransition(void) {
     }
     flush_cache(0);
     snd_set_reverb_ex(2, 0, 0, 0, 0);
-    snd_reset_state_and_flush_commands();
+    snd_release_command_batches();
     snd_FlushSoundCommands();
     sound_StopAllSounds();
     music_Stop();
     cd_read_state_b.updates_suspended = 1;
     if (level_sound_defs != 0) {
-        snd_UnloadBank(*(int *)(level_sound_defs + 28));
+        snd_UnloadBank(((VoiceDefinition *)level_sound_defs)->bank);
         snd_ResolveBankXREFS();
-        STUB_printf(unloaded_sound_bank_format, *(int *)(level_sound_defs + 28));
+        STUB_printf(unloaded_sound_bank_format, ((VoiceDefinition *)level_sound_defs)->bank);
     }
     sound_bank_handle_m = 0;
     snd_StreamSafeCdCallback(0);
@@ -1962,64 +1971,64 @@ void DoSpaceTransition(void) {
     view_context_b.fog_far_intensity = 128.0f;
     SetBackgroundColor(0, 0, 0);
     if (space_load_level < 0) {
-        while (memory_card_state_b.state >= 3 || memory_card_state_b.job >= 0) {
+        while (memory_card_state_b.state > CARD_IDLE || memory_card_state_b.job >= 0) {
             memcard_update_state();
             Menu_RunStateHandler();
         }
         FadeToBlack(scale_game_frame_count(6));
         g_current_level_index_m = space_load_level;
         load_level_chunk_from_disc();
-        sce_cd_sync_s(0);
+        sce_cd_sync(0);
         cd_read_state_b.updates_suspended = 0;
         DMAC_VIF1_Disable();
         return;
     }
     if (space_load_level == LEVEL_VELDIN1 && level_visit_state[LEVEL_VELDIN1] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(language, 0, 1, scale_game_frame_count(240), 0);
+        show_story_slides(language, 0, 1, scale_game_frame_count(240), 0);
         play_level_transition_movie(0);
-        play_level_loading_slides(language, 2, 2, scale_game_frame_count(180), 0);
+        show_story_slides(language, 2, 2, scale_game_frame_count(180), 0);
         play_level_transition_movie(1);
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(language, 3, 4, scale_game_frame_count(240), 1);
+        show_story_slides(language, 3, 4, scale_game_frame_count(240), 1);
         play_level_transition_movie(2);
     } else if (g_current_level_index_m == LEVEL_VELDIN1 && space_load_level == LEVEL_NOVALIS &&
                level_visit_state[LEVEL_NOVALIS] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(language, 5, 6, scale_game_frame_count(240), 0);
+        show_story_slides(language, 5, 6, scale_game_frame_count(240), 0);
         play_level_transition_movie(3);
         play_level_transition_movie(4);
-        play_level_loading_slides(language, 7, 7, scale_game_frame_count(180), 0);
+        show_story_slides(language, 7, 7, scale_game_frame_count(180), 0);
         play_level_transition_movie(5);
         level_visit_state[g_current_level_index_m] = LEVEL_FINISHED;
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(language, 8, 8, scale_game_frame_count(240), 1);
+        show_story_slides(language, 8, 8, scale_game_frame_count(240), 1);
     } else {
         if (space_load_level == LEVEL_EUDORA && level_visit_state[LEVEL_EUDORA] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 9, 10, scale_game_frame_count(240), 0);
+            show_story_slides(language, 9, 10, scale_game_frame_count(240), 0);
             play_level_transition_movie(6);
         }
         if (g_current_level_index_m == LEVEL_UMBRIS && level_visit_state[LEVEL_UMBRIS] != LEVEL_FINISHED &&
             level_available_b[LEVEL_BATALIA] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 11, 11, scale_game_frame_count(240), 0);
+            show_story_slides(language, 11, 11, scale_game_frame_count(240), 0);
             play_level_transition_movie(7);
         }
         if (space_load_level == LEVEL_GEMLIK && level_visit_state[LEVEL_GEMLIK] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 12, 13, scale_game_frame_count(240), 0);
+            show_story_slides(language, 12, 13, scale_game_frame_count(240), 0);
             play_level_transition_movie(8);
         }
         if (g_current_level_index_m == LEVEL_OLTANIS && level_visit_state[LEVEL_OLTANIS] != LEVEL_FINISHED &&
             level_available_b[LEVEL_QUARTU] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 14, 14, scale_game_frame_count(240), 0);
+            show_story_slides(language, 14, 14, scale_game_frame_count(240), 0);
             play_level_transition_movie(9);
         }
         if (space_load_level == LEVEL_KALEBO3 && level_visit_state[LEVEL_KALEBO3] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 15, 16, scale_game_frame_count(240), 0);
+            show_story_slides(language, 15, 16, scale_game_frame_count(240), 0);
             play_level_transition_movie(10);
         }
         if ((unsigned int)g_current_level_index_m < LEVEL_COUNT) {
@@ -2037,24 +2046,24 @@ void DoSpaceTransition(void) {
         *(short *)&level_archive_load_busy_i = 1;
         is_loaded = 0;
         g_current_level_index_m = space_load_level;
-        D_0015EF48_m = 0;
+        level_archive_load_stage_gp = 0;
         initialize_level_runtime();
-        read_file_entry_with_retry(g_current_level_index_m);
+        load_level_archive_table(g_current_level_index_m);
         while (space_load_in_progress_m == 0) {
             VU1_sendChain();
             VU1_swapChain();
             PutDrawBufferSmall();
-            append_palette_transfer_packet();
+            make_small_picture();
             PutDrawBufferLarge();
             UpdatePad();
             update_resident_gameplay_state();
             dispatch_game_state_update();
             memcard_update_state();
             Menu_RunStateHandler();
-            VU1_syncChain(1);
+            VU1_syncChain(CHAIN_END);
             sce_gs_sync_v(0);
             game_frame_counter++;
-            tick_space_transition();
+            count_play_time();
             if (!is_loaded) {
                 is_loaded = service_level_archive_load();
             }
@@ -2065,18 +2074,18 @@ void DoSpaceTransition(void) {
                 sce_gs_sync_v(0);
                 memcard_update_state();
                 Menu_RunStateHandler();
-                tick_space_transition();
+                count_play_time();
             } while (service_level_archive_load() == 0);
         }
-        while (memory_card_state_b.state != 2 || memory_card_state_b.job >= 0) {
+        while (memory_card_state_b.state != CARD_IDLE || memory_card_state_b.job >= 0) {
             flush_cache(0);
             sce_gs_sync_v(0);
             memcard_update_state();
             Menu_RunStateHandler();
-            tick_space_transition();
+            count_play_time();
         }
     }
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     cd_read_state_b.updates_suspended = 0;
     DMAC_VIF1_Disable();
 }

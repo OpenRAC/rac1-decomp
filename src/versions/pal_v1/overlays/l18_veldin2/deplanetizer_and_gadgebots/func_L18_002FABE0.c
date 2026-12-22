@@ -1,92 +1,59 @@
 extern float D_E1_L18_001624DC MACRO_ADDR;
-/* The PAL v1.00 version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c,
-   says what it does. */
-void draw_three_scaled_camera_facing_quads(void) {
-    extern ML_9780 veldin2_cutscene_state;
-    extern int scale_ticks(int);
-    extern unsigned long GetEffectTex_v(int) __asm__("func_001F4868");
-    extern void VU1_addGSregister(int, long);
-    extern void transform_vector_by_basis(void *, void *, void *);
-    extern void FastVecAdd(void *, void *, void *);
-    extern void FastVecSub(void *, void *, void *);
-    extern void vec_scale_to_length(void *, void *, float);
-    extern void FastVecCross(void *, void *, void *);
-    extern void FastVecScale(void *, void *, float);
-    extern void transform_vector(void *, void *, void *);
-    extern void draw_world_quad(void *, void *, int);
-    extern short deplanetizer_quads_start_tick;
-    extern char deplanetizer_camera_rotation_basis[];
-    extern short deplanetizer_flare_outer_color;
-    extern short deplanetizer_flare_inner_color;
-    extern float veldin2_deplanetizer_quad_corners[4][4];
-    Pk_9780 pk;
-    float mat[4][4];
+/* The PAL v1.00 version: the same as the shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, but for
+   the address of deplanetizer_flare_cam_offset_w. */
+void draw_deplanetizer_flash(void) {
+    WorldQuad quad;
+    float to_level[4][4];
     float up[4];
     int i;
     int color;
-    float tilt;
-    char *target;
+    float height;
 
-    if (veldin2_cutscene_state.n == scale_ticks((*(int *)&deplanetizer_quads_start_tick) + 1)) {
+    if (SCENE_FRAME == scale_ticks(deplanetizer_flash_start_tick + 1)) {
         deplanetizer_camera_quad_local_offset_x = 1.0f;
         l18_deplanetizer_camera_quad_local_offset_y = 0.0f;
-        if (veldin2_cutscene_state.state == 7) {
-            tilt = -0.15f;
+        if (veldin2_cutscene_state.scene == SCENE_TIME_IS_OVER) {
+            height = -0.15f;
         } else {
-            tilt = 0.15f;
+            height = 0.15f;
         }
-        deplanetizer_flare_cam_offset_z = tilt;
+        deplanetizer_flare_cam_offset_z = height;
         D_E1_L18_001624DC = 1.0f;
     }
-    pk.b = GetEffectTex_v(11);
-    pk.c = 0x0000FF9000000260ULL;
-    pk.d = 0x8000000048ULL;
-    pk.a = 0;
+    quad.tex0 = GetEffectTex(GLOW_TEXTURE);
+    quad.tex1 = 0xFF9000000260;
+    quad.alpha = 0x8000000000 | GS_BLEND_ADD;
+    quad.clamp = GS_CLAMP_REPEAT;
     VU1_addGSregister(GS_REG_FBA, 0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    transform_vector_by_basis(mat[3], &deplanetizer_camera_quad_local_offset_x, deplanetizer_camera_rotation_basis);
-    target = deplanetizer_camera_rotation_basis;
-    target -= 528;
-    FastVecAdd(mat[3], mat[3], target);
-    FastVecSub(mat[0], mat[3], target);
-    vec_scale_to_length(mat[0], mat[0], 1.0f);
-    *(u128_9780 *)up = 0;
+    transform_vector_by_basis(to_level[3], &deplanetizer_camera_quad_local_offset_x, l18_camera.matrix);
+    FastVecAdd(to_level[3], to_level[3], &l18_camera.pos);
+    FastVecSub(to_level[0], to_level[3], &l18_camera.pos);
+    vec_scale_to_length(to_level[0], to_level[0], 1.0f);
+    *(VecQuad *)up = 0;
     up[2] = 1.0f;
     up[3] = 1.0f;
-    FastVecCross(mat[1], mat[0], up);
-    vec_scale_to_length(mat[1], mat[1], 1.0f);
-    FastVecCross(mat[2], mat[1], mat[0]);
-    pk.uv[0] = 1.0f;
-    pk.uv[1] = 1.0f;
-    pk.uv[2] = 0.0f;
-    pk.uv[3] = 1.0f;
-    pk.uv[4] = 1.0f;
-    pk.uv[5] = 0.0f;
-    pk.uv[6] = 0.0f;
-    pk.uv[7] = 0.0f;
-    color = (*(int *)&deplanetizer_flare_outer_color);
-    pk.col[3] = color;
-    pk.col[2] = color;
-    pk.col[1] = color;
-    pk.col[0] = color;
+    FastVecCross(to_level[1], to_level[0], up);
+    vec_scale_to_length(to_level[1], to_level[1], 1.0f);
+    FastVecCross(to_level[2], to_level[1], to_level[0]);
+    FULL_TEXTURE(quad)
+    color = deplanetizer_flare_outer_color;
+    ALL_CORNERS(quad, color)
     for (i = 0; i < 4; i++) {
-        FastVecScale(pk.m[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale);
-        transform_vector(pk.m[i], pk.m[i], mat);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale);
+        transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
-    draw_world_quad(&pk, 0, 0);
-    color = (*(int *)&deplanetizer_flare_inner_color);
-    pk.col[3] = color;
-    pk.col[2] = color;
-    pk.col[1] = color;
-    pk.col[0] = color;
+    draw_world_quad(&quad, 0, 0);
+    color = deplanetizer_flare_inner_color;
+    ALL_CORNERS(quad, color)
     for (i = 0; i < 4; i++) {
-        FastVecScale(pk.m[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.75f);
-        transform_vector(pk.m[i], pk.m[i], mat);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.75f);
+        transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
     for (i = 0; i < 4; i++) {
-        FastVecScale(pk.m[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.5f);
-        transform_vector(pk.m[i], pk.m[i], mat);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.5f);
+        transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 }

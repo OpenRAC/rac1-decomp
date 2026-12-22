@@ -44,7 +44,7 @@ u32 pokitaru_cutscene_pose_request[116] DATA_SECTION(D_L11_0016D2F0) = {0};
 
 u32 render_fog_context[44] DATA_SECTION(D_L11_0016D4C0) = {0};
 
-u32 pokitaru_view_cot_half_fov[420] DATA_SECTION(D_L11_0016D570) = {0};
+u32 pokitaru_view_tan_half_fov[420] DATA_SECTION(D_L11_0016D570) = {0};
 
 u32 pokitaru_texture_table[] DATA_SECTION(D_L11_0016DC00) = {
 #include "data_inc/l11/D_L11_0016DC00.inc"

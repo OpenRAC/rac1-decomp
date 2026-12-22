@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int allocate_colored_effect_slot(void *, float, float, float, float, float);
+extern int allocate_float_color_point_light_slot(void *, float, float, float, float, float);
 extern int allocate_packed_color_point_light_slot(void *, float, float, int);
 extern void emit_moby_particle_pairs(void *);
 extern void glow_quads_draw(void *);

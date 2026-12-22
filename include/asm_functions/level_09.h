@@ -5,7 +5,6 @@
 
 #include "common.h"
 
-extern void handle_refueling_station_damage(void *, void *, void *);
-extern void queue_level09_strip_texture_packets(int, int);
+extern void queue_level09_strip_texture_packets(int, int, float);
 
 #endif /* ASM_FUNCTIONS_LEVEL_09_H */

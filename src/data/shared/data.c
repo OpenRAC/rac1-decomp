@@ -197,8 +197,8 @@ extern void update_menu_entry_actions();
 extern u32 D_001CFE68[];
 extern void enter_menu_stream_image();
 extern void leave_menu_stream_image();
-extern void advance_audio_stream_state();
-extern void draw_menu_stream_image();
+extern void update_menu_split_picture();
+extern void draw_menu_split_picture();
 extern u32 D_001D09A8[];
 extern u32 D_001D0D18[];
 extern u32 D_001D0F20[];
@@ -208,7 +208,7 @@ extern u32 D_001D17B0[];
 extern void set_pause_sound_volume();
 extern void sound_options_menu();
 extern void DrawSoundMenu();
-extern void draw_menu_selection_text();
+extern void draw_selected_save_place();
 extern void enter_save_slot_screen();
 extern void leave_save_slot_screen();
 extern void saving_data_menu();
@@ -220,7 +220,7 @@ extern void enter_menu_choice_list();
 extern void leave_menu_choice_list();
 extern void update_menu_choice_list();
 extern void draw_menu_choice_list();
-extern void Menu_BackInput();
+extern void update_quit_question();
 extern void DrawQuitGameMenu();
 extern void update_level_selection_map_screen();
 extern void draw_level_selection_map_screen();
@@ -230,8 +230,8 @@ extern void Menu_ConfirmPromptInput();
 extern void draw_prompt_box();
 extern u32 D_001D2A28[];
 extern void draw_selected_menu_item_text();
-extern void process_global_state_flags();
-extern void DrawEndScreenMenuMaybe();
+extern void update_menu_game_won();
+extern void draw_completion_counts();
 extern void draw_menu_side_indicator();
 extern u32 D_001D3A20[];
 extern void handle_cyclic_menu_selection_input();
@@ -240,7 +240,7 @@ extern u32 D_001D3FD8[];
 extern u32 D_001D4130[];
 extern void set_pause_action_list();
 extern u32 D_001D4F18[];
-extern void saving_data_menu2();
+extern void update_menu_save_at_end();
 extern u32 D_001D5138[];
 
 #include "data_inc/D_0012F580.refs"
@@ -968,7 +968,7 @@ u8 sky_textured_gs_block[] DATA_SECTION(D_0013D260) = {
 #include "data_inc/D_0013D260.inc"
 };
 
-u32 memcard_icon_path_c[] DATA_SECTION(D_0013D340) = {
+u32 memcard_folder_named_file_path[] DATA_SECTION(D_0013D340) = {
 #include "data_inc/D_0013D340.inc"
 };
 
@@ -1064,7 +1064,7 @@ u8 voice_pool[80] DATA_SECTION(D_0013E650) = {0};
 
 u8 D_0013E6A0[32] DATA_SECTION(D_0013E6A0) = {0};
 
-u8 D_0013E6C0[16] DATA_SECTION(D_0013E6C0) = {0};
+u8 voice_volume_records[16] DATA_SECTION(D_0013E6C0) = {0};
 
 u8 path_mover_loop_sound_default_pitch[8] DATA_SECTION(D_0013E6D0) = {0};
 
@@ -1090,7 +1090,7 @@ u8 hero_velocity[16] DATA_SECTION(D_0013F530) = {0};
 
 u8 D_0013F540[16] DATA_SECTION(D_0013F540) = {0};
 
-u8 D_0013F550[16] DATA_SECTION(D_0013F550) = {0};
+u8 hero_displacement[16] DATA_SECTION(D_0013F550) = {0};
 
 u8 D_0013F560[32] DATA_SECTION(D_0013F560) = {0};
 
@@ -1442,11 +1442,11 @@ u32 g_game_language DATA_SECTION(D_0015EE88) = 0;
 
 int quick_swap_item DATA_SECTION(D_0015EE8C) = {0};
 
-int hero_slot0_item_8_selected DATA_SECTION(D_0015EE90) = {
+int wrench_in_hand DATA_SECTION(D_0015EE90) = {
 #include "data_inc/D_0015EE90.inc"
 };
 
-int hero_slot3_mode_3_selected DATA_SECTION(D_0015EE94) = {0};
+int thruster_pack_chosen DATA_SECTION(D_0015EE94) = {0};
 
 u32 gBolts[2] DATA_SECTION(D_0015EE98) = {0};
 
@@ -1482,7 +1482,7 @@ int skill_point_18_kill_count DATA_SECTION(D_0015EF00) = {0};
 
 int helicopter_hit_count DATA_SECTION(D_0015EF04) = {0};
 
-u32 fighter_skill_hit_count[2] DATA_SECTION(D_0015EF08) = {0};
+u32 fighter_shot_down_count[2] DATA_SECTION(D_0015EF08) = {0};
 
 int elite_commando_reward_hit_count DATA_SECTION(D_0015EF10) = {0};
 
@@ -1912,7 +1912,7 @@ u32 camera_rows[4] DATA_SECTION(D_00187390) = {0};
 
 int draw_config[6] DATA_SECTION(D_0018A3B0) = {0};
 
-u32 occl_cam_state[450] DATA_SECTION(D_0018C418) = {0};
+u32 debug_menu_state[450] DATA_SECTION(D_0018C418) = {0};
 
 u32 D_0018CB20[] DATA_SECTION(D_0018CB20) = {
 #include "data_inc/D_0018CB20.inc"
@@ -2872,8 +2872,8 @@ u32 D_001D0808[] DATA_SECTION(D_001D0808) = {
 };
 
 void *D_001D0860[] DATA_SECTION(D_001D0860) = {
-    advance_audio_stream_state,
-    draw_menu_stream_image,
+    update_menu_split_picture,
+    draw_menu_split_picture,
     enter_menu_stream_image,
     leave_menu_stream_image,
     0,
@@ -3149,7 +3149,7 @@ u32 D_001D1AB0[] DATA_SECTION(D_001D1AB0) = {
 };
 
 void *D_001D1B08[] DATA_SECTION(D_001D1B08) = {
-    0, draw_menu_selection_text, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, draw_selected_save_place, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 void *D_001D1B60[] DATA_SECTION(D_001D1B60) = {
@@ -3250,7 +3250,7 @@ u32 D_001D1E60[] DATA_SECTION(D_001D1E60) = {
 };
 
 void *D_001D1EE8[] DATA_SECTION(D_001D1EE8) = {
-    Menu_BackInput, DrawQuitGameMenu, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    update_quit_question, DrawQuitGameMenu, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 #include "data_inc/D_001D1F38.refs"
@@ -3524,7 +3524,7 @@ u32 D_001D35E0[] DATA_SECTION(D_001D35E0) = {
 };
 
 void *D_001D36E0[] DATA_SECTION(D_001D36E0) = {
-    process_global_state_flags, DrawEndScreenMenuMaybe, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    update_menu_game_won, draw_completion_counts, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 #include "data_inc/D_001D3738.refs"
@@ -3939,7 +3939,7 @@ u32 D_001D5090[] DATA_SECTION(D_001D5090) = {
 };
 
 void *D_001D50E8[] DATA_SECTION(D_001D50E8) = {
-    saving_data_menu2,
+    update_menu_save_at_end,
     draw_save_slot_list,
     enter_save_slot_screen,
     leave_save_slot_screen,

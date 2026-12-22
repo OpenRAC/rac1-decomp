@@ -6,16 +6,19 @@
 /*
  * core_text object 0x11DBE8-0x11DD68. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * Sony's EE kernel library (libkernl), libosd.o: PatchIsNeeded and
+ * InitExecPS2, with their own stubs for two system calls. On the first
+ * consoles the kernel's ExecPS2 has a fault, and this puts a repaired one in
+ * kernel memory (public ps2sdk notes say the same of its own patch). Only
+ * _InitSys (supplement_crt0.c) calls it.
  */
 
 ASM_FUNC("asm/handwritten/core_text", func_0011DBE8);
 
 ASM_FUNC("asm/handwritten/core_text", func_0011DBF8);
 
-/* kCopy: libosd.o's own copy of the word-at-a-time copy helper (nbytes
- * rounded down to words); returns 0. Same body as kCopy
- * (initsys.o), tlbfunc_kcopy (alarm.o) and alarm_kCopy (alarm.o's other
- * copy) -- each kernel module linked its own instance of this helper. */
+/* kCopy of libosd.o: copies nbytes, rounded down to words, a word at a time; returns 0. */
 int osd_kCopy(int *dst, int *src, unsigned int nbytes) {
     unsigned int i;
     for (i = 0; i < nbytes >> 2; i++) {
@@ -26,10 +29,8 @@ int osd_kCopy(int *dst, int *src, unsigned int nbytes) {
 
 ASM_FUNC("asm/handwritten/core_text", func_0011DC40);
 
-/* Reads a word through get_osd_config_param, rewrites its 13..15 bit field to 1,
-   pushes it back, re-reads it and restores the original. Returns whether
-   the field read back as 0. `srl` (not `sra`) at the end is the tell that
-   the scratch word is unsigned. */
+/* PatchIsNeeded: is this one of the first kernels? Bits 13-15 of the system settings word (ConfigParam) hold a version
+   that those kernels do not keep: write 1 there, read it back and restore the old word. 1 when it reads back as 0. */
 int PatchIsNeeded(void) {
     unsigned int saved;
     unsigned int cur;
@@ -50,11 +51,9 @@ typedef struct {
     int fn;
 } SysEnt;
 
-/* When PatchIsNeeded says so, installs the kernel entries of the
-   {num, fn} table at exec_ps2_syscall_patch_pairs (the third through osd_get_syscall_entry) and
-   copies 0x7A8 bytes of exec_ps2_patch_data to 0x80074000. Indexing the table in
-   the loop keeps its base live, so the argument loads keep source
-   order. */
+/* InitExecPS2: on a kernel that needs it, copies the repaired routine to kernel memory at 0x80074000 and installs the
+   {number, function} pairs of exec_ps2_syscall_patch_pairs as system calls. The function of the third pair is what
+   the new get-entry call returns for its number. */
 void InitExecPS2(void) {
     SysEnt *t;
     unsigned int i;

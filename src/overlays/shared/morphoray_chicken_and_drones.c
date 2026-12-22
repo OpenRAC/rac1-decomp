@@ -1,6 +1,10 @@
-/* Shared code following vendor: what the weapons throw out: the Doom Bots of the Glove of Doom, the chickens of the
-   Morph-o-Ray, the shots of the Blaster, the RYNO and its rockets, and the drones. And the crates. Starts at 0x002C96D0
-   (was vendor_002C96D0.c). */
+/* What some weapons send out: the ball of the Glove of Doom (class BOMB_230), the chickens of the Morph-o-Ray
+   (MORPHORAY_CHICKEN) and their feathers (FEATHER), the shots of the Blaster (BLASTER_SHOT), the RYNO with its rockets
+   (RYNO_ROCKET), and the drones (DRONE) of the Drone Device. And the crates (507 to 540).
+
+   The weapons that make them are in visibomb_and_pyrocitor.c (Blaster), walloper_and_beam_effects.c (Morph-o-Ray) and
+   trespasser_and_throwing_gloves.c (Glove of Doom, which also has the Doom Bots). docs/game/weapons.md tells it all
+   together. Starts at 0x002C96D0. */
 #include "common.h"
 #include "enums/item_id.h"
 #include "structs/knockback.h"
@@ -39,17 +43,19 @@
 #include "overlays/shared/moby_drops_and_death.h"
 #include "core/libc/printf_rand.h"
 #include "enums/ground_type.h"
-#include "enums/ground_type.h"
 #include "overlays/shared/morphoray_chicken_and_drones.h"
 #include "pvars/crate.h"
 #include "pvars/doom_ball.h"
 #include "pvars/mine.h"
+#include "pvars/missile.h"
 #include "structs/camera.h"
 #include "structs/particle.h"
 #include "structs/suck_record.h"
 #include "structs/target_info.h"
 #include "structs/usage_stats.h"
 #include "structs/moby_anim.h"
+#include "structs/hit_response.h"
+#include "enums/game_mode.h"
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -67,7 +73,7 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
-extern int cinematic_mode MACRO_ADDR;
+extern int level_game_mode MACRO_ADDR;
 extern int level_frame_counter MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -86,9 +92,7 @@ extern int truncate_float_to_s32(float);
 
 #define HIT_MOBY ((Moby *)coll_hit_result.moby)
 
-#define IS_GONE(moby) ((moby) == 0 || (moby)->state == 254 || (moby)->state == 253)
-
-/* HitInfo.flags of what the hero sends. */
+#define IS_GONE(moby) ((moby) == 0 || (moby)->state == MOBY_FREE || (moby)->state == MOBY_DELETED)
 
 /* A way in any direction: each part from -1 to 1. */
 #define RANDOM_WAY(way)                             \
@@ -97,10 +101,12 @@ extern int truncate_float_to_s32(float);
     (way).f[1] = random_float_between(-1.0f, 1.0f); \
     (way).f[2] = random_float_between(-1.0f, 1.0f);
 
+/* ---- The ball of the Glove of Doom ---- */
+
 /* The glove lets go of the ball at `pos`. If the ground of the hero moves, that speed is added. If a wall is in the
    way, the ball starts at the wall and bounces off.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002bffa8.c, FUN_L00_002c82f0. */
-void release_glove_of_doom_held_moby(Vec4 *pos, Moby *ball, Vec4 *new_velocity) {
+void throw_doom_ball(Vec4 *pos, Moby *ball, Vec4 *new_velocity) {
     u8 *velocity = ball->pvars; /* DoomBallVars.velocity */
     Hero *hero;
     Vec4f *ball_pos;
@@ -118,6 +124,7 @@ void release_glove_of_doom_held_moby(Vec4 *pos, Moby *ball, Vec4 *new_velocity) 
         hero_moby = hero2->moby;
     }
     from.q = ((Vec4 *)&hero_moby->pos)->q;
+    /* From the middle of the hero, at the height of the hand. */
     from.f[2] = pos->f[2];
     if (coll_line(&from, pos, 0, (int)hero_moby, 0)) {
         char *point = (char *)&collision_hit_point;
@@ -133,9 +140,10 @@ void release_glove_of_doom_held_moby(Vec4 *pos, Moby *ball, Vec4 *new_velocity) 
     ball->state = DOOM_BALL_FLIES;
 }
 
-/* Works out where the ball comes down, ten steps per frame that it will fly, and lets the mark there be drawn. Still in
+/* Works out where the ball comes down, ten frames of flight at a time, and lets the mark there be drawn. Still in
    the hand it starts next to the hero, else where it is. Returns 1 if it found the place.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002c8440. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002c8440. */
 s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
     Vec4 pos, velocity, last_pos, from, probe;
     s32 frames;
@@ -144,10 +152,11 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
 
     if (g_hero.state.current == HERO_STATE_STAND_STILL)
         return 0;
-    if (cinematic_mode != 0)
+    if (level_game_mode != 0)
         return 0;
     qcopy(&last_pos, &ball->pos);
     if (ball->state == DOOM_BALL_IN_HAND) {
+        /* Where the hand lets go: 0.86 away, a little to the right (assumed) and 0.39 up. */
         pos.f[0] = FastCos(FastAddRots(-0.36196801f, fast_atan2(g_hero.facing_x, g_hero.facing_y))) * 0.85903901f;
         pos.f[1] = FastSin(FastAddRots(-0.36196801f, fast_atan2(g_hero.facing_x, g_hero.facing_y))) * 0.85903901f;
         pos.f[2] = 0.0f;
@@ -166,7 +175,7 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
         qcopy(&velocity, &vars->velocity);
         {
             s32 timer = vars->timer;
-            s32 released = *(s32 *)(owner_vars + 80);
+            s32 released = *(s32 *)(owner_vars + 80); /* GloveVars.held */
 
             frames = timer;
             if (released)
@@ -176,9 +185,11 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
     velocity.f[2] -= g_frame_time * 0.5f;
     from.q = ((Vec4 *)&g_hero.moby->pos)->q;
     from.f[2] = pos.f[2];
-    if (coll_line(&from, &pos, 16, g_hero.moby, 0) && (CollType() || 0.0f < velocity.f[2])) {
-        if (HIT_MOBY != 0 && coll_hit_result.unk1C <= 0) {
+    /* A wall between the hero and the hand: the mark goes there. */
+    if (coll_line(&from, &pos, COLL_BOTH_SIDES, g_hero.moby, 0) && (CollType() || 0.0f < velocity.f[2])) {
+        if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if ((HIT_MOBY != g_hero.moby && HIT_MOBY != vars->owner) || frames < scale_ticks(300) - scale_ticks(10)) {
+                /* On a moby the mark goes to its middle, not to the point that the ball touches. */
                 probe.q = 0;
                 probe.f[2] = 0.5f;
                 qcopy(&vars->landing, &HIT_MOBY->pos);
@@ -186,22 +197,24 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
                 FastVecAdd(&probe, &probe, &vars->landing);
                 probe_ground_height(&probe, 0, 0.5f);
             }
-        } else if (coll_hit_result.unk1C > 0) {
+        } else if (coll_hit_result.surface > 0) {
             qcopy(&vars->landing, &coll_hit_result.point);
             found = 1;
         }
     }
+    /* The flight: ten frames for each turn of the loop. The hero and the glove are no obstacle in the first ten
+       turns. */
     while (!fast_dec_timer(&frames) && !found) {
         qcopy(&last_pos, &pos);
         for (i = 9; i >= 0; i--) {
             FastVecAdd(&pos, &pos, &velocity);
             velocity.f[2] -= g_frame_time_sq * DOOM_BALL_GRAVITY;
         }
-        if (!coll_line(&last_pos, &pos, 16, ball, 0))
+        if (!coll_line(&last_pos, &pos, COLL_BOTH_SIDES, ball, 0))
             continue;
         if (!CollType() && 0.0f < velocity.f[2])
             continue;
-        if (HIT_MOBY != 0 && coll_hit_result.unk1C <= 0) {
+        if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if ((HIT_MOBY == g_hero.moby || HIT_MOBY == vars->owner) && !(frames < scale_ticks(300) - scale_ticks(10)))
                 continue;
             probe.q = 0;
@@ -210,13 +223,14 @@ s32 predict_doom_bot_spawner_landing(DoomBallVars *vars, Moby *ball, s32 mode) {
             FastVecAdd(&probe, &probe, &vars->landing);
             probe_ground_height(&probe, 0, 0.5f);
             break;
-        } else if (coll_hit_result.unk1C > 0) {
+        } else if (coll_hit_result.surface > 0) {
             qcopy(&vars->landing, &coll_hit_result.point);
             break;
         }
     }
     if (frames == 0)
         return 0;
+    /* This mode wants only a landing on ground that moves. */
     if (mode == PREDICT_MOVING_GROUND) {
         if (HIT_MOBY == 0)
             return 0;
@@ -246,7 +260,7 @@ extern Moby *g_coll_hit_moby; /* coll_hit_result.moby */
    In the hand it grows and shows where it would come down. Thrown, it flies and bounces. When it lies still it lets out
    four Doom Bots, each a quarter turn further; with 8 of them in the level it waits. Then it shrinks and goes. With the
    gold glove it is twice as big. */
-void doom_bot_spawner_update(Moby *m) {
+void doom_ball_update(Moby *m) {
     DoomBallVars *vars;
     float ground, part, small, drop, lift;
     Vec4 next, line_from, line_to, probe;
@@ -266,12 +280,14 @@ void doom_bot_spawner_update(Moby *m) {
     }
     {
         Hero *hero2 = &g_hero;
+        /* In the hand it hides together with the hero. */
         if (hero2->hide_hero != 0 && m->state < DOOM_BALL_FLIES) {
             m->flags = m->flags | (MOBY_HIDDEN | MOBY_NO_ANIM);
         } else {
             m->flags = m->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM);
         }
     }
+    /* On ground that moves, first try a landing on it; else show the mark on ground that stands still. */
     if (vars->owner->oclass == MOBY_CLASS_GLOVE_OF_DOOM && vars->released == 0 &&
         FastVecLength(&vars->velocity) > 0.0f) {
         Hero *hero2 = &g_hero;
@@ -306,6 +322,7 @@ void doom_bot_spawner_update(Moby *m) {
             }
             {
                 Hero *hero2 = &g_hero;
+                /* It stays only as long as the glove is in the hand. */
                 if (hero2->vehicle_mode == 0) {
                     Moby *owner = vars->owner;
                     if (owner != 0 && (owner->state & 0xF0) != 240) {
@@ -332,6 +349,7 @@ void doom_bot_spawner_update(Moby *m) {
                 vars->spark_timer = scale_ticks(4);
                 spawn_moby_heat_particle(m);
             }
+            /* Flight: 9 a second faster down every second, bigger all the time. */
             vars->velocity.f[2] = vars->velocity.f[2] - g_frame_time_sq * DOOM_BALL_GRAVITY;
             FastVecAdd(&next, &m->pos, &vars->velocity);
             carry = (char *)&g_hero.motion.platform_carry;
@@ -351,13 +369,15 @@ void doom_bot_spawner_update(Moby *m) {
                 Moby *hero_moby = hero->moby;
                 drop = size * 0.2f;
                 probe.f[2] = probe.f[2] + drop;
-                hit = coll_sphere(size * 0.3f, &probe, 4, hero_moby);
+                /* A ball around it first, then a line at its lower edge. */
+                hit = coll_sphere(size * 0.3f, &probe, COLL_MOVES, hero_moby);
             }
             if (hit != 0) {
                 base = (char *)&coll_hit_position;
                 qcopy(&m->pos, base);
                 m->pos.z = m->pos.z - drop;
                 small = 0.01f;
+                /* It bounces with half of its speed; when that is nearly nothing it lies still. */
                 reflect_vector(&vars->velocity, &vars->velocity, (char *)base + 16); /* coll_hit_result.normal */
                 FastVecScale(&vars->velocity, &vars->velocity, half);
                 if (FastVecLength(&vars->velocity) < frame_scale * small)
@@ -391,7 +411,8 @@ void doom_bot_spawner_update(Moby *m) {
         lies_still: {
             int still_frames = *(unsigned short *)&vars->timer + 1;
             vars->timer = still_frames;
-            if (HIT_MOBY == 0 || coll_hit_result.unk1C > 0 || (short)still_frames > scale_ticks(240)) {
+            /* On the ground of the level it opens; on a moby only after four seconds. */
+            if (HIT_MOBY == 0 || coll_hit_result.surface > 0 || (short)still_frames > scale_ticks(240)) {
                 m->state = DOOM_BALL_OPENS;
                 vars->timer = 0;
             }
@@ -415,6 +436,7 @@ void doom_bot_spawner_update(Moby *m) {
                 RotateWithMoby((int)m, g_coll_hit_moby, (char *)&m->pos, &m->rot, (char *)&m->pos, &m->rot);
             }
             if (FastDecTimer(&vars->timer) != 0) {
+                /* How many Doom Bots are there already? */
                 Moby *other = updated_mobys;
                 int bots = 0;
                 while (other != 0) {
@@ -429,6 +451,7 @@ void doom_bot_spawner_update(Moby *m) {
                     vars->timer = scale_ticks(15);
                 } else {
                     Hero *hero2 = &g_hero;
+                    /* The next bot, a quarter turn further than the last one. */
                     float turn = DEG(360);
                     float quarter = 0.25f;
                     float speed;
@@ -461,6 +484,7 @@ void doom_bot_spawner_update(Moby *m) {
             break;
         }
         case DOOM_BALL_FADES:
+            /* It shrinks and fades, and stays with the ground if that turns. */
             ground = m->scale * 0.92f;
             m->alpha = m->alpha - 4;
             m->scale = ground;
@@ -472,12 +496,14 @@ void doom_bot_spawner_update(Moby *m) {
                 DeleteMoby(m);
             }
             break;
-        case 5:
+        case DOOM_BALL_STATE_5:
         default:
             m->state = DOOM_BALL_STARTS;
             break;
     }
 }
+
+/* ---- Chickens of the Morph-o-Ray ---- */
 
 /* Makes the Suck Cannon record of a chicken ready for a new one. */
 void reset_morphoray_chicken_slot_defaults(SuckRecord *record) {
@@ -490,10 +516,10 @@ void reset_morphoray_chicken_slot_defaults(SuckRecord *record) {
         record->fall_radius = 0.625f;
         record->fire_sound = -1;
         record->hit_sound = -1;
-        record->unkA0 = -1;
-        record->unkA4 = -1;
-        record->unkA8 = -1;
-        record->unkAC = -1;
+        record->unk_A0 = -1;
+        record->unk_A4 = -1;
+        record->unk_A8 = -1;
+        record->unk_AC = -1;
     }
 }
 
@@ -572,6 +598,7 @@ char *spawn_morphoray_chicken(Moby *enemy) {
         m->rot.z = fast_atan2(m->pos.x - hero->motion.pos.f[0], m->pos.y - hero->motion.pos.f[1]);
         ground = probe_ground_height(pos, 0, 0.5f);
         if (m->pos.z <= ground) {
+            /* It stands on the ground, and leans with its slope. */
             m->pos.z = ground;
             hit = (int *)&coll_hit_result;
             m->pos.z = *(float *)&hit[10]; /* KEPT: .point.z */
@@ -592,18 +619,22 @@ char *spawn_morphoray_chicken(Moby *enemy) {
         vars->life = -1;
         vars->gold = gold[ITEM_MORPH_O_RAY];
         m->command = *(unsigned char *)&vars->gold;
+        /* The enemy counts as dead. One whose info says 1 is told and deletes itself (assumed); any other is deleted
+           here. */
         SetDeathBits(enemy, 0, -1);
         info = (MobyTargetInfo *)get_moby_target_info_lvl(enemy);
-        if (info != 0 && info->unk_E == 1) {
-            info->unk_E = 2;
+        if (info != 0 && info->morph == 1) {
+            info->morph = 2;
         } else {
             DeleteMoby(enemy);
         }
         zero = 0.0f;
         PartType05Spawn_v(&m->pos, 1000000.0f, 127, 127, 127, scale_ticks(15), zero);
         FastMemSet(vars, 0, 32);
+        /* The place in the list of 20. Whoever is still in it has to go as soon as nobody sees it. */
         old = morphoray_chicken_slots[morphoray_chicken_next_slot];
-        if (old != 0 && old->oclass == MOBY_CLASS_MORPHORAY_CHICKEN && old->state != 254 && old->state != 253) {
+        if (old != 0 && old->oclass == MOBY_CLASS_MORPHORAY_CHICKEN && old->state != MOBY_FREE &&
+            old->state != MOBY_DELETED) {
             if (old->state == CHICKEN_CARRIED) {
                 /* Its record is still in use: the new chicken bursts at once. */
                 vars->health = zero;
@@ -640,10 +671,10 @@ char *spawn_morphoray_chicken(Moby *enemy) {
 LINKER_REMNANT("asm/overlays", func_L00_002CABB8);
 
 /* KEPT: the next two take their floats in another order than the headers say. */
-extern void Manipulator_ApplyScale(void *, int, void *, float);
+extern void apply_big_head_cheat(void *, int, void *, float);
 extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
-extern int chicken_head_joint SDATA(D_L00_00161920);
+extern int chicken_head_joint SDATA(chicken_head_joint);
 extern float morphoray_chicken_feather_pitch_spread_degrees SDATA(morphoray_chicken_feather_pitch_spread_degrees);
 extern float morphoray_chicken_feather_speed_min SDATA(morphoray_chicken_feather_speed_min);
 extern float morphoray_chicken_feather_speed_max SDATA(morphoray_chicken_feather_speed_max);
@@ -669,13 +700,13 @@ void morphoray_chicken_update(Moby *m) {
     float speed;
     float radius;
     float angle;
-    int blocked;
+    int can_go; /* what the test of the next step gave: not 0 when it is free */
     int i;
     int j;
     int count;
     HitMessage *message;
 
-    blocked = 0;
+    can_go = 0;
     hero = &g_hero;
     vars = (ChickenVars *)m->pvars;
     anim_speed = m->anim_speed;
@@ -690,10 +721,11 @@ void morphoray_chicken_update(Moby *m) {
     if (m->state == CHICKEN_GONE) {
         return;
     }
+    /* A big head: 7.7 times, 5 times on the gold one. */
     if (GOLD_MORPH_O_RAY != 0) {
-        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 5.0f);
+        apply_big_head_cheat(m, chicken_head_joint, vars->head_scale, 5.0f);
     } else {
-        Manipulator_ApplyScale(m, chicken_head_joint, vars->head_scale, 7.7f);
+        apply_big_head_cheat(m, chicken_head_joint, vars->head_scale, 7.7f);
     }
     qcopy(&pos, &m->pos);
     /* One that has to go waits until nobody sees it. */
@@ -702,6 +734,8 @@ void morphoray_chicken_update(Moby *m) {
         return;
     }
     if (vars->life >= 0) {
+        /* The console is busy: one that nobody sees goes by chance, and with a load above 1 also one on the screen,
+           which bursts. */
         if ((0.9f < level_draw_frame_load || 0.9f < cpu_frame_load) && m->visible == 0 && vars->life != -1) {
             if (random_integer_below(199) == 0) {
                 DeleteMoby(m);
@@ -721,17 +755,21 @@ void morphoray_chicken_update(Moby *m) {
                 return;
             }
         }
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* there only the ones that already have an end can go */
     } else if (1.0f < level_draw_frame_load || 1.0f < cpu_frame_load) {
         if (m->visible == 0 && random_integer_below(9) == 0) {
             vars->life = 0;
         } else {
             vars->life = random_int_between(30, 50);
         }
+#endif
     }
     if (vars->gold > 0) {
+        /* The gold one grows to four times the size. */
         m->scale += ((IntToFloat(vars->gold) * 3.0f + 1.0f) * m->pclass->scale - m->scale) * 0.1f;
     }
     size = m->scale / m->pclass->scale;
+    /* A hit, and then none for 25 ticks. */
     if (fast_dec_timer(&vars->hurt_timer) != 0) {
         message = (HitMessage *)MobyGetHitMessage(m, -1, 0);
         if (message != 0) {
@@ -740,8 +778,9 @@ void morphoray_chicken_update(Moby *m) {
             vars->hurt_timer = scale_ticks(25);
         }
     }
-    m->hit_slot = 255;
+    m->hit_slot = MOBY_NO_HIT;
     if (vars->health < 1.0f) {
+        /* It is over: a cloud, or a blast of 3 around it that does 1 damage with the gold weapon. */
         if (vars->gold == 0) {
             for (i = 0; i < truncate_float_to_s32(size) * 20; i++) {
                 radius = random_float_between(0.0f, 0.37f) * size;
@@ -763,10 +802,12 @@ void morphoray_chicken_update(Moby *m) {
             *(VecQuad *)&velocity = *(VecQuad *)&way;
             spawn_explosion(m, &velocity, 0, 0.0f, 2.0f, 0, 0, 0, 4.0f, 3.0f, 9.0f, 1.0f, -1, 12.0f, 1, 1, -1,
                             (unsigned char)vars->gold);
-            count = coll_sphere_mobys_v(&m->pos, 3.0f, 16, m, 0);
+            count = coll_sphere_mobys_v(&m->pos, 3.0f, COLL_BOTH_SIDES, m, 0);
             *(VecQuad *)&way = *(VecQuad *)&m->pos;
-            SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, 2, 1, 1.0f, 1.0f, 1.0f);
+            SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, HIT_KIND_BOMB, 1, 1.0f,
+                                     1.0f, 1.0f);
         }
+        /* And feathers, fewer when the console is busy. */
         count = random_int_between(5, 8);
         if (0.85f < cpu_frame_load || 0.85f < level_draw_frame_load) {
             if (1.0f < cpu_frame_load || 1.0f < level_draw_frame_load) {
@@ -806,6 +847,7 @@ void morphoray_chicken_update(Moby *m) {
         vars->sound_timer = random_int_between(scale_ticks(120), scale_ticks(300));
     }
     if (vars->life >= 0) {
+        /* How high or low a step it may take (assumed). */
         speed = (g_frame_time + g_frame_time) * size;
     } else {
         speed = 0.333f;
@@ -817,15 +859,16 @@ void morphoray_chicken_update(Moby *m) {
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
             }
+            /* The hero is within 5: walk away from them if the next step is free, else wait one to three seconds. */
             if (FastDecTimer(&vars->wait_timer) != 0 && vec_distance_xy(&m->pos, &g_hero.motion.pos) < size * 5.0f) {
                 step.x = FastCos(m->rot.z) * g_frame_time * size;
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
-                                                                  DEG(15));
-                if (blocked != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
-                                     fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                 DEG(15));
+                if (can_go != 0 || (FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) < DEG(90) &&
+                                    fast_vec_dist(&m->pos, &pos) > size * 0.01f)) {
                     m->state = CHICKEN_WALKS;
                     MobyBlendAnimation(m, 3, 0, scale_ticks(10));
                 } else {
@@ -862,6 +905,7 @@ void morphoray_chicken_update(Moby *m) {
             }
             break;
         case CHICKEN_WALKS:
+            /* The hero is more than 6 away: stand still. Within 3: run. */
             if (vec_distance_xy(&m->pos, &g_hero.motion.pos) > size * 6.0f) {
                 m->state = CHICKEN_STANDS;
                 vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
@@ -874,10 +918,10 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time);
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
-                                                                  DEG(15));
-                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
-                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                 DEG(15));
+                if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                    fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
                     vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -892,10 +936,10 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
-                                                                  DEG(15));
-                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
-                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                 DEG(15));
+                if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                    fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
                     vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -910,10 +954,10 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * g_frame_time * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
-                                                                  DEG(15));
-                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
-                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                 DEG(15));
+                if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                    fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
                     vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -928,10 +972,10 @@ void morphoray_chicken_update(Moby *m) {
                 step.y = FastSin(m->rot.z) * (g_frame_time + g_frame_time) * size;
                 step.z = 0.0f;
                 FastVecAdd(&step, &step, &pos);
-                blocked = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
-                                                                  DEG(15));
-                if (blocked == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
-                                     fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
+                can_go = move_moby_xy_with_collision_constraints(m, &pos, &step, 0, size * 0.2f, size * 0.5f, speed,
+                                                                 DEG(15));
+                if (can_go == 0 && (DEG(90) < FastDiffRots(m->rot.z, fast_atan2(pos.x - m->pos.x, pos.y - m->pos.y)) ||
+                                    fast_vec_dist(&m->pos, &pos) < size * 0.01f)) {
                     m->state = CHICKEN_STANDS;
                     vars->wait_timer = random_int_between(scale_ticks(60), scale_ticks(180));
                     MobyBlendAnimation(m, random_integer_below(2) == 0, 0, scale_ticks(5));
@@ -939,6 +983,7 @@ void morphoray_chicken_update(Moby *m) {
             }
             break;
         case CHICKEN_CARRIED:
+            /* The Suck Cannon moves it; back on the ground it starts anew. It loses feathers. */
             if (CarriedMobyUpdate(m, vars->blocks.knockback) != 0) {
                 m->state = CHICKEN_STARTS;
                 ((SuckRecord *)vars->blocks.suck_record)->state = SUCK_FREE;
@@ -967,9 +1012,10 @@ void morphoray_chicken_update(Moby *m) {
             }
             return;
     }
-    if (blocked == 0) {
+    if (can_go == 0) {
         float length;
         float longest;
+        /* Take the step, no longer than its pace, unless the ground there is higher or lower. */
         FastVecSub(&velocity, &pos, &m->pos);
         length = FastVecLength(&velocity);
         longest = g_frame_time * size;
@@ -977,12 +1023,13 @@ void morphoray_chicken_update(Moby *m) {
             vec_scale_to_length(&velocity, &velocity, longest);
         }
         FastVecAdd(&pos, &m->pos, &velocity);
-        if (absolute_float(probe_ground_height_flag20(&pos) - m->pos.z) <= g_frame_time * size) {
+        if (absolute_float(probe_ground_height_under_water(&pos) - m->pos.z) <= g_frame_time * size) {
             qcopy(&m->pos, &pos);
         }
     } else {
         qcopy(&m->pos, &pos);
     }
+    /* It falls until it is on the ground. Water ends it. */
     vars->fall_speed += g_frame_time_sq * 9.8f;
     m->pos.z -= vars->fall_speed;
     {
@@ -998,6 +1045,7 @@ void morphoray_chicken_update(Moby *m) {
     if (m->state != CHICKEN_CARRIED) {
         float pitch;
         float roll;
+        /* Lean with the slope of the ground, softly. */
         m->pos.z = coll_hit_result_floats[10];
         qcopy(&velocity, &coll_hit_result_floats[16]);
         way.x = velocity.x * FastCos(m->rot.z) + velocity.y * FastSin(m->rot.z);
@@ -1062,6 +1110,8 @@ int get_morphoray_chicken_slot_record(Moby *m) {
     return 0;
 }
 
+/* ---- Shots of the Blaster ---- */
+
 /* Blaster shot */
 typedef struct BlasterShotVars {
     Vec4f target_pos; /* 0x00 all 0: it has no target */
@@ -1082,7 +1132,7 @@ typedef struct BlasterShotVars {
 /* Spawn, with the head counted as the first of the trail. */
 #define SHOT_PARTICLES(vars) ((int *)&(vars)->head)
 
-/* The gold Blaster's shots bounce this often. */
+/* The gold Blaster's shots bounce once more than this. */
 #define SHOT_BOUNCES 5
 
 #define SHOT_SPARK_COLOR 0x7F2F4F6F
@@ -1094,7 +1144,7 @@ extern short homing_shot_attached_particle_size;
 extern float homing_shot_trail_initial_size_min SDATA(homing_shot_trail_initial_size_min);
 extern float homing_shot_trail_initial_size_max SDATA(homing_shot_trail_initial_size_max);
 extern float homing_shot_trail_size_blend_target SDATA(homing_shot_trail_size_blend_target);
-extern void clear_homing_shot_trail_and_spawn_end_effects(Moby *, int);
+extern void end_blaster_shot(Moby *, int);
 
 /* The Blaster fires a shot at `target`, or ahead if that is 0: it starts the way that `pitch` and `yaw` say. If a wall
    is between the weapon and `pos`, it hits that at once; the gold one bounces off there. Returns 0 if nothing flies. */
@@ -1134,6 +1184,7 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
         m->rot.y = FastAddRots(pitch, (&homing_shot_rotation_params)[1]);
         m->rot.z = yaw;
         qcopy(&m->pos, pointer);
+        /* It flies to where the target is now, not after it. */
         if (target != 0) {
             MobyTargetInfo *info;
             qcopy(&vars->target_pos, &target->pos);
@@ -1150,6 +1201,7 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
         vars->pitch = goal_pitch;
         vars->yaw_velocity = 0;
         vars->pitch_velocity = 0;
+        /* 35 ticks to live, 10 frames more for the gold one. */
         life = scale_ticks(35);
         gold = (unsigned char *)VIA_BASE(gold_weapon_purchased);
         life = life + gold[ITEM_BLASTER] * 10;
@@ -1159,6 +1211,7 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
         *(VecQuad *)from = *(VecQuad *)&owner->pos;
         from[2] = pointer[2];
         alpha = coll_line(from, pointer, 0, (int)owner, 0);
+        /* A wall between the weapon and the start: five sparks, and the end, or a bounce of the gold one. */
         if (alpha != 0) {
             BuildSphericalOffset(velocity, g_frame_time * 40.0f, m->rot.z, -m->rot.y);
             qcopy(&m->pos, &collision_hit_point);
@@ -1183,13 +1236,13 @@ char *spawn_homing_shot(Moby *owner, float goal_yaw, float goal_pitch, float yaw
             } while (k >= 0);
             gold = (unsigned char *)VIA_BASE(gold_weapon_purchased);
             if (gold[ITEM_BLASTER] == 0) {
-                clear_homing_shot_trail_and_spawn_end_effects(m, 0);
+                end_blaster_shot(m, 0);
                 DeleteMoby(m);
                 return 0;
             }
             vars->bounce_count = vars->bounce_count + 1;
             if (gold[ITEM_BLASTER] + SHOT_BOUNCES < vars->bounce_count) {
-                clear_homing_shot_trail_and_spawn_end_effects(m, 1);
+                end_blaster_shot(m, 1);
                 DeleteMoby(m);
                 return 0;
             }
@@ -1236,7 +1289,7 @@ extern char SHOT_HIT_POINT[] __asm__("D_L00_00173F60");
    It turns towards the place where its target was when it was fired, 40 a second. Where it hits something it throws
    sparks and ends, but the gold one bounces, up to six times, not off water and other bad ground. Its trail of 16
    particles hangs behind it. */
-void homing_shot_update(Moby *m) {
+void blaster_shot_update(Moby *m) {
     Vec4A last_pos;
     Vec4A step;
     HitInfo hit;
@@ -1255,6 +1308,7 @@ void homing_shot_update(Moby *m) {
     vars = (BlasterShotVars *)m->pvars;
     m->rot.y = FastAddRots(m->rot.y, -shot_look_up[1]);
     if (FastVecLength(&vars->target_pos) < 0.1f) {
+        /* Where to turn: the way that it got, after a bounce straight on, or to its target. */
         if (vars->life < scale_ticks(35) - scale_ticks(1) && vars->bounce_count == 0) {
             yaw = vars->yaw;
             pitch = vars->pitch;
@@ -1267,6 +1321,7 @@ void homing_shot_update(Moby *m) {
         pitch = -fast_atan2(vec_distance_xy(&m->pos, &vars->target_pos), vars->target_pos.z - m->pos.z);
     }
     if (FastVecLength(&vars->target_pos) < 0.1f) {
+        /* The turn is slower with a target: 270 degrees a second at most, 360 without. */
         m->rot.z = SpringTurn(&vars->yaw_velocity, m->rot.z, yaw, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(360));
         m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(360),
@@ -1280,29 +1335,32 @@ void homing_shot_update(Moby *m) {
     BuildSphericalOffset(&step, g_frame_time * 40.0f, m->rot.z, -m->rot.y);
     qcopy(&last_pos, &m->pos);
     FastVecAdd(&m->pos, &m->pos, &step);
+    /* Outside of the level, or more than 64 from the camera. */
     if (m->pos.x < 0.0f || m->pos.y < 0.0f || m->pos.z < 0.0f || vec_distance_xy(&m->pos, &g_debug_camera) > 64.0f) {
-        clear_homing_shot_trail_and_spawn_end_effects(m, 0);
+        end_blaster_shot(m, 0);
         DeleteMoby(m);
         return;
     }
-    hit.flags = 0x10001;
+    /* A quarter of a point of damage. It flies through its owner. */
+    hit.flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
     hit.damage = 0.25f;
     hit.source = m;
     hit.has_push = 1;
     FastVecSub(&hit, &m->pos, &hero_pos);
     vec_set_length_xy(&hit, &hit, 1.0f);
     hit.push.f[2] = 1.0f;
-    hit.kind = 1;
+    hit.kind = HIT_KIND_SHOT;
     hit.strength = 1;
     hit.push.f[3] = HIT_PUSH_MARK;
     hit.source_class = m->oclass;
     if (FastDecTimer(&vars->life) != 0) {
-        clear_homing_shot_trail_and_spawn_end_effects(m, 0);
+        end_blaster_shot(m, 0);
         DeleteMoby(m);
         return;
     }
     if (coll_line(&last_pos, &m->pos, 0, vars->owner, &hit) != 0) {
         if (CollType() == GROUND_WATER) {
+            /* Water does not stop it, but it goes out in 3 ticks. */
             if (vars->life > scale_ticks(3)) {
                 vars->life = scale_ticks(3);
             }
@@ -1322,7 +1380,7 @@ void homing_shot_update(Moby *m) {
                                       random_int_between(scale_ticks(10), scale_ticks(15)), 30000.0f);
             }
             if (gold_weapon_purchased[ITEM_BLASTER] == 0) {
-                clear_homing_shot_trail_and_spawn_end_effects(m, 0);
+                end_blaster_shot(m, 0);
                 DeleteMoby(m);
                 return;
             }
@@ -1334,15 +1392,16 @@ void homing_shot_update(Moby *m) {
                 case GROUND_SLIDE:
                 case GROUND_ICE:
                 case GROUND_DEADLY:
-                case GROUND_SINK:
+                case GROUND_ICE_WATER:
                     vars->bounce_count = 1000; /* it ends here */
                     break;
             }
             if (gold_weapon_purchased[ITEM_BLASTER] + SHOT_BOUNCES < vars->bounce_count) {
-                clear_homing_shot_trail_and_spawn_end_effects(m, 1);
+                end_blaster_shot(m, 1);
                 DeleteMoby(m);
                 return;
             }
+            /* The bounce, from just off the wall. The weapon makes the sound. */
             reflect_vector(&part, &step, SHOT_HIT_POINT + 32);
             m->rot.z = fast_atan2(part.x, part.y);
             m->rot.y = -fast_atan2(vector_length_xy(&part), part.z);
@@ -1351,12 +1410,14 @@ void homing_shot_update(Moby *m) {
             vec_scale_to_length(&way, SHOT_HIT_POINT + 32, 0.05f);
             FastVecAdd(&m->pos, SHOT_HIT_POINT, &way);
             if (g_hero_item_slot0_moby != 0 && g_hero_item_slot0_moby->oclass == MOBY_CLASS_BLASTER &&
-                g_hero_item_slot0_moby->state != 254 && g_hero_item_slot0_moby->state != 253) {
+                g_hero_item_slot0_moby->state != MOBY_FREE && g_hero_item_slot0_moby->state != MOBY_DELETED) {
                 Moby_PlaySound(4, 0, g_hero_item_slot0_moby);
             }
         }
     }
     m->rot.y = FastAddRots(m->rot.y, shot_look_up[1]);
+    /* The trail: each particle a step behind the one before, with a little jitter. It gets to its length in 13 ticks.
+       */
     age = vars->full_life - vars->life;
     if (age < scale_ticks(13)) {
         gap = IntToFloat(age);
@@ -1382,6 +1443,7 @@ void homing_shot_update(Moby *m) {
             FastVecScale(&step, &step, trail_decay);
         }
     }
+    /* One frame in five it throws a spark to the side. */
     if (random_integer_below(5) != 0) {
         return;
     }
@@ -1399,7 +1461,7 @@ void homing_shot_update(Moby *m) {
 extern u8 *PartType23Spawn_v(void *, s32, f32, f32, void *, u32, f32, f32) __asm__("func_L00_0026DEA0");
 
 /* The end of a Blaster shot: its trail goes, and there are three puffs of smoke, with five sparks if asked. */
-void clear_homing_shot_trail_and_spawn_end_effects(Moby *m, s32 with_sparks) {
+void end_blaster_shot(Moby *m, s32 with_sparks) {
     s32 i;
     s32 j;
     struct PartBase **particle;
@@ -1451,7 +1513,7 @@ void clear_homing_shot_trail_and_spawn_end_effects(Moby *m, s32 with_sparks) {
                 ((u8 *)i)[11] = smoke->timer;
                 blend = random_integer_below(2);
                 if (blend) {
-                    blend = 68;
+                    blend = PART_BLENDS;
                     smoke->blend = blend;
                 }
             }
@@ -1459,15 +1521,17 @@ void clear_homing_shot_trail_and_spawn_end_effects(Moby *m, s32 with_sparks) {
     }
 }
 
+/* ---- Feathers ---- */
+
 extern int feather_base_lifetime_gp SDATA(feather_base_lifetime_gp);
 extern float feather_scale_multiplier_gp SDATA(feather_scale_multiplier_gp);
 
 /* Feather of a chicken */
 typedef struct FeatherVars {
     Vec4 velocity; /* 0x00 per frame */
-    f32 unk10; /* 0x10 any angle; not used */
-    f32 unk14; /* 0x14 the same */
-    s32 unk18; /* 0x18 */
+    f32 unk_10; /* 0x10 any angle; nothing reads it */
+    f32 unk_14; /* 0x14 the same */
+    u8 pad_18[4];
     s32 life; /* 0x1C frames left */
     f32 fall_speed; /* 0x20 it does not fall faster */
     s32 rock_way; /* 0x24 1 or -1 */
@@ -1508,11 +1572,11 @@ char *spawn_feather_moby(void *unused, void *pos, float *velocity) {
         }
         m->rot.z = random_angle_radians();
         vars->turn_speed = -(random_float_between(200.0f, 550.0f) * DEG_TO_RAD * g_frame_time);
-        vars->unk10 = random_angle_radians();
+        vars->unk_10 = random_angle_radians();
         {
             float angle = random_angle_radians();
             float life = (float)feather_base_lifetime_gp;
-            vars->unk14 = angle;
+            vars->unk_14 = angle;
             shortest = truncate_float_to_s32(life * 0.7f);
         }
         longest = truncate_float_to_s32((float)feather_base_lifetime_gp * 1.2f);
@@ -1533,7 +1597,7 @@ extern float falling_moby_horizontal_velocity_scale_gp SDATA(falling_moby_horizo
 
 /* Feather: one frame. It sinks, turns and rocks from side to side up to 45 degrees; in its last half second it
    fades. */
-void damped_falling_moby_update(Moby *m) {
+void feather_update(Moby *m) {
     FeatherVars *vars = (FeatherVars *)m->pvars;
     float fall;
     float keep;
@@ -1561,6 +1625,8 @@ void damped_falling_moby_update(Moby *m) {
     }
 }
 
+/* ---- RYNO ---- */
+
 #define RYNO_SHOTS 7
 
 /* The best target within `distance` of `pos`, and within the two angles from `rot`: the nearer it is to the middle, the
@@ -1569,10 +1635,16 @@ void damped_falling_moby_update(Moby *m) {
 char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float max_pitch, float max_distance) {
     char *best = 0;
     float best_score = 1e9f;
+#if defined(VERSION_US) || defined(VERSION_PAL_V1) /* there it walks the list of the mobys, not the table */
+    Moby *m = updated_mobys;
+#else
     int i = 0;
     Moby *m = active_mobies[0];
+#endif
     while (m != 0) {
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         int next = i + 1;
+#endif
         if (m->draw_dist != 0) {
             if (skip != 0) {
                 int found = 0;
@@ -1598,8 +1670,10 @@ char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float
                     if (distance < max_distance) {
                         float aim[4];
                         float yaw, pitch, pitch_sq;
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
                         Moby *hit;
                         MobyClass *hit_class;
+#endif
                         qcopy(aim, target_pos);
                         aim[2] = aim[2] + (info->aim_height + 0.1f);
                         yaw = fast_atan2(aim[0] - pos[0], aim[1] - pos[1]);
@@ -1610,13 +1684,23 @@ char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float
                             pitch = FastDiffRots(rot[1], pitch);
                             pitch_sq = pitch * pitch;
                             if (pitch_sq < max_pitch * max_pitch) {
+                                /* The score: both angles and the distance; within 5 only the distance, so close ones
+                                   win. */
                                 if (distance > 5.0f) {
                                     score = score * pitch_sq * distance;
                                     score = score + distance;
                                 } else
                                     score = distance / 5.0f;
                                 if (score < best_score) {
-                                    if (coll_line(pos, aim, 2, (int)m, 0) != 0) {
+#if defined(VERSION_US) || defined(VERSION_PAL_V1) /* there whatever is in the way counts, creatures too */
+                                    if (coll_line(pos, aim, COLL_NO_SHAPES, (int)m, 0) == 0) {
+                                        best_score = score;
+                                        best = (char *)m;
+                                    }
+#else
+                                    /* A creature in the way does not matter, nor does a moby of type 15 (not known what
+                                       these are). */
+                                    if (coll_line(pos, aim, COLL_NO_SHAPES, (int)m, 0) != 0) {
                                         hit = HIT_MOBY;
                                         if (hit == 0)
                                             goto next;
@@ -1628,6 +1712,7 @@ char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float
                                 accept:
                                     best_score = score;
                                     best = (char *)m;
+#endif
                                 }
                             }
                         }
@@ -1635,11 +1720,16 @@ char *select_ryno_target(float *pos, float *rot, int *skip, float max_yaw, float
                 }
             }
         }
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+    next:
+        m = m->next;
+#else
     next: {
         Moby **list = active_mobies;
         i = next;
         m = list[i];
     }
+#endif
     }
     return best;
 }
@@ -1651,7 +1741,10 @@ enum RynoState {
     RYNO_READY = 2,
     RYNO_AIMS = 3, /* as READY, with the sight on the screen; nothing here starts it */
     RYNO_FIRES = 4,
-    RYNO_WAITS = 5
+    RYNO_WAITS = 5,
+    RYNO_STATE_6 = 6, /* this one and the next two do nothing; nothing sets them */
+    RYNO_STATE_7 = 7,
+    RYNO_STATE_8 = 8
 };
 
 /* RYNO */
@@ -1685,31 +1778,31 @@ extern UsageToDrones item_usage;
 extern char help_stats_base[];
 
 /* Counts one use of the RYNO. */
-#define COUNT_RYNO_USE                                                                     \
-    {                                                                                      \
-        int unit;                                                                          \
-        UsageToRyno *usage = (UsageToRyno *)VIA_BASE(item_usage);                          \
-        if (usage->count <= 65534)                                                         \
-            usage->count++;                                                                \
-        unit = 600;                                                                        \
-        if (scale_ticks(gameplay_event_frame_count) / unit > usage->last_time)             \
-            usage->last_time = scale_ticks(gameplay_event_frame_count) / 600;              \
-        usage->level_mask = usage->level_mask | (1 << g_current_level_index) | 0x80000000; \
+#define COUNT_RYNO_USE                                                                         \
+    {                                                                                          \
+        int unit;                                                                              \
+        UsageToRyno *usage = (UsageToRyno *)VIA_BASE(item_usage);                              \
+        if (usage->count <= 65534)                                                             \
+            usage->count++;                                                                    \
+        unit = 600;                                                                            \
+        if (scale_ticks(gameplay_event_frame_count) / unit > usage->last_time)                 \
+            usage->last_time = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;      \
+        usage->level_mask = usage->level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE; \
     }
 
 /* Begins a salvo. */
-#define START_RYNO_SALVO                      \
-    g_hero.items[0].switch_lock = 2;          \
-    m->state = RYNO_FIRES;                    \
-    vars->shot_timer = 0;                     \
-    vars->barrel = 0;                         \
-    vars->shots = 0;                          \
-    start_equipped_item_animation();          \
-    {                                         \
-        int k;                                \
-        for (k = RYNO_SHOTS - 1; k >= 0; k--) \
-            vars->done[k] = 0;                \
-    }                                         \
+#define START_RYNO_SALVO                              \
+    g_hero.items[0].switch_lock = HERO_SWITCH_LOCKED; \
+    m->state = RYNO_FIRES;                            \
+    vars->shot_timer = 0;                             \
+    vars->barrel = 0;                                 \
+    vars->shots = 0;                                  \
+    start_equipped_item_animation();                  \
+    {                                                 \
+        int k;                                        \
+        for (k = RYNO_SHOTS - 1; k >= 0; k--)         \
+            vars->done[k] = 0;                        \
+    }                                                 \
     vars->hit_count = 0;
 
 extern unsigned char *spawn_ryno_rocket(Moby *, Vec4 *, Moby *, float, float, float);
@@ -1733,9 +1826,10 @@ void ryno_update(Moby *m) {
 
     copy_matrix3x4(camera, &gCameraLvl);
     matrix_from_basis_rows(view, camera);
+    /* It shows a target, one at a time, and chooses again after 20 ticks. 97 degrees to each side, 80 far. */
     if ((unsigned int)(m->state - RYNO_READY) <= RYNO_AIMS - RYNO_READY) {
-        if (fast_dec_timer(&vars->target_timer) || vars->target == 0 || vars->target->state == 254 ||
-            vars->target->state == 253) {
+        if (fast_dec_timer(&vars->target_timer) || vars->target == 0 || vars->target->state == MOBY_FREE ||
+            vars->target->state == MOBY_DELETED) {
             vars->target = 0;
             vars->aim_height = 0;
         }
@@ -1743,8 +1837,8 @@ void ryno_update(Moby *m) {
         aim.f[1] = -aim.f[1];
         moby_point_position(m, vars->barrel, way.f);
         found = select_ryno_target(way.f, aim.f, 0, 1.6981583f, 1.6981583f, 80.0f);
-        if ((found != 0 && vars->target == 0) || vars->target == 0 || vars->target->state == 254 ||
-            vars->target->state == 253 || vars->target->visible == 0) {
+        if ((found != 0 && vars->target == 0) || vars->target == 0 || vars->target->state == MOBY_FREE ||
+            vars->target->state == MOBY_DELETED || vars->target->visible == 0) {
             vars->aim_height = 0;
             vars->target = found;
             vars->target_timer = scale_ticks(20);
@@ -1760,11 +1854,12 @@ void ryno_update(Moby *m) {
                 vars->target = 0;
                 vars->aim_height = 0;
             } else {
+                /* The green mark on it, smaller far away. */
                 float far = fast_vec_dist(&g_debug_camera, &vars->target->pos) / 150.0f;
                 qcopy(aim.f, &vars->target->pos);
                 far = far * 0.65f;
                 aim.f[2] = aim.f[2] + vars->aim_height;
-                EffectQueue_Add(m, 0xFF0FFF0F, absolute_float(0.9f - far), 0.0f, aim.f, 35, -1, 90.0f, 4);
+                queue_sprite(m, 0xFF0FFF0F, absolute_float(0.9f - far), 0.0f, aim.f, 35, -1, 90.0f, 4);
             }
         }
     }
@@ -1780,8 +1875,9 @@ void ryno_update(Moby *m) {
                 m->state = RYNO_READY;
             break;
         case RYNO_READY:
+            /* First person: its state for weapons, until L1 and L2 are let go. */
             if (g_hero.state.current == HERO_STATE_LOOK)
-                HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
+                HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
             if ((g_controller_state.pressed & g_hero.items[0].button_mask) == 0)
                 return;
             if (g_hero.item_use_locked != 0)
@@ -1792,7 +1888,7 @@ void ryno_update(Moby *m) {
             START_RYNO_SALVO
             break;
         case RYNO_AIMS:
-            EffectQueue_Add(m, 0xFF0F0FFF, 1.0f, 0.0f, 0, 35, -1, 90.0f, 4);
+            queue_sprite(m, 0xFF0F0FFF, 1.0f, 0.0f, 0, 35, -1, 90.0f, 4);
             if ((g_controller_state.held & (PAD_L2 | PAD_L1)) == 0) {
                 m->state = RYNO_READY;
                 return;
@@ -1813,8 +1909,9 @@ void ryno_update(Moby *m) {
             vars->barrel++;
             vars->barrel = vars->barrel % 9;
             vars->shots++;
+            /* The way of the rocket: along the camera or the hero, with their speed. */
             way.q = 0;
-            if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
+            if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON) {
                 way.f[2] = 1.0f;
                 transform_vector(way.f, way.f, view);
             } else {
@@ -1833,22 +1930,25 @@ void ryno_update(Moby *m) {
             moby_point_position(m, vars->barrel, aim.f);
             start_equipped_item_animation();
             spawn_ryno_rocket(m, aim.f, vars->target, vars->aim_height, yaw, pitch);
+            /* The seventh: wait a second. */
             if (vars->shots >= RYNO_SHOTS) {
-                g_hero.items[0].switch_lock = 0;
+                g_hero.items[0].switch_lock = HERO_SWITCH_FREE;
                 cancel_hero_item_animation();
                 m->state = RYNO_WAITS;
                 vars->shot_timer = scale_ticks(60);
                 vars->ready_timer = scale_ticks(60);
             }
+            /* This target has as many rockets as health: the next one, all round, up to 100 away. */
             vars->rockets_needed = vars->rockets_needed - 1.0f;
-            if (vars->rockets_needed <= 0.0f || vars->target == 0 || vars->target->state == 254 ||
-                vars->target->state == 253) {
+            if (vars->rockets_needed <= 0.0f || vars->target == 0 || vars->target->state == MOBY_FREE ||
+                vars->target->state == MOBY_DELETED) {
                 vars->done[vars->hit_count] = vars->target;
                 vars->hit_count++;
                 vars->hit_count = vars->hit_count % RYNO_SHOTS;
                 qcopy(aim.f, camera_rotation.f);
                 aim.f[1] = -aim.f[1];
                 vars->target = select_ryno_target(&m->pos.x, aim.f, vars->done, DEG(180), DEG(180), 100.0f);
+                /* No new one: sometimes one that had enough already. */
                 if (vars->target == 0 && vars->hit_count > 0 && (rand() & (vars->hit_count + 1)) == 0) {
                     vars->target = vars->done[rand() % vars->hit_count];
                 }
@@ -1869,9 +1969,9 @@ void ryno_update(Moby *m) {
             vars->target = 0;
             m->state = RYNO_READY;
             break;
-        case 6:
-        case 7:
-        case 8:
+        case RYNO_STATE_6:
+        case RYNO_STATE_7:
+        case RYNO_STATE_8:
             break;
     }
 }
@@ -1934,6 +2034,7 @@ unsigned char *spawn_ryno_rocket(Moby *owner, Vec4 *pos, Moby *target, float aim
             vars->target_class = target->oclass;
             info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
             if (info != 0) {
+                /* The target can see it coming. */
                 info->flags |= MOBY_INFO_MISSILE_COMES;
             }
             qcopy(&vars->aim_pos, &target->pos);
@@ -1943,6 +2044,7 @@ unsigned char *spawn_ryno_rocket(Moby *owner, Vec4 *pos, Moby *target, float aim
         vars->life = scale_ticks(ROCKET_LIFE);
         *(int *)&vars->width = 0;
         vars->phase = random_float_between(-DEG(180), DEG(180));
+        /* Each rocket has a screw of its own. */
         value = random_float_between(-DEG(180), DEG(180));
         fastest = frame_scale;
         fastest *= 0.00967f;
@@ -1961,7 +2063,7 @@ unsigned char *spawn_ryno_rocket(Moby *owner, Vec4 *pos, Moby *target, float aim
         from.q = ((Vec4 *)&hero_moby->pos)->q;
         from.f[2] = pos->f[2];
         if (coll_line(&from, pos, 0, (int)hero_moby, 0)) {
-            m->command = 2;
+            m->command = MISSILE_HIT_MOBY;
             qcopy(&m->pos, &collision_hit_point);
             BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
             reflect_vector(&away, &velocity, (char *)&collision_hit_point + 32); /* KEPT: coll_hit_result.normal */
@@ -2022,6 +2124,7 @@ void ryno_rocket_update(Moby *m) {
     frames = frame_scale;
     {
         float frames_sq = g_frame_scale_sq;
+        /* It grows to its size and speeds up to 20 a second. */
         m->scale = scale + (m->pclass->scale - scale) * (frames * 0.05f);
         {
             float speed = vars->speed;
@@ -2030,9 +2133,12 @@ void ryno_rocket_update(Moby *m) {
     }
     first = scale_ticks(ROCKET_LIFE);
     first -= scale_ticks(5);
+    /* Straight on for its first 5 ticks. */
     if (vars->life < first) {
         target = vars->target;
-        if (target == 0 || target->oclass != vars->target_class || target->state == 254 || target->state == 253) {
+        if (target == 0 || target->oclass != vars->target_class || target->state == MOBY_FREE ||
+            target->state == MOBY_DELETED) {
+            /* No target (any more): it wanders. */
             vars->width = vars->width + frame_scale * 0.1f;
             vars->target = 0;
             first = scale_ticks(ROCKET_LIFE);
@@ -2048,6 +2154,8 @@ void ryno_rocket_update(Moby *m) {
             FastVecSub(&u.v.way, &u.v.target_pos, &vars->path_pos);
             qcopy(&vars->aim_pos, &u.v.target_pos);
             {
+                /* When will target and rocket meet, if both go straight on? The later one of the two answers that are
+                   ahead. */
                 float step_sq = lensq_cc2e8(&u.v.target_step);
                 float b = (u.v.target_step.f[0] * u.v.way.f[0] + u.v.target_step.f[1] * u.v.way.f[1] +
                            u.v.target_step.f[2] * u.v.way.f[2]) *
@@ -2077,6 +2185,7 @@ void ryno_rocket_update(Moby *m) {
                     SpringTurn(&vars->pitch_velocity, m->rot.y, -angle, g_frame_time_sq * DEG(10800), 0.0f, 0.0f);
             }
             distance = FastVecLength(&u.v.way);
+            /* Near the target the screw gets narrow. */
             if (distance < 6.0f) {
                 vars->width = vars->width * (distance / 6.0f);
             } else {
@@ -2086,6 +2195,7 @@ void ryno_rocket_update(Moby *m) {
     }
 
     BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
+    /* The smoke behind it. */
     u.v.target_step.q = 0;
     u.v.target_step.f[0] = random_float_between(-1.0f, 1.0f);
     u.v.target_step.f[1] = random_float_between(-1.0f, 1.0f);
@@ -2127,7 +2237,7 @@ void ryno_rocket_update(Moby *m) {
         euler_to_matrix(matrix, &m->rot);
         transform_vector(&u.v.way, &u.v.way, matrix);
         FastVecAdd(&m->pos, &vars->path_pos, &u.v.way);
-        if (coll_line(&last_pos, &m->pos, 6, (int)m, 0) == 0)
+        if (coll_line(&last_pos, &m->pos, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0) == 0)
             goto done;
         goto hit;
     top:;
@@ -2148,6 +2258,7 @@ done:
 
     if (m->pos.x < 0.0f || m->pos.y < 0.0f || m->pos.z < 0.0f)
         goto del;
+    /* Each rocket does 3 damage to what it hits, with no blast around it. */
     u.hit.flags = HIT_FROM_HERO;
     u.hit.damage = 3.0f;
     u.hit.source = m;
@@ -2155,7 +2266,7 @@ done:
     qcopy(&u.v.way, &velocity);
     vec_set_length_xy(&u.v.way, &u.v.way, 1.0f);
     u.hit.push.f[2] = 1.0f;
-    u.hit.kind = 3;
+    u.hit.kind = HIT_KIND_BLAST;
     u.hit.push.f[3] = HIT_PUSH_MARK;
     u.hit.strength = 3;
     u.hit.source_class = m->oclass;
@@ -2166,7 +2277,7 @@ done:
             if (hit_moby == g_hero.moby || hit_moby == vars->owner || hit_moby->oclass == MOBY_CLASS_RYNO_ROCKET ||
                 hit_moby->oclass == MOBY_CLASS_RATCHET)
                 goto keep;
-            m->command = 2;
+            m->command = MISSILE_HIT_MOBY;
             qcopy(&m->pos, &hit->point);
             reflect_vector(&away, &velocity, &hit->normal);
             vec_scale_to_length(&away, &away, g_frame_time + g_frame_time);
@@ -2174,9 +2285,9 @@ done:
             DeleteMoby(m);
             return;
         } else {
-            if (hit->unk1C <= 0)
+            if (hit->surface <= 0)
                 goto keep;
-            m->command = 1;
+            m->command = MISSILE_HIT_WALL;
             qcopy(&m->pos, &hit->point);
             reflect_vector(&away, &velocity, &hit->normal);
             vec_scale_to_length(&away, &away, g_frame_time + g_frame_time);
@@ -2192,6 +2303,7 @@ del:
     DeleteMoby(m);
     return;
 keep:
+    /* About twice a second the screw can change its way. */
     if (vars->life % scale_ticks(32) != 0)
         return;
     if (rand() & 1) {
@@ -2202,10 +2314,13 @@ keep:
     }
 }
 
+/* ---- Drones ---- */
+
 extern void *spawn_hero_drone(void *, void *);
 
 /* Makes drones until the hero has six of them, for one round of ammo.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002c8440.c, FUN_L00_002cdcc0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002c8440.c, FUN_L00_002cdcc0. */
 void replenish_hero_drones(void) {
     Hero *hero = &g_hero;
     UsageToDrones *usage;
@@ -2215,6 +2330,7 @@ void replenish_hero_drones(void) {
     int i;
     hero->refill_drones = 0;
     if (get_ammo(ITEM_DRONE_DEVICE)) {
+        /* They fly up and forwards out of the hero. */
         velocity[0] = FastCos(hero->motion.rot.f[2]) * 0.25f;
         velocity[1] = FastSin(hero->motion.rot.f[2]) * 0.25f;
         velocity[2] = 0.25f;
@@ -2224,10 +2340,10 @@ void replenish_hero_drones(void) {
             if (usage->count < 65535) {
                 usage->count++;
             }
-            if (scale_ticks(gameplay_event_frame_count) / 600 > usage->last_time) {
-                usage->last_time = scale_ticks(gameplay_event_frame_count) / 600;
+            if (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT > usage->last_time) {
+                usage->last_time = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
             }
-            usage->level_mask = usage->level_mask | (1 << g_current_level_index) | 0x80000000;
+            usage->level_mask = usage->level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE;
 
             FastVecAdd(pos, hero->motion.pos.f, &hero->moby->rot_row2);
             FastVecAdd(pos, pos, &hero->moby->rot_row0);
@@ -2256,13 +2372,13 @@ typedef struct DroneVars {
     f32 radius; /* 0x20 of the circle */
     f32 pitch; /* 0x24 its place in the circle */
     f32 yaw; /* 0x28 */
-    f32 unk2C;
+    u8 pad_2C[4];
     Moby *target; /* 0x30 */
     f32 goal_pitch; /* 0x34 */
-    f32 unk38;
+    u8 pad_38[4];
     f32 height; /* 0x3C */
     f32 goal_yaw; /* 0x40 without the turning of the whole circle */
-    void *unk44; /* 0x44 what the caller gives; nothing uses it */
+    void *unk_44; /* 0x44 what the caller gives; nothing uses it */
     s32 target_class; /* 0x48 another class: the target is no longer the same moby */
     s32 lights[2]; /* 0x4C the particles that shine on it */
     s16 slot; /* 0x54 in g_hero.drones */
@@ -2300,11 +2416,11 @@ char *select_nearest_drone_target(char *pos, int *skip) {
         MobyTargetInfo *info;
         if (pclass != 0)
             type = *(unsigned char *)&pclass->type;
-        if (m == 0 || m->state == 254)
+        if (m == 0 || m->state == MOBY_FREE)
             continue;
-        if (m->state == 253)
+        if (m->state == MOBY_DELETED)
             continue;
-        if (type != MOBY_TYPE_CREATURE && type != 7 && type != 8)
+        if (type != MOBY_TYPE_CREATURE && type != MOBY_TYPE_7 && type != MOBY_TYPE_8)
             continue;
         if (skip != 0) {
             int found = 0;
@@ -2322,7 +2438,8 @@ char *select_nearest_drone_target(char *pos, int *skip) {
             continue;
         if (m->visible == 0) {
             short oclass = m->oclass;
-            if (oclass != 848 && oclass != MOBY_CLASS_ROCKET_49)
+            /* These two may also be off the screen. (848: the spark of the gunship, helicopter_spark_update.) */
+            if (oclass != MOBY_CLASS_HELICOPTER_SPARK && oclass != MOBY_CLASS_ROCKET_49)
                 continue;
         }
         distance = fast_vec_dist(pos, &m->pos);
@@ -2338,10 +2455,10 @@ char *select_nearest_drone_target(char *pos, int *skip) {
                 case MOBY_TYPE_CREATURE:
                     range = 4.0f;
                     break;
-                case 7:
+                case MOBY_TYPE_7:
                     range = 5.3f;
                     break;
-                case 8:
+                case MOBY_TYPE_8:
                     range = 6.0f;
                     break;
                 default:
@@ -2360,7 +2477,7 @@ char *select_nearest_drone_target(char *pos, int *skip) {
         qcopy(aim, &m->pos);
         if (info != 0)
             aim[2] = aim[2] + (info->aim_height + 0.05f);
-        if (coll_line(pos, aim, 6, (int)m, 0) == 0) {
+        if (coll_line(pos, aim, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0) == 0) {
             nearest = distance;
             result = (char *)m;
         }
@@ -2369,7 +2486,8 @@ char *select_nearest_drone_target(char *pos, int *skip) {
 }
 
 /* Makes a drone at `pos` and puts it in the first free place of the hero's six.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002ce1f0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002ce1f0. */
 void *spawn_hero_drone(void *unused, void *pos) {
     Moby *m = (Moby *)CreateMoby(MOBY_CLASS_DRONE);
     DroneVars *vars;
@@ -2383,7 +2501,7 @@ void *spawn_hero_drone(void *unused, void *pos) {
         vars = (DroneVars *)m->pvars;
         m->command = 0;
         qcopy(&m->pos, pos);
-        vars->unk44 = unused;
+        vars->unk_44 = unused;
         hero = &g_hero;
         hero->drone_count++;
         moby_build_matrix(m);
@@ -2415,11 +2533,11 @@ extern f32 SpringTurn_v(f32, f32, f32, f32, f32, f32 *) __asm__("func_L00_002591
 /* The drone hits what it touched. An enemy makes it burst; against MOBY_CLASS_GEMLIK_SHOT it lasts as long as its
    health. */
 #define DRONE_HITS(type)                                                                                    \
-    initialize_hit_descriptor_v(WORK_HIT, m, 0x10000, 1.0f);                                                \
+    initialize_hit_descriptor_v(WORK_HIT, m, HIT_FROM_MOBY, 1.0f);                                          \
     vec_set_length_xy(WORK_HIT, &vars->velocity, 1.0f);                                                     \
     WORK_HIT->push.f[2] = 1.0f;                                                                             \
     WORK_HIT->push.f[3] = HIT_PUSH_MARK;                                                                    \
-    WORK_HIT->kind = 1;                                                                                     \
+    WORK_HIT->kind = HIT_KIND_SHOT;                                                                         \
     WORK_HIT->strength = 2;                                                                                 \
     WORK_HIT->source_class = m->oclass;                                                                     \
     record_moby_hit(HIT_MOBY, WORK_HIT);                                                                    \
@@ -2458,12 +2576,14 @@ void drone_update(Moby *m) {
     Moby *drone;
     s32 k, j;
 
-    if (cinematic_mode == 2 || cinematic_mode == 5 || cinematic_mode == 6 || g_hero.state.current == HERO_STATE_RIDE) {
+    if (level_game_mode == GAME_MODE_CUTSCENE || level_game_mode == GAME_MODE_VENDOR ||
+        level_game_mode == GAME_MODE_SPACE || g_hero.state.current == HERO_STATE_RIDE) {
         m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         return;
     }
     m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     if (m->state < DRONE_ENDS) {
+        /* The first drone of the frame does the work for all. */
         g_hero.drones_updated++;
         if (g_hero.drone_count < g_hero.drones_updated) {
             nearest = 0;
@@ -2472,13 +2592,14 @@ void drone_update(Moby *m) {
             g_hero.drones_updated = 1;
             g_hero.drones_ready = 0;
             g_hero.drone_phase = FastAddRots(g_hero.drone_phase, frame_scale * 0.05f);
+            /* Which drones are left, and what do they attack? */
             for (k = 0; k < MAX_DRONES; k++) {
                 drone = g_hero.drones[k];
                 if (drone != 0) {
                     if (drone->oclass == MOBY_CLASS_DRONE) {
-                        if (drone->state == 254) {
+                        if (drone->state == MOBY_FREE) {
                             g_hero.drones[k] = 0;
-                        } else if (drone->state == 253) {
+                        } else if (drone->state == MOBY_DELETED) {
                             g_hero.drones[k] = 0;
                         } else {
                             g_hero.drone_targets[count] = ((DroneVars *)drone->pvars)->target;
@@ -2497,6 +2618,7 @@ void drone_update(Moby *m) {
                 g_hero.drone_targets[j] = 0;
             other = select_nearest_drone_target(&g_hero.motion, g_hero.drone_targets);
             if (other != 0) {
+                /* A target that no drone has yet: the nearest drone without one gets it. */
                 MobyTargetInfo *info;
                 info = (MobyTargetInfo *)get_moby_target_info_lvl(other);
                 qcopy(&old_pos, &other->pos);
@@ -2506,7 +2628,8 @@ void drone_update(Moby *m) {
                     drone = g_hero.drones[i];
                     if (drone != 0) {
                         Moby *drone_target = ((DroneVars *)drone->pvars)->target;
-                        if (drone_target == 0 || drone_target->state == 254 || drone_target->state == 253) {
+                        if (drone_target == 0 || drone_target->state == MOBY_FREE ||
+                            drone_target->state == MOBY_DELETED) {
                             f32 candidate_distance = vec_distance_xy(&drone->pos, &old_pos);
                             if (candidate_distance < distance) {
                                 nearest = drone;
@@ -2533,6 +2656,7 @@ void drone_update(Moby *m) {
             }
         }
         {
+            /* Its place in the circle: the drones share the full turn, and each is a little higher or lower. */
             s32 total = g_hero.drone_count;
             s32 divisor = total ? total : 1;
             s32 next = total + 1;
@@ -2543,7 +2667,9 @@ void drone_update(Moby *m) {
             vars->goal_pitch = (IntToFloat((counter * (next / 5)) % next) / (f32)divisor * DEG(360) - DEG(180)) * 0.25f;
         }
         {
-            HitMessage *hit = (HitMessage *)MobyGetHitMessage(m, 1, 0);
+            /* A hit from a creature, or from types 6 to 8, ends it; the shots of Gemlik only when its health is used
+               up. */
+            HitMessage *hit = (HitMessage *)MobyGetHitMessage(m, HIT_HURTS_HERO, 0);
             if (hit != 0) {
                 Moby *source = (Moby *)hit->source;
                 s32 type = source && source->pclass ? source->pclass->type : 0;
@@ -2576,6 +2702,7 @@ circles: {
     qcopy(&old_pos, &m->pos);
     ensure_drone_attached_particles(m);
     {
+        /* Softly to its place in the circle, which is 1 wide. */
         f32 step = frame_scale * 0.05f;
         m->scale += (m->pclass->scale - m->scale) * step;
         vars->radius = vars->radius + (1.0f - vars->radius) * step;
@@ -2602,6 +2729,7 @@ circles: {
     FastVecSub(&target_pos, &target_pos, &m->pos);
     clamp_vec_length(&target_pos, &target_pos, g_frame_time * 10.0f);
     if (MoveMobyWithCollision_v(0.0f, 0.18f, 0.0f, m, &target_pos, 0) & 1) {
+        /* Stuck where the camera does not see it: put it back beside the camera. */
         if (!m->visible) {
             Vec4 *camera = &g_debug_camera;
             FastVecAdd(&m->pos, camera, camera + 35); /* KEPT: gCameraLvl.matrix[2] */
@@ -2609,12 +2737,14 @@ circles: {
         }
     }
     qcopy(&ball_pos[0], &m->pos);
+    /* What touches a circling drone is hit too. */
     if (coll_sphere(0.2f, &ball_pos[0], 0, m)) {
-        if (HIT_MOBY && HIT_MOBY->oclass == MOBY_CLASS_RATCHET && HIT_MOBY->state != 254 && HIT_MOBY->state != 253)
+        if (HIT_MOBY && HIT_MOBY->oclass == MOBY_CLASS_RATCHET && HIT_MOBY->state != MOBY_FREE &&
+            HIT_MOBY->state != MOBY_DELETED)
             goto update_rotations;
         category = HIT_MOBY && HIT_MOBY->pclass ? *(u8 *)&HIT_MOBY->pclass->type : 0;
-        if (HIT_MOBY && HIT_MOBY->state != 254 && HIT_MOBY->state != 253 &&
-            (category == MOBY_TYPE_CREATURE || category == 7 || category == 8)) {
+        if (HIT_MOBY && HIT_MOBY->state != MOBY_FREE && HIT_MOBY->state != MOBY_DELETED &&
+            (category == MOBY_TYPE_CREATURE || category == MOBY_TYPE_7 || category == MOBY_TYPE_8)) {
             DRONE_HITS(category)
         }
     }
@@ -2638,12 +2768,14 @@ attacks: {
     m->collision = pclass->collision;
     ensure_drone_attached_particles(m);
     target = vars->target;
-    if (target != 0 && target->oclass == vars->target_class && target->state != 254 && target->state != 253) {
+    if (target != 0 && target->oclass == vars->target_class && target->state != MOBY_FREE &&
+        target->state != MOBY_DELETED) {
         MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
         qcopy(&target_pos, &vars->target->pos);
         if (info != 0)
             target_pos.f[2] += info->aim_height;
         FastVecSub(&way, &target_pos, &vars->target_pos);
+        /* Aim 3.1 frames ahead of the target, and go a fifth of the way there (at 60 Hz). */
         FastVecScale(&way, &way, 3.1f);
         FastVecAdd(&turned, &target_pos, &way);
         FastVecSub(&vars->velocity, &turned, &m->pos);
@@ -2653,8 +2785,8 @@ attacks: {
         qcopy(&ball_pos[0], &m->pos);
         if (coll_sphere(0.25f, &ball_pos[0], 0, m)) {
             Moby *hit_moby = HIT_MOBY;
-            if (!hit_moby || hit_moby->state == 254 || hit_moby->state == 253 || hit_moby != vars->target ||
-                hit_moby->oclass == MOBY_CLASS_RATCHET) {
+            if (!hit_moby || hit_moby->state == MOBY_FREE || hit_moby->state == MOBY_DELETED ||
+                hit_moby != vars->target || hit_moby->oclass == MOBY_CLASS_RATCHET) {
                 qcopy(&m->pos, &coll_hit_position);
             } else {
                 s32 type = hit_moby->pclass ? *(u8 *)&hit_moby->pclass->type : 0;
@@ -2676,9 +2808,9 @@ fades: {
         goto fade_clear;
     if (target->oclass != vars->target_class)
         goto fade_clear;
-    if (target->state == 254)
+    if (target->state == MOBY_FREE)
         goto fade_clear;
-    if (target->state == 253)
+    if (target->state == MOBY_DELETED)
         goto fade_clear;
     {
         MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
@@ -2694,6 +2826,7 @@ fades: {
 fade_clear:
     vars->target = 0;
 fade_alpha:
+    /* It goes on to its target while it fades. */
     m->alpha -= 4;
     if (m->alpha < 6)
         m->state = DRONE_ENDS;
@@ -2709,8 +2842,9 @@ update_effects:
     add_ground_shadow(m, 0.17f);
 }
 
+/* ---- Crates ---- */
+
 /* HitMessage.flags */
-#define HIT_BY_BLAST 0x20000 /* breaks metal (assumed) */
 
 /* A hit message whose source and flags are also read as one word of 64 bits. */
 typedef struct CrateHit {
@@ -2739,6 +2873,7 @@ extern s32 hero_control_mode; /* g_hero.state.control_mode */
 #define CRATE_METAL_LAST 510
 #define IS_DENTABLE(crate) ((crate)->oclass >= CRATE_METAL_FIRST && (crate)->oclass <= CRATE_METAL_LAST - 1)
 
+/* The crate is there again. */
 #define SHOW_CRATE                       \
     m->visible = 1;                      \
     m->flags &= ~MOBY_HIDDEN;            \
@@ -2746,16 +2881,17 @@ extern s32 hero_control_mode; /* g_hero.state.control_mode */
     m->flags |= MOBY_IS_TARGET;
 
 /* Crate: one frame. It breaks from a hit and drops its bolts. An Oom-oom box starts to tick when it is touched or hit
-   and goes off after three seconds, at once from a blast; others near it make it go off sooner. Some crates come back
-   after a while, where nobody looks, on top of another one of their group; on Veldin 2 only when the hero is short of
-   ammo.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002cf218. */
+   and goes off after three seconds, at once from a strong hit; others near it make it go off sooner. Some crates come
+   back after a while, where nobody looks, on top of another one of their group; on Veldin 2 only when the hero is
+   short of ammo.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002c8440.c, FUN_L00_002cf218. */
 void crate_update(Moby *m) {
     HitInfo blast;
     Vec4f middle;
-    s32 hit_kind;
+    s32 hit_result; /* HitResult */
     s32 unused;
-    s32 hit_angle;
+    s32 weapon_class;
     Moby *other;
     CrateVars *vars;
     CrateHit *message;
@@ -2774,6 +2910,7 @@ void crate_update(Moby *m) {
             vars->below = 0;
         }
     }
+    /* The hero can hang from the top one of a stack only. */
     vars->update_frame = level_frame_counter;
     info = &vars->info;
     if (vars->above == 0) {
@@ -2781,7 +2918,8 @@ void crate_update(Moby *m) {
     } else {
         info->flags &= ~MOBY_INFO_LEDGE;
     }
-    if (vars->last_frame != level_frame_counter && m->state != CRATE_STARTS && (vars->flags & (CRATE_FALLS | 8))) {
+    if (vars->last_frame != level_frame_counter && m->state != CRATE_STARTS &&
+        (vars->flags & (CRATE_FALLS | CRATE_RIDES))) {
         update_crate_stack_motion(m);
     }
     touched = 0;
@@ -2791,12 +2929,13 @@ void crate_update(Moby *m) {
         touched = 1;
     }
     if (IS_DENTABLE(m)) {
-        ComputeHitResponse(m, message, info, 0, &hit_kind, &unused, &hit_angle, 4);
+        ComputeHitResponse(m, message, info, 0, &hit_result, &unused, &weapon_class, 4);
     }
 
     switch (m->state) {
         case CRATE_STARTS:
             clear_u64_value(&vars->motion);
+            /* On Veldin 2 an ammo crate that comes back is not there at first. */
             if (g_current_level_index == LEVEL_VELDIN2 && m->oclass == MOBY_CLASS_AMMO_CRATE && vars->comes_back != 0) {
                 m->state = CRATE_WAITS;
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
@@ -2805,13 +2944,13 @@ void crate_update(Moby *m) {
             } else {
                 m->state = CRATE_WHOLE;
             }
-            vars->unkA8 = 0;
-            if ((vars->flags ^ CRATE_ON_GROUND) & CRATE_ON_GROUND) {
-                ground_attached_update(m);
+            vars->unk_A8 = 0;
+            if ((vars->flags ^ CRATE_PLACED) & CRATE_PLACED) {
+                settle_crate_on_ground(m);
             }
             vars->flags |= CRATE_SETTLED | CRATE_FALLS;
             if (m->oclass == MOBY_CLASS_AMMO_CRATE) {
-                vars->ammo_item = 100;
+                vars->ammo_item = CRATE_ANY_AMMO;
             } else if (m->oclass == MOBY_CLASS_NANOTECH_CRATE) {
                 create_linked_nanotech_ball(m);
             }
@@ -2819,6 +2958,7 @@ void crate_update(Moby *m) {
 
         case CRATE_WHOLE:
             if (m->oclass == MOBY_CLASS_OOM_OOM_BOX &&
+                /* The hero stands on it, walks into it or hangs from it. */
                 (g_hero.moby_ahead == (s32)m || g_hero.coll_hit_moby == (u8 *)m ||
                  (g_hero.ground_moby == m && g_hero.air_frames.s == 0) || g_hero.ledge_moby == (s32)m || touched)) {
                 m->command = 0;
@@ -2829,27 +2969,30 @@ void crate_update(Moby *m) {
                 break;
             }
             breaks = 1;
-            if (m->oclass == MOBY_CLASS_METAL_CRATE && !(message->hit.s.flags & HIT_BY_BLAST)) {
+            /* Only a strong hit breaks a metal crate. */
+            if (m->oclass == MOBY_CLASS_METAL_CRATE && !(message->hit.s.flags & HIT_BREAKS_METAL)) {
                 breaks = 0;
             }
             if (m->oclass == MOBY_CLASS_OOM_OOM_BOX) {
                 m->state = CRATE_TICKS;
-                if (message->hit.s.flags & HIT_BY_BLAST) {
+                /* A strong hit sets it off at once, anything else in 5 to 15 ticks. */
+                if (message->hit.s.flags & HIT_BREAKS_METAL) {
                     m->command = 1;
                 } else {
-                    m->command = truncate_float_to_s32(multiply_global_factor(random_float_between(5.0f, 15.0f)));
+                    m->command = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(5.0f, 15.0f)));
                 }
                 vars->light = m->spawn_frame;
                 breaks = 0;
             }
             if (IS_DENTABLE(m)) {
-                if (message->hit.s.flags & HIT_BY_BLAST) {
+                if (message->hit.s.flags & HIT_BREAKS_METAL) {
                     m->oclass = CRATE_METAL_LAST;
                 }
-                if (hit_kind == 3) {
+                if (hit_result == HIT_RESULT_FIRE) {
                     m->oclass = CRATE_METAL_LAST;
                 }
-                if ((message->hit.bits & 0x0050000000000000LL) || hit_angle == 180) {
+                /* Some hits make two dents (flags 0x500000, or the Walloper). */
+                if ((message->hit.bits & 0x0050000000000000LL) || weapon_class == MOBY_CLASS_WALLOPER) {
                     s32 next = m->oclass + 1;
 
                     if (next >= CRATE_METAL_LAST + 1) {
@@ -2862,7 +3005,7 @@ void crate_update(Moby *m) {
                     m->class_slot = g_class_slot[m->oclass];
                     m->pclass = moby_class_headers[m->class_slot];
                     update_moby_animation_state(m);
-                    m->unk72 = m->pclass->unkE;
+                    m->lod_dist = m->pclass->lod_dist;
                     m->state = CRATE_DENTED;
                     m->command = scale_ticks(15);
                     breaks = 0;
@@ -2873,6 +3016,7 @@ void crate_update(Moby *m) {
             }
             break_crate(m, m->oclass == MOBY_CLASS_OOM_OOM_BOX, message);
             if (vars->comes_back != 0 && message != 0 && message->hit.s.source != 0) {
+                /* On the hoverboard tracks one that comes back gives no bolts to the other racers (assumed). */
                 s16 hit_class = message->hit.s.source->oclass;
 
                 if (hit_class == MOBY_CLASS_SKID_MCMARX_717 || hit_class == MOBY_CLASS_TEST_DUMMY_ON_HOVERBOARD) {
@@ -2889,13 +3033,14 @@ void crate_update(Moby *m) {
 
         case CRATE_DENTED:
             if (--m->command == 255) {
-                m->hit_slot = 255;
+                m->hit_slot = MOBY_NO_HIT;
                 m->state = CRATE_WHOLE;
             }
             break;
 
         case CRATE_BROKEN:
             if (m->oclass == MOBY_CLASS_OOM_OOM_BOX && vars->blast_frames <= scale_ticks(20)) {
+                /* The blast grows for 20 ticks: to 2 for the hero, to 3 for others. */
                 f32 radius;
 
                 blast.source = m;
@@ -2904,11 +3049,11 @@ void crate_update(Moby *m) {
                 blast.has_push = 0;
                 vec_scale_to_length(&middle, &m->rot_row2, 0.5f);
                 FastVecAdd(&middle, &middle, &m->pos);
-                radius = IntToFloat(vars->blast_frames) / multiply_global_factor(20.0f);
-                blast.flags = 1;
-                coll_sphere_mobys(radius + radius, &middle, 16, m, &blast);
-                blast.flags = 0x30000;
-                coll_sphere_mobys(radius * 3.0f, &middle, 16, g_hero_moby, &blast);
+                radius = IntToFloat(vars->blast_frames) / scale_by_frame_scale_sq(20.0f);
+                blast.flags = HIT_HURTS_HERO;
+                coll_sphere_mobys(radius + radius, &middle, COLL_BOTH_SIDES, m, &blast);
+                blast.flags = HIT_FROM_MOBY | HIT_BREAKS_METAL;
+                coll_sphere_mobys(radius * 3.0f, &middle, COLL_BOTH_SIDES, g_hero_moby, &blast);
                 vars->blast_frames++;
                 break;
             }
@@ -2922,6 +3067,7 @@ void crate_update(Moby *m) {
                 }
                 m->state = CRATE_WAITS;
                 if (g_current_level_index == LEVEL_VELDIN2) {
+                    /* (BUG: wait_frames is a byte, so only the lowest 8 bits count.) */
                     vars->wait_frames = random_int_between(300, 720);
                 } else {
                     vars->wait_frames = random_int_between(30, 60);
@@ -2935,24 +3081,24 @@ void crate_update(Moby *m) {
             qcopy(&blast.push, &m->pos);
             blast.push.f[2] += 0.5f;
             blast.push.f[3] = 1.0f;
+            /* Not while the camera could see it. */
             if (FastBSphereCheck(&blast.push, m->draw_dist) != -1) {
                 break;
             }
             if (!fast_dec_byte_timer(&vars->wait_frames)) {
                 break;
             }
-            if (m->group == 255) {
+            if (m->group == MOBY_NO_GROUP) {
                 m->state = CRATE_WHOLE;
-                m->visible = 1;
-                m->flags &= ~MOBY_HIDDEN;
-                m->collision = m->pclass->collision;
-                m->flags |= MOBY_IS_TARGET;
+                SHOW_CRATE
                 break;
             }
             {
                 s32 may_come = 1;
 
                 if (g_current_level_index == LEVEL_VELDIN2) {
+                    /* Veldin 2: only if three weapons have less than 80 percent of their ammo, or all when the hero has
+                       fewer than three. */
                     s32 short_of_ammo = 0;
                     s32 weapons = 0;
                     s32 i;
@@ -2975,6 +3121,7 @@ void crate_update(Moby *m) {
                     break;
                 }
             }
+            /* On top of a stack of its group that stands in the same place; without one, on the ground. */
             get_first_moby_in_group(&other, m->group, 0, 0);
             while (other != 0) {
                 if (m != other && !(vec_distance_xy(&m->pos, &other->pos) > 0.1f) && other->state == CRATE_WHOLE) {
@@ -2987,10 +3134,7 @@ void crate_update(Moby *m) {
                         vars->below = other;
                         vars->above = 0;
                         m->state = CRATE_WHOLE;
-                        m->visible = 1;
-                        m->flags &= ~MOBY_HIDDEN;
-                        m->collision = m->pclass->collision;
-                        m->flags |= MOBY_IS_TARGET;
+                        SHOW_CRATE
                         vars->flags |= CRATE_FALLS;
                         break;
                     }
@@ -3002,10 +3146,7 @@ void crate_update(Moby *m) {
                 m->state = CRATE_WHOLE;
                 vars->above = 0;
                 vars->below = 0;
-                m->visible = 1;
-                m->flags &= ~MOBY_HIDDEN;
-                m->collision = m->pclass->collision;
-                m->flags |= MOBY_IS_TARGET;
+                SHOW_CRATE
             }
             break;
         }
@@ -3015,8 +3156,9 @@ void crate_update(Moby *m) {
                 m->command = scale_ticks(60) * 3 - 1;
                 vars->light = m->spawn_frame;
             } else if (m->command > scale_ticks(15) && message != 0) {
-                m->command = truncate_float_to_s32(multiply_global_factor(random_float_between(5.0f, 15.0f)));
+                m->command = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(5.0f, 15.0f)));
             }
+            /* It beeps once a second, and is red for a third of it. */
             if (m->command % scale_ticks(60) == scale_ticks(60) - 3 || m->command == scale_ticks(13)) {
                 Moby_PlaySound(1, 32, (char *)m);
             }
@@ -3040,5 +3182,5 @@ void crate_update(Moby *m) {
             }
             break;
     }
-    m->hit_slot = 255;
+    m->hit_slot = MOBY_NO_HIT;
 }

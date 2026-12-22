@@ -3,14 +3,6 @@
 
 /* Small records many level files read through the same layout. */
 
-/* A function-pointer dispatch entry (0x14 bytes) in the camera and mode tables. */
-typedef struct {
-    char unk_00[8];
-    void (*fn_08)(void *);
-    char unk_0C[4];
-    void (*fn_10)(void *);
-} DispatchRec;
-
 /* An animation sequence header. */
 /* A frame of an animation, as far as C code reads it. The rotations of the joints come after it. */
 typedef struct AnimFrame {
@@ -32,7 +24,7 @@ typedef struct AnimSeq {
 /* Object (TIE) render class header. */
 typedef struct ObjectRenderClass {
     s32 lod_tables[3];          /* 0x00: relative offsets to LOD tables */
-    s32 unk0C;                  /* 0x0C: relative offset */
+    s32 normals; /* 0x0C: 64 directions of 4 s16, 0x7FFF is 1; an offset until the class is registered */
     u8 pad10[16];             /* 0x10 */
     u8 lod_counts[3];           /* 0x20: count for each LOD table */
     u8 packet_count;            /* 0x23: count of render packets */
@@ -56,10 +48,10 @@ typedef struct VendorItemPrice {
     u16 ammo_price_alt;   /* 0x0A: price per ammo round through the PDA */
     u16 pickup_ammo;      /* 0x0C: default rounds in an ammo pickup */
     u16 max_ammo;         /* 0x0E: maximum ammo capacity */
-    u8 unk_10[2];         /* 0x10 */
+    u8 unk_10[2]; /* 0x10: the same number as initial_ammo in the data; not read */
     u16 initial_ammo;     /* 0x12: minimum rounds when the item is first granted */
     u16 golden_price;     /* 0x14: bolts for the golden weapon, with 4 gold bolts */
-    u8 unk_16[2];         /* 0x16 */
+    u8 pad_16[2]; /* 0x16 */
 } VendorItemPrice;
 
 /* Level collectible/save state (gold bolts, level-specific items). */

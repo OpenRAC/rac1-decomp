@@ -20,9 +20,9 @@ u32 veldin2_camera_yaw[126] DATA_SECTION(D_L18_00167858) = {0};
 
 u32 deplanetizer_camera_rotation_basis[96] DATA_SECTION(D_L18_00167A50) = {0};
 
-u32 l18_drek_boss_scalar_scan_records[2512] DATA_SECTION(D_L18_00167BD0) = {0};
+u32 veldin2_cameras[2512] DATA_SECTION(D_L18_00167BD0) = {0};
 
-u32 drek_boss_scalar_scan_entry_gates[] DATA_SECTION(D_L18_0016A310) = {
+u32 veldin2_camera_is_used[] DATA_SECTION(D_L18_0016A310) = {
 #include "data_inc/l18/D_L18_0016A310.inc"
 };
 
@@ -36,7 +36,7 @@ u32 veldin2_look_release_reset_word[] DATA_SECTION(D_L18_0016D200) = {
 
 u32 veldin2_cutscene_state[12] DATA_SECTION(D_L18_0016D2E0) = {0};
 
-u32 veldin2_cinematic_step[] DATA_SECTION(D_L18_0016D310) = {
+u32 veldin2_scene_number[] DATA_SECTION(D_L18_0016D310) = {
 #include "data_inc/l18/D_L18_0016D310.inc"
 };
 
@@ -1562,7 +1562,7 @@ u32 D_L18_001B9D48[] DATA_SECTION(D_L18_001B9D48) = {
 #include "data_inc/l18/D_L18_001B9D48.inc"
 };
 
-u32 l18_whole_save_serialization_state[320] DATA_SECTION(D_L18_001BA9F0) = {0};
+u32 l18_menu_system[320] DATA_SECTION(D_L18_001BA9F0) = {0};
 
 u32 D_L18_001BAEF0[38] DATA_SECTION(D_L18_001BAEF0) = {0};
 
@@ -1826,53 +1826,53 @@ float drek_missile_trail_texture_coordinates[] DATA_SECTION(D_L18_001DA5C0) = {
 #include "data_inc/l18/D_L18_001DA5C0.inc"
 };
 
-float veldin2_glow_quad_uvs[] DATA_SECTION(D_L18_001DA620) = {
+float trespasser_barrier_quad_uvs[] DATA_SECTION(D_L18_001DA620) = {
 #include "data_inc/l18/D_L18_001DA620.inc"
 };
 
-float glow_moby_quad_base_positions[] DATA_SECTION(D_L18_001DA640) = {
+float trespasser_barrier_quad_base_positions[] DATA_SECTION(D_L18_001DA640) = {
 #include "data_inc/l18/D_L18_001DA640.inc"
 };
 
-float lift_25_quad_mesh_vertices[] DATA_SECTION(D_L18_001DA680) = {
+float pool_mesh_25_vertices[] DATA_SECTION(D_L18_001DA680) = {
 #include "data_inc/l18/D_L18_001DA680.inc"
 };
 
-u32 lift_25_quad_mesh_quads[] DATA_SECTION(D_L18_001DA8D0) = {
+u32 pool_mesh_25_quads[] DATA_SECTION(D_L18_001DA8D0) = {
 #include "data_inc/l18/D_L18_001DA8D0.inc"
 };
 
-float lift_25_quad_mesh_uvs[] DATA_SECTION(D_L18_001DAA60) = {
+float pool_mesh_25_uvs[] DATA_SECTION(D_L18_001DAA60) = {
 #include "data_inc/l18/D_L18_001DAA60.inc"
 };
 
-float lift_38_quad_mesh_vertices[] DATA_SECTION(D_L18_001DAB90) = {
+float pool_mesh_38_vertices[] DATA_SECTION(D_L18_001DAB90) = {
 #include "data_inc/l18/D_L18_001DAB90.inc"
 };
 
-u32 lift_38_quad_mesh_quads[] DATA_SECTION(D_L18_001DAEE0) = {
+u32 pool_mesh_38_quads[] DATA_SECTION(D_L18_001DAEE0) = {
 #include "data_inc/l18/D_L18_001DAEE0.inc"
 };
 
-float lift_38_quad_mesh_uvs[] DATA_SECTION(D_L18_001DB140) = {
+float pool_mesh_38_uvs[] DATA_SECTION(D_L18_001DB140) = {
 #include "data_inc/l18/D_L18_001DB140.inc"
 };
 
-float lift_22_quad_mesh_vertices[] DATA_SECTION(D_L18_001DB2F0) = {
+float pool_mesh_22_vertices[] DATA_SECTION(D_L18_001DB2F0) = {
 #include "data_inc/l18/D_L18_001DB2F0.inc"
 };
 
-u32 lift_22_quad_mesh_quads[] DATA_SECTION(D_L18_001DB500) = {
+u32 pool_mesh_22_quads[] DATA_SECTION(D_L18_001DB500) = {
 #include "data_inc/l18/D_L18_001DB500.inc"
 };
 
-float lift_22_quad_mesh_uvs[] DATA_SECTION(D_L18_001DB660) = {
+float pool_mesh_22_uvs[] DATA_SECTION(D_L18_001DB660) = {
 #include "data_inc/l18/D_L18_001DB660.inc"
 };
 
-u32 l18_lift_height_records[4496] DATA_SECTION(D_L18_001DB7C0) = {0};
+u32 veldin2_pool_tiles[4496] DATA_SECTION(D_L18_001DB7C0) = {0};
 
-u32 drek_boss_action_eligibility_by_phase[] DATA_SECTION(D_L18_001DFE00) = {
+u32 drek_boss_attacks_by_phase[] DATA_SECTION(D_L18_001DFE00) = {
 #include "data_inc/l18/D_L18_001DFE00.inc"
 };
 

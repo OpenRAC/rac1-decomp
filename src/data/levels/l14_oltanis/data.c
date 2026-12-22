@@ -17,7 +17,7 @@ u32 oltanis_camera_pos[6] DATA_SECTION(D_L14_001675C0) = {0};
 
 u32 oltanis_camera_yaw[10] DATA_SECTION(D_L14_001675D8) = {0};
 
-u32 race_state[54] DATA_SECTION(D_L14_00167600) = {0};
+u32 oltanis_current_camera[54] DATA_SECTION(D_L14_00167600) = {0};
 
 u32 oltanis_player_camera_field_258[62] DATA_SECTION(D_L14_001676D8) = {0};
 
@@ -1705,7 +1705,7 @@ float plasmabot_glow_quad_vertex_offsets[] DATA_SECTION(D_L14_001D8B90) = {
 #include "data_inc/l14/D_L14_001D8B90.inc"
 };
 
-u32 l14_minibomber_bomb_release_blast_template[] DATA_SECTION(D_L14_001D8BD0) = {
+u32 hovertank_bomb_release_blast_template[] DATA_SECTION(D_L14_001D8BD0) = {
 #include "data_inc/l14/D_L14_001D8BD0.inc"
 };
 
@@ -1811,7 +1811,7 @@ u32 lightning_branch_points[192] DATA_SECTION(D_L14_001E03A0) = {0};
 
 u32 lightning_branch_point_timers[24] DATA_SECTION(D_L14_001E06A0) = {0};
 
-u32 elevator_local_path_points[] DATA_SECTION(D_L14_001E0700) = {
+u32 city_lift_rail_points[] DATA_SECTION(D_L14_001E0700) = {
 #include "data_inc/l14/D_L14_001E0700.inc"
 };
 
@@ -1827,7 +1827,7 @@ u32 D_L14_001E9F80[] DATA_SECTION(D_L14_001E9F80) = {
 #include "data_inc/l14/D_L14_001E9F80.inc"
 };
 
-u32 oltanis_scaled_float_table[] DATA_SECTION(D_L14_001E9FA0) = {
+u32 oltanis_textured_grid[] DATA_SECTION(D_L14_001E9FA0) = {
 #include "data_inc/l14/D_L14_001E9FA0.inc"
 };
 
@@ -1835,7 +1835,7 @@ float D_L14_001EA000[] DATA_SECTION(D_L14_001EA000) = {
 #include "data_inc/l14/D_L14_001EA000.inc"
 };
 
-u32 unlock_sequence_saved_moby_heights[] DATA_SECTION(D_L14_001EE920) = {
+u32 swing_target_heights[] DATA_SECTION(D_L14_001EE920) = {
 #include "data_inc/l14/D_L14_001EE920.inc"
 };
 
@@ -2107,19 +2107,19 @@ u32 level14_textured_effect_list[] DATA_SECTION(D_L14_001F62C0) = {
 #include "data_inc/l14/D_L14_001F62C0.inc"
 };
 
-u32 oltanis_path_camera_keys[] DATA_SECTION(D_L14_001F67C8) = {
+u32 race_camera_keys[] DATA_SECTION(D_L14_001F67C8) = {
 #include "data_inc/l14/D_L14_001F67C8.inc"
 };
 
-float path_key_camera_linked_moby_event_progress_thresholds[] DATA_SECTION(D_L14_001F6F48) = {
+float race_robot_fire_progress[] DATA_SECTION(D_L14_001F6F48) = {
 #include "data_inc/l14/D_L14_001F6F48.inc"
 };
 
-float path_key_camera_angle_override_progress_thresholds[] DATA_SECTION(D_L14_001F6F78) = {
+float race_lean_progress[] DATA_SECTION(D_L14_001F6F78) = {
 #include "data_inc/l14/D_L14_001F6F78.inc"
 };
 
-u32 path_key_camera_rail_distances[] DATA_SECTION(D_L14_001F6FC0) = {
+u32 race_rail_distances[] DATA_SECTION(D_L14_001F6FC0) = {
 #include "data_inc/l14/D_L14_001F6FC0.inc"
 };
 
@@ -2205,45 +2205,45 @@ char plasmabot_missing_hatch_index_format[80] DATA_SECTION(D_L14_001FC000) =
 
 u32 D_L14_001FC088[2] DATA_SECTION(D_L14_001FC088) = {0};
 
-char machinegun_turret_unset_link_msg[40] DATA_SECTION(D_L14_001FC0C0) =
+char machinegun_turret_no_aiming_cuboid_msg[40] DATA_SECTION(D_L14_001FC0C0) =
 #include "data_inc/l14/D_L14_001FC0C0.inc"
     ;
 
-char machinegun_turret_unset_link2_msg[40] DATA_SECTION(D_L14_001FC0E8) =
+char machinegun_turret_no_waking_cuboid_msg[40] DATA_SECTION(D_L14_001FC0E8) =
 #include "data_inc/l14/D_L14_001FC0E8.inc"
     ;
 
 u32 D_L14_001FC12C DATA_SECTION(D_L14_001FC12C) = 0;
 
-char minibomber_err_no_entry_path[40] DATA_SECTION(D_L14_001FC160) =
+char hovertank_no_intro_path_msg[40] DATA_SECTION(D_L14_001FC160) =
 #include "data_inc/l14/D_L14_001FC160.inc"
     ;
 
-char minibomber_err_empty_entry_path[64] DATA_SECTION(D_L14_001FC188) =
+char hovertank_empty_intro_path_msg[64] DATA_SECTION(D_L14_001FC188) =
 #include "data_inc/l14/D_L14_001FC188.inc"
     ;
 
-char minibomber_err_no_target_path[40] DATA_SECTION(D_L14_001FC1C8) =
+char hovertank_no_bound_path_msg[40] DATA_SECTION(D_L14_001FC1C8) =
 #include "data_inc/l14/D_L14_001FC1C8.inc"
     ;
 
-char minibomber_err_empty_target_path[64] DATA_SECTION(D_L14_001FC1F0) =
+char hovertank_empty_bound_path_msg[64] DATA_SECTION(D_L14_001FC1F0) =
 #include "data_inc/l14/D_L14_001FC1F0.inc"
     ;
 
-char minibomber_err_no_drop_path[40] DATA_SECTION(D_L14_001FC230) =
+char hovertank_no_bomb_path_msg[40] DATA_SECTION(D_L14_001FC230) =
 #include "data_inc/l14/D_L14_001FC230.inc"
     ;
 
-char minibomber_err_empty_drop_path[] DATA_SECTION(D_L14_001FC258) =
+char hovertank_empty_bomb_path_msg[] DATA_SECTION(D_L14_001FC258) =
 #include "data_inc/l14/D_L14_001FC258.inc"
     ;
 
-char minibomber_err_no_alt_entry_path[40] DATA_SECTION(D_L14_001FC290) =
+char hovertank_no_exit_path_msg[40] DATA_SECTION(D_L14_001FC290) =
 #include "data_inc/l14/D_L14_001FC290.inc"
     ;
 
-char minibomber_empty_exit_path_diagnostic[] DATA_SECTION(D_L14_001FC2B8) =
+char hovertank_empty_exit_path_msg[] DATA_SECTION(D_L14_001FC2B8) =
 #include "data_inc/l14/D_L14_001FC2B8.inc"
     ;
 
@@ -2265,15 +2265,15 @@ u32 shuttle_missing_target_error_format[] DATA_SECTION(D_L14_001FCBB0) = {
 #include "data_inc/l14/D_L14_001FCBB0.inc"
 };
 
-char wind_control_no_vol0_msg[96] DATA_SECTION(D_L14_001FCCF0) =
+char wind_control_no_push_cuboid_msg[96] DATA_SECTION(D_L14_001FCCF0) =
 #include "data_inc/l14/D_L14_001FCCF0.inc"
     ;
 
-char wind_control_no_node_msg[] DATA_SECTION(D_L14_001FCD50) =
+char wind_control_no_fx_area_msg[] DATA_SECTION(D_L14_001FCD50) =
 #include "data_inc/l14/D_L14_001FCD50.inc"
     ;
 
-char wind_control_no_vol500_msg[96] DATA_SECTION(D_L14_001FCDA8) =
+char wind_control_no_fx_act_msg[96] DATA_SECTION(D_L14_001FCDA8) =
 #include "data_inc/l14/D_L14_001FCDA8.inc"
     ;
 
@@ -2311,23 +2311,23 @@ char enemy_fighter_921_path_unset_msg[80] DATA_SECTION(D_L14_001FD240) =
 #include "data_inc/l14/D_L14_001FD240.inc"
     ;
 
-char oltanis_bolt_thief_no_path_msg[56] DATA_SECTION(D_L14_001FD290) =
+char minebot_no_fly_path_msg[56] DATA_SECTION(D_L14_001FD290) =
 #include "data_inc/l14/D_L14_001FD290.inc"
     ;
 
-char oltanis_bolt_thief_empty_path_msg[72] DATA_SECTION(D_L14_001FD2C8) =
+char minebot_empty_fly_path_msg[72] DATA_SECTION(D_L14_001FD2C8) =
 #include "data_inc/l14/D_L14_001FD2C8.inc"
     ;
 
-char oltanis_bolt_thief_no_other_path_msg[56] DATA_SECTION(D_L14_001FD310) =
+char minebot_no_exit_path_msg[56] DATA_SECTION(D_L14_001FD310) =
 #include "data_inc/l14/D_L14_001FD310.inc"
     ;
 
-char oltanis_bolt_thief_empty_other_path_msg[72] DATA_SECTION(D_L14_001FD348) =
+char minebot_empty_exit_path_msg[72] DATA_SECTION(D_L14_001FD348) =
 #include "data_inc/l14/D_L14_001FD348.inc"
     ;
 
-char oltanis_bolt_thief_no_trigger_msg[64] DATA_SECTION(D_L14_001FD390) =
+char minebot_no_activation_cuboid_msg[64] DATA_SECTION(D_L14_001FD390) =
 #include "data_inc/l14/D_L14_001FD390.inc"
     ;
 

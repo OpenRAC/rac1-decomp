@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int HeroL02_TryKnockback(int);
+extern int l02_hero_check_damage(int);
 extern void l02_update_hero_ground_contact_and_surface_slopes(void);
 
 #endif /* OVERLAYS_L02_ARIDIA_HERO_MOVEMENT_H */

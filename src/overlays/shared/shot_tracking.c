@@ -1,5 +1,8 @@
-/* The flame thrower of some enemies: its particles, and what they hit. */
+/* The flame thrower of the Constructobots of Aridia and the test dummies of Kalebo III: its particles, and what they
+   hit. The caller holds a FlameShots, and calls fire_flame and hit_with_flame each frame. And init_moby_height_range,
+   which enemies of several levels call when they start. */
 #include "common.h"
+#include "enums/part_type.h"
 #include "structs/flame.h"
 #include "structs/moby.h"
 #include "structs/particle.h"
@@ -10,6 +13,7 @@
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/shot_tracking.h"
 #include "asm_functions/shared_levels.h"
+#include "enums/ground_type.h"
 
 /* The ground under the moby counts from 0.2 m below to 0.2 m above where it is now. */
 void init_moby_height_range(void *moby) {
@@ -49,7 +53,8 @@ extern int truncate_float_to_s32(float);
 
 /* A frame of a flame from `position` in `direction`, that reaches `distance` metres or to the first wall. Every fourth
    frame one of its particles is kept, for hit_with_flame. Now and then it throws a spark.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00264e40.c, FUN_L02_00264e70. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/00264e40.c, FUN_L02_00264e70. */
 void fire_flame(void *shots, void *position, void *direction, float distance) {
     float origin[4] __attribute__((aligned(16)));
     float end[4] __attribute__((aligned(16)));
@@ -72,9 +77,10 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
         keeps_shot = phase == 0;
     }
     qcopy(origin, position);
+    /* How far can it go? It ends 0.75 before a wall. */
     vec_scale_to_length(way, direction, distance + 0.75f);
     FastVecAdd(end, way, origin);
-    if (coll_line(origin, end, 2, 0, 0)) {
+    if (coll_line(origin, end, COLL_NO_SHAPES, 0, 0)) {
         reach = fast_vec_dist(origin, aridia_coll_hit_point) - 0.75f;
         if (reach < 0.0f)
             reach = 0.0f;
@@ -90,6 +96,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
     if (reach < 4.0f)
         core_count = 1;
     for (i = 0; i < count + core_count; i++) {
+        /* Wider when it goes far. A core of bright particles, and the rest around it. */
         random_vector(velocity, 0.0f,
                       ((l02_flame_far_spread - l02_flame_near_spread) * (reach / distance) + l02_flame_near_spread) *
                           g_frame_time);
@@ -101,6 +108,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
         else
             flags = 0;
         shot = spawn_flame_particle(start, velocity, flags, reach);
+        /* This one is kept. */
         if (i == 2 && keeps_shot) {
             int j;
             for (j = 0; j < FLAME_SHOTS; j++) {
@@ -113,7 +121,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
     }
     if (FastDecTimer(&((FlameShots *)shots)->spark_timer)) {
         float wait = random_float_between(10.0f, 30.0f);
-        wait = multiply_global_factor(wait);
+        wait = scale_by_frame_scale_sq(wait);
         ((FlameShots *)shots)->spark_timer = truncate_float_to_s32(wait);
         random_vector(velocity, 0.0f, g_frame_time + g_frame_time);
         FastVecScale(start, way, random_float_between(0.5f, 0.1f));
@@ -122,8 +130,6 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
         spawn_sticking_spark_particle(position, start, 0);
     }
 }
-
-#define PART_TYPE_FLAME 12
 
 /* Sends `hit` (HitInfo) to the mobys that the kept particles touch, but not to `ignored`. Lets go of those that are
    over. */
@@ -135,14 +141,15 @@ void hit_with_flame(void *shots, int ignored, int hit) {
         if (part == 0)
             continue;
         /* another particle took its place */
-        if (part->unk_00 != PART_TYPE_FLAME) {
+        if (part->type != PART_TYPE_FLAME) {
             *shot = 0;
             continue;
         }
-        if ((signed char)part->unk_01 < 0) {
+        if ((signed char)part->shape < 0) {
             *shot = 0;
         } else {
-            coll_sphere_mobys(part->size / 210000.0f * 0.25f, &part->pos, 0, ignored, hit);
+            /* A ball around the particle, as big as it is now. */
+            coll_sphere_mobys(part->size / PART_SIZE_ONE * 0.25f, &part->pos, 0, ignored, hit);
             if (part->timer < 5)
                 *shot = 0;
         }

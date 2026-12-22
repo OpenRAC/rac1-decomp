@@ -5,6 +5,7 @@
 
 #include "common.h"
 
-extern void func_L03_002D5650(void *, void *, void *, int, float, float, float);
+extern struct Moby *spawn_homing_rocket(void *velocity, float *pos, struct Moby *owner, int ticks, float yaw,
+                                        float speed, float unk18);
 
 #endif /* OVERLAYS_L03_KERWAN_TAXI_AND_MINE_LAYER_H */

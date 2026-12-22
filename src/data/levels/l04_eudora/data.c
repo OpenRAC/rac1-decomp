@@ -23,7 +23,7 @@ u32 D_L04_0016C980[] DATA_SECTION(D_L04_0016C980) = {
 #include "data_inc/l04/D_L04_0016C980.inc"
 };
 
-u32 l04_mode_slot_dispatch_state[4] DATA_SECTION(D_L04_0016CA60) = {0};
+u32 eudora_cutscene_state[4] DATA_SECTION(D_L04_0016CA60) = {0};
 
 u32 eudora_lieutenant_respawn_point[] DATA_SECTION(D_L04_0016CA70) = {
 #include "data_inc/l04/D_L04_0016CA70.inc"
@@ -1501,7 +1501,7 @@ u32 D_L04_001BA848[70] DATA_SECTION(D_L04_001BA848) = {0};
 
 u32 level_completed_save_id_bits[856] DATA_SECTION(D_L04_001BA960) = {0};
 
-u32 l04_save_id_collection_state[] DATA_SECTION(D_L04_001BB6C0) = {
+u32 eudora_checkpoint_state[] DATA_SECTION(D_L04_001BB6C0) = {
 #include "data_inc/l04/D_L04_001BB6C0.inc"
 };
 
@@ -1605,11 +1605,11 @@ u32 D_L04_001C33B0[] DATA_SECTION(D_L04_001C33B0) = {
 #include "data_inc/l04/D_L04_001C33B0.inc"
 };
 
-u32 eudora_leg_rig_anim_b7_values[] DATA_SECTION(D_L04_001CABB8) = {
+u32 leg_rig_gait_by_anim[] DATA_SECTION(D_L04_001CABB8) = {
 #include "data_inc/l04/D_L04_001CABB8.inc"
 };
 
-u32 leaf_motion_parameters[] DATA_SECTION(D_L04_001CBBC0) = {
+u32 eudora_wind_state[] DATA_SECTION(D_L04_001CBBC0) = {
 #include "data_inc/l04/D_L04_001CBBC0.inc"
 };
 

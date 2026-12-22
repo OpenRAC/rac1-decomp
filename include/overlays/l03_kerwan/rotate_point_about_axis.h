@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_L03_00250B88(void *, void *, float);
+extern void axis_angle_rotation_to_euler(void *, void *, float);
 
 #endif /* OVERLAYS_L03_KERWAN_ROTATE_POINT_ABOUT_AXIS_H */

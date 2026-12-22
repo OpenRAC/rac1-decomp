@@ -583,7 +583,7 @@ float scoutbot_beam_colors[] DATA_SECTION(D_L08_00161908) = {
 #include "data_inc/l08/D_L08_00161908.inc"
 };
 
-u32 scoutbot_pvar_d0_data[] DATA_SECTION(D_L08_00161918) = {
+u32 scoutbot_suck_anims[] DATA_SECTION(D_L08_00161918) = {
 #include "data_inc/l08/D_L08_00161918.inc"
 };
 
@@ -1543,7 +1543,7 @@ float ground_particle_scatter_ground_height_floor_offset_gp DATA_SECTION(D_L08_0
 #include "data_inc/l08/D_L08_001623EC.inc"
     ;
 
-u32 ground_particle_scatter_spawn_vector_xy_bias DATA_SECTION(D_L08_001623F0) = 0;
+u32 rain_and_snow_wind DATA_SECTION(D_L08_001623F0) = 0;
 
 u32 ground_particle_scatter_spawn_vector_y_bias[3] DATA_SECTION(D_L08_001623F4) = {0};
 

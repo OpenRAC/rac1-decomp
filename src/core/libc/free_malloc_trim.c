@@ -11,6 +11,9 @@
  * newlib's freer.o (mallocr.c built with DEFINE_FREE: _free_r and
  * _malloc_trim_r; the SDK's libc.a). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * The game has its own memory manager; this heap serves only newlib's own
+ * buffers and big numbers.
  */
 
 /*
@@ -71,8 +74,8 @@ struct malloc_chunk {
 #define binblocks (bin_at(0)->size)
 #define mark_binblock(ii) (binblocks |= (unsigned int)idx2binblock(ii))
 
-#define trim_threshold (D_0012FC90[0])
-#define top_pad (D_0012FC98[0])
+#define trim_threshold (__malloc_trim_threshold[0])
+#define top_pad (__malloc_top_pad[0])
 
 #define unlink(P, BK, FD) \
     {                     \
@@ -229,14 +232,13 @@ extern MallocState __malloc_av_;
 extern void __malloc_lock(void *); /* MALLOC_LOCK (__malloc_lock, empty) */
 extern void __malloc_unlock(void *); /* MALLOC_UNLOCK (__malloc_unlock, empty) */
 
-#define TOP (D_0012F888.av2[0])
+#define TOP (__malloc_av_.av2[0])
 
 /* newlib malloc_trim (_malloc_trim_r): gives whole pages of the top chunk
  * back to the system with sbrk when it is more than a page bigger than
  * needed after `pad`, checking first that nothing else moved the break;
  * on failure it resyncs top and sbrked_mem with the real break. The
- * `arena` pointer in the last block is load-bearing: it steers the delay
- * slot of the branch before it. */
+ * `arena` pointer in the last block has to stay for retail's code. */
 int _malloc_trim_r(void *reent_ptr, unsigned int pad) {
     long top_size;
     long extra;

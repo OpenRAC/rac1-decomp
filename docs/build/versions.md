@@ -67,17 +67,18 @@ same form.
 
 | Version | Executable | Shared level code | Level-specific code | Total |
 | --- | ---: | ---: | ---: | ---: |
-| `pal` | 1,692 (465,644 bytes) | 1,964 (1,196,676) | 1,468 (2,051,248) | 5,124 functions (report) |
-| `pal_v1` | 1,698 (460,224) | 1,931 (1,186,188) | 1,468 (2,047,336) | 5,097 |
-| `jp` | 1,702 (467,616) | 1,939 (1,187,792) | 1,468 (2,050,936) | 5,109 |
-| `us` | 1,701 (461,232) | 1,933 (1,186,540) | 1,468 (2,047,132) | 5,102 |
+| `pal` | 1,692 (465,644 bytes) | 1,959 (1,196,512) | 1,466 (2,051,332) | 5,117 (5,118 in the report) |
+| `pal_v1` | 1,691 (460,224) | 1,927 (1,186,028) | 1,464 (2,047,412) | 5,082 |
+| `jp` | 1,702 (467,616) | 1,935 (1,187,632) | 1,464 (2,051,012) | 5,101 |
+| `us` | 1,701 (461,232) | 1,929 (1,186,380) | 1,464 (2,047,208) | 5,094 |
 
 ## Checking the C against a version (`config/versions/<K>/map.tsv`)
 
     python3 tools/version_check.py --version jp [--func NAME --diff]
 
-The C is compiled once, by the primary build, each file with its own flags
-(`config/file_cflags.txt`): a file builds to the same object for every version. Each C function is
+The C is compiled by the primary build, each file with its own flags (`config/file_cflags.txt`). A
+file that asks for the version, or that a version has its own definitions for, is also compiled
+once for that version (below), and all its functions are checked from that object. Each C function is
 placed where the version has its counterpart, and every relocation in it is resolved as the
 primary's checkers resolve it (`tools/try_func.py`, `tools/overlay_check.py`, their %hi/%lo pairing
 and their rule for identical copies of a function), giving the primary's address of what it refers
@@ -96,18 +97,35 @@ counterpart here), `nomatch` (the check could not place the C: a tool problem), 
 
 ## Shared and version-specific C
 
-Every function has one C source for every version: its file in `src/`. Only where a version's
-bytes differ does it get its own definition:
+Every function has one C source for every version: its file in `src/`. Where a version's bytes
+differ, use the first of these that is easy to read:
 
-    src/versions/<K>/<path of the shared file without .c>/<function>.c
+1. **A value or a type with a form per version, in a header.** `TEXT_ID()` in `enums/text_id.h`
+   gives a text its number in each version; `structs/memcard.h` leaves out a field the older
+   versions lack. The C that uses them stays the same.
+2. **`#if defined(VERSION_US)` in the shared file**, for a small piece of a function, with a comment
+   on what the version does differently. The names are `VERSION_US`, `VERSION_PAL_V1` and
+   `VERSION_JP`; the primary, PAL v2.00, defines none.
+3. **The version's own definition of the function**, where the differences are many or spread out:
 
-holding that function alone, under the counterpart's name. It is built inside its own
-translation unit, as retail built it: `tools/version_src.py build --version K` compiles the shared
-file with the version's definitions put in place of the shared ones, through the same pipeline and
-with the same flags as the shared file, so a version can never build a function with options or a
-context its object did not have (docs/build/build-fidelity.md applies unchanged).
+       src/versions/<K>/<path of the shared file without .c>/<function>.c
+
+   holding that function alone, under the counterpart's name. `<K>` is the version's key, or
+   `us_pal_v1` for a function that US and PAL v1.00 have in the same form: both are older than PAL
+   v2.00, and where one differs from it the other mostly differs in the same way
+   (`COMMON_FOLDERS` in `tools/versions.py`). A version has a function in one of its folders only.
+
+`tools/version_src.py build --version K` compiles, with `VERSION_<K>` defined, every shared file
+that tests a `VERSION_` macro, in the file or in a header it includes, and every file the version
+has its own definitions for, with those put in place of the shared ones. It finds the files itself;
+there is no list to keep. All go through the same pipeline and the same flags as the shared file:
+a version can never build a function with options or a context its object did not have
+(docs/build/build-fidelity.md applies unchanged).
+
+An own definition that the shared C makes needless is a `copy`, and the check fails: delete it.
 
     bash tools/docker/run.sh python tools/version_src.py try --version jp func_X cand.c   # one candidate
+    bash tools/docker/run.sh python tools/version_src.py try --version jp func_X          # the shared C itself
     bash tools/docker/run.sh python tools/version_clone.py --version jp                   # no model
 
 `tools/version_clone.py` writes version-specific C without a model. It compiles and relocates the
@@ -122,10 +140,8 @@ symbol's declaration. Code and data only a version has are named `func_<TAG>_...
 it is EXACT. It runs one function per worker, each worker with its own Wine prefix
 (`RAC1_WINEPREFIXES`), and `--shard I/N` splits the list across machines.
 
-On 2026-10-21 it gave 76 definitions for PAL v1.00 and 94 for NTSC-J. What is left
-(`differs` and `refs` in `config/versions/<K>/map.tsv`) changed size between the releases or
-differs in more than numbers and names: 181 functions of PAL v1.00 and 64 of NTSC-J, listed there
-for later work.
+On 2026-10-21 it gave 76 definitions for PAL v1.00 and 94 for NTSC-J. Many were later replaced by an `#if` in the shared
+file. `differs` and `refs` in `config/versions/<K>/map.tsv` are functions that are not done in that version.
 
 ## Keeping the versions in step
 
@@ -134,15 +150,15 @@ for later work.
 
 `check` needs no disc: it reads the committed tables. It fails when a version's map or report is
 out of date with `src/` (a C function or a version-specific definition without its row, a row whose
-source is gone), when a version-specific definition is a copy (the shared C builds that version's
-bytes too: status `copy`), when the same code (one name, one fingerprint) is finished in one
+source is gone), when a version-specific definition is a copy (the shared C, compiled for that
+version, builds its bytes too: status `copy`), when the same code (one name, one fingerprint) is finished in one
 version and not in another whose check did not find it different, or when the check could not
 place shared C that a version shares (`nomatch`).
 
 **Before each push**, after the primary's build and report (`bash tools/docker/run.sh bash
 tools/build_sn.sh`, `... python tools/gen_progress_report.py --no-build`), run `python3
 tools/version_sync.py run` (inside the container on a Mac): it checks the dumps, builds every
-version's own definitions, checks every C function against every version, carries a version's
+version's own objects, checks every C function against every version, carries a version's
 own definition to the other versions with the same code (`carry`, kept only where EXACT), and
 rewrites the maps and the reports (`tools/version_report.py`). A new match in `src/` therefore
 reaches every version where the code is the same with no further step; commit what `run` changes
@@ -189,18 +205,19 @@ the functions with the same code matched on one side only: "to the NTSC decomp" 
 NTSC-U bytes, it has not matched them: a pull request on its repository) and "from the NTSC
 decomp" (matched there, not here).
 
-## Totals (2026-10-23)
+## Totals
+
+On 2026-12-22, from `progress/`:
 
 | Version | Functions finished | Code finished |
 | --- | --- | --- |
 | `SCES_509.16` (PAL v2.00) | 5,118 of 5,118 | 100.00% (3,713,584 of 3,713,584 bytes) |
 | `SCES_509.16_v1` (PAL v1.00) | 5,082 of 5,082 | 100.00% (3,693,664 of 3,693,664 bytes) |
 | `SCPS_150.37` (NTSC-J v1.02) | 5,101 of 5,101 | 100.00% (3,706,260 of 3,706,260 bytes) |
-| `SCUS_971.99` (NTSC-U v1.00), our count (`progress/us/report.json`) | 5,003 of 5,094 | 95.14% (3,515,340 of 3,694,820 bytes) |
+| `SCUS_971.99` (NTSC-U v1.00), our count (`progress/us/report.json`) | 5,014 of 5,094 | 95.89% (3,542,792 of 3,694,820 bytes) |
 | `SCUS_971.99` (NTSC-U v1.00), the NTSC decomp's own count (on ByteMatch) | 4,244 of 4,244 | 100.00% (3,547,932 of 3,547,932 bytes) |
 
 The NTSC decomp groups level copies and pieces differently, hence its 4,244 functions against our
-5,097, and counts its level data objects in C as well (not shown here).
-The code share of PAL v1.00, NTSC-J and our NTSC-U trails their function share: the functions still to do
-are the long ones whose size changed between releases (the menus and text code; NTSC-J's text and
-font handling for Japanese). `progress/<K>/report.json` and ByteMatch have the current numbers.
+5,094, and counts its level data objects in C as well (not shown here).
+The code share of our NTSC-U trails its function share: the functions still to do
+are the long ones whose size changed between releases (the menus and text code). `progress/<K>/report.json` and ByteMatch have the current numbers.

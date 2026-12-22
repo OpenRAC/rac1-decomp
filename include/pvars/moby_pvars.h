@@ -5,8 +5,8 @@
  * https://github.com/chaoticgd/wrench
  * (data/overlay/src/game_common/ and data/overlay/src/game_rac/)
  *
- * In Ratchet & Clank 1, every MobyInstance has a pointer at offset 0xAC
- * (moby->pVar) pointing to class-specific private state data.
+ * In Ratchet & Clank 1, every Moby (structs/moby.h) has a pointer at offset 0x78
+ * (moby->pvars) to the private data of its class.
  * These structures represent reverse-engineered layouts for R&C 1 moby classes.
  * See docs/game/pvars.md for detailed documentation and class mapping.
  */
@@ -41,8 +41,14 @@ typedef s32 musiclink;
 typedef s32 missionlink;
 
 /* Vector / Quaternion aliases used in Wrench headers */
-typedef vec4 quat;
-typedef vec4 vec4f;
+typedef struct vec4f {
+    float x;
+    float y;
+    float z;
+    float w;
+} vec4f;
+typedef vec4f vec4;
+typedef vec4f quat;
 
 /* Forward typedefs for C compatibility */
 typedef struct Manipulator Manipulator;
@@ -141,7 +147,7 @@ struct Tweaker { // 0x80
     /* 0x60 */ vec4f target;
     /* 0x70 */ float scale;
     /* 0x74 */ int joint;
-    /* 0x78 */ struct MobyInstance *pMoby;
+    /* 0x78 */ struct Moby *pMoby;
     /* 0x7c */ int pad[1];
 };
 
@@ -1668,22 +1674,22 @@ struct update1455 { // 0x200
 /* --- Friendly Class Aliases for R&C1 Overlays --- */
 typedef struct update90 PVar_Moby90_Bob; /* Pokitaru Robo-Trainer Bob (class 90) */
 typedef struct update114 PVar_Moby114_ResortOwner; /* Pokitaru Resort Owner (class 114) */
-typedef struct update282 PVar_Moby282_Miner; /* Novalis Miner (class 282) */
+typedef struct update282 PVar_Moby282_Miner; /* Hoven Miner (class 282) */
 typedef struct update298 PVar_Moby298_Fred; /* Pokitaru Fred (class 298) */
-typedef struct update328 PVar_Moby328_Edwina; /* Kerwan Edwina / Robo-workshop (class 328) */
+typedef struct update328 PVar_Moby328_Edwina; /* Hoven Edwina (class 328) */
 typedef struct update613 PVar_Moby613_WaterCurrent; /* Water Current / Flow (class 613) */
-typedef struct update726 PVar_Moby726_NovalisLift; /* Novalis Lift (class 726) */
+typedef struct update726 PVar_Moby726_NovalisLift; /* Lift in Novalis, Kerwan and Gemlik (class 726) */
 typedef struct update750 PVar_Moby750_Infobot; /* Infobot (class 750) */
-typedef struct update774 PVar_Moby774_Plumber; /* Novalis Plumber (class 774) */
+typedef struct update774 PVar_Moby774_Plumber; /* Plumber in Novalis and Batalia (class 774) */
 typedef struct update786 PVar_Moby786_SkidsAgent; /* Aridia Skid's Agent (class 786) */
 typedef struct update788 PVar_Moby788_SkidMcMarx; /* Aridia Skid McMarx (class 788) */
 typedef struct update851 PVar_Moby851_QwarkOltanis; /* Oltanis Captain Qwark (class 851) */
 typedef struct update909 PVar_Moby909_BigAl; /* Kerwan Big Al (class 909) */
-typedef struct update914 PVar_Moby914_RobotQwark; /* Umbris Robot Qwark (class 914) */
+typedef struct update914 PVar_Moby914_RobotQwark; /* Kerwan Robot Qwark (class 914) */
 typedef struct update918 PVar_Moby918_HoverboardGirl; /* Rilgar Hoverboard Girl (class 918) */
-typedef struct update924 PVar_Moby924_Sam; /* Batalia Sam / Tool Vendor (class 924) */
-typedef struct update1111 PVar_Moby1111_PokitaruOcean; /* Pokitaru Ocean Surface (class 1111) */
+typedef struct update924 PVar_Moby924_Sam; /* Oltanis Sam, the scrap merchant (class 924) */
+typedef struct update1111 PVar_Moby1111_PokitaruOcean; /* Ocean Surface in Pokitaru and Kalebo III (class 1111) */
 typedef struct update1135 PVar_Moby1135_Teleporter; /* Teleporter Pad (class 1135) */
-typedef struct update1455 PVar_Moby1455_GadgetronCEO; /* Kalebo II Gadgetron CEO (class 1455) */
+typedef struct update1455 PVar_Moby1455_GadgetronCEO; /* Kalebo III Gadgetron CEO (class 1455) */
 
 #endif /* MOBY_PVARS_H */

@@ -5,7 +5,7 @@
 #define find_nearest_moby_by_class                                  func_L09_002C37A0
 #define airship_part_update                                         func_L09_002C3858
 #define seeker_update                                               func_L09_002C6B30
-#define ground_melee_enemy_update                                   func_L09_002E39E0
+#define chomper_update_l09                                          func_L09_002E39E0
 #define spawn_fading_asteroid_debris                                func_L09_002EB808
 #define spawn_falling_asteroid                                      func_L09_002EBA58
 #define spawn_path_following_asteroid                               func_L09_002EBD30
@@ -30,7 +30,7 @@
 #define spawn_airship_part                                          func_L09_002C3690
 #define update_seeker_damage_and_target                             func_L09_002C73D0
 #define update_fading_asteroid_debris                               func_L09_002EC010
-#define spawn_breakable_stack_replacement                           func_L09_002EEEB0
+#define spawn_damaged_display                                       func_L09_002EEEB0
 #define destructible_prop_update                                    func_L09_002EF460
 #define spawn_destructible_prop_wreck                               func_L09_002EF6D0
 #define draw_level09_textured_surfaces                              func_L09_002F0AA0
@@ -40,7 +40,7 @@
 #define drifting_moby_update                                        func_L09_002F1390
 #define platform_664_update                                         func_L09_002F9A50
 #define handle_refueling_station_damage                             func_L09_00304EE0
-#define handle_linked_moby_damage                                   func_L09_00305378
+#define damage_chain_link                                           func_L09_00305378
 #define find_nearby_chain_attachment                                func_L09_00305580
 #define damage_causer_update                                        func_L09_00306DD8
 #define spawn_turret_shot                                           func_L09_00308F58
@@ -59,7 +59,7 @@
 #define respawn_spawner_child                                       func_L09_0030BB28
 #define gaspar_camera_pos                                           D_L09_00166FC0
 #define gaspar_frame_count                                          D_L09_0015F6B0
-#define l09_turret_shot_response_state                              D_L09_00166E80
+#define gaspar_camera                                               D_L09_00166E80
 #define airship_parts_alive_count                                   D_L09_00161450
 #define l09_paths                                                   D_L09_001B0930
 #define asteroid_impact_start_colors                                D_L09_00208DF0
@@ -72,7 +72,7 @@
 #define saved_textured_grid_fog_near_distance                       D_L09_00161378
 #define saved_textured_grid_fog_far_distance                        D_L09_0016137C
 #define saved_textured_grid_fog_near_intensity                      D_L09_00161380
-#define gaspar_grid_saved_view3                                     D_L09_00161384
+#define saved_textured_grid_fog_far_intensity                       D_L09_00161384
 #define airship_part_missing_parent_format                          D_L09_00208590
 #define airship_part_smoke_colors                                   D_L09_00161458
 #define level09_scrolling_strip_entries                             D_L09_001F3340
@@ -83,7 +83,7 @@
 #define turret_camera_offset_length_gp                              D_L09_00161D30
 #define turret_camera_z_offset_gp                                   D_L09_00161D34
 #define turret_beam_local_offset_gp                                 D_L09_00161D40
-#define l09_turret_beam_light_slots                                 D_L09_001804C0
+#define gaspar_point_lights                                         D_L09_001804C0
 #define damage_causer_contact_log_format                            D_L09_002093A0
 #define airship_part_impact_count                                   D_L09_001613F0
 #define airship_part_impact_lower                                   D_L09_001613F4
@@ -133,11 +133,11 @@
 #define seeker_hurt_knockback_xy_scale                              D_L09_00161488
 #define seeker_fatal_knockback_xy_scale                             D_L09_00161490
 #define seeker_fatal_knockback_z_scale                              D_L09_0016148C
-#define impulse                                                     D_L09_00161948
-#define ground_melee_enemy_knock_up                                 D_L09_0016194C
+#define chomper_hit_rise                                            D_L09_00161948
+#define chomper_hit_speed                                           D_L09_0016194C
 #define ground_melee_enemy_settings                                 D_L09_00161958
-#define barrier_radial_effect_count_reduction_control               D_L09_0015F6B8
-#define spawner_target_region_records                               D_L09_0016016C
+#define gaspar_draw_frame_load                                      D_L09_0015F6B8
+#define gaspar_cuboids                                              D_L09_0016016C
 #define gaspar_shuttle_climb_scale                                  D_L09_00161E78
 #define level09_scrolling_strip_gs_setup_packet                     D_L09_0016EB20
 #define refueling_station_hit_fmt                                   D_L09_00209280
@@ -153,9 +153,9 @@
 #define gaspar_coll_hit_normal                                      D_L09_00174080
 #define l09_moby_collection_state                                   D_L09_001BB6C0
 #define compute_advanced_moby_path_position_tail                    func_L09_00295BF0
+#define gaspar_cpu_frame_load                                       D_L09_0015F6B4
+#define gaspar_game_mode                                            D_L09_0015F6A8
 #define texture_vertices                                            D_L09_0015F520
 #define textured_grid_view_settings_mode                            D_L09_0015F558
-#define seeker_state_dispatch_mode                                  D_L09_0015F6A8
-#define radial_effect_count_reduction_control                       D_L09_0015F6B4
 #define l09_packet                                                  D_L09_00161240
 #define seeker_knockback_gravity_scale                              D_L09_00161480

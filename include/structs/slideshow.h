@@ -25,7 +25,8 @@ enum TextAlign {
     TEXT_RIGHT = 1 /* ends at x */
 };
 
-/* A text of the slideshow (timed_text_records); a negative text ends the list. */
+/* A text of the slideshow (timed_text_records); a negative text ends the list, but the US and PAL v1.00 draw a
+   fixed number of them. */
 typedef struct TimedText {
     s32 text; /* 0x0: text id */
     s16 x;

@@ -20,8 +20,8 @@ void hoverboard_girl_update(Moby *moby) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
             }
             moby->pos.z = probe_ground_height(&moby->pos, 0, 0.5f);
-            if ((*(AridiaTalks *)level_object_states).aridia_talk.state == 0 ||
-                (*(AridiaTalks *)level_object_states).aridia_zoomerator_talk.state == 0) {
+            if ((*(AridiaTalks *)level_object_states).aridia_talk.state == MAP_POINT_NOTHING_YET ||
+                (*(AridiaTalks *)level_object_states).aridia_zoomerator_talk.state == MAP_POINT_NOTHING_YET) {
                 DialogStep **entries = rilgar_dialogue_step_lists;
                 int entry = ((int (*)(Moby *))get_dialogue_entry)(moby);
                 entries[entry]->scene = 13; /* another first scene */
@@ -33,7 +33,7 @@ void hoverboard_girl_update(Moby *moby) {
             break;
         case RACE_GIRL_WAITS: {
             if (Npc_TryStartDialog(moby, &vars->dialog) != 0) {
-                begin_dialogue_camera_transition(2.0f, moby);
+                set_hero_in_front_of_moby_after_scene(2.0f, moby);
                 moby->state = RACE_GIRL_TALKS;
             }
             if (vars->dialog.step == RACE_GIRL_STARTS_RACE) {
@@ -72,7 +72,7 @@ void hoverboard_girl_update(Moby *moby) {
             }
             if ((moby->next_seq == 0 || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
                 vars->idle_timer =
-                    truncate_float_to_s32_r(multiply_global_factor(random_float_between(1200.0f, 2400.0f)));
+                    truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
@@ -124,7 +124,7 @@ void hoverboard_girl_update(Moby *moby) {
         }
         if (fast_dec_timer(&vars->random_look_timer)) {
             vars->random_look_timer =
-                truncate_float_to_s32_r(multiply_global_factor(random_float_between(180.0f, 300.0f)));
+                truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, pitch);
@@ -179,11 +179,11 @@ void hoverboard_girl_update(Moby *moby) {
         update_hoverboard_girl_boobs_animation(moby, vars);
         if ((gCheats[CHEAT_BIG_HEAD_NPCS]) != 0)
             vars->joints[0].scale = 2.75f;
-        update_joint_animation(moby, &vars->joints[0], 0, rotation_step * g_frame_scale_sq,
-                               rotation_limit * g_frame_scale_sq);
+        update_joint_turn(moby, &vars->joints[0], 0, rotation_step * g_frame_scale_sq,
+                          rotation_limit * g_frame_scale_sq);
         {
             float fs = g_frame_scale_sq;
-            update_joint_animation(moby, &vars->joints[1], 1, rotation_step * fs, rotation_limit * fs);
+            update_joint_turn(moby, &vars->joints[1], 1, rotation_step * fs, rotation_limit * fs);
         }
     }
 }

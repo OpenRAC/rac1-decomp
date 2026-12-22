@@ -13,7 +13,7 @@
 #define GLOW_BALL_CLASS 1049
 #define BRIDGE_PLATE_CLASS 1069
 
-#define HIT_HURTS_MINES_AND_TURRETS 0x230000 /* a mask for MobyGetHitMessage */
+#define HIT_HURTS_MINES_AND_TURRETS (HIT_FROM_MOBY | HIT_BREAKS_METAL | HIT_ELECTRIC) /* a mask for MobyGetHitMessage */
 
 /* Moby.state of a diving mine (diving_mine_update) */
 enum DivingMineState {

@@ -1,7 +1,7 @@
 extern SceneSoundCue D_E1_00186230[];
 /* The PAL v1.00 version. The shared one, in src/game/ui/transition.c, says what it does. */
 void transition_do_transition(void) {
-    WadHeader *hdr;
+    CommonArchive *hdr;
     u8 *p;
     s32 n;
     s32 level;
@@ -15,31 +15,31 @@ void transition_do_transition(void) {
     g_current_level_index = 0;
     TIMER0_MODE = 131;
     TIMER0_COUNT = 0;
-    load_and_initialize_level_chunk();
+    memcard_restore_new_game();
     transition_load_wad();
     disc = &disc_table;
     p = *(u8 **)vu1_chain_buffer_2;
-    hdr = (WadHeader *)p;
+    hdr = (CommonArchive *)p;
     p = (u8 *)hdr + 96;
     level_root = hdr;
     first_size = Load(p, disc->wad_chunks[1].sector, disc->wad_chunks[1].size);
-    hdr->chunk[1].size = first_size;
-    hdr->chunk[1].off = p - (u8 *)hdr;
+    hdr->hud_banks[0].size = first_size;
+    hdr->hud_banks[0].offset = p - (u8 *)hdr;
     p += ((u32)first_size + 15) & alignment_mask;
-    hdr->chunk[2].size = Load(p, disc->wad_chunks[2].sector, disc->wad_chunks[2].size);
-    hdr->chunk[2].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[2].size + 15) & alignment_mask;
-    hdr->chunk[3].size = Load(p, disc->wad_chunks[3].sector, disc->wad_chunks[3].size);
-    hdr->chunk[3].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[3].size + 15) & alignment_mask;
-    hdr->chunk[4].size = Load(p, disc->wad_chunks[4].sector, disc->wad_chunks[4].size);
-    hdr->chunk[4].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[4].size + 15) & alignment_mask;
-    hdr->chunk[5].size = Load(p, disc->wad_chunks[5].sector, disc->wad_chunks[5].size);
-    hdr->chunk[5].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[5].size + 15) & alignment_mask;
-    hdr->chunk[0].size = Load(p, disc->wad_chunks[0].sector, disc->wad_chunks[0].size);
-    hdr->chunk[0].off = p - (u8 *)hdr;
+    hdr->hud_banks[1].size = Load(p, disc->wad_chunks[2].sector, disc->wad_chunks[2].size);
+    hdr->hud_banks[1].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[1].size + 15) & alignment_mask;
+    hdr->hud_banks[2].size = Load(p, disc->wad_chunks[3].sector, disc->wad_chunks[3].size);
+    hdr->hud_banks[2].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[2].size + 15) & alignment_mask;
+    hdr->hud_banks[3].size = Load(p, disc->wad_chunks[4].sector, disc->wad_chunks[4].size);
+    hdr->hud_banks[3].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[3].size + 15) & alignment_mask;
+    hdr->hud_banks[4].size = Load(p, disc->wad_chunks[5].sector, disc->wad_chunks[5].size);
+    hdr->hud_banks[4].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[4].size + 15) & alignment_mask;
+    hdr->hud.size = Load(p, disc->wad_chunks[0].sector, disc->wad_chunks[0].size);
+    hdr->hud.offset = p - (u8 *)hdr;
     Hud_HeapReset();
     initialize_sif_rpc();
     init_stash();
@@ -48,17 +48,17 @@ void transition_do_transition(void) {
     for (n = TIMER0_COUNT / 265; n < scale_game_frame_count(180); n++) {
         sce_gs_sync_v(0);
     }
-    snd_reset_state_and_flush_commands();
+    snd_release_command_batches();
     while (snd_FlushSoundCommands() != 0) {
     }
     wait = 0;
     level = rand() % 4;
-    snd_reenable_command_flush();
+    snd_hold_command_batches();
     while (space_load_pending == 0) {
         VU1_sendChain();
         VU1_swapChain();
         PutDrawBufferSmall();
-        append_palette_transfer_packet();
+        make_small_picture();
         PutDrawBufferLarge();
         memcard_update_state();
         Menu_RunStateHandler();
@@ -92,7 +92,7 @@ void transition_do_transition(void) {
         if (g_game_mode != GAME_MODE_PLAY) {
             wait = 0;
         } else if (++wait >= scale_game_frame_count(1500)) {
-            start_level(level);
+            play_title_movie(level);
             wait = 0;
             level = (level + 1) % 4;
             gFade = 1.0f;
@@ -108,8 +108,8 @@ void transition_do_transition(void) {
         if (requested_video_mode_byte != pal_mode) {
             pal_mode = pal_mode == 0;
             FadeToBlack(4);
-            reset_vif1_gif();
-            sceGsResetGraph(0, 1, pal_mode != 0 ? 3 : 2, 0);
+            sceGsResetPath();
+            sceGsResetGraph(GS_RESET_ALL, 1, pal_mode != 0 ? GS_MODE_PAL : GS_MODE_NTSC, 0);
             old = g_gs_texture_allocation_start;
             gFade = 1.0f;
             SetPalMode();

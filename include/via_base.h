@@ -11,7 +11,7 @@
 #define VIA_BASE(name) VIA_BASE_##name
 
 /* Rows: tools/tidy/via_base.py */
-#define VIA_BASE_last_weapon_id (help_stats_base + 0x45)
+#define VIA_BASE_chosen_items (help_stats_base + 0x45)
 #define VIA_BASE_item_usage (help_stats_base + 0x65)
 #define VIA_BASE_usage_stats (help_stats_base + 0x22D)
 #define VIA_BASE_help_records (help_stats_base + 0x34D)
@@ -42,6 +42,7 @@
 #define VIA_BASE_pad_held (pad_globals_base + 0x2600)
 #define VIA_BASE_pad0_pressed (pad_globals_base + 0x2604)
 #define VIA_BASE_level_object_states (race_gates_base + 0xB3)
+#define VIA_BASE_level_available (race_gates_base + 0x843)
 #define VIA_BASE_gold_weapon_purchased (screen_globals_base + 0x4C6)
 #define VIA_BASE_gSpecialItems (special_items_base + 0x13B)
 

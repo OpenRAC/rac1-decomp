@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern int check_memory_card(void);
-extern void load_and_initialize_level_chunk(void);
+extern int check_memory_card_at_start(void);
+extern void memcard_restore_new_game(void);
 extern void memcard_Init(void);
 extern void memcard_MakeWholeSave(void *);
 extern void memcard_RestoreGame(int);

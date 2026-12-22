@@ -5,10 +5,9 @@
 
 /*
  * How a movie plays: the file goes from the disc to a ring (ReadBuf). From there sce_mpeg_demux_pss_ring_buffer hands
- * the
- * picture to one ring (ViBuf), which the DMA sends to the IPU, and the sound to another one (AudioDec), which goes to
- * the
- * IOP. A thread of its own makes pictures of it, for a ring of two (VoBuf). Each vertical blank shows the next one.
+ * the picture to one ring (ViBuf), which the DMA sends to the IPU, and the sound to another one (AudioDec), which goes
+ * to the IOP. A thread of its own makes pictures of it, for a ring of two (VoBuf). Each vertical blank shows the next
+ * one.
  */
 
 /* A ring of bytes: what comes from the disc. */
@@ -95,9 +94,9 @@ typedef struct AudioDec {
     int iop_data; /* 0x48 the buffer in the memory of the IOP */
     int iop_size; /* 0x4C */
     int sent_bytes; /* 0x50 to the IOP, for each channel */
-    int unk54;
-    int unk58;
-    int unk5C;
+    int pad_54; /* 0x54 */
+    int unk_58; /* 0x58 only set to 0 */
+    int unk_5C; /* 0x5C the third argument of snd_StartMovieSound, always 0 */
     int iop_put; /* 0x60 */
 } AudioDec;
 
@@ -127,6 +126,11 @@ typedef struct VideoDec {
     ViBuf input; /* 0x48 */
     int state; /* 0xA8 VIDEO_... */
 } VideoDec;
+
+/* decode_mode: whether the player may skip a movie. With MOVIE_START_BUTTON Start does it, but only in challenge mode,
+   on level 0 and before the first level, or with all four shoulder buttons held. With MOVIE_START_ALWAYS, for the
+   movies that the menu starts, Start is enough. */
+enum MovieSkip { MOVIE_NO_SKIP = -1, MOVIE_START_BUTTON = 0, MOVIE_START_ALWAYS = 1, MOVIE_ANY_BUTTON = 2 };
 
 /* The file of the movie. */
 typedef struct StrFile {

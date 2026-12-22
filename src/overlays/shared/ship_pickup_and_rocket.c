@@ -1,4 +1,8 @@
-/* The fights with ships of Gemlik and the fleet: marks on the screen, ammo and health for the ship, and its rockets. */
+/*
+ * The fights with ships of Gemlik and the fleet: marks on the screen, ammo and health for the ship, and its rockets.
+ * Starts at 0x002B7D50. turrets_and_fighter_jet.c of Gemlik and fighter_jet_and_turrets.c of the fleet use most of it.
+ * On Gemlik ammo and health lie at the same places: each waits for the other to be taken (data).
+ */
 #include "common.h"
 #include "structs/camera.h"
 #include "structs/gs_packet.h"
@@ -6,6 +10,7 @@
 #include "structs/moby.h"
 #include "structs/particle.h"
 #include "structs/target_info.h"
+#include "pvars/ship_rocket.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
@@ -20,6 +25,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "enums/hero_state.h"
 #include "enums/moby_class.h"
+#include "enums/ground_type.h"
 
 typedef unsigned int Quad128 __attribute__((mode(TI)));
 
@@ -33,7 +39,8 @@ extern int truncate_float_to_s32(float);
 
 /* Draws a flat shape of `count` points (x and y in pixels, as a triangle strip) round the place x, y of the screen,
    turned by `angle`. `depth` is its place in the depth buffer.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b7d50.c, FUN_L13_002b7d50. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b7d50.c, FUN_L13_002b7d50. */
 void draw_turned_shape_2d(short *points, int count, float x, float y, unsigned int depth, unsigned long color,
                           float scale, float angle) {
     float matrix[4][4];
@@ -132,8 +139,8 @@ enum ShipPickupState {
 /* Ammo or health for a ship */
 typedef struct ShipPickupVars {
     s32 waits_for; /* 0x00 it comes when this moby is gone, or in state `for_state`; -1 none */
-    s32 for_state; /* 0x04 -1 only when it is gone */
-    s32 wait; /* 0x08 frames that it waits after that, -1 none */
+    s32 for_state; /* 0x04 with -1 it does not wait at all */
+    s32 wait; /* 0x08 frames until it can come back after it was taken; -1 at once */
     u8 is_there_at_once; /* 0x0C */
     u8 comes_back; /* 0x0D */
     s32 timer; /* 0x10 */
@@ -142,7 +149,7 @@ typedef struct ShipPickupVars {
 } ShipPickupVars;
 
 /* Makes ammo (class AMMOCRATE) or health (JET_FIGHTER_HEALTH_CRATE) for a ship. 0 when there is no room for a moby. */
-unsigned char *spawn_ship_pickup(char *position, int moby_class) {
+Moby *spawn_ship_pickup(void *position, int moby_class) {
     Moby *m = (Moby *)CreateMoby(moby_class);
     if (m != 0) {
         m->update_dist = 255;
@@ -154,16 +161,15 @@ unsigned char *spawn_ship_pickup(char *position, int moby_class) {
         moby_build_matrix(m);
         copy_hero_light(m);
     }
-    return (unsigned char *)m;
+    return m;
 }
 
 extern Hero g_hero;
-extern struct Moby *moby_base MACRO_ADDR;
+extern struct Moby *gemlik_mobys MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern Moby *gemlik_coll_hit_moby __attribute__((section(".data")));
 
-#define CLASS_OF(moby) ((moby)->pclass)
-#define IS_THERE(moby) ((moby) != 0 && (moby)->state != 254 && (moby)->state != 253)
+#define IS_THERE(moby) ((moby) != 0 && (moby)->state != MOBY_FREE && (moby)->state != MOBY_DELETED)
 #define IS_SHIP(class)                                                            \
     ((class) == MOBY_CLASS_JET_FIGHTER || (class) == MOBY_CLASS_FIGHTER_JET_69 || \
      (class) == MOBY_CLASS_FIGHTER_JET_1379)
@@ -190,14 +196,14 @@ void ShipPickupUpdate(Moby *m) {
     switch (m->state) {
         case PICKUP_STARTS:
             if (vars->is_there_at_once != 0) {
-                m->scale = CLASS_OF(m)->scale;
+                m->scale = m->pclass->scale;
                 m->state = PICKUP_IS_THERE;
                 break;
             }
             m->collision = 0;
             m->visible = 0;
             m->flags |= MOBY_HIDDEN;
-            full_scale = CLASS_OF(m)->scale;
+            full_scale = m->pclass->scale;
             m->state = PICKUP_IS_HIDDEN;
             m->scale = full_scale * 0.1f;
             break;
@@ -210,8 +216,7 @@ void ShipPickupUpdate(Moby *m) {
             break;
         case PICKUP_WAITS_FOR_MOBY: {
             int number = vars->waits_for;
-            int first = (int)moby_base;
-            Moby *other = (Moby *)(first + number * 256);
+            Moby *other = &gemlik_mobys[number];
             if (IS_THERE(other) && vars->for_state != -1 && other->state != vars->for_state) {
                 goto moves;
             }
@@ -224,10 +229,10 @@ void ShipPickupUpdate(Moby *m) {
             }
             if (m->state != PICKUP_IS_THERE)
                 goto moves;
-            m->collision = CLASS_OF(m)->collision;
+            m->collision = m->pclass->collision;
             m->visible = 1;
             m->flags &= 0xFFFF & ~MOBY_HIDDEN;
-            start_scale = CLASS_OF(m)->scale;
+            start_scale = m->pclass->scale;
             m->scale = start_scale * 0.1f;
             break;
         case PICKUP_IS_THERE:
@@ -236,8 +241,8 @@ void ShipPickupUpdate(Moby *m) {
             KEEP_IN_LEVEL(m->pos.y)
             KEEP_IN_LEVEL(m->pos.z)
             moby_point_position(m, 0, middle);
-            m->scale += (CLASS_OF(m)->scale - m->scale) * 0.1f;
-            if (coll_sphere(2.0f, middle, 1, m) && gemlik_coll_hit_moby != 0) {
+            m->scale += (m->pclass->scale - m->scale) * 0.1f;
+            if (coll_sphere(2.0f, middle, COLL_NO_LEVEL, m) && gemlik_coll_hit_moby != 0) {
                 short class = gemlik_coll_hit_moby->oclass;
                 if (IS_SHIP(class))
                     hit = 1;
@@ -250,25 +255,22 @@ void ShipPickupUpdate(Moby *m) {
             if (hit || distance < 4.0f) {
                 class = m->oclass;
                 m->collision = 0;
-                if (class == MOBY_CLASS_AMMOCRATE)
-                    goto give_ammo;
-                if (class == MOBY_CLASS_JET_FIGHTER_HEALTH_CRATE)
-                    goto give_health;
-                goto taken;
-            give_ammo:
-                g_hero.ship_ammo += 5;
-                if (IS_THERE((Moby *)g_hero.ship_moby))
-                    Moby_PlaySound(4, 0, g_hero.ship_moby);
-                if (g_hero.ship_ammo_max < g_hero.ship_ammo)
-                    g_hero.ship_ammo = g_hero.ship_ammo_max;
-                goto taken;
-            give_health:
-                g_hero.ship_hp += 10.0f;
-                if (IS_THERE((Moby *)g_hero.ship_moby))
-                    Moby_PlaySound(5, 0, g_hero.ship_moby);
-                if (g_hero.ship_hp_max < g_hero.ship_hp)
-                    g_hero.ship_hp = g_hero.ship_hp_max;
-            taken:
+                switch (class) {
+                    case MOBY_CLASS_SHIP_AMMO_PICKUP:
+                        g_hero.ship_ammo += 5;
+                        if (IS_THERE((Moby *)g_hero.ship_moby))
+                            Moby_PlaySound(4, 0, g_hero.ship_moby);
+                        if (g_hero.ship_ammo_max < g_hero.ship_ammo)
+                            g_hero.ship_ammo = g_hero.ship_ammo_max;
+                        break;
+                    case MOBY_CLASS_SHIP_HEALTH_PICKUP:
+                        g_hero.ship_hp += 10.0f;
+                        if (IS_THERE((Moby *)g_hero.ship_moby))
+                            Moby_PlaySound(5, 0, g_hero.ship_moby);
+                        if (g_hero.ship_hp_max < g_hero.ship_hp)
+                            g_hero.ship_hp = g_hero.ship_hp_max;
+                        break;
+                }
                 m->state = PICKUP_IS_TAKEN;
                 break;
             } else if (distance < 40.0f && m->visible != 0) {
@@ -279,10 +281,10 @@ void ShipPickupUpdate(Moby *m) {
             }
             goto moves;
         case PICKUP_IS_TAKEN: {
-            float turn = CLASS_OF(m)->scale - m->scale;
+            float turn = m->pclass->scale - m->scale;
             m->rot.z = FastAddRots(m->rot.z, turn + turn);
-            m->scale += (CLASS_OF(m)->scale * 0.01f - m->scale) * 0.3f;
-            if (m->scale < CLASS_OF(m)->scale * 0.05f)
+            m->scale += (m->pclass->scale * 0.01f - m->scale) * 0.3f;
+            if (m->scale < m->pclass->scale * 0.05f)
                 m->state = PICKUP_IS_GONE;
             break;
         }
@@ -294,36 +296,22 @@ void ShipPickupUpdate(Moby *m) {
             m->collision = 0;
             m->visible = 0;
             m->flags |= MOBY_HIDDEN;
-            m->scale = CLASS_OF(m)->scale * 0.1f;
+            m->scale = m->pclass->scale * 0.1f;
             vars->timer = vars->wait;
             m->state = PICKUP_IS_HIDDEN;
             break;
     }
 moves:
     frame_time = g_frame_time;
-    update_moby_vertical_oscillation(0.7f, frame_time * DEG(70), m, &vars->sway_angle, &vars->sway);
+    bob_moby(0.7f, frame_time * DEG(70), m, &vars->sway_angle, &vars->sway);
     KEEP_IN_LEVEL(m->pos.x)
     KEEP_IN_LEVEL(m->pos.y)
     KEEP_IN_LEVEL(m->pos.z)
 }
 
-/* Rocket of a fighter jet */
-typedef struct ShipRocketVars {
-    Vec4A velocity; /* 0x00 per frame */
-    Vec4A target_pos; /* 0x10 in the last frame */
-    Moby *owner; /* 0x20 it cannot hit this moby */
-    Moby *target; /* 0x24 0 none */
-    s32 life; /* 0x28 frames left */
-    f32 speed; /* 0x2C */
-    f32 yaw_velocity; /* 0x30 */
-    f32 pitch_velocity; /* 0x34 */
-    u8 pad_38[4];
-    s32 target_class; /* 0x3C Moby.oclass of the target */
-} ShipRocketVars;
-
 /* Makes a rocket at `pos`, turned as `rot`, that flies at `target` (0 none: straight on) for `life` frames. It is as
    much too big or small as its owner is. 0 when there is no room for a moby. */
-unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, Moby *target, void *rot, int life, float speed) {
+Moby *spawn_fighter_jet_rocket(Moby *owner, void *pos, Moby *target, void *rot, int life, float speed) {
     Moby *m = (Moby *)CreateMoby(MOBY_CLASS_ROCKET_295);
     if (m != 0) {
         ShipRocketVars *vars = (ShipRocketVars *)m->pvars;
@@ -355,11 +343,11 @@ unsigned char *spawn_fighter_jet_rocket(void *owner, void *pos, Moby *target, vo
         if (vars->target != 0) {
             qcopy(&vars->target_pos, &vars->target->pos);
         }
-        m->scale = CLASS_OF(m)->scale * (((Moby *)owner)->scale / CLASS_OF((Moby *)owner)->scale);
+        m->scale = m->pclass->scale * (owner->scale / owner->pclass->scale);
         moby_build_matrix(m);
         spawn_glow_on_moby_particle(m, 0x60808080, life, 0, 500000.0f);
     }
-    return (unsigned char *)m;
+    return m;
 }
 
 /* The textures of the particles, by type; type 23 is the smoke (assumed). */
@@ -389,7 +377,7 @@ void fighter_jet_rocket_update(Moby *m) {
     float way;
 
     qcopy(&old_pos, &m->pos);
-    m->scale += (CLASS_OF(m)->scale - m->scale) * 0.1f;
+    m->scale += (m->pclass->scale - m->scale) * 0.1f;
     *(Quad128 *)&random = 0;
     random.x = random_float_between(-1.0f, 1.0f);
     random.y = random_float_between(-1.0f, 1.0f);
@@ -428,16 +416,16 @@ void fighter_jet_rocket_update(Moby *m) {
         vars->target->collision == 0) {
         vars->target = 0;
     }
-    if (vars->target != 0 && vars->target->oclass == vars->target_class && vars->target->state != 254 &&
-        vars->target->state != 253 && fast_vec_dist(&vars->target_pos, &vars->target->pos) < 3.0f) {
+    if (vars->target != 0 && vars->target->oclass == vars->target_class && vars->target->state != MOBY_FREE &&
+        vars->target->state != MOBY_DELETED && fast_vec_dist(&vars->target_pos, &vars->target->pos) < 3.0f) {
         m->rot.z = fast_atan2(vars->target->pos.x - m->pos.x, vars->target->pos.y - m->pos.y);
         m->rot.y = -fast_atan2(vec_distance_xy(&m->pos, &vars->target->pos), vars->target->pos.z - m->pos.z);
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
         SteerAngleWithVelocity_v(&m->rot.z, m->rot.z, &vars->yaw_velocity, g_frame_time_sq * DEG(14400),
-                                 g_frame_time_sq * DEG(14400), g_frame_time_r * 2513.2742f);
+                                 g_frame_time_sq * DEG(14400), g_frame_time_r * DEG(144000));
         SteerAngleWithVelocity_v(&m->rot.y, m->rot.y, &vars->pitch_velocity, g_frame_time_sq * DEG(14400),
-                                 g_frame_time_sq * DEG(14400), g_frame_time_r * 2513.2742f);
+                                 g_frame_time_sq * DEG(14400), g_frame_time_r * DEG(144000));
         vars->target = 0;
     }
     BuildSphericalOffset(vars, vars->speed, m->rot.z, -m->rot.y);
@@ -461,12 +449,12 @@ void fighter_jet_rocket_update(Moby *m) {
 
 #define CAMERA_ID_PATH 19
 
-extern Camera *gemlik_player_camera;
+extern Camera *gemlik_current_camera;
 extern CameraDef *l13_camera_defs MACRO_ADDR;
 
 /* Ends the flight of a camera that flies along a path, if such a one is on. */
 void end_path_camera(int index) {
-    Camera *camera = gemlik_player_camera;
+    Camera *camera = gemlik_current_camera;
     CameraDef *def = (CameraDef *)(index * 32 + (int)l13_camera_defs);
     PathCameraInfo *info = (PathCameraInfo *)def->info;
     if (camera->id == CAMERA_ID_PATH)

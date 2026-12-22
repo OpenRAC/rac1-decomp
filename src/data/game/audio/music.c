@@ -3,4 +3,4 @@
 
 u8 cd_read_state[8] DATA_SECTION(D_001517D0) = {0};
 
-u8 music_flagged_track_started[16] DATA_SECTION(D_001517F0) = {0};
+u8 music_crossfade_state[16] DATA_SECTION(D_001517F0) = {0};

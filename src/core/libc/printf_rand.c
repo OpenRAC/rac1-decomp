@@ -10,18 +10,23 @@
 /*
  * core_text object 0x116070-0x116248. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * newlib (the SDK's libc.a), six members back to back: printf.o, rand.o
+ * (srand, rand), readr.o (_read_r), two of fdlibm's number tests
+ * (isinf and isnan by what they do; one is named libc_isinf here)
+ * and sbrkr.o (_sbrk_r). Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE),
+ * like libc.a.
+ *
+ * rand is the game's random numbers, called in 35 files; the seed is set at
+ * the start of a level and by the sky. printf is called only by 989snd.
  */
 
 extern void *_impure_ptr NOT_SDA;
 
 LINKER_REMNANT("asm/remnants/core_text", func_00116070);
 
-/* printf, from the C library (newlib): points _stdout's _data back at
-   the reentrancy struct (_impure_ptr, _impure_ptr) and hands the va_list
-   to vfprintf. _REENT is read once into a local: retail keeps it in a
-   register across the store. Built with 2.9-ee, which saves only the
-   integer argument registers (Makefile.sn, EE29_CORE). */
-int func_00116078(const char *fmt, ...) {
+/* printf: vfprintf to stdout. _REENT is read once into a local, as in retail. */
+int libc_printf(const char *fmt, ...) {
     int ret;
     va_list ap;
     struct _reent_nl *r = _impure_ptr;
@@ -38,9 +43,7 @@ void srand(int seed) {
     ((struct _reent_nl *)_impure_ptr)->_rand_next = seed;
 }
 
-/* newlib's rand(), as newlib writes it: one expression that reads
-   _REENT (_impure_ptr) twice. _rand_next is the state, which srand
-   (srand above) sets. */
+/* rand: the next random number, from _rand_next of the reent struct: 0 to 0x7FFFFFFF. */
 int rand(void) {
     return (((struct _reent_nl *)_impure_ptr)->_rand_next =
                 ((struct _reent_nl *)_impure_ptr)->_rand_next * 1103515245 + 12345) &
@@ -78,8 +81,10 @@ typedef union {
     } parts;
 } ieee_double_shape_type;
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/runtime/newlib/double_is_not_nan.c, double_is_not_nan. */
-s32 double_is_not_nan(f64 x) {
+/* Whether a double is infinite, by its bits.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/runtime/newlib/double_is_not_nan.c, double_is_not_nan. */
+s32 libc_isinf(f64 x) {
     s32 hx;
     s32 lx;
     ieee_double_shape_type ew_u;
@@ -95,7 +100,9 @@ s32 double_is_not_nan(f64 x) {
     return 1 - (s32)(((u32)(hx | (-hx))) >> 31);
 }
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/math/classify_float_bits.c, ClassifyDoubleNaN. */
+/* Whether a double is not a number, by its bits.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/math/classify_float_bits.c, ClassifyDoubleNaN. */
 s32 libc_isnan(f64 x) {
     s32 hx;
     s32 lx;

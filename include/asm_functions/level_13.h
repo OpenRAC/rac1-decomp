@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_L13_00306EF0(void *);
+extern void attached_rocket_update(void *);
 
 #endif /* ASM_FUNCTIONS_LEVEL_13_H */

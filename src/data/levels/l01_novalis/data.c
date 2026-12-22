@@ -34,7 +34,7 @@ u32 novalis_hero_state_1e_clear_word[] DATA_SECTION(D_L01_0016CC80) = {
 #include "data_inc/l01/D_L01_0016CC80.inc"
 };
 
-u32 fx_cutscene[120] DATA_SECTION(D_L01_0016CD60) = {0};
+u32 novalis_cutscene_state[120] DATA_SECTION(D_L01_0016CD60) = {0};
 
 u32 l01_water_render_camera_state[] DATA_SECTION(D_L01_0016CF40) = {
 #include "data_inc/l01/D_L01_0016CF40.inc"
@@ -70,7 +70,7 @@ u32 novalis_coll_hit[6] DATA_SECTION(D_L01_00174340) = {0};
 
 u32 novalis_coll_hit_moby DATA_SECTION(D_L01_00174358) = 0;
 
-u32 novalis_coll_hit_type DATA_SECTION(D_L01_0017435C) = 0;
+u32 novalis_coll_surface DATA_SECTION(D_L01_0017435C) = 0;
 
 u32 novalis_coll_hit_point[2] DATA_SECTION(D_L01_00174360) = {0};
 
@@ -94,7 +94,7 @@ u32 l01_hero_idle_fidget_records[] DATA_SECTION(D_L01_00179D90) = {
 #include "data_inc/l01/D_L01_00179D90.inc"
 };
 
-u32 l01_countdown_timer_records[] DATA_SECTION(D_L01_00179DF0) = {
+u32 l01_idle_fidget_wait_timers[] DATA_SECTION(D_L01_00179DF0) = {
 #include "data_inc/l01/D_L01_00179DF0.inc"
 };
 
@@ -1740,7 +1740,7 @@ u32 l01_gold_weapon_case_item_prices[] DATA_SECTION(D_L01_001C47B0) = {
 #include "data_inc/l01/D_L01_001C47B0.inc"
 };
 
-u32 level_table_pair_indices[] DATA_SECTION(D_L01_001CA720) = {
+u32 item_scenes[] DATA_SECTION(D_L01_001CA720) = {
 #include "data_inc/l01/D_L01_001CA720.inc"
 };
 
@@ -2026,7 +2026,7 @@ u8 D_L01_001F0031[] DATA_SECTION(D_L01_001F0031) = {
 #include "data_inc/l01/D_L01_001F0031.inc"
 };
 
-u32 pool_colors[] DATA_SECTION(D_L01_001FA850) = {
+u32 pool_tile_blocks[] DATA_SECTION(D_L01_001FA850) = {
 #include "data_inc/l01/D_L01_001FA850.inc"
 };
 
@@ -2046,7 +2046,7 @@ float pool_drips[] DATA_SECTION(D_L01_001FA910) = {
 #include "data_inc/l01/D_L01_001FA910.inc"
 };
 
-u32 pool_wave[] DATA_SECTION(D_L01_001FA960) = {
+u32 pool_bubble_order[] DATA_SECTION(D_L01_001FA960) = {
 #include "data_inc/l01/D_L01_001FA960.inc"
 };
 
@@ -2356,11 +2356,11 @@ u32 D_L01_0020B208[] DATA_SECTION(D_L01_0020B208) = {
 #include "data_inc/l01/D_L01_0020B208.inc"
 };
 
-u32 novalis_birdbot_splash_inner_colors[] DATA_SECTION(D_L01_0020B240) = {
+u32 novalis_birdbot_engine_inner_colors[] DATA_SECTION(D_L01_0020B240) = {
 #include "data_inc/l01/D_L01_0020B240.inc"
 };
 
-u32 novalis_birdbot_splash_outer_colors[] DATA_SECTION(D_L01_0020B258) = {
+u32 novalis_birdbot_engine_outer_colors[] DATA_SECTION(D_L01_0020B258) = {
 #include "data_inc/l01/D_L01_0020B258.inc"
 };
 
@@ -2416,7 +2416,7 @@ u32 cutscene_camera_init_position_error_format[] DATA_SECTION(D_L01_0020B840) = 
 
 u32 D_L01_0020B8E4[3] DATA_SECTION(D_L01_0020B8E4) = {0};
 
-char plumber_level_one_dialogue_data[32] DATA_SECTION(D_L01_0020B8F0) =
+char plumber_name_novalis[32] DATA_SECTION(D_L01_0020B8F0) =
 #include "data_inc/l01/D_L01_0020B8F0.inc"
     ;
 

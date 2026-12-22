@@ -53,7 +53,7 @@ typedef struct ConfiguredData {
 typedef struct BlueShiftData {
     Vec4 vel; /* 0x00 */
     f32 red, green; /* 0x10: only its spawn function uses them */
-    f32 blue; /* 0x18: rises to 0.225 */
+    f32 blue; /* 0x18: rises to 0.225, but starts there */
     f32 alpha; /* 0x1C: fades out, kills the particle at 0 */
 } BlueShiftData;
 
@@ -61,19 +61,19 @@ typedef struct BlueShiftData {
 typedef struct AttachedData {
     s8 spin_speed; /* 0x00 */
     u8 pad[3]; /* 0x01 */
-    s32 state; /* 0x04: 0 on its moby, else it fades out */
+    s32 state; /* 0x04: 0 on its moby; else it stays and fades out. It always starts with 1 */
     Moby *target; /* 0x08 */
 } AttachedData;
 
 /* PART_TYPE_PULLED_STREAK, as a whole: its struct is not only of the data */
 typedef struct PulledStreakParticle {
-    u8 unk_00;
-    u8 unk_01;
+    u8 type; /* 0x00 */
+    u8 shape; /* 0x01 */
     u8 texture;
     u8 blend;
     s32 color; /* 0x04 */
     u8 spin;
-    u8 unk_09;
+    u8 draw_range; /* 0x09 */
     s16 timer; /* 0x0A */
     s32 end_color; /* 0x0C */
     Vec4 pos; /* 0x10 */
@@ -83,7 +83,7 @@ typedef struct PulledStreakParticle {
 
 /* PART_TYPE_ANIMATED_ON_MOBY */
 typedef struct AnimatedOnMobyData {
-    s32 unk0; /* 0x00 */
+    s32 unk_00; /* 0x00 only set, to 255.0 */
     Moby *target; /* 0x04 */
     s32 frame_counter; /* 0x08: 0 to 30 */
 } AnimatedOnMobyData;
@@ -99,11 +99,17 @@ typedef struct RisingCloudData {
 
 /* PART_TYPE_FALLING, as a whole: its struct is not only of the data */
 typedef struct FallingParticle {
-    u8 pad_00[10];
-    s16 timer; /* 0x0A: 2: it does not look up the height of the ground (assumed) */
-    u8 pad_0C[4];
-    Vec4 pos; /* 0x10 */
-    Vec4 tip; /* 0x20: its lower end, which hits the ground */
+    u8 type; /* 0x00 PART_TYPE_FALLING */
+    u8 is_streak; /* 0x01: PartBase.shape, always 3: a line between two places */
+    u8 texture; /* 0x02 */
+    u8 blend; /* 0x03 PART_BLENDS */
+    s32 color; /* 0x04 at pos */
+    u8 spin; /* 0x08 */
+    u8 draw_range; /* 0x09 */
+    s16 timer; /* 0x0A: the kind (spawn_rain_drop); 2 does not look up the height of the ground */
+    s32 tip_color; /* 0x0C */
+    Vec4 pos; /* 0x10: w: the width there */
+    Vec4 tip; /* 0x20: its lower end; w: always 1 */
     Vec4 vel; /* 0x30: w: the height of the ground, and a little more */
 } FallingParticle;
 
@@ -183,13 +189,13 @@ typedef struct JointRayData {
 } JointRayData;
 
 typedef struct JointRayParticle {
-    u8 unk_00;
-    u8 unk_01;
+    u8 type; /* 0x00 */
+    u8 shape; /* 0x01 */
     u8 texture;
     u8 blend;
     s32 color; /* 0x04 */
     u8 spin;
-    u8 unk_09;
+    u8 draw_range; /* 0x09 */
     s16 timer;
     s32 end_color; /* 0x0C */
     Vec4 pos; /* 0x10; w: the width there */
@@ -240,5 +246,34 @@ typedef struct BeamGlowData {
 /* PART_TYPE_JET_TRAIL: PartBase.data is an s32, 1 for a light trail, 0 for a fiery one. The colours they end with. */
 #define JET_LIGHT_END 0x30FFFFFF
 #define JET_FIRE_END 0x603F1008
+
+/* A glow at a joint of a moby, with 16 pictures in turn: two types share it. */
+typedef struct AnimatedGlowData {
+    Moby *moby; /* 0x00 */
+    f32 alpha; /* 0x04 */
+    f32 turn; /* 0x08: 1 is a whole turn */
+    s16 picture; /* 0x0C: 0 to 15 */
+    s16 joint; /* 0x0E: -1 stays where it was made */
+    f32 alpha_step; /* 0x10 */
+    f32 to_camera; /* 0x14: goes to 1 */
+} AnimatedGlowData;
+
+/* PART_TYPE_DRIFTING_GLOW. spawn_drifting_glow_particle sets GLOW_FADES_IN; what makes one may change that. */
+typedef struct DriftingGlowData {
+    s32 color; /* 0x00 */
+    s32 state; /* 0x04 GLOW_* */
+    s8 spin_speed; /* 0x08 */
+    s8 pad_09; /* 0x09 */
+    u8 max_alpha; /* 0x0A */
+    u8 max_timer; /* 0x0B */
+    f32 size_factor; /* 0x0C each frame */
+    Vec4 vel; /* 0x10 */
+} DriftingGlowData;
+
+/* DriftingGlowData.state */
+#define GLOW_FADES_IN 0 /* and then out */
+#define GLOW_FADES_OUT 1
+#define GLOW_FADES_OUT_FROM_MAX 2
+#define GLOW_FADES_IN_TO_MAX 3 /* then 2 */
 
 #endif /* STRUCTS_PARTICLE_DATA_H */

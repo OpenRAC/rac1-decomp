@@ -22,7 +22,7 @@ enum SentrybotState {
     SENTRYBOT_TURNS_AROUND = 8,
     SENTRYBOT_GOES_HOME = 9,
     SENTRYBOT_LOOKS = 10, /* at something it noticed */
-    SENTRYBOT_WAKES = 11, /* sees the hero for the first time */
+    SENTRYBOT_WAKES = 11, /* before its first attack since it was calm */
     SENTRYBOT_GUARDS = 12, /* knows that the hero is somewhere */
     SENTRYBOT_RUNS = 13, /* along its path, to look for the hero */
     SENTRYBOT_RUNS_TO_ALARM = 14,
@@ -57,8 +57,7 @@ enum SentrybotAnim {
 };
 
 /* Sentrybot: walks along a path, turns to what it notices, raises the alarm and shoots when it sees the hero. Numbers
-   of
-   other mobys are -1 when there is none. */
+   of other mobys are -1 when there is none. */
 typedef struct SentrybotVars {
     u8 pad_00[32];
     MobyTargetInfo info; /* 0x20 */
@@ -69,7 +68,7 @@ typedef struct SentrybotVars {
     s32 patrol_path; /* 0x124 -1 it stands still */
     s32 alarm; /* 0x128 the alarm that it runs to */
     s32 force_field_a; /* 0x12C it can look through this one */
-    f32 taunt_timer; /* 0x130 starts when a Taunter calls it; nothing reads it (assumed) */
+    f32 taunt_timer; /* 0x130 starts when a Taunter calls it; nothing uses it */
     f32 speed; /* 0x134 */
     f32 turn_velocity; /* 0x138 */
     s32 patrol_point; /* 0x13C */
@@ -90,7 +89,7 @@ typedef struct SentrybotVars {
     Vec3f home_pos; /* 0x160 */
     f32 home_yaw; /* 0x16C */
     f32 turn_start; /* 0x170 yaw before it turned */
-    f32 turn_goal; /* 0x174 */
+    f32 turn_goal; /* 0x174 only written */
     f32 turn_angle; /* 0x178 from the one to the other */
     s32 attention_group; /* 0x17C group of mobys that it likes to look at */
     s32 wake_mobys[4]; /* 0x180 */
@@ -105,14 +104,15 @@ typedef struct SentrybotVars {
     JointTurn body; /* 0x220 */
     Vec4A lights[3]; /* 0x2A0 */
     s32 show_volume[2]; /* 0x2D0 it is only there while the camera is in one of these volumes */
-    s32 hide_volume[2]; /* 0x2D8 or: not there while it is in one of these */
+    /* 0x2D8 or: not there while it is in one of these. The first is never looked at (BUG, assumed) */
+    s32 hide_volume[2];
 } SentrybotVars;
 
 /* Moby.state of the alarm of the Sentrybots */
 enum SentrybotAlarmState {
     ALARM_STARTS = 0,
-    ALARM_IS_UP = 1,
-    ALARM_COMES_UP = 2,
+    ALARM_IS_UP = 1, /* nothing in sentrybot.c sets it */
+    ALARM_COMES_UP = 2, /* then ALARM_IS_DOWN */
     ALARM_IS_DOWN = 3,
     ALARM_OPENS = 4,
     ALARM_FLASHES = 5,

@@ -8,11 +8,11 @@
 extern void l05_hero_switch_item(int);
 extern int compute_hero_hoverboard_respawn_transform(void *, void *);
 extern int update_hero_hoverboard_crash(void);
-extern int hero_select_anim_id_by_flags(void);
-extern int process_hero_primary_item_input(void);
+extern int select_board_ground_anim(void);
+extern int l05_process_hero_equipped_item_input(void);
 extern void process_hero_race_object_interactions(void);
 extern int select_hero_hoverboard_animation_variant(void);
-extern void smooth_and_clamp_value_pair(float *, float *, float);
+extern void smooth_hoverboard_stick(float *, float *, float);
 extern int l05_try_enter_hero_water_state(void);
 extern void update_hero_hoverboard_race_progress(void);
 extern void update_hero_hoverboard_trick_animations(void);

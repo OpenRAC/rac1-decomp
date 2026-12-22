@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_L17_00254B40(int, int, int, int);
+extern void set_class_mobys_flags_and_collision(int, int, int, int);
 
 #endif /* OVERLAYS_L17_FLEET_MOBY_CLASS_FLAG_UPDATE_H */

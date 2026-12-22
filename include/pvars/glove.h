@@ -36,11 +36,11 @@ typedef struct MineGloveVars {
 
 /* When the hero's animation lets go of what a glove holds: thrown while walking, in the first person view, or standing
    still. */
-#define GLOVE_LETS_GO                                                                                         \
-    ((g_hero.item_anim_active && g_hero.item_anim_frames == scale_ticks(17)) ||                               \
-     ((pad0_pressed & g_hero.items[0].button_mask) && g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && \
-      get_ammo(-1)) ||                                                                                        \
-     (g_hero.state.current == HERO_STATE_THROW && g_hero.state_timer == scale_ticks(16)))
+#define GLOVE_LETS_GO                                                                                        \
+    ((g_hero.item_anim_active && g_hero.item_anim_frames == scale_ticks(17)) ||                              \
+     ((pad0_pressed & g_hero.items[0].button_mask) && g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && \
+      get_ammo(-1)) ||                                                                                       \
+     (g_hero.state.current == HERO_STATE_GLOVE_THROW && g_hero.state_timer == scale_ticks(16)))
 
 /* Where the throwing hand is, to the right of the hero, whatever its animation does. */
 #define GLOVE_HAND_POS(pos, hero, height)                                                                        \

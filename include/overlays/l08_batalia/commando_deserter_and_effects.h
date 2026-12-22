@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void the_plumber_batalia_set_mode(void *, int);
+extern void tell_plumber_result(void *, int);
 
 #endif /* OVERLAYS_L08_BATALIA_COMMANDO_DESERTER_AND_EFFECTS_H */

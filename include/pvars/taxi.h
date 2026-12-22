@@ -24,11 +24,12 @@ typedef struct TaxiVars {
     s32 stop[5]; /* 0x80: cuboid index of each stop */
     s32 route[6]; /* 0x94: path index per route */
     LevelPath *path; /* 0xAC: current route */
-    s16 unk_B0; /* 0xB0: set to -1 at start */
+    s16 unk_B0; /* 0xB0: only set to -1 */
     s16 voice; /* 0xB2: engine sound slot, -1 when none */
     s16 start_stop; /* 0xB4: stop it sits at, -1 when none */
     s16 end_stop; /* 0xB6: stop the chosen route ends at */
-    s32 mission_a; /* 0xB8: saved_mission_state index gating stop 2 */
+    s32 mission_a; /* 0xB8: number of a mission: a taxi is at stop 2 when this one or mission_b is done; when
+                      this one is, that taxi goes to the raceway, else to Qwark */
     s32 mission_b; /* 0xBC */
     f32 blend; /* 0xC0: 0 to 1: how far it is between stop and path, or along the path */
     f32 blend_vel; /* 0xC4 */

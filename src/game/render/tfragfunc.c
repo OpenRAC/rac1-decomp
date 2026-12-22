@@ -1,3 +1,9 @@
+/*
+ * Draws the ground of a level, with the assembly of tfragproc.c. See docs/game/render.md.
+ *
+ * tfragfunc.cpp in the original source; text 0x234380-0x2347F0. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/data/game_render_tfragfunc.h"
 #include "callees.h"
@@ -8,24 +14,13 @@
 #include "data/executable.h"
 #include "asm_functions/executable.h"
 #include "game/system/stub.h"
-
-/*
- * tfragfunc.cpp in the original source; text 0x234380-0x2347F0.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "structs/draw.h"
+#include "structs/gs.h"
+#include "structs/gs_packet.h"
 
 extern char camera_position[];
 
-/*
- * Retail aligns SetTfragDists to 16 bytes, and stash_get_reserved_qwords's .s file
- * carried two trailing nops after its endlabel to supply that padding.
- * Those nops sit OUTSIDE the declared function size (0x28), so they were
- * silently lost when this function became C, shifting all 179 later
- * text functions by -8 and giving them spurious 1-byte jal-target diffs.
- * The .s files only ever .align 3 (8 bytes), so the 16-byte alignment
- * has to be restored explicitly here.
- */
+/* The file starts at a multiple of 16; this keeps it there. */
 __asm__(".align 4");
 
 extern int tfrag_lod_dists_raw[3];
@@ -33,12 +28,8 @@ extern float fog_params;
 extern float tfrag_range_coefficients[4][4];
 extern int truncate_float_to_s32(float);
 
-/* SetTfragDists(void): the three LOD distances as fixed point (x1024), and
-   the matrix mapping distance to the two blend weights. The store order is
-   load-bearing: filling the rows first and the two translation terms last
-   ([1][3] = b, then [0][3] = a) moves sched1's last use of b, and with it
-   the local-alloc priority of b's quantity below ab's -- retail's b in $f21,
-   1/(a-b) in $f20, and -0.5 in $f3. */
+/* Where the ground changes between its levels of detail: the three distances in 1/1024 units, and a matrix that gives
+   from the distance how much of the two levels is mixed. For the match, the last two stores have to stay last. */
 void SetTfragDists(void) {
     float a, b, c, ab, bc;
 
@@ -69,76 +60,75 @@ extern int max_tfrag_texture_dma_size MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern char tfrag_texture_overflow_message[];
 
-/* DmaTfragTextures: the tfrag twin of DmaShrubTextures,
-   which also warns "tfrag texture overflow" past 0x400000 bytes and keeps
-   the largest size seen in max_tfrag_texture_dma_size. */
-/* A copy of its twin DmaShrubTextures. */
+/* Ends the packet of the ground, as DmaTieTextures does for the ties: the upload of the textures comes here, and the
+   tag that DrawTfrag kept free at the start jumps to it and back. Warns above 4 MB of textures. */
 void DmaTfragTextures(void) {
-    int *p = (int *)g_render_packet_cursor;
+    int *tag = (int *)g_render_packet_cursor;
     int size;
 
     g_render_packet_cursor += 16;
-    ((int *)tfrag_tex_dma_tag_slot)[0] = 0x20000000;
+    ((int *)tfrag_tex_dma_tag_slot)[0] = DMA_NEXT;
     ((int *)tfrag_tex_dma_tag_slot)[1] = g_render_packet_cursor;
     ((int *)tfrag_tex_dma_tag_slot)[2] = 0;
     ((int *)tfrag_tex_dma_tag_slot)[3] = 0;
-    if (draw_config[4] != 0 && draw_config[3] != 0) {
+    if (draw_config[DRAW_CONFIG_TFRAG_LIGHT] != 0 && draw_config[DRAW_CONFIG_TFRAG_TEXTURES] != 0) {
         ComputeTfragTextureUsage();
         size = build_tfrag_texture_dma(g_gs_texture_allocation_cursor);
         VU1_texFlush();
-        if (size > 0x400000) {
+        if (size > TEXTURE_MEMORY) {
             STUB_printf(tfrag_texture_overflow_message);
         }
         if (max_tfrag_texture_dma_size < size) {
             max_tfrag_texture_dma_size = size;
         }
     }
-    ((int *)g_render_packet_cursor)[0] = 0x20000000;
-    ((int *)g_render_packet_cursor)[1] = tfrag_tex_dma_tag_slot + 0x10;
+    ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
+    ((int *)g_render_packet_cursor)[1] = tfrag_tex_dma_tag_slot + 16;
     ((int *)g_render_packet_cursor)[2] = 0;
     ((int *)g_render_packet_cursor)[3] = 0;
     g_render_packet_cursor += 16;
-    p[0] = 0x20000000;
-    p[1] = g_render_packet_cursor;
-    p[2] = 0;
-    p[3] = 0;
+    tag[0] = DMA_NEXT;
+    tag[1] = g_render_packet_cursor;
+    tag[2] = 0;
+    tag[3] = 0;
 }
 
-typedef struct {
-    short a;
-    short b;
-} TexRemap;
+/* The GS registers of a texture of the ground: five pairs of a value and the number of the register. */
+typedef struct TfragTextureRegisters {
+    int tex0; /* 0x00 the low half */
+    char pad04[31];
+    unsigned char texture; /* 0x23 its number, in CLAMP: the GS does not use these bits here */
+    char pad24[12];
+    int miptbp1; /* 0x30 the low half */
+    char pad34[28];
+} TfragTextureRegisters;
 
 extern TexChunk tfrag_gif_patch_groups[];
-extern TexRemap tfrag_gif_texture_remaps[];
+extern TexturePlace tfrag_gif_texture_remaps[];
 
-/* Walk the null-terminated chunk list at tfrag_gif_patch_groups; for every 0x50-byte
-   record in each chunk, look up the remap entry indexed by the byte at
-   +0x23 and patch its two nonzero halves into the low 14 bits of the
-   words at +0x00 and +0x30. */
-/* PatchTfragGifs(void) */
+/* Puts the places of the textures in the registers of each piece of the ground. */
 void PatchTfragGifs(void) {
-    TexChunk *c;
-    char *r;
-    TexRemap *e;
+    TexChunk *piece;
+    TfragTextureRegisters *registers;
+    TexturePlace *place;
     int i;
-    int n;
+    int count;
 
-    c = tfrag_gif_patch_groups;
-    while (c->items != 0) {
-        n = c->count;
-        r = c->items;
-        for (i = 0; i < n; i++) {
-            e = &tfrag_gif_texture_remaps[*(unsigned char *)(r + 0x23)];
-            if (e->a != 0) {
-                *(int *)r = (*(int *)r & 0xFFFFC000) | e->a;
+    piece = tfrag_gif_patch_groups;
+    while (piece->items != 0) {
+        count = piece->count;
+        registers = (TfragTextureRegisters *)piece->items;
+        for (i = 0; i < count; i++) {
+            place = &tfrag_gif_texture_remaps[registers->texture];
+            if (place->image != 0) {
+                registers->tex0 = (registers->tex0 & ~GS_TEX0_BLOCK_BITS) | place->image;
             }
-            if (e->b != 0) {
-                *(int *)(r + 0x30) = (*(int *)(r + 0x30) & 0xFFFFC000) | e->b;
+            if (place->mipmap != 0) {
+                registers->miptbp1 = (registers->miptbp1 & ~GS_TEX0_BLOCK_BITS) | place->mipmap;
             }
-            r += 80;
+            registers++;
         }
-        c++;
+        piece++;
     }
 }
 
@@ -149,34 +139,37 @@ extern char tfrag_dma_block[];
 
 extern void DmaTfragTextures(void);
 
-/* DrawTfrag, in DrawShrubs' shape. */
+/* What TfragProc leaves in the scratchpad for LightTfrags. */
+#define TFRAG_PROC_RESULT 0x3000
+#define TFRAG_PROC_RESULT_ROWS 64
+
+/* Draws the ground. The camera is the middle of the level for it, in units of 1/1024. */
 void DrawTfrag(void) {
     float m[4][4];
-    int p = g_render_packet_cursor;
+    int packet = g_render_packet_cursor;
 
-    tfrag_tex_dma_tag_slot = p;
+    tfrag_tex_dma_tag_slot = packet;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
-    p += 16;
-    g_render_packet_cursor = p;
-    noop_core_callback_secondary(tfrag_textures_callback_label, 1);
+    packet += 16;
+    g_render_packet_cursor = packet;
+    profile_draw_begin(tfrag_textures_callback_label, 1);
     set_identity_matrix(m);
     FastVecScale(m[3], camera_position, -1024.0f);
     m[3][3] = 1.0f;
     multiply_matrix(m, camera_position - 0x100, m);
     write_vif_unpack_packet(5, m, 4);
     write_vif_unpack_packet(333, m, 4);
-    if (draw_config[4] != 0) {
+    if (draw_config[DRAW_CONFIG_TFRAG_LIGHT] != 0) {
         flush_cache(0);
         TfragProc();
     }
-    noop_core_callback_secondary(tfrag_draw_callback_label, 2);
+    profile_draw_begin(tfrag_draw_callback_label, 2);
     DmaTfragTextures();
-    if (draw_config[4] != 0) {
-        write_dma_channel(tfrag_dma_block, 0x3000, 0x40);
+    if (draw_config[DRAW_CONFIG_TFRAG_LIGHT] != 0) {
+        write_dma_channel(tfrag_dma_block, TFRAG_PROC_RESULT, TFRAG_PROC_RESULT_ROWS);
     }
-    noop_core_callback(tfrag_draw_callback_label, 2);
+    profile_draw_end(tfrag_draw_callback_label, 2);
 }
 
-/* The last function in the object: retail pads to 16 bytes after it
-   (two nops in its .s), and vuchain.o starts there. */
+/* The next file starts at a multiple of 16. */
 __asm__(".align 4");

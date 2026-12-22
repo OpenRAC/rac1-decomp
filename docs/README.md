@@ -1,7 +1,8 @@
 # Docs
 
-Every doc of this repository, by folder. New here? Read [building.md](build/building.md), then
-[workflow.md](contributing/workflow.md).
+Every doc of this repository, by folder. New here? To learn how the game works, read [game/README.md](game/README.md).
+To work on the code, read [building.md](build/building.md), then
+[how to check a change](game/conventions.md#6-verifying-a-change).
 
 ## build/: build and check the match
 
@@ -29,22 +30,66 @@ Every doc of this repository, by folder. New here? Read [building.md](build/buil
 
 ## game/: how the game works
 
+[game/README.md](game/README.md) is the way in: where to start, the words that all pages use, and one row for every
+page and level with what it covers.
+
 | Doc | What it covers |
 |---|---|
-| [README.md](game/README.md) | Start here: the one rule, pages and known inconsistencies |
-| [architecture.md](game/architecture.md) | Main loop, levels and systems |
-| [data-structures.md](game/data-structures.md) | The main records |
-| [mobys.md](game/mobys.md) | Mobys (game objects) |
-| [pvars.md](game/pvars.md) | Moby private variables |
-| [rilgar.md](game/rilgar.md) | Rilgar: its doors, taxis, enemies, the flood and the hoverboard race |
-| [blarg_station.md](game/blarg_station.md), [blarg_alien_queen.md](game/blarg_alien_queen.md) | Blarg Station: the escape, the shuttle, Fred, and the boss |
-| [umbris.md](game/umbris.md), [umbris_snagglebeast.md](game/umbris_snagglebeast.md) | Umbris: its objects and the boss |
+| [README.md](game/README.md) | Start here: where to begin, the words, all pages and levels, which page belongs to which folder |
+| [architecture.md](game/architecture.md) | The program, the levels, dispatch tables, where to look for what |
+| [system.md](game/system.md) | Start, main loop, loading, flight, controller |
+| [gameplay.md](game/gameplay.md) | Game modes, time, missions, messages |
+| [ui.md](game/ui.md) | Menus, map, HUD, help desk, vendor |
+| [render.md](game/render.md) | How a frame is drawn |
+| [effects.md](game/effects.md) | Particles, explosions, lights, rain and skies |
+| [audio.md](game/audio.md) | Sounds, music, speech |
+| [sound_driver.md](game/sound_driver.md) | The sound library 989snd and its commands |
 | [camera.md](game/camera.md) | The camera code |
-| [conventions.md](game/conventions.md) | Conventions in the code |
-| [movie.md](game/movie.md) | Movie player code |
+| [mobys.md](game/mobys.md) | Mobys (game objects) |
+| [pvars.md](game/pvars.md) | The private data of mobys |
+| [hero.md](game/hero.md) | The hero: the order of a frame, the states, and what each level has |
+| [hero_motion.md](game/hero_motion.md) | How the hero moves, jumps, hangs and is hit |
+| [hero_items.md](game/hero_items.md) | The items of the hero: switching, the Wrench, the Swingshot |
+| [weapons.md](game/weapons.md) | The weapons: shots, damage, ammo, gold versions |
+| [shared_objects.md](game/shared_objects.md) | Objects that many levels have: bolts, crates, gold bolts, teleporters, doors, water, ships |
+| [shared_enemies.md](game/shared_enemies.md) | Enemies and scenery that more than one level uses |
+| [data-structures.md](game/data-structures.md) | The main records |
+| [conventions.md](game/conventions.md) | Conventions in the code, and how to check a change |
+| [core.md](game/core.md) | The libraries in `src/core`: SDK, C library, sound driver |
+| [disc_and_memory_card.md](game/disc_and_memory_card.md) | The disc, the memory card and what a save holds |
+| [movie.md](game/movie.md) | Movie player code and the MPEG library |
 | [assets.md](game/assets.md) | Level data and the Godot export |
 | [asm-classification.md](game/asm-classification.md) | Which code was assembly in the original |
-| [datamining.md](game/datamining.md), [datamined-reverse-engineering.md](game/datamined-reverse-engineering.md) | Findings from data mining |
+| [datamining.md](game/datamining.md) | Findings from data mining: button codes, debug menu, leftovers |
+| [datamined-reverse-engineering.md](game/datamined-reverse-engineering.md) | Strings of the executable |
+
+The levels, by number:
+
+| No. | Doc | What it covers |
+|---|---|---|
+| 0 | [veldin1.md](game/veldin1.md) | Veldin, first visit |
+| 1 | [novalis.md](game/novalis.md) | Novalis: its missions, enemies, ships and objects |
+| 2 | [aridia.md](game/aridia.md) | Aridia: the hunt for Skid McMarx, its enemies, lifts and hints |
+| 3 | [kerwan.md](game/kerwan.md) | Kerwan: the train, its enemies, taxis and people |
+| 4 | [eudora.md](game/eudora.md) | Eudora: its robots, ships, bolt cranks, doors and hints |
+| 5 | [rilgar.md](game/rilgar.md) | Rilgar: its doors, taxis, enemies, the flood and the hoverboard race |
+| 6 | [blarg_station.md](game/blarg_station.md) | Blarg Station: the escape, the shuttle, Fred |
+| 6 | [blarg_alien_queen.md](game/blarg_alien_queen.md) | Blarg Station: the boss |
+| 7 | [umbris.md](game/umbris.md) | Umbris: its objects |
+| 7 | [umbris_snagglebeast.md](game/umbris_snagglebeast.md) | Umbris: the boss |
+| 8 | [batalia.md](game/batalia.md) | Batalia: its missions, the three who talk, the big cannon, the gunships and the other enemies |
+| 9 | [gaspar.md](game/gaspar.md) | Gaspar: the airships, the shuttle, the turret |
+| 10 | [orxon.md](game/orxon.md) | Orxon: as Clank and as Ratchet, doors, enemies |
+| 11 | [pokitaru.md](game/pokitaru.md) | Pokitaru: the resort owner, the sewers, the enemies and the flight in the jet |
+| 12 | [hoven.md](game/hoven.md) | Hoven: the turret and the Planetbuster, the anklebiters, the troopers and helicopters, the water |
+| 13 | [gemlik.md](game/gemlik.md) | Gemlik Base: its objects |
+| 13 | [gemlik_starfighter.md](game/gemlik_starfighter.md) | Gemlik Base: the fight with Qwark's starfighter |
+| 14 | [oltanis.md](game/oltanis.md) | Oltanis: its objects, enemies, the grind race |
+| 15 | [quartu.md](game/quartu.md) | Quartu: the fight of Giant Clank, the gates and the factory |
+| 16 | [kalebo3.md](game/kalebo3.md) | Kalebo III: the grindrails, the test dummies, the CEO and the race |
+| 17 | [fleet.md](game/fleet.md) | Drek's fleet: the fighter jet and the turrets, the shuttle, the robot dogs and the traps inside the ships |
+| 18 | [veldin2.md](game/veldin2.md) | Veldin at the end of the game: the level and its scenes |
+| 18 | [veldin2_drek.md](game/veldin2_drek.md) | Veldin: the last boss |
 
 ## agents/: AI agents
 
@@ -73,7 +118,7 @@ Every doc of this repository, by folder. New here? Read [building.md](build/buil
 | `src/game/` | Game code, by system. These files are the original compile units, so they are not split |
 | `src/overlays/` | Level code: one folder per level, and `shared/` for code in many levels |
 | `src/data/` | Data in C: names, types and owners. Values come from your baserom at build time |
-| `src/versions/` | Functions that differ in US, JP or the other PAL build |
+| `src/versions/` | Functions that differ too much in US, JP or the other PAL build for an `#if` in the shared file (`us_pal_v1/`: in both US and PAL v1.00) |
 | `include/` | `structs/`, `enums/`, function headers, and `names/` (generated) |
 | `config/` | Symbol names, file lists, version maps, and the counts CI checks |
 | `tools/` | Build and checks. `tools/tidy/` holds the scripts that clean up the source |
@@ -97,15 +142,15 @@ The match is finished. This is what could still read better:
   `config/ratchets.json`.
 - **Fakematch sites.** `config/fakematch.tsv` lists each one and what it does. Each has had one reasoned try at a natural
   form, and those that are left changed the code. Only a new idea is worth another try.
-- **Fake bases.** About 600 sites in shared C and 340 in version fragments still spell a global as
-  `hero_globals_base + 0xE1D` (now written `VIA_BASE(g_hero)`). `tools/tidy/fake_bases.py` tests each function it can place, local aliases included: these
-  change the code or clash with another view.
+- **Fake bases.** About 270 places in shared C and 20 in version copies still reach a global through a base, as in
+  `hero_globals_base + 0xE1D`, which is written `VIA_BASE(g_hero)`. `tools/tidy/fake_bases.py` tests each function it can
+  place, local aliases included: these change the code or clash with another view.
 - **Small-data globals.** `tools/tidy/gp_scalars.py` converts `extern short x` read through one type. Those left are real
   shorts, or are read as two types, or fail the match.
 - **Moby class numbers.** `oclass_literals` rose when raw offsets became real `oclass` fields. The classes left, like
   0x28F, are in no name source, so they stay numbers.
-- **Control modes.** `enum HeroControlMode` names what the code proves. 0x09, 0x0A, 0x0B, 0x10, 0x13, 0x15, 0x16 and 0x18
-  are still numbers.
+- **Hero states.** All control modes have names, but several state names say little or mislead. [hero.md](game/hero.md)
+  explains them and lists the open questions.
 - **Sound and animation IDs.** No name data exists for them.
 - **Data shapes.** All of `.data` is in C, but many blocks are still plain words of an unknown record. See
   `config/data_in_c.tsv`, and give a block a real type with `tools/data_in_c.py set-type`.

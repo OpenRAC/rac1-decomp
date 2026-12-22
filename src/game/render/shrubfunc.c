@@ -1,3 +1,10 @@
+/*
+ * Draws the shrubs, with the assembly of shrubproc.c. tiefunc.c and tfragfunc.c have the same three steps: draw,
+ * send the textures, put the places of the textures in. See docs/game/render.md.
+ *
+ * shrubfunc.cpp in the original source; text 0x229C08-0x229F00. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -8,14 +15,9 @@
 #include "asm_functions/executable.h"
 #include "game/system/stub.h"
 #include "structs/draw.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
 #include "structs/level_geometry.h"
-
-/*
- * shrubfunc.cpp in the original source; text 0x229C08-0x229F00.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern int g_render_packet_cursor MACRO_ADDR;
 extern int shrub_tex_dma_tag MACRO_ADDR;
@@ -23,7 +25,6 @@ extern int max_shrub_texture_dma_size MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern char shrub_texture_overflow_message[];
 
-#define TEXTURE_MEMORY 0x400000 /* what the GS has for all textures */
 
 /* Ends the packet of the shrubs: DmaTieTextures does the same for the ties. */
 void DmaShrubTextures(void) {
@@ -57,42 +58,41 @@ void DmaShrubTextures(void) {
 }
 
 extern int shrub_gif_patch_class_ids[];
-extern char *shrub_render_classes[];
-extern short shrub_paging_table[];
-/* A part of the model of a shrub. */
-typedef struct ShrubPartRef {
-    char *part;
-    int unk4;
-} ShrubPartRef;
+extern TexturePlace shrub_paging_table[];
 
-/* Behind 16 bytes of a part. The registers of its textures, 64 bytes for each, come after `size` rows. */
-typedef struct ShrubPartHeader {
-    int texture_count;
-    int size;
-} ShrubPartHeader;
+/* The GS registers of a texture of a shrub: four pairs of a value and the number of the register. */
+typedef struct ShrubTextureRegisters {
+    char pad00[19];
+    unsigned char texture; /* 0x13 its number, in CLAMP: the GS does not use these bits here */
+    char pad14[12];
+    int miptbp1; /* 0x20 the low half */
+    char pad24[12];
+    int tex0; /* 0x30 the low half */
+    char pad34[12];
+} ShrubTextureRegisters;
 
-#define GS_TEX0_BLOCK_BITS 0x3FFFU
+extern ShrubClass *shrub_render_classes[];
 
 /* Puts the places of the textures in the registers of each class of shrubs that is drawn. KEPT: `parts` is a variable
    of the second loop. */
 void patch_shrub_gifs(void) {
     int *slot;
     for (slot = shrub_gif_patch_class_ids; *slot >= 0; slot++) {
-        char *pclass = shrub_render_classes[*slot];
+        ShrubClass *pclass = shrub_render_classes[*slot];
         int i;
-        for (i = 0; i < *(short *)(pclass + 40 /* part_count */); i++) {
-            ShrubPartRef *parts = (ShrubPartRef *)(pclass + 64);
-            ShrubPartRef *part = &parts[i];
-            ShrubPartHeader *header = (ShrubPartHeader *)(part->part + 16);
-            char *packet = (char *)header + header->size * 16 + 16;
+        for (i = 0; i < pclass->part_count; i++) {
+            ShrubPartReference *parts = pclass->parts;
+            ShrubPartReference *part = &parts[i];
+            ShrubPartHeader *header = &part->part->header;
+            ShrubTextureRegisters *registers = (ShrubTextureRegisters *)((char *)header + header->size * 16 + 16);
             int j;
             for (j = 0; j < header->texture_count; j++) {
-                short *place = &shrub_paging_table[*(unsigned char *)(packet + 19 /* its number */) * 2];
-                if (place[0] != 0)
-                    *(int *)(packet + 48) = (*(int *)(packet + 48) & ~GS_TEX0_BLOCK_BITS) | place[0];
-                if (place[1] != 0)
-                    *(int *)(packet + 32) = (*(int *)(packet + 32) & ~GS_TEX0_BLOCK_BITS) | place[1];
-                packet += 64;
+                TexturePlace *place = &shrub_paging_table[registers->texture];
+                if (place->image != 0)
+                    registers->tex0 = (registers->tex0 & ~GS_TEX0_BLOCK_BITS) | place->image;
+                if (place->mipmap != 0)
+                    registers->miptbp1 = (registers->miptbp1 & ~GS_TEX0_BLOCK_BITS) | place->mipmap;
+                registers++;
             }
         }
     }
@@ -116,13 +116,13 @@ void DrawShrubs(void) {
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
     packet += 16;
     g_render_packet_cursor = packet;
-    noop_core_callback_secondary(shrub_textures_label, 1);
+    profile_draw_begin(shrub_textures_label, 1);
     if (shrub_draw_submission_state != 0) {
         flush_cache(0);
         ShrubProc();
         write_dma_channel(shrub_scratchpad_copy, SHRUB_PROC_RESULT, SHRUB_PROC_RESULT_ROWS);
     }
-    noop_core_callback_secondary(shrub_draw_label, 7);
+    profile_draw_begin(shrub_draw_label, 7);
     DmaShrubTextures();
-    noop_core_callback(shrub_draw_label, 7);
+    profile_draw_end(shrub_draw_label, 7);
 }

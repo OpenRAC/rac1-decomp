@@ -41,7 +41,7 @@ u32 aridia_hero_state_1e_clear_word[] DATA_SECTION(D_L02_0016CE00) = {
 #include "data_inc/l02/D_L02_0016CE00.inc"
 };
 
-u32 talk_camera[120] DATA_SECTION(D_L02_0016CEE0) = {0};
+u32 aridia_cutscene_state[120] DATA_SECTION(D_L02_0016CEE0) = {0};
 
 u32 level02_camera_view_state[464] DATA_SECTION(D_L02_0016D0C0) = {0};
 

@@ -1,5 +1,5 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 saving_data_menu2(MenuScreen *screen) {
+s32 update_menu_save_at_end(MenuScreen *screen) {
     s32 before;
     s32 pressed;
     s32 cursor;
@@ -21,9 +21,9 @@ s32 saving_data_menu2(MenuScreen *screen) {
     }
     if (screen->data.save.step == SAVE_START) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
-            load_level_zero_preserving_progress(screen->data.save.slot);
+            start_challenge_mode(screen->data.save.slot);
         } else {
-            start_memory_card_save(screen->data.save.save_data, screen->data.save.slot);
+            save_new_game(screen->data.save.save_data, screen->data.save.slot);
         }
         menu_system.card_op_pending = 1;
         menu_system.card_op_text = TEXT_CARD_SAVING;
@@ -82,7 +82,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         return 0;
     }
 
-    if (screen->data.save.flags & SAVE_REPEATS) {
+    if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
         pressed = g_controller_state.raw_pressed;
     } else {
         pressed = g_controller_state.pressed;
@@ -116,7 +116,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
                 goto sound;
             }
             memory_card_state.save_requests = 0;
-            load_level_zero_preserving_progress(-1);
+            start_challenge_mode(-1);
         } else {
             goto no_save;
         }
@@ -128,7 +128,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
         memory_card_state.save_requests = 0;
         flags = mode_freeze_flags & ~CARD_FLAG_SAVE;
         mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
-        load_and_initialize_level_chunk();
+        memcard_restore_new_game();
         goto load;
     }
 sound:

@@ -183,7 +183,7 @@ u32 rilgar_hud_release_count DATA_SECTION(D_L05_0015FA50) = 0;
 
 u32 rilgar_hud_hold_active DATA_SECTION(D_L05_0015FA54) = 0;
 
-u32 animation_parameter_target_id DATA_SECTION(D_L05_0015FA58) =
+u32 trick_hud_item DATA_SECTION(D_L05_0015FA58) =
 #include "data_inc/l05/D_L05_0015FA58.inc"
     ;
 
@@ -225,11 +225,11 @@ u32 rilgar_progress_rank_right_x[] DATA_SECTION(D_L05_0015FA88) = {
 #include "data_inc/l05/D_L05_0015FA88.inc"
 };
 
-char rilgar_counter_box_alt_x[4] DATA_SECTION(D_L05_0015FA98) =
+char race_place_with_rockets_x[4] DATA_SECTION(D_L05_0015FA98) =
 #include "data_inc/l05/D_L05_0015FA98.inc"
     ;
 
-char rilgar_counter_box_alt_y[4] DATA_SECTION(D_L05_0015FA9C) =
+char race_place_with_rockets_y[4] DATA_SECTION(D_L05_0015FA9C) =
 #include "data_inc/l05/D_L05_0015FA9C.inc"
     ;
 

@@ -14,7 +14,8 @@ enum SuckState {
     SUCK_SHOT = 5,
     SUCK_ROLLS = 6, /* shot, and it touched something */
     SUCK_FALLS = 7, /* the cannon let it go */
-    SUCK_NEVER = 8 /* the Suck Cannon cannot take it */
+    SUCK_NEVER = 8, /* the Suck Cannon cannot take it */
+    SUCK_STATE_9 = 9 /* as NEVER; nothing sets it */
 };
 
 /* Index in SuckRecord.anims */
@@ -35,7 +36,7 @@ typedef struct SuckRecord {
     Vec4 start_turn; /* 0x20 how it was turned before it flew in: a quaternion */
     Vec4 old_pos; /* 0x30 */
     Vec4 target_pos; /* 0x40 where the target was a frame ago, with aim_height */
-    Vec4 away_from_wall; /* 0x50 from the point it touched to its middle */
+    Vec4 away_from_wall; /* 0x50 from its middle to the point it touched; straight up while it rolls */
     Moby *cannon; /* 0x60 */
     f32 start_dist; /* 0x64 how far away it was when it began to fly in */
     s16 state; /* 0x68 SuckState */
@@ -54,16 +55,20 @@ typedef struct SuckRecord {
     f32 pull_speed; /* 0x98 */
     s16 fire_sound; /* 0x9C -1 none */
     s16 hit_sound; /* 0x9E -1 none */
-    s32 unkA0; /* 0xA0 */
-    s32 unkA4; /* 0xA4 */
-    s32 unkA8; /* 0xA8 */
-    s32 unkAC; /* 0xAC */
+    s32 unk_A0; /* 0xA0 only set to -1, as the next three */
+    s32 unk_A4; /* 0xA4 */
+    s32 unk_A8; /* 0xA8 */
+    s32 unk_AC; /* 0xAC */
 } SuckRecord;
 typedef char suck_record_size[(sizeof(SuckRecord) == 176) ? 1 : -1];
 
-/* MobyClass.callbacks of a moby that the Suck Cannon can take. 0: the cannon does it by itself. */
+/* MobyClass.callbacks of a moby that the Suck Cannon can take. Without `pull` or `get_record` it is not taken, without
+   `end` it is deleted after the shot; for the others nothing happens. */
 typedef struct SuckHooks {
-    s32 (*pull)(Moby *, void *, Moby *); /* 0x00 gets the place of the muzzle and the cannon; gives a SuckState */
+    s32 (*pull)(
+        Moby *, void *,
+        Moby
+            *); /* 0x00 gets the place of the muzzle and the cannon; gives 0 no, 1 not yet, 2 it may fly in, 3 stored */
     s32 (*store)(Moby *, void *); /* 0x04 */
     void (*fire)(Moby *, void *, Moby *, f32); /* 0x08 gets the velocity, the target and its aim_height */
     s32 (*cancel)(Moby *); /* 0x0C */

@@ -6,9 +6,9 @@
 #include "common.h"
 
 extern void emit_level11_layered_effect_batches_with_pair_offset(int);
-extern int is_moby_in_bob_target_exclusion_state(void *);
-extern void set_moby_position_and_refresh_removal_timer(int, void *);
-extern void set_moby_state_two_data_and_timer(void *, void *);
-extern void *spawn_class_511_moby_with_sparks(void *, void *, int);
+extern int is_puffoid_unable_to_fight(void *);
+extern void hold_energy_sphere(int, void *);
+extern void throw_energy_sphere(void *, void *);
+extern void *spawn_energy_sphere(void *, void *, int);
 
 #endif /* OVERLAYS_L11_POKITARU_SHIP_FLIGHT_AND_OIL_TANKER_H */

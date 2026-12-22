@@ -6,9 +6,12 @@
 #include "common.h"
 
 extern void break_crate(void *, int, int);
-extern void ground_attached_update(void *);
-extern void initialize_moby_particle_effect(void *);
-extern void mine_camera_blast(void *, void *, int, int);
+extern void settle_crate_on_ground(void *);
+extern void start_infobot_sparkles(void *);
+struct FlashLight;
+struct Moby;
+
+extern struct Moby *spawn_flash_light(struct FlashLight *, void *, void *, void *);
 extern void *spawn_burst_moby(void *, float);
 extern void update_crate_stack_motion(void *);
 

@@ -1556,7 +1556,7 @@ u32 kerwan_moby_killed_bits[64] DATA_SECTION(D_L03_001BA8E0) = {0};
 
 u32 l03_moby_collection_state[20] DATA_SECTION(D_L03_001BA9E0) = {0};
 
-u32 helga_helper_flag_context_records[772] DATA_SECTION(D_L03_001BAA30) = {0};
+u32 checkpoint_moby_states_l03[772] DATA_SECTION(D_L03_001BAA30) = {0};
 
 u32 l03_save_state[] DATA_SECTION(D_L03_001BB640) = {
 #include "data_inc/l03/D_L03_001BB640.inc"
@@ -1744,7 +1744,7 @@ u32 D_L03_001DC440[] DATA_SECTION(D_L03_001DC440) = {
 #include "data_inc/l03/D_L03_001DC440.inc"
 };
 
-u32 kerwan_ambient_stream_scaled_table[] DATA_SECTION(D_L03_001DC460) = {
+u32 kerwan_textured_grid[] DATA_SECTION(D_L03_001DC460) = {
 #include "data_inc/l03/D_L03_001DC460.inc"
 };
 

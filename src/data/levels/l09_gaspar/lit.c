@@ -39,13 +39,13 @@ float gaspar_zero_vec[] DATA_SECTION(D_L09_0015F660) = {
 #include "data_inc/l09/D_L09_0015F660.inc"
 };
 
-u32 seeker_state_dispatch_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
+u32 gaspar_game_mode[2] DATA_SECTION(D_L09_0015F6A8) = {0};
 
 u32 gaspar_frame_count DATA_SECTION(D_L09_0015F6B0) = 0;
 
-u32 radial_effect_count_reduction_control DATA_SECTION(D_L09_0015F6B4) = 0;
+u32 gaspar_cpu_frame_load DATA_SECTION(D_L09_0015F6B4) = 0;
 
-u32 barrier_radial_effect_count_reduction_control[] DATA_SECTION(D_L09_0015F6B8) = {
+u32 gaspar_draw_frame_load[] DATA_SECTION(D_L09_0015F6B8) = {
 #include "data_inc/l09/D_L09_0015F6B8.inc"
 };
 
@@ -213,7 +213,7 @@ u32 gaspar_moby_list[] DATA_SECTION(D_L09_00160064) = {
 #include "data_inc/l09/D_L09_00160064.inc"
 };
 
-u32 spawner_target_region_records[] DATA_SECTION(D_L09_0016016C) = {
+u32 gaspar_cuboids[] DATA_SECTION(D_L09_0016016C) = {
 #include "data_inc/l09/D_L09_0016016C.inc"
 };
 
@@ -495,7 +495,7 @@ u32 saved_textured_grid_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
 
 u32 saved_textured_grid_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
 
-u32 gaspar_grid_saved_view3[] DATA_SECTION(D_L09_00161384) = {
+u32 saved_textured_grid_fog_far_intensity[] DATA_SECTION(D_L09_00161384) = {
 #include "data_inc/l09/D_L09_00161384.inc"
 };
 
@@ -621,11 +621,11 @@ u32 seeker_scale[] DATA_SECTION(D_L09_00161494) = {
 #include "data_inc/l09/D_L09_00161494.inc"
 };
 
-float impulse DATA_SECTION(D_L09_00161948) =
+float chomper_hit_rise DATA_SECTION(D_L09_00161948) =
 #include "data_inc/l09/D_L09_00161948.inc"
     ;
 
-float ground_melee_enemy_knock_up[] DATA_SECTION(D_L09_0016194C) = {
+float chomper_hit_speed[] DATA_SECTION(D_L09_0016194C) = {
 #include "data_inc/l09/D_L09_0016194C.inc"
 };
 

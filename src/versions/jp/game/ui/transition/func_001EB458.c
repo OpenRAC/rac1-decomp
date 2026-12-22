@@ -40,7 +40,7 @@ void update_gameplay_frame(void) {
         FastVecScale(&first_position, &positions[actor->frame], 1.0f - actor->anim_time);
         FastVecScale(&next_position, &positions[actor->next_frame], actor->anim_time);
         FastVecAdd(&actor->pos, &first_position, &next_position);
-        actor->unk71 = 255;
+        actor->bounds_frame = 255;
         refresh_moby_spatial_bounds(actor);
         actor->shadow_range = 0;
         if (actor->oclass == MOBY_CLASS_RATCHET) {
@@ -69,7 +69,7 @@ void update_gameplay_frame(void) {
             }
         }
         if (g_controller_state.pressed & (PAD_START | PAD_CROSS | PAD_CIRCLE)) {
-            enter_main_menu();
+            open_title_menu();
         }
         sound_update();
     } else if (g_game_mode == GAME_MODE_MENU) {
@@ -83,7 +83,7 @@ void update_gameplay_frame(void) {
         if ((D_J_0015F05C -= 16) < 0) {
             D_J_0015F05C = 0;
         }
-        update_menu_system();
+        update_title_menu();
         sound_update();
     } else if (g_game_mode == GAME_MODE_MESSAGE) {
         update_mode_freeze();

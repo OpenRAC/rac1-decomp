@@ -7,12 +7,14 @@
 enum DrawConfig {
     DRAW_CONFIG_SKY_TEXTURES = 1,
     DRAW_CONFIG_SKY = 2,
+    DRAW_CONFIG_TFRAG_TEXTURES = 3,
     DRAW_CONFIG_TFRAG_LIGHT = 4,
     DRAW_CONFIG_TIES = 5,
     DRAW_CONFIG_TIE_LIGHT = 6,
     DRAW_CONFIG_SHRUBS = 7,
     DRAW_CONFIG_SHRUB_LIGHT = 8,
-    DRAW_CONFIG_MOBY_LIGHT = 10,
+    DRAW_CONFIG_MOBY_TEXTURES = 9,
+    DRAW_CONFIG_MOBY_LIGHT = 10, /* their skins and shadows too */
     DRAW_CONFIG_MOBY_PROGRAM = 12, /* sends the VU1 program of the mobys again for the effects */
     DRAW_CONFIG_CALLBACKS = 13,
     DRAW_CONFIG_PARTS = 14,
@@ -33,7 +35,23 @@ enum DrawMask {
     DRAW_EFFECTS = 0x20,
     DRAW_OVERLAYS = 0x40,
     DRAW_HUD = 0x80,
+    DRAW_EMPTY_HOOK = 0x10000, /* calls a function that does nothing */
     DRAW_GAME_SCENE = 0x7F /* all but the HUD */
+};
+
+/* The program that is in the VU1 now (loaded_vu1_program). */
+enum VuProgram { VU_PROGRAM_NONE = -1, VU_PROGRAM_MOBYS = 6, VU_PROGRAM_FONT = 7, VU_PROGRAM_PARTS = 8 };
+
+/* Some textures of effect_texture_definitions. */
+enum EffectTextureId {
+    EFFECT_TEXTURE_LIGHT = 0,
+    EFFECT_TEXTURE_FONT = 1,
+    EFFECT_TEXTURE_FONT_SMALL = 2,
+    EFFECT_TEXTURE_FONT_LARGE = 3,
+    EFFECT_TEXTURE_TRIANGLE_BUTTON = 4,
+    EFFECT_TEXTURE_VENDOR_GLASS = 25,
+    EFFECT_TEXTURE_VENDOR_NOISE = 26,
+    EFFECT_TEXTURE_VENDOR_BAND = 28
 };
 
 /* The parts of a frame that VU1_syncChain can wait for. */

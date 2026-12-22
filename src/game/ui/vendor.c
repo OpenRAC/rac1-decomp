@@ -1,3 +1,14 @@
+/*
+ * Drawing the vendor: its six screens, each drawn into a texture that then goes onto the body of the vendor. What
+ * the vendor does (rows, buying, the shopkeeper) is level code: src/overlays/shared/vendor_menu.c,
+ * vendor_screen_init.c and vendor_screen_drawing.c. See docs/game/ui.md.
+ *
+ * The second half has nothing to do with the vendor: the height of the waves on water, and rectangles that hang on
+ * the joints of a moby.
+ *
+ * vendor.cpp in the original source; text 0x239628-0x23B670. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/moby.h"
@@ -22,25 +33,26 @@
 #include "structs/vendor.h"
 #include "structs/item_info.h"
 #include "structs/font_window.h"
+#include "structs/draw.h"
 #include "enums/item_id.h"
 
-/*
- * vendor.cpp in the original source; text 0x239628-0x23B670.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern void truncate_float_to_s32(float);
+
+#define VENDOR_TEXT_COLOUR 0x80F0F0F0L
 
 extern s32 capture_glyph_coordinates[64];
 extern s32 capture_glyph_advances[64];
 extern s32 game_frame_counter MACRO_ADDR;
 
-#define TRUNC(x) ((s32 (*)(f32))func_001FA898)(x)
+#define GLYPH_SIZE 9 /* pixels */
+#define GLYPH_COUNT ('Z' - ' ' + 1)
+
+#define TRUNC(x) ((s32 (*)(f32))truncate_float_to_s32)(x)
 
 /* Draws text with the dot letters of the vendor: capitals and digits only, and after a "b" the next letter blinks.
    Only what fits on the screen is drawn.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/assembly/textbin/fun_00238310.c, render_capture_scrolling_text. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/assembly/textbin/fun_00238310.c, render_capture_scrolling_text. */
 void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 scale) {
     s64 texture;
     s32 cursor_x;
@@ -72,18 +84,18 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
             return;
         }
         character = (u8)*cursor_text++;
-        glyph_index = (s32)character - 32;
+        glyph_index = (s32)character - ' ';
 
-        if (glyph_index == 66) {
+        if (glyph_index == 'b' - ' ') {
             blink_next_glyph = 1;
         }
         /* A new line. BUG: never true, as a letter minus 32 is at most 223. */
         if (glyph_index == 234) {
             cursor_x = start_x;
-            cursor_y += 9;
+            cursor_y += GLYPH_SIZE;
         }
 
-        if (glyph_index < 59) {
+        if (glyph_index < GLYPH_COUNT) {
             {
                 s32 *glyph_entry;
                 glyph_entry = capture_glyph_coordinates + glyph_index;
@@ -106,12 +118,12 @@ void render_capture_scrolling_text(char *text, s32 start_x, s32 start_y, f32 sca
                         texture_v = (u32)packed_coordinates >> 20;
                         texture_u = (packed_coordinates & 0xFFFF) >> 4;
 
-                        if (cursor_x + 9 > 0) {
+                        if (cursor_x + GLYPH_SIZE > 0) {
                             if (cursor_x < 256) {
-                                glyph_width = TRUNC(IntToFloat(9) * scale);
-                                glyph_height = TRUNC(IntToFloat(9) * scale);
-                                DrawTexturedQuad(cursor_x, cursor_y, glyph_width, glyph_height, texture_u, texture_v, 9,
-                                                 9, (s64)0x80404040, texture);
+                                glyph_width = TRUNC(IntToFloat(GLYPH_SIZE) * scale);
+                                glyph_height = TRUNC(IntToFloat(GLYPH_SIZE) * scale);
+                                DrawTexturedQuad(cursor_x, cursor_y, glyph_width, glyph_height, texture_u, texture_v,
+                                                 GLYPH_SIZE, GLYPH_SIZE, (s64)0x80404040, texture);
                             }
                         }
                     }
@@ -148,7 +160,7 @@ void update_scrolling_status_message(void) {
 extern int capture_moby_pass_enabled MACRO_ADDR;
 
 /* The screen with the shopkeeper. */
-void render_capture_effect_pass(void) {
+void draw_vendor_shopkeeper(void) {
     draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     if (capture_moby_pass_enabled == 1) {
         DrawMobyList(vendor_state.shopkeeper, 1);
@@ -194,7 +206,7 @@ void render_vendor_item_icon_strip_pass(void) {
         item_x = 12;
         row = 0;
         frame_x = vendor_state.selected * VENDOR_ITEM_WIDTH;
-        color = ((subtract_integer_with_clamp(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) | 0x80000000;
+        color = ((absolute_int(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) | 0x80000000;
         draw_framebuffer_rect(frame_x + 8, 2, frame_x + 64, 58, 512, 128, color);
         draw_framebuffer_rect_u(frame_x + 10, 4, frame_x + 62, 56, 512, 128, 0x80000000);
         if (vendor_state.row_count > 0) {
@@ -217,10 +229,9 @@ void render_vendor_item_icon_strip_pass(void) {
         } else if (vendor_state.row_scroll > 0) {
             vendor_state.row_scroll = (s32)(vendor_state.row_scroll - 4);
         } else {
-            draw_framebuffer_rect(
-                176, 2, 232, 58, 512, 128,
-                ((subtract_integer_with_clamp(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) -
-                    (s32)0x80000000);
+            draw_framebuffer_rect(176, 2, 232, 58, 512, 128,
+                                  ((absolute_int(((vendor_state.timer * 4) & 0x3F) - 32) + 64) * 0x10202) -
+                                      (s32)0x80000000);
             draw_framebuffer_rect_u(178, 4, 230, 56, 512, 128, 0x80000000);
         }
         x = vendor_state.row_scroll - 100;
@@ -247,6 +258,18 @@ extern void format_scaled_display_value(void *, int);
 
 extern unsigned char item_available_b[] __asm__("D_0013D5C8") NOT_SDA;
 
+#define OLD_PRICE_COLOUR 0x80808080L
+
+/* A red line through the price that is not the one to pay: seven bars over each other, each shorter and stronger. */
+#define strike_out_price(width)                                              \
+    append_screen_rect_packet(117 - (width), 109, 123, 112, 0x20959544L, 0); \
+    append_screen_rect_packet(118 - (width), 109, 122, 112, 0x30959544L, 0); \
+    append_screen_rect_packet(119 - (width), 109, 121, 112, 0x40959544L, 0); \
+    append_screen_rect_packet(120 - (width), 109, 120, 112, 0x50959544L, 0); \
+    append_screen_rect_packet(121 - (width), 109, 119, 112, 0x60959544L, 0); \
+    append_screen_rect_packet(122 - (width), 109, 118, 112, 0x70959544L, 0); \
+    append_screen_rect_packet(123 - (width), 109, 117, 112, 0x80959544L, 0)
+
 /* The screen with the item: its model, its name and its price. A second price (the PDA is more expensive, and the
    Persuader gives a discount) is drawn above the first, which is struck out.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_002389e0.c, fun_002389e0. */
@@ -258,45 +281,34 @@ void render_vendor_item_details_pass(void) {
     DrawMobyList(&vendor_state.models[VENDOR_MODEL_ITEM], 1);
     DrawMobyList(&vendor_state.models[VENDOR_MODEL_PRICE_BOLT], 1);
     if (vendor_state.rows[vendor_state.selected].is_ammo == 1) {
-        FontPrintSmall(6, 8, 0x80F0F0F0L,
+        FontPrintSmall(6, 8, VENDOR_TEXT_COLOUR,
                        msg_string(item_info_table[vendor_state.rows[vendor_state.selected].item].name_id), -1);
-        FontPrintSmall(24, 24, 0x80F0F0F0L, msg_string(TEXT_AMMO), -1);
+        FontPrintSmall(24, 24, VENDOR_TEXT_COLOUR, msg_string(TEXT_AMMO), -1);
         format_scaled_display_value(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
-        font_print_right_small(118, 101, 0x80F0F0F0L, text, -1);
+        font_print_right_small(118, 101, VENDOR_TEXT_COLOUR, text, -1);
         if (vendor_state.is_portable != 0) {
             width = measure_text_width_regular((unsigned char *)text, -1);
-            append_screen_rect_packet(117 - width, 109, 123, 112, 0x20959544L, 0);
-            append_screen_rect_packet(118 - width, 109, 122, 112, 0x30959544L, 0);
-            append_screen_rect_packet(119 - width, 109, 121, 112, 0x40959544L, 0);
-            append_screen_rect_packet(120 - width, 109, 120, 112, 0x50959544L, 0);
-            append_screen_rect_packet(121 - width, 109, 119, 112, 0x60959544L, 0);
-            append_screen_rect_packet(122 - width, 109, 118, 112, 0x70959544L, 0);
-            append_screen_rect_packet(123 - width, 109, 117, 112, 0x80959544L, 0);
+            strike_out_price(width);
             format_scaled_display_value(
                 text, vendor_state.is_portable
                           ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price_alt
                           : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
-            font_print_right_small(118, 85, 0x80F0F0F0L, text, -1);
+            font_print_right_small(118, 85, VENDOR_TEXT_COLOUR, text, -1);
         }
     } else {
-        FontPrintSmall(6, 8, 0x80F0F0F0L,
+        FontPrintSmall(6, 8, VENDOR_TEXT_COLOUR,
                        msg_string(item_info_table[vendor_state.rows[vendor_state.selected].item].name_id), -1);
         format_scaled_display_value(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
-        font_print_right_small(118, 101, item_available_b[ITEM_PERSUADER] ? 0x80808080L : 0x80F0F0F0L, text, -1);
+        font_print_right_small(118, 101, item_available_b[ITEM_PERSUADER] ? OLD_PRICE_COLOUR : VENDOR_TEXT_COLOUR, text,
+                               -1);
         if (item_available_b[ITEM_PERSUADER] != 0) {
             width = measure_text_width_regular((unsigned char *)text, -1);
-            append_screen_rect_packet(117 - width, 109, 123, 112, 0x20959544L, 0);
-            append_screen_rect_packet(118 - width, 109, 122, 112, 0x30959544L, 0);
-            append_screen_rect_packet(119 - width, 109, 121, 112, 0x40959544L, 0);
-            append_screen_rect_packet(120 - width, 109, 120, 112, 0x50959544L, 0);
-            append_screen_rect_packet(121 - width, 109, 119, 112, 0x60959544L, 0);
-            append_screen_rect_packet(122 - width, 109, 118, 112, 0x70959544L, 0);
-            append_screen_rect_packet(123 - width, 109, 117, 112, 0x80959544L, 0);
+            strike_out_price(width);
             format_scaled_display_value(
                 text, item_available_b[ITEM_PERSUADER]
                           ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].discount_price
                           : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
-            font_print_right_small(118, 85, 0x80F0F0F0L, text, -1);
+            font_print_right_small(118, 85, VENDOR_TEXT_COLOUR, text, -1);
         }
     }
 }
@@ -356,10 +368,10 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
     }
     if (text_id != 0) {
         window.flags |= FONT_WINDOW_MEASURE;
-        font_print_window_small(&window, 0x80F0F0F0L, msg_string(text_id), -1);
+        font_print_window_small(&window, VENDOR_TEXT_COLOUR, msg_string(text_id), -1);
         window.flags ^= FONT_WINDOW_MEASURE;
         window.y = (y - window.text_height) >> 1;
-        font_print_window_small(&window, 0x80F0F0F0L, msg_string(text_id), -1);
+        font_print_window_small(&window, VENDOR_TEXT_COLOUR, msg_string(text_id), -1);
     }
 }
 
@@ -369,7 +381,7 @@ extern int gBolts MACRO_ADDR;
 
 /* The screen of the exit button: what Triangle does now. Empty when the player cannot buy anything. KEPT: the two
    tests for ammo; one test in their place changes the code. */
-void VendorDrawAmmoPrompt(void) {
+void draw_vendor_exit_label(void) {
     VendorState *vendor;
     int selected;
     int price;
@@ -389,15 +401,15 @@ void VendorDrawAmmoPrompt(void) {
                 price = vendor_item_prices[vendor->rows[selected].item].ammo_price;
             }
             if (gBolts >= price) {
-                FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
+                FontPrintCenterSmall(40, 20, VENDOR_TEXT_COLOUR, msg_string(TEXT_EXIT), -1);
             }
         }
     } else {
-        FontPrintCenterSmall(40, 20, 0x80F0F0F0L, msg_string(TEXT_EXIT), -1);
+        FontPrintCenterSmall(40, 20, VENDOR_TEXT_COLOUR, msg_string(TEXT_EXIT), -1);
     }
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
+/* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_0023A5D8);
@@ -407,7 +419,8 @@ extern s32 vendor_scroll_timers[];
 extern void VU1_addGSregister_r(s32, u64) __asm__("func_00234C98");
 
 /* Makes a screen look like an old monitor: noise that flashes now and then, and a bright band that moves down.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/render_vendor_capture_texture_overlays_pass.c, render_vendor_capture_texture_overlays_pass. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/render_vendor_capture_texture_overlays_pass.c, render_vendor_capture_texture_overlays_pass. */
 void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_width, f32 capture_height) {
     s32 flash_timer;
     s32 scroll_opacity;
@@ -419,13 +432,13 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     f32 overlay_height;
     s32 overlay_width;
 
-    VU1_addGSregister_r(GS_REG_TEST, 0x32003);
-    if (vendor_flash_timers[pass_index] != 0 || pass_index == 0) {
+    VU1_addGSregister_r(GS_REG_TEST, GS_DEPTH_ALWAYS | GS_FAIL_DEPTH | GS_TEST_ALPHA_ALWAYS);
+    if (vendor_flash_timers[pass_index] != 0 || pass_index == VENDOR_SCREEN_STATUS) {
         if (vendor_flash_timers[pass_index] != 0) {
             vendor_flash_timers[pass_index] += 2;
         }
         flash_timer = vendor_flash_timers[pass_index];
-        if (pass_index == 0) {
+        if (pass_index == VENDOR_SCREEN_STATUS) {
             /* The top screen always flickers a little. */
             if (flash_timer < 24) {
                 flash_timer = 24;
@@ -434,15 +447,15 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
         random_u = random_integer_below(200);
         random_v = random_integer_below(200);
         zero_offset = 0.0f;
-        flash_opacity = 128 - subtract_integer_with_clamp(flash_timer - 128);
+        flash_opacity = 128 - absolute_int(flash_timer - 128);
         VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         flash_opacity *= 2;
         if (flash_opacity > 128)
             flash_opacity = 128;
         VU1_addGSregister_r(GS_REG_ALPHA, ((u64)flash_opacity << 32) | GS_BLEND_ADD_FIXED);
-        append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset,
-                                             random_v + zero_offset, capture_width + random_u,
-                                             capture_height + random_v, 0x808080, GetEffectTex(26));
+        append_subpixel_textured_screen_quad(
+            0.0f, 0.0f, capture_width, capture_height, random_u + zero_offset, random_v + zero_offset,
+            capture_width + random_u, capture_height + random_v, 0x808080, GetEffectTex(EFFECT_TEXTURE_VENDOR_NOISE));
         if (vendor_flash_timers[pass_index] >= 256) {
             vendor_flash_timers[pass_index] = 0;
         }
@@ -452,19 +465,19 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
     }
     VU1_addGSregister_r(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister_r(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
-    if (pass_index > 0) {
+    if (pass_index > VENDOR_SCREEN_STATUS) {
         if (vendor_scroll_timers[pass_index] != 0) {
             vendor_scroll_timers[pass_index] += 2;
             overlay_width = capture_width;
-            scroll_opacity = 256 - subtract_integer_with_clamp(vendor_scroll_timers[pass_index] - 256);
+            scroll_opacity = 256 - absolute_int(vendor_scroll_timers[pass_index] - 256);
             if (scroll_opacity > 80) {
                 scroll_opacity = 80;
             }
             scroll_offset = -(IntToFloat(512 - vendor_scroll_timers[pass_index]) * 0.03125f);
             overlay_height = capture_height + 16.0f;
-            append_subpixel_textured_screen_quad(0.0f, scroll_offset, capture_width, overlay_height, 0, 0,
-                                                 overlay_width, (s32)(overlay_height * 1.5f),
-                                                 (scroll_opacity << 24) | 0x505050, GetEffectTex(28));
+            append_subpixel_textured_screen_quad(
+                0.0f, scroll_offset, capture_width, overlay_height, 0, 0, overlay_width, (s32)(overlay_height * 1.5f),
+                (scroll_opacity << 24) | 0x505050, GetEffectTex(EFFECT_TEXTURE_VENDOR_BAND));
             if (vendor_scroll_timers[pass_index] >= 512) {
                 vendor_scroll_timers[pass_index] = 0;
             }
@@ -472,31 +485,31 @@ void render_vendor_capture_texture_overlays_pass(s32 pass_index, f32 capture_wid
             vendor_scroll_timers[pass_index] = 2;
         }
     }
-    if (pass_index == 6) {
-        /* The purchase panel has glass in front of it as well. */
+    if (pass_index == VENDOR_SCREEN_PANEL) {
+        /* The purchase panel, which the level program draws, has glass in front of it as well. */
         append_subpixel_textured_screen_quad(0.0f, 0.0f, capture_width, capture_height, 0, 0, 64, 64, 0x80808080,
-                                             GetEffectTex(25));
+                                             GetEffectTex(EFFECT_TEXTURE_VENDOR_GLASS));
     }
 }
 
 /* Sends what is drawn next to a texture of (1 << width_log2) x (1 << height_log2) pixels, at the end of GS memory. */
-void configure_capture_target(int a, int b, float f) {
-    int t = a + b;
+void configure_capture_target(int width_log2, int height_log2, float tan_half_fov) {
+    int size_log2 = width_log2 + height_log2;
 
-    if (t > 16) {
-        t = 16;
+    if (size_log2 > 16) {
+        size_log2 = 16;
     }
-    setup_render_target(a, b, ((0x3FF000 - (4 << t)) >> 13) << 13);
-    configure_graphics_projection(1 << a, 1 << b, f, 0.0f, 524288.0f, 255.0f, 0.0f);
+    setup_render_target(width_log2, height_log2, ((TEXTURE_MEMORY - 0x1000 - (4 << size_log2)) >> 13) << 13);
+    configure_graphics_projection(1 << width_log2, 1 << height_log2, tan_half_fov, 0.0f, 524288.0f, 255.0f, 0.0f);
     VU1_addGSregister(GS_REG_TEST, GS_DEPTH_ALWAYS);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
+/* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
 
 /* Goes back to drawing on the screen. */
-void setup_view_context(void) {
+void end_capture_target(void) {
     PutDrawBufferLarge();
     InitViewContext();
     UpdateViewContext();
@@ -513,21 +526,21 @@ extern long capture_texture_tex0 MACRO_ADDR;
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern void update_scrolling_status_message_r(char *) __asm__("func_00239838");
 extern void render_vendor_item_details_pass_r(char *) __asm__("func_00239CF8");
-extern void render_capture_effect_pass_r(char *) __asm__("func_00239948");
+extern void draw_vendor_shopkeeper_r(char *) __asm__("func_00239948");
 extern void render_vendor_buy_label_pass(char *, int, int);
-extern void VendorDrawAmmoPrompt_r(char *) __asm__("func_0023A478");
+extern void draw_vendor_exit_label_r(char *) __asm__("func_0023A478");
 extern void render_vendor_item_icon_strip_pass_r(char *) __asm__("func_00239A00");
 
 /* Draws the six screens of the vendor. Each goes to a texture first, and from there onto the place that three joints
    of the vendor give. While the vendor opens or closes the screens grow or shrink. */
-void render_vendor_capture_pass_sequence(char *m) {
+void draw_vendor_screens(char *m) {
     float len;
     float f;
     float g;
     int i;
     long tex;
 
-    for (i = 0; i < 6; i++) {
+    for (i = 0; i < VENDOR_SCREENS; i++) {
         VecQuad d1[1];
         VecQuad d2[1];
         VecQuad base[1];
@@ -584,27 +597,27 @@ void render_vendor_capture_pass_sequence(char *m) {
         draw_centered_capture_background(512, 512);
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
         switch (i) {
-            case 0:
+            case VENDOR_SCREEN_STATUS:
                 update_scrolling_status_message_r(m);
                 break;
-            case 1:
+            case VENDOR_SCREEN_ITEM:
                 render_vendor_item_details_pass_r(m);
                 break;
-            case 2:
-                render_capture_effect_pass_r(m);
+            case VENDOR_SCREEN_SHOPKEEPER:
+                draw_vendor_shopkeeper_r(m);
                 break;
-            case 3:
+            case VENDOR_SCREEN_BUY:
                 render_vendor_buy_label_pass(m, (int)x, (int)y);
                 break;
-            case 4:
-                VendorDrawAmmoPrompt_r(m);
+            case VENDOR_SCREEN_EXIT:
+                draw_vendor_exit_label_r(m);
                 break;
-            case 5:
+            case VENDOR_SCREEN_ROW:
                 render_vendor_item_icon_strip_pass_r(m);
                 break;
         }
         render_vendor_capture_texture_overlays_pass(i, x, y);
-        setup_view_context();
+        end_capture_target();
         draw_centered_capture_background(512, 512);
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
@@ -664,7 +677,7 @@ extern int truncate_float_to_s32_i(float) __asm__("func_001FA898");
 
 /* Which piece of water is this point in? Looks at the box around each, and then at the parts of it that have water. -1
    none. */
-int find_zone_at_point(float x, float y, float z) {
+int find_water_at_point(float x, float y, float z) {
     int ix = truncate_float_to_s32_i(x * 1024.0f);
     int iy = truncate_float_to_s32_i(y * 1024.0f);
     int iz = truncate_float_to_s32_i(z * 1024.0f);
@@ -695,7 +708,7 @@ int find_zone_at_point(float x, float y, float z) {
     return -1;
 }
 
-/* 12 bytes of post-endlabel nop padding in retail -- see FontPrint. */
+/* Padding: the next function starts at a multiple of 16. */
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_0023B1E8);
@@ -706,8 +719,9 @@ extern void fast_vec_normalize_r(f32 *, f32 *, f32) __asm__("func_001F9DC0");
 
 /* Gives the height of the waves at a point, and the direction that is up there. Both outputs may be 0. Returns 0 when
    the point is not over water.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00239f58.c, sample_surface_height_map. */
-s32 sample_surface_height_map(f32 *height, f32 *normal, f32 x, f32 y, f32 z) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_00239f58.c, sample_surface_height_map. */
+s32 get_water_height(f32 *height, f32 *normal, f32 x, f32 y, f32 z) {
     f32 x_tangent[4] __attribute__((aligned(16)));
     f32 y_tangent[4] __attribute__((aligned(16)));
     SurfaceHeightTile *tile;
@@ -724,7 +738,7 @@ s32 sample_surface_height_map(f32 *height, f32 *normal, f32 x, f32 y, f32 z) {
     f32 weight_x;
     f32 weight_y;
 
-    tile_index = find_zone_at_point(x, y, z);
+    tile_index = find_water_at_point(x, y, z);
     if (tile_index < 0) {
         return 0;
     }

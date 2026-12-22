@@ -111,7 +111,7 @@ int saving_data_menu(MenuScreen *screen) {
         if (card->card[0].type != 2) {
             return 0;
         }
-        if (screen->data.save.flags & SAVE_REPEATS) {
+        if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
             PadState *pad = &g_controller_state;
             pressed = pad->raw_pressed;
         } else {

@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern int is_moby_in_state_five(void *);
-extern void *spawn_moby_with_random_yaw(void *, void *, int);
-extern int func_L11_0030A748(void *, void *, int, void *, float, int);
+extern int is_boat_at_end(void *);
+extern void *spawn_ship_crate(void *, void *, int);
+extern int spawn_ship_rocket(void *, void *, int, void *, float, int);
 
 #endif /* OVERLAYS_L11_POKITARU_RESORT_OWNER_AND_WATER_H */

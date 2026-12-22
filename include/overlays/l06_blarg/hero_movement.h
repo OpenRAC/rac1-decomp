@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern int HeroL06_TryApplyHitKnockback(int);
-extern void apply_hero_ground_material_response(void);
-extern void quantize_hero_input_target_speed(void);
+extern int l06_hero_check_damage(int);
+extern void l06_apply_hero_ground_effects(void);
+extern void l06_update_hero_target_speed_from_stick(void);
 
 #endif /* OVERLAYS_L06_BLARG_HERO_MOVEMENT_H */

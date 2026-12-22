@@ -9,7 +9,7 @@ extern int Moby_PlaySound(int, int, int);
 extern int allocate_voice_for_bank_entry(int, int, int);
 extern int allocate_voice_for_group_entry(int, int, void *);
 extern int calculate_voice_distance_volume(void *, float, float, float);
-extern void enqueue_voice_request(void);
+extern void run_sound_updaters(void);
 extern void initialize_gameplay_sound_system(void);
 extern int load_audio_bank_by_location(int);
 extern void release_voice_slot(int);

@@ -19,7 +19,7 @@ extern void start_hud_element(struct HudElement *);
 extern void copy_text_to_shared_buffer(int);
 extern void draw_boot_image(int);
 extern void draw_framed_text(int, int, int, int);
-extern void draw_hud_rect(int, int, int, int, unsigned long, int);
+extern void draw_hud_line(int, int, int, int, unsigned long, int);
 extern void append_screen_rect_packet(int, int, int, int, long, long);
 extern void draw_hud_rect_depth(int, int, int, int, long, int, int);
 extern void draw_hud_sprite_flipped(int, int, int, int, int, int);

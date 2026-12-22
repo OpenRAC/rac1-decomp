@@ -6,6 +6,8 @@
 #include "asm_functions/executable.h"
 #include "core/cdvd/read.h"
 #include "core/libc/atoi_calloc.h"
+#include "core/gs/gs_env.h"
+#include "core/gs/gs_regs.h"
 
 /*
  * core_text object 0x121D18-0x122140. Boundaries are retail's linker fill
@@ -14,6 +16,9 @@
  * Sony's libgraph, graph003.o (checkModelVersion, _GetGsDxDyOffset,
  * sceGsSetDefDispEnv). Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like the prebuilt libgraph.a.
+ *
+ * Offers: the display settings (which part of video memory goes to the TV,
+ * and where). Used by render/framebuf.c and the overlays' screen setup.
  */
 
 extern void scePrintf();
@@ -24,10 +29,8 @@ extern void sceClose(int fd);
 
 extern char romver_path[];
 
-/* Read a small text file a byte at a time into a 0x100-byte stack buffer,
- * stopping at a NUL or the buffer limit, then strtol() the tail starting
- * 9 bytes before the end and compare it against a build number. Same
- * open/read/close triplet as scf_read_romver above. */
+/* checkModelVersion: is the console newer than 8 June 2001? Reads the version string of the boot ROM (rom0:ROMVER) and
+ * compares the date at its end, read as one number, with 20010608. */
 int checkModelVersion(void) {
     int fd;
     char buf[256];
@@ -40,7 +43,7 @@ int checkModelVersion(void) {
     }
     n = 0;
     p = buf;
-    while (n < 0x100) {
+    while (n < 256) {
         sceRead(fd, p, 1);
         if (*p++ == 0) {
             break;
@@ -48,23 +51,14 @@ int checkModelVersion(void) {
         n++;
     }
     sceClose(fd);
-    return 0x1315670 < libc_atoi(&buf[n - 9]);
+    return 20010608 < libc_atoi(&buf[n - 9]);
 }
 
 ASM_FUNC("asm/handwritten/core_text", func_00121DB8);
 
-
-typedef struct {
-    unsigned long pmode;
-    unsigned long smode2;
-    unsigned long dispfb;
-    unsigned long display;
-    unsigned long bgcolor;
-} GsDispEnv;
-
 extern char gs_def_disp_env_mode_error_msg[];
 
-/* sceGsDefDispEnv: fills DISP for a W x H picture at DX, DY, for the video mode in use. */
+/* sceGsSetDefDispEnv: fills DISP for a W x H picture at DX, DY, for the video mode in use. */
 void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, short dy) {
     GsGParam *gp;
     int dx1, dy1, dx2, dy2;
@@ -73,7 +67,7 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
     unsigned short imode;
 
     gp = sceGsGetGParam();
-    if (gp->omode != 2 && gp->omode != 3 && checkModelVersion() != 0) {
+    if (gp->omode != GS_MODE_NTSC && gp->omode != GS_MODE_PAL && checkModelVersion() != 0) {
         _GetGsDxDyOffset(gp->omode, &dx1, &dy1, &dx2, &dy2);
     } else {
         dy2 = 0;
@@ -82,19 +76,19 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
         dx1 = 0;
     }
     imode = gp->interlace;
-    disp->pmode = 0x66;
+    disp->pmode = GS_PMODE_CIRCUIT_2 | GS_PMODE_ONE | GS_PMODE_FIXED_ALPHA | GS_PMODE_ALPHA_2;
     if (gp->interlace != 0) {
         if (gp->ffmode != 0) {
-            disp->smode2 = 3;
+            disp->smode2 = GS_SMODE2_INTERLACE | GS_SMODE2_FRAME;
         } else {
-            disp->smode2 = 1;
+            disp->smode2 = GS_SMODE2_INTERLACE;
         }
     } else {
-        disp->smode2 = 2;
+        disp->smode2 = GS_SMODE2_FRAME;
     }
     disp->dispfb = ((unsigned long)(psm & 0xF) << 15) | ((unsigned long)(((w + 63) >> 6) & 0x3F) << 9);
     omode = gp->omode;
-    if (omode == 2) {
+    if (omode == GS_MODE_NTSC) {
         if ((short)imode == 1) {
             int magh = (w + 2559) / w;
             unsigned long dxo = (unsigned long)dx1 + 636;
@@ -112,7 +106,7 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
                              (((unsigned long)(dy + dy1 + 25) & 0xFFF) << 12)) |
                             ((unsigned long)((w + 2559) / w * w - 1) << 32);
         }
-    } else if (omode == 3) {
+    } else if (omode == GS_MODE_PAL) {
         if ((short)imode == 1) {
             int magh = (w + 2559) / w;
             unsigned long dxo = (unsigned long)dx1 + 656;
@@ -130,7 +124,7 @@ void sceGsDefDispEnv(GsDispEnv *disp, short psm, short w, short h, short dx, sho
                              (((unsigned long)(dy + dy1 + 36) & 0xFFF) << 12)) |
                             ((unsigned long)((w + 2559) / w * w - 1) << 32);
         }
-    } else if (omode == 0x50) {
+    } else if (omode == GS_MODE_480P) {
         unsigned long dxo = (unsigned long)(dx * 2) + 232;
         disp->display =
             ((((unsigned long)(h - 1) << 44) | ((((720 - w) / 2 * 2 + (unsigned long)dx1 + dxo) & 0xFFF) | 0x800000)) |

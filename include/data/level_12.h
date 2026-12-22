@@ -5,8 +5,10 @@
 
 #include "common.h"
 
+struct LevelPath;
+
 extern float hoven_camera_yaw;
 extern int hoven_look_stat_timer SDATA(hoven_look_stat_timer);
-extern char *D_L12_001B0C30[];
+extern struct LevelPath *l12_paths[];
 
 #endif /* DATA_LEVEL_12_H */

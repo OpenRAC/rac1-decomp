@@ -45,7 +45,7 @@ u32 fleet_game_mode[2] DATA_SECTION(D_L17_0015F6A8) = {0};
 
 u32 fleet_frame_count[14] DATA_SECTION(D_L17_0015F6B0) = {0};
 
-u32 fleet_play_mode[12] DATA_SECTION(D_L17_0015F6E8) = {0};
+u32 fleet_occl_fallback_mode[12] DATA_SECTION(D_L17_0015F6E8) = {0};
 
 u32 fleet_hero_fall_state_height[] DATA_SECTION(D_L17_0015F718) = {
 #include "data_inc/l17/D_L17_0015F718.inc"

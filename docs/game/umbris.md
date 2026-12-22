@@ -2,13 +2,14 @@
 
 The objects in `src/overlays/l07_umbris/taxi_platform.c`: taxi platforms, scenes, water, doors, enemies, and the parts
 of the Snagglebeast fight that are mobys of their own. The boss, the mines and the turret are in
-[umbris_snagglebeast.md](umbris_snagglebeast.md). Pvars that both files use are in `include/pvars/umbris.h`, the others
+[umbris_snagglebeast.md](umbris_snagglebeast.md). The last sections are about `scene_mobys_and_trails.c` and four small
+files next to it. Pvars that both files use are in `include/pvars/umbris.h`, the others
 are in the C file.
 
 Where facts come from: **(code)** read from the C, and so is all without a tag; **(data)** read from the placed mobys of
 PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in a running game.
 
-Times are frames at 60 per second, scaled by `scale_ticks`. A mission is done when its byte in `saved_mission_state` is
+Times are in [ticks](README.md#words). A mission is done when its byte in `saved_mission_state` is
 255. `umbris_mission_state_at_load` is a copy of these bytes, made when the level is loaded.
 
 | Class | Object | Update | Placed |
@@ -29,6 +30,11 @@ Times are frames at 60 per second, scaled by `scale_ticks`. A mission is done wh
 | 1080 | falling board | `falling_board_update` | 8 |
 | 1046 | shock wave | `shock_wave_update` | made by code |
 | 1049 | glow ball | `glow_ball_update` | made by code |
+| 1128 | what rises after the fight | `boss_riser_update` | 1 |
+| 1133 | swinging gate | `swing_gate_update_l07` | 1 |
+| 1142 | ammo spawner | `equalizer_ammo_spawner_update` | 1 |
+| 1552, 1789 | sparks and trails of the scenes | `cutscene_effects_update`, `cutscene_joint_trails_update_l07` | 1 of each |
+| 1650, 1663, 1686 | mushroom, robot head, shell | `mushroom_update`, `robot_head_update`, `seashell_update` | 11, 7, 5 |
 
 ## Taxi platforms (38, 1474)
 
@@ -133,3 +139,32 @@ height 2 and does not come back.
   from the last place towards this one, always 0.2 apart.
 - **Light**: the boss has one light. An attack that is not its owner takes it over
   (`configure_timed_point_light`), and `update_timed_point_light_color` fades it.
+
+## Around the arena: riser, gate, ammo
+
+- **Riser (1128).** Goes up by 9, at 0.6 per second, when the Snagglebeast gets to `SNAGGLEBEAST_DIES` (data). What it
+  looks like is not known. The code can also bring it back, but the boss never has the state for that again. When the
+  mission was done before the level was loaded it stays down.
+- **Swinging gate (1133).** Held level until the scenes get to `SCENES_FIGHT_STARTS`. Then it falls and swings like a
+  pendulum until it hangs down. The way back does not work: its step is 30 radians, where degrees were most likely meant,
+  and the test for the end is the wrong way round. No state of the scenes asks for it.
+- **Ammo spawner (1142).** Works once, when the hero comes into its cuboid above the arena. The Bomb Glove, the Blaster and
+  the Glove of Doom each get what is missing, and at least a quarter of the most they can have (data). It lies in three
+  parts (and a rest) on path 44, which goes round the arena, not within 12 of the boss. A weapon with full ammo gets none.
+
+## Things that break (1650, 1663, 1686)
+
+A hit with any damage breaks a mushroom, a robot head or a shell. Each leaves some bolts and three pieces; the first
+two also leave a rest of another class. What is left of a robot head (1677) has the same code, so it could be broken
+again and again, with bolts each time (assumed: if it can be hit).
+
+## Drawing in the scenes
+
+- Class 1552: sparks round the Infobot in scenes 3 and 4. In scene 2 a burst from four joints of actor 7 at frame 2698,
+  and of actor 6 at frame 2766.
+- Class 1789: three trails of sparks from an actor in scenes 1 and 2.
+- `register_level07_moby_draw_callback` (`moby_draw_callback.c`): the ship mirrors its surroundings in scene 4.
+
+After scene 4 `uncover_map_rectangle` (`menu_cache_entry.c`) uncovers a piece of the map, 86 by 60 points.
+`DrawSkyUmbris` (`variants.c`) draws the sky: three shells that turn, with particles. `is_first_moby_in_group`
+(`moby_group_first.c`) tells a water tile whether it leads its group.

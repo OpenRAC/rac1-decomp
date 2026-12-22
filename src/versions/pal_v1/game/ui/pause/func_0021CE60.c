@@ -23,7 +23,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
     struct DiscFile *map;
 
     update_map_zoom_and_pan();
-    if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_BUTTONS)) {
+    if (!(screen->data.raw.map_flags & MAP_SCREEN_NO_BUTTONS)) {
         old = level_map_selection.level;
         if (g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) {
             if (D_E1_001D5C94 == 0) {
@@ -48,7 +48,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
             Moby_PlaySound(0, 17, screen->moby);
             return 0;
         }
-        place = find_id_in_terminated_table(level_map_selection.level);
+        place = find_level_in_map_order(level_map_selection.level);
         if (place >= 0) {
             if (g_controller_state.pressed_unmasked & PAD_R1) {
                 if (place < 19) {
@@ -90,7 +90,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
         buffer = acquire_menu_stream_buffer(0);
         if (buffer != 0) {
             base = (u8 *)level_map_selection.hdr;
-            a = base + hdr->unk0 + 8;
+            a = base + hdr->codes_offset + 8;
             if (level_map_selection.level == g_current_level_index) {
                 compose_bitmap_from_mask(map_image, unseen, map_image, level_map_selection.hidden);
             } else {
@@ -103,7 +103,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
                 compose_bitmap_from_mask(map_image, unseen, map_image, buffer);
             }
         }
-        if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_TEXTURES)) {
+        if (!(screen->data.raw.map_flags & MAP_SCREEN_NO_TEXTURES)) {
             tbase = (u8 *)level_map_selection.hdr;
             tex = tbase + hdr->picture_offset[0];
             b = tbase + hdr->picture_offset[1] + 1056;

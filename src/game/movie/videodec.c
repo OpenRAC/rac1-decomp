@@ -1,3 +1,6 @@
+/*
+ * The picture of a film: the library that unpacks it, what it calls, and the thread that it runs in.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "structs/dma_regs.h"
@@ -10,7 +13,6 @@
 #include "game/movie/disp.h"
 #include "game/movie/read.h"
 
-/* Retail-disassembly reconstruction of decoder buffer operations. */
 extern int sce_mpeg_create(void *, unsigned char *, int);
 extern int sce_mpeg_add_callback(void *, int, int, void *);
 extern int mpegError(void *, int *, void *);
@@ -75,7 +77,7 @@ void videoDecAbort(VideoDec *dec) {
     dec->state = VIDEO_ABORT;
 }
 
-/* VIDEO_... . */
+/* Which state the movie is in (VIDEO_*). */
 int videoDecGetState(VideoDec *dec) {
     return dec->state;
 }
@@ -237,6 +239,13 @@ int mpeg_restart_video_dma(void) {
     return 1;
 }
 
+/* What the library wants to know of a picture (sceMpegCbDataTimeStamp). */
+typedef struct {
+    char pad0[8];
+    long pts;
+    long dts;
+} PictureTime;
+
 /* Gives the library the time stamp of this picture. */
 int get_mpeg_timestamp(int mpeg, char *data) {
     /* KEPT: 8 bytes more than a TimeStamp. */
@@ -245,7 +254,7 @@ int get_mpeg_timestamp(int mpeg, char *data) {
         long pad;
     } ts;
     viBufGetTs(&decoder_state->video.input, &ts.stamp);
-    *(long *)(data + 8) = ts.stamp.pts;
-    *(long *)(data + 16) = ts.stamp.dts;
+    ((PictureTime *)data)->pts = ts.stamp.pts;
+    ((PictureTime *)data)->dts = ts.stamp.dts;
     return 1;
 }

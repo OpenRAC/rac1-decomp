@@ -9,7 +9,7 @@ u32 D_L10_0015F000[] DATA_SECTION(D_L10_0015F000) = {
 #include "data_inc/l10/D_L10_0015F000.inc"
 };
 
-u32 l10_descriptor_table[] DATA_SECTION(D_L10_0015F050) = {
+u32 orxon_camera_descriptors[] DATA_SECTION(D_L10_0015F050) = {
 #include "data_inc/l10/D_L10_0015F050.inc"
 };
 
@@ -45,7 +45,7 @@ float orxon_zero_vec[] DATA_SECTION(D_L10_0015F660) = {
 #include "data_inc/l10/D_L10_0015F660.inc"
 };
 
-u32 orxon_cinematic_mode[2] DATA_SECTION(D_L10_0015F6A8) = {0};
+u32 orxon_game_mode[2] DATA_SECTION(D_L10_0015F6A8) = {0};
 
 u32 orxon_frame_count[28] DATA_SECTION(D_L10_0015F6B0) = {0};
 
@@ -503,7 +503,7 @@ u32 gadgebot_telepot_camera_effect_remaining_frames[] DATA_SECTION(D_L10_0016192
 #include "data_inc/l10/D_L10_00161928.inc"
 };
 
-float bombthrower_grass_spawn_height DATA_SECTION(D_L10_00161C6C) =
+float orxon_bomb_middle_height DATA_SECTION(D_L10_00161C6C) =
 #include "data_inc/l10/D_L10_00161C6C.inc"
     ;
 
@@ -625,11 +625,11 @@ float l10_darter_height_change_interval_seconds DATA_SECTION(D_L10_00161E98) =
 #include "data_inc/l10/D_L10_00161E98.inc"
     ;
 
-float class1199_start_b58 DATA_SECTION(D_L10_00161E9C) =
+float darter_look_range DATA_SECTION(D_L10_00161E9C) =
 #include "data_inc/l10/D_L10_00161E9C.inc"
     ;
 
-float class1199_start_b5a DATA_SECTION(D_L10_00161EA0) =
+float darter_look_height DATA_SECTION(D_L10_00161EA0) =
 #include "data_inc/l10/D_L10_00161EA0.inc"
     ;
 
@@ -805,7 +805,7 @@ u32 orxon_vent_spark_percent[] DATA_SECTION(D_L10_00161F84) = {
 #include "data_inc/l10/D_L10_00161F84.inc"
 };
 
-u32 hero_inside_conditional_help_volume[] DATA_SECTION(D_L10_00161FB8) = {
+u32 hero_at_screamer_skill_point[] DATA_SECTION(D_L10_00161FB8) = {
 #include "data_inc/l10/D_L10_00161FB8.inc"
 };
 

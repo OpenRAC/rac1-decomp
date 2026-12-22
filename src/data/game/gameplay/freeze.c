@@ -3,7 +3,7 @@
 
 #include "structs/font_window.h"
 
-u8 D_00141150[16] DATA_SECTION(D_00141150) = {0};
+u8 race_quit_noop_vectors[16] DATA_SECTION(D_00141150) = {0};
 
 u8 D_00141160[16] DATA_SECTION(D_00141160) = {0};
 

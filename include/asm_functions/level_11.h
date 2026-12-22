@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int count_listed_blarg_ships_in_state_5(int);
+extern int count_hunting_blarg_ships(int);
 extern void handle_owner_linked_moby_hits(void *, void *, void *);
 extern void update_resort_owner_look_tracking(void *);
 

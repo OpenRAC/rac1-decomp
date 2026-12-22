@@ -14,12 +14,14 @@
  * core_text object 0x12AC80-0x12CC70. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
- * Sony's MPEG library (libmpeg): sceMpegInit/Create/Delete-style setup,
- * the callback table (sceMpegAddCallback, sce_mpeg_add_callback) and its
- * dispatcher, the work-area allocator, the picture/field steps and the
- * error reporter ("[MPEG ERROR]%s"). Built with Sony's 2.9-ee like the
- * rest of libmpeg (0012A2F0.c): see sce_mpeg_add_callback, whose match needs
- * 2.9-ee's type-based alias analysis.
+ * Sony's MPEG library (libmpeg), its outer part: pack.o (sceMpegDemuxPssRing
+ * and the stream callbacks: taking a PSS file apart into its video and sound),
+ * mpeg.o (sceMpegInit, Create, GetPicture ..., the callback table and the work
+ * area) and init.o (the sequence header and the frame buffers). Built with
+ * Sony's 2.9-ee like the rest of libmpeg.
+ *
+ * Users in the game: only the movie player, movie/movie.c and
+ * movie/videodec.c (docs/game/movie.md).
  */
 
 extern void _Error_a(void *, void *) __asm__("func_0012C468");
@@ -88,7 +90,11 @@ extern s32 sysbit_show_r(BitStream *bs, s32 n) __asm__("func_0012AAA8");
 extern s32 mpeg_pack_header_r(BitStream *bs, PackHdr *pack) __asm__("func_0012B100");
 extern s32 mpeg_pes_packet_r(struct MpegDecoder *sys, BitStream *bs, PesHdr *pes) __asm__("func_0012B2C0");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/dma/sce_mpeg_demux_pss_ring.c, sceMpegDemuxPssRing. */
+/* sceMpegDemuxPssRing: takes a stream apart that is in a ring buffer. Each packet goes to the callback of its
+   stream, or to the one for all private streams 1. Returns how many bytes are done; a callback that returns 0 stops
+   it.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/dma/sce_mpeg_demux_pss_ring.c, sceMpegDemuxPssRing. */
 int sce_mpeg_demux_pss_ring_buffer(struct sceMpeg *mp, u8 *start, int size, u8 *bufstart, int bufsize) {
     BitStream bs;
     PssHdr hdr;
@@ -203,19 +209,10 @@ int sce_mpeg_add_str_callback(struct sceMpeg *mp, int type, int value, MpegCallb
 extern int mpeg_system_header();
 
 /*
- * _pack_header (libmpeg.a:pack.o): ISO/IEC 11172-1 2.4.3.3 pack_header().
- * sysbit_get is nextBit ("get n bits"), sysbit_marker a marker-bit
- * skip, sysbit_show a 32-bit peek (nextStartCode-style). Reads the pack
- * start code's fixed fields (34 then 3, marker, 15, marker, 15, marker,
- * 9, marker), discarding the SCR/mux_rate pieces except for three: the
- * low bit of the first 3-bit group goes to scr_high, and the three groups
- * combine into scr as (first<<30)|(second<<15)|third. The last field
- * read (3 bits) is pack_stuffing_length: that many stuffing bytes are
- * then skipped. Peeks the next 32 bits; a system_header_start_code
- * (0x1BB) sets has_system_header and hands off into mpeg_system_header (system_header
- * parsing -- called prototype-less here since retail's call site passes
- * it a second, unused argument, the same K&R situation as _dispRefImageField
- * elsewhere in this file), otherwise clears it. Always returns 1.
+ * _pack_header (pack.o): reads a pack_header() (ISO/IEC 11172-1 2.4.3.3): keeps the clock reference (33 bits, the top
+ * one in scr_high), skips the rate and the stuffing bytes, and reads the system header when one follows
+ * (start code 0x1BB). Always returns 1. The call of mpeg_system_header has no prototype here because retail passes a
+ * second argument that is not used.
  */
 int mpeg_pack_header(void *bs, void *pack_hdr) {
     PackHdr *p = (PackHdr *)pack_hdr;
@@ -419,13 +416,8 @@ int mpeg_pes_packet(int context, BitStream *bs, PesHdr *hdr) {
 }
 
 /*
- * sceMpegInit (libmpeg.a:mpeg.o): one-time IOP/EE SIF hardware bring-up.
- * disable_interrupts presumably queries the DMA/SIF state, gating whether
- * enable_interrupts (a kick) runs; the SIF flag register at 0x1000F590 is set
- * then cleared (bit 0x10000, re-reading 0x1000F520 fresh each time), two
- * DMA channel control registers (0x1000B000/0x1000B400) have bit 0x100
- * masked off, and two more (0x1000B020/0x1000B420) are zeroed before the
- * tail call into sce_ipu_init.
+ * sceMpegInit (mpeg.o): stops the two DMA channels of the IPU, with interrupts off and all DMA held meanwhile
+ * (D_ENABLEW bit 16), clears their counts and sets up the IPU.
  */
 void sce_mpeg_init(void) {
     int r = disable_interrupts();
@@ -444,8 +436,7 @@ void sce_mpeg_init(void) {
     sce_ipu_init();
 }
 
-/* memset returns its pointer: the unused return moves the first temporary
-   after the call from $v0 to $v1. */
+/* memset returns its pointer here, as in the C library. */
 extern void *libc_memset(void *, int, unsigned int);
 extern char mpeg_work_area_too_small_message[];
 extern void mpeg_work_area_init(struct MpegWorkArea *, int, int);
@@ -456,22 +447,10 @@ extern int sce_mpeg_clear_ref_buff(void *);
 extern void mpeg_work_area_set_mark(struct MpegWorkArea *);
 
 /*
- * sceMpegCreate (libmpeg.a:mpeg.o): clear the caller's work area
- * (memset), align it up to 4 and carve the decoder object out of it. Less
- * than 0x10C0 usable bytes is reported through _Error and returns
- * 0. Otherwise: mpeg->sys = the decoder; its heap (mpeg_work_area_init)
- * covers the space past 0x10C0; the fields are reset (-1 "unset" sentinels or
- * 0); 0x600 bytes are allocated from that heap (reserve_aligned_buffer_space)
- * for str_callbacks; the STOP_DMA and RESTART_DMA handlers get the two
- * callback trampolines (mpeg_stop_ipu_dma/mpeg_restart_ipu_dma); mpeg_clear_once,
- * sceMpegReset (sce_mpeg_reset) and sce_mpeg_clear_ref_buff run; ref_images
- * get pointers into the nine ref_image_store entries; and
- * mpeg_work_area_set_mark closes the heap. Success falls off the end (retail
- * leaves 0x70003600 in $v0).
- *
- * The RESTART_DMA handler store is written before the allocation so it
- * fills that call's delay slot, and the last four stores are in the
- * order that schedules as retail's.
+ * sceMpegCreate (mpeg.o): puts a decoder in the caller's WORKAREA: the MpegDecoder first, a small heap after it. Less
+ * than 0x10C0 usable bytes is an error, and returns 0. Takes room for the stream callbacks from the heap, sets the
+ * callbacks that stop and restart the IPU's DMA, clears the decoder and points ref_images at the nine picture
+ * records. The success path ends without a return, as in retail.
  */
 int sce_mpeg_create(void *mpeg, void *workarea, int size) {
     struct sceMpeg *mp = (struct sceMpeg *)mpeg;
@@ -520,14 +499,14 @@ int sce_mpeg_create(void *mpeg, void *workarea, int size) {
     decoder->out_max_width = 0;
     decoder->out_max_height = 0;
     decoder->out_max_size = 0;
-    decoder->unkE8 = 0;
-    decoder->unkF8 = 0;
+    decoder->unk_E8 = 0;
+    decoder->unk_F8 = 0;
     decoder->handlers[MPEG_CB_ERROR].func = 0;
     decoder->handlers[MPEG_CB_NODATA].func = 0;
     decoder->handlers[MPEG_CB_BACKGROUND].func = 0;
-    decoder->handlers[MPEG_CB_IMAGE_BUF].func = 0;
+    decoder->handlers[MPEG_CB_TIME_STAMP].func = 0;
     decoder->handlers[MPEG_CB_STREAM].func = 0;
-    decoder->unkF0 = -1;
+    decoder->unk_F0 = -1;
     decoder->handlers[MPEG_CB_STOP_DMA].func = (MpegCallback)mpeg_stop_ipu_dma;
     decoder->handlers[MPEG_CB_RESTART_DMA].func = (MpegCallback)mpeg_restart_ipu_dma;
 
@@ -581,13 +560,14 @@ LINKER_REMNANT("asm/remnants/core_text", func_0012BB28);
 
 extern int mpeg_getpic(void *);
 
-/* sceMpegGetPicture: decodes the next picture into the SIZE bytes at ADDR (through its uncached address). */
-int sce_mpeg_get_picture(struct sceMpeg *p, unsigned int addr, int size) {
+/* sceMpegGetPicture: decodes the next picture to ADDR (through its uncached address), where there is room for
+   MAX_BLOCKS macroblocks. */
+int sce_mpeg_get_picture(struct sceMpeg *p, unsigned int addr, int max_blocks) {
     struct MpegDecoder *t = p->sys;
 
     t->csc_output = 1;
-    t->out_addr = (addr & 0x0FFFFFFF) | 0x20000000;
-    t->out_max_size = size;
+    t->out_addr = (addr & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
+    t->out_max_size = max_blocks;
     t->out_max_height = 0;
     t->out_max_width = 0;
     return mpeg_getpic(p);
@@ -608,12 +588,8 @@ int sce_mpeg_is_ref_buff_empty(struct sceMpeg *mp) {
 extern void mpeg_clear_each(void *);
 extern void mpeg_set_mpeg1_mode(struct MpegDecoder *decoder);
 
-/*
- * sceMpegReset (libmpeg.a:mpeg.o): clear the decoder's state (is_end,
- * held_pictures, started, frame_base, frame_count; last_pts to -1) and the
- * wrapper's frameCount, run _clearEach (mpeg_clear_each) and hand the
- * decoder to mpeg_set_mpeg1_mode (is_mpeg2 = 0, then ipu_set_mpeg1).
- */
+/* sceMpegReset (mpeg.o): starts over for a new stream: no picture held, no time stamp, the IPU stopped, MPEG-1 until an
+   extension says otherwise. */
 void sce_mpeg_reset(void *mpeg) {
     struct sceMpeg *w = (struct sceMpeg *)mpeg;
     struct MpegDecoder *inner = w->sys;
@@ -629,7 +605,7 @@ void sce_mpeg_reset(void *mpeg) {
     mpeg_set_mpeg1_mode(inner);
 }
 
-/* sceMpegClearRefBuff: marks the held pictures (frames and fields) as not shown. */
+/* sceMpegClearRefBuff: marks the reference pictures (frames and fields) as not decoded. */
 int sce_mpeg_clear_ref_buff(void *mpeg) {
     struct MpegDecoder *b = ((struct sceMpeg *)mpeg)->sys;
     struct MpegRefImage *p;
@@ -655,17 +631,7 @@ int sce_mpeg_clear_ref_buff(void *mpeg) {
 }
 
 
-/*
- * sceMpegAddCallback: install (callback arg2, data arg3) for type arg1 and
- * return the old callback.
- *
- * Typing the entry as {function pointer, void *} is the lever: 2.9-ee's
- * type-based alias analysis (-fstrict-aliasing is its default) then knows
- * the `data` store cannot alias the `func` load, so sched1 computes
- * `t + 0xC` before `t + off` and the registers fall as in retail. Under
- * 2.95.3 (no type-based aliasing) the same C is 17/36; the old int-offset
- * spelling was 12/36 under both.
- */
+/* sceMpegAddCallback: sets the callback for event TYPE (an MPEG_CB_ number) and returns the old one. */
 int sce_mpeg_add_callback(void *mpeg, int type, int callback, int callback_data) {
     struct MpegDecoder *t = ((struct sceMpeg *)mpeg)->sys;
     MpegCallback old;
@@ -675,17 +641,8 @@ int sce_mpeg_add_callback(void *mpeg, int type, int callback, int callback_data)
     return (int)old;
 }
 
-/*
- * Dispatch the callback registered for *arg1 (the callback data's type
- * field) with its data; returns the callback's result, 0 if none.
- *
- * The table entry is indexed afresh for each use (test `.func`, call
- * `.func(arg0, arg1, .data)`) instead of through one `entry` pointer. CSE
- * merges the two `.func` loads, but the `.data` address is rebuilt after
- * the branch, which is retail's second `addu` in a plain beqz slot, and
- * `ret` then lands in $a3 with the table in $a2. Exact under both
- * compilers (one `entry` pointer is SIZE 84/80; the old spelling 12/80).
- */
+/* Runs the callback for the event in *CALLBACK_DATA (its first word is the type) and returns its result, 0 when there
+   is none. The table is indexed anew for each use, as in retail. */
 void *dispatch_mpeg_callback(void *mpeg, int *callback_data) {
     int ret = 0;
     if (mpeg != 0) {
@@ -699,9 +656,8 @@ void *dispatch_mpeg_callback(void *mpeg, int *callback_data) {
     return (void *)ret;
 }
 
-/* No declaration needed: the definition above precedes this caller. The
-   extern that used to sit here guessed `void (int, void *)` and now
-   conflicts with the real signature. */
+/* Runs the callback for "the IPU has no data". Every wait for the IPU does this after 5001 looks, so that the movie
+   player can send more. */
 void dispatch_mpeg_cb_nodata(int mpeg) {
     int local[8];
     local[0] = 1;
@@ -730,16 +686,8 @@ void mpeg_work_area_reset_to_mark(struct MpegWorkArea *heap) {
 
 extern char work_area_too_small_message[];
 
-/* Bump allocator out of a region {base, size, used}: round `used` up to
-   `align`, reserve `size` bytes, and hand back the aligned offset. On
-   overflow it reports through _Error and returns 0 WITHOUT
-   touching `used`.
-
-   The fitting case is written first (`>=`): 2.9-ee then branches to the
-   report on the true side (bnel) and puts the `used` store in the slot
-   of the fall-through `b`, as retail. Written overflow-first, as 2.95.3
-   needed, 2.9-ee inverts the test and puts the store in a beql slot,
-   one instruction short (SIZE 104/108). */
+/* Takes SIZE bytes, aligned, from the work area. When there is no room it reports an error, takes nothing and returns
+   0. */
 unsigned int reserve_aligned_buffer_space(void *decoder, struct MpegWorkArea *r, unsigned int size,
                                           unsigned int align) {
     unsigned int aligned;
@@ -757,28 +705,16 @@ unsigned int reserve_aligned_buffer_space(void *decoder, struct MpegWorkArea *r,
 
 extern int mpeg_flush_last_frame(void *);
 extern int mpeg_decode_or_skip(void *, int, int);
-/* _errMessage sprintf's its format and passes the
-   format's arguments on untouched in $a1-$a3, so it is called here
-   without a prototype, with the value the "%08x" reports. */
+/* _errMessage is called without a prototype here, with the value that "%08x" shows. */
 extern void _errMessage();
 extern char image_buffer_alignment_error_format[];
 
 /*
- * _getpic (libmpeg.a:mpeg.o): fetch and start decoding one picture.
- * The image buffer (out_addr) must be 64-byte aligned; if not, it is
- * reported through _errMessage with the address and the call fails with
- * -1. Otherwise loop: fetch headers (mpeg_next_header) until one yields no
- * picture (0), picture_structure equals first_picture_structure, or
- * is_mpeg2 is clear, skipping the fetch when the last decode returned -1.
- * picture_coding_type 1/2/3 call mpeg_decode_or_skip with that type's count
- * (i_count/p_count/b_count, I resetting all three) and limit
- * (i_max/p_max/b_max) and bump the count; type 4 shares the B arm (retail's
- * jump table maps 3 and 4 to one handler); 0 ends the stream through
- * mpeg_flush_last_frame and sets is_end; anything above 4 does nothing.
- * Returns 1 once unk820 or is_end is set.
- *
- * pictureType's initializer and lastResult declared first put both in
- * retail's saved registers and hoist lastResult's 0 into the prologue.
+ * _getpic (mpeg.o): decodes until one picture is ready for the caller. The buffer for it must be 64-byte aligned, else
+ * -1. Reads the headers up to the next picture and decodes or skips it by its type: I, P and B pictures each have a
+ * count since the last I picture and a limit (i_max, p_max, b_max; sceMpegSetDecodeMode sets them in the public
+ * library). Type 4 is treated as a B picture. At the end of the stream it shows the last picture held and sets is_end.
+ * Returns 1.
  */
 int mpeg_getpic(void *mpeg) {
     int pictureType = 1;
@@ -791,13 +727,13 @@ int mpeg_getpic(void *mpeg) {
         _errMessage(inner, image_buffer_alignment_error_format, inner->out_addr);
         return -1;
     }
-    inner->unk820 = 0;
+    inner->picture_shown = 0;
 
     do {
         if (lastResult != -1) {
             for (;;) {
                 pictureType = mpeg_next_header(inner);
-                if (pictureType == 0)
+                if (pictureType == MPEG_PICTURE_NONE)
                     break;
                 if (inner->picture_structure == inner->first_picture_structure)
                     break;
@@ -807,29 +743,29 @@ int mpeg_getpic(void *mpeg) {
         }
 
         switch (pictureType) {
-            case 0:
+            case MPEG_PICTURE_NONE:
                 mpeg_flush_last_frame(w);
                 inner->is_end = 1;
                 break;
-            case 1:
+            case MPEG_PICTURE_I:
                 inner->b_count = 0;
                 inner->p_count = 0;
                 inner->i_count = 0;
                 lastResult = mpeg_decode_or_skip(w, 0, inner->i_max);
                 inner->i_count = inner->i_count + 1;
                 break;
-            case 2:
+            case MPEG_PICTURE_P:
                 lastResult = mpeg_decode_or_skip(w, inner->p_count, inner->p_max);
                 inner->p_count = inner->p_count + 1;
                 break;
-            case 3:
-            case 4:
+            case MPEG_PICTURE_B:
+            case MPEG_PICTURE_D:
                 lastResult = mpeg_decode_or_skip(w, inner->b_count, inner->b_max);
                 inner->b_count = inner->b_count + 1;
                 break;
         }
 
-        if (inner->unk820 != 0) {
+        if (inner->picture_shown != 0) {
             return 1;
         }
     } while (inner->is_end == 0);
@@ -865,7 +801,7 @@ int mpeg_decode_or_skip_frame(void *mpeg, int count, int max_count) {
         dispatch_mpeg_cb_nodata((int)w);
     }
     mpeg_output_frame(p, p->frame_count, p->held_pictures);
-    if (p->picture_structure != 3 && flag == 0) {
+    if (p->picture_structure != MPEG_FRAME_PICTURE && flag == 0) {
         p->second_field = (p->second_field == 0);
     }
     w->frameCount = p->frame_count - p->frame_base;
@@ -879,21 +815,20 @@ int mpeg_decode_or_skip_frame(void *mpeg, int count, int max_count) {
 extern int mpeg_decode_or_skip_field(void *, int, int);
 extern int mpeg_decode_or_skip_frame(void *, int, int);
 
-/* Hands the call on by the decoder's picture_structure: mpeg_decode_or_skip_frame for a frame picture (3),
-   mpeg_decode_or_skip_field otherwise, with the caller's arguments.
-
-   Returns its callees' values: retail keeps the frame and calls both, and
-   2.9-ee tail-calls each arm (bare `j`, SIZE 40/68) when it is void. */
+/* Decodes or skips a picture: one coded as a frame (picture_structure 3) or as a field. */
 int mpeg_decode_or_skip(void *mpeg, int count, int max_count) {
     struct MpegDecoder *inner = ((struct sceMpeg *)mpeg)->sys;
-    if (inner->picture_structure != 3) {
+    if (inner->picture_structure != MPEG_FRAME_PICTURE) {
         return mpeg_decode_or_skip_field(mpeg, count, max_count);
     } else {
         return mpeg_decode_or_skip_frame(mpeg, count, max_count);
     }
 }
 
-/* _decodeOrSkipField (libmpeg). Adapted from Lombyte's project (GPL-3.0) for PAL. */
+/* _decodeOrSkipField (libmpeg): a picture that comes as two fields. Decodes both, or skips them once count has reached
+   max_count (-1: no limit). Returns 1 when the second one was decoded, 0 when not, and -1 when the next picture is not
+   the other field.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int mpeg_decode_or_skip_field(void *handle, int count, int max_count) {
     struct sceMpeg *mp = handle;
     struct MpegDecoder *p;
@@ -925,7 +860,7 @@ int mpeg_decode_or_skip_field(void *handle, int count, int max_count) {
         return 0;
     }
     want = 2;
-    if (p->first_picture_structure != 1) {
+    if (p->first_picture_structure != MPEG_TOP_FIELD) {
         want = 1;
     }
     if (p->picture_structure != want) {
@@ -961,7 +896,8 @@ out:
 
 extern void mpeg_last_frame(struct MpegDecoder *);
 
-/* At the end of the stream: show the picture still held, once. Returns 1 when there was one. */
+/* _flushLastFrame (assumed name): shows the picture that is still held at the end of the stream, once. Returns 1 when
+   there was one. */
 int mpeg_flush_last_frame(void *mpeg) {
     struct sceMpeg *w = (struct sceMpeg *)mpeg;
     struct MpegDecoder *inner = w->sys;
@@ -976,8 +912,7 @@ int mpeg_flush_last_frame(void *mpeg) {
     return ret;
 }
 
-/* Tail call: the constant argument setup lands in the jump's delay slot,
-   so the field store precedes it. ipu_set_mpeg1 is defined above. */
+/* The stream is MPEG-1, until a sequence extension says that it is MPEG-2. */
 void mpeg_set_mpeg1_mode(struct MpegDecoder *decoder) {
     decoder->is_mpeg2 = 0;
     ipu_set_mpeg1(1);
@@ -1010,27 +945,9 @@ void mpeg_last_frame(struct MpegDecoder *decoder) {
 }
 
 /*
- * Point the object's four scratchpad pointers at 0x70000000 and clear a
- * flag. Exact under 2.9-ee. Under 2.95.3 it was 2 of 24 words off:
- * that compiler saved $ra before $s1 in the prologue, where retail (and
- * 2.9-ee) saves $s1 first -- the prologue-order residual of the core
- * spill rewrite, not a source question.
- *
- * What does matter: `int a = 0x70000000;` must be written
- * BEFORE the call. An earlier round reverted this at 8 bytes short
- * having tried binding the constants to locals declared AFTER the call,
- * which changes nothing because gcc folds them straight back into the
- * stores. Declared before the call, the pseudo's live range crosses the
- * call, so the allocator gives it a CALLEE-SAVED register and the
- * function pays retail's sd/ld $s1 pair -- 8 bytes. gcc still
- * rematerialises the `lui` after the call, exactly as retail does, so
- * the only trace of the earlier definition is the register class.
- *
- * That is the general point: a constant hoisted above a call does not
- * survive as a value (constant propagation puts it back), but it does
- * survive as a register-class decision. Where retail spends a
- * callee-saved register on something that looks like it needs no
- * register at all, the source defined it before the call.
+ * _clearOnce (init.o): places the two macroblock buffers in the scratchpad (0x70000000 and 0x70001B00), each with the
+ * place for the IPU's output behind it, and sets the IPU to MPEG-1. The decoder fills one while it works on the other.
+ * A is set before the call, as in retail.
  */
 void mpeg_clear_once(void *decoder) {
     struct MpegDecoder *p = (struct MpegDecoder *)decoder;
@@ -1045,12 +962,8 @@ void mpeg_clear_once(void *decoder) {
 }
 
 /*
- * _clearEach (libmpeg.a:init.o): per-stream hardware reset shared by
- * sceMpegInit's shape -- ipu_cmd_status = 1, dc_reset = 0, then with interrupts
- * off: DMA_HOLD_WRITE set and cleared around bit 0x10000 (re-reading
- * DMA_HOLD_READ each time) and the three DMA channel controls (from IPU, to
- * IPU, to scratchpad) zeroed; then their counts zeroed, IPU_CONTROL set to
- * 0x40000000 (reset), and a tail call into sce_ipu_sync(0, 0).
+ * _clearEach (init.o): stops the DMA from the IPU, to the IPU and to the scratchpad, with interrupts off and all DMA
+ * held meanwhile, resets the IPU and waits for it.
  */
 void mpeg_clear_each(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1074,12 +987,11 @@ void mpeg_clear_each(void *decoder) {
     HW_REG(DMA_TO_IPU_COUNT) = 0;
     HW_REG(DMA_TO_SPR_COUNT) = 0;
     HW_REG(IPU_CONTROL) = 0x40000000;
-    sce_ipu_sync(0, 0);
+    sce_ipu_sync(IPU_SYNC_WAITS, 0);
 }
 
 extern char mpeg_error_format[];
-/* Unprototyped: scePrintf is a varargs definition (blocked as such),
-   but calling one is fine -- only defining one needs stdarg.h. */
+/* scePrintf is called without a prototype here. */
 extern void scePrintf();
 
 /* Prints an error with the "[MPEG ERROR]" format. */
@@ -1114,9 +1026,7 @@ void _Error(void *decoder, void *message) {
     }
 }
 
-/* Store the two sizes and their 16-pixel macroblock counts. (An old note
-   here recorded 4/32 with the 0x4/0x8 stores swapped; the function is
-   exact under both compilers now.) */
+/* Sets the size of a picture in pixels and in macroblocks of 16 x 16. */
 int mpeg_set_frame_size(void *ref_image, int frame_width, int frame_height) {
     struct MpegRefImage *p = (struct MpegRefImage *)((char *)ref_image);
     p->width = frame_width;
@@ -1135,20 +1045,10 @@ extern char default_non_intra_quantiser_matrix[];
 extern void mpeg_init_seq(void *);
 
 /*
- * _sequenceHeader (libmpeg.a:init.o): ISO/IEC 13818-2 6.2.2.1
- * sequence_header(), hardware-VLC variant matching mpeg2decode's
- * gethdr.c almost line for line but reading combined bitfields in one
- * Get_Bits (_nextBit) call each: a 32-bit fetch for
- * horizontal_size/vertical_size/aspect_ratio_information/frame_rate_code
- * (only horizontal_size and vertical_size are kept; a vertical_size
- * reading >= 0xAF1 is reported through _Error) and a 30-bit fetch
- * for bit_rate_value/marker_bit/vbv_buffer_size/constrained_parameters_
- * flag (bit_rate and vbv_buffer_size are kept).
- * load_intra/non_intra_quantiser_matrix gate the IPU
- * matrix load (wait_ipu_idle/send_ipu_command) or, when clear, _setDefaultQM
- * (mpeg_set_default_qm) with the reference decoder's default table. Ends with
- * extensionAndUserData (_extensionAndUserData) and a tail call into _initSeq
- * (mpeg_init_seq) with the wrapper read back from s->mpeg.
+ * _sequenceHeader (init.o): reads a sequence_header() (ISO/IEC 13818-2 6.2.2.1): the size, the bit rate and the buffer
+ * size are kept, the aspect ratio and the frame rate are not. A height of 2801 or more is an error. The IPU takes the
+ * quantiser matrices straight from the stream when they are there, else the default ones are sent to it. Ends with the
+ * extensions, and _initSeq for the frame buffers.
  */
 void _sequenceHeader(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1269,9 +1169,9 @@ void mpeg_init_seq(void *mpeg) {
 void mpeg_init_ref_image_addrs(unsigned int *o0, unsigned int *o1, unsigned int *o2, unsigned int *o3, unsigned int *o4,
                                unsigned int *o5, unsigned int *o6, unsigned int *o7, unsigned int *o8, int a, int b,
                                int c, int w, int h) {
-    unsigned int x = (a & 0xFFFFFFF) | 0x20000000;
-    unsigned int y = (b & 0xFFFFFFF) | 0x20000000;
-    unsigned int z = (c & 0xFFFFFFF) | 0x20000000;
+    unsigned int x = (a & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
+    unsigned int y = (b & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
+    unsigned int z = (c & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
     int q = (w * h) / 512;
     int s6, s7, s8;
     s6 = q * 384;
@@ -1286,15 +1186,13 @@ void mpeg_init_ref_image_addrs(unsigned int *o0, unsigned int *o1, unsigned int 
     *o3 = x;
     *o4 = y;
     *o5 = z;
-    *o6 = (s6 & 0xFFFFFFF) | 0x20000000;
-    *o7 = (s7 & 0xFFFFFFF) | 0x20000000;
-    *o8 = (s8 & 0xFFFFFFF) | 0x20000000;
+    *o6 = (s6 & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
+    *o7 = (s7 & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
+    *o8 = (s8 & PHYSICAL_ADDRESS) | UNCACHED_SEGMENT;
 }
 
-/* _setDefaultQM: tell the callback (MPEG_CB_STOP_DMA) that the default quantiser
-   matrix load starts, then with the IPU idle and reset, DMA the matrix
-   at addr to IPU_TO (tag 4 qwords, chcr 0x101) with interrupts held
-   off, send command cmd and wait, and report MPEG_CB_RESTART_DMA. Adapted from
+/* _setDefaultQM: sends the default quantiser matrix at ADDR to the IPU with command CMD. The movie player's DMA to the
+   IPU has to stop meanwhile (MPEG_CB_STOP_DMA) and goes on afterwards (MPEG_CB_RESTART_DMA). Adapted from
    Lombyte's project (GPL-3.0) for PAL. */
 void mpeg_set_default_qm(void *arg, int cmd, int addr) {
     struct MpegDecoder *mp = arg;
@@ -1323,21 +1221,10 @@ extern char unsupported_chroma_format_message[];
 extern char unsupported_profile_level_message[];
 
 /*
- * _sequenceExtension (libmpeg.a:init.o): ISO/IEC 13818-2 6.2.2.3
- * sequence_extension(), matching mpeg2decode's gethdr.c almost line for
- * line but reading two combined bitfields with _nextBit: a 28-bit
- * fetch covers profile_and_level_indication(8) + progressive_sequence(1)
- * + chroma_format(2) + horizontal_size_extension(2) +
- * vertical_size_extension(2) + bit_rate_extension(12) + marker_bit(1); a
- * 16-bit fetch covers vbv_buffer_size_extension(8) + low_delay(1) +
- * frame_rate_extension_n(2) + frame_rate_extension_d(5) (the last three
- * read and dropped). chroma_format must be 1 (4:2:0) and
- * profile_and_level_indication one of three literal bytes (0x48/0x58/
- * 0x44); either failing reports through _Error. Ends by folding
- * the extension bits into sequenceHeader's fields exactly as the
- * reference decoder's
- * `horizontal_size = (horizontal_size_extension<<12) | (horizontal_size&0xfff)`
- * et al.
+ * _sequenceExtension (init.o): reads a sequence_extension() (ISO/IEC 13818-2 6.2.2.3): the stream is MPEG-2. Adds the
+ * high bits of the size, the bit rate and the buffer size to those of the sequence header. The colour format has to be
+ * 4:2:0 and the profile and level one of 0x48, 0x58 and 0x44 (by the standard's table: main profile at main level,
+ * simple profile at main level, main profile at high level), else it reports an error.
  */
 void _sequenceExtension(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1377,16 +1264,8 @@ void _sequenceExtension(void *decoder) {
 }
 
 /*
- * MPEG-2 sequence_display_extension(): video_format (3 bits), then
- * colour_description (1) and, when set, colour_primaries,
- * transfer_characteristics and matrix_coefficients (8 each; the last is
- * kept); display_horizontal_size (14 bits), a marker bit, then
- * display_vertical_size (14).
- *
- * Plain C, exact under 2.9-ee. (Under 2.95.3 it needed the marker bit's
- * read to go through a void view of the reader, `func_00128A58_v`: as a
- * value call it reset $v0's readers and the display_horizontal_size store lost the
- * scheduler tie to the next call's argument setup, 8/140.)
+ * _sequenceDisplayExtension: reads a sequence_display_extension(): keeps the colour matrix and the size for display;
+ * skips the video format and the two other colour fields.
  */
 void _sequenceDisplayExtension(void *decoder) {
     struct MpegDecoder *s = (struct MpegDecoder *)decoder;
@@ -1423,8 +1302,7 @@ void _pictureSpatialScalableExtension(void *decoder) {
 
 extern char mpeg_picture_temporal_scalable_ext_msg[];
 
-/* Tail call: arg0 passes straight through, arg1 is &mpeg_picture_temporal_scalable_ext_msg whose
-   %lo half retail schedules into the jump's delay slot. */
+/* Not supported: reported through _Error. */
 void _pictureTemporalScalableExtension(void *decoder) {
     _Error(decoder, mpeg_picture_temporal_scalable_ext_msg);
 }

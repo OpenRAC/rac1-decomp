@@ -28,6 +28,6 @@ CameraType gCameraTypesLvl[] DATA_SECTION(D_L00_001EAC00) = {
 #include "data_inc/l00/D_L00_001EAC00.inc"
 };
 
-u32 lookup_record_key_values[] DATA_SECTION(D_L00_001EAD00) = {
+u32 sound_box_updates[] DATA_SECTION(D_L00_001EAD00) = {
 #include "data_inc/l00/D_L00_001EAD00.inc"
 };

@@ -6,7 +6,7 @@ void CardMenu_State11MarkSlotChoose(void) {
         mode_freeze_state = CARD_MENU_START;
         return;
     }
-    v = b->card[0].x14;
+    v = b->card[0].save_index;
     if (v == -2) {
         if (b->card[0].free < 350) {
             mode_freeze_state = CARD_MENU_FULL;

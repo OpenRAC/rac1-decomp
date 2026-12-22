@@ -44,7 +44,4 @@ enum CardMenuFlags {
     CARD_FLAG_AUTO_SAVE_FAILED = 0x400
 };
 
-/* What the card code does next (MemoryCardState.err). */
-enum CardCommand { CARD_DO_NOTHING = -1, CARD_DO_FORMAT = 3, CARD_DO_LOOK_FOR_SAVES = 7, CARD_DO_CREATE_SAVE = 9 };
-
 #endif /* ENUMS_CARD_MENU_H */

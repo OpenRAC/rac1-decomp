@@ -39,7 +39,7 @@ float kerwan_help_message_selector[] DATA_SECTION(D_L03_0015F674) = {
 #include "data_inc/l03/D_L03_0015F674.inc"
 };
 
-u32 helga_big_head_cutscene_adjustment[10] DATA_SECTION(D_L03_0015F680) = {0};
+u32 big_head_cutscene_camera_pullback_l03[10] DATA_SECTION(D_L03_0015F680) = {0};
 
 u32 kerwan_game_mode[2] DATA_SECTION(D_L03_0015F6A8) = {0};
 
@@ -53,9 +53,9 @@ float kerwan_hero_double_tap_timer[] DATA_SECTION(D_L03_0015F758) = {
 #include "data_inc/l03/D_L03_0015F758.inc"
 };
 
-u32 kerwan_usage_event_timer DATA_SECTION(D_L03_0015F768) = 0;
+u32 look_usage_timer DATA_SECTION(D_L03_0015F768) = 0;
 
-u32 kerwan_usage_event_count[] DATA_SECTION(D_L03_0015F76C) = {
+u32 look_usage_count[] DATA_SECTION(D_L03_0015F76C) = {
 #include "data_inc/l03/D_L03_0015F76C.inc"
 };
 
@@ -313,7 +313,7 @@ u32 D_L03_001607A0[] DATA_SECTION(D_L03_001607A0) = {
 #include "data_inc/l03/D_L03_001607A0.inc"
 };
 
-u32 kerwan_red_ship_update_slot[] DATA_SECTION(D_L03_001607F0) = {
+u32 last_ship_update_function[] DATA_SECTION(D_L03_001607F0) = {
 #include "data_inc/l03/D_L03_001607F0.inc"
 };
 
@@ -525,49 +525,49 @@ u32 kerwan_water_patch_count[] DATA_SECTION(D_L03_00161358) = {
 #include "data_inc/l03/D_L03_00161358.inc"
 };
 
-u32 metropolis_train_carriage_spacing[] DATA_SECTION(D_L03_001613F0) = {
+u32 train_coupling_length[] DATA_SECTION(D_L03_001613F0) = {
 #include "data_inc/l03/D_L03_001613F0.inc"
 };
 
-u32 kerwan_moby573_spawn_d0_record[] DATA_SECTION(D_L03_00161950) = {
+u32 robot_dog_suck_anims[] DATA_SECTION(D_L03_00161950) = {
 #include "data_inc/l03/D_L03_00161950.inc"
 };
 
-float kerwan_hit_knock_height DATA_SECTION(D_L03_00161960) =
+float rocket_robot_hit_height DATA_SECTION(D_L03_00161960) =
 #include "data_inc/l03/D_L03_00161960.inc"
     ;
 
-float kerwan_path_enemy_knockback_horizontal_distance DATA_SECTION(D_L03_00161964) =
+float rocket_robot_hit_distance DATA_SECTION(D_L03_00161964) =
 #include "data_inc/l03/D_L03_00161964.inc"
     ;
 
-float kerwan_path_enemy_knockback_horizontal_deceleration[] DATA_SECTION(D_L03_00161968) = {
+float rocket_robot_hit_drag[] DATA_SECTION(D_L03_00161968) = {
 #include "data_inc/l03/D_L03_00161968.inc"
 };
 
-u32 kerwan_path_enemy_spawn_counter DATA_SECTION(D_L03_00161974) = 0;
+u32 rocket_robot_counter DATA_SECTION(D_L03_00161974) = 0;
 
-float kerwan_mine_layer_kill_knock_speed DATA_SECTION(D_L03_00161978) =
+float mine_layer_kill_gravity DATA_SECTION(D_L03_00161978) =
 #include "data_inc/l03/D_L03_00161978.inc"
     ;
 
-float kerwan_mine_layer_hit_knock_speed DATA_SECTION(D_L03_0016197C) =
+float mine_layer_hit_gravity DATA_SECTION(D_L03_0016197C) =
 #include "data_inc/l03/D_L03_0016197C.inc"
     ;
 
-float mine_layer_nonlethal_knockback_horizontal_speed_scale_gp DATA_SECTION(D_L03_00161980) =
+float mine_layer_hit_distance DATA_SECTION(D_L03_00161980) =
 #include "data_inc/l03/D_L03_00161980.inc"
     ;
 
-float mine_layer_nonlethal_knockback_vertical_launch_input_gp DATA_SECTION(D_L03_00161984) =
+float mine_layer_hit_height DATA_SECTION(D_L03_00161984) =
 #include "data_inc/l03/D_L03_00161984.inc"
     ;
 
-float mine_layer_lethal_knockback_horizontal_speed_scale_gp DATA_SECTION(D_L03_00161988) =
+float mine_layer_kill_distance DATA_SECTION(D_L03_00161988) =
 #include "data_inc/l03/D_L03_00161988.inc"
     ;
 
-float mine_layer_lethal_knockback_vertical_launch_input_gp DATA_SECTION(D_L03_0016198C) =
+float mine_layer_kill_height DATA_SECTION(D_L03_0016198C) =
 #include "data_inc/l03/D_L03_0016198C.inc"
     ;
 
@@ -661,7 +661,7 @@ float kerwan_big_head_scale DATA_SECTION(D_L03_00161C34) =
 #include "data_inc/l03/D_L03_00161C34.inc"
     ;
 
-char helga_dialogue_script[8] DATA_SECTION(D_L03_00161C38) =
+char helga_dialogue_name[8] DATA_SECTION(D_L03_00161C38) =
 #include "data_inc/l03/D_L03_00161C38.inc"
     ;
 

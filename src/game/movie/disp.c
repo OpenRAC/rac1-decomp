@@ -1,3 +1,10 @@
+/*
+ * Shows the unpacked pictures of a film: the packet that sends one to the GS, and the two interrupts that send the
+ * next one and free it.
+ *
+ * movie/disp.cpp in the original source; text 0x23C5E0-0x23C9C0. Name and boundary from the NTSC split of this
+ * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "structs/dma_regs.h"
@@ -6,19 +13,11 @@
 #include "data/executable.h"
 #include "core/gs/put_draw_env.h"
 
-/*
- * movie/disp.cpp in the original source; text 0x23C5E0-0x23C9C0.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern int draw_buffer_address MACRO_ADDR;
 extern DisplayBuffers *active_fs_aa_buffer MACRO_ADDR;
 
 #define BLOCK 16 /* the IPU gives blocks of 16 by 16 pixels, row by row from the top, then the next column */
 #define BLOCK_BYTES (BLOCK * BLOCK * 4)
-#define GIF_IMAGE (2UL << 58) /* GIF tag: the rows behind it are pixels */
-#define DMA_END 0x70000000
 
 /* Makes the packet that sends a picture of a movie to the GS, block by block, and then draws it in the picture that
    the TV shows. */

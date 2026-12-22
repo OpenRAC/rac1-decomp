@@ -7,7 +7,7 @@
 
 extern void PlayMovieEntryIfIdle(int);
 extern void start_scene(int);
-extern void handle_pause_input(void);
+extern void update_play_frame(void);
 extern void play_queued_movie(void);
 extern void queue_language_zero_movie(int);
 extern void queue_movie_with_game_language(int);

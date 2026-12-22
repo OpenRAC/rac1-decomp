@@ -9,15 +9,15 @@ float D_L13_00166380[] DATA_SECTION(D_L13_00166380) = {
 #include "data_inc/l13/D_L13_00166380.inc"
 };
 
-u32 jet_camera47[80] DATA_SECTION(D_L13_00167000) = {0};
+u32 gemlik_camera[80] DATA_SECTION(D_L13_00167000) = {0};
 
 u32 gemlik_camera_pos[4] DATA_SECTION(D_L13_00167140) = {0};
 
-u32 fighter_jet_radar_rotation[12] DATA_SECTION(D_L13_00167150) = {0};
+u32 gemlik_camera_rot[12] DATA_SECTION(D_L13_00167150) = {0};
 
-u32 gemlik_player_camera[116] DATA_SECTION(D_L13_00167180) = {0};
+u32 gemlik_current_camera[116] DATA_SECTION(D_L13_00167180) = {0};
 
-u32 fighter_jet_offscreen_arrow_reference_rotation_matrix[4] DATA_SECTION(D_L13_00167350) = {0};
+u32 gemlik_camera_matrix[4] DATA_SECTION(D_L13_00167350) = {0};
 
 u32 fighter_jet_target_selection_offset_vector[] DATA_SECTION(D_L13_00167360) = {
 #include "data_inc/l13/D_L13_00167360.inc"
@@ -31,7 +31,7 @@ u32 D_L13_0016CB00[] DATA_SECTION(D_L13_0016CB00) = {
 #include "data_inc/l13/D_L13_0016CB00.inc"
 };
 
-u32 l13_cutscene_target_effect_controller[164] DATA_SECTION(D_L13_0016CBE0) = {0};
+u32 gemlik_cutscene_state[164] DATA_SECTION(D_L13_0016CBE0) = {0};
 
 u32 gemlik_view_tan_half_fov[420] DATA_SECTION(D_L13_0016CE70) = {0};
 
@@ -63,7 +63,7 @@ u8 D_L13_00170041[] DATA_SECTION(D_L13_00170041) = {
 #include "data_inc/l13/D_L13_00170041.inc"
 };
 
-u32 coll_hit_1638[6] DATA_SECTION(D_L13_001741C0) = {0};
+u32 gemlik_coll_hit[6] DATA_SECTION(D_L13_001741C0) = {0};
 
 u32 gemlik_coll_hit_moby[2] DATA_SECTION(D_L13_001741D8) = {0};
 
@@ -71,9 +71,9 @@ u32 fighter_jet_rocket_explosion_effect_vector[8] DATA_SECTION(D_L13_001741E0) =
 
 u32 gemlik_trail_direction_source[4128] DATA_SECTION(D_L13_00174200) = {0};
 
-u32 sphere_hits_ed158[128] DATA_SECTION(D_L13_00178280) = {0};
+u32 gemlik_sphere_moby_hits[128] DATA_SECTION(D_L13_00178280) = {0};
 
-u32 l13_moby_hit_entries[] DATA_SECTION(D_L13_00178480) = {
+u32 gemlik_moby_hits[] DATA_SECTION(D_L13_00178480) = {
 #include "data_inc/l13/D_L13_00178480.inc"
 };
 
@@ -339,7 +339,7 @@ u16 D_L13_001B0026[] DATA_SECTION(D_L13_001B0026) = {
 #include "data_inc/l13/D_L13_001B0026.inc"
 };
 
-u32 walker_paths[240] DATA_SECTION(D_L13_001B0AB0) = {0};
+u32 gemlik_paths[240] DATA_SECTION(D_L13_001B0AB0) = {0};
 
 u32 D_L13_001B0E70[] DATA_SECTION(D_L13_001B0E70) = {
 #include "data_inc/l13/D_L13_001B0E70.inc"
@@ -1635,7 +1635,7 @@ u32 l13_gemlik_pool_tile_settings[] DATA_SECTION(D_L13_001CAE00) = {
 #include "data_inc/l13/D_L13_001CAE00.inc"
 };
 
-u32 gemlik_turret_hud_pip_strip[] DATA_SECTION(D_L13_001CBEE0) = {
+u32 jet_hud_rocket_shape[] DATA_SECTION(D_L13_001CBEE0) = {
 #include "data_inc/l13/D_L13_001CBEE0.inc"
 };
 
@@ -1647,7 +1647,7 @@ u32 l13_fighter_jet_radar_icon_definitions[] DATA_SECTION(D_L13_001CC038) = {
 #include "data_inc/l13/D_L13_001CC038.inc"
 };
 
-u32 jet_boarding_group_ids[] DATA_SECTION(D_L13_001CC068) = {
+u32 classes_off_in_flight[] DATA_SECTION(D_L13_001CC068) = {
 #include "data_inc/l13/D_L13_001CC068.inc"
 };
 

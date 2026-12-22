@@ -17,7 +17,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
     }
 
     if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + MAP_WITH_ALT_LAYOUT : level,
+        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + OTHER_MAP : level,
                             g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
@@ -25,8 +25,8 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         /* BUG: this never runs, as the address is not 0. It was to put the map in the middle. */
         s32 *p = map_pan_x;
         if (p == 0) {
-            p[level] = MAP_WHOLE / 2;
-            p[level + 20] = MAP_WHOLE / 2;
+            p[level] = PAN_WHOLE_MAP / 2;
+            p[level + MAP_COUNT] = PAN_WHOLE_MAP / 2;
         }
     }
 
@@ -65,9 +65,9 @@ void update_map_icons(s32 level, s32 center_on_hero) {
             } else {
                 if (level == g_current_level_index) {
                     if (menu_action_messages[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->x,
-                                            menu_action_messages[icon->id]->y);
-                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->angle;
+                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->pos.x,
+                                            menu_action_messages[icon->id]->pos.y);
+                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->rot.z;
                     }
                 } else {
                     world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
@@ -86,7 +86,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = mission_list.missions[icon->link].status == MISSION_OPEN;
+            icon->active = mission_list.missions[icon->link].status == MISSION_IS_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;

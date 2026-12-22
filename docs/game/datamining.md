@@ -12,7 +12,6 @@ Documentation only; nothing here proposes a code change.
 - **SDK 2.5.x libraries**, libpad2 + libdbc, 989snd ([§8](#8-libraries-and-versions)).
 - **Region and save folder come from `SYSTEM.CNF`** at boot: `BESCES-50916RATCHET` (verified) ([§9](#9-file-system-region-and-language)).
 - **Designer errors name ~25 moby class ids** (Footsoldier 28, MineBot 923/1401, ...) ([mobys.md](mobys.md#classes-named-by-retail-debug-strings)).
-- **Corrections** to `datamined-reverse-engineering.md` ([§12](#12-corrections-to-datamined_reverse_engineeringmd)).
 
 Labels: **verified** = read from `baserom/` bytes or matched C; **inferred**
 = reasonable reading, not proven; **untested in game** = static only.
@@ -24,22 +23,23 @@ them out differently (debug-menu strings 0x40 lower in every `lit.bin`;
 memory map 0x1E8B50 in level 00 vs 0x1E8080 in the ELF), so the xref
 columns there are unreliable.
 
-Older notes (source files, `CardState`, save chunk ids, hub functions):
-[`docs/game/datamined-reverse-engineering.md`](datamined-reverse-engineering.md).
+The strings of the executable (source files, states of the memory card menu, messages) are in
+[datamined-reverse-engineering.md](datamined-reverse-engineering.md); what a save holds is in
+[disc_and_memory_card.md](disc_and_memory_card.md#what-a-save-holds).
 
 ---
 
 ## 1. Hidden button-code system
 
-`func_L00_00284410` (`src/overlays/shared/pause_menu.c`, matched, 512
+`process_unlock_code_input` (`src/overlays/shared/pause_menu.c`, matched, 512
 bytes, identical in all 19 levels), called each frame from the page-menu
-update `func_L00_00277A88` (line 356). The page menu is case 3 of the
-game-mode switch in `func_L00_002465F8` (`level_runtime_and_menus.c`): pause / map /
+update `update_pause_menu`. The page menu is case 3 of the
+game-mode switch in `run_level_main_loop` (`level_runtime_and_menus.c`): pause / map /
 planet select. **verified**
 
 ### 1.1 Input
 
-Reads `D_0013CA40` (`PadState`; bits: [data-structures.md](data-structures.md#button-bits)):
+Reads `g_controller_state` (`PadState`; bits: [data-structures.md](data-structures.md#button-bits)):
 
 - `held_unmasked & 0xF == 6`: **R2 and L1 held, L2 and R1 not**
   (shoulder-bit names **inferred** from the standard layout).
@@ -48,15 +48,15 @@ Reads `D_0013CA40` (`PadState`; bits: [data-structures.md](data-structures.md#bu
   and Cross ignored.
 - Stick flicks count as D-pad presses; `_unmasked` undoes the mirror swap,
   so physical buttons always apply. **verified (code)**
-- Symbols go into `D_L00_001BA838` (`short[20]`). The count
-  `D_L00_001604B8` resets **only when the chord is released**; after 20
+- Symbols go into `unlock_code_input` (`short[20]`). The count
+  `unlock_code_input_count` resets **only when the chord is released**; after 20
   presses input stops, so one attempt per chord hold. **verified**
 
 ### 1.2 Matching
 
 On the 20th symbol, try `index = 2 .. 0x92`: match if
 `buf[j] == T[((j + 1) * index) & 0xFF]` for all 20 `j`, `T` = 256-byte
-table `D_L00_001B9F20` (values 0-5). First match wins; `code = index - 2`.
+table `unlock_code_key_table` (values 0-5). First match wins; `code = index - 2`.
 `T` is identical in all levels (0x1B9F20 in 00/07, 0x1BA320 in
 01/10/12/16, ...). Codes 0x7D, 0x7F, 0x88, 0x8C duplicate lower codes and
 never match; all four are in the no-effect range. **verified**
@@ -65,30 +65,30 @@ never match; all four are in the no-effect range. **verified**
 
 | Codes | Effect | Target (verified) | Meaning |
 |---|---|---|---|
-| 0x00-0x24 | `D_0013D5C8[c] = 1; D_0013D5F0[c] = 1` | 37-byte per-item arrays | item owned / item obtained (**verified**: `GiveItem` `func_L00_002618D8` in `moby_ground_collision.c` sets the same two arrays; `func_0020C940` in `src/game/gameplay/missionfunc.c` tests them as condition types 2 and 3) |
-| 0x25-0x36 | `UnlockPlanet(c - 0x24)` (`func_L00_00261848`) | `D_0013DE48[1..18]` + `gGalaxyList` | planets 1-18, Novalis to Veldin (return) (**verified** call; planet order from `docs/build/overlays.md`) |
-| 0x37-0x3C | `gSpecialItems[c - 0x37] = 1` (`D_0013D490`) | first 6 special-item flags | index 0 is the Zoomerator in the memory map that `config/names.tsv` cites (**inferred** for 1-5) |
-| 0x3D-0x5A | if `gSkillPoints[c - 0x3D] == 0`: set it, `func_0022EE28(1,0,0)`, `ShowBanner(0x53DB, -1)` | 30 skill-point flags (`D_0013D510`) | the same three steps the game uses for every real skill-point award (e.g. `l08_batalia/commando_deserter_and_effects.c:1338`, `shared/hero_gadget_use.c:1469`) (**verified**) |
+| 0x00-0x24 | `item_available[c] = 1; items_acquired[c] = 1` | 37-byte per-item arrays | item owned / item obtained (**verified**: `grant_inventory_item` in `moby_ground_collision.c` sets the same two arrays; `check_mission_condition` in `src/game/gameplay/missionfunc.c` tests them as condition types 2 and 3) |
+| 0x25-0x36 | `UnlockPlanet(c - 0x24)` (`unlock_planet`) | `level_available[1..18]` + `gGalaxyList` | planets 1-18, Novalis to Veldin (return) (**verified** call; planet order from `docs/build/overlays.md`) |
+| 0x37-0x3C | `gSpecialItems[c - 0x37] = 1` (`gSpecialItems`) | first 6 special-item flags | `enum SpecialItem` in `include/enums/special_item.h`: Zoomerator, Raritanium, Codebot, 3 not known, Premium and Ultra Nanotech |
+| 0x3D-0x5A | if `gSkillPoints[c - 0x3D] == 0`: set it, `allocate_voice_for_bank_entry(1,0,0)`, `ShowBanner(0x53DB, -1)` | 30 skill-point flags (`gSkillPoints`) | the same three steps the game uses for every real skill-point award (e.g. in `l08_batalia/commando_deserter_and_effects.c` and `shared/hero_gadget_use.c`) (**verified**) |
 | 0x5B-0x90 | nothing | | |
 
 - Item codes set the raw flags only: no banner, starting ammo
-  (`D_0013D530`), quick-select entry (`D_00141FA0`) or equip, unlike
-  `GiveItem`. **verified (code comparison)**
+  (`weapon_ammo_counts`), quick-select entry (`quick_select_items`) or equip, unlike
+  `grant_inventory_item`. **verified (code comparison)**
 - Item names: † = pinned by names.tsv anchors (`gHaveHeliPack` 0x13D5CA =
   id 2, `gHaveMorphORay` 0x15, `gHaveMagneboots` 0x1C, `gHaveHologuise`
   0x1F, `gHaveMapOMatic` 0x21, `gHavePersuader` 0x23). The others come from
   the pickup messages and moby classes in the level-00 data (**verified**,
-  `include/enums/item_id.h`), except ids 1 and 0x24:
-  - `D_L00_00179BC0` item type (stride 0x4C): ids 2-4 back, 5-7 head,
+  `include/enums/item_id.h`), except ids 1 and 0x24, which have no message:
+  - `item_defs` item type (stride 0x4C): ids 2-4 back, 5-7 head,
     0x1C-0x1E feet, 8-0x20 hand.
-  - Ammo table `D_L00_001C43B0`: nonzero for exactly the 11 ammo weapons
+  - Ammo table `item_price_table`: nonzero for exactly the 11 ammo weapons
     (0xA, 0xB, 0xD, 0xF, 0x10, 0x11, 0x13, 0x14, 0x17, 0x18, 0x19).
-  - Banner text ids `D_L00_001B06C0[id]` look like `level × 1000 + n`
+  - Banner text ids `item_pickup_banner_ids[id]` look like `level × 1000 + n`
     (3015 Heli-Pack → Kerwan, 11012 Thruster-Pack → Pokitaru, 12006
     Hydro-Pack → Hoven, 10011 Magneboots → Orxon, 5014 R.Y.N.O. → Rilgar),
     matching where they are found (**inferred**).
 - Likely a leftover QA unlock system, unrelated to `gCheats`
-  (`D_0015EEB0`) or the save's cheat blocks (**inferred**). The flags are
+  (`gCheats`) or the save's cheat blocks (**inferred**). The flags are
   saved: test on a throwaway save.
 
 ### 1.4 All 91 working codes
@@ -100,7 +100,7 @@ derivation, **untested in game**.
 | Code | Index | Buttons (hold R2+L1, then press) | Effect |
 |---|---|---|---|
 | 0x00 | 2 | `□ ○ ← ← → → → □ ↓ □ ↑ ↑ ↓ ← → → ○ ↑ ○ ↑` | item 0x00 (id 0, no item type): owned + obtained flags |
-| 0x01 | 3 | `↓ ← ↓ → ← ↓ ↓ ↑ ↑ → □ ↑ □ ↑ ○ ↓ ↑ □ ← ←` | item 0x01 (id 1, back-slot item, unidentified): owned + obtained flags |
+| 0x01 | 3 | `↓ ← ↓ → ← ↓ ↓ ↑ ↑ → □ ↑ □ ↑ ○ ↓ ↑ □ ← ←` | item 0x01 (the plain pack, `ITEM_PLAIN_PACK`): owned + obtained flags |
 | 0x02 | 4 | `○ ← → □ □ ↑ ← → ↑ ↑ ↑ ↓ ↓ → ← ↓ ○ ↑ → ←` | item 0x02 Heli-Pack †: owned + obtained flags |
 | 0x03 | 5 | `□ → ← □ □ → □ ↑ ○ ○ ← ← ↑ ↑ ○ ← → ↑ → □` | item 0x03 Thruster-Pack: owned + obtained flags |
 | 0x04 | 6 | `← → ↓ ↑ → ↑ ↑ ↓ □ ← → ↑ → ↑ ↑ ↓ ↑ ↓ ○ ↓` | item 0x04 Hydro-Pack: owned + obtained flags |
@@ -135,7 +135,7 @@ derivation, **untested in game**.
 | 0x21 | 35 | `□ ↑ → ↓ □ □ □ ↑ ↑ ← → □ → → ↓ ↓ ↓ ← → ←` | item 0x21 Map-o-Matic †: owned + obtained flags |
 | 0x22 | 36 | `↑ ↑ ↓ □ ↓ ↑ ← → ○ ← ↓ ○ ↑ → ← ↓ □ □ ↓ ↓` | item 0x22 Bolt Grabber: owned + obtained flags |
 | 0x23 | 37 | `□ ○ ← ↑ → ↓ ↓ ↑ → ○ ↓ ← ↑ ← ↓ ← ○ ○ → ↓` | item 0x23 Persuader †: owned + obtained flags |
-| 0x24 | 38 | `○ → ○ → □ ↓ → ↓ ← □ ○ → ↓ □ → ↓ ↑ ↓ □ →` | item 0x24 (id 0x24, unidentified): owned + obtained flags |
+| 0x24 | 38 | `○ → ○ → □ ↓ → ↓ ← □ ○ → ↓ □ → ↓ ↑ ↓ □ →` | item 0x24 (`ITEM_DEVASTATOR_36`, the Rocket launcher of the hoverboard): owned + obtained flags |
 | 0x25 | 39 | `□ → ○ ↑ ← → → → → ↑ → ↑ ↑ ○ ← → ↓ □ □ →` | UnlockPlanet(1) — Novalis |
 | 0x26 | 40 | `↑ ← ↓ ○ → ← ↑ ↓ ← □ □ → ← ↓ ← → ← ↓ → →` | UnlockPlanet(2) — Aridia |
 | 0x27 | 41 | `← ↑ → □ ↓ □ ○ ↑ ↑ ○ ← ← ↓ ↓ □ □ → → ← ↓` | UnlockPlanet(3) — Kerwan |
@@ -154,42 +154,42 @@ derivation, **untested in game**.
 | 0x34 | 54 | `□ ↓ ○ ↑ → ○ ← ○ → ← ↑ □ □ ○ ↑ ↓ ↑ ← □ →` | UnlockPlanet(16) — Kalebo III |
 | 0x35 | 55 | `← □ □ ○ → ○ → □ → ○ → ↑ ↑ □ ← → ○ ↓ ↓ →` | UnlockPlanet(17) — Drek's Fleet |
 | 0x36 | 56 | `→ → ← → ↑ ← □ ← → ↓ ← ○ ↑ □ ↑ → □ ← ↑ ↓` | UnlockPlanet(18) — Veldin (return) |
-| 0x37 | 57 | `← ○ ↑ ↓ ○ ← ← → ↓ → ○ ↓ □ → → □ ↑ □ ↑ ○` | special-item flag 0 (Zoomerator †) |
-| 0x38 | 58 | `→ ○ ↓ → ○ ↑ ↑ ↓ → ○ □ □ → ↑ ↑ ○ ↓ □ → □` | special-item flag 1 |
-| 0x39 | 59 | `↑ ← ↑ ← □ ↑ ○ ↑ → → ○ ↓ → → ○ ○ □ ○ ↓ ↑` | special-item flag 2 |
+| 0x37 | 57 | `← ○ ↑ ↓ ○ ← ← → ↓ → ○ ↓ □ → → □ ↑ □ ↑ ○` | special-item flag 0 (Zoomerator) |
+| 0x38 | 58 | `→ ○ ↓ → ○ ↑ ↑ ↓ → ○ □ □ → ↑ ↑ ○ ↓ □ → □` | special-item flag 1 (Raritanium) |
+| 0x39 | 59 | `↑ ← ↑ ← □ ↑ ○ ↑ → → ○ ↓ → → ○ ○ □ ○ ↓ ↑` | special-item flag 2 (Codebot) |
 | 0x3a | 60 | `← ↓ ↓ ← ↑ ← □ → ← ← ↑ ↓ → ↑ ↓ ← ← → ○ ○` | special-item flag 3 |
-| 0x3b | 61 | `→ ← ↑ ○ → □ ↑ → □ ↑ ↓ ○ □ ← ← ↓ ↓ ○ ↓ ↓` | special-item flag 4 |
-| 0x3c | 62 | `↓ □ → → □ ○ □ ← □ ↓ ↑ → ○ □ ○ → → ↑ ○ ↑` | special-item flag 5 |
-| 0x3d | 63 | `↓ □ ○ ← ↑ ← → → ← ← → ○ ↑ ○ ↑ ← → □ → ←` | skill point 0 (Take Aim †) |
-| 0x3e | 64 | `↓ → ← → ↓ → ← → ↓ → ← → ↓ → ← → ↓ → ← →` | skill point 1 |
-| 0x3f | 65 | `↑ ↓ ← ○ □ ↑ → ← ← → ↑ → → □ ← □ ↓ ↑ → □` | skill point 2 |
-| 0x40 | 66 | `→ ↓ ← ← ○ ↓ ○ □ ↑ ↑ → ↑ ↑ ↑ ↓ → ↑ □ → ↑` | skill point 3 |
-| 0x41 | 67 | `□ ↑ ↑ → ↓ ↑ ○ ↑ ↓ → ↑ ↑ □ ↑ → ↓ ○ ○ □ ←` | skill point 4 |
-| 0x42 | 68 | `○ □ ← □ ↑ → ○ → □ ← ← ↓ ○ □ ← ↓ ↓ → → ←` | skill point 5 |
-| 0x43 | 69 | `□ → ← □ ↓ → ↓ ↑ ○ □ ↓ ← → ← ← ← □ ↓ ○ □` | skill point 6 |
-| 0x44 | 70 | `↑ ↓ □ ↑ ← □ → ↓ ← ← □ ↑ □ ↑ ↓ ↓ □ ← ○ ↓` | skill point 7 |
-| 0x45 | 71 | `↓ □ ○ ← ← ↑ → → → ← ↓ ↑ ↑ → ← → ↑ ○ □ ↓` | skill point 8 |
-| 0x46 | 72 | `↑ □ ↑ → ← ○ → ↓ □ ↓ ↑ ↓ ← ← → → → □ ← ○` | skill point 9 |
-| 0x47 | 73 | `← ↑ ← ↑ ○ ○ → ↑ ↓ ↓ □ ↓ → ○ ↓ □ → ○ ← ↓` | skill point 10 |
-| 0x48 | 74 | `○ ↑ ↓ ↑ ○ ← ← ← ○ ↓ □ ↓ ↑ → ← ○ → ↓ □ →` | skill point 11 |
-| 0x49 | 75 | `○ ↑ ↑ ↑ ← ↑ ↓ ← □ ↓ ← ↓ ← ↓ ○ ○ ↑ ↑ ↓ ○` | skill point 12 |
-| 0x4a | 76 | `→ → ↓ ↓ □ → □ ↓ ↓ → ○ □ ○ ↑ ○ ← → ← □ ←` | skill point 13 |
-| 0x4b | 77 | `→ ○ ○ ↓ → ○ ↑ ← → □ ↓ ↑ □ □ ↓ ↓ ○ ↑ ↑ ○` | skill point 14 |
-| 0x4c | 78 | `→ ↑ → → ↑ ↑ ○ → □ → ↑ ← □ ○ ↑ → □ □ ○ ↑` | skill point 15 |
-| 0x4d | 79 | `↓ → → ← ↑ ↓ ← ↓ → ↑ ○ ↓ ↓ ↑ ↑ ← ↓ □ ← ↑` | skill point 16 |
-| 0x4e | 80 | `← ○ ← ↓ □ → ↓ → ↓ → → ← □ ↓ ○ → ← ○ ← ↓` | skill point 17 |
-| 0x4f | 81 | `↓ ○ ← ○ □ → ← □ → ↑ → ← ○ □ → □ ↓ □ ↓ ↑` | skill point 18 |
-| 0x50 | 82 | `↑ □ □ ↑ ○ ← ↓ □ → ↓ ↑ ↑ ↑ □ ○ → ○ ↓ ↑ ←` | skill point 19 |
-| 0x51 | 83 | `↓ □ □ → ↓ → □ → □ ↓ ↓ ↓ ← → ← ↓ ↓ → ← □` | skill point 20 |
-| 0x52 | 84 | `↑ ← ← ← □ → → ○ ○ ↑ ↑ ← ○ → ← ↓ ↑ → ← □` | skill point 21 |
-| 0x53 | 85 | `→ ↑ → ↑ ○ ○ ↓ ← ○ ↑ ○ ← ↓ □ ↑ ← □ □ ↓ □` | skill point 22 |
-| 0x54 | 86 | `← ↓ □ ← ↓ ○ ↑ ○ ← ↑ □ ← ← ↓ → ↓ ○ → ↑ □` | skill point 23 |
-| 0x55 | 87 | `→ ↓ □ ↑ □ → ↓ □ ← ↑ ○ □ ← ↑ □ → → → ○ ←` | skill point 24 |
-| 0x56 | 88 | `← ○ ← ↓ □ □ ← ← ↑ → → → ↓ ↓ ↑ → ↑ ↓ □ →` | skill point 25 |
-| 0x57 | 89 | `↓ □ ← □ ○ ↑ ← → □ ← → ↑ □ ↓ ← □ □ → ↑ ○` | skill point 26 |
-| 0x58 | 90 | `↑ ↓ → ← ↑ ← ← ↓ ↑ ↓ ↓ → ↑ ← ↑ ○ □ ↑ ↓ ←` | skill point 27 |
-| 0x59 | 91 | `↓ ○ → ↓ → ○ □ ↑ ↑ □ □ ○ ↓ □ → ○ ← ↑ ↑ ←` | skill point 28 |
-| 0x5a | 92 | `↑ □ □ → ← ↑ ↓ → ← → ○ ← ↓ ← □ ← ← ↓ ↑ ↓` | skill point 29 |
+| 0x3b | 61 | `→ ← ↑ ○ → □ ↑ → □ ↑ ↓ ○ □ ← ← ↓ ↓ ○ ↓ ↓` | special-item flag 4 (Premium Nanotech) |
+| 0x3c | 62 | `↓ □ → → □ ○ □ ← □ ↓ ↑ → ○ □ ○ → → ↑ ○ ↑` | special-item flag 5 (Ultra Nanotech) |
+| 0x3d | 63 | `↓ □ ○ ← ↑ ← → → ← ← → ○ ↑ ○ ↑ ← → □ → ←` | skill point 0 `SKILL_POINT_NOVALIS_FIGHTER` |
+| 0x3e | 64 | `↓ → ← → ↓ → ← → ↓ → ← → ↓ → ← → ↓ → ← →` | skill point 1 `SKILL_POINT_ARIDIA_SWINGSHOT` |
+| 0x3f | 65 | `↑ ↓ ← ○ □ ↑ → ← ← → ↑ → → □ ← □ ↓ ↑ → □` | skill point 2 `SKILL_POINT_ARIDIA_SHIPS` |
+| 0x40 | 66 | `→ ↓ ← ← ○ ↓ ○ □ ↑ ↑ → ↑ ↑ ↑ ↓ → ↑ □ → ↑` | skill point 3 `SKILL_POINT_KERWAN_STATUE` |
+| 0x41 | 67 | `□ ↑ ↑ → ↓ ↑ ○ ↑ ↓ → ↑ ↑ □ ↑ → ↓ ○ ○ □ ←` | skill point 4 `SKILL_POINT_KERWAN_BLIMP` |
+| 0x42 | 68 | `○ □ ← □ ↑ → ○ → □ ← ← ↓ ○ □ ← ↓ ↓ → → ←` | skill point 5 `SKILL_POINT_KERWAN_QWARK_BOT` |
+| 0x43 | 69 | `□ → ← □ ↓ → ↓ ↑ ○ □ ↓ ← → ← ← ← □ ↓ ○ □` | skill point 6 `SKILL_POINT_EUDORA_VEHICLES` |
+| 0x44 | 70 | `↑ ↓ □ ↑ ← □ → ↓ ← ← □ ↑ □ ↑ ↓ ↓ □ ← ○ ↓` | skill point 7 `SKILL_POINT_ALL_TRICKS` |
+| 0x45 | 71 | `↓ □ ○ ← ← ↑ → → → ← ↓ ↑ ↑ → ← → ↑ ○ □ ↓` | skill point 8 `SKILL_POINT_CHICKEN_TANK` |
+| 0x46 | 72 | `↑ □ ↑ → ← ○ → ↓ □ ↓ ↑ ↓ ← ← → → → □ ← ○` | skill point 9 `SKILL_POINT_FAST_RACE` |
+| 0x47 | 73 | `← ↑ ← ↑ ○ ○ → ↑ ↓ ↓ □ ↓ → ○ ↓ □ → ○ ← ↓` | skill point 10 `SKILL_POINT_QUEEN_WITH_WRENCH` |
+| 0x48 | 74 | `○ ↑ ↓ ↑ ○ ← ← ← ○ ↓ □ ↓ ↑ → ← ○ → ↓ □ →` | skill point 11 `SKILL_POINT_BATALIA_GRIND` |
+| 0x49 | 75 | `○ ↑ ↑ ↑ ← ↑ ↓ ← □ ↓ ← ↓ ← ↓ ○ ○ ↑ ↑ ↓ ○` | skill point 12 `SKILL_POINT_BATALIA_FIGHTER` |
+| 0x4a | 76 | `→ → ↓ ↓ □ → □ ↓ ↓ → ○ □ ○ ↑ ○ ← → ← □ ←` | skill point 13 `SKILL_POINT_BATALIA_TANKS` |
+| 0x4b | 77 | `→ ○ ○ ↓ → ○ ↑ ← → □ ↓ ↑ □ □ ↓ ↓ ○ ↑ ↑ ○` | skill point 14 `SKILL_POINT_GASPAR_AIRSHIPS` |
+| 0x4c | 78 | `→ ↑ → → ↑ ↑ ○ → □ → ↑ ← □ ○ ↑ → □ □ ○ ↑` | skill point 15 `SKILL_POINT_GASPAR_SHIPS` |
+| 0x4d | 79 | `↓ → → ← ↑ ↓ ← ↓ → ↑ ○ ↓ ↓ ↑ ↑ ← ↓ □ ← ↑` | skill point 16 `SKILL_POINT_ORXON_SCREAMER` |
+| 0x4e | 80 | `← ○ ← ↓ □ → ↓ → ↓ → → ← □ ↓ ○ → ← ○ ← ↓` | skill point 17 `SKILL_POINT_ORXON_FORCE_FIELD` |
+| 0x4f | 81 | `↓ ○ ← ○ □ → ← □ → ↑ → ← ○ □ → □ ↓ □ ↓ ↑` | skill point 18 `SKILL_POINT_BLARG_SHIPS` |
+| 0x50 | 82 | `↑ □ □ ↑ ○ ← ↓ □ → ↓ ↑ ↑ ↑ □ ○ → ○ ↓ ↑ ←` | skill point 19 `SKILL_POINT_POKITARU_CRATES` |
+| 0x51 | 83 | `↓ □ □ → ↓ → □ → □ ↓ ↓ ↓ ← → ← ↓ ↓ → ← □` | skill point 20 `SKILL_POINT_HOVEN_ANKLEBITERS` |
+| 0x52 | 84 | `↑ ← ← ← □ → → ○ ○ ↑ ↑ ← ○ → ← ↓ ↑ → ← □` | skill point 21 `SKILL_POINT_HOVEN_HELICOPTERS` |
+| 0x53 | 85 | `→ ↑ → ↑ ○ ○ ↓ ← ○ ↑ ○ ← ↓ □ ↑ ← □ □ ↓ □` | skill point 22 `SKILL_POINT_GEMLIK_CARGO_SHIPS` |
+| 0x54 | 86 | `← ↓ □ ← ↓ ○ ↑ ○ ← ↑ □ ← ← ↓ → ↓ ○ → ↑ □` | skill point 23 `SKILL_POINT_OLTANIS_STREET_LIGHTS` |
+| 0x55 | 87 | `→ ↓ □ ↑ □ → ↓ □ ← ↑ ○ □ ← ↑ □ → → → ○ ←` | skill point 24 `SKILL_POINT_OLTANIS_FIGHTERS` |
+| 0x56 | 88 | `← ○ ← ↓ □ □ ← ← ↑ → → → ↓ ↓ ↑ → ↑ ↓ □ →` | skill point 25 `SKILL_POINT_KALEBO_GRIND` |
+| 0x57 | 89 | `↓ □ ← □ ○ ↑ ← → □ ← → ↑ □ ↓ ← □ □ → ↑ ○` | skill point 26 `SKILL_POINT_KALEBO_TRICKS` |
+| 0x58 | 90 | `↑ ↓ → ← ↑ ← ← ↓ ↑ ↓ ↓ → ↑ ← ↑ ○ □ ↑ ↓ ←` | skill point 27 `SKILL_POINT_FLEET_HOLOGUISE` |
+| 0x59 | 91 | `↓ ○ → ↓ → ○ □ ↑ ↑ □ □ ○ ↓ □ → ○ ← ↑ ↑ ←` | skill point 28 `SKILL_POINT_FLEET_WATER` |
+| 0x5a | 92 | `↑ □ □ → ← ↑ ↓ → ← → ○ ← ↓ ← □ ← ← ↓ ↑ ↓` | skill point 29 `SKILL_POINT_VELDIN_COMMANDOS` |
 
 Reproduce it with this script (`python3 -I`, from the repo root):
 
@@ -208,16 +208,15 @@ for index in range(2, 0x93):
 
 **verified:**
 
-- `func_L00_002465F8` switches on `D_L00_0015F6A8` (`gGameMode`);
-  `case -1` calls `func_00216270`, `func_L00_001F4918` (4932 bytes) and
-  `func_L00_001F5C60` (4884 bytes), present in all 19 levels (candidate
-  names `DebugCameraUpdate` / `DebugCameraRender`).
-- `func_L00_001F5C60` (matched, `src/overlays/shared/debug_menu_and_text.c:523`)
+- `run_level_main_loop` switches on `level_game_mode` (`gGameMode`);
+  `case GAME_MODE_DEBUG_MENU` (-1) calls `UpdatePadL00`, `update_debug_menu` (4932 bytes) and
+  `draw_debug_menu` (4884 bytes), present in all 19 levels.
+- `draw_debug_menu` (matched, `src/overlays/shared/debug_menu_and_text.c`)
   draws the menu: 71 lui/addiu refs into level `lit` strings
-  0x15F108-0x15F3B8 (+3 from `func_L00_001F4918`). The ELF never
+  0x15F108-0x15F3B8 (+3 from `update_debug_menu`). The ELF never
   references them (hence 0 xrefs in `strings.tsv`). Title at (0x100,
   0x10): `I-5`.
-- State `debug_menu60` = `D_L00_0016C158`, initialised on every level start
+- Its state is `gDebugFreeCamLvl`, initialised on every level start
   (`level_runtime_and_menus.c`: 0x8 = 15, 0x38 = -1, ...).
 
 Pages (draw code + level-00 value tables):
@@ -231,23 +230,23 @@ Pages (draw code + level-00 value tables):
 | FOG | NearDst, NearInt, FarDst, FarInt, Color_R/G/B (`%.02f`) |
 | MISC | BattleCam, Actuator, AddSample, AddStart |
 
-Value tables: `D_L00_00160CD8` (off/on), `D_L00_00160D00` (control modes),
-`D_L00_00160D68`, `D_L00_00160D80`, `D_L00_00160DA0`, `D_L00_00160DB0`,
-`D_L00_00160DC8`, `D_L00_001C4128` (profiler modes).
+Value tables: `debug_menu_toggle_value_texts` (off/on), `debug_menu_control_mode_texts` (control modes),
+`debug_menu_draw_distance_override_texts`, `debug_menu_collision_mode_texts`, `debug_menu_television_mode_texts`, `debug_menu_screen_mode_texts`,
+`debug_menu_occlusion_mode_texts`, `debug_menu_profiler_mode_texts` (profiler modes).
 
 - AMMO uses development weapon names (**verified** strings): `Morpha-Ray`
   (Morph-o-Ray), `Inflato R`, `D. Droids` (Drone Device, **inferred**),
   `Agents` (Decoy Glove?, **inferred**).
 - `AddSample` / `AddStart` and `occ_samp.dat` / `occ_sample_deltas.dat`
-  (refs from `func_L00_001F4918` in every level): an in-game occlusion
+  (refs from `update_debug_menu` in every level): an in-game occlusion
   sample recorder (**inferred**); `TJB - No env sample point found!`
-  (`func_L00_002510F0`) is the run-time lookup (**inferred**).
+  (`apply_nearest_environment_sample`) is the run-time lookup (**inferred**).
 - Unreferenced pointer table at level-00 data `0x16C140`: `    sfx`,
   `  music`, ` dialog`, `ambient`, `  shell`, padded to 7 chars like a
   mixer header (**inferred**).
 - **Reachability (inferred):** stores to `0x15F6A8` across all level texts
-  use constants 0, 1, 3-7 or a restored saved mode (`func_001FD3E8`'s copy
-  at L00 0x202E48, `func_L00_00299B68`); none store -1, nor does the ELF.
+  use constants 0, 1, 3-7 or a restored saved mode (`update_mode_freeze`'s copy
+  at L00 0x202E48, `start_scene`); none store -1, nor does the ELF.
   names.tsv cites TCRF for "0xFFFFFFFF: Debug Menu", consistent with
   memory poking. The code is live, but no button path was found.
   **untested in game**
@@ -258,7 +257,7 @@ Value tables: `D_L00_00160CD8` (off/on), `D_L00_00160D00` (control modes),
 
 ### 3.1 `printf` is a stub
 
-`func_001E9730` (`STUB_printf`, `src/game/system/stub.c`, matched) is
+`STUB_printf` (`src/game/system/stub.c`, matched) is
 `void f(int, ...) {}`: 22 callers in the ELF, plus every level (memory map,
 `Transition to level %d`, `loaded irx modules`, `Unsupported language %d`,
 ...). An emulator breakpoint there would show all diagnostics
@@ -270,15 +269,15 @@ Value tables: `D_L00_00160CD8` (off/on), `D_L00_00160D00` (control modes),
 
 | String (verbatim) | Referenced from | Status |
 |---|---|---|
-| `\n*** MEMORY MAP ***\n\n` + 22 lines | `func_L00_00244AE0` (loaders), 19/19 | live, printed into the stub |
-| `TJB - No env sample point found!\n` | `func_L00_002510F0`, 19/19 | live |
+| `\n*** MEMORY MAP ***\n\n` + 22 lines | `start_level_from_files` (loaders), 19/19 | live, printed into the stub |
+| `TJB - No env sample point found!\n` | `apply_nearest_environment_sample`, 19/19 | live |
 | `Camera_CollPrimTest WARNING! - grid out of bounds! (RAR)\n` | 19/19 | live |
 | `!!!! Too many directional lights !!!! - Lighting will look bogus as a penalty.\n` | 19/19 + ELF | live |
-| `Tried to create moby and couldn't. Time: %d, oClass: %d\n` | `func_0020D348` copy, 19/19 | live |
-| `vu chain overflow - mobys dropped\n` | `func_0020E2B0` copy, 19/19 | live |
-| `Why doesn't this work?` | `func_00235218` copy, 19/19 + ELF | live |
-| `Paradox: This message does not exist` | `func_001FE540` (33 callers), 19/19 + ELF | live: fallback text for a missing message id (**inferred**) |
-| `Transition to level %d\n` | `func_L00_00277A88`, 19/19 | live |
+| `Tried to create moby and couldn't. Time: %d, oClass: %d\n` | `CreateMoby` copy, 19/19 | live |
+| `vu chain overflow - mobys dropped\n` | `DrawMobys` copy, 19/19 | live |
+| `Why doesn't this work?` | `print_register_values_and_halt` copy, 19/19 + ELF | live |
+| `Paradox: This message does not exist` | `msg_string` (33 callers), 19/19 + ELF | live: fallback text for a missing message id (**inferred**) |
+| `Transition to level %d\n` | `update_pause_menu`, 19/19 | live |
 | `main loop squirm! should never get here!` | 19/19 | live |
 | `camera update`, `sound update`, `system misc` | 19/19 | profiler bar labels (**inferred**) |
 | `sizeof(w_2legData) = %d bytes` | level 04 (Eudora) only | live in one level |
@@ -372,7 +371,7 @@ In every level: `Already got pilot helmet... deleting.`,
 Moved to [mobys.md](mobys.md#classes-named-by-retail-debug-strings)
 (verbatim strings, levels, update functions). Extra notes:
 
-- `docs/game/pvars.md` names 774 the Plumber (Novalis).
+- 774 is the plumber (Novalis and Batalia).
 - 794 reads as needing an effect moby (10).
 - Kinds named without class ids: `Hovertank`, `Turret`, `Paratrooper`,
   `Kamikaze`, `Shark`, `Ship`, `Bigship`, `train`.
@@ -381,7 +380,7 @@ Moved to [mobys.md](mobys.md#classes-named-by-retail-debug-strings)
 
 ## 7. Memory budget (the MEMORY MAP report)
 
-`func_L00_00244AE0` (loaders, all levels, still `INCLUDE_ASM`): called with
+`start_level_from_files` (`src/overlays/shared/level_gameplay_loading.c`): called with
 `(1, 0)` after each level load and `(0, full)` on quit. Nonzero first
 argument prints, into the stub (**verified**):
 
@@ -421,22 +420,22 @@ old libpad (**inferred**).
 
 ## 9. File system, region and language
 
-- **Boot reads `SYSTEM.CNF`** (**verified**): `InitOnce` (`func_00201E88`,
-  `src/game/system/initonce.c`) reads LBA 0x121:
+- **Boot reads `SYSTEM.CNF`** (**verified**): `InitOnce`
+  (`src/game/system/initonce.c`) reads LBA 0x121:
   `BOOT2 = cdrom0:\SCES_509.16;1\r\nVER = 2.00\r\nVMODE = PAL`.
-  PAL flag `D_0015EE80 = D_0015EF90 = (buf[0x33] != 'N')`. `func_00209A60`
+  PAL flag `pal_mode = pause_action_list_mode = (buf[0x33] != 'N')`. `memcard_get_name`
   (`src/game/system/memcard.c`) fills `/BA****-*****RATCHET` (byte 0x12 `E`
   replaces `A`, `P` would give `I`; product letters/digits copied): save
   folder `BESCES-50916RATCHET` with `icon.sys`, `static.ico`, `save%d.bin`.
 - **IRX order** (**verified**, matched): `LoadIRXModule` on entries 0x1C,
   0x1E, 0x20, 0x22, 0x24, **0x26 twice**, 0x2A, 0x2C, then 0x28.
 - **Language** (**verified** code, **inferred** library identity):
-  `func_0012D380` reads the OSD config word (bits 16-20, or bit 4 when bits
+  `sce_scf_get_language` reads the OSD config word (bits 16-20, or bit 4 when bits
   13-15 are zero), like libscf `sceScfGetLanguage`. `InitOnce` maps it to
-  `D_0015EE88`: English 1 → 0, French 2 → 2, Spanish 3 → 4, German 4 → 3,
+  `g_game_language`: English 1 → 0, French 2 → 2, Spanish 3 → 4, German 4 → 3,
   Italian 5 → 5; anything else prints `Unsupported language %d\n` and uses
   English 0. Six-slot per-language tables are indexed `language - 1`
-  clamped to 0 (`src/game/system/space.c:1842`).
+  clamped to 0 (`src/game/system/space.c`).
 - **Movies** (**verified** names, referenced from every level's data):
   `\DEMOLOGO.NTS`, `\INFOBOT2.PSS`..`\INFOBOT4.PSS`, `\REPORTER.PSS;1`,
   `\INFOBOT7.PSS;1`, `\IBOT5_F/G/S/I.PSS;1` (languages **inferred** from the
@@ -453,12 +452,12 @@ lui/addiu or lui/ori pair (400-instruction window), or 32-bit word pointing
 at them in any level's lit/data/vtbl/text or the resident ELF code. An
 **upper bound, not a dead-code list**:
 
-- False positives: the level entry `func_L00_002465F8` (via `manifest.json`
+- False positives: the level entry `run_level_main_loop` (via `manifest.json`
   `entry_point`) and `InitOnce`.
-- Moby updates (e.g. Batalia turret bolt `func_L08_002E4BE8`, 5448 bytes)
+- Moby updates (e.g. Batalia turret bolt `old_bolt_update`, 5448 bytes)
   are probably bound through class tables loaded from disc (**inferred**).
 - Odd-aligned entries (e.g. `func_L00_001F080C`) are catalogue boundary
-  fragments (see `nonmatching/shared/func_L00_001F8750.c`).
+  fragments ([overlays.md](../build/overlays.md#joined-functions-configoverlaysjoinedtsv)).
 
 Verified dead **data**: §3.2.
 
@@ -472,23 +471,6 @@ Functions per level (all / level-unique / unique bytes): smallest 00
 
 - What set `gGameMode` to -1 in development builds, and can the saved-mode
   field still do it?
-- Names of item ids 1 and 0x24, special items 1-5, skill points 1-29
-  (needs the help-text archive, not in the overlays).
+- What special item 3 is.
 - Does the code system work in game as derived (pad 0 only, while `unk18C`
   is zero)?
-
----
-
-## 12. Corrections to `datamined-reverse-engineering.md`
-
-- **`RaC1GadgetId`**: its 29 values don't match retail ids (`D_0013D5C8` /
-  `GiveItem`: 0-0x24, Heli-Pack 2, Morph-o-Ray 0x15, Magneboots 0x1C,
-  Hologuise 0x1F, Persuader 0x23; §1.3). The enum in `include/structs/misc.h` is
-  unused.
-- **"Recovered from unstripped debug types"**: the ELF has no debug
-  sections (§4), so that `MobyInstance` is reconstructed. Use
-  `include/structs/moby.h`.
-- **`camera.c` (0x001E7A50)**: no such string; that row is the
-  `Camera_CollPrimTest` warning. `hud.cpp`, `loaders.cpp`, `map.cpp` do
-  exist.
-- Its string addresses are ELF-image addresses (see the top of this page).

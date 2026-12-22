@@ -1,13 +1,13 @@
 extern short D_E1_0013E05A[];
 /* The PAL v1.00 version. The shared one, in src/game/ui/pause.c, says what it does. */
-int process_global_state_flags(void) {
+int update_menu_game_won(void) {
     int pressed = g_controller_state.pressed;
 
     if (pressed & PAD_CIRCLE) {
         if (mode_freeze_state == CARD_MENU_READY || mode_freeze_state == CARD_MENU_HAS_SAVE) {
             menu_system.next = &restart_confirm_page;
         } else {
-            load_level_zero_preserving_progress(-1);
+            start_challenge_mode(-1);
             request_space_load(0);
             *(short *)D_E1_0013E05A = 1;
         }
@@ -39,7 +39,7 @@ int process_global_state_flags(void) {
         }
         challenge_mode = 1;
         memcard_Save(0, -1);
-        clear_scene_state_buffers();
+        clear_level_moby_states();
         FadeToBlack(scale_game_frame_count(16));
         g_hero.fall_fade_pending = 1;
         return -1;

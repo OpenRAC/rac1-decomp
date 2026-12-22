@@ -1,3 +1,6 @@
+/*
+ * What the library calls while it splits a film: each part of the picture or of the sound is copied to its ring.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "structs/dma_regs.h"
@@ -10,7 +13,7 @@
    ring. */
 typedef struct StreamPart {
     int type; /* 0x00 */
-    int unk04;
+    char *header; /* 0x04 of the packet that the data came in (SceMpegCbData.header); not read here */
     char *data; /* 0x08 */
     int size; /* 0x0C */
     long pts; /* 0x10 */

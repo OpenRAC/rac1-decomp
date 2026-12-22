@@ -9,7 +9,7 @@ u32 D_L06_0015F000[] DATA_SECTION(D_L06_0015F000) = {
 #include "data_inc/l06/D_L06_0015F000.inc"
 };
 
-u32 target_reference_table[] DATA_SECTION(D_L06_0015F050) = {
+u32 blarg_camera_descriptors[] DATA_SECTION(D_L06_0015F050) = {
 #include "data_inc/l06/D_L06_0015F050.inc"
 };
 
@@ -599,7 +599,7 @@ u32 frog_glow_color_end_gp DATA_SECTION(D_L06_00161C9C) =
 
 u32 l06_frog_updates_disabled DATA_SECTION(D_L06_00161CA0) = 0;
 
-u32 l06_frog_frame_slot_assignment_count DATA_SECTION(D_L06_00161CA4) = 0;
+u32 frog_look_turn_count DATA_SECTION(D_L06_00161CA4) = 0;
 
 u32 moby_spark_burst_count_gp DATA_SECTION(D_L06_00161CA8) =
 #include "data_inc/l06/D_L06_00161CA8.inc"
@@ -755,7 +755,7 @@ float toxic_gas_vent_near_anim_time[] DATA_SECTION(D_L06_00161DB8) = {
 #include "data_inc/l06/D_L06_00161DB8.inc"
 };
 
-float rotation_group_angular_velocity_adjustment_degrees_gp DATA_SECTION(D_L06_00161DC8) =
+float iris_door_turn_acceleration_degrees DATA_SECTION(D_L06_00161DC8) =
 #include "data_inc/l06/D_L06_00161DC8.inc"
     ;
 
@@ -763,13 +763,13 @@ float rotation_group_angular_deceleration_degrees_gp DATA_SECTION(D_L06_00161DCC
 #include "data_inc/l06/D_L06_00161DCC.inc"
     ;
 
-float rotation_group_max_angular_speed_degrees_gp DATA_SECTION(D_L06_00161DD0) =
+float iris_door_turn_speed_degrees DATA_SECTION(D_L06_00161DD0) =
 #include "data_inc/l06/D_L06_00161DD0.inc"
     ;
 
-u32 rotation_group_fallback_proximity_trigger_inhibit_gp DATA_SECTION(D_L06_00161DD4) = 0;
+u32 iris_door_hero_cannot_open DATA_SECTION(D_L06_00161DD4) = 0;
 
-u32 rotation_group_position_offset_distance_gp[] DATA_SECTION(D_L06_00161DD8) = {
+u32 iris_door_blade_offset[] DATA_SECTION(D_L06_00161DD8) = {
 #include "data_inc/l06/D_L06_00161DD8.inc"
 };
 

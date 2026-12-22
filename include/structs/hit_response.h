@@ -1,6 +1,8 @@
 #ifndef STRUCTS_HIT_RESPONSE_H
 #define STRUCTS_HIT_RESPONSE_H
 
+#include "structs/hit_message.h"
+
 /* What a moby does after a hit: compute_hit_response (ComputeHitResponse in the levels) returns it. */
 enum HitResponse {
     HIT_NOTHING = 0,
@@ -46,18 +48,6 @@ enum HitRow {
     HIT_ROW_MEDIUM_BLAST = 15,
     HIT_ROW_STRONG_BLAST = 16,
     HIT_ROW_STRONG_KIND_7 = 17
-};
-
-/* HitMessage.kind */
-enum HitKind {
-    HIT_KIND_WRENCH = 0, /* and others that only push */
-    HIT_KIND_SHOT = 1,
-    HIT_KIND_BOMB = 2,
-    HIT_KIND_BLAST = 3,
-    HIT_KIND_4 = 4,
-    HIT_KIND_FIRE = 5,
-    HIT_KIND_7 = 7,
-    HIT_KIND_TOUCH = 8 /* the sender did not choose a push */
 };
 
 #define HIT_WEIGHTS 4 /* of MobyTargetInfo.weight: 0 light to 3 heavy */

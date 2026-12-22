@@ -14,6 +14,11 @@ enum DebugMenuColumn {
     DEBUG_COLUMN_COUNT = 6
 };
 
+/* How many modes the profiler, the occlusion and the collision of the menu have */
+#define DEBUG_PROFILER_MODES 8
+#define DEBUG_OCCLUSION_MODES 3
+#define DEBUG_COLLISION_MODES 3
+
 /* What still runs each frame. DEBUG_RUN_STEPS: all of it, but only in frames in which L3 is pressed. */
 enum DebugRunFlags {
     DEBUG_RUN_HERO = 0x1,
@@ -80,9 +85,9 @@ enum DebugMiscRow {
 #define RUNS_IN(menu, part, pressed) \
     (((menu).run_flags & (part)) || (((menu).run_flags & DEBUG_RUN_STEPS) && ((pressed) & PAD_L3)))
 
-/* The debug menu and its camera (occl_cam_state in the main program, gDebugFreeCamLvl in the levels). */
+/* The debug menu and its camera (debug_menu_state in the main program, gDebugFreeCamLvl in the levels). */
 typedef struct DebugMenu {
-    s32 unk00;
+    s32 pad_00; /* 0x00 */
     s32 draw_flags; /* 0x04: DebugDrawFlags */
     s32 run_flags; /* 0x08: DebugRunFlags */
     s32 column; /* 0x0C: DebugMenuColumn */

@@ -1,5 +1,4 @@
-/* Functions of level 07 added after the first split; stubs added by tools/overlay_variants.py, replaced by C as
-   functions are matched. */
+/* Level 07 (Umbris): the sky. See docs/game/umbris.md. */
 #include "common.h"
 #include "include_asm.h"
 #include "game/render/skyfunc.h"
@@ -9,9 +8,10 @@
 #include "structs/gs_packet.h"
 
 extern int g_current_level_index MACRO_ADDR;
-
 extern int depth_buffer_address MACRO_ADDR;
-/* Draw the Umbris sky shells (animated in level 7, static elsewhere) and restore GS test and Z. */
+
+/* Draws the sky of this level, three shells that turn, with particles, and turns the depth test on again after it. The
+   sky of any other level would stand still. */
 void DrawSkyUmbris(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_UMBRIS) {

@@ -1,34 +1,27 @@
-/* Starts at 0x00309730 (was vendor_00309730.c). */
-/* Level 12 code: draw_hoven_jittered_quad_layers in a file of its own, built with no extra flag.
- * vendor_002EDAA0.c needs -fno-sched-interblock (config/file_cflags.txt), and
- * this function only matches without it (docs/build/build-fidelity.md, rule 2). */
+/* How an electric barrier of Hoven (level 12) is drawn: the callback of electric_barrier_update, which is in
+   reservoir_turret_planetbuster.c. It has a file of its own because of a compiler flag: that file needs
+   -fno-sched-interblock (config/file_cflags.txt), and this function only matches without it
+   (docs/build/build-fidelity.md, rule 2).
+   Starts at 0x00309730 (was vendor_00309730.c). */
 #include "common.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
 #include "asm_functions/shared_levels.h"
-/* Draw callback: builds a view matrix from the moby (+0xC0), sets up two quad packets (only the first is drawn) and
-   draws it 5 x 6 times as a strip of jittering sparks (corner z grows by 1.0 per outer pass, y gets +-0.2 random
-   jitter, u gets +-0.5 jitter per pass). Packet field meanings guessed from the layout. */
-typedef struct Pkt {
-    float corner[4][4];
-    unsigned int color[4];
-    float uv[4][2];
-    long zero;
-    long tex;
-    long state;
-    long flags;
-} Pkt;
-typedef struct Vq {
-    float x, y, z, w;
-} __attribute__((aligned(16))) Vq;
+#include "structs/gs_packet.h"
+#include "structs/moby.h"
+#include "structs/world_quad.h"
+
+#define ARC_TEXTURE 14
+#define BARRIER_LAYERS 5
 
 extern long GetEffectTex_v(int) __asm__("func_001F4868");
 
 extern float hoven_jittered_quad_base_uvs[][2];
-extern Vq hoven_jitter_quad_back_corners[];
-extern Vq hoven_jitter_quad_front_corners[];
+extern QuadCorner hoven_jitter_quad_back_corners[];
+extern QuadCorner hoven_jitter_quad_front_corners[];
 extern int hoven_jitter_quad_color SDATA(hoven_jitter_quad_color);
 extern int hoven_jitter_quad_back_color SDATA(hoven_jitter_quad_back_color);
+/* The four numbers of GS_REG_ALPHA, for the front and the back */
 extern int hoven_jitter_quad_blend_a SDATA(hoven_jitter_quad_blend_a);
 extern int hoven_jitter_quad_blend_b SDATA(hoven_jitter_quad_blend_b);
 extern int hoven_jitter_quad_blend_c SDATA(hoven_jitter_quad_blend_c);
@@ -38,68 +31,73 @@ extern int hoven_jitter_quad_back_blend_b SDATA(hoven_jitter_quad_back_blend_b);
 extern int hoven_jitter_quad_back_blend_c SDATA(hoven_jitter_quad_back_blend_c);
 extern int hoven_jitter_quad_back_blend_d SDATA(hoven_jitter_quad_back_blend_d);
 
-/* Draw five layers of randomly jittered textured quads in the moby's frame. */
-void draw_hoven_jittered_quad_layers(char *m) {
-    Pkt P[2] __attribute__((aligned(16)));
-    float M[16] __attribute__((aligned(16)));
-    long tex;
-    int c0, c1;
-    int a, b, j, k;
-    float f20;
+#define ALPHA_SELECTORS(a, b, c, d) \
+    ((long)(a) | ((long)(b) << 2) | ((long)(c) << 4) | ((long)(d) << 6) | (0x8000L << 24))
 
-    copy_matrix_rotation(M, m + 192);
-    qcopy(&M[12], m + 16);
-    M[15] = 1.0f;
-    tex = GetEffectTex_v(14);
-    P[0].tex = P[1].tex = tex;
-    c0 = hoven_jitter_quad_color;
-    c1 = hoven_jitter_quad_back_color;
-    P[0].state = P[1].state = 0xFF9000000260L;
-    P[0].flags = (long)hoven_jitter_quad_blend_a | ((long)hoven_jitter_quad_blend_b << 2) |
-                 ((long)hoven_jitter_quad_blend_c << 4) | ((long)hoven_jitter_quad_blend_d << 6) | (0x8000L << 24);
-    P[1].flags = (long)hoven_jitter_quad_back_blend_a | ((long)hoven_jitter_quad_back_blend_b << 2) |
-                 ((long)hoven_jitter_quad_back_blend_c << 4) | ((long)hoven_jitter_quad_back_blend_d << 6) |
-                 (0x8000L << 24);
-    P[0].color[0] = P[0].color[1] = P[0].color[2] = P[0].color[3] = c0;
-    P[0].zero = P[1].zero = 0;
-    P[1].color[0] = P[1].color[1] = P[1].color[2] = P[1].color[3] = c1;
+/* Draws a barrier: five layers, one metre above the other, each a zigzag of 6 pieces from side to side. The bends, up
+   to
+   0.2 metres, and the place in the texture are random in every frame, so it flickers.
+   quad[1] is a second quad for the same pieces: it is prepared, but never drawn. */
+void draw_electric_barrier(Moby *moby) {
+    WorldQuad quad[2] __attribute__((aligned(16))); /* the front, the back */
+    float matrix[16] __attribute__((aligned(16)));
+    long texture;
+    int front_color, back_color;
+    int layer, piece, j, k;
+    float bend;
+
+    copy_matrix_rotation(matrix, &moby->rot_row0);
+    qcopy(&matrix[12], &moby->pos);
+    matrix[15] = 1.0f;
+    texture = GetEffectTex_v(ARC_TEXTURE);
+    quad[0].tex0 = quad[1].tex0 = texture;
+    front_color = hoven_jitter_quad_color;
+    back_color = hoven_jitter_quad_back_color;
+    quad[0].tex1 = quad[1].tex1 = GS_TEX1_SMOOTH;
+    quad[0].alpha = ALPHA_SELECTORS(hoven_jitter_quad_blend_a, hoven_jitter_quad_blend_b, hoven_jitter_quad_blend_c,
+                                    hoven_jitter_quad_blend_d);
+    quad[1].alpha = ALPHA_SELECTORS(hoven_jitter_quad_back_blend_a, hoven_jitter_quad_back_blend_b,
+                                    hoven_jitter_quad_back_blend_c, hoven_jitter_quad_back_blend_d);
+    quad[0].color[0] = quad[0].color[1] = quad[0].color[2] = quad[0].color[3] = front_color;
+    quad[0].clamp = quad[1].clamp = GS_CLAMP_REPEAT;
+    quad[1].color[0] = quad[1].color[1] = quad[1].color[2] = quad[1].color[3] = back_color;
     for (j = 0; j < 4; j++) {
         float u, v;
-        qcopy(P[1].corner[j], &hoven_jitter_quad_back_corners[j]);
-        qcopy(P[0].corner[j], &hoven_jitter_quad_front_corners[j]);
+        qcopy(quad[1].corner[j], &hoven_jitter_quad_back_corners[j]);
+        qcopy(quad[0].corner[j], &hoven_jitter_quad_front_corners[j]);
         u = hoven_jittered_quad_base_uvs[j][0];
         v = hoven_jittered_quad_base_uvs[j][1];
-        P[0].uv[j][0] = u;
-        P[0].uv[j][1] = v;
-        P[1].uv[j][0] = u;
-        P[1].uv[j][1] = v;
+        quad[0].uv[j][0] = u;
+        quad[0].uv[j][1] = v;
+        quad[1].uv[j][0] = u;
+        quad[1].uv[j][1] = v;
     }
-    for (a = 0; a < 5; a++) {
-        float f3 = random_float_between(-0.5f, 0.5f);
+    for (layer = 0; layer < BARRIER_LAYERS; layer++) {
+        float shift = random_float_between(-0.5f, 0.5f);
         for (k = 0; k < 4; k++) {
-            float (*r0)[4] = P[0].corner;
-            float (*r1)[4] = P[1].corner;
-            r0[k][2] = r0[k][2] + 1.0f;
-            r1[k][2] = r1[k][2] + 1.0f;
-            P[0].uv[k][0] = hoven_jittered_quad_base_uvs[k][0] + f3;
-            P[0].uv[k][1] = hoven_jittered_quad_base_uvs[k][1];
+            float (*front)[4] = quad[0].corner;
+            float (*back)[4] = quad[1].corner;
+            front[k][2] = front[k][2] + 1.0f;
+            back[k][2] = back[k][2] + 1.0f;
+            quad[0].uv[k][0] = hoven_jittered_quad_base_uvs[k][0] + shift;
+            quad[0].uv[k][1] = hoven_jittered_quad_base_uvs[k][1];
         }
-        f20 = 0.0f;
-        b = -3;
+        bend = 0.0f;
+        piece = -3;
         do {
-            int nb = b + 1;
-            int more = b < 4;
-            float f0 = (float)b + f20;
-            f20 = 0.0f;
-            P[0].corner[0][1] = f0;
-            P[0].corner[1][1] = f0;
-            if (more)
-                f20 = random_float_between(-0.2f, 0.2f);
-            f0 = (float)nb + f20;
-            P[0].corner[2][1] = f0;
-            P[0].corner[3][1] = f0;
-            b = nb;
-            draw_world_quad(&P[0], M, 0);
-        } while (b < 3);
+            int next = piece + 1;
+            int bends = piece < 4; /* always */
+            float side = (float)piece + bend;
+            bend = 0.0f;
+            quad[0].corner[0][1] = side;
+            quad[0].corner[1][1] = side;
+            if (bends)
+                bend = random_float_between(-0.2f, 0.2f);
+            side = (float)next + bend;
+            quad[0].corner[2][1] = side;
+            quad[0].corner[3][1] = side;
+            piece = next;
+            draw_world_quad(&quad[0], matrix, 0);
+        } while (piece < 3);
     }
 }

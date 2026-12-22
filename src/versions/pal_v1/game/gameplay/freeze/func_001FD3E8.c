@@ -91,10 +91,10 @@ void update_mode_freeze(void) {
             break;
         case FREEZE_LEAVE_FLIGHT: {
             int pressed = pad0_pressed;
-            occl_fallback_mode = 2;
+            occl_fallback_mode = OCCL_FALLBACK_OCTANT;
             if (pressed & PAD_TRIANGLE) {
                 g_game_mode = GAME_MODE_PLAY;
-                g_hero.ship_flags |= 1;
+                g_hero.ship_flags |= SHIP_IS_LEFT;
             } else if (pressed & PAD_CROSS) {
                 g_game_mode = GAME_MODE_PLAY;
             }
@@ -102,7 +102,7 @@ void update_mode_freeze(void) {
         }
         case FREEZE_TITLE_ONLY: {
             int pressed = pad0_pressed;
-            occl_fallback_mode = 2;
+            occl_fallback_mode = OCCL_FALLBACK_OCTANT;
             if (pressed & PAD_CROSS) {
                 g_game_mode = GAME_MODE_PLAY;
             }
@@ -156,7 +156,7 @@ void update_mode_freeze(void) {
                             }
                         }
                         g_game_mode = GAME_MODE_PLAY;
-                        noop_callback_k(D_00141150, D_00141150 + 16, 0, 1);
+                        noop_callback_k(race_quit_noop_vectors, race_quit_noop_vectors + 16, 0, 1);
                         break;
                     }
                     g_game_mode = GAME_MODE_PLAY;
@@ -164,7 +164,7 @@ void update_mode_freeze(void) {
                         Hero *hero = &g_hero;
                         if (hero->race_lap >= 3) {
                             hero->race_lap--;
-                            hero->race_prize_giver->command = 3;
+                            hero->race_prize_giver->command = RACE_AGAIN;
                         }
                     }
                     break;
@@ -263,7 +263,7 @@ void update_mode_freeze(void) {
                     int pressed = pad0_pressed;
                     if (pressed & PAD_CROSS) {
                     restart:
-                        load_and_initialize_level_chunk();
+                        memcard_restore_new_game();
                         forget_and_refuse();
                         request_space_load(0);
                         screen_globals_base[0] = 1;
@@ -280,7 +280,7 @@ void update_mode_freeze(void) {
                         if (mode_freeze_flags & CARD_FLAG_SAVE) {
                             PadState *pad = &g_controller_state;
                             if (pad->pressed & PAD_CROSS) {
-                                load_and_initialize_level_chunk();
+                                memcard_restore_new_game();
                                 forget_card_request();
                                 request_space_load(0);
                                 screen_globals_base[0] = 1;

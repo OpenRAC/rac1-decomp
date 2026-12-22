@@ -3,11 +3,13 @@
    at 0x00237B00. */
 #include "common.h"
 #include "structs/freeze_screen.h"
+#include "enums/help_record.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
 #include "structs/moby.h"
 #include "structs/pad.h"
+#include "pvars/blaster.h"
 #include "structs/hero.h"
 #include "overlays/shared/hero_animation_slots.h"
 #include "overlays/shared/hero_idle_and_animation.h"
@@ -28,6 +30,7 @@
 #include "structs/hero_attack.h"
 #include "pvars/hoverboard.h"
 #include "enums/level.h"
+#include "enums/ground_type.h"
 #include "enums/hero_anim.h"
 #include "enums/hero_state.h"
 #include "enums/special_item.h"
@@ -58,70 +61,77 @@ extern CollisionHit rilgar_coll_hit;
 extern Hero g_hero;
 extern char hero_pos[];
 extern char gSkillPoints[];
-extern char last_weapon_id[];
+extern int chosen_items[];
+extern PadState g_controller_state;
 extern char usage_stats[];
 
-/* The stick for the hoverboard, smoothed: p[2] follows the stick to the left and p[1] the stick up, each by at most
-   step a frame. out gets the two, from -1 to 1. */
-void smooth_and_clamp_value_pair(float *out, float *p, float step) {
-    struct Hero *g = &g_hero;
-    float v[2];
-    v[0] = -g->stick_x;
-    v[1] = g->stick_y;
-    ApproachValue(p + 2, v[0], step);
-    if (p[2] > 1.0f)
-        p[2] = 1.0f;
-    if (p[2] < -1.0f)
-        p[2] = -1.0f;
-    out[0] = p[2];
-    ApproachValue(p + 1, v[1], step);
-    if (p[1] > 1.0f)
-        p[1] = 1.0f;
-    if (p[1] < -1.0f)
-        p[1] = -1.0f;
-    out[1] = p[1];
+/* ---- The hoverboard's stick, and poses that tilt ---- */
+
+/* The stick for the hoverboard, smoothed so that the board does not jerk: smoothed[2] follows the stick to the left and
+   smoothed[1] the stick down, each by at most step a frame. out gets the two, from -1 to 1. */
+void smooth_hoverboard_stick(float *out, float *smoothed, float step) {
+    struct Hero *hero = &g_hero;
+    float stick[2];
+    stick[0] = -hero->stick_x;
+    stick[1] = hero->stick_y;
+    ApproachValue(smoothed + 2, stick[0], step);
+    if (smoothed[2] > 1.0f)
+        smoothed[2] = 1.0f;
+    if (smoothed[2] < -1.0f)
+        smoothed[2] = -1.0f;
+    out[0] = smoothed[2];
+    ApproachValue(smoothed + 1, stick[1], step);
+    if (smoothed[1] > 1.0f)
+        smoothed[1] = 1.0f;
+    if (smoothed[1] < -1.0f)
+        smoothed[1] = -1.0f;
+    out[1] = smoothed[1];
 }
-/* 1 when animation id needs a tilt of the hero, with the angle in *out (0 for most of them). On the hoverboard with a
-   rocket in hand the trick poses count too. Nothing calls it (assumed). */
-int hero_anim_tilt_lookup(int id, float *out) {
-    struct Hero *g;
-    *out = 0.0f;
-    g = &g_hero;
-    if (g->state.control_mode == HERO_MODE_HOVERBOARD && g->race_ammo != 0 &&
-        (unsigned int)(g->moby->next_seq - HERO_ANIM_BOARD_TRICK_1) < 4)
+/* hero_get_state_aim_pitch for the hoverboard levels: 1 when the arms should leave hero animation anim alone, with the
+   angle to hold the item at in *pitch (0 for most). The trick poses with a rocket in hand count too. Nothing calls it
+   (assumed). */
+int l05_hero_get_state_aim_pitch(int anim, float *pitch) {
+    struct Hero *hero;
+    *pitch = 0.0f;
+    hero = &g_hero;
+    if (hero->state.control_mode == HERO_MODE_HOVERBOARD && hero->race_ammo != 0 &&
+        (unsigned int)(hero->moby->next_seq - HERO_ANIM_BOARD_TRICK_1) < 4)
         return 1;
-    switch (id) {
-        case 55:
-            *out = -DEG(55);
+    switch (anim) {
+        case HERO_ANIM_ICE_RUN:
+            *pitch = -DEG(55);
             return 1;
-        case 28:
-        case 29:
-        case 31: {
-            struct Hero *h = &g_hero;
-            if (h->anim_frame > 25.0f)
-                *out = -DEG(75);
+        case HERO_ANIM_HIGH_JUMP:
+        case HERO_ANIM_HIGH_JUMP + 1:
+        case HERO_ANIM_HIGH_JUMP + 3: {
+            struct Hero *high_jumper = &g_hero;
+            if (high_jumper->anim_frame > 25.0f)
+                *pitch = -DEG(75);
             return 1;
         }
-        case 49:
-        case 50:
-        case 74:
-        case 75:
-        case 80:
-        case 96:
-        case 109:
-        case 110:
+        case HERO_ANIM_GRIND:
+        case HERO_ANIM_GRIND_OTHER_SIDE:
+        case HERO_ANIM_GRIND_POSE:
+        case HERO_ANIM_GRIND_POSE + 1:
+        case HERO_ANIM_GRIND_JUMP:
+        case HERO_ANIM_WADE:
+        case HERO_ANIM_ICE_STOP:
+        case HERO_ANIM_IDLE_ICE:
             return 1;
     }
     return 0;
 }
 INCLUDE_ASM("asm/overlays", func_L05_0023BA64);
 INCLUDE_ASM("asm/overlays", func_L05_0023BAA0);
+
+/* ---- Changing items, the probes ahead, and going into the water ---- */
+
 extern unsigned char item_available[];
 extern int g_game_language[] MACRO_ADDR;
-extern int hero_slot0_item_8_selected MACRO_ADDR;
+extern int wrench_in_hand MACRO_ADDR;
 
 extern ItemDef rilgar_item_defs[];
-extern int hero_slot3_mode_3_selected MACRO_ADDR;
+extern int thruster_pack_chosen MACRO_ADDR;
 
 /* Slot i of the hero. KEPT: items[i] adds in another order. */
 #define ITEM_SLOT(hero, i) (((Hero *)((char *)(hero) + (i) * sizeof(HeroItemSlot)))->items[0])
@@ -133,440 +143,80 @@ extern int hero_slot3_mode_3_selected MACRO_ADDR;
    pending_item, which the menus set. In saved_item and pending_item ITEM_TAKE_OFF stands for an empty slot. The old
    moby is put away first; hero_update_items does the rest. */
 void l05_hero_switch_item(int i) {
-    int changed;
-    int flag6;
-    int flag4;
-    unsigned char st;
-
-    if (i == 0) {
-        int v;
-        Hero *g = &g_hero;
-        v = g->items[0].item_id;
-        if (v != ITEM_WRENCH && v != ITEM_RYNO && v != ITEM_SUCK_CANNON && g->items[0].switch_lock == 2) {
-            g->items[0].switch_lock = 0;
-        }
-    }
-    if (i == 0) {
-        Hero *g = &g_hero;
-        if (g->item_select_blocked != 0 && g->items[0].item_id != ITEM_WRENCH) {
-            if (g->state.control_mode != HERO_MODE_HOVERBOARD || g->race_ammo == 0) {
-                g->force_slot0_item8 = 1;
-            }
-        }
-    }
-    {
-        Hero *g = &g_hero;
-        if (g->items[0].item_id == ITEM_DEVASTATOR_36 && g->state.control_mode != HERO_MODE_HOVERBOARD) {
-            g->force_slot0_item8 = 1;
-        }
-    }
-    if (i == 0) {
-        Hero *g = &g_hero;
-        if (g->item_select_blocked != 0 && g->items[0].item_id == ITEM_WRENCH) {
-            if (g->pending_item[0] == ITEM_HOLOGUISE) {
-                g->pending_item[0] = 0;
-            }
-            if (g->pending_item[0] != ITEM_DRONE_DEVICE && g->pending_item[0] != ITEM_DEVASTATOR_36) {
-                return;
-            }
-        }
-    }
-    {
-        Hero *g = &g_hero;
-        if (g->item_use_locked != 0 && i == 0) {
-            if (g->force_slot0_item8 == 0 || g->items[0].item_id == ITEM_WRENCH) {
-                g->force_slot0_item8 = 0;
-                return;
-            }
-        }
-    }
-    changed = 0;
-    {
-        char *pad = VIA_BASE(g_controller_state);
-        if ((((PadState *)pad)->pressed & PAD_SQUARE) || g_hero.force_slot0_item8 != 0) {
-            if (i == 0) {
-                int v;
-                Hero *g = &g_hero;
-                v = g->items[0].item_id;
-                if (v != ITEM_WRENCH) {
-                    if (g->force_slot0_item8 != 0 && v != 0 && v != ITEM_HOLOGUISE) {
-                        g->saved_item[0] = v;
-                    }
-                    g_hero.selected_item[i] = ITEM_WRENCH;
-                    changed = 1;
-                }
-            }
-        }
-    }
-    if (i == 0) {
-        char *pad = VIA_BASE(g_controller_state);
-        if (((PadState *)pad)->pressed & PAD_CIRCLE) {
-            Hero *g = &g_hero;
-            if (g->item_select_blocked == 0) {
-                if (g->items[0].item_id != *(int *)last_weapon_id && *(int *)last_weapon_id != 0) {
-                    g->selected_item[0] = *(int *)last_weapon_id;
-                    changed = 1;
-                }
-            }
-        }
-    }
-    if (i == 1) {
-        Hero *g;
-        if (hero_is_in_special_state() || g_hero.state.current == HERO_STATE_WATER_JUMP) {
-            int v;
-            g = &g_hero;
-            v = g->items[1].item_id;
-            if (v != 0) {
-                g->saved_item[1] = v;
-                g->pending_item[1] = ITEM_TAKE_OFF;
-            }
-        }
-        g = &g_hero;
-        if (g->state.control_mode == HERO_MODE_GRIND && item_available[ITEM_GRINDBOOTS] != 0) {
-            if (((int *)last_weapon_id)[1] != ITEM_GRINDBOOTS || ITEM_SLOT(g, i).item_id == 0) {
-                int v;
-                g->pending_item[1] = ITEM_GRINDBOOTS;
-                v = ITEM_SLOT(g, i).item_id;
-                if (v != 0) {
-                    g->saved_item[i] = v;
-                } else {
-                    g->saved_item[i] = ITEM_TAKE_OFF;
-                }
-            }
-        }
-        g = &g_hero;
-        if (g->on_magnet_ground != 0 && item_available[ITEM_MAGNEBOOTS] != 0) {
-            if (((int *)last_weapon_id)[1] != ITEM_MAGNEBOOTS || ITEM_SLOT(g, i).item_id == 0) {
-                int v;
-                g->pending_item[1] = ITEM_MAGNEBOOTS;
-                v = ITEM_SLOT(g, i).item_id;
-                if (v != 0) {
-                    g->saved_item[i] = v;
-                } else {
-                    g->saved_item[i] = ITEM_TAKE_OFF;
-                }
-            }
-        }
-    }
-    flag6 = 0;
-    if (i == 2) {
-        Hero *g = &g_hero;
-        Hero *h;
-        Hero *h2;
-        if (g->state.control_mode == HERO_MODE_SWIM || g->state.current == HERO_STATE_SWIM_HURT ||
-            g->state.current == HERO_STATE_DROWN || g->state.current == HERO_STATE_DYING_ZERO_HEALTH ||
-            g->vent_updraft != 0) {
-            if (((int *)last_weapon_id)[i] != ITEM_O2_MASK || (h2 = &g_hero, ITEM_SLOT(h2, i).item_id == 0)) {
-                h = &g_hero;
-                if (ITEM_SLOT(h, i).item_id != ITEM_O2_MASK && h->selected_item[i] != ITEM_O2_MASK &&
-                    item_available[ITEM_O2_MASK] != 0) {
-                    int v;
-                    h->pending_item[i] = ITEM_O2_MASK;
-                    flag6 = 1;
-                    v = ITEM_SLOT(h, i).item_id;
-                    if (v != 0) {
-                        h->saved_item[i] = v;
-                    } else {
-                        h->saved_item[i] = ITEM_TAKE_OFF;
-                    }
-                }
-            }
-        } else if (g->items[2].item_id == ITEM_O2_MASK && g->saved_item[2] != 0) {
-            g->restore_item[2] = 1;
-        }
-    }
-    flag4 = 0;
-    if (i == 3) {
-        Hero *g;
-        if (hero_is_in_special_state() || g_hero.state.current == HERO_STATE_WATER_JUMP) {
-            if (((int *)last_weapon_id)[3] != ITEM_HYDRO_PACK) {
-                int v;
-                g = &g_hero;
-                v = g->items[3].item_id;
-                if (v != ITEM_HYDRO_PACK && item_available[ITEM_HYDRO_PACK] != 0) {
-                    g->saved_item[3] = v;
-                    flag4 = 1;
-                    g->pending_item[3] = ITEM_HYDRO_PACK;
-                }
-            }
-        } else if (g_hero.items[3].item_id == ITEM_HYDRO_PACK && g_hero.saved_item[3] != 0) {
-            g_hero.restore_item[3] = 1;
-        }
-        if (g_hero.state.current == HERO_STATE_PACK_GLIDE && ((int *)last_weapon_id)[i] == ITEM_HYDRO_PACK) {
-            g_hero.pending_item[i] = ITEM_HELI_PACK;
-        }
-    }
-    {
-        Hero *g = &g_hero;
-        int *qb = g->restore_item;
-        int *q = qb + i;
-        if (*q != 0) {
-            int *r;
-            int *rb;
-            int w;
-            *q = 0;
-            rb = g->saved_item;
-            r = rb + i;
-            w = *r;
-            if (w != 0 && w != ITEM_SLOT(g, i).item_id) {
-                if (w == ITEM_TAKE_OFF) {
-                    w = 0;
-                }
-                *r = 0;
-                ((int *)last_weapon_id)[i] = w;
-                g->selected_item[i] = w;
-                if (i == 0) {
-                    rilgar_item_defs[g->selected_item[0]].unk20 = 32;
-                }
-                changed = 1;
-            }
-        }
-    }
-    {
-        Hero *g = &g_hero;
-        int *s;
-        int *sb;
-        if (g->refill_drones != 0) {
-            replenish_hero_drones();
-            g->pending_item[i] = 0;
-        }
-        sb = g->pending_item;
-        s = sb + i;
-        if (*s == ITEM_HOLOGUISE) {
-            if (Hero_CanUseGadget()) {
-                int v;
-                if (g->vehicle_toggle_timer == 0) {
-                    allocate_hero_voice_for_entry(24, 0);
-                    g->vehicle_toggle_timer = 18;
-                    g->scale_sequence_step = 1;
-                }
-                changed = 1;
-                g->selected_item[i] = *s;
-                v = ((int *)last_weapon_id)[i];
-                ((int *)last_weapon_id)[i] = *s;
-                g_game_language[1] = v;
-            }
-            g_hero.pending_item[i] = 0;
-        }
-    }
-    {
-        int v;
-        Hero *g = &g_hero;
-        int *ab = g->pending_item;
-        int *a = ab + i;
-        v = *a;
-        if (v != 0) {
-            int *bb = g->selected_item;
-            int *b = bb + i;
-            if (v != *b) {
-                if (v == ITEM_TAKE_OFF) {
-                    *b = 0;
-                    ((int *)last_weapon_id)[i] = 0;
-                } else {
-                    Hero *h;
-                    int u;
-                    if (i == 0 && g->pending_item[0] != ITEM_DEVASTATOR_36 && g->items[0].item_id != ITEM_WRENCH) {
-                        g_game_language[1] = *(int *)last_weapon_id;
-                    }
-                    h = &g_hero;
-                    u = h->pending_item[i];
-                    h->selected_item[i] = u;
-                    if (u != ITEM_DEVASTATOR_36 && (flag6 == 0 || u != ITEM_O2_MASK) &&
-                        (flag4 == 0 || u != ITEM_HYDRO_PACK)) {
-                        ((int *)last_weapon_id)[i] = u;
-                    }
-                    if (i == 0) {
-                        Hero *k = &g_hero;
-                        rilgar_item_defs[k->selected_item[0]].unk20 = 32;
-                    }
-                }
-                changed = 1;
-            } else {
-                *a = 0;
-            }
-        }
-    }
-    {
-        char *s = (char *)&g_hero + i * sizeof(HeroItemSlot);
-        st = ((Hero *)s)->items[0].switch_lock;
-        if (st == 2) {
-            changed = 0;
-        }
-        if (st == 1 && ((Hero *)s)->items[0].timer == 0) {
-            ((Hero *)s)->items[0].timer = ((Hero *)s)->items[0].timer_reload;
-        }
-    }
-    if (FastDecTimer(&g_hero.items[i].timer) == 0) {
-        changed = 0;
-    }
-    if (changed) {
-        Hero *g = &g_hero;
-        ITEM_SLOT(g, i).ready_frames = 3;
-        clear_hero_idle_rotation_targets();
-        g->idle_look_timer = random_int_between(scale_ticks(50), scale_ticks(90));
-        /* KEPT: selected_item[i] gives other registers. */
-        set_hero_item_switch_timer_for_item(*(g_hero.selected_item + i));
-        set_hero_condition_animation_timer_for_item(*(g_hero.selected_item + i));
-        if (g->item_anim_active != 0) {
-            cancel_hero_item_animation();
-        }
-        if (i == 0) {
-            if (*g_hero.selected_item == ITEM_WRENCH) {
-                hero_slot0_item_8_selected = 1;
-            } else {
-                hero_slot0_item_8_selected = 0;
-            }
-        }
-        if (i == 3) {
-            if (g_hero.items[3].item_id == ITEM_THRUSTER_PACK) {
-                hero_slot3_mode_3_selected = 1;
-            } else {
-                hero_slot3_mode_3_selected = 0;
-            }
-        }
-        {
-            Hero *k = &g_hero;
-            char *s = (char *)k + i * sizeof(HeroItemSlot);
-            ((Hero *)s)->items[0].thrown = 0;
-            k->pending_item[i] = 0;
-            k->force_slot0_item8 = 0;
-            if (k->hand_anim_slot[0] != 0) {
-                k->hand_anim_slot[0]->releasing = 1;
-            }
-            if (k->hand_anim_slot[1] != 0) {
-                k->hand_anim_slot[1]->releasing = 1;
-            }
-            if (((Hero *)s)->items[0].moby != 0) {
-                MobyBlendAnimation(((Hero *)s)->items[0].moby, 2, 0, 2);
-            }
-            if (((Hero *)s)->items[0].moby2 != 0 && i != 3) {
-                MobyBlendAnimation(((Hero *)s)->items[0].moby2, 2, 0, 2);
-            }
-        }
-        {
-            Hero *e = &g_hero;
-            ITEM_SLOT(e, i).state = HERO_ITEM_RELEASED;
-        }
-    }
+#define HERO_LEVEL 5
+#include "overlays/shared/hero_features.h"
+#define item_defs rilgar_item_defs
+#define chosen_item_ids chosen_items
+#include "overlays/shared/hero_switch_item.inc"
+#undef HERO_LEVEL
+#undef item_defs
+#undef chosen_item_ids
 }
-typedef int u128_4C558 __attribute__((mode(TI)));
 
 extern int rilgar_frame_count_r __asm__("D_L05_0015F6B0") MACRO_ADDR;
 extern u8 rilgar_hero_bob_attach_euler[] NOT_SDA;
 
 
 /* Moves the hero for this frame and looks around them. Every third frame: the wall up to 4 in front. Every fifth frame,
-   on the ground: whether an edge with a drop of more than 3 is 1.1 ahead, how deep it is and how far away. Last, the
-   hoverboard follows the hero, 0.21 under them.
+   on the ground: whether an edge with a drop of more than 2 is 1.1 ahead, how deep it is (from 1 over the feet) and
+   how far away. Last, the hoverboard goes to where the hero is, 0.21 up along their own axes.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui/help/00237488.c, FUN_L05_0024bdc0. */
-void update_hero_movement_and_collision_probes(void) {
-    float start[4], end[4], probe[4];
-    u128_4C558 moby_rotation[4], rotation[4], combined[4];
-    float distance;
-    float offset;
-    int hit;
-    if (g_hero.tilt_disabled == 0) {
-        l05_apply_hero_motion_and_resolve_collisions();
-    }
-    if (rilgar_frame_count_r % 3 == 0) {
-        g_hero.wall_probe_distance = 4.0f;
-        g_hero.wall_probe_moby_in_class_range = 0;
-        g_hero.wall_probe_hit_moby = 0;
-        if (probe_hero_forward_collision(0.7f, 4.0f, &g_hero.wall_probe_distance)) {
-            CollisionHit *wall = &rilgar_coll_hit;
-            float normal_xy = vector_length_xy(wall->normal.f);
-            g_hero.wall_normal_pitch = fast_atan2(wall->normal.f[2], normal_xy);
-            if (wall->moby != 0) {
-                g_hero.wall_probe_hit_moby = 1;
-                if (is_crate_moby(wall->moby))
-                    g_hero.wall_probe_moby_in_class_range = 1;
-            }
-        }
-    }
-    if (rilgar_frame_count_r % 5 == 0) {
-        g_hero.edge_ahead = 0;
-        g_hero.edge_drop_depth = 0.0f;
-        if (g_hero.grounded_frames) {
-            transform_hero_local_offset_to_world(start, 1.1f, 0.0f, 1.0f);
-            transform_hero_local_offset_to_world(end, 1.1f, 0.0f, -20.0f);
-            if (end[2] < 0.5f)
-                end[2] = 0.5f;
-            distance = 20.0f;
-            hit = coll_line(start, end, 2, g_hero.moby, 0);
-            if (hit)
-                distance = fast_vec_dist(start, &rilgar_coll_hit.point);
-            if (!hit || distance > 3.0f) {
-                /* Goes forward in steps of 0.1 until the hero would no longer touch the ground. */
-                for (offset = -0.4f; offset < 0.5f; offset += 0.1f) {
-                    transform_hero_local_offset_to_world(probe, 1.1f + offset, 0.0f, 0.0f);
-                    if (!coll_sphere(g_hero.capsule_radius, probe, 2, 0)) {
-                        g_hero.edge_ahead = 1;
-                        if (!hit)
-                            g_hero.edge_drop_depth = 20.0f;
-                        else
-                            g_hero.edge_drop_depth = distance;
-                        g_hero.edge_probe_offset = g_hero.capsule_radius + offset;
-                        if (g_hero.edge_probe_offset < 0.0f)
-                            g_hero.edge_probe_offset = 0.0f;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    if ((unsigned)(g_hero.state.control_mode - HERO_MODE_HOVERBOARD_21) < 2 && g_hero.hoverboard_moby) {
-        qcopy(&g_hero.hoverboard_moby->pos, &g_hero.motion.pos);
-        *(u128_4C558 *)start = 0;
-        start[2] = 0.21f;
-        transform_vector_by_basis(start, start, &g_hero.moby->rot_row0);
-        euler_to_matrix(rotation, rilgar_hero_bob_attach_euler);
-        transform_vector(start, start, rotation);
-        FastVecAdd(&g_hero.hoverboard_moby->pos, &g_hero.hoverboard_moby->pos, start);
-        copy_matrix_rotation(moby_rotation, &g_hero.moby->rot_row0);
-        multiply_matrix(combined, moby_rotation, rotation);
-        copy_matrix3x4(&g_hero.hoverboard_moby->rot_row0, combined);
-    }
+void l05_update_hero_motion_and_collision_probes(void) {
+#define HERO_LEVEL 5
+#include "overlays/shared/hero_features.h"
+#define apply_hero_motion_and_resolve_collisions l05_apply_hero_motion_and_resolve_collisions
+#define coll_hit_result rilgar_coll_hit
+#define hero_bob_attach_euler rilgar_hero_bob_attach_euler
+#define level_frame_counter rilgar_frame_count_r
+#include "overlays/shared/hero_move_and_probe.inc"
+#undef HERO_LEVEL
+#undef apply_hero_motion_and_resolve_collisions
+#undef coll_hit_result
+#undef hero_bob_attach_euler
+#undef level_frame_counter
 }
+
 extern short rilgar_frame_count;
 
-/* Puts the hero in the water: 1 when they went in this frame. They go in when they fall through the surface where it
-   is deeper than 0.8, or are 0.8 under it, or 0.7 in state 18. Now and then it also looks at the ground under the
-   hero: with collision type 0 there and no ground right below that, they start to swim (assumed: water with no
-   surface). Not on the hoverboard, nor while they drown or crash with it. */
+/* Brings the hero to the surface of the water: 1 when that starts now. It does when they fall through the surface where
+   it is deeper than 0.8, or are 0.8 under it, or 0.7 after a jump out of the water, or swim up to within 0.4 of it. Now
+   and then it also looks for a surface over the hero: with GROUND_WATER there and nothing solid between it and them,
+   they are under water already and start to swim. Not on the hoverboard, nor while they drown or crash with it. */
 int l05_try_enter_hero_water_state(void) {
-    struct Hero *g = &g_hero;
-    int ret;
-    int k = g->state.control_mode;
-    int s;
-    float a[4];
-    float b[4];
-    if ((unsigned)(k - HERO_MODE_HOVERBOARD_21) < 2)
+    struct Hero *hero = &g_hero;
+    int enters;
+    int mode = hero->state.control_mode;
+    int state;
+    float ray_start[4];
+    float ray_end[4];
+    if ((unsigned)(mode - HERO_MODE_OLD_HOVERBOARD) < 2)
         return 0;
-    s = g->state.current;
-    if (s == HERO_STATE_HOVERBOARD_WALL_HIT || s == HERO_STATE_HOVERBOARD_CRASH || s == HERO_STATE_HOVERBOARD_SPLASH ||
-        s == HERO_STATE_DROWN)
+    state = hero->state.current;
+    if (state == HERO_STATE_HOVERBOARD_WALL_HIT || state == HERO_STATE_HOVERBOARD_CRASH ||
+        state == HERO_STATE_HOVERBOARD_SPLASH || state == HERO_STATE_DROWN)
         return 0;
-    ret = 0;
-    if (g->base_condition != 0) {
-        if (k == HERO_MODE_SWIM) {
-            if (g->state.step != 1) {
-                if (0.0f < g->motion.displacement.f[2]) {
-                    if (g->water_surface_z - 0.4f < g->motion.pos.f[2])
-                        ret = 1;
+    enters = 0;
+    if (hero->in_water != 0) {
+        if (mode == HERO_MODE_SWIM) {
+            if (hero->state.step != STEP_DIVES) {
+                if (0.0f < hero->motion.displacement.f[2]) {
+                    if (hero->water_surface_z - 0.4f < hero->motion.pos.f[2])
+                        enters = 1;
                 }
             }
-        } else if (k != HERO_MODE_WATER_SURFACE && k != HERO_MODE_LEDGE) {
-            float lim = 0.2f;
-            float r;
-            if (lim < absolute_float(g->motion.velocity.f[2]) + 0.07f)
-                lim = absolute_float(g->motion.velocity.f[2]) + 0.07f;
-            r = absolute_float(g->water_surface_z - (g->motion.pos.f[2] + 0.45f));
-            if (r < lim) {
-                int k2 = g->state.control_mode;
-                if (!(k2 == HERO_MODE_JUMP && g->past_jump_apex == 0)) {
-                    if (0.8f < g->water_depth) {
-                        if (g->motion.displacement.f[2] < 0.0f)
-                            ret = 1;
+        } else if (mode != HERO_MODE_WATER_SURFACE && mode != HERO_MODE_LEDGE) {
+            /* How near the surface counts: at least as near as they move in a frame. */
+            float reach = 0.2f;
+            float to_surface;
+            if (reach < absolute_float(hero->motion.velocity.f[2]) + 0.07f)
+                reach = absolute_float(hero->motion.velocity.f[2]) + 0.07f;
+            to_surface = absolute_float(hero->water_surface_z - (hero->motion.pos.f[2] + 0.45f));
+            if (to_surface < reach) {
+                int mode_now = hero->state.control_mode;
+                if (!(mode_now == HERO_MODE_JUMP && hero->past_jump_apex == 0)) {
+                    if (0.8f < hero->water_depth) {
+                        if (hero->motion.displacement.f[2] < 0.0f)
+                            enters = 1;
                     }
                 }
             }
@@ -574,67 +224,62 @@ int l05_try_enter_hero_water_state(void) {
                 struct Hero *q = &g_hero;
                 if (q->motion.pos.f[2] < q->water_surface_z - 0.8f) {
                     if (q->state.control_mode != HERO_MODE_JUMP || q->past_jump_apex != 0)
-                        ret = 1;
+                        enters = 1;
                 }
             }
         }
     }
     {
         struct Hero *h = &g_hero;
-        float lim2 = 0.27f;
-        if (lim2 < absolute_float(h->motion.velocity.f[2]) + 0.07f)
-            lim2 = absolute_float(h->motion.velocity.f[2]) + 0.07f;
+        float unused_reach = 0.27f; /* computed as above, and not used */
+        if (unused_reach < absolute_float(h->motion.velocity.f[2]) + 0.07f)
+            unused_reach = absolute_float(h->motion.velocity.f[2]) + 0.07f;
         if (h->state.current == HERO_STATE_WATER_JUMP) {
             if (h->past_jump_apex != 0) {
                 if (h->motion.pos.f[2] < h->water_surface_z - 0.7f)
-                    ret = 1;
+                    enters = 1;
             }
         }
     }
     {
         struct Hero *p = &g_hero;
-        int kk = p->state.control_mode;
-        int t;
-        float f12v;
-        int s2;
-        if ((unsigned)(kk - HERO_MODE_SWIM) < 2 || kk == HERO_MODE_HURT || kk == HERO_MODE_DYING ||
+        int mode_now = p->state.control_mode;
+        int frame;
+        float above;
+        int ground_type;
+        if ((unsigned)(mode_now - HERO_MODE_SWIM) < 2 || mode_now == HERO_MODE_HURT || mode_now == HERO_MODE_DYING ||
             p->state.current == HERO_STATE_WATER_JUMP)
             goto done;
-        /* Every 16 frames a ray of 4 down, every 64 one of 16. */
-        t = *(int *)&rilgar_frame_count;
-        if (t % 16u)
+        /* Every 16 frames a ray down to 1.3 over the feet from 4 over them, every 64 from 16. */
+        frame = *(int *)&rilgar_frame_count;
+        if (frame % 16u)
             goto done;
-        f12v = 4.0f;
-        if (t % 64u == 0)
-            f12v = 16.0f;
-        hero_get_collision_ray_endpoints(a, b, 0, f12v, 1.3f);
-        if (coll_line(a, b, 2, (int)p->moby, 0) == 0)
+        above = 4.0f;
+        if (frame % 64u == 0)
+            above = 16.0f;
+        hero_get_collision_ray_endpoints(ray_start, ray_end, 0, above, 1.3f);
+        if (coll_line(ray_start, ray_end, COLL_NO_SHAPES, (int)p->moby, 0) == 0)
             goto done;
-        s2 = CollType();
-        p->ground_type = s2;
-        if ((s2 << 16) != 0)
+        ground_type = CollType();
+        p->ground_type = ground_type;
+        if ((ground_type << 16) != GROUND_WATER)
             goto done;
-        a[2] = rilgar_coll_hit.point.f[2] - 0.01f;
-        if (coll_line(a, b, 2, (int)p->moby, 0) != 0)
+        ray_start[2] = rilgar_coll_hit.point.f[2] - 0.01f;
+        if (coll_line(ray_start, ray_end, COLL_NO_SHAPES, (int)p->moby, 0) != 0)
             goto done;
         l05_HeroEnterMoveState(HERO_STATE_SWIM_IDLE, 1);
         return 1;
     }
 done:
-    if (ret) {
+    if (enters) {
         l05_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_ENTRY, 1);
         allocate_hero_voice_for_entry(3, 0);
     }
-    return ret;
+    return enters;
 }
-/* Variables of the Blaster (assumed for the rest of them). */
-typedef struct {
-    u8 pad00[12];
-    s32 empty_voice; /* 0x0C the click of the empty gun */
-} BlasterItemVars;
+/* ---- What the button of the item in hand does ---- */
 
-extern PadState g_controller_state;
-extern int last_weapon_id_r __asm__("D_00141760");
+extern int chosen_items_r __asm__("D_00141760");
 extern HeroAttack rilgar_attack_records[];
 extern int hero_item_input_r1_double_press_timer_gp SDATA(hero_item_input_r1_double_press_timer_gp);
 
@@ -649,402 +294,28 @@ extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 /* What the button of the item in hand does: an attack with the Wrench, a swing, a shot, a throw. Each item has its own
    list of modes it works in. Returns 1 when the hero got a new state from it. At the end, whatever the item: R1 pressed
    twice starts the hover of the Thruster-Pack. */
-int process_hero_primary_item_input(void) {
-    float v[4];
-    int out0, out1, out2;
-    int start;
-    int mask;
-
-    if (g_hero.item_use_locked != 0 && g_hero.items[0].item_id != ITEM_DEVASTATOR_36 &&
-        (g_hero.items[0].item_id != ITEM_WRENCH || g_hero.magnet_mode != 1)) {
-        return 0;
-    }
-    if (g_hero.vehicle_mode != HERO_AS_RATCHET) {
-        return 0;
-    }
-    if (((Moby *)g_hero.items[0].moby) == 0) {
-        return 0;
-    }
-    if (g_hero.items[0].state != HERO_ITEM_READY) {
-        return 0;
-    }
-    start = g_hero.state_timer;
-    mask = g_hero.items[0].button_mask;
-    switch (g_hero.items[0].item_id) {
-        case ITEM_WRENCH:
-            if (g_hero.state.control_mode < 2U ||
-                (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.rail_land_frames != 0)) {
-                Moby *m;
-
-                if (g_hero.on_slip_ground != 0) {
-                    break;
-                }
-                if (!pad_pressed_within(mask, scale_ticks(7), &out0)) {
-                    break;
-                }
-                m = (Moby *)g_hero.items[0].moby;
-                if (m == 0) {
-                    break;
-                }
-                if (!is_wrench_moby(m)) {
-                    break;
-                }
-                if (m->state != 0) {
-                    break;
-                }
-                if ((g_controller_state.held & (PAD_R2 | PAD_R1)) ||
-                    ((g_hero.state.current == HERO_STATE_LOOK ||
-                      g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT) &&
-                     g_hero.state_timer > scale_ticks(20))) {
-                    if ((g_hero.state.current == HERO_STATE_LOOK ||
-                         g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT) &&
-                        g_hero.state_timer > scale_ticks(20)) {
-                        launch_hero_wrench();
-                        break;
-                    }
-                    l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
-                    break;
-                }
-                if (g_hero.magnet_mode == 1) {
-                    l05_HeroEnterMoveState(HERO_STATE_MAGNET_ATTACK, 1);
-                } else {
-                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
-                }
-                break;
-            }
-            if (g_hero.state.current == HERO_STATE_JUMP || g_hero.state.current == HERO_STATE_RUN_JUMP ||
-                g_hero.state.current == HERO_STATE_PACK_GLIDE || g_hero.state.current == HERO_STATE_FALL ||
-                (g_hero.state.current == HERO_STATE_DOUBLE_JUMP && g_hero.anim_frame > 32.0f) ||
-                (g_hero.state.current == HERO_STATE_HIGH_JUMP && g_hero.high_jump_dir != 3 &&
-                 g_hero.anim_frame > 18.0f) ||
-                (g_hero.state.current == HERO_STATE_HIGH_JUMP && g_hero.high_jump_dir == 3 &&
-                 g_hero.anim_frame > 20.0f) ||
-                g_hero.state.current == HERO_STATE_ITEM_RELEASE_FALL || g_hero.state.current == HERO_STATE_WALL_JUMP) {
-                if (g_hero.state_timer > scale_ticks(10)) {
-                    int t = scale_ticks(10);
-
-                    if (g_hero.state.current == HERO_STATE_HIGH_JUMP ||
-                        g_hero.state.current == HERO_STATE_DOUBLE_JUMP) {
-                        t = scale_ticks(18);
-                    }
-                    if (!pad_pressed_within(mask, t, 0)) {
-                        break;
-                    }
-                    if ((g_hero.past_jump_apex == 0 && g_hero.ground_distance > 0.1f) ||
-                        (g_hero.past_jump_apex != 0 && g_hero.ground_distance > 0.57f) ||
-                        (g_hero.state.current == HERO_STATE_PACK_GLIDE && g_hero.ground_distance > 0.57f)) {
-                        l05_HeroEnterMoveState(HERO_STATE_WRENCH_SLAM, 1);
-                        break;
-                    }
-                    if (g_hero.on_slip_ground != 0) {
-                        break;
-                    }
-                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
-                    break;
-                }
-            }
-            if (g_hero.state.control_mode == HERO_MODE_ATTACK) {
-                HeroAttack *rec = &rilgar_attack_records[g_hero.attack_record];
-                int t;
-
-                if (g_hero.state.current == HERO_STATE_CROUCH_SWING) {
-                    if (g_hero.state_timer > scale_ticks(30)) {
-                        if (g_hero.anim_changing != 0) {
-                            break;
-                        }
-                        if (g_hero.anim_frame >= (float)rec->next_frame &&
-                            (g_controller_state.held & (PAD_R2 | PAD_R1)) &&
-                            pad_pressed_within(mask, scale_ticks(15), 0)) {
-                            l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
-                            break;
-                        }
-                    }
-                }
-                if (g_hero.anim_changing != 0) {
-                    break;
-                }
-                if (!(g_hero.anim_frame >= (float)rec->next_frame)) {
-                    break;
-                }
-                /* The later in the swing, the older the press may be. */
-                t = (truncate_float_to_s32(g_hero.anim_frame) - rec->buffer_frame) * 2;
-                if (t <= 0) {
-                    t = 1;
-                }
-                if (t > scale_ticks(15)) {
-                    t = scale_ticks(15);
-                }
-                if (g_hero.on_slip_ground != 0) {
-                    break;
-                }
-                if (!pad_pressed_within(mask, t, 0)) {
-                    break;
-                }
-                if (g_controller_state.held & (PAD_R2 | PAD_R1)) {
-                    l05_HeroEnterMoveState(HERO_STATE_CROUCH_SWING, 1);
-                    break;
-                }
-                if (g_hero.magnet_mode == 1) {
-                    l05_HeroEnterMoveState(HERO_STATE_MAGNET_ATTACK, 1);
-                } else {
-                    l05_HeroEnterMoveState(HERO_STATE_WRENCH_COMBO, 1);
-                }
-            }
-            break;
-        case ITEM_SWINGSHOT: {
-            int t;
-
-            select_hero_grapple_swing_target();
-            select_hero_grapple_target();
-            t = scale_ticks(5);
-            if (g_hero.air_frames.s != 0) {
-                t = scale_ticks(8);
-            }
-            if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_JUMP ||
-                g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_GRIND ||
-                g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
-                if (pad_pressed_within(mask, t, 0) ||
-                    ((g_controller_state.held & mask) && g_hero.items[0].ready_frames > scale_ticks(15))) {
-                    if (g_hero.swing_target_in_sight != 0) {
-                        if (g_hero.grapple_target_in_sight != 0) {
-                            if (g_hero.swing_target_dist < g_hero.grapple_target_dist) {
-                                g_hero.grapple_target_in_sight = 0;
-                            } else {
-                                g_hero.swing_target_in_sight = 0;
-                            }
-                        }
-                        if (g_hero.swing_target_in_sight != 0 && g_hero.grapple_lockout_timer == 0 &&
-                            g_hero.state.current != HERO_STATE_GRAPPLE_SWING_ENTRY) {
-                            l05_HeroEnterMoveState(HERO_STATE_GRAPPLE_SWING_ENTRY, 1);
-                            break;
-                        }
-                    }
-                    if (g_hero.grapple_target_in_sight != 0 && g_hero.grapple_lockout_timer == 0) {
-                        l05_HeroEnterMoveState(HERO_STATE_GRAPPLE_TARGET_ENTRY, 1);
-                    }
-                }
-            }
-        } break;
-        case ITEM_HOLOGUISE:
-            if (g_hero.vehicle_mode != HERO_AS_RATCHET) {
-                break;
-            }
-            if (!Hero_CanUseGadget()) {
-                break;
-            }
-            if (!pad_pressed_within(mask, scale_ticks(7), 0)) {
-                break;
-            }
-            if (last_weapon_id_r != ITEM_HOLOGUISE) {
-                break;
-            }
-            if (((Moby *)g_hero.items[0].moby)->oclass != MOBY_CLASS_HOLOGUISE) {
-                break;
-            }
-            if (g_hero.vehicle_toggle_timer != 0) {
-                break;
-            }
-            allocate_hero_voice_for_entry(24, 0);
-            g_hero.vehicle_toggle_timer = 18;
-            g_hero.scale_sequence_step = 1;
-            break;
-        case ITEM_PDA:
-            if (g_hero.state.control_mode < 3U || g_hero.state.control_mode == HERO_MODE_JUMP ||
-                g_hero.state.control_mode == HERO_MODE_LAND) {
-                if (pad_pressed_within(mask, scale_ticks(8), 0)) {
-                    open_vendor_menu(0);
-                }
-            }
-            break;
-        case ITEM_BLASTER:
-            if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_CROUCH ||
-                g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP ||
-                g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_GRIND ||
-                g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT) {
-                BlasterItemVars *pv;
-
-                if (((Moby *)g_hero.items[0].moby) == 0) {
-                    break;
-                }
-                pv = (BlasterItemVars *)((Moby *)g_hero.items[0].moby)->pvars;
-                if (((g_controller_state.held & mask) && g_hero.items[0].ready_frames > scale_ticks(5)) ||
-                    (g_controller_state.pressed & mask)) {
-                    if (get_ammo(-1)) {
-                        if (g_hero.item_anim_active == 0) {
-                            start_equipped_item_animation();
-                        }
-                        break;
-                    }
-                }
-                if (g_controller_state.held & mask) {
-                    if (!get_ammo(-1)) {
-                        if (!voice_is_playing((Moby *)g_hero.items[0].moby, pv->empty_voice)) {
-                            pv->empty_voice = Moby_PlaySound(0, 0, (int)((Moby *)g_hero.items[0].moby));
-                        }
-                    }
-                }
-            }
-            break;
-        case ITEM_BOMB_GLOVE:
-        case ITEM_MINE_GLOVE:
-        case ITEM_GLOVE_OF_DOOM:
-        case ITEM_DRONE_DEVICE:
-        case ITEM_DECOY_GLOVE:
-            if ((g_hero.state.control_mode == HERO_MODE_IDLE && g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) ||
-                g_hero.state.control_mode == HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_CROUCH ||
-                g_hero.state.control_mode == HERO_MODE_LAND || g_hero.state.control_mode == HERO_MODE_GRIND ||
-                (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.jump_allows_items != 0) ||
-                (g_hero.state.current == HERO_STATE_THROW && g_hero.anim_frame > 25.0f)) {
-                int t;
-                int n;
-
-                if (g_hero.item_anim_active != 0) {
-                    break;
-                }
-                t = scale_ticks(7);
-                n = g_hero.items[0].ready_frames;
-                if (pad_pressed_within(mask, t <= n ? t : n, &out1) ||
-                    ((g_controller_state.held & PAD_CIRCLE) && n > scale_ticks(8) && n < scale_ticks(17))) {
-                    if (get_ammo(-1)) {
-                        if (g_hero.state.control_mode == HERO_MODE_CROUCH ||
-                            g_hero.state.control_mode == HERO_MODE_IDLE || g_hero.state.current == HERO_STATE_STOP ||
-                            (g_hero.state.control_mode == HERO_MODE_RUN && g_hero.stick_magnitude < 0.7f)) {
-                            l05_HeroEnterMoveState(HERO_STATE_THROW, 1);
-                        } else {
-                            start_equipped_item_animation();
-                        }
-                        break;
-                    }
-                    if (((Moby *)g_hero.items[0].moby) != 0) {
-                        Moby_PlaySound(0, 0, (int)((Moby *)g_hero.items[0].moby));
-                    }
-                }
-            }
-            break;
-        case ITEM_WALLOPER:
-            if (g_hero.state.control_mode < 2U ||
-                (g_hero.state.control_mode == HERO_MODE_JUMP && g_hero.rail_land_frames != 0)) {
-                if (g_hero.state.current != HERO_STATE_LOOK) {
-                    int t = scale_ticks(10);
-                    int n = g_hero.items[0].ready_frames;
-
-                    if (pad_pressed_within(mask, t <= n ? t : n, &out2)) {
-                        if (((Moby *)g_hero.items[0].moby) != 0) {
-                            l05_HeroEnterMoveState(HERO_STATE_HELD_ITEM_ATTACK, 1);
-                            if (((Moby *)g_hero.items[0].moby) != 0) {
-                                Moby_PlaySound(0, 0, (int)((Moby *)g_hero.items[0].moby));
-                            }
-                        }
-                    }
-                }
-            }
-            break;
-        case ITEM_MORPH_O_RAY:
-            if (((Moby *)g_hero.items[0].moby) != 0) {
-                if (g_controller_state.pressed & mask) {
-                    start_equipped_item_animation();
-                }
-            }
-            break;
-        case ITEM_DEVASTATOR_36: {
-            Moby *m;
-            Moby *best;
-            MoveUsage *stats;
-
-            if (g_hero.race_ammo != 0) {
-                if (help_records_131_count[0] == 0 && usage_stats_entry27_count[0] == 0) {
-                    if (++g_hero.help_hint_frames > (int)((float)scale_ticks(20) * 60.0f)) {
-                        help_request(HELP_FIRE_ROCKET, 131);
-                    }
-                }
-            }
-            m = (Moby *)g_hero.items[0].moby;
-            if (m == 0) {
-                break;
-            }
-            if (fast_dec_byte_timer(&g_hero.shot_cooldown) == 2 && g_hero.race_ammo != 0) {
-                g_hero.race_ammo--;
-            }
-            if (g_hero.race_ammo == 0) {
-                break;
-            }
-            if (g_hero.shot_cooldown != 0) {
-                break;
-            }
-            if (!pad_pressed_within(mask, scale_ticks(7), 0)) {
-                break;
-            }
-            /* Aims at the racer who is nearest, with a penalty for being off to the side. */
-            best = 0;
-            if (((Moby *)g_hero.hoverboard_moby) != 0) {
-                HoverboardVars *pv = (HoverboardVars *)((Moby *)g_hero.hoverboard_moby)->pvars;
-                float bestd = 9999999.0f;
-                int i;
-
-                i = 0;
-                while (i < 5) {
-                    int id = pv->racers[i];
-                    Moby *o;
-                    float a, b, d, s;
-
-                    if (id == -1) {
-                        i++;
-                        continue;
-                    }
-                    o = &moby_pool_4f60_r[id];
-                    a = FastDiffRots(g_hero.motion.rot.f[2],
-                                     fast_atan2(o->pos.x - g_hero.motion.pos.f[0], o->pos.y - g_hero.motion.pos.f[1]));
-                    if (!(a > DEG(45))) {
-                        b = FastDiffRots(fast_atan2(vec_distance_xy(g_hero.motion.pos.f, &o->pos),
-                                                    o->pos.z - g_hero.motion.pos.f[2]),
-                                         0.0f);
-                        if (!(b > DEG(45))) {
-                            d = vec_distance_xy(&o->pos, g_hero.motion.pos.f);
-                            s = d;
-                            s += d * a * 2.0f;
-                            s += d * b * 2.0f;
-                            if (best == 0 || s < bestd) {
-                                best = o;
-                                bestd = s;
-                            }
-                        }
-                    }
-                    i++;
-                }
-            }
-            stats = (MoveUsage *)usage_stats;
-            m->command = scale_ticks(7);
-            g_hero.shot_cooldown = scale_ticks(50);
-            COUNT_USE(stats[USAGE_RACE_ROCKET])
-            Moby_PlaySound(0, 0, (int)m);
-            moby_point_position(m, 0, v);
-            create_rocket_1475_moby(m, v, best, g_hero.motion.rot.f[2], g_hero.motion.rot.f[1]);
-        } break;
-    }
-    if (g_hero.state_timer == start) {
-        if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK && g_hero.state.current != HERO_STATE_THRUSTER_HOVER &&
-            (g_hero.magnet_mode == 0 || item_available[ITEM_MAGNEBOOTS] == 0) && g_hero.pack_disabled == 0) {
-            fast_dec_timer(&hero_item_input_r1_double_press_timer_gp);
-            if (hero_item_input_r1_double_press_timer_gp != 0) {
-                if (g_hero.state.control_mode < 2U || g_hero.state.control_mode == HERO_MODE_CROUCH ||
-                    ((g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP) &&
-                     g_hero.grounded_frames != 0)) {
-                    if ((g_controller_state.held & PAD_R1) && (g_controller_state.pressed & PAD_R1)) {
-                        l05_HeroEnterMoveState(HERO_STATE_THRUSTER_HOVER, 1);
-                    }
-                }
-            }
-            if ((g_controller_state.pressed & PAD_R1) && g_hero.state.current != HERO_STATE_THRUSTER_HOVER) {
-                hero_item_input_r1_double_press_timer_gp = scale_ticks(30);
-            }
-        } else if (g_hero.state.current != HERO_STATE_WRENCH_COMBO &&
-                   g_hero.state.current != HERO_STATE_THRUSTER_HOVER &&
-                   g_hero.state.current != HERO_STATE_CROUCH_SWING && g_hero.state.current != HERO_STATE_HURT) {
-            g_hero.hover_active = 0;
-        }
-    }
-    return g_hero.state_timer < start;
+int l05_process_hero_equipped_item_input(void) {
+#define HERO_LEVEL 5
+#include "overlays/shared/hero_features.h"
+#define HeroEnterMoveState l05_HeroEnterMoveState
+#define attack_records rilgar_attack_records
+#define hero_repeat_press_window_frames hero_item_input_r1_double_press_timer_gp
+#define chosen_items chosen_items_r
+#define moby_pool moby_pool_4f60_r
+#include "overlays/shared/hero_item_input.inc"
+#undef HERO_LEVEL
+#undef HeroEnterMoveState
+#undef attack_records
+#undef hero_repeat_press_window_frames
+#undef chosen_items
+#undef moby_pool
 }
+
+/* ---- The hoverboard: tricks, races and crashes ---- */
+
+/* Hero.air_pose_index: the trick, by its button. HERO_ANIM_BOARD_TRICK_1 and on, in the same order. */
+enum BoardTrick { TRICK_L1, TRICK_R1, TRICK_L2, TRICK_R2 };
+
 /* The frames that a trick animation repeats while the button is held. */
 typedef struct {
     s32 first;
@@ -1054,26 +325,27 @@ extern TrickLoop l05_hoverboard_trick_animation_frame_bounds[];
 
 extern int select_hero_hoverboard_animation_variant(void);
 
-/* The hero in the air on the hoverboard: L1, R1, L2 and R2 each hold their own trick. A trick counts once its animation
-   gets near the loop, and gives points for each frame after that. */
+/* The hero in the air on the hoverboard: L1, R1, L2 and R2 each hold their own trick. A trick counts once its
+   animation gets near the loop, and gives points for each frame after that. Without one it goes back to the pose for
+   the air, which matters: a landing early in a trick is a crash (update_hero_hoverboard_crash). */
 void update_hero_hoverboard_trick_animations(void) {
-    Hero *g = &g_hero;
-    int pad;
-    g->board_jump_land_frames =
-        truncate_float_to_s32(predict_hero_trajectory_intercept_time(60.0f, g->board_gravity, -1.0f));
-    if (g->trick_input != 0 && ((pad = *(int *)VIA_BASE(pad_held)) & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) != 0) {
-        *(char *)&g->air_pose_index = 0;
-        if (pad & PAD_R1)
-            *(char *)&g->air_pose_index = 1;
-        else if (pad & PAD_L2)
-            *(char *)&g->air_pose_index = 2;
-        else if (pad & PAD_R2)
-            *(char *)&g->air_pose_index = 3;
+    Hero *hero = &g_hero;
+    int held;
+    hero->board_jump_land_frames =
+        truncate_float_to_s32(predict_hero_trajectory_intercept_time(60.0f, hero->board_gravity, -1.0f));
+    if (hero->trick_input != 0 && ((held = *(int *)VIA_BASE(pad_held)) & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) != 0) {
+        hero->air_pose_index = TRICK_L1;
+        if (held & PAD_R1)
+            hero->air_pose_index = TRICK_R1;
+        else if (held & PAD_L2)
+            hero->air_pose_index = TRICK_L2;
+        else if (held & PAD_R2)
+            hero->air_pose_index = TRICK_R2;
         {
             Hero *h = &g_hero;
-            int a = h->air_pose_index + HERO_ANIM_BOARD_TRICK_1;
-            if (h->moby->next_seq != a) {
-                set_hero_animation(a, 2, (float)scale_ticks(5));
+            int trick_anim = h->air_pose_index + HERO_ANIM_BOARD_TRICK_1;
+            if (h->moby->next_seq != trick_anim) {
+                set_hero_animation(trick_anim, 2, (float)scale_ticks(5));
                 hero_queue_sequence(l05_hoverboard_trick_animation_frame_bounds[h->air_pose_index].first,
                                     l05_hoverboard_trick_animation_frame_bounds[h->air_pose_index].last);
             } else if ((float)h->anim_loop_frame - 2.0f < h->anim_frame) {
@@ -1082,21 +354,22 @@ void update_hero_hoverboard_trick_animations(void) {
             }
         }
     }
-    /* No button held any more and the loop of the trick is over: back to the normal pose, slowly when there is time. */
+    /* No button held any more while the trick is in its loop: back to the pose for the air, or when they land soon
+       to one that is done just then. */
     {
         Hero *k = &g_hero;
         if ((k->air_frames.s == 0 || (*(int *)VIA_BASE(pad_held) & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == 0) &&
             (unsigned int)(k->moby->next_seq - HERO_ANIM_BOARD_TRICK_1) < 4 && k->anim_changing == 0 &&
             k->anim_loop_frame < k->moby->next_frame && k->moby->next_frame < k->queued_anim_frame) {
-            int t = k->board_jump_land_frames;
-            if (t > scale_ticks(30)) {
-                int x = select_hero_hoverboard_animation_variant();
-                set_hero_animation(x, 9, (float)scale_ticks(17));
+            int frames_left = k->board_jump_land_frames;
+            if (frames_left > scale_ticks(30)) {
+                int air_anim = select_hero_hoverboard_animation_variant();
+                set_hero_animation(air_anim, 9, (float)scale_ticks(17));
             } else {
-                t = k->board_jump_land_frames;
-                if (t < scale_ticks(10))
-                    t = scale_ticks(10);
-                set_hero_animation(select_hero_hoverboard_animation_variant(), 13, (float)t);
+                frames_left = k->board_jump_land_frames;
+                if (frames_left < scale_ticks(10))
+                    frames_left = scale_ticks(10);
+                set_hero_animation(select_hero_hoverboard_animation_variant(), 13, (float)frames_left);
             }
         }
     }
@@ -1104,19 +377,19 @@ void update_hero_hoverboard_trick_animations(void) {
     {
         Hero *h = &g_hero;
         if (h->hoverboard_airborne != 0) {
-            int a = h->moby->next_seq;
-            if (a == HERO_ANIM_BOARD_RIDE || a == HERO_ANIM_BOARD_RIDE_ARMED || a == HERO_ANIM_BOARD_BOOST ||
-                a == HERO_ANIM_BOARD_BOOST_ARMED) {
-                int x = select_hero_hoverboard_animation_variant();
-                set_hero_animation(x, 11, (float)scale_ticks(10));
+            int anim = h->moby->next_seq;
+            if (anim == HERO_ANIM_BOARD_RIDE || anim == HERO_ANIM_BOARD_RIDE_ARMED || anim == HERO_ANIM_BOARD_BOOST ||
+                anim == HERO_ANIM_BOARD_BOOST_ARMED) {
+                int air_anim = select_hero_hoverboard_animation_variant();
+                set_hero_animation(air_anim, 11, (float)scale_ticks(10));
             }
         }
     }
     {
         Hero *h = &g_hero;
         if ((h->anim_flags & MOBY_ANIM_LOOPED) && h->frames_off_ground.s != 0) {
-            int x = select_hero_hoverboard_animation_variant();
-            set_hero_animation(x, 9, (float)scale_ticks(7));
+            int air_anim = select_hero_hoverboard_animation_variant();
+            set_hero_animation(air_anim, 9, (float)scale_ticks(7));
         }
     }
 }
@@ -1125,7 +398,11 @@ extern void l05_hero_switch_item(int);
 
 #define HERO ((struct Hero *)VIA_BASE(g_hero))
 
-/* What the hero picks up on the track: boosts from the rings and the boost pads, and rockets. */
+/* The most rockets a racer can have. */
+#define MAX_RACE_ROCKETS 3
+
+/* What the hero picks up on the track: boosts from the rings and the boost pads, and rockets. Each works again for the
+   hero after its Moby.command ran down: a second for a boost, 5 for a rocket. */
 void process_hero_race_object_interactions(void) {
     HoverboardVars *board;
     Moby *ring;
@@ -1149,7 +426,7 @@ void process_hero_race_object_interactions(void) {
                     FastVecSub(delta, &ring->pos, (char *)VIA_BASE(g_hero_body_center));
                     set_identity_matrix(matrix);
                     matrix_from_basis_rows(matrix, &ring->rot_row0);
-                    transform_vector(delta, delta, matrix);
+                    transform_vector(delta, delta, matrix); /* from the ring's own axes: 0 goes through it */
                     if (absolute_float(delta[0]) < 0.5f && absolute_float(delta[1]) < 2.9f &&
                         absolute_float(delta[2]) < 2.9f) {
                         HERO->boost_pad_timer += ((HoverboardBoostVars *)ring->pvars)->frames;
@@ -1207,20 +484,21 @@ void process_hero_race_object_interactions(void) {
         if (rocket != 0) {
             ammo = (int *)VIA_BASE(weapon_ammo_counts);
             do {
-                if (rocket->oclass == MOBY_CLASS_ROCKET_470 && fast_dec_byte_timer(&rocket->command) != 0 &&
+                if (rocket->oclass == MOBY_CLASS_HOVERBOARD_ROCKET_PICKUP &&
+                    fast_dec_byte_timer(&rocket->command) != 0 &&
                     fast_vec_dist((char *)VIA_BASE(g_hero_body_center), &rocket->pos) < 1.5f) {
-                    Hero *g = HERO;
-                    rocket->command = scale_ticks(300);
-                    if (g->items[0].item_id != ITEM_DEVASTATOR_36) {
-                        g->pending_item[0] = ITEM_DEVASTATOR_36;
-                        g->item_use_locked = 0;
+                    Hero *hero = HERO;
+                    rocket->command = scale_ticks(300); /* fits the byte at 50 frames a second only */
+                    if (hero->items[0].item_id != ITEM_DEVASTATOR_36) {
+                        hero->pending_item[0] = ITEM_DEVASTATOR_36;
+                        hero->item_use_locked = 0;
                         l05_hero_switch_item(0);
-                        g->item_use_locked = 1;
+                        hero->item_use_locked = 1;
                     }
-                    g->race_ammo++;
-                    if (g->race_ammo > 3)
-                        g->race_ammo = 3;
-                    g->pending_item[0] = ITEM_DEVASTATOR_36;
+                    hero->race_ammo++;
+                    if (hero->race_ammo > MAX_RACE_ROCKETS)
+                        hero->race_ammo = MAX_RACE_ROCKETS;
+                    hero->pending_item[0] = ITEM_DEVASTATOR_36;
                     ammo[ITEM_DEVASTATOR_36]++;
                 }
                 get_next_moby_in_group((void **)&rocket, rocket, 0, 0);
@@ -1229,6 +507,7 @@ void process_hero_race_object_interactions(void) {
     }
 }
 
+/* The factor for how many of the four tricks were in the jump. */
 typedef struct {
     float value[5];
 } ScoreWeights;
@@ -1246,14 +525,14 @@ void update_hero_hoverboard_trick_score(void) {
     }
     /* A turn counts 10 degrees after the half. */
     for (i = 0; i < 3; i++) {
-        float *a = &HERO->trick_rot[i];
-        if (absolute_float(*a) > DEG(190)) {
-            float value = *a;
-            if (value > 0.0f) {
-                *a = value - DEG(360);
+        float *turned = &HERO->trick_rot[i];
+        if (absolute_float(*turned) > DEG(190)) {
+            float angle = *turned;
+            if (angle > 0.0f) {
+                *turned = angle - DEG(360);
                 HERO->trick_turns[i]++;
             } else {
-                *a = value + DEG(360);
+                *turned = angle + DEG(360);
                 HERO->trick_turns[i]++;
             }
         }
@@ -1265,11 +544,11 @@ void update_hero_hoverboard_trick_score(void) {
     }
     /* 100 points for the first turn, and 50 more for each one after it. */
     {
-        int step = 100;
+        int points = 100;
         HERO->trick_turn_points = 0;
         for (i = 0; i < HERO->trick_most_turns; i++) {
-            HERO->trick_turn_points += step;
-            step += 50;
+            HERO->trick_turn_points += points;
+            points += 50;
         }
     }
     HERO->trick_count = 0;
@@ -1281,7 +560,7 @@ void update_hero_hoverboard_trick_score(void) {
         ScoreWeights weights = l05_hoverboard_score_multipliers_by_trick_count;
         HERO->trick_multiplier = weights.value[HERO->trick_count];
         HERO->trick_points =
-            truncate_float_to_s32((float)((HERO->trick_frames * 100) / (int)(multiply_global_factor(1.0f) * 60.0f)));
+            truncate_float_to_s32((float)((HERO->trick_frames * 100) / (int)(scale_by_frame_scale_sq(1.0f) * 60.0f)));
         HERO->trick_points += HERO->trick_count * 25;
         HERO->trick_points = truncate_float_to_s32((float)HERO->trick_points * HERO->trick_multiplier);
         HERO->trick_score = HERO->trick_turn_points + HERO->trick_points;
@@ -1289,19 +568,20 @@ void update_hero_hoverboard_trick_score(void) {
 }
 extern LevelPath *l05_paths[];
 
-/* Where the hero comes back after a crash: the nearest point of the race path that they have not passed yet, set
-   down on the ground and facing the next point. On Kalebo III the point must also be about as high as the track
-   where the hero was (within 4), as the track crosses over itself. Without a hoverboard: where they are. */
-void compute_hero_hoverboard_respawn_transform(float *out, float *rot) {
+/* Where the hero comes back after a crash: the nearest point of the respawn path that they have passed already, set
+   down on the ground and facing the next point. It looks at every second point. On Kalebo III the point must also be
+   about as high as the track where the hero was (within 4), as the track crosses over itself. Without a hoverboard:
+   where they are. */
+void compute_hero_hoverboard_respawn_transform(float *pos, float *rot) {
     Hero *g = &g_hero;
     Moby *board = g->hoverboard_moby;
     LevelPath *path;
     float distance;
     int i, best;
-    float tmp[4] __attribute__((aligned(16)));
+    float above[4] __attribute__((aligned(16)));
 
     if (board == 0) {
-        qcopy(out, &g->motion.pos);
+        qcopy(pos, &g->motion.pos);
         qcopy(rot, &g->motion.rot);
         return;
     }
@@ -1313,40 +593,40 @@ void compute_hero_hoverboard_respawn_transform(float *out, float *rot) {
         /* KEPT: the header of the path is as long as a point, and retail adds the index first, so this is the path
            moved by i points. */
         LevelPath *p = (LevelPath *)((char *)path + i * sizeof(path->points[0]));
-        float limit = 4.0f;
-        float angle = fast_atan2(p->points[0].x - h->motion.pos.f[0], p->points[0].y - h->motion.pos.f[1]);
-        int n2 = path->count + 2;
-        int next = (i + n2) % path->count;
-        LevelPath *q = (LevelPath *)((char *)path + next * sizeof(path->points[0]));
-        if (FastDiffRots(angle, fast_atan2(q->points[0].x - p->points[0].x, q->points[0].y - p->points[0].y)) >
-            DEG(90)) {
-            float d;
+        float same_height = 4.0f;
+        float from_hero = fast_atan2(p->points[0].x - h->motion.pos.f[0], p->points[0].y - h->motion.pos.f[1]);
+        int count_2 = path->count + 2;
+        int next = (i + count_2) % path->count;
+        LevelPath *following = (LevelPath *)((char *)path + next * sizeof(path->points[0]));
+        if (FastDiffRots(from_hero, fast_atan2(following->points[0].x - p->points[0].x,
+                                               following->points[0].y - p->points[0].y)) > DEG(90)) {
+            float to_point;
             if (g_current_level_index_r == LEVEL_KALEBO3 && h->race_path != 0) {
                 LevelPath *race = h->race_path;
                 LevelPath *here = (LevelPath *)((char *)race + h->wrong_way_path_point * sizeof(race->points[0]));
                 LevelPath *node = (LevelPath *)((char *)race + h->race_path_node * sizeof(race->points[0]));
-                float z1 = here->points[0].z;
-                float z2 = node->points[0].z;
-                if (z1 < z2) {
-                    if (absolute_float(z2 - p->points[0].z) > limit)
+                float hero_z = here->points[0].z;
+                float node_z = node->points[0].z;
+                if (hero_z < node_z) {
+                    if (absolute_float(node_z - p->points[0].z) > same_height)
                         goto next_point;
                 } else {
-                    if (absolute_float(z1 - p->points[0].z) > limit)
+                    if (absolute_float(hero_z - p->points[0].z) > same_height)
                         goto next_point;
                 }
             }
-            d = vec_distance_xy(hero_pos, (char *)path + i * sizeof(path->points[0]) + 16);
-            if (d < distance) {
-                distance = d;
+            to_point = vec_distance_xy(hero_pos, (char *)path + i * sizeof(path->points[0]) + 16);
+            if (to_point < distance) {
+                distance = to_point;
                 best = i;
             }
         }
     next_point:;
     }
-    qcopy(out, (char *)path + best * sizeof(path->points[0]) + 16);
-    qcopy(tmp, out);
-    tmp[2] += 2.0f;
-    out[2] = probe_ground_height(tmp, 0, 0.5f);
+    qcopy(pos, (char *)path + best * sizeof(path->points[0]) + 16);
+    qcopy(above, pos);
+    above[2] += 2.0f;
+    pos[2] = probe_ground_height(above, 0, 0.5f);
     clear_u64_value(rot);
     {
         LevelPath *a = (LevelPath *)((char *)path + best * sizeof(path->points[0]));
@@ -1354,7 +634,6 @@ void compute_hero_hoverboard_respawn_transform(float *out, float *rot) {
         rot[2] = fast_atan2(b->points[0].x - a->points[0].x, b->points[0].y - a->points[0].y);
     }
 }
-typedef int u128_254DE8 __attribute__((mode(TI)));
 extern unsigned char gSpecialItems[] NOT_SDA;
 extern unsigned char gSkillPoints_r[] __asm__("D_0013D510") NOT_SDA;
 extern unsigned char gHaveHologuise_r __asm__("D_0013D5E7") NOT_SDA;
@@ -1372,39 +651,46 @@ extern int race_respawn_gate_state SDATA(race_respawn_gate_state);
 extern float rilgar_off_course_reset_rate SDATA(rilgar_off_course_reset_rate);
 extern int hoverboard_race_finished SDATA(hoverboard_race_finished);
 
+#define RACE_BOLTS 1000 /* for a new best time, and for a new best score */
+
+/* Places in gSkillPoints, by what they are for here. */
+enum HoverboardSkillPoint { SKILL_POINT_ALL_TRICKS = 7, SKILL_POINT_FAST_RACE = 9 };
+
+/* race_best_times and race_best_records */
+enum RaceTrack { RACE_RILGAR = 0, RACE_KALEBO3 = 1 };
 
 /* The hoverboard race, each frame: moves the hero and the other racers on along the path and counts their laps, gives
    everyone their place, and ends the race after three laps. A hero who goes the wrong way for 180 frames, or fell off
    the track on Kalebo III, is put back on it. */
 void update_hero_hoverboard_race_progress(void) {
-    float v0[4] __attribute__((aligned(16)));
-    float v1[4] __attribute__((aligned(16)));
-    HoverboardVars *d;
+    float place[4] __attribute__((aligned(16)));
+    float place_2[4] __attribute__((aligned(16)));
+    HoverboardVars *board;
     LevelPath *path;
-    int near;
+    int fell_off;
     int j;
     int k;
     int m;
-    float ang;
-    float dir;
+    float segment_yaw;
+    float track_yaw;
 
     g_hero.race_time_frames++;
     if (((Moby *)g_hero.hoverboard_moby) == 0) {
         return;
     }
-    d = (HoverboardVars *)((Moby *)g_hero.hoverboard_moby)->pvars;
-    if (d->race_path == -1) {
+    board = (HoverboardVars *)((Moby *)g_hero.hoverboard_moby)->pvars;
+    if (board->race_path == -1) {
         return;
     }
-    path = rilgar_paths_r2[d->race_path];
+    path = rilgar_paths_r2[board->race_path];
     g_hero.race_path = path;
     /* Kalebo III: two places where the track comes close to itself. The hero may skip the points before them. */
     if (g_current_level_index_r == LEVEL_KALEBO3) {
-        *(u128_254DE8 *)v0 = 0;
-        v0[0] = 163.0f;
-        v0[1] = 119.0f;
-        v0[2] = 80.0f;
-        if (fast_vec_dist(g_hero.motion.pos.f, v0) < 11.0f) {
+        *(VecQuad *)place = 0;
+        place[0] = 163.0f;
+        place[1] = 119.0f;
+        place[2] = 80.0f;
+        if (fast_vec_dist(g_hero.motion.pos.f, place) < 11.0f) {
             if (g_hero.race_path_node < 3 || g_hero.race_path_node > 70) {
                 if (g_hero.race_path_node >= 3) {
                     g_hero.race_lap++;
@@ -1412,11 +698,11 @@ void update_hero_hoverboard_race_progress(void) {
                 g_hero.race_path_node = 13;
             }
         }
-        *(u128_254DE8 *)v1 = 0;
-        v1[0] = 223.0f;
-        v1[1] = 281.0f;
-        v1[2] = 93.0f;
-        if (fast_vec_dist(g_hero.motion.pos.f, v1) < 7.0f) {
+        *(VecQuad *)place_2 = 0;
+        place_2[0] = 223.0f;
+        place_2[1] = 281.0f;
+        place_2[2] = 93.0f;
+        if (fast_vec_dist(g_hero.motion.pos.f, place_2) < 7.0f) {
             if (g_hero.race_path_node < 59) {
                 g_hero.race_path_node = 59;
             }
@@ -1430,9 +716,9 @@ void update_hero_hoverboard_race_progress(void) {
         i = g_hero.race_path_node;
         n1 = path->count + 1;
         next = (i + n1) % path->count;
-        ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
-        if (FastDiffRots(ang, fast_atan2(g_hero.motion.pos.f[0] - path->points[i].x,
-                                         g_hero.motion.pos.f[1] - path->points[i].y)) < DEG(90)) {
+        segment_yaw = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
+        if (FastDiffRots(segment_yaw, fast_atan2(g_hero.motion.pos.f[0] - path->points[i].x,
+                                                 g_hero.motion.pos.f[1] - path->points[i].y)) < DEG(90)) {
             g_hero.race_path_node = next;
             if (next == 0) {
                 g_hero.race_lap++;
@@ -1440,10 +726,10 @@ void update_hero_hoverboard_race_progress(void) {
         }
     }
     /* Fallen off the track: the same as the wrong way, with 110 of the 180 frames left. */
-    near = 0;
+    fell_off = 0;
     if (g_current_level_index_r == LEVEL_KALEBO3) {
         if (g_hero.motion.pos.f[2] < path->points[g_hero.race_path_node].z - 2.0f) {
-            near = 1;
+            fell_off = 1;
             if (g_hero.off_course_frames < scale_ticks(70)) {
                 g_hero.off_course_frames = scale_ticks(70);
             }
@@ -1457,9 +743,9 @@ void update_hero_hoverboard_race_progress(void) {
         i = g_hero.wrong_way_path_point;
         n1 = path->count + 1;
         next = (i + n1) % path->count;
-        dir = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
+        track_yaw = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
     }
-    if (near != 0 || (FastDiffRots(g_hero.motion.rot.f[2], dir) > DEG(90) && g_hero.trick_input == 0)) {
+    if (fell_off != 0 || (FastDiffRots(g_hero.motion.rot.f[2], track_yaw) > DEG(90) && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
         if (g_hero.off_course_frames > scale_ticks(180)) {
             if (race_respawn_request_active == 0) {
@@ -1471,10 +757,10 @@ void update_hero_hoverboard_race_progress(void) {
             /* 1: the screen is dark now (assumed). */
             if (race_respawn_gate_state == 1) {
                 g_hero.off_course_reset_pending = 0;
-                compute_hero_hoverboard_respawn_transform(v0, v1);
+                compute_hero_hoverboard_respawn_transform(place, place_2);
                 g_hero.off_course_frames = 0;
-                g_hero.board_air_yaw = v1[2];
-                place_hero(v0, v1, HERO_STATE_HOVERBOARD, 1);
+                g_hero.board_air_yaw = place_2[2];
+                place_hero(place, place_2, HERO_STATE_HOVERBOARD, 1);
                 if (g_hero.race_path != 0) {
                     int r = select_point_index_by_distance(g_hero.motion.pos.f, g_hero.race_path, 0.0f);
 
@@ -1487,7 +773,7 @@ void update_hero_hoverboard_race_progress(void) {
     } else if (g_hero.off_course_reset_pending == 0) {
         g_hero.off_course_frames = 0;
     }
-    for (j = 0; j < d->racer_count; j++) {
+    for (j = 0; j < board->racer_count; j++) {
         int i;
         int n1;
         int next;
@@ -1495,30 +781,31 @@ void update_hero_hoverboard_race_progress(void) {
         i = g_hero.racer_path_point[j];
         n1 = path->count + 1;
         next = (i + n1) % path->count;
-        ang = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
-        qcopy(v0, &moby_pool_4f60_r2[d->racers[j]].pos);
-        if (FastDiffRots(ang, fast_atan2(v0[0] - path->points[i].x, v0[1] - path->points[i].y)) < DEG(90)) {
+        segment_yaw = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
+        qcopy(place, &moby_pool_4f60_r2[board->racers[j]].pos);
+        if (FastDiffRots(segment_yaw, fast_atan2(place[0] - path->points[i].x, place[1] - path->points[i].y)) <
+            DEG(90)) {
             g_hero.racer_path_point[j] = next;
             if (next == 0) {
                 g_hero.racer_laps[j]++;
             }
         }
     }
-    /* The places: one lower for each racer who is further. */
+    /* The places: one worse for each racer who is further. */
     g_hero.race_position = 1;
-    for (j = 0; j < d->racer_count; j++) {
+    for (j = 0; j < board->racer_count; j++) {
         if (g_hero.race_lap < g_hero.racer_laps[j] ||
             (g_hero.racer_laps[j] == g_hero.race_lap && g_hero.racer_path_point[j] >= g_hero.race_path_node)) {
             g_hero.race_position++;
         }
     }
-    for (k = 0; k < d->racer_count; k++) {
+    for (k = 0; k < board->racer_count; k++) {
         g_hero.race_rank[k] = 1;
         if (g_hero.race_lap > g_hero.racer_laps[k] ||
             (g_hero.racer_laps[k] == g_hero.race_lap && g_hero.race_path_node > g_hero.racer_path_point[k])) {
             g_hero.race_rank[k] = 2;
         }
-        for (m = 0; m < d->racer_count; m++) {
+        for (m = 0; m < board->racer_count; m++) {
             if (g_hero.racer_laps[k] < g_hero.racer_laps[m] ||
                 (g_hero.racer_laps[k] == g_hero.racer_laps[m] &&
                  g_hero.racer_path_point[k] < g_hero.racer_path_point[m])) {
@@ -1527,7 +814,7 @@ void update_hero_hoverboard_race_progress(void) {
         }
     }
     /* The end of the race: the best time and score give 1000 bolts each, and the prize giver comes. */
-    if (g_hero.race_lap < 3) {
+    if (g_hero.race_lap < RACE_LAPS) {
         return;
     }
     if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] != 0) {
@@ -1547,60 +834,60 @@ void update_hero_hoverboard_race_progress(void) {
             t = scale_ticks(95 * 60);
         }
         if (t >= g_hero.race_time_frames) {
-            if (gSkillPoints_r[9] == 0) {
-                gSkillPoints_r[9] = 1;
+            if (gSkillPoints_r[SKILL_POINT_FAST_RACE] == 0) {
+                gSkillPoints_r[SKILL_POINT_FAST_RACE] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
-        if (d->prize_giver == -1) {
+        if (board->prize_giver == -1) {
             return;
         }
         if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[d->prize_giver].command = 1;
+            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
+            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
             mode_freeze_init(FREEZE_RACE, 0, 0);
         }
-        if (race_best_times[0] == 0) {
-            race_best_times[0] = g_hero.race_time_frames;
-            gBolts += 1000;
-        } else if (g_hero.race_time_frames < race_best_times[0]) {
-            race_best_times[0] = g_hero.race_time_frames;
-            gBolts += 1000;
+        if (race_best_times[RACE_RILGAR] == 0) {
+            race_best_times[RACE_RILGAR] = g_hero.race_time_frames;
+            gBolts += RACE_BOLTS;
+        } else if (g_hero.race_time_frames < race_best_times[RACE_RILGAR]) {
+            race_best_times[RACE_RILGAR] = g_hero.race_time_frames;
+            gBolts += RACE_BOLTS;
         }
-        if (race_best_records[0] < g_hero.race_score) {
-            race_best_records[0] = g_hero.race_score;
-            gBolts += 1000;
+        if (race_best_records[RACE_RILGAR] < g_hero.race_score) {
+            race_best_records[RACE_RILGAR] = g_hero.race_score;
+            gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
+        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
         }
         decrement_resource_counter();
     } else if (g_current_level_index_r == LEVEL_KALEBO3) {
-        if (d->prize_giver == -1) {
+        if (board->prize_giver == -1) {
             return;
         }
         if (gHaveHologuise_r == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[d->prize_giver].command = 1;
+            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[d->prize_giver];
+            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
             mode_freeze_init(FREEZE_RACE, 0, 0);
         }
-        if (race_best_times[1] == 0) {
-            race_best_times[1] = g_hero.race_time_frames;
-            gBolts += 1000;
-        } else if (g_hero.race_time_frames < race_best_times[1]) {
-            race_best_times[1] = g_hero.race_time_frames;
-            gBolts += 1000;
+        if (race_best_times[RACE_KALEBO3] == 0) {
+            race_best_times[RACE_KALEBO3] = g_hero.race_time_frames;
+            gBolts += RACE_BOLTS;
+        } else if (g_hero.race_time_frames < race_best_times[RACE_KALEBO3]) {
+            race_best_times[RACE_KALEBO3] = g_hero.race_time_frames;
+            gBolts += RACE_BOLTS;
         }
-        if (race_best_records[1] < g_hero.race_score) {
-            race_best_records[1] = g_hero.race_score;
-            gBolts += 1000;
+        if (race_best_records[RACE_KALEBO3] < g_hero.race_score) {
+            race_best_records[RACE_KALEBO3] = g_hero.race_score;
+            gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[d->prize_giver].update_dist = 255;
+        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
@@ -1611,34 +898,34 @@ void update_hero_hoverboard_race_progress(void) {
 extern unsigned char g_hero_race_ammo NOT_SDA;
 /* The animation of the hero in the air on the hoverboard: another one with a rocket in hand. */
 int select_hero_hoverboard_animation_variant(void) {
-    unsigned char b = g_hero_race_ammo;
-    int r = HERO_ANIM_BOARD_AIR_ARMED;
-    if (b == 0)
-        r = HERO_ANIM_BOARD_AIR;
-    return r;
+    unsigned char rockets = g_hero_race_ammo;
+    int anim = HERO_ANIM_BOARD_AIR_ARMED;
+    if (rockets == 0)
+        anim = HERO_ANIM_BOARD_AIR;
+    return anim;
 }
 /* The animation of the hero on the hoverboard on the ground: riding or boosting, each with and without a rocket in
    hand.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui/help/00237488.c, FUN_L05_002551d0. */
-int hero_select_anim_id_by_flags(void) {
-    struct Hero *p = &g_hero;
-    int f = p->race_ammo;
-    if (p->board_boost_active == 0) {
-        int r = HERO_ANIM_BOARD_RIDE_ARMED;
-        if (f == 0)
-            r = HERO_ANIM_BOARD_RIDE;
-        return r;
+int select_board_ground_anim(void) {
+    struct Hero *hero = &g_hero;
+    int rockets = hero->race_ammo;
+    if (hero->board_boost_active == 0) {
+        int anim = HERO_ANIM_BOARD_RIDE_ARMED;
+        if (rockets == 0)
+            anim = HERO_ANIM_BOARD_RIDE;
+        return anim;
     }
     {
-        return f == 0 ? HERO_ANIM_BOARD_BOOST : HERO_ANIM_BOARD_BOOST_ARMED;
+        return rockets == 0 ? HERO_ANIM_BOARD_BOOST : HERO_ANIM_BOARD_BOOST_ARMED;
     }
 }
-/* The boost animation on the hoverboard; arg: with a rocket in hand. */
-int Hero_SelectAnimIdByFlag(int arg) {
-    int r = HERO_ANIM_BOARD_BOOST_ARMED;
-    if (arg == 0)
-        r = HERO_ANIM_BOARD_BOOST;
-    return r;
+/* The boost animation on the hoverboard, with or without a rocket in hand. */
+int select_board_boost_anim(int armed) {
+    int anim = HERO_ANIM_BOARD_BOOST_ARMED;
+    if (armed == 0)
+        anim = HERO_ANIM_BOARD_BOOST;
+    return anim;
 }
 extern short hoverboard_trick_min_frames;
 extern float g_frame_time MACRO_ADDR;
@@ -1649,47 +936,47 @@ extern float g_frame_time MACRO_ADDR;
    turns on Rilgar is a skill point. */
 int update_hero_hoverboard_crash(void) {
     Hero *g;
-    CollisionHit *h;
-    LevelPath *pp;
+    CollisionHit *wall;
+    LevelPath *path;
     Moby *m;
-    float *vp;
-    LevelPath *pts;
-    float v1[4];
-    float v2[4];
-    float v3[4];
-    float f0;
-    float f1;
-    float f2;
+    float *point;
+    LevelPath *points;
+    float start[4];
+    float end[4];
+    float ahead[4];
+    float before_z;
+    float nearest_z;
+    float path_distance;
     float f20;
-    int r16;
-    int r4;
-    int ok;
-    Moby *ee;
-    unsigned char c;
+    int nearest;
+    int before;
+    int on_ground;
+    Moby *level_or_moby;
+    unsigned char anim;
 
     g = &g_hero;
     /* A wall right in front, steeper than 70 degrees, and the hero goes faster than 12 a second. */
     if (!(g_frame_time * 12.0f < g->motion.flat_speed))
         goto no_wall;
     f20 = 0.0f;
-    transform_hero_local_offset_to_world(v1, f20, f20, 0.75f);
-    vp = v2;
-    qcopy(vp, v1);
-    qcopy(v3, g->motion.velocity.f);
-    vec_scale_to_length(v3, v3, 0.55f);
-    FastVecAdd(v3, v3, g->motion.velocity.f);
-    v3[2] = f20;
-    FastVecAdd(vp, v1, v3);
-    if (!coll_line(v1, vp, 2, 0, 0))
+    transform_hero_local_offset_to_world(start, f20, f20, 0.75f);
+    point = end;
+    qcopy(point, start);
+    qcopy(ahead, g->motion.velocity.f);
+    vec_scale_to_length(ahead, ahead, 0.55f);
+    FastVecAdd(ahead, ahead, g->motion.velocity.f);
+    ahead[2] = f20;
+    FastVecAdd(point, start, ahead);
+    if (!coll_line(start, point, COLL_NO_SHAPES, 0, 0))
         goto no_wall;
-    h = &rilgar_coll_hit;
-    if (h->moby != 0)
+    wall = &rilgar_coll_hit;
+    if (wall->moby != 0)
         goto no_wall;
-    if (h->unk1C == 0)
+    if (wall->surface == 0)
         goto no_wall;
-    if (!(DEG(70) < fast_atan2(h->normal.f[2], vector_length_xy(h->normal.f))))
+    if (!(DEG(70) < fast_atan2(wall->normal.f[2], vector_length_xy(wall->normal.f))))
         goto no_wall;
-    g->wall_hit_yaw = FastAddRots(fast_atan2(h->normal.f[0], h->normal.f[1]), DEG(180));
+    g->wall_hit_yaw = FastAddRots(fast_atan2(wall->normal.f[0], wall->normal.f[1]), DEG(180));
     if (!(FastDiffRots(fast_atan2(g->motion.velocity.f[0], g->motion.velocity.f[1]), g->wall_hit_yaw) < DEG(45)))
         goto no_wall;
     if (g->ground_distance < 1.0f) {
@@ -1708,15 +995,15 @@ no_wall:
             return 1;
         }
     }
-    ee = g_current_level_index_r;
-    if (ee == LEVEL_RILGAR) {
+    level_or_moby = g_current_level_index_r;
+    if (level_or_moby == LEVEL_RILGAR) {
         if (g_hero.motion.pos.f[2] < 61.4f) {
             g_hero.board_floor_z = 61.4f;
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_SPLASH, 1);
             return 1;
         }
     }
-    if (ee == LEVEL_KALEBO3) {
+    if (level_or_moby == LEVEL_KALEBO3) {
         if (g_hero.motion.pos.f[2] < 76.0f) {
             g_hero.board_floor_z = 76.0f;
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_SPLASH, 1);
@@ -1731,31 +1018,32 @@ no_wall:
     }
     if (g_hero.frames_off_ground.s != 0)
         goto landing;
-    pp = g_hero.race_path;
-    if (pp == 0)
+    path = g_hero.race_path;
+    if (path == 0)
         goto on_track;
-    vp = g_hero.motion.pos.f;
-    r16 = select_point_index_by_distance(vp, pp, 0.0f);
-    r4 = offset_path_index(g_hero.race_path, r16, -1, 1);
-    g_hero.wrong_way_path_point = r16;
+    point = g_hero.motion.pos.f;
+    nearest = select_point_index_by_distance(point, path, 0.0f);
+    before = offset_path_index(g_hero.race_path, nearest, -1, 1);
+    g_hero.wrong_way_path_point = nearest;
     if (g_current_level_index_r != LEVEL_RILGAR)
         goto on_track;
-    pts = g_hero.race_path;
-    f1 = ((LevelPath *)((char *)pts + (r16 << 4)))->points[0].z;
-    f0 = ((LevelPath *)((char *)pts + (r4 << 4)))->points[0].z;
-    if (f1 < f0)
-        f20 = f1;
+    /* KEPT: points of 16 bytes behind a header of 16, by shifts (sizeof gives other registers). */
+    points = g_hero.race_path;
+    nearest_z = ((LevelPath *)((char *)points + (nearest << 4)))->points[0].z;
+    before_z = ((LevelPath *)((char *)points + (before << 4)))->points[0].z;
+    if (nearest_z < before_z)
+        f20 = nearest_z;
     else
-        f20 = f0;
-    f2 = vec_distance_xy(vp, &pts->points[r16]);
+        f20 = before_z;
+    path_distance = vec_distance_xy(point, &points->points[nearest]);
     if (0.5f < f20 - g_hero.motion.pos.f[2]) {
-        if (4.0f < f2) {
+        if (4.0f < path_distance) {
             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
             return 1;
         }
     }
 
-    /* Off a ramp without a jump: the pose for the air. */
+    /* Back on the ground after a ramp, without a jump: the pose for the air goes on to its landing, frame 14. */
 on_track:
     if (g_hero.frames_off_ground.s != 0)
         goto landing;
@@ -1774,12 +1062,12 @@ on_track:
 
     /* The landing. */
 landing:
-    ok = (g_hero.frames_off_ground.s == 0);
+    on_ground = (g_hero.frames_off_ground.s == 0);
     if (g_hero.wall_hit != 0) {
         if (absolute_float(g_hero.wall_contact_point.f[2] - g_hero.ground_z.f) < 0.05f)
-            ok = 1;
+            on_ground = 1;
     }
-    if (ok == 0)
+    if (on_ground == 0)
         return 0;
     if (g_hero.board_jump_frames == 0)
         return 0;
@@ -1808,8 +1096,8 @@ landing:
     if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] != 0) {
         if (g_current_level_index_r == LEVEL_RILGAR && g_hero.trick_count == 4 && g_hero.trick_most_turns >= 4) {
             unsigned char *skill_points = (unsigned char *)gSkillPoints;
-            if (skill_points[7] == 0) {
-                skill_points[7] = 1;
+            if (skill_points[SKILL_POINT_ALL_TRICKS] == 0) {
+                skill_points[SKILL_POINT_ALL_TRICKS] = 1;
                 allocate_voice_for_bank_entry(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
@@ -1819,16 +1107,16 @@ landing:
 
     if (g_hero.state.current == HERO_STATE_HOVERBOARD_JUMP) {
         l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 0);
-        ee = (int)g_hero.moby;
-        if (ee->next_seq != HERO_ANIM_BOARD_AIR && ee->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
+        level_or_moby = (int)g_hero.moby;
+        if (level_or_moby->next_seq != HERO_ANIM_BOARD_AIR && level_or_moby->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
             int r = select_hero_hoverboard_animation_variant();
             int t = scale_ticks(7);
             set_hero_animation(r, 14, (float)t);
         }
         return 1;
     }
-    c = g_hero.moby->next_seq;
-    if (c != HERO_ANIM_BOARD_AIR && c != HERO_ANIM_BOARD_AIR_ARMED) {
+    anim = g_hero.moby->next_seq;
+    if (anim != HERO_ANIM_BOARD_AIR && anim != HERO_ANIM_BOARD_AIR_ARMED) {
         int r = select_hero_hoverboard_animation_variant();
         int t = scale_ticks(7);
         set_hero_animation(r, 14, (float)t);
@@ -1845,7 +1133,7 @@ void hero_update_linked_target(void) {
     g->linked_moby = 0;
     g->linked_anims = 0;
     if (board != 0) {
-        if ((unsigned)(g->state.control_mode - HERO_MODE_HOVERBOARD_21) < 2) {
+        if ((unsigned)(g->state.control_mode - HERO_MODE_OLD_HOVERBOARD) < 2) {
             g->linked_moby = board;
             g->linked_anims = hero_hoverboard_animation_link_table;
         }

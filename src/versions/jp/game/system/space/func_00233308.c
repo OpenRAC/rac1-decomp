@@ -16,7 +16,7 @@ void DoSpaceTransition(void) {
     }
     flush_cache(0);
     snd_set_reverb_ex(2, 0, 0, 0, 0);
-    snd_reset_state_and_flush_commands();
+    snd_release_command_batches();
     snd_FlushSoundCommands();
     sound_StopAllSounds();
     music_Stop();
@@ -45,57 +45,57 @@ void DoSpaceTransition(void) {
         FadeToBlack(scale_game_frame_count(6));
         g_current_level_index_m = space_load_level;
         load_level_chunk_from_disc();
-        sce_cd_sync_s(0);
+        sce_cd_sync(0);
         cd_read_state_b.updates_suspended = 0;
         DMAC_VIF1_Disable();
         return;
     }
     if (space_load_level == LEVEL_VELDIN1 && level_visit_state[LEVEL_VELDIN1] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(language, 0, 1, scale_game_frame_count(240), 0);
+        show_story_slides(language, 0, 1, scale_game_frame_count(240), 0);
         play_level_transition_movie(0);
-        play_level_loading_slides(language, 2, 2, scale_game_frame_count(180), 0);
+        show_story_slides(language, 2, 2, scale_game_frame_count(180), 0);
         play_level_transition_movie(1);
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(language, 3, 4, scale_game_frame_count(240), 1);
+        show_story_slides(language, 3, 4, scale_game_frame_count(240), 1);
         play_level_transition_movie(2);
     } else if (g_current_level_index_m == LEVEL_VELDIN1 && space_load_level == LEVEL_NOVALIS &&
                level_visit_state[LEVEL_NOVALIS] == 0) {
         FadeToBlack(scale_game_frame_count(6));
-        play_level_loading_slides(language, 5, 6, scale_game_frame_count(240), 0);
+        show_story_slides(language, 5, 6, scale_game_frame_count(240), 0);
         play_level_transition_movie(3);
         play_level_transition_movie(4);
-        play_level_loading_slides(language, 7, 7, scale_game_frame_count(180), 0);
+        show_story_slides(language, 7, 7, scale_game_frame_count(180), 0);
         play_level_transition_movie(5);
         level_visit_state[g_current_level_index_m] = LEVEL_FINISHED;
         g_current_level_index_m = space_load_level;
-        play_level_loading_slides(language, 8, 8, scale_game_frame_count(240), 1);
+        show_story_slides(language, 8, 8, scale_game_frame_count(240), 1);
     } else {
         if (space_load_level == LEVEL_EUDORA && level_visit_state[LEVEL_EUDORA] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 9, 10, scale_game_frame_count(240), 0);
+            show_story_slides(language, 9, 10, scale_game_frame_count(240), 0);
             play_level_transition_movie(6);
         }
         if (g_current_level_index_m == LEVEL_UMBRIS && level_visit_state[LEVEL_UMBRIS] != LEVEL_FINISHED &&
             level_available_b[LEVEL_BATALIA] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 11, 11, scale_game_frame_count(240), 0);
+            show_story_slides(language, 11, 11, scale_game_frame_count(240), 0);
             play_level_transition_movie(7);
         }
         if (space_load_level == LEVEL_GEMLIK && level_visit_state[LEVEL_GEMLIK] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 12, 13, scale_game_frame_count(240), 0);
+            show_story_slides(language, 12, 13, scale_game_frame_count(240), 0);
             play_level_transition_movie(8);
         }
         if (g_current_level_index_m == LEVEL_OLTANIS && level_visit_state[LEVEL_OLTANIS] != LEVEL_FINISHED &&
             level_available_b[LEVEL_QUARTU] != 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 14, 14, scale_game_frame_count(240), 0);
+            show_story_slides(language, 14, 14, scale_game_frame_count(240), 0);
             play_level_transition_movie(9);
         }
         if (space_load_level == LEVEL_KALEBO3 && level_visit_state[LEVEL_KALEBO3] == 0) {
             FadeToBlack(scale_game_frame_count(12));
-            play_level_loading_slides(language, 15, 16, scale_game_frame_count(240), 0);
+            show_story_slides(language, 15, 16, scale_game_frame_count(240), 0);
             play_level_transition_movie(10);
         }
         if ((unsigned int)g_current_level_index_m < LEVEL_COUNT) {
@@ -113,14 +113,14 @@ void DoSpaceTransition(void) {
         *(short *)&level_archive_load_busy_i = 1;
         is_loaded = 0;
         g_current_level_index_m = space_load_level;
-        D_0015EF48_m = 0;
+        level_archive_load_stage_gp = 0;
         initialize_level_runtime();
-        read_file_entry_with_retry(g_current_level_index_m);
+        load_level_archive_table(g_current_level_index_m);
         while (space_load_in_progress_m == 0) {
             VU1_sendChain();
             VU1_swapChain();
             PutDrawBufferSmall();
-            append_palette_transfer_packet();
+            make_small_picture();
             PutDrawBufferLarge();
             UpdatePad();
             update_resident_gameplay_state();
@@ -130,7 +130,7 @@ void DoSpaceTransition(void) {
             VU1_syncChain(1);
             sce_gs_sync_v(0);
             game_frame_counter++;
-            tick_space_transition();
+            count_play_time();
             if (!is_loaded) {
                 is_loaded = service_level_archive_load();
             }
@@ -141,7 +141,7 @@ void DoSpaceTransition(void) {
                 sce_gs_sync_v(0);
                 memcard_update_state();
                 Menu_RunStateHandler();
-                tick_space_transition();
+                count_play_time();
             } while (service_level_archive_load() == 0);
         }
         while (memory_card_state_b.state != 2 || memory_card_state_b.job >= 0) {
@@ -149,10 +149,10 @@ void DoSpaceTransition(void) {
             sce_gs_sync_v(0);
             memcard_update_state();
             Menu_RunStateHandler();
-            tick_space_transition();
+            count_play_time();
         }
     }
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     cd_read_state_b.updates_suspended = 0;
     DMAC_VIF1_Disable();
 }

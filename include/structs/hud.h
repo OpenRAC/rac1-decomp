@@ -17,11 +17,14 @@
 #define HUD_SLIDE_SHOWN 24
 #define HUD_SLIDE_MAX 30
 
-/* HudElement.flags. The low four bits of the first argument of show_hud_element are the element. */
+/* The first argument of show_hud_element: the element, and its flags (HudElement.flags). */
+#define HUD_SLOT_BITS 0xF
+#define HUD_FLAG_BITS 0xFFF0
 #define HUD_KEEP_VISIBLE 0x10 /* its timer does not run out */
 #define HUD_SWAP_AT_ONCE 0x20 /* set in the old and the new flags: no sliding out between the two */
 
-/* HudElement.anchor: where x and y are on the element, and the side of the screen it slides in from. */
+/* HudElement.anchor: where x and y are on the element, and the side of the screen it slides in from. With
+   HUD_ANCHOR_BOTTOM y is still the upper edge. */
 enum HudAnchor {
     HUD_ANCHOR_TOP = 1,
     HUD_ANCHOR_BOTTOM = 2,
@@ -34,7 +37,7 @@ enum HudIconMode {
     HUD_ICON_STILL = 0,
     HUD_ICON_LOOP = 1,
     HUD_ICON_BACK_AND_FORTH = 2,
-    HUD_ICON_BACK_AND_FORTH_PAUSE = 3 /* with a wait of 10 to 40 ticks */
+    HUD_ICON_BACK_AND_FORTH_PAUSE = 3 /* waits 10 to 40 ticks; BUG: later in a level it stays still */
 };
 
 /* An icon: count frames from first_frame on in HudState.frames. */
@@ -79,11 +82,11 @@ typedef struct HudFileHeader {
     s32 bank_packed[HUD_BANK_COUNT]; /* 0x94: where the packed bank is kept (Stash_SendData) */
 } HudFileHeader;
 
-/* State of the HUD (hud_state in the executable, texture_group_header in a level). */
+/* State of the HUD (hud_state in the executable, hud_state_lvl in a level). */
 typedef struct HudState {
     s32 next_id; /* 0x00: id the next element gets */
     s32 keep_all_visible; /* 0x04: no element hides */
-    s32 unk08;
+    s32 pad_08; /* 0x08 */
     s32 z; /* 0x0C: depth that the pictures are drawn at */
     s32 heap_next; /* 0x10: Hud_HeapAlloc gives memory from here */
     s32 heap_end; /* 0x14 */
@@ -92,7 +95,8 @@ typedef struct HudState {
     HudFrame *frames; /* 0x20 */
     HudTexture *images; /* 0x24 */
     HudTexture *palettes; /* 0x28 */
-    s32 gadgebot_commands_enabled; /* 0x2C: the player may choose a command for the Gadgebots; else the icons are grey */
+    s32 gadgebot_commands_enabled; /* 0x2C: the player may choose a command for the Gadgebots;
+                                      else the icons are grey */
     s32 skip_update; /* 0x30: leave the HUD out for one frame */
 } HudState;
 
@@ -137,7 +141,8 @@ typedef struct HudElement {
     s32 id; /* 0x64 what show_hud_element returned for it */
     s32 pending; /* 0x68 the next one waits */
     s32 slide; /* 0x6C HUD_SLIDE_HIDDEN to 30 */
-    u8 fade[4]; /* 0x70 steps of its own fades: 0 the panel, 1 the text; counters use 2 and 3 to count up or down */
+    u8 fade[4]; /* 0x70 steps of its own fades: 0 the panel, 1 the text, 2 the state of
+                   the trick text, 3 counts steps for a counter */
     s32 shown; /* 0x74 the number on the screen; moves toward target */
     s32 target; /* 0x78 */
     s32 timer; /* 0x7C frames until it hides */
@@ -164,7 +169,8 @@ typedef struct HudRingSlot {
     s32 choice; /* 0x18: the item, or the command */
 } HudRingSlot;
 
-/* HudElement.target of a ring: a countdown of 30 ticks in which the stick has to come back to the middle, then this. */
+/* HudElement.target of a ring: a countdown of 30 ticks, then this. It is there at once when the stick is in the middle
+   or an arrow is pressed. */
 #define HUD_RING_READY 0x10000FF
 
 #endif /* STRUCTS_HUD_H */

@@ -1,11 +1,12 @@
-/* Shared level code following mobyutil: takes a help message away, and runs all mobys. Starts at 0x00265558 (was
-   mobyutil_00265558.c). */
+/* Two functions that have nothing to do with each other: one takes a help message away, the other runs all mobys of
+   the level for a frame. */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/moby.h"
 #include "game/ui/hud.h"
 #include "asm_functions/shared_levels.h"
 
+/* The help message that shows for some time: its text id, the frames that are left, and its HUD element (-1 none). */
 extern int timed_hud_visible MACRO_ADDR;
 extern int timed_hud_frames_left MACRO_ADDR;
 extern int timed_hud_handle MACRO_ADDR;
@@ -24,48 +25,50 @@ int remove_help_message_for_selector(int message) {
     return 0;
 }
 
-extern int active_mobies;
+extern int active_mobies; /* a list of mobys that ends with 0, for weapons and traps; it starts empty in each frame */
 extern Moby *updated_mobys MACRO_ADDR;
 extern Moby *moby_array_start MACRO_ADDR;
 
-/* Runs all mobys for a frame: puts the ones that want it in a list, and then for each of them moves its animation on,
-   calls its update function and works out its matrix. */
+/* Runs all mobys for a frame: puts the ones that want it in a list (Moby.next), and then for each of them moves its
+   animation on, calls its update function and works out its matrix. The list is made first, so a moby that is made in
+   this frame runs in the next one, and one that goes away meanwhile is only skipped (its state is then MOBY_GONE or
+   more). */
 void link_and_update_all_mobys(void) {
-    Moby *cur;
-    Moby *m;
-    Moby *prev;
+    Moby *moby;
+    Moby *slot;
+    Moby *last;
     unsigned char state;
 
     active_mobies = 0;
     updated_mobys = 0;
 
-    m = moby_array_start;
-    prev = 0;
-    state = m->state;
+    slot = moby_array_start;
+    last = 0;
+    state = slot->state;
     if (state != MOBY_LIST_END) {
         do {
             if (!(state & MOBY_GONE)) {
-                if (!(m->flags & MOBY_NO_UPDATE)) {
-                    if (prev != 0)
-                        prev->next = m;
+                if (!(slot->flags & MOBY_NO_UPDATE)) {
+                    if (last != 0)
+                        last->next = slot;
                     else
-                        updated_mobys = m;
-                    prev = m;
+                        updated_mobys = slot;
+                    last = slot;
                 }
             }
-            m++;
-            state = m->state;
+            slot++;
+            state = slot->state;
         } while (state != MOBY_LIST_END);
     }
-    if (prev != 0)
-        prev->next = 0;
+    if (last != 0)
+        last->next = 0;
 
-    cur = updated_mobys;
-    if (cur != 0) {
+    moby = updated_mobys;
+    if (moby != 0) {
         do {
-            if ((signed char)cur->state >= 0) {
-                if (!(cur->flags & MOBY_NO_ANIM)) {
-                    MobyAnimAdvance(cur);
+            if ((signed char)moby->state >= 0) {
+                if (!(moby->flags & MOBY_NO_ANIM)) {
+                    MobyAnimAdvance(moby);
                 }
                 /* inline asm: hook call (beq/move/jal with empty slots). The original used inline asm here too: GCC
                    2.95 reorg leaves both slots empty only next to asm (see reorg.c stop_search_p). */
@@ -73,14 +76,14 @@ void link_and_update_all_mobys(void) {
                     int r;
                     __asm__ volatile("beq %1,$0,1f\n\tmove $4,%2\n\tjal $31,%1\n1:"
                                      : "=r"(r)
-                                     : "r"(cur->update), "r"(cur)
+                                     : "r"(moby->update), "r"(moby)
                                      : "$4", "$31", "memory");
                 }
-                if (!(cur->flags & MOBY_NO_BOUNDS)) {
-                    moby_build_matrix(cur);
+                if (!(moby->flags & MOBY_NO_BOUNDS)) {
+                    moby_build_matrix(moby);
                 }
             }
-            cur = cur->next;
-        } while (cur != 0);
+            moby = moby->next;
+        } while (moby != 0);
     }
 }

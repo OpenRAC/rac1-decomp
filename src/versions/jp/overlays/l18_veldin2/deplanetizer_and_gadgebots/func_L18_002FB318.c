@@ -1,91 +1,45 @@
 extern float D_J_L18_001E0290[4][4];
-/* The JP version. The shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, says what it does. */
-void draw_moby_three_scaled_two_tint_quads(struct Moby *m) {
-    Pk_9c20_FB318 pk;
-    float mat[4][4];
-    float up[4];
-    Vec4 vertices[4];
-    int i = 0;
-    int color;
+/* The JP version: the same as the shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, but for
+   the address of veldin2_streak_quad_corners. */
+void draw_deplanetizer_beam(Moby *gun) {
+    WorldQuad quad;
+    float to_level[4][4];
+    float down[4];
+    Vec4 corner[4];
+    int i;
+    int white;
 
-    pk.b = GetEffectTex_v(11);
-    pk.c = 0x0000FF9000000260ULL;
-    pk.d = 0x8000000048ULL;
-    pk.a = 0;
+    quad.tex0 = GetEffectTex(GLOW_TEXTURE);
+    quad.tex1 = 0xFF9000000260;
+    quad.alpha = 0x8000000000 | GS_BLEND_ADD;
+    quad.clamp = GS_CLAMP_REPEAT;
     VU1_addGSregister(GS_REG_FBA, 0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    transform_vector_by_basis(mat[3], &deplanetizer_glow_local_offset_x, &m->rot_row0);
-    FastVecAdd(mat[3], mat[3], &m->pos);
-    *(u128_9c20_FB318 *)up = 0;
-    up[2] = -1.0f;
-    up[3] = 1.0f;
-    transform_vector_by_basis(mat[0], up, &m->rot_row0);
-    FastVecSub(mat[1], mat[3], veldin2_camera_pos);
-    FastVecCross(mat[2], mat[1], mat[0]);
-    vec_scale_to_length(mat[2], mat[2], 1.0f);
-    FastVecCross(mat[1], mat[0], mat[2]);
+    transform_vector_by_basis(to_level[3], &deplanetizer_glow_local_offset_x, &gun->rot_row0);
+    FastVecAdd(to_level[3], to_level[3], &gun->pos);
+    *(VecQuad *)down = 0;
+    down[2] = -1.0f;
+    down[3] = 1.0f;
+    transform_vector_by_basis(to_level[0], down, &gun->rot_row0);
+    FastVecSub(to_level[1], to_level[3], &l18_camera.pos);
+    FastVecCross(to_level[2], to_level[1], to_level[0]);
+    vec_scale_to_length(to_level[2], to_level[2], 1.0f);
+    FastVecCross(to_level[1], to_level[0], to_level[2]);
 
-    color = (deplanetizer_glow_tint_a) | 0xFF000000;
-    pk.uv[0] = 1.0f;
-    pk.uv[1] = 1.0f;
-    pk.uv[2] = 0.0f;
-    pk.uv[3] = 1.0f;
-    pk.uv[4] = 1.0f;
-    pk.uv[5] = 0.0f;
-    pk.uv[6] = 0.0f;
-    pk.uv[7] = 0.0f;
+    white = deplanetizer_glow_tint_a | 0xFF000000;
+    FULL_TEXTURE(quad)
+    ALL_CORNERS(quad, white)
+    DRAW_BEAM(D_J_L18_001E0290, deplanetizer_beam_inner_half_width)
 
-    pk.col[3] = color;
-    pk.col[2] = color;
-    pk.col[1] = color;
-    pk.col[0] = color;
-    i = 0;
-    do {
-        qcopy_nc(&vertices[i], D_J_L18_001E0290[i]);
-        {
-            vertices[i].f[2] *= (deplanetizer_streak1_z_scale);
-            vertices[i].f[0] *= deplanetizer_three_quad_local_x_scale;
-        }
-        i++;
-    } while (i < 4);
-    for (i = 0; i < 4; i++) {
-        transform_vector(pk.m[i], &vertices[i], mat);
-    }
-    draw_world_quad(&pk, 0, 0);
+    quad.color[3] = deplanetizer_glow_tint_b | 0x7F000000;
+    quad.color[2] = quad.color[3];
+    quad.color[1] = quad.color[3];
+    quad.color[0] = quad.color[3];
+    DRAW_BEAM(D_J_L18_001E0290, deplanetizer_beam_middle_half_width)
 
-    pk.col[3] = (deplanetizer_glow_tint_b) | 0x7F000000;
-    pk.col[2] = pk.col[3];
-    pk.col[1] = pk.col[3];
-    pk.col[0] = pk.col[3];
-    i = 0;
-    do {
-        qcopy_nc(&vertices[i], D_J_L18_001E0290[i]);
-        {
-            vertices[i].f[2] *= (deplanetizer_streak2_z_scale);
-            vertices[i].f[0] *= deplanetizer_three_quad_local_x_scale;
-        }
-        i++;
-    } while (i < 4);
-    for (i = 0; i < 4; i++) {
-        transform_vector(pk.m[i], &vertices[i], mat);
-    }
-    draw_world_quad(&pk, 0, 0);
-
-    pk.col[3] = (deplanetizer_glow_tint_b) | 0x7F000000;
-    pk.col[2] = pk.col[3];
-    pk.col[1] = pk.col[3];
-    pk.col[0] = pk.col[3];
-    i = 0;
-    do {
-        qcopy_nc(&vertices[i], D_J_L18_001E0290[i]);
-        {
-            vertices[i].f[2] *= (deplanetizer_streak3_z_scale);
-            vertices[i].f[0] *= deplanetizer_three_quad_local_x_scale;
-        }
-        i++;
-    } while (i < 4);
-    for (i = 0; i < 4; i++) {
-        transform_vector(pk.m[i], &vertices[i], mat);
-    }
-    draw_world_quad(&pk, 0, 0);
+    quad.color[3] = deplanetizer_glow_tint_b | 0x7F000000;
+    quad.color[2] = quad.color[3];
+    quad.color[1] = quad.color[3];
+    quad.color[0] = quad.color[3];
+    DRAW_BEAM(D_J_L18_001E0290, deplanetizer_beam_outer_half_width)
 }

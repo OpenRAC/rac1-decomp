@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void initialize_vendor_screen(void *, int, void *);
+extern void start_giver_scene(void *, int, void *);
 
 #endif /* OVERLAYS_SHARED_VENDOR_SCREEN_INIT_H */

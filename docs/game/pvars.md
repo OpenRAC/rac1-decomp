@@ -1,144 +1,87 @@
-# Moby Private Variables (pvars)
+# Private data of mobys (pvars)
 
-A reference guide for moby instance private variables (`pvars`) in *Ratchet &
-Clank* (PS2, 2002), how the engine manages object-specific state, and the
-reverse-engineered class layouts adapted from **Wrench**.
+Each kind of moby keeps data of its own: a timer, a path, the moby it hunts. `Moby.pvars` points to it, and the update
+function of the class casts the pointer to the struct of that class. This page says where those structs are, what many of
+them have in common, and which layouts come from Wrench. What a moby is: [mobys.md](mobys.md).
 
-The matching C declarations are in [`include/pvars/moby_pvars.h`](../../include/pvars/moby_pvars.h).
+## Where the structs are
 
----
+- A struct that one file uses is in that file, near the update function, and is mostly called `<Name>Vars`.
+- One that several files use is in `include/pvars/`, by level (`novalis.h`) or by object (`rocket.h`).
+- [`include/pvars/moby_pvars.h`](../../include/pvars/moby_pvars.h) has the layouts of Wrench. No source file
+  includes it. Where it differs from the struct in the C, the C is right.
 
-## 1. Engine Architecture
-
-Every interactive actor or entity in the game — Ratchet, Clank, NPCs, enemies,
-hazards, moving platforms, projectiles, and collectables — is represented by a
-[`MobyInstance`](../../include/structs/misc.h) record in memory.
-
-While all mobys share common header fields (position, rotation matrix, bounding
-sphere, animation sequence, class ID, update function pointer), each class has
-unique private state:
+To find the struct of class N, look for its update function ([how](architecture.md#the-dispatch-tables-which-function-updates-moby-class-n)).
+Its first lines cast the pvars:
 
 ```c
-typedef struct MobyInstance {
-    /* 0x00 */ BSphere       bSphere;              /* bounding sphere in world space */
-    /* 0x10 */ vec4          pos;                  /* world position (x, y, z, w) */
-    /* 0x20 */ unsigned char state;                /* current moby state */
-    ...
-    /* 0xA8 */ void        (*pUpdate)(struct MobyInstance *); /* per-frame tick */
-    /* 0xAC */ void         *pVar;                 /* private moby state (pvars) */
-    ...
-    /* 0xBC */ short         oClass;               /* Object Class ID */
-    ...
-} MobyInstance;
+void novalis_elevator_update(Moby *moby) {
+    ElevatorVars *vars = (ElevatorVars *)moby->pvars;
 ```
 
-When a moby's update function (`pUpdate`) executes, it casts `moby->pVar` to its
-class-specific structure:
+## How much room they have
 
-```c
-void func_L01_NovalisLift_Update(MobyInstance *m) {
-    PVar_Moby726_NovalisLift *v = (PVar_Moby726_NovalisLift *)m->pVar;
-    
-    if (v->movePath != 0) {
-        /* integrate along spline path using v->moveSpeed */
-    }
-}
-```
+A moby that code makes with `CreateMoby` has 0x80 bytes, which start as zeros. A moby that is placed in the level has
+what its class needs: the level file holds the first values, and the loader makes a copy for each moby
+([system.md](system.md#loading-a-level)). That is why a level can give two mobys of one class different paths or times.
 
-### Why exact pvars layouts matter for decompilation
+## What many classes have in common
 
-For matching decompilation under the SN Systems ProDG compiler (GCC 2.95.3),
-struct layouts dictate the exact machine instructions generated:
-- `lwc1` / `swc1` for `float`
-- `lh` / `lhu` for `s16` / `u16`
-- `lb` / `lbu` for `s8` / `u8`
-- Struct alignment, padding, and member order determine register allocation
-  and pointer offset math. Having exact struct definitions allows candidates to
-  compile directly to matching machine code without ad-hoc pointer casts.
+### Talks
 
----
+The people who talk to the hero (the plumber, Skid McMarx, Big Al, Edwina and others) have the same struct for it,
+`DialogState` in `include/structs/dialog.h`. It is `npcVars` in Wrench. Its list of steps (`DialogStep`, `npcStep` in
+Wrench) says for each step:
 
-## 2. Common Subsystems
+- the text and the scene (-1 for none);
+- what the hero must have (`need`, `need_item`): bolts, an item, a gold bolt;
+- the step after it, and the ones to go to when the hero has it or has it not.
 
-Many moby classes share common sub-structures embedded at the start of their
-`pVar` block:
+`DialogState` also has the range in which the hero can talk to them, and `starts_itself` for one who talks without the
+Triangle button. The texts are numbers of help texts of the level, not strings.
 
-### NPC Dialogue State Machine (`npcVars`, `npcStep`, `npcstring`)
-Interactive NPCs (the Plumber, Skid McMarx, Big Al, Edwina, etc.) share a
-standard dialogue and cutscene progression system:
+### Joints that turn
 
-- **`npcstring`** (`0x14` bytes): Array of 5 pointers to text strings, one for
-  each PAL language: English, French, German, Spanish, Italian.
-- **`npcStep`** (`0x1C` bytes): A single dialogue state step:
-  - `offer`: Bolt cost for goods or services (e.g. Infobots, upgrades).
-  - `scene`: Cutscene ID to trigger (`-1` if none).
-  - `dest`: Next dialogue step ID upon completion.
-  - `cond_type` / `cond_val`: Prerequisites (checks missions, items, or bolts).
-  - `true_dest` / `false_dest`: Branching destinations based on condition evaluation.
-- **`npcVars`** (`0x40` bytes): Runtime tracking:
-  - `type`, `msg`: Current interaction step and message index.
-  - `autoTalk`: Flag determining whether NPC engages automatically on proximity.
-  - `prevStep`, `prevMsg`: History for resuming interrupted dialogue.
+`JointTurn` (`include/structs/joint_turn.h`, 0x80 bytes) turns one joint softly, such as a head that looks at the hero.
+It begins with a `Manip` (`include/structs/manipulator.h`, 0x40 bytes), which changes a joint after the animation. They
+are `Tweaker` and `Manipulator` in Wrench. See [Joints and animations](mobys.md#joints-and-animations).
 
-### Head-Tracking & IK (`Tweaker`, `Manipulator`)
-NPCs and complex props look at the player as Ratchet walks past:
-- **`Manipulator`** (`0x40` bytes): Controls bone transforms, interpolation
-  timers, rotation quaternion, scale, and translation vectors.
-- **`Tweaker`** (`0x80` bytes): Embeds a `Manipulator` along with target vector,
-  angular speed, joint index, and target `MobyInstance` pointer (`pMoby`).
+## The classes in Wrench's header
 
----
+The level is the one whose program has the update function (`config/overlays/names.tsv`). The sizes and the names of the
+fields are Wrench's; the code of this repository has not been compared with each of them.
 
-## 3. Reverse-Engineered Class Catalog
+| Class | Name | Levels | Struct in the C | Struct of Wrench | Size | What it is |
+|---|---|---|---|---|---:|---|
+| **90** | Bob | Pokitaru (11) | `BobVars` | `PVar_Moby90_Bob` | `0x190` | Robo-Trainer NPC (embeds `npcVars`) |
+| **114** | Resort Owner | Pokitaru (11) | `ResortOwnerVars` | `PVar_Moby114_ResortOwner` | `0x2E0` | NPC (`npcVars`, dialogue chains) |
+| **282** | Miner | Hoven (12) | `MinerVars` | `PVar_Moby282_Miner` | — | NPC with the Raritanium |
+| **298** | Fred | Pokitaru (11) | `FredVars` | `PVar_Moby298_Fred` | `0x190` | NPC (`npcVars`) |
+| **328** | Edwina | Hoven (12) | `EdwinaVars` | `PVar_Moby328_Edwina` | `0x190` | sells the Hydro-Pack (`SubVars`, `npcVars`) |
+| **613** | Water Current | Novalis (1) | `WaterCurrentVars` | `PVar_Moby613_WaterCurrent` | `0x30` | water that carries the hero (`pathlink flowPath`, `float speed`) |
+| **726** | Novalis Lift | Novalis (1), Kerwan (3), Gemlik (13) | `ElevatorVars` | `PVar_Moby726_NovalisLift` | `0xD0` | lift (`SubVars`, `movePath`; what Wrench calls `moveSpeed` is the travel time in seconds) |
+| **750** | Infobot | all but 2, 9, 11, 16, 18 | `InfobotVars` | `PVar_Moby750_Infobot` | `0xD0` | Infobot (`int levelId`, the planet that it opens) |
+| **774** | Plumber | Novalis (1), Batalia (8) | `PlumberVars` | `PVar_Moby774_Plumber` | `0x1A0` | NPC (`npcVars`, `mobylink infobot`) |
+| **786** | Skid's Agent | Aridia (2) | `SkidsAgentVars` | `PVar_Moby786_SkidsAgent` | `0x190` | NPC (`npcVars`) |
+| **788** | Skid McMarx | Aridia (2) | `SkidVars` | `PVar_Moby788_SkidMcMarx` | `0x1B0` | NPC (`npcVars`, gives the hoverboard) |
+| **851** | Qwark (Oltanis) | Oltanis (14) | `QwarkOltanisVars` | `PVar_Moby851_QwarkOltanis` | `0x1A0` | Captain Qwark as an NPC (`npcVars`) |
+| **909** | Big Al | Kerwan (3) | `BigAlVars` | `PVar_Moby909_BigAl` | `0x1A0` | NPC, Heli-Pack (`npcVars`) |
+| **914** | Robot Qwark | Kerwan (3) | `RobotQwarkVars` | `PVar_Moby914_RobotQwark` | `0x50` | the Qwark at the training course (`npcVars`) |
+| **918** | Hoverboard Girl | Rilgar (5) | `HoverboardGirlVars` | `PVar_Moby918_HoverboardGirl` | `0x280` | starts the race (`npcVars`, `Tweaker tweaks[4]`) |
+| **924** | Sam | Oltanis (14) | `SamVars` | `PVar_Moby924_Sam` | `0x1A0` | the scrap merchant (`npcVars`) |
+| **1111** | Ocean Surface | Pokitaru (11), Kalebo III (16) | `OceanVars` | `PVar_Moby1111_PokitaruOcean` | `0x30` | water surface (`float surfaceZ`) |
+| **1135** | Teleporter | 1, 7, 8, 12, 13, 16, 17, 18 | `TeleporterVars` | `PVar_Moby1135_Teleporter` | `0x50` | teleporter pad (`mobylink destination`) |
+| **1455** | Gadgetron CEO | Kalebo III (16) | `CeoVars` | `PVar_Moby1455_GadgetronCEO` | `0x200` | NPC (`SubVars`, `npcVars`) |
 
-The following moby classes and pvars were reverse-engineered by **Wrench** and
-adapted into [`include/pvars/moby_pvars.h`](../../include/pvars/moby_pvars.h):
+## Why the layout matters
 
-| Class ID | Friendly Name | Planet / Level | PVar Struct | Size | Description & Key Fields |
-|---|---|---|---|---:|---|
-| **90** | Bob | Pokitaru (L08) | `PVar_Moby90_Bob` | `0x190` | Robo-Trainer NPC (embeds `npcVars`) |
-| **114** | Resort Owner | Pokitaru (L08) | `PVar_Moby114_ResortOwner` | `0x2E0` | Resort Owner NPC (`npcVars`, dialogue chains) |
-| **282** | Miner | Novalis (L01) | `PVar_Moby282_Miner` | — | Novalis Waterworks Miner NPC |
-| **298** | Fred | Pokitaru (L08) | `PVar_Moby298_Fred` | `0x190` | Pokitaru Fred NPC (`npcVars`) |
-| **328** | Edwina | Kerwan (L03) | `PVar_Moby328_Edwina` | `0x190` | Robo-Workshop proprietor (`SubVars`, `npcVars`) |
-| **613** | Water Current | Various | `PVar_Moby613_WaterCurrent` | `0x30` | Water flow stream (`pathlink flowPath`, `float speed`) |
-| **726** | Novalis Lift | Novalis (L01) | `PVar_Moby726_NovalisLift` | `0xD0` | Elevator (`SubVars`, `moveSpeed`, `movePath`) |
-| **750** | Infobot | Various | `PVar_Moby750_Infobot` | `0xD0` | Infobot pickup / cutscene trigger (`int levelId`) |
-| **774** | Plumber | Novalis (L01) | `PVar_Moby774_Plumber` | `0x1A0` | Plumber NPC (`npcVars`, `mobylink infobot`) |
-| **786** | Skid's Agent | Aridia (L02) | `PVar_Moby786_SkidsAgent` | `0x190` | Skid McMarx's Agent NPC (`npcVars`) |
-| **788** | Skid McMarx | Aridia (L02) | `PVar_Moby788_SkidMcMarx` | `0x1B0` | Skid McMarx NPC (`npcVars`, hoverboard trigger) |
-| **851** | Qwark (Oltanis) | Oltanis (L10) | `PVar_Moby851_QwarkOltanis` | `0x1A0` | Captain Qwark NPC vendor on Oltanis (`npcVars`) |
-| **909** | Big Al | Kerwan (L03) | `PVar_Moby909_BigAl` | `0x1A0` | Big Al NPC on Kerwan (`npcVars`, Heli-pack upgrade) |
-| **914** | Robot Qwark | Umbris (L09) | `PVar_Moby914_RobotQwark` | `0x50` | Holographic/Robot Qwark training guide (`npcVars`) |
-| **918** | Hoverboard Girl | Rilgar (L04) | `PVar_Moby918_HoverboardGirl` | `0x280` | Race coordinator (`npcVars`, `Tweaker tweaks[4]`) |
-| **924** | Sam | Batalia (L06) | `PVar_Moby924_Sam` | `0x1A0` | Scrap Merchant / Tool Vendor (`npcVars`) |
-| **1111** | Ocean Surface | Pokitaru (L08) | `PVar_Moby1111_PokitaruOcean` | `0x30` | Water surface animation (`float surfaceZ`) |
-| **1135** | Teleporter | Various | `PVar_Moby1135_Teleporter` | `0x50` | Teleporter pad (`mobylink destination`) |
-| **1455** | Gadgetron CEO | Kalebo II (L14) | `PVar_Moby1455_GadgetronCEO` | `0x200` | Boardroom CEO hologram (`SubVars`, `npcVars`) |
+The type of a field decides the instruction: `lwc1` and `swc1` for `float`, `lh` and `lhu` for `s16` and `u16`, `lb` and
+`lbu` for `s8` and `u8`. So a field with the wrong type or place gives other bytes, and in a port a wrong value.
 
----
+To give a raw offset a name, add the field to the struct of the class, use it, and
+[check the file](conventions.md#6-verifying-a-change). `tools/extract/moby_classes.tsv` has names for the classes.
 
-## 4. How to Use in Level Decompilation
-
-When decompiling functions in [`src/overlays/`](../../src/overlays):
-
-1. Include the header:
-   ```c
-   #include "pvars/moby_pvars.h"
-   ```
-2. Identify the moby class handled by the function:
-   - Check `tools/extract/moby_classes.tsv` for the class name and ID.
-   - Check the level's class dispatch table in the overlay setup function.
-3. Replace raw offset arithmetic (e.g. `*(int *)(m->pVar + 0x40)`) with struct
-   member accesses.
-4. Verify byte-matching:
-   ```sh
-   bash tools/docker/run.sh python3 tools/try_func.py func_LNN_XXXXXXXX candidate.c --diff
-   ```
-
----
-
-## 5. Sources and Attribution
+## Sources and Attribution
 
 The structures in this document and [`include/pvars/moby_pvars.h`](../../include/pvars/moby_pvars.h)
 are adapted from **[Wrench](https://github.com/chaoticgd/wrench)** by

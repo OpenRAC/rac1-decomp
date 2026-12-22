@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void count_expired_mobys(void);
+extern void count_free_mobys(void);
 
 #endif /* OVERLAYS_SHARED_MISSION_CONDITIONS_H */

@@ -14,6 +14,7 @@
 #include "structs/debug_menu.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
+#include "structs/level_rail.h"
 #include "game/gameplay/camera.h"
 #include "game/render/effects.h"
 #include "game/moby/mobyutil.h"
@@ -26,10 +27,12 @@
 #include "game/system/stub.h"
 #include "enums/hero_state.h"
 #include "enums/cheat.h"
+#include "enums/game_mode.h"
+#include "enums/ground_type.h"
 
 /* The camera block and the debug free camera (include/structs/camera.h). */
 extern CameraSystem gCamera;
-extern DebugMenu occl_cam_state;
+extern DebugMenu debug_menu_state;
 
 extern Camera backup_cam;
 extern char gCamBackupState[];
@@ -91,7 +94,7 @@ void Camera_handleCollWithHero(Camera *cam) {
 
     if (cam->id == CAMERA_ID_BEHIND_HERO) {
         if (f->hero_coll_moby == 0) {
-            f->hero_coll_moby = (struct Moby *)noop_callback_l((char *)f - 0x50); /* &gCamera.pos */
+            f->hero_coll_moby = (struct Moby *)noop_callback_l(CAMERA_FROM(f, follow, pos));
         }
     } else {
         if (f->hero_coll_moby != 0) {
@@ -118,7 +121,8 @@ extern u8 gCamPrevState[];
 
 extern s32 truncate_float_to_s32(f32 transition_duration);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_001ebf10.c, switch_active_camera_record. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_001ebf10.c, switch_active_camera_record. */
 /* Makes next_camera the current one. How the view gets there depends on how the old camera lets go
    (transition_state) and on what the new one asks for (blend_kind). */
 void switch_active_camera_record(Camera *next_camera) {
@@ -176,7 +180,7 @@ void switch_active_camera_record(Camera *next_camera) {
         qcopy(&next_camera->basis[0], &previous_camera->basis[0]);
         qcopy(&next_camera->basis[1], &previous_camera->basis[1]);
         qcopy(&next_camera->basis[2], &previous_camera->basis[2]);
-        next_camera->handoff_state = 2;
+        next_camera->handoff_state = CAMERA_HANDED_OFF;
         if (previous_camera->transition_state == CAMERA_TRANSITION_HANDOFF_LERP ||
             blend_kind == CAMERA_SWITCH_HANDOFF_LERP) {
             handoff_duration = next_camera->blend_time;
@@ -208,7 +212,7 @@ void switch_active_camera_record(Camera *next_camera) {
      */
     position = &next_camera->pos;
     previous_camera->transition_state = CAMERA_TRANSITION_NONE;
-    previous_camera->handoff_state = 0;
+    previous_camera->handoff_state = CAMERA_NOT_HANDED_OFF;
     previous_camera->hard_cut = 0;
     gCamera.previous = previous_camera;
     FastMemCopy(gCamPrevState, gCamPrevState - CAMERA_STATE_SIZE, CAMERA_STATE_SIZE);
@@ -219,7 +223,7 @@ void switch_active_camera_record(Camera *next_camera) {
     Camera_runSetupToNewCam(next_camera);
     BackupCurrentCam();
     /* The debug free camera owns the view while it is on. */
-    if (occl_cam_state.control == 0) {
+    if (debug_menu_state.control == 0) {
         qcopy(&gCamera.pos, &next_camera->pos);
     }
     previous_position = &next_camera->prev_pos.x;
@@ -228,13 +232,7 @@ void switch_active_camera_record(Camera *next_camera) {
     previous_position[2] = position->z;
 }
 
-typedef struct {
-    char unk_00[16];
-    int rail_spline; /* 0x10: Hero.rail_spline of the rail this row belongs to */
-    char unk14[8];
-    int unk1C;
-} CameraRailRow;
-extern CameraRailRow *cam_activation_rule7_table MACRO_ADDR;
+extern LevelRail *cam_activation_rule7_table MACRO_ADDR;
 extern char g_hero[];
 extern char hero_pos[];
 
@@ -251,9 +249,9 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
         int (*fn)(Camera *, Camera *) = camera_types[cur->type].check;
         if (fn != 0) {
             switch (fn(cur, other)) {
-                case -1:
+                case CAMERA_CHECK_NEVER:
                     return 0;
-                case 1:
+                case CAMERA_CHECK_ALWAYS:
                     return 1;
             }
         }
@@ -261,7 +259,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
     switch (*(int *)state) {
         case CAMERA_ACTIVATION_HANDOFF_GATED_PRIORITY:
         case CAMERA_ACTIVATION_REQUIRE_HANDOFF_PRIORITY:
-            if (state[9] == 0) { /* handoff_state */
+            if (state[9] == CAMERA_NOT_HANDED_OFF) { /* handoff_state */
                 return 0;
             }
             /* fall through */
@@ -306,7 +304,7 @@ int Camera_ActivationCheckPriority(Camera *cur, Camera *other) {
                 int g = rec->info->rule7_index;
 
                 if (g < 0 ||
-                    (base->rail_spline == cam_activation_rule7_table[g].rail_spline && base->rail_off_frames == 0)) {
+                    (base->rail_spline == (int)cam_activation_rule7_table[g].spline && base->rail_off_frames == 0)) {
                     return 1;
                 }
             }
@@ -503,9 +501,9 @@ void start_camera_blend(Camera *from) {
             fast_vec_normalize(local0, &g->moby->rot_row0, 1.0f);
             fast_vec_normalize(local1, &g->moby->rot_row1, 1.0f);
             fast_vec_normalize(local2, &g->moby->rot_row2, 1.0f);
-            /* KEPT: r - 0xF0 is &gCamera.current, read through the blend pointer as retail does. */
-            compute_camera_angles((float *)&r->orbit.yaw, &from->pos, &(*(Camera **)((char *)r - 0xF0))->pos, local0,
-                                  local1, local2);
+            /* KEPT: gCamera.current is read through the blend pointer, as retail does. */
+            compute_camera_angles((float *)&r->orbit.yaw, &from->pos,
+                                  &(*(Camera **)CAMERA_FROM(r, blend, current))->pos, local0, local1, local2);
             extract_matrix_rotation_quaternion(&r->orbit.rot, from);
             qcopy(&r->orbit.saved_rot, &r->orbit.rot);
         }
@@ -559,7 +557,7 @@ int step_camera_blend(Camera *to, CamBlendLerp *lerp) {
     /* The start point rides along with the platform the hero stands on. */
     t = cosine_interpolate(0.0f, 1.0f, lerp->pos_t);
     FastVecAdd(&lerp->from_pos, g_hero_platform_carry, &lerp->from_pos);
-    st = &occl_cam_state;
+    st = &debug_menu_state;
     lerp->pos.f[0] = lerp->from_pos.f[0] + (to->pos.x - lerp->from_pos.f[0]) * t;
     lerp->pos.f[1] = lerp->from_pos.f[1] + (to->pos.y - lerp->from_pos.f[1]) * t;
     lerp->pos.f[2] = lerp->from_pos.f[2] + (to->pos.z - lerp->from_pos.f[2]) * t;
@@ -649,7 +647,7 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     fast_vec_normalize(&side, &side, 1.0f);
     rotate_vector_around_axis(&pos, &pos, &side, o->pitch);
     FastVecAdd(&o->pos, &target, &pos);
-    if (occl_cam_state.control == 0) {
+    if (debug_menu_state.control == 0) {
         qcopy(&gCamera.pos, &o->pos);
     }
     /* The turn left to the new camera's forward, about the view's own up axis (m[2]). */
@@ -717,7 +715,7 @@ void update_camera_blend(Camera *cam) {
         result = advance_alternate_camera_transition(cam, &b->orbit);
     }
     if (result != 0) {
-        if (occl_cam_state.control == 0) {
+        if (debug_menu_state.control == 0) {
             qcopy(&gCamera.matrix[0], &cam->basis[0]);
             qcopy(&gCamera.matrix[1], &cam->basis[1]);
             qcopy(&gCamera.matrix[2], &cam->basis[2]);
@@ -763,7 +761,8 @@ __asm__(".section .text\n\tnop\n");
 extern struct Hero g_hero_r __asm__("D_0013F450");
 extern f32 Cam_InterpValues_r(f32 *vel, f32 from, f32 to, f32 stiffness, f32 damping, f32 max) __asm__("func_001EC120");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/camera/fun_001ed470.c, FUN_001ed470. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/gameplay/camera/fun_001ed470.c, FUN_001ed470. */
 /* Tracks the hero for the cameras: a smoothed up direction and height, the movement along and across up, the last
    yaws, and the moby the hero stands on. */
 void update_camera_tracking_state(void) {
@@ -844,36 +843,36 @@ extern int g_game_mode MACRO_ADDR;
    below it. */
 void update_camera_underwater_flag(void) {
     CameraSystem *cam = &gCamera;
-    float a[4];
-    float b[4];
+    float from[4];
+    float to[4];
     int i;
 
-    if (cam->current->id == CAMERA_ID_NO_SHAKE || g_game_mode != 0) {
+    if (cam->current->id == CAMERA_ID_NO_SHAKE || g_game_mode != GAME_MODE_PLAY) {
         cam->underwater = 0;
         return;
     }
-    qcopy(a, &cam->pos);
-    qcopy(b, &cam->pos);
-    a[2] += 0.75f;
-    b[2] -= 0.75f;
-    /* Only material 0 counts as water (assumed). Any other hit is stepped through, six times at most. */
+    qcopy(from, &cam->pos);
+    qcopy(to, &cam->pos);
+    from[2] += 0.75f;
+    to[2] -= 0.75f;
+    /* Only the surface of water counts. Any other hit is stepped through, six times at most. */
     i = 0;
-    while (i < 6 && coll_line_fix(a, b, 0x12, 0, 0) != 0) {
-        if (collision_hit_material() == 0) {
+    while (i < 6 && coll_line_fix(from, to, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0, 0) != 0) {
+        if (collision_hit_material() == GROUND_WATER) {
             /* 0.04 of margin, so the near plane does not show through the surface (assumed). */
-            float h = resolve_camera_surface_height(coll_hit_pos, 0) + 0.04f;
-            CameraSystem *c2 = &gCamera;
+            float surface = resolve_camera_surface_height(coll_hit_pos, 0) + 0.04f;
+            CameraSystem *system = &gCamera;
 
-            if (c2->pos.f[2] < h) {
-                c2->underwater = 1;
+            if (system->pos.f[2] < surface) {
+                system->underwater = 1;
             } else {
-                c2->underwater = 0;
+                system->underwater = 0;
             }
             return;
         }
-        qcopy(a, coll_hit_pos);
+        qcopy(from, coll_hit_pos);
         i++;
-        a[2] -= 0.01f;
+        from[2] -= 0.01f;
     }
 }
 
@@ -883,6 +882,9 @@ extern int cam_coll_mode MACRO_ADDR;
 
 extern Hero g_hero_HERO __asm__("D_0013F450");
 
+/* The collision flags of all probes of the camera. */
+#define PROBE (COLL_MOVES | COLL_BOTH_SIDES)
+
 /* Picks what the camera's collision probes can hit, from the hero's mode and the ground type. cam_coll_flag is for the
    sphere probe, cam_coll_mode for the line probe. */
 void refresh_camera_control_flags(void) {
@@ -890,38 +892,39 @@ void refresh_camera_control_flags(void) {
     Hero *g = &g_hero_HERO;
     int st;
 
-    cam_coll_flag = 0x14;
+    cam_coll_flag = PROBE;
     st = g->state.control_mode;
-    /* In water the probes also hit what bit 0x20 stands for: the surface (assumed). */
+    /* In water the probes go through the surface. */
     if (st == HERO_MODE_SWIM || st == HERO_MODE_WATER_SURFACE || g->state.current == HERO_STATE_WADE) {
-        cam_coll_flag = 0x34;
+        cam_coll_flag = PROBE | COLL_SKIPS_GROUND;
     }
     {
-        /* A hero at the surface with the eye above the water: the surface must not stop the camera. */
+        /* A hero at the surface with the eye above the water: the surface stops the camera. */
         Hero *g2 = &g_hero_HERO;
         if (g2->state.control_mode != HERO_MODE_SWIM && g2->water_surface_z < gCamera.pos.f[2]) {
-            cam_coll_flag = 0x14;
+            cam_coll_flag = PROBE;
         }
     }
     {
         Hero *g3 = &g_hero_HERO;
         cam_coll_flag_prev = cam_coll_flag;
-        cam_coll_flag |= 0x80;
-        /* The line probe also carries a ground type, in bits 8 and up. It stays until the hero is on another one. */
-        cam_coll_mode = 0xB4;
+        cam_coll_flag |= COLL_SKIPS_OPEN;
+        /* The line probe goes through the ground type the hero is in, and keeps that until the hero is in another one.
+           */
+        cam_coll_mode = PROBE | COLL_SKIPS_GROUND | COLL_SKIPS_OPEN;
         if (g3->on_burning_ground) {
-            f->coll_bits = 0x100;
+            f->coll_bits = COLL_GROUND(GROUND_BURNING);
             cam_coll_mode |= f->coll_bits;
         } else if (g3->on_deadly_ground) {
-            f->coll_bits = 0xB00;
+            f->coll_bits = COLL_GROUND(GROUND_DEADLY);
             cam_coll_mode |= f->coll_bits;
         } else if (g3->on_quicksand) {
-            f->coll_bits = 0x300;
+            f->coll_bits = COLL_GROUND(GROUND_QUICKSAND);
             cam_coll_mode |= f->coll_bits;
-        } else if (g3->on_sink_ground) {
-            f->coll_bits = 0xD00;
+        } else if (g3->on_ice_water) {
+            f->coll_bits = COLL_GROUND(GROUND_ICE_WATER);
             cam_coll_mode |= f->coll_bits;
-        } else if (g3->base_condition) {
+        } else if (g3->in_water) {
             f->coll_bits = 0;
             cam_coll_mode |= f->coll_bits;
         } else {
@@ -947,7 +950,7 @@ void advance_timed_camera_control(void) {
     }
 }
 
-extern int text_screen_active;
+extern int vendor_is_portable;
 extern unsigned char gCheats[] MACRO_ADDR;
 
 /* The whole camera update, once per frame: picks the camera, moves the view to it, then adds shake and the underwater
@@ -958,9 +961,10 @@ void update_camera(void) {
     CameraShake *v;
     float m[16];
 
-    /* Mode 5 cuts between its cameras, and a full-screen text stops them. */
-    if (g_game_mode == 5) {
-        if (text_screen_active != 0) {
+    /* With the vendor open the view cuts from camera to camera. When the PDA opened it, the camera stays where it
+       is. */
+    if (g_game_mode == GAME_MODE_VENDOR) {
+        if (vendor_is_portable != 0) {
             return;
         }
         {
@@ -977,13 +981,13 @@ void update_camera(void) {
     UpdateAllCameras();
     target = c->current;
     /* The switch asked for a blend: CAM_BLEND_START or CAM_BLEND_RESTART. */
-    if ((unsigned short)(c->blend.phase - 1) < 2) {
+    if ((unsigned short)(c->blend.phase - CAM_BLEND_START) < 2) {
         start_camera_blend(c->previous);
     }
     if (c->blend.phase == CAM_BLEND_RUNNING) {
         update_camera_blend(target);
     } else {
-        DebugMenu *st = &occl_cam_state;
+        DebugMenu *st = &debug_menu_state;
         if (st->control != 0) {
             goto frozen;
         }
@@ -993,10 +997,10 @@ void update_camera(void) {
         qcopy(&c->matrix[2], &target->basis[2]);
     }
     {
-        DebugMenu *st = &occl_cam_state;
+        DebugMenu *st = &debug_menu_state;
         if (st->control == 0) {
             copy_matrix_rotation(m, camera_rows);
-            matrix_to_euler(m, camera_rows - 0x200);
+            matrix_to_euler(m, CAMERA_FROM(camera_rows, matrix, rot));
         }
     }
 frozen:
@@ -1005,10 +1009,11 @@ frozen:
     apply_camera_shake(&v[0], 0);
     apply_camera_shake(&v[1], 1);
     update_camera_underwater_flag();
-    update_camera_environment_from_regions((char *)v - 0x20); /* &gCamera.pos */
+    update_camera_environment_from_regions(CAMERA_FROM(v, shake, pos));
     /* A mirrored level flips the view, so its side vector has to turn round too. */
     if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
-        FastVecCross((char *)v + 0x200, (char *)v + 0x210, (char *)v + 0x1F0); /* matrix[1] = matrix[2] x matrix[0] */
+        FastVecCross(CAMERA_FROM(v, shake, matrix[1]), CAMERA_FROM(v, shake, matrix[2]),
+                     CAMERA_FROM(v, shake, matrix[0]));
     }
 }
 

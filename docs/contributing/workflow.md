@@ -1,6 +1,8 @@
 # Workflow
 
-All 5116 functions match now. Use this for the other versions, or to rewrite a function that is already matched.
+All 5118 functions match now. Use this for the other versions, or to rewrite a function that is already matched. To
+clean up matched code or change a comment, read [refactor.md](refactor.md) and
+[how to check a change](../game/conventions.md#6-verifying-a-change) instead.
 
 How a function goes from `INCLUDE_ASM` to matched C, in order. Every step
 reflects a real incident. `docs/history/decomp-progress.md` covers the levers and

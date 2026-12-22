@@ -9,7 +9,7 @@ float D_L09_00166200[] DATA_SECTION(D_L09_00166200) = {
 #include "data_inc/l09/D_L09_00166200.inc"
 };
 
-u32 l09_turret_shot_response_state[80] DATA_SECTION(D_L09_00166E80) = {0};
+u32 gaspar_camera[80] DATA_SECTION(D_L09_00166E80) = {0};
 
 u32 gaspar_camera_pos[] DATA_SECTION(D_L09_00166FC0) = {
 #include "data_inc/l09/D_L09_00166FC0.inc"
@@ -99,7 +99,7 @@ u32 D_L09_00180038[258] DATA_SECTION(D_L09_00180038) = {0};
 
 u32 D_L09_00180440[32] DATA_SECTION(D_L09_00180440) = {0};
 
-u32 l09_turret_beam_light_slots[] DATA_SECTION(D_L09_001804C0) = {
+u32 gaspar_point_lights[] DATA_SECTION(D_L09_001804C0) = {
 #include "data_inc/l09/D_L09_001804C0.inc"
 };
 

@@ -41,7 +41,7 @@ def unee(s):
 
 def prep_includes():
     INC_T.mkdir(exist_ok=True)
-    for p in (ROOT / 'include').rglob('*.h'):
+    for p in [*(ROOT / 'include').rglob('*.h'), *(ROOT / 'include').rglob('*.inc')]:
         out = INC_T / p.relative_to(ROOT / 'include')
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(ee(p.read_text(errors='replace')))

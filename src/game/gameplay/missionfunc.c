@@ -1,3 +1,14 @@
+/*
+ * The missions: which ones a planet has, which the player knows of, which are done, and what to do next. Also the
+ * icons that show them on the map (update_map_icons).
+ *
+ * Nothing here is stored. A mission is a row of data with two conditions, "known if" and "done if" (enum
+ * MissionCondition), and each is asked again when the map opens. A mission with more than one step has a function
+ * that says at which step the player is; those are the small functions in the middle. See docs/game/gameplay.md.
+ *
+ * missionfunc.cpp in the original source; text 0x20C7A0-0x20D348. Name and boundary from the NTSC split of this
+ * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hero.h"
@@ -7,62 +18,13 @@
 #include "game/render/draw.h"
 #include "game/ui/menu.h"
 #include "structs/map.h"
+#include "structs/mission.h"
+#include "structs/moby.h"
 #include "structs/font_window.h"
 #include "enums/item_id.h"
 #include "enums/level.h"
 
-/*
- * missionfunc.cpp in the original source; text 0x20C7A0-0x20D348.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern MapState level_map_selection;
-
-/* A mission of a level. The list of a level ends with an id of 0. */
-typedef struct Mission {
-    s16 id; /* 0x00 its text */
-    s16 known_if; /* 0x02 MISSION_IF_..., and what it looks at */
-    s32 known_arg; /* 0x04 */
-    s16 done_if; /* 0x08 the same */
-    s32 done_arg; /* 0x0C */
-    u16 flags; /* 0x10 MISSION_... */
-    s16 first_map_point; /* 0x12 (assumed) */
-    s16 texts[4]; /* 0x14 what to do, for each step */
-    s32 (*get_step)(s32); /* 0x1C may be NULL */
-    s32 step_arg; /* 0x20 */
-    s16 status; /* 0x24 MISSION_... */
-    s16 step; /* 0x26 index of texts */
-} Mission;
-
-/* Mission.flags */
-#define MISSION_HIDE_WHEN_DONE 1
-#define MISSION_HIDDEN 2
-#define MISSION_NEEDS_VISIT 4 /* unknown until the hero was in the level */
-
-/* Mission.status */
-enum MissionStatus { MISSION_UNKNOWN = 0, MISSION_OPEN = 1, MISSION_DONE = 2 };
-
-/* What a mission looks at. */
-enum MissionCondition {
-    MISSION_IF_ALWAYS = 0,
-    MISSION_IF_LEVEL_OPEN = 1,
-    MISSION_IF_HAS_ITEM = 2,
-    MISSION_IF_GOT_ITEM = 3, /* items_acquired */
-    MISSION_IF_POINT_CHANGED = 4, /* a row of level_object_states */
-    MISSION_IF_POINT_DONE = 5,
-    MISSION_IF_SPECIAL_ITEM = 6,
-    MISSION_IF_FUNCTION = 7,
-    MISSION_IF_GOLD_BOLT = 8, /* level << 16 | its number */
-    MISSION_IF_NEVER = 9
-};
-
-/* mission_list_state: the missions of the level on the map screen. */
-typedef struct MissionList {
-    u8 pad00[12];
-    s32 open_count; /* 0x0C */
-    Mission *missions; /* 0x10 */
-} MissionList;
 
 extern int check_mission_condition(short type, int arg);
 extern Mission *mission_lists_by_level[];
@@ -84,13 +46,13 @@ int update_mission_list(void) {
     }
     while (mission->id != 0) {
         if ((mission->flags & MISSION_NEEDS_VISIT) && level_visit_state[level_map_selection.level] == 0) {
-            mission->status = MISSION_UNKNOWN;
+            mission->status = MISSION_IS_UNKNOWN;
         } else if (!check_mission_condition(mission->known_if, mission->known_arg)) {
-            mission->status = MISSION_UNKNOWN;
+            mission->status = MISSION_IS_UNKNOWN;
         } else if (!check_mission_condition(mission->done_if, mission->done_arg)) {
-            mission->status = MISSION_OPEN;
+            mission->status = MISSION_IS_OPEN;
         } else {
-            mission->status = MISSION_DONE;
+            mission->status = MISSION_IS_DONE;
         }
         mission++;
     }
@@ -106,7 +68,7 @@ int update_mission_list(void) {
         MissionList *list = (MissionList *)mission_list_state;
         list->open_count = 0;
         for (mission = list->missions; mission->id != 0; mission++) {
-            if (mission->status == MISSION_OPEN && !(mission->flags & MISSION_HIDDEN)) {
+            if (mission->status == MISSION_IS_OPEN && !(mission->flags & MISSION_HIDDEN)) {
                 list->open_count += 1;
             }
         }
@@ -141,7 +103,7 @@ int check_mission_condition(short type, int arg) {
             break;
         case MISSION_IF_POINT_DONE:
             if (arg < MAP_POINTS)
-                return map_points_by_name[arg].state >= 2;
+                return map_points_by_name[arg].state >= MAP_POINT_DONE;
             break;
         case MISSION_IF_SPECIAL_ITEM:
             return gSpecialItems[arg] != 0;
@@ -156,8 +118,6 @@ int check_mission_condition(short type, int arg) {
 }
 
 extern Mission *current_mission_nodes;
-
-#define ALL_MISSIONS_DONE 0x80000000 /* in the mask of collect_mission_ids */
 
 /* Lists the missions to show: their texts go to `texts`, or with `want_steps` what to do now. done_mask has a bit for
    each that is done, and ALL_MISSIONS_DONE. map_points gets the point of the map for each. Returns how many there
@@ -181,17 +141,17 @@ int collect_mission_ids(int *texts, int *done_mask, int *map_points, int want_st
         unsigned short flags = mission->flags;
         short status = mission->status;
 
-        if (status != MISSION_DONE && !(flags & MISSION_HIDDEN)) {
+        if (status != MISSION_IS_DONE && !(flags & MISSION_HIDDEN)) {
             all_done = 0;
         }
-        if (!(flags & MISSION_HIDDEN) && status != MISSION_UNKNOWN &&
-            !((flags & MISSION_HIDE_WHEN_DONE) && status == MISSION_DONE)) {
+        if (!(flags & MISSION_HIDDEN) && status != MISSION_IS_UNKNOWN &&
+            !((flags & MISSION_HIDE_WHEN_DONE) && status == MISSION_IS_DONE)) {
             texts[count] = mission->id;
             if (want_steps != 0) {
                 texts[count] =
-                    (mission->status == MISSION_DONE) ? TEXT_MISSION_COMPLETED : mission->texts[mission->step];
+                    (mission->status == MISSION_IS_DONE) ? TEXT_MISSION_COMPLETED : mission->texts[mission->step];
             }
-            if (done_mask != 0 && mission->status == MISSION_DONE) {
+            if (done_mask != 0 && mission->status == MISSION_IS_DONE) {
                 *done_mask |= 1 << count;
             }
             if (map_points != 0) {
@@ -339,30 +299,19 @@ int Mission_GetHologuiseOrMapStatus(void) {
     return items[ITEM_MAP_O_MATIC] != 0;
 }
 
-/* Moby, as far as the icons need it. */
-typedef struct MapMoby {
-    u8 pad0[16];
-    f32 x;
-    f32 y;
-    u8 pad18[48];
-    f32 angle; /* 0x48 */
-} MapMoby;
-
 extern struct Hero g_hero;
 extern s32 g_current_level_index MACRO_ADDR;
 extern MapIcon *map_icon_lists[];
 extern s32 map_pan_x[] __asm__("D_001A02F4"); /* level_map_selection.pan_x */
 extern s32 map_use_alt_level_layout MACRO_ADDR;
-extern MapMoby *menu_action_messages[];
+extern Moby *menu_action_messages[];
 extern s32 map_icon_flags_table[];
 extern MissionList mission_list __asm__("D_001A2F90");
 
-#define MAP_WHOLE 0x10000000 /* the whole map in MapState.pan_x and pan_y */
-#define MAP_WITH_ALT_LAYOUT 100 /* added to a level for world_to_map_coords */
 #define LABEL_COLOR 0x80FFA888L
 #define LABEL_BORDER 4
 
-/* Puts the icons on the map of a level. Nine icons have fixed places; the others are at a moby of this level, or at a
+/* Puts the icons on the map of a level. Eight icons have fixed places; the others are at a moby of this level, or at a
    point of another one. An icon shows when its mission is open. Its label gets as narrow as it can be without one
    more line. With center_on_hero the map moves to the hero.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons.
@@ -381,7 +330,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
     }
 
     if (g_hero.motion.pos.f[2] != 0.0f && level == g_current_level_index && center_on_hero) {
-        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + MAP_WITH_ALT_LAYOUT : level,
+        world_to_map_coords(&map_x, &map_y, map_use_alt_level_layout ? level + OTHER_MAP : level,
                             g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
         level_map_selection.pan_x[level] = (s32)(map_x * 4096.0f) << 16;
         level_map_selection.pan_y[level] = (s32)(map_y * 4096.0f) << 16;
@@ -389,8 +338,8 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         /* BUG: this never runs, as the address is not 0. It was to put the map in the middle. */
         s32 *p = map_pan_x;
         if (p == 0) {
-            p[level] = MAP_WHOLE / 2;
-            p[level + 20] = MAP_WHOLE / 2;
+            p[level] = PAN_WHOLE_MAP / 2;
+            p[level + MAP_COUNT] = PAN_WHOLE_MAP / 2;
         }
     }
 
@@ -429,9 +378,9 @@ void update_map_icons(s32 level, s32 center_on_hero) {
             } else {
                 if (level == g_current_level_index) {
                     if (menu_action_messages[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->x,
-                                            menu_action_messages[icon->id]->y);
-                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->angle;
+                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->pos.x,
+                                            menu_action_messages[icon->id]->pos.y);
+                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->rot.z;
                     }
                 } else {
                     world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
@@ -450,7 +399,7 @@ void update_map_icons(s32 level, s32 center_on_hero) {
         if (icon->link == -1) {
             icon->active = 1;
         } else {
-            icon->active = mission_list.missions[icon->link].status == MISSION_OPEN;
+            icon->active = mission_list.missions[icon->link].status == MISSION_IS_OPEN;
         }
         if ((icon->flags & MAP_ICON_SHAPE_C) && (map_icon_flags_table[icon->id * 4] ^ 1) & 1) {
             icon->active = 0;

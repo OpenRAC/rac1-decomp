@@ -1,5 +1,5 @@
-/* Shared code following tieproc: one frame of the game in a level, the cutscenes, the movies and the slideshow with the
-   credits. Starts at 0x00299108 (was tieproc_00299108.c). */
+/* One frame of the game in a level, the cutscenes, the movies and the slideshow with the credits: what the main
+   loop of a level calls for each game mode (docs/game/gameplay.md). Starts at 0x00299108 (was tieproc_00299108.c). */
 #include "common.h"
 #include "structs/camera.h"
 #include "structs/cutscene.h"
@@ -7,6 +7,7 @@
 #include "structs/freeze_screen.h"
 #include "structs/memcard.h"
 #include "structs/menu.h"
+#include "structs/movie.h"
 #include "structs/music.h"
 #include "structs/slideshow.h"
 #include "structs/usage_stats.h"
@@ -73,6 +74,8 @@
 #include "enums/cheat.h"
 #include "enums/card_menu.h"
 #include "structs/dialog.h"
+#include "enums/special_item.h"
+
 extern char gSpecialItems[];
 extern char cd_read_active[];
 extern struct MusicStreamState cd_read_state;
@@ -110,8 +113,9 @@ extern int current_moby_mission_complete MACRO_ADDR;
 extern int active_play_frame_count MACRO_ADDR;
 
 /* Counts the frames: all of them, those without any input, and those that count as played: not after 15 seconds
-   without input (assumed; scale_ticks turns ticks into frames).
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_00295100.c, FUN_L00_00297e70. */
+   without input (21.6 at 50 Hz: scale_ticks goes the wrong way).
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_00295100.c, FUN_L00_00297e70. */
 void update_game_frame_and_idle_counters(void) {
     if (g_controller_state.held != 0 || g_controller_state.analog[2] != 0.0f || g_controller_state.analog[3] != 0.0f ||
         g_controller_state.analog[0] != 0.0f || g_controller_state.analog[1] != 0.0f) {
@@ -131,9 +135,9 @@ void update_game_frame_and_idle_counters(void) {
 extern DebugMenu gDebugFreeCamLvl;
 extern char pad_globals_base[];
 
-extern int cinematic_mode MACRO_ADDR;
+extern int level_game_mode MACRO_ADDR;
 extern int mode_freeze_flags MACRO_ADDR;
-extern int cinematic_mode_frames MACRO_ADDR;
+extern int level_game_mode_frames MACRO_ADDR;
 extern int level_menu_system_field_f0; /* level_menu_system.return_page */
 extern int g_current_level_index MACRO_ADDR;
 extern Camera *g_current_follow_cam;
@@ -154,11 +158,38 @@ extern char level_profile_mark_after_sound[];
 /* Frames of the game mode in which no button opens a message or the menu. */
 #define MODE_START_FRAMES 8
 
-/* GAME_MODE_PLAY: one frame of the game. First come the things that stop it: a message of the memory card, the pause
-   menu, the question that a flight or a race asks instead of the menu, the map, or a flight to another planet. Then
-   all parts of the game run.
+/* What update_play_frame tests, and how it stops the game with a message. The third argument of mode_freeze_init,
+   which says that a save by itself went wrong, is not there in the US version and PAL v1.00. */
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+#define SHOW_MESSAGE(reason) ((void (*)(int, int))mode_freeze_init)(reason, 0)
+#define CARD_IS_IDLE 1
+/* BUG: a word just after the state of the card, not the one that the menu sets, which is 8 bytes lower here. */
+#define SAVES_ASKED_FOR (*(s32 *)(memory_card_state + 252))
+#define CARD_FLAGS_THAT_STOP CARD_FLAG_REMOVED
+#define MAY_STOP_FOR_CARD 1
+#else
+#define SHOW_MESSAGE(reason) mode_freeze_init(reason, 0, 0)
+#define CARD_FLAGS_THAT_STOP (CARD_FLAG_REMOVED | CARD_FLAG_AUTO_SAVE_FAILED)
+#define MAY_STOP_FOR_CARD (g_hero.state.current != HERO_STATE_VISIBOMB)
+#define CARD_IS_IDLE \
+    (((MemoryCardState *)memory_card_state)->state <= CARD_IDLE && ((MemoryCardState *)memory_card_state)->job < 0)
+#define SAVES_ASKED_FOR ((MemoryCardState *)memory_card_state)->save_requests
+#endif
+
+/* The US version has a second function that updates the mobys, for this frame alone. */
+#if defined(VERSION_US)
+extern void func_U_L00_002648E0(void);
+#define UPDATE_MOBYS func_U_L00_002648E0
+#else
+#define UPDATE_MOBYS update_visible_resident_objects
+#endif
+
+/* GAME_MODE_PLAY: one frame of the game. First come the things that stop it: a message of the memory card, the
+   pause menu, the question that a flight or a race asks instead of the menu, the map, or a flight to another
+   planet. Then all parts of the game run. The US version and PAL v1.00 do not look at everything first: not
+   whether an automatic save failed, the Visibomb flies or the card is busy.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/unclassified_00295100.c, FUN_L00_00297f78. */
-void handle_pause_input(void) {
+void update_play_frame(void) {
     int mode, level, no_pad, on_rail_ship;
     unsigned char *special_items;
 
@@ -172,25 +203,25 @@ void handle_pause_input(void) {
         gDebugFreeCamLvl.step_held = g_controller_state.held & ~PAD_L3;
     }
 
-    mode = cinematic_mode;
-    if (mode == GAME_MODE_PLAY && (mode_freeze_flags & (CARD_FLAG_REMOVED | CARD_FLAG_AUTO_SAVE_FAILED)) &&
-        cinematic_mode_frames >= MODE_START_FRAMES && g_hero.state.current != HERO_STATE_VISIBOMB) {
-        mode_freeze_init(FREEZE_CARD, 0, 0);
+    mode = level_game_mode;
+    if (mode == GAME_MODE_PLAY && (mode_freeze_flags & CARD_FLAGS_THAT_STOP) &&
+        level_game_mode_frames >= MODE_START_FRAMES && MAY_STOP_FOR_CARD) {
+        SHOW_MESSAGE(FREEZE_CARD);
         return;
     }
 
     no_pad = g_controller_state.device_state == 0;
     if (level_menu_system_field_f0 && mode == GAME_MODE_PLAY) {
-        PauseAllSounds(MENU_OPEN);
+        open_pause_menu(MENU_OPEN);
         return;
     }
     level = g_current_level_index;
-    if (level == LEVEL_QUARTU && cinematic_mode_frames >= MODE_START_FRAMES &&
+    if (level == LEVEL_QUARTU && level_game_mode_frames >= MODE_START_FRAMES &&
         g_hero.vehicle_mode == HERO_AS_GIANT_CLANK && ((g_controller_state.pressed & PAD_START) || no_pad) &&
         g_hero.state.current != HERO_STATE_STAND_STILL) {
-        if (g_current_follow_cam->id == 19)
+        if (g_current_follow_cam->id == CAMERA_ID_PATH)
             return;
-        mode_freeze_init(FREEZE_LEAVE_GIANT_CLANK, 0, 0);
+        SHOW_MESSAGE(FREEZE_LEAVE_GIANT_CLANK);
         return;
     }
 
@@ -203,50 +234,47 @@ void handle_pause_input(void) {
             oclass == MOBY_CLASS_JET_FIGHTER)
             on_rail_ship = 1;
     }
-    if (on_rail_ship && cinematic_mode_frames >= MODE_START_FRAMES &&
+    if (on_rail_ship && level_game_mode_frames >= MODE_START_FRAMES &&
         ((g_controller_state.pressed & PAD_START) || no_pad) && g_hero.state.current != HERO_STATE_STAND_STILL &&
-        g_current_follow_cam->id != 19) {
-        mode_freeze_init(FREEZE_LEAVE_FLIGHT, 0, 0);
+        g_current_follow_cam->id != CAMERA_ID_PATH) {
+        SHOW_MESSAGE(FREEZE_LEAVE_FLIGHT);
         return;
     }
     if (mode == GAME_MODE_PLAY && (level == LEVEL_BATALIA || level == LEVEL_HOVEN) &&
         ((g_controller_state.pressed & PAD_START) || no_pad) && g_hero.state.current == HERO_STATE_RIDE) {
-        mode_freeze_init(FREEZE_LEAVE_FLIGHT, 0, 0);
+        SHOW_MESSAGE(FREEZE_LEAVE_FLIGHT);
         return;
     }
-    if (((g_controller_state.pressed & PAD_START) || no_pad) && cinematic_mode_frames >= MODE_START_FRAMES &&
+    if (((g_controller_state.pressed & PAD_START) || no_pad) && level_game_mode_frames >= MODE_START_FRAMES &&
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-        mode_freeze_init(FREEZE_RACE, 0, 0);
+        SHOW_MESSAGE(FREEZE_RACE);
         return;
     }
-    if (((g_controller_state.pressed & PAD_START) || no_pad) && cinematic_mode_frames >= MODE_START_FRAMES &&
-        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.items[0].switch_lock != 2 &&
+    if (((g_controller_state.pressed & PAD_START) || no_pad) && level_game_mode_frames >= MODE_START_FRAMES &&
+        g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.items[0].switch_lock != HERO_SWITCH_LOCKED &&
         g_hero.state.current != HERO_STATE_RIDE && g_hero.state.current != HERO_STATE_VISIBOMB &&
-        !g_hero.fall_fade_pending && g_hero.health.hp && ((MemoryCardState *)memory_card_state)->state < 3 &&
-        ((MemoryCardState *)memory_card_state)->job < 0 && mode == GAME_MODE_PLAY) {
-        PauseAllSounds(MENU_OPEN);
+        !g_hero.fall_fade_pending && g_hero.health.hp && CARD_IS_IDLE && mode == GAME_MODE_PLAY) {
+        open_pause_menu(MENU_OPEN);
         return;
     }
-    if (!(gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS) && cinematic_mode_frames >= MODE_START_FRAMES &&
+    if (!(gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS) && level_game_mode_frames >= MODE_START_FRAMES &&
         (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) && g_hero.state.control_mode != HERO_MODE_HOVERBOARD &&
         g_hero.state.current != HERO_STATE_STAND_STILL && g_hero.state.current != HERO_STATE_RIDE &&
-        g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        ((MemoryCardState *)memory_card_state)->state < 3 && ((MemoryCardState *)memory_card_state)->job < 0 &&
+        g_hero.state.current != HERO_STATE_VISIBOMB && !g_hero.fall_fade_pending && g_hero.health.hp && CARD_IS_IDLE &&
         mode == GAME_MODE_PLAY && !on_rail_ship && !gDebugFreeCamLvl.step_delay) {
-        PauseAllSounds(MENU_OPEN_MAP);
+        open_pause_menu(MENU_OPEN_MAP);
         return;
     }
     /* Tells once what the icon of the automatic save is. */
-    if (((MemoryCardState *)memory_card_state)->save_requests &&
-        !(special_items = (unsigned char *)gSpecialItems)[16] && cinematic_mode_frames >= MODE_START_FRAMES &&
-        !challenge_mode_count && !g_hero.fall_fade_pending && g_hero.health.hp &&
-        scale_ticks(30) < level_frame_counter && g_current_level_index) {
-        mode_freeze_init(FREEZE_SAVE_ICON, 0, 0);
-        special_items[16] = 1;
+    if (SAVES_ASKED_FOR && !(special_items = (unsigned char *)gSpecialItems)[SPECIAL_ITEM_SAVE_ICON_SHOWN] &&
+        level_game_mode_frames >= MODE_START_FRAMES && !challenge_mode_count && !g_hero.fall_fade_pending &&
+        g_hero.health.hp && scale_ticks(30) < level_frame_counter && g_current_level_index) {
+        SHOW_MESSAGE(FREEZE_SAVE_ICON);
+        special_items[SPECIAL_ITEM_SAVE_ICON_SHOWN] = 1;
         return;
     }
     if (g_hero.state.current != HERO_STATE_VISIBOMB && g_hero.state.current != HERO_STATE_RIDE)
-        update_timed_hud_visibility();
+        update_timed_help_message();
     /* L3 shows the health and the bolts. */
     if ((g_controller_state.pressed & PAD_L3) && g_hero.state.current != HERO_STATE_VISIBOMB &&
         g_hero.state.current != HERO_STATE_RIDE) {
@@ -259,7 +287,7 @@ void handle_pause_input(void) {
     }
     if (map_menu_state_field_24) {
         MoveUsage *usage = (MoveUsage *)usage_stats;
-        COUNT_USE(usage[9]);
+        COUNT_USE(usage[USAGE_MAP]);
     }
     if (ship_level_exit_requested) {
         ship_level_exit_requested = 0;
@@ -271,9 +299,9 @@ void handle_pause_input(void) {
     if (RUNS(DEBUG_RUN_MOBYS))
         reset_frame_counters();
     if (RUNS(DEBUG_RUN_MOBYS)) {
-        count_expired_mobys();
-        update_visible_resident_objects();
-        enqueue_voice_request();
+        count_free_mobys();
+        UPDATE_MOBYS();
+        run_sound_updaters();
         update_ambience_target_cycle();
     }
     Profile_Mark(level_profile_mark_after_mobys, 3);
@@ -328,12 +356,21 @@ extern Moby *level_menu_system_target; /* level_menu_system.scene_moby */
 
 extern int update_audio_stream_until_idle(int);
 
+/* KEPT: the US version and PAL v1.00 reach skip_frame another way in the next two functions. */
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+extern int skip_frame_gp SDATA(skip_frame);
+#define skip_frame_s skip_frame_gp
+#else
+#define skip_frame_s skip_frame
+#endif
+
 /* Memory at the end of each buffer of the VU1 chain that a scene takes for its parts. */
 #define SCENE_PART_MEMORY 0x3C000
 
-/* Starts scene `scene` of this level: makes room for it in the buffers of the VU1 chain, hides the hero, the one who
-   started it, the mines and the decoys, reads the first two parts, and waits until the speech is ready. A dead hero
-   respawns instead. */
+/* Starts scene `scene` of this level: makes room for it in the buffers of the VU1 chain, hides the hero, the one
+   who started it, the mines and the decoys, reads the first two parts, and waits until the speech is ready. A dead
+   hero respawns instead. The US version and PAL v1.00 also start a scene in the middle of another one, and forget
+   nothing about the camera in the water. */
 void start_scene(int scene) {
     struct Hero *hero;
     Moby *moby;
@@ -346,16 +383,18 @@ void start_scene(int scene) {
 
     if (scene < 0)
         return;
-    if (cinematic_mode == GAME_MODE_CUTSCENE)
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
+    if (level_game_mode == GAME_MODE_CUTSCENE)
         return;
+#endif
     hero = &g_hero;
     if (hero->health.hp == 0) {
-        hero_respawn();
+        count_hero_death();
         return;
     }
     music_Pause(0);
     update_audio_stream_until_idle(0);
-    skip_frame = 1;
+    skip_frame_s = 1;
     FastMemSet(&cutscene_state, 0, 448);
     FastMemSet(extra_scale_manipulator, 0, 64);
     FastMemSet(hero_scale_manipulator, 0, 64);
@@ -374,16 +413,18 @@ void start_scene(int scene) {
     cutscene_state.memory2 = lvl_resource_buffers[2] + offset;
     clear_active_help_record();
     gFadeLvl = one;
-    cinematic_mode = GAME_MODE_CUTSCENE;
+    level_game_mode = GAME_MODE_CUTSCENE;
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
     {
         CameraSystem *camera = &gCameraLvl;
         cutscene_state.was_underwater = *(u8 *)&camera->underwater;
         camera->underwater = 0;
     }
+#endif
     level_white_fade_level = 0;
     HeroEnterMoveState(HERO_STATE_CUTSCENE, 2);
     hero->hide_hero = 1;
-    set_hero_item_moby_flag_bit0();
+    hide_hero_and_items();
     if (active_scene_trigger_target != 0)
         active_scene_trigger_target->flags |= MOBY_HIDDEN;
     if (level_menu_system_target != 0)
@@ -406,7 +447,7 @@ void start_scene(int scene) {
         sce_gs_sync_v(0);
     }
     cs = &cutscene_state;
-    cs->sound_start = -3;
+    cs->sound_start = -3; /* the speech starts now, the picture three frames later */
     ((int (*)(void))continue_audio_stream_if_ready)();
     ((int (*)(int))start_cutscene_chunk_read)(1);
     for (i = 0; cs->sound_start < i; i--) {
@@ -417,7 +458,7 @@ void start_scene(int scene) {
 extern void reset_frame_counters(void);
 
 extern float render_view_tan_half_fov;
-extern int hero_control_mode_11_flag NOT_SDA; /* gCameraLvl.underwater */
+extern int camera_is_underwater_lvl NOT_SDA; /* gCameraLvl.underwater */
 extern char cutscene_hero_pos[]; /* cutscene_state.hero_pos */
 extern SceneTrigger active_scene_trigger;
 extern MenuSystem level_menu_system NOT_SDA;
@@ -432,15 +473,17 @@ void finish_cutscene(void) {
     float ground, floor;
     int i;
 
-    if ((unsigned short)(music->secondary.state - 6) >= 2)
-        music->secondary.state = 5;
-    skip_frame = 1;
+    if ((unsigned short)(music->secondary.state - STREAM_STOPPING) >= 2) /* nor STREAM_ENDED */
+        music->secondary.state = STREAM_STOP;
+    skip_frame_s = 1;
     select_level_vu_chain();
     FadeToBlack(12);
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
     reset_frame_counters();
-    hero_control_mode_11_flag = cutscene_state.was_underwater;
+    camera_is_underwater_lvl = cutscene_state.was_underwater;
+#endif
     render_view_tan_half_fov = 0.63f;
-    cinematic_mode = GAME_MODE_PLAY;
+    level_game_mode = GAME_MODE_PLAY;
     gFadeLvl = 0;
     UpdateViewContext();
     for (i = 0; i < cutscene_state.moby_count; i++) {
@@ -467,7 +510,7 @@ void finish_cutscene(void) {
     }
     hero = &g_hero;
     hero->hide_hero = 0;
-    update_hero_item_moby_flags();
+    show_hero_and_items();
     if (cutscene_state.moves_hero) {
         floor = probe_ground_height(&cutscene_state.hero_pos, 0, 0.5f);
         if (2.0f < floor && absolute_float(cutscene_state.hero_pos.f[2] - floor) < 2.0f)
@@ -485,7 +528,7 @@ void finish_cutscene(void) {
         DialogState *dialog = active_scene_trigger.dialog;
         active_scene_trigger.moby = 0;
         active_scene_trigger.dialog = 0;
-        process_menu_entry(trigger, dialog, 1);
+        show_dialog_step(trigger, dialog, 1);
     }
     music_set_active_track_value(scale_ticks(30));
 }
@@ -555,7 +598,7 @@ extern s32 challenge_mode_count MACRO_ADDR;
 /* KEPT: the names that end in _r, with the symbol given apart: the compiler sorts the addresses by the spelling. */
 extern int apply_cutscene_camera_key_s(void) __asm__("func_L00_0029A158"); /* KEPT: called as if it gave an int */
 extern s32 challenge_mode SDATA(challenge_mode);
-extern s32 decode_mode MACRO_ADDR;
+extern s32 decode_mode MACRO_ADDR; /* enum MovieSkip */
 
 extern s32 update_audio_stream_until_idle(s32);
 
@@ -570,9 +613,10 @@ extern s32 update_audio_stream_until_idle(s32);
 
 /* GAME_MODE_CUTSCENE: one frame of a scene. The level goes on round it; the scene moves the camera and its actors,
    which have a place for every second frame. Reads the next part of the scene in time, and ends it after the last
-   frame, or with Start when the player may skip it: in challenge mode, on Veldin and after the first time through the
-   game.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_00298f90. */
+   frame, or with Start when the player may skip it: in challenge mode, on the first Veldin and after the first
+   time through the game.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/00295100.c, FUN_L00_00298f90. */
 void update_cutscene_playback(void) {
     CutsceneState *cs;
     Moby *actor;
@@ -594,7 +638,7 @@ void update_cutscene_playback(void) {
     }
     if (SCENE_RUNS(DEBUG_RUN_MOBYS)) {
         update_visible_resident_objects();
-        enqueue_voice_request();
+        run_sound_updaters();
     }
     Profile_Mark(level_profile_mark_after_mobys, 3);
     if (SCENE_RUNS(DEBUG_RUN_HERO)) {
@@ -650,7 +694,7 @@ void update_cutscene_playback(void) {
             FastVecScale(from, &places[actor->frame], 1.0f - actor->anim_time);
             FastVecScale(to, &places[actor->next_frame], actor->anim_time);
             FastVecAdd(&actor->pos, from, to);
-            actor->unk71 = 255;
+            actor->bounds_frame = 255;
             moby_build_matrix(actor);
             if (actor->shadow_range) {
                 update_moby_shadow_range(actor);
@@ -697,7 +741,7 @@ void PlayMovieEntryIfIdle(int movie) {
     }
     hero = &g_hero;
     if (hero->health.hp == 0) {
-        hero_respawn();
+        count_hero_death();
     } else if (hero->fall_fade_pending == 0) {
         prepare_movie_playback(sector, size, g_game_language);
     }
@@ -782,7 +826,7 @@ void prepare_movie_playback(int sector, int size, int language) {
     skip_frame = 1;
     FadeToBlack(4);
     clear_active_help_record();
-    cinematic_mode = GAME_MODE_MOVIE;
+    level_game_mode = GAME_MODE_MOVIE;
     queued_movie_request_m.decoder_buffer = movie_work_buffer;
     queued_movie_request_m.decoder_memory = level_texture_data_base;
     big = BIG_PIECES;
@@ -858,21 +902,21 @@ void movie_exit_to_gameplay(void) {
         destination += SMALL_PIECE_SIZE;
         ((void (*)(int, int))wait_for_graphics_pipeline_idle)(0, 0);
     }
-    if (decode_mode == 2)
-        decode_mode = 0;
+    if (decode_mode == MOVIE_ANY_BUTTON)
+        decode_mode = MOVIE_START_BUTTON;
     FadeToBlack(4);
     {
         struct MusicStreamState *music = &cd_read_state;
         music_StartTrack(music->primary.track, 1, 1024);
     }
-    cinematic_mode = GAME_MODE_PLAY;
+    level_game_mode = GAME_MODE_PLAY;
     trigger = &active_scene_trigger;
     if (trigger->moby != 0) {
         Moby *moby = trigger->moby;
         DialogState *dialog = trigger->dialog;
         trigger->moby = 0;
         trigger->dialog = 0;
-        process_menu_entry(moby, dialog, 1);
+        show_dialog_step(moby, dialog, 1);
     }
     {
         SoundVoices *voices = (SoundVoices *)voice_pool;
@@ -890,14 +934,14 @@ void play_queued_movie(void) {
     snd_StreamSafeCdSync(0);
     for (;;) {
         MemoryCardState *card = (MemoryCardState *)memory_card_state;
-        if (card->state < 3 && card->job < 0) {
+        if (card->state <= CARD_IDLE && card->job < 0) {
             break;
         }
         memcard_update_state();
     }
     play_mpeg_movie(queued_movie_request, movie_request_source_mode, (movie_request_decoder_buffer + 63) & ~63,
                     (movie_request_decoder_state + 63) & ~63, movie_request_audio_context);
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     movie_exit_to_gameplay();
 }
 
@@ -915,7 +959,7 @@ void start_slideshow(void) {
     FadeToBlack(8);
     skip_frame = 1;
     gFadeLvl = 1.0f;
-    cinematic_mode = GAME_MODE_SLIDESHOW;
+    level_game_mode = GAME_MODE_SLIDESHOW;
     FastMemSet(&slideshow, 0, 16);
     offset = lvl_vu_chain_buffer_size - SLIDE_MEMORY;
     slideshow.shown = lvl_resource_buffers[1] + offset;
@@ -944,17 +988,33 @@ void end_slideshow(void) {
     VU1_syncChain(1);
     FadeToBlack(12);
     request_audio_stream_break();
-    cinematic_mode = GAME_MODE_PLAY;
+    level_game_mode = GAME_MODE_PLAY;
     skip_frame = 1;
     gFadeLvl = 0;
     select_level_vu_chain();
 }
 extern void end_slideshow(void);
 
-extern int slideshow_slide_durations[]; /* the time at which each slide ends (assumed) */
+/* The time at which each slide ends (assumed). In the US version and PAL v1.00 the list ends two slides
+   sooner, for America and for the rest of the world. */
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+extern int slideshow_image_end_times[];
+#define SLIDE_END_TIMES slideshow_image_end_times
+#define SLIDES_LESS 2
+#else
+extern int slideshow_slide_durations[];
+#define SLIDE_END_TIMES slideshow_slide_durations
+#define SLIDES_LESS 0
+#endif
+
+/* The slides: 9 to 17 are for the American version, 18 to 27 for the rest of the world. At the end 40 and 41 are
+   for the rest of the world, 42 to 45 for the American version; all two lower in the US version and PAL v1.00. */
+#define LAST_SLIDE_WORLD (41 - SLIDES_LESS)
+#define LAST_SLIDE_US (45 - SLIDES_LESS)
 
 #define SLIDE_COLUMNS 32 /* a slide changes in so many frames: each takes every 32nd word */
 #define SLIDE_CHANGE_FRAMES 36
+#define SLIDE_FILES 20 /* on the disc: from the 21st slide on they come again */
 
 /* GAME_MODE_SLIDESHOW: one frame of the slideshow. Fades in, shows each picture for its time, and then copies the next
    one over it while that one after it is read. Some slides are only for the American version, others only for the rest
@@ -973,16 +1033,16 @@ void update_slideshow(void) {
     american = *(unsigned char *)(pad_globals_base + 11506) == 'A'; /* memcard_save_dir_name[2] */
     changes = SLIDESHOW_CHANGES;
     if (slideshow.state == SLIDESHOW_SHOWS) {
-        if (slideshow.time >= slideshow_slide_durations[slideshow.slide] - SLIDE_CHANGE_FRAMES) {
+        if (slideshow.time >= SLIDE_END_TIMES[slideshow.slide] - SLIDE_CHANGE_FRAMES) {
             if (*(short *)cd_read_active != 0) {
                 update_audio_stream_until_idle(1);
             }
-            if (!american && slideshow.slide == 41) {
+            if (!american && slideshow.slide == LAST_SLIDE_WORLD) {
             quit:
                 end_slideshow();
                 return;
             }
-            if (slideshow.slide >= 45)
+            if (slideshow.slide >= LAST_SLIDE_US)
                 goto quit;
             slideshow.column = -1;
             slideshow.state = SLIDESHOW_CHANGES;
@@ -1011,15 +1071,15 @@ void update_slideshow(void) {
                     slideshow.slide = 27;
                     slideshow.time = 8760;
                 }
-                if (slideshow.slide == 39) {
-                    slideshow.slide = 41;
+                if (slideshow.slide == LAST_SLIDE_WORLD - 2) {
+                    slideshow.slide = LAST_SLIDE_WORLD;
                     slideshow.time = 12980;
                 }
             }
             slideshow.state = SLIDESHOW_SHOWS;
             slideshow.column = -1;
             slideshow.slide = slideshow.slide + 1;
-            file = slideshow.slide % 20;
+            file = slideshow.slide % SLIDE_FILES;
             if (pal_mode != 0) {
                 start_audio_stream_read(slideshow.next, disc_table.slides_50hz[file].sector,
                                         disc_table.slides_50hz[file].size);

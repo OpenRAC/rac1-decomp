@@ -6,15 +6,15 @@ extern s64 D_J_0015F048 SDATA(D_J_0015F048);
 void Transition_DefaultDraw(void) {
     s32 language;
 
-    if (level_sky_effect_data == 0 || level_sky_effect_data->unk4 != 0) {
-        append_gif_transfer_packet();
+    if (level_sky_effect_data == 0 || level_sky_effect_data->is_new != 0) {
+        clear_large_picture();
     }
     FastMemSet(occl_visibility, -1, 128);
     Transition_UpdateMovieCamera();
     update_camera_view_matrices();
     free_moby_blend_slots();
     ResetGsRegisters();
-    font_state = -1;
+    loaded_vu1_program = -1;
     if (level_sky_effect_data != 0) {
         Transition_DrawSky();
     }
@@ -25,7 +25,7 @@ void Transition_DefaultDraw(void) {
     DrawShrubs();
     append_dma_tag(0x02040000);
     if (g_game_mode == GAME_MODE_MENU) {
-        render_level_effects_and_screen_sprites();
+        draw_title_menu_pages();
     } else {
         DrawMobys();
     }
@@ -33,7 +33,7 @@ void Transition_DefaultDraw(void) {
     SetupGifPaging(0);
     vu1_gs_regs_alt();
     if (draw_callback_count != 0) {
-        dispatch_callback_list_1();
+        run_draw_callbacks();
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
@@ -41,7 +41,7 @@ void Transition_DefaultDraw(void) {
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();
-        font_state = 8;
+        loaded_vu1_program = 8;
     }
     AA_BlurPass();
     ResetGsRegisters();

@@ -9,6 +9,7 @@
 #include "overlays/shared/hero_animation_slots.h"
 #include "enums/level.h"
 #include "enums/hero_state.h"
+#include "enums/hero_anim.h"
 #include "enums/moby_class.h"
 #include "structs/hit_message.h"
 #include "asm_functions/executable.h"
@@ -27,189 +28,43 @@
 #include "structs/hero_views.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
+#include "enums/game_mode.h"
 
 extern Hero g_hero;
-typedef struct {
-    char pad[36];
-    int v;
-    char pad2[36];
-} Rec;
-extern Rec fleet_item_defs[];
+extern ItemDef fleet_item_defs[];
 
-/* Returns the current help record's value, 0x54 or 0x6E in two special states, or 0 when no record applies. */
-int l17_hero_idle_sequence(int a) {
-    struct Hero *g = &g_hero;
-    switch (g->vehicle_mode) {
-        case 1:
-            return 0;
-        case 3:
-            return 0;
-    }
-    {
-        struct Hero *g2 = &g_hero;
-        if (g2->health.hp == 1) {
-            return 84;
-        }
-        if (g2->on_ice_ground != 0) {
-            return 110;
-        }
-        if (a == 0) {
-            return 0;
-        }
-        if (g2->item_anim_active == 0) {
-            return 0;
-        }
-        if (g2->item_anim_held == 0) {
-            return 0;
-        }
-        if (g2->item_near_wall != 0) {
-            return 0;
-        }
-    }
-    {
-        int i = hero_slot_item_id(0);
-        return fleet_item_defs[i].v;
-    }
+/* The animation for standing still: hurt, on ice, with the item in use (only when with_item is set), or 0 for
+   the normal one. */
+int l17_hero_idle_sequence(int with_item) {
+#define HERO_LEVEL 17
+#include "overlays/shared/hero_features.h"
+#define item_defs fleet_item_defs
+#include "overlays/shared/hero_idle_sequence.inc"
+#undef HERO_LEVEL
+#undef item_defs
 }
+
 extern s32 fleet_game_mode MACRO_ADDR;
 extern struct HitMessage l17_moby_hit_response_entries[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
-extern u8 hero_velocity[];
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l17/ui_help_002020a8.c, FUN_L17_0020dbe8. */
+/* Takes the hit that is linked to the hero, if there is one and they can be hurt.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l17/ui_help_002020a8.c, FUN_L17_0020dbe8. */
 s32 l17_hero_check_damage(s32 arg) {
-    Moby *m;
-    struct HitMessage *tbl;
-    struct Moby *mob;
-    s32 flag;
-    s32 id;
-    f32 a, b, e;
-    Vec4 v;
-
-    if (g_hero.state.control_mode == HERO_MODE_DYING) {
-        return 0;
-    }
-    if (g_hero.state.control_mode == HERO_MODE_HURT) {
-        return 0;
-    }
-    if (g_hero.state.current == HERO_STATE_RIDE) {
-        return 0;
-    }
-    if (g_hero.invulnerable_frames != 0) {
-        return 0;
-    }
-    if (fleet_game_mode != 0) {
-        return 0;
-    }
-    g_hero.damage_source_moby = 0;
-    m = g_hero.moby;
-    if (m->hit_slot == 255) {
-        return 0;
-    }
-    tbl = &l17_moby_hit_response_entries[m->hit_slot];
-    if (tbl->target != (char *)m) {
-        return 0;
-    }
-    if ((tbl->flags ^ 1) & 1) {
-        return 0;
-    }
-    level_hero_hit_counts[g_current_level_index]++;
-    g_hero.damage_source_moby = (struct Moby *)tbl->source;
-    hero_hit_count++;
-    if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        g_hero.grind_hit = 1;
-        return 0;
-    }
-    if (arg == 0) {
-        return 1;
-    }
-    release_and_clear_hero_voice_slots();
-    flag = 0;
-    if (tbl->has_push & 1) {
-        qcopy(&v, &tbl->push);
-        if (tbl->push.f[3] == HIT_PUSH_MARK) {
-            flag = 1;
-        }
-    } else if (tbl->source != 0) {
-        FastVecSub(&v, &g_hero.motion.pos, &((Moby *)tbl->source)->pos);
-    } else {
-        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
-        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
-        v.i[2] = 0;
-    }
-    switch (g_hero.vehicle_mode) {
-        case 0:
-            mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-            if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
-                id = 128;
-            call_ret:
-                l17_HeroEnterMoveState(id, 1);
-                return 1;
-            }
-            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                l17_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
-                g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
-                return 1;
-            }
-            if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
-                    goto call_ret;
-                }
-                l17_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
-            } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
-                    goto call_ret;
-                }
-                if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
-                    mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                    if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
-                        allocate_hero_voice_for_entry(28, 0);
-                    }
-                }
-                l17_HeroEnterMoveState(HERO_STATE_SWIM_HURT, 1);
-            } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0) {
-                    id = 130;
-                    if (mob->oclass == 655) {
-                        goto call_ret;
-                    }
-                }
-                l17_HeroEnterMoveState(HERO_STATE_HURT, 1);
-            } else {
-                l17_HeroEnterMoveState(HERO_STATE_HURT, 1);
-            }
-            e = g_frame_time;
-            a = e * 5.7f;
-            b = e * 2.4f;
-            if (g_hero.on_magnet_ground != 0) {
-                a = 0.0f;
-                b = e * 1.7f;
-            }
-            hero_knockback(&v, flag, a, b);
-            if (flag != 0 && tbl->kind == 4) {
-                v.f[2] += v.f[2];
-            }
-            break;
-        case 1:
-            l17_HeroEnterMoveState(HERO_STATE_CLANK_HURT, 1);
-            hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 3.0f);
-            break;
-        case 3:
-            l17_HeroEnterMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
-            hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
-            break;
-    }
-    FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
-    return 1;
+#define HERO_LEVEL 17
+#include "overlays/shared/hero_features.h"
+#define HeroEnterMoveState l17_HeroEnterMoveState
+#define level_game_mode fleet_game_mode
+#define moby_hits l17_moby_hit_response_entries
+#include "overlays/shared/hero_check_damage.inc"
+#undef HERO_LEVEL
+#undef HeroEnterMoveState
+#undef level_game_mode
+#undef moby_hits
 }
 
 extern float frame_scale MACRO_ADDR;
@@ -217,71 +72,9 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
 /* Picks the size of the hero's collision capsule for the vehicle and the state, and eases it there. */
-void l17_update_hero_collision_capsule_dimensions(void) {
-    Hero *g = &g_hero;
-    Hero *h;
-    Hero *k;
-    Hero *t;
-    float *p;
-    int v;
-    int w;
-
-    switch (g->vehicle_mode) {
-        case 0:
-            g->capsule_top_target = 0.8f;
-            g->capsule_bottom_target = 0.7f;
-            g->capsule_radius_target = 0.45f;
-            break;
-        case 1:
-            g->capsule_top_target = 0.59999996f;
-            g->capsule_bottom_target = 0.45000002f;
-            g->capsule_radius_target = 0.3f;
-            break;
-        case 3:
-            g->capsule_top_target = 0.8f;
-            g->capsule_bottom_target = 0.6f;
-            g->capsule_radius_target = 0.45f;
-            break;
-    }
-    h = &g_hero;
-    v = h->state.control_mode;
-    if (v == HERO_MODE_JUMP) {
-        if (h->state_timer > h->takeoff_frame) {
-            if (h->past_jump_apex == 0) {
-                h->capsule_bottom_target = h->jump_capsule_bottom;
-            }
-        }
-    } else {
-        w = h->state.current;
-        if (w == HERO_STATE_FALL) {
-            h->capsule_bottom_target = 0.5f;
-        } else if (w == HERO_STATE_CROUCH) {
-            h->capsule_top_target = 0.35000002f;
-        } else if (v == HERO_MODE_SWIM || v == HERO_MODE_WATER_SURFACE) {
-            *(int *)&h->capsule_top_target = 0;
-            *(int *)&h->capsule_bottom_target = 0;
-        } else if (h->on_ice_ground != 0 && h->grounded_frames != 0) {
-            h->capsule_top_target = 0.8f;
-            h->capsule_bottom_target = 0.9f;
-        } else {
-            struct Hero *m = &g_hero;
-            if (m->state.current == HERO_STATE_SINK) {
-                m->capsule_radius_target = 0.8f;
-            }
-        }
-    }
-    k = &g_hero;
-    if (k->wall_hit != 0 && k->state.prev_control_mode != HERO_MODE_WATER_SURFACE &&
-        k->state.control_mode != HERO_MODE_SWIM && k->base_condition == 0) {
-        float f = vec_distance_xy(&k->wall_contact_point, &k->motion);
-        if (!(k->capsule_radius * 0.5f < f)) {
-            return;
-        }
-    }
-    p = &g_hero.capsule_top;
-    t = &g_hero;
-    ApproachValue(p, t->capsule_top_target, frame_scale * 0.02f);
-    ApproachValue(p + 1, t->capsule_bottom_target, frame_scale * 0.02f);
-    Spring(p + 5, p + 6, t->capsule_radius_target, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
-           g_frame_time * 4.0f);
+void l17_update_hero_collision_capsule_dimensions(void){
+#define HERO_LEVEL 17
+#include "overlays/shared/hero_features.h"
+#include "overlays/shared/hero_capsule_size.inc"
+#undef HERO_LEVEL
 }

@@ -44,7 +44,8 @@ names, types and structs. Live numbers are on [ByteMatch](https://bytematch.dev/
 | --- | --- |
 | Build the game | [Building](docs/build/building.md) |
 | Understand the game code | [How the game works](docs/game/README.md), [architecture](docs/game/architecture.md), [mobys (game objects)](docs/game/mobys.md), [data structures](docs/game/data-structures.md) |
-| Read how a level works | [Rilgar](docs/game/rilgar.md), [Blarg Station](docs/game/blarg_station.md) and its [Alien Queen](docs/game/blarg_alien_queen.md), [Umbris](docs/game/umbris.md) and its [Snagglebeast](docs/game/umbris_snagglebeast.md) |
+| Read how the hero works | [The hero](docs/game/hero.md): states, jumps, water, rails and vehicles |
+| Read how a level works | [The levels](docs/game/README.md#levels): objects, enemies, missions and bosses, one page per level |
 | Help out | [CONTRIBUTING.md](CONTRIBUTING.md), [workflow](docs/contributing/workflow.md), [cleaning up matched code](docs/contributing/refactor.md) |
 
 ## Supported versions

@@ -5,6 +5,8 @@
 
 #include "common.h"
 
-extern void *spawn_axe_moby(void *, void *);
+struct Moby;
+
+extern struct Moby *spawn_axe_moby(struct Moby *, void *);
 
 #endif /* OVERLAYS_L04_EUDORA_SNOW_PLOW_AND_WOODCUT_BOT_H */

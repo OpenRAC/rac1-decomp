@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void clear_bit_grid_rectangle(int, int, int, int);
+extern void uncover_map_rectangle(int, int, int, int);
 
 #endif /* OVERLAYS_L07_UMBRIS_MENU_CACHE_ENTRY_H */

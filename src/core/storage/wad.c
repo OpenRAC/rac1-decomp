@@ -4,95 +4,91 @@
 #include "core/cdvd/read.h"
 #include "core/gs/put_draw_env.h"
 #include "core/cdvd/callbacks.h"
+#include "core/cdvd/commands.h"
+#include "structs/disc.h"
 
 /*
- * wad.cpp (0x12F348-0x12F580), the last object in core_text. Name from
- * the NTSC split.
+ * wad.cpp (0x12F348-0x12F580), the last object in core_text: the game's own
+ * code over libcdvd, for reads that wait. Name from the NTSC split.
+ *
+ * All three ask for 32 tries at the speed of the moment and 2048-byte
+ * sectors, wait a frame at a time, and start again until there is no error.
+ * Used by InitOnce and space.c. Later reads go through 989snd, which shares
+ * the drive (snd_StreamSafeCdRead).
  */
 
 extern unsigned char cd_read_spindle_speed[4] MACRO_ADDR;
 
-/* wad_GetSectors_FiiPv(lba, sectors, buf): sceCdRead with the usual
- * request/poll/retry shape (see load_disc_sectors_into_global_buffer/read_file_entry_with_retry below),
- * returning the byte count read (sectors << 11 = sectors * 0x800). */
+/* wad_GetSectors(int, int, void *): reads SECTORS sectors from LBA into BUF. Returns the number of bytes. */
 int wad_GetSectors_FiiPv(int lba, int sectors, void *buf) {
-    char hdr[4];
+    CdReadMode mode;
 
-    hdr[0] = 0x20;
-    hdr[1] = cd_read_spindle_speed[0];
-    hdr[2] = 0;
-    hdr[3] = 0;
+    mode.tries = CD_READ_TRIES;
+    mode.speed = cd_read_spindle_speed[0];
+    mode.sector_size = CD_SECTORS_OF_2048;
+    mode.pad03 = 0;
 
     do {
-        sce_cd_read(lba, sectors, buf, &hdr);
-        while (sce_cd_sync_s(1) != 0) {
+        sce_cd_read(lba, sectors, buf, &mode);
+        while (sce_cd_sync(1) != 0) {
             sce_gs_sync_v(0);
         }
     } while (sce_cd_get_error() != 0);
 
-    return sectors << 11;
+    return sectors << SECTOR_LOG2;
 }
 
-typedef struct {
-    char b[4];
-} StreamHdr;
 extern int disc_table[];
 
-/* Same request/poll/retry shape as wad_GetSectors_FiiPv above, reading 6 fixed
-   sectors into a stack buffer and copying 0x2960 bytes of it into
-   disc_table. The nop after `jal sce_cd_sync_s` in the poll loop is
-   ps2eeas's short-loop padding (tools/ps2eeas_nops.py). */
-int load_disc_sectors_into_global_buffer(void) {
-    char buf[12288];
-    StreamHdr hdr;
+/* Reads the game's table of contents, disc_table, from its fixed place on the disc. */
+int load_disc_table(void) {
+    char buf[DISC_TABLE_SECTORS << SECTOR_LOG2];
+    CdReadMode mode;
     unsigned int i;
 
-    hdr.b[0] = 0x20;
-    hdr.b[1] = cd_read_spindle_speed[0];
-    hdr.b[2] = 0;
-    hdr.b[3] = 0;
+    mode.tries = CD_READ_TRIES;
+    mode.speed = cd_read_spindle_speed[0];
+    mode.sector_size = CD_SECTORS_OF_2048;
+    mode.pad03 = 0;
 
     do {
-        sce_cd_read(0x5DC, 6, buf, &hdr);
-        while (sce_cd_sync_s(1) != 0) {
+        sce_cd_read(DISC_TABLE_SECTOR, DISC_TABLE_SECTORS, buf, &mode);
+        while (sce_cd_sync(1) != 0) {
             sce_gs_sync_v(0);
         }
     } while (sce_cd_get_error() != 0);
 
-    for (i = 0; i < 0x2960; i++) {
+    for (i = 0; i < DISC_TABLE_SIZE; i++) {
         ((char *)disc_table)[i] = buf[i];
     }
     return 1;
 }
 
-extern int level_archive_disc_extents[];
+extern int level_archive_disc_extents[]; /* pairs: sector and size */
 extern int pad_globals_base[];
 
-/* As load_disc_sectors_into_global_buffer but the sector number comes from an 8-byte-stride
-   table indexed by INDEX and re-read on every retry, and 0x2434 bytes are
-   copied into pad_globals_base. The entry address is formed after the header
-   stores, which orders the two constant-address computations as retail
-   does. */
-int read_file_entry_with_retry(int index) {
-    int *entry;
-    char buf[10240];
-    StreamHdr hdr;
+/* Reads the table at the start of level archive INDEX into the memory at pad_globals_base. The archive's
+   sector comes from level_archive_disc_extents and is read again on every try. */
+int load_level_archive_table(int index) {
+    int *sector;
+    char buf[LEVEL_TABLE_SECTORS << SECTOR_LOG2];
+    CdReadMode mode;
     unsigned int i;
 
-    hdr.b[0] = 0x20;
-    hdr.b[1] = cd_read_spindle_speed[0];
-    hdr.b[2] = 0;
-    hdr.b[3] = 0;
-    entry = &level_archive_disc_extents[index * 2];
+    mode.tries = CD_READ_TRIES;
+    mode.speed = cd_read_spindle_speed[0];
+    mode.sector_size = CD_SECTORS_OF_2048;
+    mode.pad03 = 0;
+    sector = &level_archive_disc_extents[index * 2];
 
     do {
-        sce_cd_read(*entry, 5, buf, &hdr);
-        while (sce_cd_sync_s(1) != 0) {
+        sce_cd_read(*sector, LEVEL_TABLE_SECTORS, buf, &mode);
+        while (sce_cd_sync(1) != 0) {
             sce_gs_sync_v(0);
         }
     } while (sce_cd_get_error() != 0);
 
-    for (i = 0; i < 0x2434; i++) {
+    for (i = 0; i < LEVEL_TABLE_SIZE; i++) {
         ((char *)pad_globals_base)[i] = buf[i];
     }
     return 1;

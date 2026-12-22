@@ -10,7 +10,7 @@ u32 D_L15_0015F000[] DATA_SECTION(D_L15_0015F000) = {
 #include "data_inc/l15/D_L15_0015F000.inc"
 };
 
-u32 moby_slot_entry_table[] DATA_SECTION(D_L15_0015F050) = {
+u32 quartu_camera_descriptors[] DATA_SECTION(D_L15_0015F050) = {
 #include "data_inc/l15/D_L15_0015F050.inc"
 };
 
@@ -274,7 +274,7 @@ char D_L15_00160031[15] DATA_SECTION(D_L15_00160031) =
 
 u32 D_L15_00160040[6] DATA_SECTION(D_L15_00160040) = {0};
 
-u32 quartu_moby_array[3] DATA_SECTION(D_L15_00160058) = {0};
+u32 quartu_mobys[3] DATA_SECTION(D_L15_00160058) = {0};
 
 u32 quartu_moby_list[] DATA_SECTION(D_L15_00160064) = {
 #include "data_inc/l15/D_L15_00160064.inc"
@@ -744,19 +744,19 @@ float spiderbot_spark_time[] DATA_SECTION(D_L15_001615E0) = {
 #include "data_inc/l15/D_L15_001615E0.inc"
 };
 
-u32 destructible_radial_debris_color_palette[] DATA_SECTION(D_L15_001615E8) = {
+u32 quartu_prop_piece_classes[] DATA_SECTION(D_L15_001615E8) = {
 #include "data_inc/l15/D_L15_001615E8.inc"
 };
 
-u32 l15_destructible_secondary_debris_color_palette[] DATA_SECTION(D_L15_001615F8) = {
+u32 quartu_prop_debris_kinds[] DATA_SECTION(D_L15_001615F8) = {
 #include "data_inc/l15/D_L15_001615F8.inc"
 };
 
-u32 destructible_hit_debris_color_palette[] DATA_SECTION(D_L15_00161638) = {
+u32 quartu_square_prop_piece_classes[] DATA_SECTION(D_L15_00161638) = {
 #include "data_inc/l15/D_L15_00161638.inc"
 };
 
-u32 quartu_hit_effect_colors[] DATA_SECTION(D_L15_00161648) = {
+u32 quartu_square_prop_debris_kinds[] DATA_SECTION(D_L15_00161648) = {
 #include "data_inc/l15/D_L15_00161648.inc"
 };
 

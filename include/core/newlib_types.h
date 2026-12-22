@@ -43,6 +43,21 @@ typedef struct {
     struct _reent_nl *_data;    /* 0x54 */
 } FILE_nl;
 
+/* FILE_nl._flags, as in the stdio.h of newlib */
+#define __SLBF 0x1 /* line buffered */
+#define __SNBF 0x2 /* not buffered */
+#define __SRD 0x4 /* reading now */
+#define __SWR 0x8 /* writing now */
+#define __SRW 0x10 /* open for both */
+#define __SEOF 0x20 /* at the end */
+#define __SERR 0x40 /* an error came */
+#define __SMBF 0x80 /* its buffer is from malloc */
+#define __SAPP 0x100 /* appends */
+#define __SSTR 0x200 /* a string, not a file (sprintf) */
+#define __SOPT 0x400 /* seeks in whole blocks */
+#define __SNPT 0x800 /* does not seek in whole blocks */
+#define __SOFF 0x1000 /* _offset is right */
+
 struct Bigint_1154D0;
 
 /* newlib's list of FILE blocks. */

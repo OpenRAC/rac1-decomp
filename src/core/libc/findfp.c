@@ -8,6 +8,10 @@
 /*
  * core_text object 0x113A70-0x113B70. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * newlib's findfp.o (std, _cleanup_r, __sinit; the SDK's libc.a): the set-up
+ * of stdin, stdout and stderr. Built with Sony's 2.9-ee (Makefile.sn,
+ * EE29_CORE), like libc.a. Used only inside newlib, on the first print.
  */
 
 void findfp_std(void *file, int flags, int fd, int reent) {
@@ -27,17 +31,15 @@ void findfp_std(void *file, int flags, int fd, int reent) {
     self->_p = 0;
 }
 
-/* Retail is a bare tail jump: Sony's 2.9-ee, which builds this SDK object,
-   emits it for a void function that ends in a call. */
+/* _cleanup_r: writes out every open file when the program ends. */
 void _cleanup_r(void *reent) {
     _fwalk(reent, libc_fflush);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00113AD8);
 
-/* newlib's __sinit (findfp.c): the reent's three built-in FILEs become
-   stdin, stdout and stderr through std() (findfp_std), then the glue
-   list points at them; the cleanup hook is _cleanup_r. */
+/* __sinit: sets up stdin, stdout and stderr in the reent struct, puts them at the head of the list of files, and sets
+   _cleanup_r as what exit has to run. */
 void __sinit(void *reent) {
     struct _reent_nl *p = reent;
     FILE_nl *n0 = &p->__sf[0];

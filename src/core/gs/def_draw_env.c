@@ -7,24 +7,18 @@
  * core_text object 0x122200-0x1224B0. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
- * Sony's libgraph: graph005.o (sceGszbufaddr, sceGszbufaddr) and
- * graph006.o (sceGsSetDefDrawEnv, sce_gs_set_def_draw_env), back to back. Built with
- * Sony's 2.9-ee (Makefile.sn, EE29_CORE).
+ * Sony's libgraph: graph005.o (sceGszbufaddr) and graph006.o
+ * (sceGsSetDefDrawEnv), back to back. Built with Sony's 2.9-ee
+ * (Makefile.sn, EE29_CORE).
+ *
+ * Offers: the drawing settings (where the GS draws, and the Z buffer behind
+ * it). Used by render/framebuf.c and the overlays' screen setup.
  */
 
 /*
- * sceGszbufaddr-style size: fbw = (w + 63) / 64 pages across; fbh =
- * (h + 63) / 64 for a psm with bit 1 set, else (h + 31) / 32; returned as
- * a short, doubled unless the first 8 bytes of sceGsGetGParam()
- * (sceGsGetGParam) masked with 0x0000FFFF0000FFFF equal 1 (interlace mode
- * 1, field mode 0).
- *
- * The old decode's "clamps" are plain signed divisions by 64 and 32:
- * gcc's own expansion of `x / 64` is the `addiu; slt -1; movn` sequence
- * retail has, where the hand-written clamps always gave slti/movz (192
- * against 200). The GParam test has to be the explicit 64-bit mask (two
- * short field compares fold shorter, SIZE 196). Exact under 2.9-ee with
- * the `== 1` arm first; 2.95.3's best is 8/200, a prologue-order residual.
+ * sceGszbufaddr: where the Z buffer starts, in pages of 8 KB: after the W x H frame buffer at 0. A page is 64 pixels
+ * wide, and 64 high for a 16-bit PSM (bit 1 set) or 32 high otherwise. Doubled, for two frame buffers (assumed), except
+ * in interlaced field mode. The GParam test has to be one 64-bit mask: interlace 1 and field mode 0.
  */
 short sceGszbufaddr(short psm, short w, short h) {
     unsigned long *g = sceGsGetGParam();

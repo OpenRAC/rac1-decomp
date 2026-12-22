@@ -2,14 +2,42 @@
 #include "callees.h"
 #include "structs/misc.h"
 #include "core/mc/memory_card.h"
+#include "core/mc/pad2.h"
 #include "asm_functions/executable.h"
 #include "core/kernel/kprintf.h"
 #include "core/sif/rpc.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x1236F0-0x125218. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * Three Sony libraries back to back, built with Sony's 2.9-ee (Makefile.sn,
+ * EE29_CORE):
+ * - libmc (sceMc...): files on the memory card, through MC_SERVER.
+ *   A call only starts the work; sceMcSync gives the result later. All calls
+ *   return 0 when started, -100 without a server, -200 while another call is
+ *   running and -210 for an empty name. User: system/memcard.c.
+ * - libdbc (sceDbc...): the layer under the pads, through DBC_SERVER
+ *   and DBC_TRANSFER_SERVER. Users: libpad2, libvib and init_pads in
+ *   audio/stream.c.
+ * - libpad2 (scePad2...): the controllers. The IOP writes each pad's state to
+ *   EE memory by itself; the library only looks for the newest copy. Users:
+ *   init_pads (create) and system/pad.c (read, every frame).
  */
+
+/* RPC servers on the IOP */
+#define MC_SERVER 0x80000400
+#define DBC_SERVER 0x80000900
+#define DBC_TRANSFER_SERVER 0x8000091B
+
+/* The calls of libdbc's server. */
+#define DBC_RPC_CREATE_SOCKET 0x80000901
+#define DBC_RPC_GET_DEP_NUMBER 0x80000903
+#define DBC_RPC_SET_WORK_ADDR 0x80000904
+#define DBC_RPC_RECEIVE_DATA 0x8000091A
+#define DBC_RPC_GET_MOD_VERSION 0x80000963
+#define DBC_BUFFER_SIZE 1024
 
 extern void libc_memset(void *, int, int);
 
@@ -36,6 +64,7 @@ enum McRpc {
     MC_RPC_SEEK = 4,
     MC_RPC_READ = 5,
     MC_RPC_WRITE = 6,
+    MC_RPC_MKDIR = 11, /* only in mc_current_func: sceMcMkdir sends MC_RPC_OPEN */
     MC_RPC_CHDIR = 12, /* PAL v1.00 only */
     MC_RPC_GET_DIR = 13,
     MC_RPC_DELETE = 15,
@@ -44,14 +73,9 @@ enum McRpc {
     MC_RPC_INIT = 254
 };
 
-/* sceMcInit (libmc): one-shot init. Creates the module semaphore
-   mc_sema if not already valid, resets any pending command
-   (sce_mc_sync, sceMcSync), takes the semaphore, brings up the SIF RPC
-   layer (sceSifInitRpc) and loops binding the IOP memory-card RPC server
-   (0x80000400) until mc_rpc_client.server is set, busy-waiting between
-   binds; a bind failure prints and hangs forever. Once bound, issues RPC
-   0xFE (a handshake/version query) and checks the two version words in
-   the reply, printing and clearing server on any failure. */
+/* sceMcInit: makes the semaphore, ends a command that is still running, and connects to the memory card server
+   (MC_SERVER), trying again until it answers. A failed bind prints a message and hangs. Then asks for the versions of
+   the two IOP modules (MC_RPC_INIT) and gives up the server when they are too old. */
 int sce_mc_init(void) {
     int buf[8];
     int *rbuf;
@@ -68,7 +92,7 @@ int sce_mc_init(void) {
     wait_semaphore(mc_sema);
     sceSifInitRpc(0);
     for (;;) {
-        if (sceSifBindRpc(&mc_rpc_client, 0x80000400, 0) < 0) {
+        if (sceSifBindRpc(&mc_rpc_client, MC_SERVER, 0) < 0) {
             scePrintf(mc_rpc_bind_error_message);
             for (;;)
                 ;
@@ -114,9 +138,7 @@ extern struct McPathRequest mc_rpc_path_request;
 
 extern int mc_current_func;
 
-/* sceMcOpen(port, slot, fname, mode) (libmc): same RPC-wrapper shape as
-   sceMcDelete (sce_mc_delete) but with the flags/mode argument stored to
-   the descriptor's +0x8 word instead of a hardcoded 0, and RPC command 2. */
+/* sceMcOpen: opens file FNAME of the card in PORT and SLOT; MODE is the open mode. The result is the file's number. */
 int sce_mc_open(int port, int slot, int fname_, int mode) {
     struct SifRpcClient *cd = &mc_rpc_client;
     char *fname = (char *)fname_;
@@ -141,7 +163,7 @@ int sce_mc_open(int port, int slot, int fname_, int mode) {
     fp->slot = slot;
     r = sif_call_rpc(cd, MC_RPC_OPEN, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 2;
+        mc_current_func = MC_RPC_OPEN;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -154,15 +176,14 @@ extern int sce_mc_open(int, int, int, int);
 int sce_mc_mkdir(int port, int slot, int name) {
     int r = sce_mc_open(port, slot, name, 0x40);
     if (r == 0) {
-        mc_current_func = 0xB;
+        mc_current_func = MC_RPC_MKDIR;
     }
     return r;
 }
 
 extern int mc_rpc_request;
 
-/* RPC 3 on the client mc_rpc_client, in sce_mc_mkdir's shape: -100 with
-   no server bound, -200 when the semaphore wait fails. */
+/* sceMcClose: closes the open file FD. */
 int sce_mc_close(int fd) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int r;
@@ -176,7 +197,7 @@ int sce_mc_close(int fd) {
     mc_rpc_request = fd;
     r = sif_call_rpc(cd, MC_RPC_CLOSE, 1, &mc_rpc_request, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 3;
+        mc_current_func = MC_RPC_CLOSE;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -185,8 +206,7 @@ int sce_mc_close(int fd) {
 
 extern int mc_rpc_request;
 
-/* RPC 4, the same shape with three request words. `buf` is assigned
-   after the semaphore call, so retail builds its address in a temp. */
+/* sceMcSeek: moves the place of the open file FD to OFFSET from ORIGIN (start, current place or end). */
 int sce_mc_seek(int fd, int offset, int origin) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
@@ -204,7 +224,7 @@ int sce_mc_seek(int fd, int offset, int origin) {
     buf[5] = origin;
     r = sif_call_rpc(cd, MC_RPC_SEEK, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 4;
+        mc_current_func = MC_RPC_SEEK;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -212,25 +232,12 @@ int sce_mc_seek(int fd, int offset, int origin) {
 }
 
 /*
- * Unpack a scratchpad-resident descriptor: arg0 is forced into the SPR
- * window (| 0x20000000), then two counted byte runs are copied out of
- * it -- the one at +0x10 to the pointer at +0x8 for the count at +0x0,
- * and the one at +0x50 to the pointer at +0xC for the count at +0x4.
- * The counts are re-read from the descriptor on every iteration, so
- * they are written out in full rather than cached.
- *
- * The explicit zero-trip guard around each do/while is what makes this
- * match, and it is worth knowing why. Written as a plain `for`, the
- * source base (p->buf0) is loop-invariant, so GCC hoists it ABOVE the
- * guard; retail computes it BELOW, between the guard and the loop head.
- * That one position shifts the loop head by a word, which in turn costs
- * the alignment nop retail carries -- two instructions per loop, 16
- * bytes over the two loops. Spelling the guard yourself puts the
- * invariant where retail has it. (Folding the +0x10 into the load
- * offset instead of keeping a base pointer costs another 8.)
+ * mceIntrReadFixAlign: the end of sceMcRead. The IOP sent the pieces at the start and the end of the data that are not
+ * 64-byte aligned inside RESULT: copies them to their places. Reads RESULT through its uncached address
+ * (| UNCACHED_SEGMENT). The two guards around the loops are written out, as in retail.
  */
 void mc_read_fix_align(void *result) {
-    CdRecv *p = (CdRecv *)((unsigned int)result | 0x20000000);
+    CdRecv *p = (CdRecv *)((unsigned int)result | UNCACHED_SEGMENT);
     unsigned char *src;
     char *d;
     int i;
@@ -285,7 +292,7 @@ int sce_mc_read(int fd, void *buf, int nbyte) {
     sceSifWriteBackDCache(next, 0xC0);
     r = sif_call_rpc(cd, MC_RPC_READ, 1, p, 0x30, mc_rpc_result, 4, mc_read_fix_align, next);
     if (r == 0) {
-        mc_current_func = 5;
+        mc_current_func = MC_RPC_READ;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -305,7 +312,8 @@ struct McWriteReq {
 };
 extern struct McWriteReq mc_rpc_request_r __asm__("D_00159B80");
 
-/* sceMcWrite: copies the unaligned lead of the buffer into the request, sends RPC 6. Adapted from Lombyte's project (GPL-3.0) for PAL: src/sdk/storage/memory_card/sce_mc_write.c, sceMcWrite. */
+/* sceMcWrite: copies the unaligned lead of the buffer into the request, sends RPC 6. Adapted from Lombyte's project
+   (GPL-3.0) for PAL: src/sdk/storage/memory_card/sce_mc_write.c, sceMcWrite. */
 int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
     int rpc_result;
     unsigned int i;
@@ -336,7 +344,7 @@ int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
     flush_cache(0);
     rpc_result = sif_call_rpc(&mc_rpc_client, MC_RPC_WRITE, 1, &mc_rpc_request_r, 0x30, mc_rpc_result, 4, 0, 0);
     if (rpc_result == 0) {
-        mc_current_func = 6;
+        mc_current_func = MC_RPC_WRITE;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -345,9 +353,7 @@ int sce_mc_write_buffer(int fd, unsigned char *buffer, int size) {
 
 ASM_FUNC("asm/handwritten/core_text", func_00123EC0);
 
-/* mcDelayThread (libmc): sleep this thread until an alarm of `time`
-   h-lines wakes it: SetAlarm (set_alarm) with mcHearAlarm
-   (mc_hear_alarm) on GetThreadId(), then SleepThread(). */
+/* mcDelayThread: lets this thread sleep for TIME H-blanks: an alarm wakes it again. */
 void mc_delay_thread(int time) {
     set_alarm((unsigned short)time, mc_hear_alarm, get_thread_id());
     sleep_thread();
@@ -355,9 +361,8 @@ void mc_delay_thread(int time) {
 
 extern void mc_delay_thread(int);
 
-/* sceMcSync(mode, &cmd, &result): polls the pending memory card command
-   (or waits for it when mode is 0) and hands back its result. Exact
-   only under 2.9-ee: 2.95.3's gcse leaves two extra %hi copies. */
+/* sceMcSync: is the memory card command done? MODE 0 waits for it, 1 only asks. Returns -1 without a command, 0 while
+   it runs and 1 when done; CMD gets its number (enum McRpc) and RESULT its result. */
 int sce_mc_sync(int mode, int *cmd, int *result) {
     int r;
 
@@ -399,7 +404,7 @@ typedef struct {
 
 /* End of sceMcGetInfo: copies the type, free space and format state the IOP sent to the caller's outputs. */
 void mc_get_info_end(int result) {
-    McInfoResult *p = (McInfoResult *)(result | 0x20000000);
+    McInfoResult *p = (McInfoResult *)(result | UNCACHED_SEGMENT);
     if (mc_get_info_type_out != 0)
         *mc_get_info_type_out = p->type;
     if (mc_get_info_free_out != 0)
@@ -410,9 +415,8 @@ void mc_get_info_end(int result) {
 
 extern int mc_rpc_request_a[] __asm__("D_00159B80");
 
-/* sceMcGetInfo-style RPC 1 (libmc): asks for the card type, free space
-   and format state (each only when its result pointer is given); the
-   reply lands in mc_rpc_end_data and mc_get_info_end copies it out. */
+/* sceMcGetInfo: asks for the card's type, its free space and whether it is formatted, each only when its pointer is
+   given. mc_get_info_end stores the answers. */
 int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
     int r;
 
@@ -450,7 +454,7 @@ int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
     r = sif_call_rpc(&mc_rpc_client, MC_RPC_GET_INFO, 1, mc_rpc_request_a, 0x30, mc_rpc_result, 4, mc_get_info_end,
                      mc_rpc_end_data);
     if (r == 0) {
-        mc_current_func = 1;
+        mc_current_func = MC_RPC_GET_INFO;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -459,9 +463,8 @@ int sce_mc_get_info(int port, int slot, int *type, int *free, int *format) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_001241E8);
 
-/* sceMcGetDir-style RPC 0xD (libmc): name (non-empty), mode, the table
-   size and the table, whose cache is written back first (sceSifWriteBackDCache)
-   when count >= 0. Shape as sceMcOpen (sce_mc_open). */
+/* sceMcGetDir: lists the files that fit NAME into TABLE, at most COUNT; the result is their number. The cache for the
+   table is written back first, since the IOP fills it. */
 int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *table) {
     struct SifRpcClient *cd = &mc_rpc_client;
     struct McPathRequest *fp;
@@ -490,7 +493,7 @@ int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *ta
     }
     r = sif_call_rpc(cd, MC_RPC_GET_DIR, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 0xD;
+        mc_current_func = MC_RPC_GET_DIR;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -499,7 +502,7 @@ int sce_mc_get_dir(int port, int slot, char *name, int mode, int count, void *ta
 
 LINKER_REMNANT("asm/remnants/core_text", func_00124338);
 
-/* RPC 0x10 with two request words, as sce_mc_unformat below. */
+/* sceMcFormat: formats the card in PORT and SLOT. */
 int sce_mc_format(int port, int slot) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
@@ -516,7 +519,7 @@ int sce_mc_format(int port, int slot) {
     buf[2] = slot;
     r = sif_call_rpc(cd, MC_RPC_FORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 0x10;
+        mc_current_func = MC_RPC_FORMAT;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -524,13 +527,7 @@ int sce_mc_format(int port, int slot) {
 }
 
 
-/* sceMcDelete(port, slot, fname): rejects a null/empty fname (SignalSema,
-   return -210), else strncpy's it into the shared sifParamFname
-   descriptor's name field (mc_rpc_path_request.name), fills in port/slot/flags
-   and force-terminates at the max length, then runs RPC 0xF (delete)
-   through cd_base. Nonzero (queued) result SignalSemas and returns the
-   handle; 0 records the command and returns 0 -- the same idiom as
-   sce_mc_read/sceMcRead. */
+/* sceMcDelete: deletes file FNAME, or a directory when it is empty. */
 int sce_mc_delete(int port, int slot, char *fname) {
     struct SifRpcClient *cd = &mc_rpc_client;
     struct McPathRequest *fp;
@@ -554,7 +551,7 @@ int sce_mc_delete(int port, int slot, char *fname) {
     fp->flags = 0;
     r = sif_call_rpc(cd, MC_RPC_DELETE, 1, fp, sizeof(struct McPathRequest), mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 0xF;
+        mc_current_func = MC_RPC_DELETE;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -563,7 +560,7 @@ int sce_mc_delete(int port, int slot, char *fname) {
 
 extern int mc_rpc_request;
 
-/* RPC 0x11, the same shape with two request words. */
+/* sceMcUnformat: takes the format of the card in PORT and SLOT away. */
 int sce_mc_unformat(int port, int slot) {
     struct SifRpcClient *cd = &mc_rpc_client;
     int *buf;
@@ -580,7 +577,7 @@ int sce_mc_unformat(int port, int slot) {
     buf[2] = slot;
     r = sif_call_rpc(cd, MC_RPC_UNFORMAT, 1, buf, 0x30, mc_rpc_result, 4, 0, 0);
     if (r == 0) {
-        mc_current_func = 0x11;
+        mc_current_func = MC_RPC_UNFORMAT;
     } else {
         signal_semaphore(mc_sema);
     }
@@ -590,9 +587,10 @@ int sce_mc_unformat(int port, int slot) {
 extern struct SifRpcClient RpcQueueData;
 extern int RpcReceiveData;
 
-/* The version of the DBC module on the IOP. */
+/* sceDbcGetModVersion: the version of the DBC module on the IOP. */
 int sce_dbc_get_mod_version(void) {
-    sif_call_rpc(&RpcQueueData, 0x80000963, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0);
+    sif_call_rpc(&RpcQueueData, DBC_RPC_GET_MOD_VERSION, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+                 DBC_BUFFER_SIZE, 0, 0);
     return RpcReceiveData;
 }
 
@@ -607,18 +605,16 @@ extern void libc_exit(int) __attribute__((noreturn)); /* exit */
 extern void debug_print_stub(void *, ...);
 extern int sceDbcSetWorkAddr(int);
 
-/* Bind the two IOP servers 0x80000900 and 0x8000091B (retrying with a
-   busy wait; exit(-1) if binding fails), check the server version
-   (sce_dbc_get_mod_version: major 2), clear the 16-word table dbc_port_link_states and read
-   the configuration into dbc_work_area. Returns 1, or 0 on a version
-   mismatch. */
+/* sceDbcInit: connects to the two IOP servers of DBC (a failed bind ends the program), checks that the module's version
+   is 2.x, clears the table of link states and tells the IOP where to write them (dbc_work_area). Returns 1, or 0 for
+   another version. */
 int sce_dbc_init(void) {
     int i;
     int v;
 
     sceSifInitRpc(0);
     for (;;) {
-        if (sceSifBindRpc(&RpcQueueData, 0x80000900, 0) < 0) {
+        if (sceSifBindRpc(&RpcQueueData, DBC_SERVER, 0) < 0) {
             debug_print_stub(dbc_rpc_bind_failure_message);
             libc_exit(-1);
         }
@@ -630,7 +626,7 @@ int sce_dbc_init(void) {
         }
     }
     for (;;) {
-        if (sceSifBindRpc(&dbc_transfer_rpc_client, 0x8000091B, 0) < 0) {
+        if (sceSifBindRpc(&dbc_transfer_rpc_client, DBC_TRANSFER_SERVER, 0) < 0) {
             debug_print_stub(dbc_rpc_bind_failure_message);
             libc_exit(-1);
         }
@@ -657,23 +653,13 @@ int sce_dbc_init(void) {
 
 extern char dbc_set_work_address_rpc_error_message[];
 
-/* Same RPC shape as sce_dbc_get_mod_version above (9 args: $4-$11 plus one stack
-   slot), but with a different command id and an error path.
-
-   The request word goes into the buffer at +4. It has to be written
-   through a local pointer, not as (&RpcReceiveData)[1]: the latter folds to
-   the symbol RpcReceiveData+4, so the compiler builds THAT address and then
-   subtracts 4 to pass the buffer. With `buf`, one lui/addiu serves both
-   the store and the two pointer arguments, as retail does.
-
-   The test is written >= 0 so the error path is the fall-through and the
-   success path is the branch target, letting the result load sit in the
-   bgez delay slot. */
+/* sceDbcSetWorkAddr: gives the IOP the address where it has to write the link states. The request word is written
+   through BUF, which the call then uses as well, as in retail. */
 int sceDbcSetWorkAddr(int address) {
     int *buf = &RpcReceiveData;
 
     buf[1] = address;
-    if (sif_call_rpc(&RpcQueueData, 0x80000904, 0, buf, 0x400, buf, 0x400, 0, 0) >= 0) {
+    if (sif_call_rpc(&RpcQueueData, DBC_RPC_SET_WORK_ADDR, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) >= 0) {
         return RpcReceiveData;
     } else {
         debug_print_stub(dbc_set_work_address_rpc_error_message);
@@ -683,26 +669,18 @@ int sceDbcSetWorkAddr(int address) {
 
 extern char socket_create_rpc_error_message[];
 
-/* sceDbcCreateSocket (libdbc): copy the caller's socket record (five
-   header words, then a 16-byte name) into the RPC buffer RpcReceiveData, set
-   its PORT (word 10) and MODE (word 11), then run the
-   create-socket RPC (0x80000901) through cd_base. Prints and returns 0
-   on failure, else the reply's word 9.
-
-   The header words are copied as pointers. Their alias set then differs
-   from the int port/mode stores, so the header loads need not wait for
-   those stores; the scheduler then places `i = 0` ahead of them, and the
-   loop registers come out in $t0-$t2 as in retail. namesrc/namedst are
-   precomputed so each byte address is one base+index add, and the call
-   re-takes &RpcReceiveData for its buffer arguments. */
-int sceDbcCreateSocket(void *socket, int port, int mode) {
+/* sceDbcCreateSocket: asks the IOP for a socket: the data link to one controller. SOCKET describes it: five
+   words and a name of 16 characters. DATA_A and DATA_B are the EE addresses of the two copies of the controller's data
+   (see sce_pad2_create_socket). Returns the socket's number, 0 when the call fails. The words are
+   copied as pointers, as in retail. */
+int sceDbcCreateSocket(void *socket, int data_a, int data_b) {
     int *buf = &RpcReceiveData;
     char *namesrc = (char *)socket + 0x14;
     char *namedst = (char *)buf + 0x14;
     int i;
 
-    buf[10] = port;
-    buf[11] = mode;
+    buf[10] = data_a;
+    buf[11] = data_b;
     ((void **)buf)[0] = ((void **)socket)[0];
     ((void **)buf)[1] = ((void **)socket)[1];
     ((void **)buf)[2] = ((void **)socket)[2];
@@ -711,31 +689,22 @@ int sceDbcCreateSocket(void *socket, int port, int mode) {
     for (i = 0; i < 0x10; i++) {
         namedst[i] = namesrc[i];
     }
-    if (sif_call_rpc(&RpcQueueData, 0x80000901, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, DBC_RPC_CREATE_SOCKET, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+                     DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(socket_create_rpc_error_message);
         return 0;
     }
     return buf[9];
 }
 
-/* EIntr returns the previous interrupt state; the file declares it void.
-   A call that returns a value changes how the lookup after it is
-   allocated. */
+/* EIntr returns the old interrupt state here; the file declares it void elsewhere. */
 extern int enable_interrupts_i(void) __asm__("func_0011D9A8");
 
 extern char dbc_get_dep_number_rpc_error_message[];
 
 /*
- * sceDbcGetDepNumber(port) (libdbc): write back the 0x80-byte DMA buffer
- * dbc_work_area (sync_dcache_range), then with interrupts off (DIntr/EIntr)
- * copy its first 0x40 bytes into the link-state table dbc_port_link_states. A port
- * whose state is not 1 (linked) returns -12. Otherwise RPC 0x80000903
- * with the port as the request word; returns the reply's second word, or
- * reports the failure (debug_print_stub) and returns 0.
- *
- * The RPC buffer is re-taken as &RpcReceiveData for the call's arguments and
- * `buf` is only assigned where it is used, so the table base and the
- * buffer share retail's saved register.
+ * sceDbcGetDepNumber: the number of the device at PORT. Copies the link states that the IOP wrote, with interrupts off;
+ * -12 when the port is not linked. Otherwise asks the IOP; 0 when the call fails.
  */
 int sceDbcGetDepNumber(int port) {
     int *buf;
@@ -749,7 +718,8 @@ int sceDbcGetDepNumber(int port) {
     }
     buf = &RpcReceiveData;
     buf[0] = port;
-    if (sif_call_rpc(&RpcQueueData, 0x80000903, 0, &RpcReceiveData, 0x400, &RpcReceiveData, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, DBC_RPC_GET_DEP_NUMBER, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+                     DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(dbc_get_dep_number_rpc_error_message);
         return 0;
     }
@@ -760,10 +730,8 @@ LINKER_REMNANT("asm/remnants/core_text", func_00124A68);
 
 extern char dbc_receive_rpc_error_message[];
 
-/* RPC 0x8000091A round trip on RpcReceiveData (the buffer is both request
-   and reply), copying the reply's bytes to DATA. `r` is assigned in both
-   arms of the copy guard with one return; two returns would be
-   cross-jumped into one. */
+/* sceDbcReceiveData: sends COMMAND to the controller of SOCKET and copies its answer to DATA, with the length in SIZE.
+   Returns the controller's result word, 0 when the call fails. R is set in both arms, as in retail. */
 int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     int *buf = &RpcReceiveData;
     unsigned char *src;
@@ -773,7 +741,7 @@ int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     buf[0] = socket;
     buf[1] = command;
     buf[2] = *size;
-    if (sif_call_rpc(&RpcQueueData, 0x8000091A, 0, buf, 0x400, buf, 0x400, 0, 0) < 0) {
+    if (sif_call_rpc(&RpcQueueData, DBC_RPC_RECEIVE_DATA, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(dbc_receive_rpc_error_message);
         return 0;
     }
@@ -795,186 +763,128 @@ int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     return r;
 }
 
-/* The library's debug print, compiled out to an empty varargs function.
-   Only Sony's 2.9-ee gives retail's shape, spilling $5-$11 and no FP
-   argument registers; the game's 2.95.3 also saves $f12-$f18. That is
-   how this file was found to be built with 2.9-ee (Makefile.sn). */
+/* The library's debug print, compiled out to an empty varargs function. */
 void debug_print_stub(void *fmt, ...) {
 }
 
-/*
- * Reverted: size mismatch (ours=72, retail=60 -- 12 bytes over).
- *
- *   extern int pad2_initialized;
- *   extern char pad2_sockets_b[] __asm__("pad2_sockets");
- *
- *   int sce_pad2_init(void) {
- *       int p = (int)pad2_sockets_b;
- *       int end = p + 0x3300;
- *       pad2_initialized = 1;
- *       do {
- *           *(int *)(p + 0) = 0;
- *           *(int *)(p + 4) = 0;
- *           *(int *)(p + 8) = 0;
- *           p += 0x330;
- *       } while (p < end);
- *       return 1;
- *   }
- *
- * Zeroes the +0x00/+0x04/+0x08 fields of all 16 entries in the
- * 0x330-stride table pad2_sockets, then marks it initialized. Semantics
- * certain; retail's loop is a plain ascending `bnez` with the
- * comparison as `slt` (signed) and no duplicated body. Because
- * end-start (0x3300) is an exact multiple of the stride (0x330) --
- * always 16 iterations -- this compiler can prove the trip count at
- * compile time and reverses the loop into a `bnezl`-based down-count
- * with the first store duplicated as the branch's delay-slot
- * instruction, regardless of whether the cursor is typed `int`,
- * `unsigned int`, or `char *` (tried all three; `int` at least
- * recovers retail's `slt`, but the reversal itself doesn't go away).
- * A different case from the established "unsigned loop counter blocks
- * reversal" lever ([[rac1-64bit-field-type]]'s sibling precedent,
- * e.g. InitExecPS2) -- that lever stops reversal driven by a small
- * loop-counter comparison, not one driven by a statically-divisible
- * address range.
- */
 extern int pad2_initialized;
 
-typedef struct {
-    char unk_00[4];
-    int unk_04;
-    int unk_08;
-    char *unk_0C;
-    char unk_10[800];
-} Ent330;
-extern Ent330 pad2_sockets[];
+extern Pad2Socket pad2_sockets[];
 
 /* scePad2Init: marks every pad socket as free. */
 int sce_pad2_init(void) {
-    int p;
+    Pad2Socket *socket;
     int end;
 
     pad2_initialized = 1;
-    p = (int)pad2_sockets;
-    end = p + 0x3300;
+    socket = pad2_sockets;
+    end = (int)socket + PAD2_SOCKETS * sizeof(Pad2Socket);
     do {
-        *(int *)(p + 0) = 0;
-        *(int *)(p + 4) = 0;
-        *(int *)(p + 8) = 0;
-        p += 0x330;
-    } while (p < end);
+        socket->is_used = 0;
+        socket->is_linked = 0;
+        socket->device = 0;
+        socket++;
+    } while ((int)socket < end);
     return 1;
 }
 
 extern int sceDbcCreateSocket(void *, int, int);
 
-extern char pad2_sockets_b[] __asm__("D_0015B640");
-
+/* What sceDbcCreateSocket takes. unk_0C and unk_10 are always 0 here (assumed not used). */
 typedef struct {
-    int w0;
-    int mode;
-    int w2;
-    int w3;
-    int w4;
-    char name[16];
+    int type; /* 0x00 PAD_SOCKET_TYPE; bit 0 is always set here */
+    int unk_04; /* 0x04 always 1 here */
+    int port; /* 0x08 */
+    int unk_0C; /* 0x0C always 0 here, as the next one (assumed not used) */
+    int unk_10; /* 0x10 always 0 here */
+    char name[16]; /* 0x14 */
 } Pad2SockParam;
 
-/* scePad2CreateSocket(param, buf). c5: `desc.w0 = 0` moved inside the
-   else (null) block instead of shared before the if, probing the last
-   1-byte beqz/beql (branch-likely) difference from c4. */
+/* scePad2CreateSocket: opens a socket for the controller that PARAM describes (port 0 when there is no PARAM). BUF gets
+   the controller's state from the IOP: two copies of 128 bytes. Returns the socket's number. */
 int sce_pad2_create_socket(void *param, char *buf) {
     Pad2SockParam desc;
     int r;
     int i;
-    char *p;
+    Pad2Data *data;
 
     if (((int)buf & 0x3F) != 0) {
         return -1;
     }
     if (param != 0) {
         int *src = (int *)param;
-        desc.w0 = src[0];
-        desc.w2 = src[1];
-        desc.w3 = src[2];
-        desc.w4 = src[3];
+        desc.type = src[0];
+        desc.port = src[1];
+        desc.unk_0C = src[2];
+        desc.unk_10 = src[3];
         memcpy(desc.name, (char *)param + 0x10, 16);
     } else {
-        desc.w0 = 0;
-        desc.w2 = 0;
-        desc.w3 = 0;
-        desc.w4 = 0;
+        desc.type = 0;
+        desc.port = 0;
+        desc.unk_0C = 0;
+        desc.unk_10 = 0;
         desc.name[0] = 0;
     }
-    desc.w0 |= 1;
-    desc.mode = 1;
-    r = sceDbcCreateSocket(&desc, (int)buf, (int)buf + 0x80);
+    desc.type |= 1;
+    desc.unk_04 = 1;
+    r = sceDbcCreateSocket(&desc, (int)buf, (int)buf + sizeof(Pad2Data));
     if (r < 0) {
         return r;
     }
-    *(int *)(pad2_sockets_b + r * 0x330) = 1;
-    *(char **)(pad2_sockets_b + r * 0x330 + 0xC) = buf;
-    p = buf;
+    pad2_sockets[r].is_used = 1;
+    pad2_sockets[r].data = (Pad2Data *)buf;
+    data = (Pad2Data *)buf;
     for (i = 1; i >= 0; i--) {
-        p[0] = 0;
-        *(int *)(p + 0x7C) = 0;
-        p[1] = 0;
-        p[3] = 0;
-        p[2] = 0;
-        *(int *)(p + 4) = 0;
-        libc_memset(p + 0x1C, 0xFF, 0x20);
-        p += 0x80;
+        data->state = 0;
+        data->count = 0;
+        data->unk_01 = 0;
+        data->unk_03 = 0;
+        data->length = 0;
+        data->is_linked = 0;
+        libc_memset(data->buttons, 0xFF, sizeof(data->buttons));
+        data++;
     }
     return r;
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00124D10);
 
-extern char pad2_sockets_button_slots[];
-extern void *sce_pad2_get_side(int);
+extern char pad2_sockets_button_slots[]; /* pad2_sockets[0].buttons */
+extern Pad2Data *sce_pad2_get_side(int);
 extern int sce_pad2_link_driver(int);
 extern int sce_pad2_set_button_order(unsigned char *, int *);
 extern void *libc_memcpy(void *, void *, int);
 
-/* Read entry id's current record into dst: open the entry if it is not
-   (sce_pad2_link_driver), fetch the record (sce_pad2_get_side), copy its p[2]-byte
-   payload from +0x1C and hand the bytes after it to sce_pad2_set_button_order with
-   the entry's slot array. Returns the length, or -1. */
+/* scePad2Read: copies the controller's newest data to DST (buttons, sticks, pressures) after putting it in the usual
+   order. Returns its length, or -1 when the controller is not linked. */
 int scePad2Read(int id, void *dst) {
-    unsigned char *p;
+    Pad2Data *data;
 
-    if (*(int *)((char *)pad2_sockets + id * 0x330) == 0) {
+    if (pad2_sockets[id].is_used == 0) {
         return -1;
     }
-    if (pad2_sockets[id].unk_04 == 0) {
+    if (pad2_sockets[id].is_linked == 0) {
         if (sce_pad2_link_driver(id) < 0) {
             return -1;
         }
     }
-    p = (unsigned char *)sce_pad2_get_side(id);
-    if (p[2] != 0) {
-        unsigned char *src = p + 0x1C;
+    data = sce_pad2_get_side(id);
+    if (data->length != 0) {
+        unsigned char *src = data->buttons;
 
         if (src != 0) {
-            libc_memcpy(dst, src, p[2]);
-            sce_pad2_set_button_order(p + 0x1C + p[2], (int *)(pad2_sockets_button_slots + id * 0x330));
+            libc_memcpy(dst, src, data->length);
+            sce_pad2_set_button_order(data->buttons + data->length,
+                                      (int *)(pad2_sockets_button_slots + id * sizeof(Pad2Socket)));
         }
     }
-    if (*(int *)(p + 4) == 0) {
+    if (data->is_linked == 0) {
         return -1;
     }
-    return p[2];
+    return data->length;
 }
 
-/* 0x330-stride entry table. Declared as a real struct array, not
-   `char[]` + byte offset: the two are not codegen-equivalent. Indexing a
-   typed array emits `addu base,index`; the char-pointer form emits
-   `addu index,base`, and reordering the C addition cannot change it
-   because GCC canonicalises the PLUS first. See sce_pad2_get_side and the
-   same lever on camera_types in text.c. */
-
-/* The command word, built as bitfields of an `unsigned long` union: the
-   union stays in a register, each insert is a 64-bit and/or, and the
-   int view is the dsll32/dsra32 truncation retail passes in $a1. */
+/* A command word for sceDbcReceiveData, built from bitfields. */
 typedef union {
     struct {
         unsigned long f0 : 14;
@@ -985,16 +895,14 @@ typedef union {
     int i;
 } McCmd;
 
-/* Opens entry `port` of the table if it is not (sce_pad2_link_driver), sends
-   command {2, 3, 2, 1} through sceDbcReceiveData, expands the 40-bit mask it
-   returns into the entry's slots (sce_pad2_set_button_order) and returns the result
-   word sceDbcReceiveData filled in. */
+/* scePad2GetButtonProfile: which buttons the controller has, as a mask of 40 bits in PROFILE. Links the controller when
+   that has not happened, and works out from the mask where each button is in the data that scePad2Read gets. */
 int sce_pad2_get_button_profile(int port, void *profile) {
     McCmd cmd;
     int result;
     int r;
 
-    if (pad2_sockets[port].unk_04 == 0) {
+    if (pad2_sockets[port].is_linked == 0) {
         if (sce_pad2_link_driver(port) < 0) {
             return -1;
         }
@@ -1007,51 +915,39 @@ int sce_pad2_get_button_profile(int port, void *profile) {
     if (r < 0) {
         return r;
     }
-    sce_pad2_set_button_order(profile, (int *)pad2_sockets[port].unk_10);
+    sce_pad2_set_button_order(profile, (int *)pad2_sockets[port].buttons);
     return result;
 }
 
 extern int sce_pad2_check_dma(int);
 
-/* A single stack-resident local shared by both call paths below: its
-   byte 0 is the state code every path eventually returns (retail's two
-   "side" sub-paths converge on one `sb`/`lbu` round trip through it,
-   and the RPC path stages its return through the same byte), and the
-   word at +4 is the uninitialised in/out count sceDbcReceiveData wants. */
+/* The state byte that scePad2GetState returns, and the length word for sceDbcReceiveData. */
 typedef struct {
     unsigned char state;
     char pad[3];
     int result;
 } Pad2Buf;
 
-/* scePad2GetState(port): link the pad if needed (sce_pad2_link_driver), then
-   ask sce_pad2_check_dma (scePad2CheckDma) whether new data has arrived.
-   If so, fetch the active "side" struct (sce_pad2_get_side) and take its
-   state byte directly if it looks initialised (+0x4 != 0); otherwise
-   try one more relink and use it anyway on success, else forget this
-   port's link and return 0. If CheckDma says nothing changed, build
-   the RPC command word (the same McCmd bitfield union as
-   sce_pad2_get_button_profile's {2,3,2,1}, here {0xC,2,1,1}) and round-trip it
-   through sceDbcReceiveData; return its state byte on success, 0 on
-   failure. */
+/* scePad2GetState: the state of the controller at PORT, 0 when it is not linked. Takes it from the newest data of the
+   IOP when something has arrived since the last call, and asks the controller otherwise. */
 int sce_pad2_get_state(int port) {
     Pad2Buf buf;
-    char *side;
+    Pad2Data *side;
     McCmd cmd;
 
-    if (pad2_sockets[port].unk_04 == 0) {
+    if (pad2_sockets[port].is_linked == 0) {
         if (sce_pad2_link_driver(port) < 0) {
             return 0;
         }
     }
     if (sce_pad2_check_dma(port) != 0) {
         side = sce_pad2_get_side(port);
-        if (*(int *)(side + 0x4) != 0) {
-            buf.state = side[0];
+        if (side->is_linked != 0) {
+            buf.state = side->state;
         } else if (sce_pad2_link_driver(port) >= 0) {
-            buf.state = side[0];
+            buf.state = side->state;
         } else {
-            pad2_sockets[port].unk_04 = 0;
+            pad2_sockets[port].is_linked = 0;
             return 0;
         }
         return buf.state;
@@ -1068,77 +964,50 @@ int sce_pad2_get_state(int port) {
 
 extern int sceDbcGetDepNumber(int);
 
-/* scePad2LinkDriver(port): opens the link driver for `port` and, on
-   success, records the handle in its table entry. The failure path needs
-   its own early return: with one shared `return t` the compiler moves the
-   result copy to the end of the function. */
+/* scePad2LinkDriver: links SOCKET to its controller and keeps the device number. Negative when there is none. */
 int sce_pad2_link_driver(int socket) {
     int t = sceDbcGetDepNumber(socket);
     if (t < 0) {
         return t;
     }
-    pad2_sockets[socket].unk_08 = t;
-    pad2_sockets[socket].unk_04 = 1;
+    pad2_sockets[socket].device = t;
+    pad2_sockets[socket].is_linked = 1;
     return t;
 }
 
-/*
- * Close, not exact (3/100), same size. Logic confirmed: take entry
- * arg0 of the 0x330-stride table pad2_sockets, follow its +0xC pointer,
- * record that pointer and pointer+0x80 in a two-slot stack array, call
- * sync_dcache_range(p, p+0x100), then return whichever slot has the smaller
- * +0x7C field -- retail indexes the array with the `slt` result
- * directly, which plain C reproduces.
- *
- * The three differing bytes were one instruction: retail forms the entry
- * address as `addu $2,$2,$4` (base, index) where we emitted
- * `addu $a0,$a0,$v0` (index, base). Writing the addition the other way
- * round changes nothing -- GCC canonicalises the PLUS -- and this was
- * recorded here as "the allocator's destination choice, not operand
- * order", which was wrong. It is operand order, and it is steerable:
- * give the table a real element type and index it. See Ent330 above.
- */
-void *sce_pad2_get_side(int socket) {
-    char *p = pad2_sockets[socket].unk_0C;
-    char *slot[2];
+/* scePad2GetSide: the newest of the two copies of the controller's data. The IOP writes them in turn and counts up; the
+   copy with the higher count is returned. */
+Pad2Data *sce_pad2_get_side(int socket) {
+    Pad2Data *data = pad2_sockets[socket].data;
+    Pad2Data *copy[2];
 
-    slot[0] = p;
-    slot[1] = p + 0x80;
-    sync_dcache_range(p, p + 0x100);
-    return slot[*(int *)(slot[0] + 0x7C) < *(int *)(slot[1] + 0x7C)];
+    copy[0] = data;
+    copy[1] = data + 1;
+    sync_dcache_range((char *)data, (char *)(data + 2));
+    return copy[copy[0]->count < copy[1]->count];
 }
 
 extern int pad2_last_dma_counters[];
 
-/* Has entry arg0's current pair changed? Follow entry arg0 of the
-   0x330-stride table to its buffer p; the pair is p+0x7C and p+0x80+0x7C.
-   If the first is zero, or both equal the cached pair pad2_last_dma_counters[0..1],
-   report 0; otherwise cache them and report 1. The two-slot stack array
-   is retail's (the same idiom as sce_pad2_get_side). Exact under this file's
-   2.9-ee; under 2.95.3 it was a word long. */
-/* The old note's decode, exact since 001236F0.c builds with 2.9-ee. */
+/* scePad2CheckDma: has the IOP written new data for SOCKET since the last call? Compares the counts of both copies with
+   the ones it kept. BUG: there is one pair for all sockets, so with two of them each would hide the other's news; the
+   game opens only one. 0 when nothing was ever written. */
 int sce_pad2_check_dma(int socket) {
-    char *p = pad2_sockets[socket].unk_0C;
-    char *slot[2];
+    Pad2Data *data = pad2_sockets[socket].data;
+    Pad2Data *copy[2];
 
-    slot[0] = p;
-    slot[1] = p + 0x80;
-    if (*(int *)(p + 0x7C) == 0 ||
-        (pad2_last_dma_counters[0] == *(int *)(p + 0x7C) && pad2_last_dma_counters[1] == *(int *)(slot[1] + 0x7C))) {
+    copy[0] = data;
+    copy[1] = data + 1;
+    if (data->count == 0 || (pad2_last_dma_counters[0] == data->count && pad2_last_dma_counters[1] == copy[1]->count)) {
         return 0;
     }
-    pad2_last_dma_counters[0] = *(int *)(slot[0] + 0x7C);
-    pad2_last_dma_counters[1] = *(int *)(slot[1] + 0x7C);
+    pad2_last_dma_counters[0] = copy[0]->count;
+    pad2_last_dma_counters[1] = copy[1]->count;
     return 1;
 }
 
-/* Expand a 40-bit mask into 40 four-word slots. For each set bit, record
-   slot type 1 plus the running (a, b) pair; entries 0x10..0x1F and
-   0x23..0x26 are "wide" (size 8) and only advance a, everything else is
-   size 1 and advances b, rolling a over every eighth. Clear bits zero
-   the slot's type and both counters. Initialising b before the loop
-   sets i gives i the shorter live range, so this file's compiler
-   (2.9-ee) allocates it first, as retail. */
+/* Works out the place of each of 40 buttons in the controller's data from the mask of those that it has: {present,
+   number of bits, byte, bit}. Bits 16-31 and 35-38 are values of a whole byte, the others are single bits. */
 int sce_pad2_set_button_order(unsigned char *src, int *out) {
     int bit;
     int a;
@@ -1148,7 +1017,7 @@ int sce_pad2_set_button_order(unsigned char *src, int *out) {
     bit = 0;
     a = 0;
     b = 0;
-    for (i = 0; i < 0x28; i++) {
+    for (i = 0; i < PAD2_BUTTONS; i++) {
         if (((*src >> bit) & 1) != 0) {
             out[0] = 1;
             out[2] = a;

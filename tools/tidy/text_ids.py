@@ -102,6 +102,8 @@ def add_include(text):
 def main():
     write, show = "--write" in sys.argv, "--list" in sys.argv
     known = {version: names(version) for version in VERSIONS}
+    # US and PAL v1.00 share this folder: only a number that is the same text in both.
+    known["us_pal_v1"] = {n: text for n, text in known["us"].items() if known["pal_v1"].get(n) == text}
     total = files = 0
     for path in sorted((ROOT / "src").rglob("*.c")):
         name = path.relative_to(ROOT).as_posix()

@@ -5,9 +5,11 @@
 #include "game/system/bmain.h"
 
 /*
- * boot.cpp (0x12DA38-0x12DB68): ParseBin and main. crt0 calls func_0012DB18
- * as main. From 0x12DB18 on, retail's game compiler spills s-registers with
- * sq, as v1.14 does (docs/build/toolchain.md). Name from the NTSC split.
+ * boot.cpp (0x12DA38-0x12DB68): the game's own code, not a library. ParseBin copies a program that was read from the
+ * disc into place, and main runs the start of the game and then program after program. crt0 calls main.
+ *
+ * Built with the game compiler: from main on, retail spills s-registers with sq, as v1.14 does
+ * (docs/build/toolchain.md). The file name comes from the NTSC split.
  */
 
 extern int *level_root MACRO_ADDR;
@@ -21,7 +23,8 @@ struct Chunk {
     BinFn id;
 };
 
-/* ParseBin: copy each boot-binary chunk to its destination while chunk ids agree; return the id. Adapted from Lombyte's project (GPL-3.0) for PAL: gameplay/state/parse_bin.c, parse_bin. */
+/* ParseBin: copy each boot-binary chunk to its destination while chunk ids agree; return the id. Adapted from Lombyte's
+   project (GPL-3.0) for PAL: gameplay/state/parse_bin.c, parse_bin. */
 BinFn ParseBin(void) {
     unsigned char *p;
     struct Chunk *c;
@@ -59,11 +62,11 @@ typedef void (*EntryFn)(void);
 
 extern EntryFn ParseBin(void); /* ParseBin(void) */
 
-/* main: runs the start of the game, then each program that ParseBin loads next, for ever. */
-void func_0012DB18(void) { /* main */
+/* main: runs the start of the game, then each program that ParseBin puts in memory, for ever. */
+void boot_main(void) { /* main */
     EntryFn entry;
 
-    func_0011DFC8();
+    libgcc_main();
     entry = startlevel;
     do {
         entry();

@@ -24,9 +24,9 @@ unsigned char *spawn_joint_ray_particle(Moby *moby, unsigned char joint, int col
         part->end_color = end_color;
         pos = (char *)&part->pos;
         value = truncate_float_to_s32(0.4f);
-        part->unk_09 = (((short)(unsigned short)moby->draw_dist >> 5) << 4) + value;
+        part->draw_range = (((short)(unsigned short)moby->draw_dist >> 5) << 4) + value;
         part->blend = PART_ADDS;
-        part->unk_01 = 3;
+        part->shape = 3;
         part->texture = *gemlik_part_type68_textures;
         moby_point_position(moby, joint, pos);
         qcopy(&part->end, pos);

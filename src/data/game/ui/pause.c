@@ -15,7 +15,7 @@ u8 map_screen_disc_entries_alt[3904] DATA_SECTION(D_00138538) = {0};
 
 u8 g_hero_equipped_item_id[160] DATA_SECTION(D_00140508) = {0};
 
-u8 last_weapon_id[8] DATA_SECTION(D_00141760) = {0};
+u8 chosen_items[8] DATA_SECTION(D_00141760) = {0};
 
 u8 usage_stats_entry21_count[24] DATA_SECTION(D_001419F0) = {0};
 

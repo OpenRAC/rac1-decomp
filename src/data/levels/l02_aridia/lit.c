@@ -11,7 +11,7 @@ u32 D_L02_0015F000[] DATA_SECTION(D_L02_0015F000) = {
 
 u32 camera_update_callback_count DATA_SECTION(D_L02_0015F04C) = 0;
 
-u32 l02_moby_record_table[] DATA_SECTION(D_L02_0015F050) = {
+u32 aridia_camera_descriptors[] DATA_SECTION(D_L02_0015F050) = {
 #include "data_inc/l02/D_L02_0015F050.inc"
 };
 
@@ -49,7 +49,7 @@ float item_selector_hud_inhibit[] DATA_SECTION(D_L02_0015F674) = {
 #include "data_inc/l02/D_L02_0015F674.inc"
 };
 
-u32 aridia_cinematic_mode[2] DATA_SECTION(D_L02_0015F6A8) = {0};
+u32 aridia_game_mode[2] DATA_SECTION(D_L02_0015F6A8) = {0};
 
 u32 frame_counter_ref[14] DATA_SECTION(D_L02_0015F6B0) = {0};
 
@@ -61,7 +61,7 @@ u32 aridia_banner_display_ticks[] DATA_SECTION(D_L02_0015F720) = {
 #include "data_inc/l02/D_L02_0015F720.inc"
 };
 
-u32 D_L02_0015F754 DATA_SECTION(D_L02_0015F754) = 0;
+u32 aridia_repeat_press_window_frames DATA_SECTION(D_L02_0015F754) = 0;
 
 float aridia_hero_double_tap_timer[] DATA_SECTION(D_L02_0015F758) = {
 #include "data_inc/l02/D_L02_0015F758.inc"
@@ -307,7 +307,7 @@ float l02_flame_near_spread[] DATA_SECTION(D_L02_00160160) = {
 
 u32 l02_cuboids[4] DATA_SECTION(D_L02_0016016C) = {0};
 
-u32 level02_elevator_transform_table[] DATA_SECTION(D_L02_0016017C) = {
+u32 aridia_cylinders[] DATA_SECTION(D_L02_0016017C) = {
 #include "data_inc/l02/D_L02_0016017C.inc"
 };
 
@@ -319,7 +319,7 @@ u32 D_L02_001601C0[] DATA_SECTION(D_L02_001601C0) = {
 #include "data_inc/l02/D_L02_001601C0.inc"
 };
 
-u32 sand_shark_particle_emission_throttle_input[] DATA_SECTION(D_L02_001601F8) = {
+u32 aridia_particle_count[] DATA_SECTION(D_L02_001601F8) = {
 #include "data_inc/l02/D_L02_001601F8.inc"
 };
 
@@ -1373,7 +1373,7 @@ u32 rocks_dust_secondary_color[] DATA_SECTION(D_L02_00161D58) = {
 #include "data_inc/l02/D_L02_00161D58.inc"
 };
 
-u32 l02_rocks_debris_colors[] DATA_SECTION(D_L02_00161D60) = {
+u32 rocks_debris_classes[] DATA_SECTION(D_L02_00161D60) = {
 #include "data_inc/l02/D_L02_00161D60.inc"
 };
 
@@ -1405,19 +1405,19 @@ u32 D_L02_00161F48[] DATA_SECTION(D_L02_00161F48) = {
 #include "data_inc/l02/D_L02_00161F48.inc"
 };
 
-char aridia_projectile_color_r[4] DATA_SECTION(D_L02_00161FDC) =
+char launcher_rocket_light_r[4] DATA_SECTION(D_L02_00161FDC) =
 #include "data_inc/l02/D_L02_00161FDC.inc"
     ;
 
-char aridia_projectile_color_g[4] DATA_SECTION(D_L02_00161FE0) =
+char launcher_rocket_light_g[4] DATA_SECTION(D_L02_00161FE0) =
 #include "data_inc/l02/D_L02_00161FE0.inc"
     ;
 
-u32 aridia_projectile_color_b DATA_SECTION(D_L02_00161FE4) =
+u32 launcher_rocket_light_b DATA_SECTION(D_L02_00161FE4) =
 #include "data_inc/l02/D_L02_00161FE4.inc"
     ;
 
-float shard_debris_vel_z_approach_rate DATA_SECTION(D_L02_00161FE8) =
+float launcher_rocket_sink_rate DATA_SECTION(D_L02_00161FE8) =
 #include "data_inc/l02/D_L02_00161FE8.inc"
     ;
 
@@ -1425,7 +1425,7 @@ u32 l02_rocket_projectile_particle_color_argb DATA_SECTION(D_L02_00161FEC) =
 #include "data_inc/l02/D_L02_00161FEC.inc"
     ;
 
-u8 shard_debris_head_color[] DATA_SECTION(D_L02_00161FF0) = {
+u8 launcher_rocket_flame_color[] DATA_SECTION(D_L02_00161FF0) = {
 #include "data_inc/l02/D_L02_00161FF0.inc"
 };
 
@@ -1625,289 +1625,289 @@ u32 background_ship_2_level_10_second_spark_color_tween_start_gp DATA_SECTION(D_
 #include "data_inc/l02/D_L02_001620B8.inc"
     ;
 
-u32 background_ship_1_second_spark_color_tween_end_gp[] DATA_SECTION(D_L02_001620BC) = {
+u32 background_ship_2_level_10_second_spark_color_tween_end_gp[] DATA_SECTION(D_L02_001620BC) = {
 #include "data_inc/l02/D_L02_001620BC.inc"
 };
 
-float alternating_smoke_puff_velocity_magnitude_scale_gp DATA_SECTION(D_L02_001620D8) =
+float changing_vent_smoke_speed DATA_SECTION(D_L02_001620D8) =
 #include "data_inc/l02/D_L02_001620D8.inc"
     ;
 
-float alternating_smoke_puff_vertical_acceleration_scale_gp DATA_SECTION(D_L02_001620DC) =
+float changing_vent_smoke_end_rise_speed DATA_SECTION(D_L02_001620DC) =
 #include "data_inc/l02/D_L02_001620DC.inc"
     ;
 
-float alternating_smoke_puff_lateral_acceleration_magnitude_bound_gp DATA_SECTION(D_L02_001620E0) =
+float changing_vent_smoke_end_side_speed_max DATA_SECTION(D_L02_001620E0) =
 #include "data_inc/l02/D_L02_001620E0.inc"
     ;
 
-u32 alternating_smoke_puff_motion_variation_fraction_gp[] DATA_SECTION(D_L02_001620E4) = {
+u32 changing_vent_smoke_speed_variation[] DATA_SECTION(D_L02_001620E4) = {
 #include "data_inc/l02/D_L02_001620E4.inc"
 };
 
-char alternating_smoke_puff_second_timing_base_gp[4] DATA_SECTION(D_L02_001620EC) =
+char changing_vent_smoke_mid_ticks[4] DATA_SECTION(D_L02_001620EC) =
 #include "data_inc/l02/D_L02_001620EC.inc"
     ;
 
-char alternating_smoke_puff_third_timing_base_gp[4] DATA_SECTION(D_L02_001620F0) =
+char changing_vent_smoke_out_ticks[4] DATA_SECTION(D_L02_001620F0) =
 #include "data_inc/l02/D_L02_001620F0.inc"
     ;
 
-float alternating_smoke_puff_timing_variation_fraction_gp DATA_SECTION(D_L02_001620F4) =
+float changing_vent_smoke_ticks_variation DATA_SECTION(D_L02_001620F4) =
 #include "data_inc/l02/D_L02_001620F4.inc"
     ;
 
-float alternating_smoke_puff_velocity_w_random_range_start_gp DATA_SECTION(D_L02_001620F8) =
+float changing_vent_smoke_size_min DATA_SECTION(D_L02_001620F8) =
 #include "data_inc/l02/D_L02_001620F8.inc"
     ;
 
-float alternating_smoke_puff_velocity_w_random_range_end_gp DATA_SECTION(D_L02_001620FC) =
+float changing_vent_smoke_size_max DATA_SECTION(D_L02_001620FC) =
 #include "data_inc/l02/D_L02_001620FC.inc"
     ;
 
-float alternating_smoke_puff_acceleration_w_random_range_start_gp DATA_SECTION(D_L02_00162100) =
+float changing_vent_smoke_end_size_min DATA_SECTION(D_L02_00162100) =
 #include "data_inc/l02/D_L02_00162100.inc"
     ;
 
-float alternating_smoke_puff_acceleration_w_random_range_end_gp DATA_SECTION(D_L02_00162104) =
+float changing_vent_smoke_end_size_max DATA_SECTION(D_L02_00162104) =
 #include "data_inc/l02/D_L02_00162104.inc"
     ;
 
-float l02_alternating_smoke_puff_first_color_tween_start DATA_SECTION(D_L02_00162108) =
+float changing_vent_smoke_start_color_from DATA_SECTION(D_L02_00162108) =
 #include "data_inc/l02/D_L02_00162108.inc"
     ;
 
-float l02_alternating_smoke_puff_first_color_tween_end DATA_SECTION(D_L02_0016210C) =
+float changing_vent_smoke_start_color_to DATA_SECTION(D_L02_0016210C) =
 #include "data_inc/l02/D_L02_0016210C.inc"
     ;
 
-u32 l02_alternating_smoke_puff_second_color_tween_start DATA_SECTION(D_L02_00162110) =
+u32 changing_vent_smoke_end_color_from DATA_SECTION(D_L02_00162110) =
 #include "data_inc/l02/D_L02_00162110.inc"
     ;
 
-u32 l02_alternating_smoke_puff_second_color_tween_end DATA_SECTION(D_L02_00162114) =
+u32 changing_vent_smoke_end_color_to DATA_SECTION(D_L02_00162114) =
 #include "data_inc/l02/D_L02_00162114.inc"
     ;
 
-float view_gated_smoke_puff_velocity_magnitude_scale_gp DATA_SECTION(D_L02_00162118) =
+float small_vent_smoke_speed DATA_SECTION(D_L02_00162118) =
 #include "data_inc/l02/D_L02_00162118.inc"
     ;
 
-float view_gated_smoke_puff_vertical_acceleration_scale_gp DATA_SECTION(D_L02_0016211C) =
+float small_vent_smoke_end_rise_speed DATA_SECTION(D_L02_0016211C) =
 #include "data_inc/l02/D_L02_0016211C.inc"
     ;
 
-float view_gated_smoke_puff_lateral_acceleration_magnitude_bound_gp DATA_SECTION(D_L02_00162120) =
+float small_vent_smoke_end_side_speed_max DATA_SECTION(D_L02_00162120) =
 #include "data_inc/l02/D_L02_00162120.inc"
     ;
 
-float view_gated_smoke_puff_motion_variation_fraction_gp DATA_SECTION(D_L02_00162124) =
+float small_vent_smoke_speed_variation DATA_SECTION(D_L02_00162124) =
 #include "data_inc/l02/D_L02_00162124.inc"
     ;
 
-u32 view_gated_smoke_puff_timing_random_span_gp DATA_SECTION(D_L02_00162128) =
+u32 small_vent_smoke_in_ticks_max DATA_SECTION(D_L02_00162128) =
 #include "data_inc/l02/D_L02_00162128.inc"
     ;
 
-char view_gated_smoke_puff_second_timing_base_gp[4] DATA_SECTION(D_L02_0016212C) =
+char small_vent_smoke_mid_ticks[4] DATA_SECTION(D_L02_0016212C) =
 #include "data_inc/l02/D_L02_0016212C.inc"
     ;
 
-char view_gated_smoke_puff_third_timing_base_gp[4] DATA_SECTION(D_L02_00162130) =
+char small_vent_smoke_out_ticks[4] DATA_SECTION(D_L02_00162130) =
 #include "data_inc/l02/D_L02_00162130.inc"
     ;
 
-float view_gated_smoke_puff_timing_variation_fraction_gp DATA_SECTION(D_L02_00162134) =
+float small_vent_smoke_ticks_variation DATA_SECTION(D_L02_00162134) =
 #include "data_inc/l02/D_L02_00162134.inc"
     ;
 
-float view_gated_smoke_puff_velocity_w_random_range_start_gp DATA_SECTION(D_L02_00162138) =
+float small_vent_smoke_size_min DATA_SECTION(D_L02_00162138) =
 #include "data_inc/l02/D_L02_00162138.inc"
     ;
 
-float view_gated_smoke_puff_velocity_w_random_range_end_gp DATA_SECTION(D_L02_0016213C) =
+float small_vent_smoke_size_max DATA_SECTION(D_L02_0016213C) =
 #include "data_inc/l02/D_L02_0016213C.inc"
     ;
 
-float view_gated_smoke_puff_acceleration_w_random_range_start_gp DATA_SECTION(D_L02_00162140) =
+float small_vent_smoke_end_size_min DATA_SECTION(D_L02_00162140) =
 #include "data_inc/l02/D_L02_00162140.inc"
     ;
 
-float view_gated_smoke_puff_acceleration_w_random_range_end_gp DATA_SECTION(D_L02_00162144) =
+float small_vent_smoke_end_size_max DATA_SECTION(D_L02_00162144) =
 #include "data_inc/l02/D_L02_00162144.inc"
     ;
 
-u32 l02_view_gated_smoke_puff_first_color_tween_start DATA_SECTION(D_L02_00162148) =
+u32 small_vent_smoke_start_color_from DATA_SECTION(D_L02_00162148) =
 #include "data_inc/l02/D_L02_00162148.inc"
     ;
 
-u32 l02_view_gated_smoke_puff_first_color_tween_end DATA_SECTION(D_L02_0016214C) =
+u32 small_vent_smoke_start_color_to DATA_SECTION(D_L02_0016214C) =
 #include "data_inc/l02/D_L02_0016214C.inc"
     ;
 
-u32 l02_view_gated_smoke_puff_second_color_tween_start DATA_SECTION(D_L02_00162150) =
+u32 small_vent_smoke_end_color_from DATA_SECTION(D_L02_00162150) =
 #include "data_inc/l02/D_L02_00162150.inc"
     ;
 
-u32 l02_view_gated_smoke_puff_second_color_tween_end DATA_SECTION(D_L02_00162154) =
+u32 small_vent_smoke_end_color_to DATA_SECTION(D_L02_00162154) =
 #include "data_inc/l02/D_L02_00162154.inc"
     ;
 
-float view_gated_smoke_burst_velocity_magnitude_scale_gp DATA_SECTION(D_L02_00162158) =
+float small_vent_spark_speed DATA_SECTION(D_L02_00162158) =
 #include "data_inc/l02/D_L02_00162158.inc"
     ;
 
-float view_gated_smoke_burst_acceleration_magnitude_scale_gp DATA_SECTION(D_L02_0016215C) =
+float small_vent_spark_end_speed DATA_SECTION(D_L02_0016215C) =
 #include "data_inc/l02/D_L02_0016215C.inc"
     ;
 
-float view_gated_smoke_burst_vertical_acceleration_decrement_scale_gp DATA_SECTION(D_L02_00162160) =
+float small_vent_spark_end_fall_speed DATA_SECTION(D_L02_00162160) =
 #include "data_inc/l02/D_L02_00162160.inc"
     ;
 
-float view_gated_smoke_burst_motion_variation_fraction_gp DATA_SECTION(D_L02_00162164) =
+float small_vent_spark_speed_variation DATA_SECTION(D_L02_00162164) =
 #include "data_inc/l02/D_L02_00162164.inc"
     ;
 
-float view_gated_smoke_burst_jitter_magnitude_max_gp DATA_SECTION(D_L02_00162168) =
+float small_vent_spark_jitter_max DATA_SECTION(D_L02_00162168) =
 #include "data_inc/l02/D_L02_00162168.inc"
     ;
 
-u32 view_gated_smoke_burst_timing_random_span_gp DATA_SECTION(D_L02_0016216C) = 0;
+u32 small_vent_spark_in_ticks_max DATA_SECTION(D_L02_0016216C) = 0;
 
-char view_gated_smoke_burst_second_timing_base_gp[4] DATA_SECTION(D_L02_00162170) =
+char small_vent_spark_mid_ticks[4] DATA_SECTION(D_L02_00162170) =
 #include "data_inc/l02/D_L02_00162170.inc"
     ;
 
-char view_gated_smoke_burst_third_timing_base_gp[4] DATA_SECTION(D_L02_00162174) =
+char small_vent_spark_out_ticks[4] DATA_SECTION(D_L02_00162174) =
 #include "data_inc/l02/D_L02_00162174.inc"
     ;
 
-float view_gated_smoke_burst_timing_variation_fraction_gp DATA_SECTION(D_L02_00162178) =
+float small_vent_spark_ticks_variation DATA_SECTION(D_L02_00162178) =
 #include "data_inc/l02/D_L02_00162178.inc"
     ;
 
-float view_gated_smoke_burst_velocity_w_random_range_start_gp DATA_SECTION(D_L02_0016217C) =
+float small_vent_spark_size_min DATA_SECTION(D_L02_0016217C) =
 #include "data_inc/l02/D_L02_0016217C.inc"
     ;
 
-float view_gated_smoke_burst_velocity_w_random_range_end_gp DATA_SECTION(D_L02_00162180) =
+float small_vent_spark_size_max DATA_SECTION(D_L02_00162180) =
 #include "data_inc/l02/D_L02_00162180.inc"
     ;
 
-float view_gated_smoke_burst_acceleration_w_random_range_start_gp DATA_SECTION(D_L02_00162184) =
+float small_vent_spark_end_size_min DATA_SECTION(D_L02_00162184) =
 #include "data_inc/l02/D_L02_00162184.inc"
     ;
 
-float view_gated_smoke_burst_acceleration_w_random_range_end_gp DATA_SECTION(D_L02_00162188) =
+float small_vent_spark_end_size_max DATA_SECTION(D_L02_00162188) =
 #include "data_inc/l02/D_L02_00162188.inc"
     ;
 
-u32 l02_view_gated_smoke_burst_first_color_tween_start DATA_SECTION(D_L02_0016218C) =
+u32 small_vent_spark_start_color_from DATA_SECTION(D_L02_0016218C) =
 #include "data_inc/l02/D_L02_0016218C.inc"
     ;
 
-u32 l02_view_gated_smoke_burst_first_color_tween_end DATA_SECTION(D_L02_00162190) =
+u32 small_vent_spark_start_color_to DATA_SECTION(D_L02_00162190) =
 #include "data_inc/l02/D_L02_00162190.inc"
     ;
 
-u32 l02_view_gated_smoke_burst_second_color_tween_start DATA_SECTION(D_L02_00162194) =
+u32 small_vent_spark_end_color_from DATA_SECTION(D_L02_00162194) =
 #include "data_inc/l02/D_L02_00162194.inc"
     ;
 
-u32 l02_view_gated_smoke_burst_second_color_tween_end DATA_SECTION(D_L02_00162198) =
+u32 small_vent_spark_end_color_to DATA_SECTION(D_L02_00162198) =
 #include "data_inc/l02/D_L02_00162198.inc"
     ;
 
-u32 smoke_vent_s1_burst_interval_min DATA_SECTION(D_L02_0016219C) =
+u32 small_vent_spark_interval_min DATA_SECTION(D_L02_0016219C) =
 #include "data_inc/l02/D_L02_0016219C.inc"
     ;
 
-char smoke_vent_s1_burst_interval_max[4] DATA_SECTION(D_L02_001621A0) =
+char small_vent_spark_interval_max[4] DATA_SECTION(D_L02_001621A0) =
 #include "data_inc/l02/D_L02_001621A0.inc"
     ;
 
-u32 l02_view_gated_smoke_burst_spawn_options DATA_SECTION(D_L02_001621A4) =
+u32 small_vent_spark_texture DATA_SECTION(D_L02_001621A4) =
 #include "data_inc/l02/D_L02_001621A4.inc"
     ;
 
-float alternating_smoke_burst_velocity_magnitude_scale_gp DATA_SECTION(D_L02_001621A8) =
+float changing_vent_spark_speed DATA_SECTION(D_L02_001621A8) =
 #include "data_inc/l02/D_L02_001621A8.inc"
     ;
 
-float alternating_smoke_burst_acceleration_magnitude_scale_gp DATA_SECTION(D_L02_001621AC) =
+float changing_vent_spark_end_speed DATA_SECTION(D_L02_001621AC) =
 #include "data_inc/l02/D_L02_001621AC.inc"
     ;
 
-float alternating_smoke_burst_vertical_acceleration_decrement_scale_gp DATA_SECTION(D_L02_001621B0) =
+float changing_vent_spark_end_fall_speed DATA_SECTION(D_L02_001621B0) =
 #include "data_inc/l02/D_L02_001621B0.inc"
     ;
 
-float alternating_smoke_burst_motion_variation_fraction_gp DATA_SECTION(D_L02_001621B4) =
+float changing_vent_spark_speed_variation DATA_SECTION(D_L02_001621B4) =
 #include "data_inc/l02/D_L02_001621B4.inc"
     ;
 
-float alternating_smoke_burst_jitter_magnitude_max_gp DATA_SECTION(D_L02_001621B8) =
+float changing_vent_spark_jitter_max DATA_SECTION(D_L02_001621B8) =
 #include "data_inc/l02/D_L02_001621B8.inc"
     ;
 
-char alternating_smoke_burst_timing_random_span_gp[4] DATA_SECTION(D_L02_001621BC) =
+char changing_vent_spark_in_ticks_max[4] DATA_SECTION(D_L02_001621BC) =
 #include "data_inc/l02/D_L02_001621BC.inc"
     ;
 
-char alternating_smoke_burst_second_timing_base_gp[4] DATA_SECTION(D_L02_001621C0) =
+char changing_vent_spark_mid_ticks[4] DATA_SECTION(D_L02_001621C0) =
 #include "data_inc/l02/D_L02_001621C0.inc"
     ;
 
-char alternating_smoke_burst_third_timing_base_gp[4] DATA_SECTION(D_L02_001621C4) =
+char changing_vent_spark_out_ticks[4] DATA_SECTION(D_L02_001621C4) =
 #include "data_inc/l02/D_L02_001621C4.inc"
     ;
 
-float alternating_smoke_burst_timing_variation_fraction_gp DATA_SECTION(D_L02_001621C8) =
+float changing_vent_spark_ticks_variation DATA_SECTION(D_L02_001621C8) =
 #include "data_inc/l02/D_L02_001621C8.inc"
     ;
 
-float alternating_smoke_burst_velocity_w_random_range_start_gp DATA_SECTION(D_L02_001621CC) =
+float changing_vent_spark_size_min DATA_SECTION(D_L02_001621CC) =
 #include "data_inc/l02/D_L02_001621CC.inc"
     ;
 
-float alternating_smoke_burst_velocity_w_random_range_end_gp DATA_SECTION(D_L02_001621D0) =
+float changing_vent_spark_size_max DATA_SECTION(D_L02_001621D0) =
 #include "data_inc/l02/D_L02_001621D0.inc"
     ;
 
-float alternating_smoke_burst_acceleration_w_random_range_start_gp DATA_SECTION(D_L02_001621D4) =
+float changing_vent_spark_end_size_min DATA_SECTION(D_L02_001621D4) =
 #include "data_inc/l02/D_L02_001621D4.inc"
     ;
 
-float alternating_smoke_burst_acceleration_w_random_range_end_gp DATA_SECTION(D_L02_001621D8) =
+float changing_vent_spark_end_size_max DATA_SECTION(D_L02_001621D8) =
 #include "data_inc/l02/D_L02_001621D8.inc"
     ;
 
-u32 l02_alternating_smoke_burst_first_color_tween_start DATA_SECTION(D_L02_001621DC) =
+u32 changing_vent_spark_start_color_from DATA_SECTION(D_L02_001621DC) =
 #include "data_inc/l02/D_L02_001621DC.inc"
     ;
 
-u32 l02_alternating_smoke_burst_first_color_tween_end DATA_SECTION(D_L02_001621E0) =
+u32 changing_vent_spark_start_color_to DATA_SECTION(D_L02_001621E0) =
 #include "data_inc/l02/D_L02_001621E0.inc"
     ;
 
-u32 l02_alternating_smoke_burst_second_color_tween_start DATA_SECTION(D_L02_001621E4) =
+u32 changing_vent_spark_end_color_from DATA_SECTION(D_L02_001621E4) =
 #include "data_inc/l02/D_L02_001621E4.inc"
     ;
 
-u32 l02_alternating_smoke_burst_second_color_tween_end DATA_SECTION(D_L02_001621E8) =
+u32 changing_vent_spark_end_color_to DATA_SECTION(D_L02_001621E8) =
 #include "data_inc/l02/D_L02_001621E8.inc"
     ;
 
-u32 smoke_vent_s2_burst_interval_min DATA_SECTION(D_L02_001621EC) =
+u32 changing_vent_spark_interval_min DATA_SECTION(D_L02_001621EC) =
 #include "data_inc/l02/D_L02_001621EC.inc"
     ;
 
-char smoke_vent_s2_burst_interval_max[4] DATA_SECTION(D_L02_001621F0) =
+char changing_vent_spark_interval_max[4] DATA_SECTION(D_L02_001621F0) =
 #include "data_inc/l02/D_L02_001621F0.inc"
     ;
 
-u32 l02_alternating_smoke_burst_spawn_options[] DATA_SECTION(D_L02_001621F4) = {
+u32 changing_vent_spark_texture[] DATA_SECTION(D_L02_001621F4) = {
 #include "data_inc/l02/D_L02_001621F4.inc"
 };
 

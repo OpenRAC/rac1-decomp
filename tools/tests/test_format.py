@@ -32,6 +32,31 @@ class FormatCheckTest(unittest.TestCase):
         self.assertEqual(len(fmt.tool_problems("void f(p) char *p;\n{\n}\n")), 1)
         self.assertEqual(fmt.tool_problems("void f(p)\n    char *p;\n{\n}\n"), [])
 
+    BODY = 'void f(void) {\n#define HERO_LEVEL 5\n#include "body.inc"\n#undef HERO_LEVEL\n}\n'
+
+    def test_line_after_a_body_of_directives_gets_a_blank_line(self):
+        for after in ("extern int x;\n", "typedef int T;\n", "/* About g. */\nvoid g(void);\n"):
+            self.assertEqual(fmt.separate_directive_bodies(self.BODY + after), self.BODY + "\n" + after)
+        for same in (self.BODY, self.BODY + "\nextern int x;\n", self.BODY + "#define A 1\n",
+                     "void f(void) {\n#if A\n    g();\n#endif\n}\nextern int x;\n"):
+            self.assertEqual(fmt.separate_directive_bodies(same), same)
+
+    def test_pulled_up_line_is_a_problem(self):
+        self.assertEqual(len(fmt.tool_problems(self.BODY[:-1] + " extern int x;\n")), 1)
+        self.assertEqual(len(fmt.tool_problems(self.BODY[:-1] + " /* About g. */\n")), 1)
+        self.assertEqual(fmt.tool_problems(self.BODY + "\nextern int x;\n"), [])
+        self.assertEqual(fmt.tool_problems("struct S {\n    int a;\n#if A\n    int b;\n#endif\n} s;\n"), [])
+
+    def test_clang_format_does_not_pull_the_next_line_up(self):
+        try:
+            tool = fmt.clang_format()
+        except SystemExit:
+            self.skipTest("clang-format is not installed")
+        for after in ("extern int x;\n", "typedef int T;\n", "/* About g,\n   in two lines. */\nextern void g(void);\n"):
+            once = fmt.run_format(tool, "src/test.c", self.BODY + after)
+            self.assertEqual(once, self.BODY.replace(") {", "){") + "\n" + after)  # how it writes an empty body
+            self.assertEqual(fmt.run_format(tool, "src/test.c", once), once)
+
 
 if __name__ == "__main__":
     unittest.main()

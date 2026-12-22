@@ -1,4 +1,5 @@
-/* More particles, types 44 to 80: as effect_particle_updates.c. Starts at 0x00272158. */
+/* More particles, types 44 to 80: as effect_particle_updates.c. At the end, the loading of the miscellaneous
+   animations. Starts at 0x00272158. */
 #include "common.h"
 #include "structs/particle.h"
 #include "structs/particle_data.h"
@@ -15,6 +16,7 @@
 #include "enums/part_type.h"
 #include "structs/collision.h"
 #include "structs/hit_message.h"
+#include "structs/target_info.h"
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
@@ -22,6 +24,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "core/libc/printf_rand.h"
+#include "enums/ground_type.h"
 #define PART_ALPHA 0xFF000000
 /* A map goes from 0 to 1024; what comes this near to its border is taken away. */
 #define MAP_MIN 2.0f
@@ -42,9 +45,9 @@ typedef struct CloudData {
     Vec3f vel; /* 0x00 */
     f32 carry_vel; /* 0x0C */
     u8 spin_speed; /* 0x10 */
-    u8 blue; /* 0x11 */
+    u8 red; /* 0x11 */
     u8 green; /* 0x12 */
-    u8 red; /* 0x13 */
+    u8 blue; /* 0x13 */
     f32 size_rate; /* 0x14 */
     f32 vel_scale; /* 0x18 */
     s16 max_timer; /* 0x1C */
@@ -52,8 +55,8 @@ typedef struct CloudData {
 } CloudData;
 
 /* Type 44: a piece of smoke or fire that flies at vel, changes its size, slows down and fades out. `carry`: how much
-   of the speed of the platform the hero is on it takes along in its place, `carry_vel` how much of that it adds to
-   its speed.
+   of the speed of the platform the hero is on it takes along in its place. `carry_vel` pulls it along the gravity of
+   the hero, more in each frame.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/rendering_002712b8.c, FUN_L00_002712b8. */
 unsigned char *spawn_cloud_particle(void *pos, float *vec, int life, int alpha, int color, int spin, float size,
                                     float size_rate, float vel_factor, float carry_vel, float carry) {
@@ -66,9 +69,9 @@ unsigned char *spawn_cloud_particle(void *pos, float *vec, int life, int alpha, 
         part->color = (alpha << 24) | color;
         part->pos.f[3] = carry;
         data = (CloudData *)part->data;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->size = size;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->spin = random_integer_below(255);
         part->texture = *part_type_textures[PART_TYPE_CLOUD];
@@ -82,8 +85,8 @@ unsigned char *spawn_cloud_particle(void *pos, float *vec, int life, int alpha, 
         data->carry_vel = carry_vel;
         data->green = color >> 8;
         data->size_rate = size_rate * time;
-        data->blue = color;
-        data->red = color >> 16;
+        data->red = color;
+        data->blue = color >> 16;
         data->max_timer = life;
         data->max_alpha = alpha;
         data->vel_scale = (vel_factor - 1.0f) * time + 1.0f;
@@ -91,7 +94,8 @@ unsigned char *spawn_cloud_particle(void *pos, float *vec, int life, int alpha, 
     return (unsigned char *)part;
 }
 
-/* Type 44.
+/* Type 44, a cloud: it drifts and slows down, goes along with the platform of the hero, and gets clearer until its
+   time is over.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/rendering_002712b8.c, FUN_L00_00271450. */
 void update_cloud_particle(Particle *part) {
     float vel[4];
@@ -109,9 +113,9 @@ void update_cloud_particle(Particle *part) {
         pos = (unsigned char *)&part->pos;
         max_alpha = IntToFloat(data->max_alpha);
         color = truncate_float_to_s32(max_alpha * ((float)part->timer / IntToFloat(data->max_timer)));
-        color = (color << 24) | (data->red << 16);
+        color = (color << 24) | (data->blue << 16);
         color |= data->green << 8;
-        color |= data->blue;
+        color |= data->red;
         part->color = color;
         vel[0] = data->vel.x;
         vel[1] = data->vel.y;
@@ -121,7 +125,7 @@ void update_cloud_particle(Particle *part) {
         platform[0] = *(Vec4A *)g_hero_platform_carry;
         scale_vector_xyz_in_place(carried, platform, part->pos.f[3]);
         add_vectors(carried, pos, platform);
-        FastVecScale(carried, g_hero_platform_carry + 336, data->carry_vel);
+        FastVecScale(carried, g_hero_platform_carry + 336 /* KEPT: Hero.gravity_dir */, data->carry_vel);
         FastVecAdd(vel, vel, carried);
         FastVecScale(vel, vel, data->vel_scale);
         data->vel.x = vel[0];
@@ -156,9 +160,9 @@ unsigned char *spawn_ripple_particle(void *pos, int surface_z, int color, float 
         }
         data = (RippleData *)part->data;
         part->color = value;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32(2.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 1;
+        part->shape = 1;
         part->texture = *part_type_textures[PART_TYPE_RIPPLE];
         part->spin = rand();
         part->timer = 4;
@@ -212,7 +216,7 @@ typedef struct SplashData {
     f32 *surface_z; /* 0x18: it goes to this height when it is near; or 0 */
 } SplashData;
 
-/* Type 46: a bigger ring on water that turns, with any speed. */
+/* Type 46: a bigger ring on water, which turns and moves at `vel`. */
 unsigned char *spawn_splash_particle(void *pos, void *vel, int surface_z, float size, float turn_speed) {
     Particle *part = (Particle *)create_part(PART_TYPE_SPLASH);
     if (part != 0) {
@@ -220,9 +224,9 @@ unsigned char *spawn_splash_particle(void *pos, void *vel, int surface_z, float 
         qcopy(&part->pos, pos);
         data = (SplashData *)part->data;
         part->color = ((random_integer_below(10) + 38) << 24) | 0x808080;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32(2.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 1;
+        part->shape = 1;
         part->texture = *part_type_textures[PART_TYPE_SPLASH];
         part->timer = 5;
         part->size = size * PART_SIZE_ONE;
@@ -270,9 +274,9 @@ unsigned char *spawn_gray_smoke_particle(void *pos, void *vel, float size) {
     if (part != 0) {
         qcopy(&part->pos, pos);
         part->color = ((random_integer_below(8) + 40) << 24) | 0x808080;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32(2.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = *part_type_textures[PART_TYPE_GRAY_SMOKE];
         part->size = size;
         qcopy(part->data, vel);
@@ -336,7 +340,7 @@ void update_beam_shot_particle(BeamShotParticle *part) {
     FastVecAdd(back, back, &step);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
-    } else if (coll_line(back, front, 16, vel->i[3], 0)) {
+    } else if (coll_line(back, front, COLL_BOTH_SIDES, vel->i[3], 0)) {
         part->front.q = collision_hit_point.q;
         part->timer = 0;
     }
@@ -345,8 +349,8 @@ void update_beam_shot_particle(BeamShotParticle *part) {
 extern float height_culled_particle_growth SDATA(height_culled_particle_growth);
 extern float g_frame_time MACRO_ADDR;
 
-/* Type 50: a piece that flies, turns and falls after its first time, until it is below its floor. The first of its
-   pictures grows. */
+/* Type 50: a piece that flies and turns, and falls when its timer is over, until it is below its floor. The first of
+   its pictures grows. */
 void update_chip_particle(Particle *part) {
     ChipData *data = (ChipData *)part->data;
     if (FastDecTimer(&part->timer)) {
@@ -400,10 +404,10 @@ void update_tween_particle(Particle *part) {
     }
 }
 
-/* Types 53 and 78 */
+/* Type 53. MobyGlowData of type 78 begins in the same way. */
 typedef struct FlareData {
-    f32 start_size; /* 0x00 */
-    f32 target_size; /* 0x04 */
+    f32 end_size; /* 0x00 */
+    f32 start_size; /* 0x04 */
     s16 max_timer; /* 0x08 */
     s8 spin_speed; /* 0x0A */
     u8 max_alpha; /* 0x0B */
@@ -417,9 +421,9 @@ typedef struct FlareData {
 
 #define FLARE_START 6 /* frames of its first part */
 
-/* Type 53: a light that flies at vel with a gravity, and goes from a size to another. */
+/* Type 53: a light that flies at vel with a gravity, and goes from start_size to end_size. */
 unsigned char *spawn_flare_particle(float *pos, int life, int color, int mode, int spin_speed, float *vel,
-                                    float start_size, float target_size, float gravity) {
+                                    float end_size, float start_size, float gravity) {
     Particle *part = (Particle *)create_part(PART_TYPE_FLARE);
     FlareData *data;
     float *to;
@@ -429,11 +433,11 @@ unsigned char *spawn_flare_particle(float *pos, int life, int color, int mode, i
         part->pos.f[2] += 0.05f;
         part->color = color;
         part->blend = PART_ADDS;
-        part->unk_09 = truncate_float_to_s32(0.4f) + 32;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(0.4f) + 32;
+        part->shape = 0;
         part->texture = *part_type_textures[PART_TYPE_FLARE];
         part->timer = life;
-        part->size = start_size * PART_SIZE_ONE;
+        part->size = end_size * PART_SIZE_ONE;
         if (mode == FLARE_UPRIGHT) {
             part->spin = 0;
         } else if (mode == FLARE_TURNED_45) {
@@ -441,10 +445,10 @@ unsigned char *spawn_flare_particle(float *pos, int life, int color, int mode, i
         } else {
             part->spin = random_integer_below(255);
         }
-        data->start_size = part->size;
+        data->end_size = part->size;
         data->max_timer = life;
         data->spin_speed = spin_speed;
-        data->target_size = target_size * PART_SIZE_ONE;
+        data->start_size = start_size * PART_SIZE_ONE;
         data->max_alpha = color >> 24;
         data->gravity = gravity;
         to = data->vel;
@@ -463,8 +467,8 @@ static __inline__ void copy_xyz(float *to, float *from) {
     *(int *)&to[3] = 0;
 }
 
-/* Type 53. In its first 5 frames it goes from target_size to the middle of both sizes and loses half of its alpha;
-   then to start_size and clear. */
+/* Type 53. In its first 5 frames it goes from start_size to the middle of both sizes and loses half of its alpha;
+   then to end_size and clear. */
 void update_flare_particle(Particle *part) {
     FlareData *data = (FlareData *)part->data;
     float progress;
@@ -475,13 +479,13 @@ void update_flare_particle(Particle *part) {
         int max_alpha;
         int half_alpha;
         progress = (float)(data->max_timer - part->timer) / 5.0f;
-        part->size = data->target_size + ((data->start_size + data->target_size) * 0.5f - data->target_size) * progress;
+        part->size = data->start_size + ((data->end_size + data->start_size) * 0.5f - data->start_size) * progress;
         half_alpha = (unsigned char)data->max_alpha >> 1;
         max_alpha = (unsigned char)data->max_alpha;
         alpha = truncate_float_to_s32((float)max_alpha + (float)(half_alpha - max_alpha) * progress);
     } else {
         progress = (float)part->timer / IntToFloat(data->max_timer - FLARE_START);
-        part->size = data->start_size + ((data->start_size + data->target_size) * 0.5f - data->start_size) * progress;
+        part->size = data->end_size + ((data->end_size + data->start_size) * 0.5f - data->end_size) * progress;
         alpha = truncate_float_to_s32((float)((unsigned char)data->max_alpha >> 1) * progress + 0.0f);
     }
     part->color = (alpha << 24) | (part->color & PART_RGB);
@@ -500,8 +504,8 @@ typedef struct PathFireData {
     int path; /* 0x00 */
     float distance; /* 0x04: along the path */
     float speed; /* 0x08 */
-    float unkC;
-    void *unk10;
+    float spacing; /* 0x0C: of the points of the path */
+    u8 pad_10[4];
     void *owner; /* 0x14: the moby that breathes it */
 } PathFireData;
 
@@ -518,7 +522,7 @@ void update_path_fire_particle(Particle *part) {
     int count;
     unused = *pos;
     data->distance += data->speed;
-    path_sample_at_distance(data->path, &x, &y, pos, data->distance, data->unkC);
+    path_sample_at_distance(data->path, &x, &y, pos, data->distance, data->spacing);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
         return;
@@ -527,10 +531,10 @@ void update_path_fire_particle(Particle *part) {
         float timer = IntToFloat(part->timer);
         part->color = PackColorRGBA(0.7f, 0.7f, 0.7f, timer * 0.08f / ((float)scale_ticks(30) * 0.25f));
     }
-    count = coll_sphere_mobys(0.15f, pos, 16, data->owner, 0);
+    count = coll_sphere_mobys(0.15f, pos, COLL_BOTH_SIDES, data->owner, 0);
     place = *pos;
-    SendRadialMessageToMobys(data->owner, (void *)&place, coll_sphere_moby_hits, count, 0, HIT_FROM_BLAST | 1, 2, 1,
-                             2.0f, 1.0f, 1.0f);
+    SendRadialMessageToMobys(data->owner, (void *)&place, coll_sphere_moby_hits, count, 0,
+                             HIT_FROM_BLAST | HIT_HURTS_HERO, 2, 1, 2.0f, 1.0f, 1.0f);
 }
 
 typedef struct JointTailData {
@@ -542,13 +546,13 @@ typedef struct JointTailData {
 
 /* Type 55 as a whole: its struct is not only of the data. */
 typedef struct JointTailParticle {
-    u8 unk_00;
-    u8 unk_01;
+    u8 type; /* 0x00 PART_TYPE_... */
+    u8 shape; /* 0x01 a line between two places (assumed) */
     u8 texture; /* 0x02 */
     u8 blend;
     s32 color; /* 0x04 */
     u8 spin;
-    u8 unk_09;
+    u8 unk_09; /* 0x09 as in PartBase */
     s16 timer;
     s32 end_color; /* 0x0C */
     Vec4 pos; /* 0x10; w: the width there */
@@ -573,8 +577,8 @@ JointTailParticle *spawn_joint_tail_particle(Moby *moby, u8 *joint, s32 color, s
         part->color = color;
         part->end_color = end_color;
         part->unk_09 = truncate_float_to_s32(0.4f) + 32;
-        part->blend = 72;
-        part->unk_01 = 3;
+        part->blend = PART_ADDS;
+        part->shape = 3;
         part->texture = *part_type_textures[PART_TYPE_JOINT_TAIL];
         moby_point_position(moby, joint, &part->pos);
         qcopy(&part->end, &part->pos);
@@ -589,7 +593,8 @@ JointTailParticle *spawn_joint_tail_particle(Moby *moby, u8 *joint, s32 color, s
     return part;
 }
 
-/* Type 55.
+/* Type 55, a tail at a joint of a moby: the end follows the joint like a rope of TAIL_LENGTH, and the width
+   flickers. It goes when the moby is gone.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/rendering_002712b8.c, FUN_L00_002726d8. */
 void update_joint_tail_particle(JointTailParticle *part) {
     JointTailData *data = &part->data;
@@ -694,8 +699,8 @@ unsigned char *spawn_ground_fire_particle(float *pos, unsigned char kind, unsign
     if (part != 0) {
         qcopy(&part->pos, pos);
         data = (GroundFireData *)part->data;
-        part->unk_09 = truncate_float_to_s32(0.0f) + 112;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(0.0f) + 112;
+        part->shape = 0;
         part->blend = PART_BLENDS;
         part->texture = part_type_textures[PART_TYPE_GROUND_FIRE][rand() & (FIRE_PICTURES - 1)];
         part->size = 21000.0f;
@@ -736,7 +741,7 @@ unsigned char *spawn_ground_fire_particle(float *pos, unsigned char kind, unsign
 
 extern unsigned char *particle_pool MACRO_ADDR;
 
-/* Type 58. While it burns it hits the hero, who is nearer than 0.3 and not 1.2 above it.
+/* Type 58. While it burns it hits a hero who is nearer than 0.3 in x and y and less than 1.2 above it.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/rendering_002712b8.c, FUN_L00_00272bc0. */
 void update_ground_fire_particle(Particle *part) {
     float place[4] __attribute__((aligned(16)));
@@ -785,7 +790,8 @@ void update_ground_fire_particle(Particle *part) {
                     FastVecSub(place, hero, &part->pos);
                     vec_scale_to_length(place, place, 1.0f);
                     place[2] = 1.0f;
-                    PostHitMessage((int)hero_struct->moby, data->owner, 1, &part->pos, place, data->damage);
+                    PostHitMessage((int)hero_struct->moby, data->owner, HIT_HURTS_HERO, &part->pos, place,
+                                   data->damage);
                 }
             }
             break;
@@ -830,14 +836,14 @@ unsigned char *spawn_timed_sprite_particle(float size, void *pos, int color, uns
         }
         qcopy(&part->pos, pos);
         part->color = color;
-        part->unk_09 = truncate_float_to_s32(1.0f) + 32;
+        part->draw_range = truncate_float_to_s32(1.0f) + 32;
         if (blends != 0) {
             part->blend = PART_BLENDS;
         } else {
             part->blend = PART_ADDS;
         }
         part->spin = spin;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->size = size * PART_SIZE_ONE;
         part->texture = *part_type_textures[type];
         part->timer = life;
@@ -845,7 +851,7 @@ unsigned char *spawn_timed_sprite_particle(float size, void *pos, int color, uns
     return (unsigned char *)part;
 }
 
-/* Type 59. */
+/* Type 59, a picture that stays for a while, at the hero if `follows_hero` is set. */
 void update_timed_sprite_particle(Particle *part) {
     TimedSpriteData *data = (TimedSpriteData *)part->data;
     if (data->follows_hero == 1) {
@@ -885,10 +891,10 @@ unsigned char *spawn_fading_glow_particle(float *pos, char *vel, int color, unsi
             data->hero_offset.z = part->pos.f[2] - hero->motion.pos.f[2];
         }
         part->color = color;
-        part->unk_09 = truncate_float_to_s32(1.0f) + 32;
+        part->draw_range = truncate_float_to_s32(1.0f) + 32;
         part->blend = PART_ADDS;
         part->spin = spin;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->size = size * PART_SIZE_ONE;
         part->texture = *part_type_textures[PART_TYPE_FLARE];
         part->timer = life;
@@ -896,7 +902,8 @@ unsigned char *spawn_fading_glow_particle(float *pos, char *vel, int color, unsi
     return (unsigned char *)part;
 }
 
-/* Type 60. */
+/* Type 60, a glow that moves in a straight line, with the hero if `follows_hero` is set, and fades out. It also goes
+   at the edge of the map. */
 void update_fading_glow_particle(Particle *part) {
     FadingGlowData *data = (FadingGlowData *)part->data;
     int clear_color;
@@ -924,16 +931,6 @@ void update_fading_glow_particle(Particle *part) {
 }
 
 extern float g_debug_camera[];
-
-typedef struct AnimatedGlowData {
-    Moby *moby; /* 0x00 */
-    float alpha; /* 0x04 */
-    float turn; /* 0x08: 0 to 1 */
-    short picture; /* 0x0C: 0 to 15 */
-    short joint; /* 0x0E */
-    float alpha_step; /* 0x10 */
-    float to_camera; /* 0x14: goes to 1 */
-} AnimatedGlowData;
 
 #define GLOW_SIZE 159600.0f /* Particle.size that it goes to */
 
@@ -1018,8 +1015,8 @@ unsigned char *spawn_dot_particle(void *pos, int life, int mode) {
         DotData *data = (DotData *)part->data;
         qcopy(&part->pos, pos);
         part->color = 0x7F7F4040;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = 30000.0f;
         part->spin = random_integer_below(255);
@@ -1033,7 +1030,8 @@ unsigned char *spawn_dot_particle(void *pos, int life, int mode) {
     return (unsigned char *)part;
 }
 
-/* Type 62. */
+/* Type 62, a dot that fades out by the same step each frame, on a moby if it belongs to one. DOT_STAYS keeps it as
+   it is. */
 void update_dot_particle(Particle *part) {
     DotData *data = (DotData *)part->data;
     int color;
@@ -1072,12 +1070,12 @@ unsigned char *spawn_ember_particle(void *pos, void *vel, float size, int life, 
         data = (EmberData *)part->data;
         qcopy(&part->pos, pos);
         if (vec_distance_xy(hero_pos, pos) < 80.0f) {
-            part->unk_09 = truncate_float_to_s32(1.0f) + 48;
+            part->draw_range = truncate_float_to_s32(1.0f) + 48;
         } else {
-            part->unk_09 = truncate_float_to_s32(1.0f) + 32;
+            part->draw_range = truncate_float_to_s32(1.0f) + 32;
         }
         part->blend = adds ? PART_ADDS : PART_BLENDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = part_type_textures[PART_TYPE_EMBER][1];
         part->color = color;
         part->size = size * PART_SIZE_ONE;
@@ -1099,7 +1097,8 @@ extern u32 floor_burst_bounce_chance SDATA(floor_burst_bounce_chance);
 extern f32 g_frame_time MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 
-/* Type 64. On Orxon it also leaves rings and green smoke on the floor.
+/* Type 64. It falls faster from the end of its timer on. On the floor it becomes a spark. On Orxon it also leaves a
+   ring there (one in 19) and green smoke (one in 9).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/rendering/002712b8.c, FUN_L00_00273a68. */
 void update_ember_particle(Particle *part) {
@@ -1149,7 +1148,7 @@ void update_ember_particle(Particle *part) {
         if (!random_integer_below(9)) {
             smoke_color = blend_color(0x7F000000, 0x7F000000 | (blue << 16) | (green << 8) | red,
                                       random_float_between(0.25f, 1.0f));
-            smoke_end_color = blend_color(0, 24320, random_float_between(0.5f, 1.0f));
+            smoke_end_color = blend_color(0, 0x5F00, random_float_between(0.5f, 1.0f));
             data->vel.f[0] = random_float_between(-1.0f, 1.0f);
             data->vel.f[1] = random_float_between(-1.0f, 1.0f);
             data->vel.f[2] = 0.0f;
@@ -1184,7 +1183,7 @@ void update_white_spark_particle(Particle *part) {
     part->size += time * -100.0f;
     FastVecAdd(&next, pos, data);
     if (data->vel[0] != 0.0f || data->vel[1] != 0.0f || data->vel[2] != 0.0f) {
-        if (coll_line(&part->pos, &next, 2, part, 0)) {
+        if (coll_line(&part->pos, &next, COLL_NO_SHAPES, part, 0)) {
             part->pos = collision_hit_point;
             clear_u64_value(data);
             part->size += part->size;
@@ -1239,9 +1238,9 @@ unsigned char *spawn_splat_particle(void *pos, int color, float size, float size
             value = color;
         }
         part->color = value;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32(2.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 1;
+        part->shape = 1;
         if (random_integer_below(256) & 1) {
             part->texture = part_type_textures[PART_TYPE_SPLAT][0];
         } else {
@@ -1282,7 +1281,7 @@ void update_splat_particle(Particle *part) {
 typedef struct OrbitTrailData {
     f32 offset[3]; /* 0x00: of a tail piece: goes out from the moby with its number */
     Moby *moby; /* 0x0C */
-    f32 yaw; /* 0x10: of the orbit */
+    f32 yaw; /* 0x10: of the orbit, around the x axis of the moby */
     f32 angle; /* 0x14: in the small circle around its place there */
     s16 number; /* 0x18 */
     s16 alpha_step; /* 0x1A */
@@ -1296,14 +1295,14 @@ typedef struct OrbitTrailData {
 /* another: leaves a tail, but does not move */
 
 typedef struct OrbitTrailParticle {
-    u8 unk_00;
-    u8 unk_01;
+    u8 type; /* 0x00 PART_TYPE_... */
+    u8 shape; /* 0x01 as in PartBase */
     u8 texture;
     u8 blend;
     u8 color[3]; /* 0x04 */
     s8 alpha;
     u8 spin;
-    u8 unk_09;
+    u8 unk_09; /* 0x09 as in PartBase */
     s16 timer; /* 0x0A */
     u8 size[4];
     u8 pos[16]; /* 0x10 */
@@ -1321,8 +1320,8 @@ unsigned char *spawn_orbit_trail_particle(float yaw, float angle, int moby, void
         data->yaw = yaw;
         data->angle = angle;
         part->color = color | 0x409B9B00;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = 52500.0f;
         part->spin = random_integer_below(255);
@@ -1347,8 +1346,8 @@ extern int decrement_packed_countdown_q(void *, int) __asm__("func_L00_0025A468"
 extern char *spawn_orbit_trail_particle_r(float, void *, void *, float, int, int, int,
                                           void *) __asm__("func_L00_00275248");
 
-/* Type 67. The head goes around the moby at 2.25 from its middle, across the z axis, and around that in a circle of
-   0.28; a piece of the tail stays, or moves out when it has an offset. */
+/* Type 67. The head goes around the x axis of the moby at 2.25 from its middle, and around that in a circle of 0.28; a
+   piece of the tail stays, or moves out when it has an offset. */
 void update_orbit_trail_particle(char *m) {
     OrbitTrailParticle *part = (OrbitTrailParticle *)m;
     OrbitTrailData *data = &part->data;
@@ -1415,7 +1414,7 @@ void update_orbit_trail_particle(char *m) {
     data->angle = FastAddRots(angle, turn);
 }
 
-/* Type 68: a line from a joint of a moby along the x axis of that joint, whose length and width flicker. */
+/* Type 68: a line from a joint of a moby against the x axis of that joint, whose length and width flicker. */
 void update_joint_ray_particle(char *m) {
     float matrix[16];
     float way[4];
@@ -1448,8 +1447,8 @@ unsigned char *spawn_flicker_particle(void *pos, void *vel, int alpha, int moby)
     if (part != 0) {
         qcopy(&part->pos, pos);
         data = (FlickerData *)part->data;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 112;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(4.0f) + 112;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = random_float_between(8000.0f, 50000.0f);
         part->spin = random_integer_below(256);
@@ -1468,7 +1467,7 @@ unsigned char *spawn_flicker_particle(void *pos, void *vel, int alpha, int moby)
     return (unsigned char *)part;
 }
 
-/* Type 69. */
+/* Type 69. With FLICKER_AT_MOBY it stays above the moby, but rises by 0.2 in each frame. */
 void update_flicker_particle(Particle *part) {
     FlickerData *data = (FlickerData *)part->data;
     float z;
@@ -1518,9 +1517,9 @@ unsigned char *spawn_footprint_particle(void *pos, int picture, float yaw) {
     if (part != 0) {
         qcopy(&part->pos, pos);
         part->color = 0x80404040;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 32;
+        part->draw_range = truncate_float_to_s32(2.0f) + 32;
         part->blend = PART_BLENDS;
-        part->unk_01 = 1;
+        part->shape = 1;
         part->texture = part_type_textures[PART_TYPE_FOOTPRINT][picture];
         part->spin = truncate_float_to_s32(yaw * 128.0f / DEG(180)) - 32;
         part->size = 147000.0f;
@@ -1612,9 +1611,9 @@ void update_three_phase_pulled_particle(Particle *part) {
 
 typedef struct MorphSparkData {
     f32 vel[3]; /* 0x00: nothing here reads this, or what follows, but spin_speed */
-    f32 unkC;
+    f32 unk_0C; /* 0x0C an argument of its spawn function: 0; not read */
     s32 kind; /* 0x10: below 0 they are twice as big */
-    s32 state; /* 0x14 */
+    s32 state; /* 0x14: -40, -1 or 0, chosen at random */
     s32 spin_speed; /* 0x18 */
     f32 size_step; /* 0x1C: a tenth or a twentieth of its size */
 } MorphSparkData;
@@ -1626,9 +1625,9 @@ unsigned char *spawn_morph_spark_particle(char *pos, char *vel, int kind, float 
     if (part) {
         qcopy(&part->pos, pos);
         part->color = 0x7FFFFFFF;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         if (kind >= 0) {
             part->size = random_float_between(20000.0f, 40000.0f);
         } else {
@@ -1641,7 +1640,7 @@ unsigned char *spawn_morph_spark_particle(char *pos, char *vel, int kind, float 
         qcopy(data, vel);
         data->state = 0;
         data->spin_speed = random_integer_below(12) - 6;
-        data->unkC = unkC;
+        data->unk_0C = unkC;
         data->size_step = part->size * 0.1f;
         if (kind >= 0) {
             data->size_step = part->size * 0.05f;
@@ -1689,7 +1688,7 @@ void update_weather_particle(Particle *part) {
     }
     if (part->pos.f[2] < ground) {
         step.q = part->pos.q;
-        spawn_ground_contact_effect_particle(&step);
+        spawn_rain_splash(&step);
         KillPart(part);
         return;
     }
@@ -1710,7 +1709,7 @@ void update_weather_particle(Particle *part) {
         }
         if (part->pos.f[2] < ground) {
             place.q = part->pos.q;
-            spawn_ground_contact_effect_particle(&place);
+            spawn_rain_splash(&place);
             KillPart(part);
             return;
         }
@@ -1762,7 +1761,8 @@ void update_spark_on_moby_particle(Particle *part) {
         return;
     }
     part->spin = *(char *)&part->spin + 1;
-    part->color = DefaultVtbl_DeleteMoby((float)part->timer / IntToFloat(def->life), def->color_end, def->color_start);
+    /* KEPT: FastTweenColor by another name. */
+    part->color = call_through_wrapper((float)part->timer / IntToFloat(def->life), def->color_end, def->color_start);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
     }
@@ -1780,7 +1780,8 @@ typedef struct DustData {
     s32 alpha_step; /* 0x1C */
 } DustData;
 
-/* Type 75: flies, falls, slows down and changes its size for its time, and then fades out. */
+/* Type 75: flies, falls, slows down and changes its size for its time, and then fades out.
+   BUG: the way it slows down is only right at 60 Hz. At 50 Hz, with less than 0.17 per frame, it turns back. */
 void update_dust_particle(Particle *part) {
     DustData *data = (DustData *)part->data;
     float slow;
@@ -1834,21 +1835,20 @@ void update_faint_smoke_particle(char *m) {
 }
 
 typedef struct MobyGlowData {
-    f32 start_size; /* 0x00 */
-    f32 target_size; /* 0x04 */
+    f32 end_size; /* 0x00 */
+    f32 start_size; /* 0x04 */
     s16 max_timer; /* 0x08 */
     s8 spin_speed; /* 0x0A */
     u8 max_alpha; /* 0x0B */
     f32 vel[3]; /* 0x0C */
     s32 moby; /* 0x18: the moby it goes around, or 0 */
-    f32 unk1C; /* from the target info of that moby; nothing here reads it */
+    f32 aim_height; /* 0x1C: of that moby; nothing here reads it */
 } MobyGlowData;
 
 /* Type 78: as type 53 (spawn_flare_particle) with no gravity, but it goes around a moby when it comes near.
-
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/rendering_002712b8.c, FUN_L00_00275910. */
 unsigned char *spawn_glow_around_moby_particle(void *pos, int life, int color, int mode, int spin_speed, float *vel,
-                                               int moby, float start_size, float target_size) {
+                                               int moby, float end_size, float start_size) {
     Particle *part = (Particle *)create_part(PART_TYPE_GLOW_AROUND_MOBY);
     if (part) {
         float *to;
@@ -1856,11 +1856,11 @@ unsigned char *spawn_glow_around_moby_particle(void *pos, int life, int color, i
         qcopy(&part->pos, pos);
         part->color = color;
         part->blend = PART_ADDS;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 32;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(4.0f) + 32;
+        part->shape = 0;
         part->texture = *part_type_textures[PART_TYPE_GLOW_AROUND_MOBY];
         part->timer = life;
-        part->size = start_size * PART_SIZE_ONE;
+        part->size = end_size * PART_SIZE_ONE;
         if (mode == FLARE_UPRIGHT) {
             part->spin = 0;
         } else if (mode == FLARE_TURNED_45) {
@@ -1868,17 +1868,17 @@ unsigned char *spawn_glow_around_moby_particle(void *pos, int life, int color, i
         } else {
             part->spin = random_integer_below(255);
         }
-        data->start_size = part->size;
-        data->target_size = target_size * PART_SIZE_ONE;
+        data->end_size = part->size;
+        data->start_size = start_size * PART_SIZE_ONE;
         data->max_timer = life;
         data->spin_speed = spin_speed;
         data->max_alpha = color >> 24;
         data->moby = moby;
-        data->unk1C = 0;
+        data->aim_height = 0;
         if (moby) {
-            unsigned char *info = get_moby_target_info_lvl(moby);
+            MobyTargetInfo *info = get_moby_target_info_lvl(moby);
             if (info)
-                data->unk1C = *(float *)(info + 16);
+                data->aim_height = info->aim_height;
         }
         to = data->vel;
         to[0] = vel[0];
@@ -1890,7 +1890,8 @@ unsigned char *spawn_glow_around_moby_particle(void *pos, int life, int color, i
 
 extern float proximity_correction_length_gp SDATA(proximity_correction_length_gp);
 
-/* Type 78: its size and alpha as in update_flare_particle. */
+/* Type 78: its size and alpha as in update_flare_particle.
+   BUG: "near" is tested without the sign: a moby far away towards lower x and y also counts. */
 void update_glow_around_moby_particle(char *m) {
     Particle *part = (Particle *)m;
     MobyGlowData *data = (MobyGlowData *)part->data;
@@ -1906,13 +1907,13 @@ void update_glow_around_moby_particle(char *m) {
         int max_alpha;
         int half_alpha;
         progress = (float)(data->max_timer - part->timer) / 5.0f;
-        part->size = data->target_size + ((data->start_size + data->target_size) * 0.5f - data->target_size) * progress;
+        part->size = data->start_size + ((data->end_size + data->start_size) * 0.5f - data->start_size) * progress;
         half_alpha = data->max_alpha >> 1;
         max_alpha = data->max_alpha;
         alpha = truncate_float_to_s32((float)max_alpha + (float)(half_alpha - max_alpha) * progress);
     } else {
         progress = (float)part->timer / IntToFloat(data->max_timer - FLARE_START);
-        part->size = data->start_size + ((data->start_size + data->target_size) * 0.5f - data->start_size) * progress;
+        part->size = data->end_size + ((data->end_size + data->start_size) * 0.5f - data->end_size) * progress;
         alpha = truncate_float_to_s32((float)(data->max_alpha >> 1) * progress + 0.0f);
     }
     pos = (char *)&part->pos;
@@ -2003,7 +2004,11 @@ typedef struct {
     DiscPlace misc_animations[MISC_ANIMATIONS]; /* 0xF8 */
 } DiscMiscAnimations;
 typedef struct {
-    char pad[344];
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+    char pad[328];
+#else
+    char pad[344]; /* 16 bytes more than in the US and PAL v1.00 versions */
+#endif
     int misc_animations[MISC_ANIMATIONS]; /* 0x158: addresses in the stash, 0 for none */
 } LevelMenuSystem;
 extern DiscMiscAnimations disc_table;

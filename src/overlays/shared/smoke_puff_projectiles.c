@@ -1,9 +1,11 @@
-/* The shot of the Blarg troopers, the smoke of the big axe robot and the bomb of Batalia, and a gun that an enemy
-   holds. */
+/* Things of the Blarg troopers. Their shot (class BLARG_SHOT), which the troopers of Eudora and Hoven and the guns of
+   the Planet Buster on Hoven fire. The gun that a trooper holds (GUN_499). And the smoke when such a trooper is gone,
+   which the bomb thrower of Batalia uses too. */
 #include "common.h"
 #include "structs/hero.h"
 #include "structs/hit_message.h"
 #include "structs/moby.h"
+#include "structs/hit_response.h"
 #include "game/moby/mobyutil.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "enums/level.h"
@@ -25,11 +27,11 @@ enum BlargShotState {
     BLARG_SHOT_IS_OVER = 1 /* it goes on for a quarter of its time, but does no more damage */
 };
 
-/* Shot of a Blarg trooper, or of the moby of class 255, whose shot is bigger, and red */
+/* Shot of a Blarg trooper, or of the moby of class 255, whose shot is bigger, and blue */
 typedef struct BlargShotVars {
     Vec4f velocity; /* 0x00 per frame */
     f32 spin; /* 0x10 a quarter turn per second at most, either way */
-    s32 unk14;
+    s32 unk_14; /* 0x14 only set to 0 */
     Moby *owner; /* 0x18 */
     s16 time; /* 0x1C frames left */
     s16 full_time; /* 0x1E */
@@ -41,7 +43,8 @@ typedef struct BlargShotVars {
 #define BIG_SHOT_OWNER 255 /* Moby.oclass */
 
 /* Makes a shot at `pos` that moves by `velocity` per frame, for `life` frames. 0 when there is no room for a moby.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002aee30.c, FUN_L04_002aee30. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002aee30.c, FUN_L04_002aee30. */
 void *spawn_blarg_trooper_projectile(void *owner_moby, void *pos, void *velocity, int life) {
     Moby *owner = (Moby *)owner_moby;
     Moby *m;
@@ -68,7 +71,7 @@ void *spawn_blarg_trooper_projectile(void *owner_moby, void *pos, void *velocity
         qcopy(&m->pos, p);
         qcopy(&vars->velocity, v);
         vars->spin = random_float_between(-(g_frame_time_r * DEG(90)), g_frame_time_r * DEG(90));
-        vars->unk14 = 0;
+        vars->unk_14 = 0;
         vars->time = life;
         vars->full_time = life;
         vars->hero_distance = fast_vec_dist(&m->pos, &g_hero_r.motion.pos);
@@ -93,13 +96,14 @@ extern f32 eudora_camera_pos[];
 extern Vec4 eudora_coll_hit_point;
 extern u8 eudora_coll_hit_normal[];
 
-/* HitInfo.flags (assumed: what it can hit) */
-#define HIT_FROM_BLARG 0x10001
-#define HIT_FROM_BIG_BLARG 0x50001
+/* HitInfo.flags of the shot; the lowest bit is HIT_HURTS_HERO. */
+#define HIT_FROM_BLARG (HIT_FROM_MOBY | HIT_HURTS_HERO)
+#define HIT_FROM_BIG_BLARG (HIT_FROM_MOBY | HIT_FROM_GUN | HIT_HURTS_HERO)
 
 /* A frame of the shot of a Blarg trooper: it flies on, makes its sound when it goes past the hero, and bursts into five
    sparks at what it hits. It is gone far from the camera, or outside of the level.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002aee30.c, FUN_L04_002af058. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002aee30.c, FUN_L04_002af058. */
 void blarg_trooper_projectile_update(struct Moby *m) {
     Vec4 old_pos;
     HitInfo hit;
@@ -111,6 +115,7 @@ void blarg_trooper_projectile_update(struct Moby *m) {
     f32 distance;
     s32 i;
 
+    /* How far from the camera it still goes on. */
     range = 64.0f;
     if (vars->owner->oclass == BIG_SHOT_OWNER)
         range = 128.0f;
@@ -133,6 +138,7 @@ void blarg_trooper_projectile_update(struct Moby *m) {
 
     sent_hit = 0;
     if (m->command == BLARG_SHOT_FLIES) {
+        /* The shot of a turret or a BIG_SHOT_OWNER does 3 damage, all others 1. */
         hit.source = m;
         if (vars->owner->oclass == BIG_SHOT_OWNER || vars->owner->oclass == MOBY_CLASS_TURRET) {
             hit.flags = HIT_FROM_BIG_BLARG;
@@ -147,9 +153,10 @@ void blarg_trooper_projectile_update(struct Moby *m) {
         sent_hit = &hit;
         hit.push.f[2] = 1.0f;
         hit.push.f[3] = HIT_PUSH_MARK;
-        hit.strength = hit.kind = 1;
+        hit.strength = hit.kind = HIT_KIND_SHOT;
         hit.source_class = m->oclass;
     }
+    /* Its time is over, but its light needs a while to go out. */
     if (FastDecTimer(&vars->time) && m->command == BLARG_SHOT_FLIES) {
         m->command = BLARG_SHOT_IS_OVER;
         vars->time = vars->full_time / 4;

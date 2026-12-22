@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int matches_first_moby_in_group(void *, int, int, int);
+extern int is_first_moby_in_group(void *, int, int, int);
 
 #endif /* OVERLAYS_L07_UMBRIS_MOBY_GROUP_FIRST_H */

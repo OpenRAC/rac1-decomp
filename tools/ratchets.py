@@ -47,15 +47,22 @@ FUNCTION = re.compile(r"^[A-Za-z_][\w \*]*\([^;{}#]*\)\s*\{", re.M)
 
 
 def uncommented_functions(text):
-    """The number of functions with no comment directly above them."""
-    masked = COMMENT.sub(lambda m: "\x01" + "\n" * m.group(0).count("\n"), text)
+    """The number of functions with no comment directly above them. Only a credit or a name is no comment."""
+
+    def mask(comment):
+        said = re.split(r"\b(?:Adapted|Ported) from", comment.group(0))[0]
+        mark = "\x01" if len(re.findall(r"\w+", said)) > 1 else ""
+        return mark + "\n" * comment.group(0).count("\n")
+
+    masked = COMMENT.sub(mask, text)
     # A comment after code on its line belongs to that code, not to the function below it.
     return sum(not re.search(r"^[ \t\x01]*\x01\s*\Z", masked[:m.start()], re.M) for m in FUNCTION.finditer(masked))
 
 
 def sources():
+    # The .inc files hold function bodies that several levels share.
     # Untracked files count too, so a check before `git add` agrees with CI. src/data/ has to name its address labels.
-    args = ["git", "ls-files", "-co", "--exclude-standard", "src/*.c"]
+    args = ["git", "ls-files", "-co", "--exclude-standard", "src/*.c", "include/overlays/*.inc"]
     out = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, check=True).stdout
     return [ROOT / f for f in out.split() if not f.startswith(("src/versions/", "src/libgcc/", "src/data/"))]
 

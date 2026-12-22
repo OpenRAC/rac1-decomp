@@ -5,7 +5,10 @@
 
 #include "common.h"
 
-extern void apply_linked_moby_relative_transforms(void *, void *, int);
-extern void capture_linked_moby_relative_transforms(char *, void *, int);
+struct Moby;
+struct MobyLink;
+
+extern void apply_linked_moby_relative_transforms(struct Moby *, struct MobyLink *, int);
+extern void capture_linked_moby_relative_transforms(struct Moby *, struct MobyLink *, int);
 
 #endif /* OVERLAYS_SHARED_LINKED_MOBY_TRANSFORMS_H */

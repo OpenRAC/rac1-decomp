@@ -44,6 +44,9 @@ and sweeps only from where it stands. In a fallen stage it has no attack.
 
 - A hit counts only while the shield is gone. Otherwise the shield flashes: its brightness goes to 255 and loses 20 a
   frame.
+- The shield (`draw_snagglebeast_shield`) is a sphere of radius 5.8 round joint 9, a little taller than
+  wide: 16 strips of 16 pieces. It closes from the bottom up, and is whole at 0.8 of its size. It makes what is behind it
+  brighter, and more so after a hit.
 - A Blaster shot does 0.2 damage. Classes 121 (a bomb) and 186 (a Doom Bot) do 1. Other hits do their own damage.
 - Hits from its own glow ball (class 1049), its own shock wave (1046) or without a sender do nothing.
 - When health passes a multiple of 20 going down, it goes to state 11, the shield grows, a looping sound starts and the
@@ -199,8 +202,8 @@ without an explosion. The group puts a dead mine back after its linger time.
 | 0xA4, 0xA8 | turn speeds | 0x8C | view range, 8 |
 | 0xAC | rise or sink timer | | |
 
-The names config calls class 871 a bolt crate. That is wrong: the game's own text is "Moby 871 could not find mines for
-group %d".
+The game's own text for class 871 is "Moby 871 could not find mines for group %d". Some lists from outside call it a bolt
+crate, which is wrong.
 
 ## Arena pillar
 

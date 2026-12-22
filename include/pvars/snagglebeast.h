@@ -18,7 +18,7 @@ enum SnagglebeastState {
     SNAGGLEBEAST_CHASES = 5,
     SNAGGLEBEAST_LEAVES_PIT = 6, /* the same code, right after it climbed out */
     SNAGGLEBEAST_TURNS = 7, /* on the spot */
-    SNAGGLEBEAST_SUCKS = 8, /* pulls the hero in and shakes ammo out of him */
+    SNAGGLEBEAST_SUCKS = 8, /* pulls the hero in and shakes ammo out of them */
     SNAGGLEBEAST_BREAKS_PILLAR = 9, /* the one that the hero stands on */
     SNAGGLEBEAST_DIES = 10,
     SNAGGLEBEAST_IS_HURT = 11, /* it lost a part of the health meter */
@@ -120,7 +120,7 @@ typedef struct SnagglebeastVars {
     s32 start_waypoint; /* 0x1C0 no code reads it */
     u8 hero_caught; /* 0x1C4 */
     u8 shield_mode; /* 0x1C5 SHIELD_* */
-    u8 shield_brightness; /* 0x1C6 255 after a hit, then it fades; draw_snagglebeast_sphere_quad_strips reads it */
+    u8 shield_brightness; /* 0x1C6 255 after a hit, then it fades; draw_snagglebeast_shield reads it */
     u8 wants_suction; /* 0x1C7 */
     f32 shield_size; /* 0x1C8 0 to 1 */
     s32 reward_moby; /* 0x1CC the infobot shown when it dies, -1 none */

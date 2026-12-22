@@ -1,14 +1,16 @@
+/*
+ * Small functions for numbers and vectors: scaling for the length of a frame, timers, trigonometry, vectors and
+ * colours. Most are assembly for the FPU or the VU0. See "Frames and time" in docs/game/gameplay.md for the first
+ * of them.
+ *
+ * fastfunc.cpp in the original source; text 0x1F9810-0x1FAA28. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
-
-/*
- * fastfunc.cpp in the original source; text 0x1F9810-0x1FAA28.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 /* All of the assembly here was written by hand: the compiler would use other registers and no empty instructions. The
    first seven multiply with a number for how long this frame is (the game runs with 50 or 60 pictures a second, and
@@ -23,7 +25,7 @@ ASM_FUNC("asm/handwritten/text", func_001F9840);
    frame, so at 50 a time that is set with it lasts 1.44 times as long. On a count of frames it gives 1/60 seconds. */
 ASM_FUNC("asm/handwritten/text", func_001F9850);
 
-/* multiply_global_factor: x * g_frame_scale_sq, for an acceleration. */
+/* scale_by_frame_scale_sq: x * g_frame_scale_sq, for an acceleration. */
 ASM_FUNC("asm/handwritten/text", func_001F9878);
 
 /* scale_ticks_by_frame_scale_sq: the same as scale_ticks for the square. */
@@ -82,7 +84,7 @@ LINKER_REMNANT("asm/remnants/text", func_001F9B48);
 /* square_root: the square root. */
 ASM_FUNC("asm/handwritten/text", func_001F9B50);
 
-/* subtract_integer_with_clamp: a - b, but not below 0. */
+/* absolute_int: x without its sign (assumed: all callers give one number and use it that way). */
 ASM_FUNC("asm/handwritten/text", func_001F9B70);
 
 /* x without its sign. */

@@ -41,7 +41,7 @@ float item_selector_hud_activation_blocked[] DATA_SECTION(D_L12_0015F674) = {
 #include "data_inc/l12/D_L12_0015F674.inc"
 };
 
-u32 hoven_cinematic_mode[2] DATA_SECTION(D_L12_0015F6A8) = {0};
+u32 hoven_game_mode[2] DATA_SECTION(D_L12_0015F6A8) = {0};
 
 u32 hoven_frame_count[26] DATA_SECTION(D_L12_0015F6B0) = {0};
 
@@ -233,7 +233,7 @@ u32 hoven_mobys[] DATA_SECTION(D_L12_00160058) = {
 #include "data_inc/l12/D_L12_00160058.inc"
 };
 
-u32 hoven_camera_points[] DATA_SECTION(D_L12_0016016C) = {
+u32 hoven_cuboids[] DATA_SECTION(D_L12_0016016C) = {
 #include "data_inc/l12/D_L12_0016016C.inc"
 };
 
@@ -673,23 +673,23 @@ u32 l12_spark_scatter_table_index_and_mode DATA_SECTION(D_L12_0016194C) =
 #include "data_inc/l12/D_L12_0016194C.inc"
     ;
 
-float hoven_anklebiter_nonlethal_knockback_z_scale_gp DATA_SECTION(D_L12_00161950) =
+float anklebiter_hit_rise_speed DATA_SECTION(D_L12_00161950) =
 #include "data_inc/l12/D_L12_00161950.inc"
     ;
 
-float hoven_anklebiter_nonlethal_knockback_scale_gp DATA_SECTION(D_L12_00161954) =
+float anklebiter_hit_speed DATA_SECTION(D_L12_00161954) =
 #include "data_inc/l12/D_L12_00161954.inc"
     ;
 
-float hoven_anklebiter_leap_launch_speed DATA_SECTION(D_L12_00161958) =
+float anklebiter_drop_speed DATA_SECTION(D_L12_00161958) =
 #include "data_inc/l12/D_L12_00161958.inc"
     ;
 
-float hoven_anklebiter_leap_gravity[] DATA_SECTION(D_L12_0016195C) = {
+float anklebiter_drop_gravity[] DATA_SECTION(D_L12_0016195C) = {
 #include "data_inc/l12/D_L12_0016195C.inc"
 };
 
-u32 l12_anklebiter_tuning_preset[] DATA_SECTION(D_L12_00161968) = {
+u32 anklebiter_suck_anims[] DATA_SECTION(D_L12_00161968) = {
 #include "data_inc/l12/D_L12_00161968.inc"
 };
 
@@ -725,7 +725,7 @@ u32 planetbuster_engaged[] DATA_SECTION(D_L12_00161A34) = {
 #include "data_inc/l12/D_L12_00161A34.inc"
 };
 
-float water_reservoir_spin_speed DATA_SECTION(D_L12_00161A4C) =
+float water_reservoir_glow_speed DATA_SECTION(D_L12_00161A4C) =
 #include "data_inc/l12/D_L12_00161A4C.inc"
     ;
 
@@ -737,11 +737,11 @@ float water_reservoir_spray_spread[] DATA_SECTION(D_L12_00161A54) = {
 #include "data_inc/l12/D_L12_00161A54.inc"
 };
 
-float water_reservoir_effect_delta_fourth_component_range_start_gp DATA_SECTION(D_L12_00161A60) =
+float water_reservoir_drop_size_min DATA_SECTION(D_L12_00161A60) =
 #include "data_inc/l12/D_L12_00161A60.inc"
     ;
 
-float water_reservoir_effect_delta_fourth_component_range_end_gp DATA_SECTION(D_L12_00161A64) =
+float water_reservoir_drop_size_max DATA_SECTION(D_L12_00161A64) =
 #include "data_inc/l12/D_L12_00161A64.inc"
     ;
 
@@ -749,7 +749,7 @@ u32 D_L12_00161A68 DATA_SECTION(D_L12_00161A68) =
 #include "data_inc/l12/D_L12_00161A68.inc"
     ;
 
-char water_reservoir_effect_delta_scale_divisor_gp[4] DATA_SECTION(D_L12_00161A6C) =
+char water_reservoir_drop_ticks[4] DATA_SECTION(D_L12_00161A6C) =
 #include "data_inc/l12/D_L12_00161A6C.inc"
     ;
 
@@ -765,15 +765,15 @@ u32 l12_water_reservoir_spark_table_selector DATA_SECTION(D_L12_00161A78) =
 #include "data_inc/l12/D_L12_00161A78.inc"
     ;
 
-float water_reservoir_unmirrored_effect_spawn_z_offset_gp DATA_SECTION(D_L12_00161A7C) =
+float water_reservoir_drop_bottom DATA_SECTION(D_L12_00161A7C) =
 #include "data_inc/l12/D_L12_00161A7C.inc"
     ;
 
-float water_reservoir_effect_delta_z_reference_gp DATA_SECTION(D_L12_00161A80) =
+float water_reservoir_drop_middle DATA_SECTION(D_L12_00161A80) =
 #include "data_inc/l12/D_L12_00161A80.inc"
     ;
 
-float water_reservoir_mirrored_effect_spawn_z_offset_gp DATA_SECTION(D_L12_00161A84) =
+float water_reservoir_drop_top DATA_SECTION(D_L12_00161A84) =
 #include "data_inc/l12/D_L12_00161A84.inc"
     ;
 
@@ -1003,7 +1003,7 @@ float planetbuster_sway_amplitude DATA_SECTION(D_L12_00161FB0) =
 #include "data_inc/l12/D_L12_00161FB0.inc"
     ;
 
-u32 l12_planetbuster_maximus_proximity_fire_counter[3] DATA_SECTION(D_L12_00161FB4) = {0};
+u32 planetbuster_near_ticks[3] DATA_SECTION(D_L12_00161FB4) = {0};
 
 u32 planetbuster_fall_pos[4] DATA_SECTION(D_L12_00161FC0) = {0};
 
@@ -1057,7 +1057,7 @@ float D_L12_0016215C DATA_SECTION(D_L12_0016215C) =
 #include "data_inc/l12/D_L12_0016215C.inc"
     ;
 
-float hoven_scrolling_layer_phase_rates DATA_SECTION(D_L12_00162160) =
+float hoven_layer_scroll_rates DATA_SECTION(D_L12_00162160) =
 #include "data_inc/l12/D_L12_00162160.inc"
     ;
 
@@ -1065,7 +1065,7 @@ float D_L12_00162164[] DATA_SECTION(D_L12_00162164) = {
 #include "data_inc/l12/D_L12_00162164.inc"
 };
 
-u32 hoven_layer_colors_scaled[2] DATA_SECTION(D_L12_00162170) = {0};
+u32 hoven_layer_colors_are_scaled[2] DATA_SECTION(D_L12_00162170) = {0};
 
 u32 hoven_layer_uv_scroll DATA_SECTION(D_L12_00162178) = 0;
 

@@ -12,15 +12,17 @@ enum MineState {
     MINE_CHASES = 16
 };
 
+#define MINE_GOES_OFF 1 /* Moby.command: it explodes in this frame */
+
 /* Mine, the thing that the Mine Glove throws */
 typedef struct MineVars {
     Vec4 velocity; /* 0x00 per frame */
-    Vec4 impact; /* 0x10 where it will come down */
-    Vec4 impact_normal; /* 0x20 the slope there */
+    Vec4 landing; /* 0x10 where it will come down */
+    Vec4 landing_normal; /* 0x20 the slope there */
     Moby *owner; /* 0x30 the glove */
     s16 arm_timer; /* 0x34 frames until it is armed */
     s16 released; /* 0x36 the glove let go: the mark on the ground is no longer needed */
-    f32 spin_a; /* 0x38 turns per frame */
+    f32 spin_a; /* 0x38 an angle per frame; only written, as the next one */
     f32 spin_b; /* 0x3C */
     f32 chase_speed; /* 0x40 per frame */
     u8 pad44[4];

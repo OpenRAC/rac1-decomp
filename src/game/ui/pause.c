@@ -1,3 +1,19 @@
+/*
+ * The menu: its pages, the screens on them, and what each screen shows and does. The executable uses this file for
+ * the menu of the title screen. In a level the frame of the menu is in src/overlays/shared/pause_menu.c, but it
+ * runs the same screens.
+ *
+ * A page (MenuPage) has up to 14 panels that hang in front of the camera, and a screen (MenuScreen) on each. A
+ * screen has a function each to open, update, draw and close it; most of this file is those functions, in groups:
+ * lists of texts, grids of items, the map and the missions, sound and options, pictures from the disc, the credits,
+ * the memory card, Ratchet and his gear, and the helper who talks to the player.
+ *
+ * After the menu come a few functions that start a new game or save one, and the drawing of the shadows as volumes.
+ * See docs/game/ui.md.
+ *
+ * pause.cpp in the original source; text 0x219C08-0x228A58. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
@@ -9,6 +25,7 @@
 #include "structs/records.h"
 #include "structs/pad.h"
 #include "structs/moby.h"
+#include "structs/moby_anim.h"
 #include "structs/misc.h"
 #include "structs/freeze_screen.h"
 #include "structs/menu.h"
@@ -54,8 +71,14 @@
 #include "structs/level_memory.h"
 #include "enums/hud_icon.h"
 #include "structs/map.h"
+#include "structs/draw.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
 #include "enums/card_menu.h"
+
+/* The menu uses the memory card only when it had nothing to do for so many updates. */
+#define CARD_QUIET_TIME 11
+
 extern SoundVoices voice_pool;
 extern DiscTable disc_table;
 extern int g_game_language MACRO_ADDR;
@@ -107,12 +130,6 @@ extern Hero g_hero;
 extern int panel_clear_color SDATA(panel_clear_color);
 extern MenuPage *current_menu_page NOT_SDA;
 
-/*
- * pause.cpp in the original source; text 0x219C08-0x228A58.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 
 extern MapState level_map_selection;
 
@@ -124,7 +141,8 @@ extern s32 active_camera_basis_column1_x;
 extern s32 active_camera_basis_column2_x;
 
 /* Puts the camera where the menu needs it: in the middle of the level, level and without a turn.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218d10.c, FUN_00218d10. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/rendering/fun_00218d10.c, FUN_00218d10. */
 void reset_active_camera_position_and_basis(void) {
     gCamera.pos.f[0] = 256.0f;
     gCamera.pos.f[2] = 64.0f;
@@ -148,12 +166,12 @@ extern MenuScreen pause_goodies_tab;
 extern int help_history_selected_index;
 extern int update_mission_list_i(void) __asm__("func_0020C7A0");
 
-extern void update_skill_point_and_gold_weapon_menu_entries(void);
+extern void update_goodies_list(void);
 
-/* Opens the menu, in the state that it should start with (MENU_OPEN, MENU_OPEN_MAP, 35 or 45 and so on), and stops the
+/* Opens the menu, in the state that it should start with (MENU_OPEN, MENU_OPEN_MAP and so on), and stops the
    sounds and the music. Not while the camera belongs to something else: then it only notes that the menu was asked
    for. The page with the goodies is only in the list when there are goodies to see. */
-void PauseAllSounds(int state) {
+void open_pause_menu(int state) {
     snd_PauseAllSoundsInGroup(29);
     music_Pause(0);
     snd_FlushSoundCommands();
@@ -161,13 +179,13 @@ void PauseAllSounds(int state) {
         pause_blocked_by_camera = 1;
         return;
     }
-    if (last_weapon_id == 36) {
-        last_weapon_id = 0;
+    if (chosen_items == ITEM_DEVASTATOR_36) {
+        chosen_items = 0;
     }
     /* KEPT: one pointer per group; with one for the whole function the code is different. */
     {
         MenuSystem *menu = &menu_system;
-        menu->unk134 = g_current_level_index == LEVEL_GEMLIK || help_stats_base != 0;
+        menu->head_is_locked = g_current_level_index == LEVEL_GEMLIK || help_stats_base != 0;
     }
     {
         MenuSystem *menu = &menu_system;
@@ -175,12 +193,12 @@ void PauseAllSounds(int state) {
     }
     {
         MenuSystem *menu = &menu_system;
-        menu->has_goodies = challenge_mode != 0 || challenge_mode_count != 0 || menu->unkF8 != 0;
+        menu->has_goodies = challenge_mode != 0 || challenge_mode_count != 0 || menu->goodies_always != 0;
     }
     {
         MenuSystem *menu = &menu_system;
         MenuScreen *first = &pause_menu_chain_head;
-        menu->unkDC = state == 35;
+        menu->credits_only = state == MENU_CREDITS;
         first->data.list.up = menu->has_goodies ? &pause_goodies_tab : &pause_menu_chain_tail;
     }
     {
@@ -203,21 +221,21 @@ void PauseAllSounds(int state) {
     }
     update_mission_list_i();
     help_history_selected_index = 0;
-    update_skill_point_and_gold_weapon_menu_entries();
+    update_goodies_list();
     {
         MenuSystem *menu = &menu_system;
         menu->card_icon_hidden = 1;
-        menu->unk140 = 0;
+        menu->loaded_class = 0;
     }
 }
 
 LINKER_REMNANT("asm/remnants/text", func_00219E48);
 
 /* Opens the menu of the title screen. */
-void enter_main_menu(void) {
+void open_title_menu(void) {
     MenuSystem *menu = &menu_system;
     g_game_mode = GAME_MODE_MENU;
-    menu->state = 45;
+    menu->state = MENU_OPEN_TITLE;
     menu->close_request = MENU_STAYS_OPEN;
     menu->background = 0;
     menu->update_count = 0;
@@ -226,25 +244,25 @@ void enter_main_menu(void) {
 
 extern MenuPage pause_menu_start_page; /* page made current and next at init */
 extern u8 menu_light_direction[];
-extern u8 D_0019C260_19E90[] __asm__("D_0019C260");
+extern u8 menu_second_light_direction[] __asm__("D_0019C260"); /* menu_light_direction + 16 */
 extern LevelMemory level_resource_buffers;
 extern s32 current_vu_chain MACRO_ADDR;
-extern void D_0023B578();
+extern void settle_attachment_weight_and_update(Moby *moby);
 extern u8 menu_light_direction_init MACRO_ADDR;
 extern u8 menu_light_color_init MACRO_ADDR;
 
 
 extern void initialize_menu_stream_buffers(int);
 
+/* The two draw lists of the level get this much memory; the menu uses what is left. The first piece has a part that
+   is not used, then the first four of the stream buffers, and the second the background and one more of them. */
 #define MENU_DRAW_LIST_SIZE 0xA0000
-
-/* Moby.flags of a panel: without this the panel is drawn (assumed). */
-#define PANEL_FLAG_2 2
+#define BEFORE_STREAM_BUFFERS 0x30000
 
 /* Sets up the menu of the title screen: the start page, the light, the memory and the 14 panels, each at the end of
    its animation.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_00218f98.c, FUN_00218f98. */
-void initialize_menu_preview_scene(void) {
+void initialize_title_menu(void) {
     int i;
     int buffer, background, help_text, packed_picture;
 
@@ -256,21 +274,21 @@ void initialize_menu_preview_scene(void) {
     FastVecScale((s32)menu_light_direction, (s32)&menu_light_direction_init, 1.0f);
     qcopy(menu_light_direction - 16, &menu_light_color_init);
     qzero(menu_light_direction + 32);
-    qzero(D_0019C260_19E90);
-    VU1_syncChain(1);
+    qzero(menu_second_light_direction);
+    VU1_syncChain(CHAIN_END);
     sce_gs_sync_v(0);
     buffer = level_resource_buffers.draw_lists[0] + MENU_DRAW_LIST_SIZE;
     background = level_resource_buffers.draw_lists[1] + MENU_DRAW_LIST_SIZE;
-    help_text = buffer + 0x30000;
-    packed_picture = background + 0xE0000;
-    menu_system.unkFC = help_text + 0xC1000;
+    help_text = buffer + BEFORE_STREAM_BUFFERS;
+    packed_picture = background + MENU_BACKGROUND_SIZE;
+    menu_system.free_memory = help_text + STREAM_BUFFERS_SIZE;
     game_frame_counter++;
-    menu_system.unk100 = packed_picture + STREAMED_PICTURE_SIZE;
+    menu_system.free_memory_2 = packed_picture + STREAMED_PICTURE_SIZE;
     current_vu_chain = MENU_DRAW_LIST_SIZE;
-    menu_system.unk104 = buffer;
+    menu_system.memory = buffer;
     menu_system.background = background;
     menu_system.help_text_buffer = help_text;
-    menu_system.unk10C = packed_picture;
+    menu_system.picture_buffer = packed_picture;
     initialize_menu_stream_buffers(1);
     VU1_initChain();
     menu_system.saved_texture_start = g_gs_texture_allocation_start;
@@ -280,8 +298,8 @@ void initialize_menu_preview_scene(void) {
             panel_slots[i] = panel;
             if (panel != 0) {
                 int anim;
-                panel->flags &= ~PANEL_FLAG_2;
-                panel_slots[i]->update = (void *)D_0023B578;
+                panel->flags &= ~MOBY_NO_UPDATE;
+                panel_slots[i]->update = (void *)settle_attachment_weight_and_update;
                 panel_slots[i]->pos.x = gCamera.pos.f[0];
                 panel_slots[i]->pos.y = gCamera.pos.f[1];
                 panel_slots[i]->pos.z = gCamera.pos.f[2];
@@ -296,12 +314,18 @@ void initialize_menu_preview_scene(void) {
 }
 
 
+/* In updates of the menu, one in each frame. */
+#define MENU_SHORTEST 10
+#define MENU_TURN_TIME 12 /* from one page to the next */
+#define MENU_CLOSE_TIME 2
+#define COUNT_MAX 32000 /* where the counters of updates stop */
+
 /* Closes the menu, but not in its first 10 updates: tells every screen, removes the panels, and lets the menu run two
    frames more in state MENU_CLOSING. */
 void close_menu_system(void) {
     MenuSystem *menu = &menu_system;
 
-    if (menu->update_count < 10) {
+    if (menu->update_count < MENU_SHORTEST) {
         return;
     }
     /* KEPT: one pointer per block; with one for the whole function the code is different. */
@@ -333,7 +357,7 @@ void close_menu_system(void) {
     {
         MenuSystem *menu = &menu_system;
         menu->state = MENU_CLOSING;
-        menu->timer = 2;
+        menu->timer = MENU_CLOSE_TIME;
     }
 }
 
@@ -341,10 +365,11 @@ void close_menu_system(void) {
 extern s32 vu1_chain_reserved_bytes MACRO_ADDR;
 
 
-/* One frame of the menu of the title screen. While it closes it waits for the disc and then starts the game. While it
-   is open the panels turn when the page changes, and after that every screen of the page gets its update.
+/* One frame of the menu of the title screen. While it closes it waits for the disc, gives the memory back and
+   returns to the title screen. While it is open the panels turn when the page changes, and after that every screen of
+   the page gets its update.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_002192a8.c, FUN_002192a8. */
-void update_menu_system(void) {
+void update_title_menu(void) {
     s32 i;
     s32 j;
     s32 k;
@@ -354,14 +379,14 @@ void update_menu_system(void) {
     MenuScreen *focus;
 
     menu_system.update_count = menu_system.update_count + 1;
-    if (menu_system.update_count > 32000) {
-        menu_system.update_count = 32000;
+    if (menu_system.update_count > COUNT_MAX) {
+        menu_system.update_count = COUNT_MAX;
     }
     reset_active_camera_position_and_basis();
     if (menu_system.select_cooldown != 0) {
         menu_system.select_cooldown = menu_system.select_cooldown - 1;
     }
-    if (memory_card_state.state < 3 && memory_card_state.job < 0) {
+    if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0) {
         menu_system.card_idle_frames = menu_system.card_idle_frames + 1;
     } else {
         menu_system.card_idle_frames = 0;
@@ -376,19 +401,19 @@ void update_menu_system(void) {
         if (cd_read_active[0] != 0) {
             return;
         }
-        vu1_chain_reserved_bytes = 0x1E000;
+        vu1_chain_reserved_bytes = 120 * 1024; /* so much of a draw list stays free at its end */
         select_level_vu_chain();
         UpdateFog();
         space_load_in_progress = 1;
         menu_system.help_text_buffer = 0;
-        menu_system.unk10C = 0;
-        menu_system.unk104 = 0;
+        menu_system.picture_buffer = 0;
+        menu_system.memory = 0;
         menu_system.background = 0;
         g_game_mode = GAME_MODE_PLAY;
         return;
     }
-    if (menu_system.state == MENU_OPEN || menu_system.state == 45) {
-        initialize_menu_preview_scene();
+    if (menu_system.state == MENU_OPEN || menu_system.state == MENU_OPEN_TITLE) {
+        initialize_title_menu();
     }
     if (mode_freeze_flags & CARD_FLAG_REMOVED) {
         mode_freeze_init(FREEZE_CARD, menu_system.current, 0);
@@ -410,9 +435,9 @@ void update_menu_system(void) {
         }
     } else if (menu_system.next != 0) {
         if (menu_system.current == menu_system.next) {
-            Moby_PlaySound(3, 17, panel_slots[0]);
+            Moby_PlaySound(MENU_SOUND_SAME_PAGE, MENU_SOUND_FLAGS, panel_slots[0]);
         } else {
-            Moby_PlaySound(4, 17, panel_slots[0]);
+            Moby_PlaySound(MENU_SOUND_PAGE, MENU_SOUND_FLAGS, panel_slots[0]);
         }
         for (i = 0; i < MENU_PANELS; i++) {
             screen = menu_system.current->screens[i];
@@ -438,7 +463,7 @@ void update_menu_system(void) {
             }
         }
         menu_system.state = MENU_SWITCHING;
-        menu_system.timer = 12;
+        menu_system.timer = MENU_TURN_TIME;
         menu_system.previous = menu_system.current;
         menu_system.current = 0;
     }
@@ -479,7 +504,7 @@ extern void draw_menu_flashing_panel();
 /* Draws the menu of the title screen: what flies behind it, then the panels, and on each panel its screen. Most
    screens are drawn to a texture first, which is then put on the panel. It is the same code as draw_pause_menu_pages
    of the levels. */
-void render_level_effects_and_screen_sprites(void) {
+void draw_title_menu_pages(void) {
     Vec4 frame_vectors[4];
     /* FAKEMATCH: nothing uses these 80 bytes, but the stack of the game has them. */
     Vec4 unused[5];
@@ -712,6 +737,12 @@ int Pause_PageInput(MenuScreen *screen) {
 #define ICON_ROW_HEIGHT 594
 #endif
 
+#define ICON_SIZE (32 * 16)
+#define ICON_FRAME 48 /* how far the frame of the chosen one goes out */
+#define ICON_FRAME_INSIDE 16
+#define ICONS_TOP 82 /* the first icon when all of them fit */
+#define ICONS_TOP_OF_MANY 386 /* and when they do not */
+
 /* A list of icons, one above the other: Up and Down choose one, and the list moves so that the one before and the one
    after it can be seen too. Places are in 1/16 of a pixel. */
 int update_menu_icon_list(MenuScreen *screen) {
@@ -743,13 +774,13 @@ int update_menu_icon_list(MenuScreen *screen) {
             }
         }
         if (screen->data.icons.cursor != old) {
-            Moby_PlaySound(1, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
         }
     }
     {
         int height = screen->height * 16;
         if (height / ICON_ROW_HEIGHT >= screen->data.icons.count) {
-            screen->data.icons.first_y = 82;
+            screen->data.icons.first_y = ICONS_TOP;
         } else {
             int rows = (height - 40) / ICON_ROW_HEIGHT;
             int before_last;
@@ -763,17 +794,20 @@ int update_menu_icon_list(MenuScreen *screen) {
             if (screen->data.icons.first_row < screen->data.icons.cursor - before_last) {
                 screen->data.icons.first_row = screen->data.icons.cursor - before_last;
             }
-            screen->data.icons.first_y = 386 - screen->data.icons.first_row * ICON_ROW_HEIGHT;
+            screen->data.icons.first_y = ICONS_TOP_OF_MANY - screen->data.icons.first_row * ICON_ROW_HEIGHT;
         }
     }
     return 0;
 }
 
 
+/* The frame of a chosen icon: a yellow that gets lighter and darker, once in 64 frames. */
+#define PULSE_COLOUR ((absolute_int((game_frame_counter & 63) - 32) + 64) * 0x10202 | 0x80000000)
+
 /* Draws the list of icons. The chosen one has a frame that gets lighter and darker, and an arrow shows that there is
    more above or below. */
 int draw_menu_icon_list(MenuScreen *screen) {
-    int x = (screen->width * 16 - 512) >> 1;
+    int x = (screen->width * 16 - ICON_SIZE) >> 1;
     int y = screen->data.icons.first_y;
     int top = y;
     int i;
@@ -783,14 +817,12 @@ int draw_menu_icon_list(MenuScreen *screen) {
         struct MenuIconRow *row = &screen->data.icons.list[i];
 
         if (screen->data.icons.cursor == i) {
-            append_screen_rect_packet(
-                x - 48, y - 48, x + 560, y + 560,
-                (unsigned int)((subtract_integer_with_clamp((game_frame_counter & 63) - 32) + 64) * 0x10202 |
-                               0x80000000),
-                1);
-            append_screen_rect_packet(x - 16, y - 16, x + 528, y + 528, panel_clear_color, 1);
+            append_screen_rect_packet(x - ICON_FRAME, y - ICON_FRAME, x + (ICON_SIZE + ICON_FRAME),
+                                      y + (ICON_SIZE + ICON_FRAME), (unsigned int)PULSE_COLOUR, 1);
+            append_screen_rect_packet(x - ICON_FRAME_INSIDE, y - ICON_FRAME_INSIDE, x + (ICON_SIZE + ICON_FRAME_INSIDE),
+                                      y + (ICON_SIZE + ICON_FRAME_INSIDE), panel_clear_color, 1);
         }
-        draw_hud_sprite_subpixel(GetIconFrame(row->icon, row->frame), x, y, 512, 512, 128);
+        draw_hud_sprite_subpixel(GetIconFrame(row->icon, row->frame), x, y, ICON_SIZE, ICON_SIZE, 128);
         y += ICON_ROW_HEIGHT;
     }
     if (top < 0) {
@@ -802,7 +834,7 @@ int draw_menu_icon_list(MenuScreen *screen) {
         draw_hud_sprite_flipped(GetIconFrame(HUD_ICON_MENU_PARTS, 6), x >> 4, screen->height - 18, 32, 16, 128);
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 extern struct MenuTextItem title_options_items_with_video[];
@@ -826,7 +858,7 @@ extern MenuOption cheat_toggle_menu_items[];
 
 /* Fills the list of the cheats with the ones that the player has found. The order of the list is in
    cheat_menu_ids_init, which ends with -1. */
-int rebuild_configured_text_label_list(void) {
+int build_cheat_list(void) {
     int cheats[8];
     int texts[7];
     int i, count;
@@ -859,7 +891,7 @@ int leave_menu_choice_list(void) {
 }
 
 /* A label opens: it shows its text at once, without a fade. */
-int clear_menu_selected_index(MenuScreen *screen) {
+int enter_menu_label(MenuScreen *screen) {
     screen->data.label.fade_timer = -1;
     return 0;
 }
@@ -915,7 +947,7 @@ static inline void move_from_shadow(FontWindow *window) {
 /* Draws a label: finds its text (one text, the help of an entry, or a row of a table), fades to the new text when it
    changes, and draws it with a shadow. A text that is too high for the panel scrolls, for ever, and is then drawn
    twice. */
-int render_configured_text_label(MenuScreen *screen) {
+int draw_menu_label(MenuScreen *screen) {
     extern void disable_font_color_codes(void);
     extern void enable_font_color_codes(void);
     char buf[64];
@@ -924,22 +956,22 @@ int render_configured_text_label(MenuScreen *screen) {
     FontWindow first;
     char *text = str_default;
     unsigned char *glyphs = normal_font_metrics;
-    int font = 1;
+    int font = EFFECT_TEXTURE_FONT;
     int font_flags, flags, source, draw_flags, content, variant = 0, y, x, colour, timer, window_flags;
     /* All 64 bits of the TEX0 of the font: with an int the console still has them, a PC does not. */
     long texture;
 
     font_flags = screen->data.label.flags;
     if (font_flags & LABEL_LARGE_FONT) {
-        font = 3;
+        font = EFFECT_TEXTURE_FONT_LARGE;
         glyphs = large_font_metrics;
     }
     if (font_flags & LABEL_SMALL_FONT) {
-        font = 2;
+        font = EFFECT_TEXTURE_FONT_SMALL;
         glyphs = small_font_metrics;
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
-    VU1_addGSregister(GS_REG_TEST, 0x2004B);
+    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_OFF);
 
     flags = screen->data.label.flags;
     if (flags & LABEL_OF_THIS_LEVEL) {
@@ -1011,7 +1043,7 @@ int render_configured_text_label(MenuScreen *screen) {
         } else {
             screen->data.label.cached_value = content;
             screen->data.label.value_variant = variant;
-            screen->data.label.flags &= ~0x400;
+            screen->data.label.flags &= ~LABEL_SCROLLS;
             screen->data.label.scroll_offset = 0;
         }
     } else {
@@ -1021,12 +1053,12 @@ int render_configured_text_label(MenuScreen *screen) {
     source = screen->data.label.flags;
     if (source & LABEL_TEXT) {
         if (screen->data.label.text_id == 0) {
-            return 1;
+            return MENU_DRAW_NOTHING;
         }
         text = msg_string(screen->data.label.text_id);
     } else if (source & LABEL_HELP) {
         if (screen->data.label.text_id == NO_TEXT) {
-            return 1;
+            return MENU_DRAW_NOTHING;
         }
         text = msg_string(screen->data.label.text_id);
     } else if ((source & LABEL_OF_GRID_CELL) && content == -1) {
@@ -1132,12 +1164,11 @@ int render_configured_text_label(MenuScreen *screen) {
         }
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 
-extern s32 D_001602B4_1BB90 SDATA(D_001602B4);
-extern s32 *D_001602E0_1BB90 SDATA(D_001602E0);
+extern s32 *menu_level_indices SDATA(D_001602E0);
 
 
 /* A list of texts: lets the colour of the chosen entry fade in and the others out, and when the list has the focus,
@@ -1158,13 +1189,13 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
     for (entry_index = 0; menu->data.list.items[entry_index].text != 0; entry_index++) {
         if (focused && menu->data.list.selected == entry_index) {
             menu->data.list.items[entry_index].fade_timer = menu->data.list.items[entry_index].fade_timer + 1;
-            if (menu->data.list.items[entry_index].fade_timer > 32000) {
-                menu->data.list.items[entry_index].fade_timer = 32000;
+            if (menu->data.list.items[entry_index].fade_timer > COUNT_MAX) {
+                menu->data.list.items[entry_index].fade_timer = COUNT_MAX;
             }
         } else {
             fade_timer = menu->data.list.items[entry_index].fade_timer;
-            if (scale_game_frame_count(D_001602B4_1BB90) < fade_timer) {
-                menu->data.list.items[entry_index].fade_timer = scale_game_frame_count(D_001602B4_1BB90);
+            if (scale_game_frame_count(menu_fade_duration) < fade_timer) {
+                menu->data.list.items[entry_index].fade_timer = scale_game_frame_count(menu_fade_duration);
             }
             menu->data.list.items[entry_index].fade_timer = menu->data.list.items[entry_index].fade_timer > 0
                                                                 ? menu->data.list.items[entry_index].fade_timer - 1
@@ -1200,16 +1231,16 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system.next = (MenuPage *)menu->data.list.items[menu->data.list.selected].param.value;
                 break;
             case LIST_SAVES:
-                Moby_PlaySound(0, 17, menu->moby);
-                menu_system.unk150 = 0;
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
+                menu_system.card_loads = 0;
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
                 mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
             case LIST_LOADS:
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
                 mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
-                menu_system.unk150 = 1;
+                menu_system.card_loads = 1;
                 break;
             case LIST_PLAYS_SCENE:
                 message_index = menu->data.list.items[menu->data.list.selected].param.half.hi;
@@ -1220,40 +1251,40 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 menu_system.return_page = menu_system.current;
                 menu_system.return_state = MENU_OPEN;
                 menu_system.action_value = menu->data.list.items[menu->data.list.selected].param.half.lo;
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 return 0;
             case LIST_PLAYS_MOVIE:
                 menu_system.return_state = MENU_MAIN;
                 menu_system.return_page = menu_system.current;
                 menu_system.close_request = MENU_CLOSE_MOVIE;
                 menu_system.action_value = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 return 0;
             case LIST_PLAYS_MOVIE_IN_LANGUAGE:
                 menu_system.return_state = MENU_MAIN;
                 menu_system.return_page = menu_system.current;
                 menu_system.close_request = MENU_CLOSE_MOVIE_IN_LANGUAGE;
                 menu_system.action_value = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 return 0;
             case LIST_PLAYS_MOVIE_LANGUAGE_0:
                 menu_system.return_state = MENU_MAIN;
                 menu_system.return_page = menu_system.current;
                 menu_system.close_request = MENU_CLOSE_MOVIE_LANGUAGE_0;
                 menu_system.action_value = menu->data.list.items[menu->data.list.selected].param.value;
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 return 0;
             case LIST_PLAYS_SLIDESHOW:
                 menu_system.return_page = menu_system.current;
                 menu_system.return_state = MENU_MAIN;
                 menu_system.close_request = MENU_CLOSE_SLIDESHOW;
-                Moby_PlaySound(0, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
                 return 0;
             case LIST_SETS_LANGUAGE:
                 g_game_language = menu->data.list.items[menu->data.list.selected].param.value;
                 return 0;
             case LIST_REFUSES:
-                Moby_PlaySound(2, 17, menu->moby);
+                Moby_PlaySound(MENU_SOUND_REFUSE, MENU_SOUND_FLAGS, menu->moby);
                 break;
         }
     }
@@ -1261,7 +1292,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
     }
     previous_selection = menu->data.list.selected;
     flags = menu->data.list.flags;
-    if (flags & LIST_REPEATS) {
+    if (flags & LIST_ONLY_BUTTONS) {
         buttons = g_controller_state.raw_pressed;
     } else {
         buttons = g_controller_state.pressed_unmasked;
@@ -1286,9 +1317,9 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
         }
     }
     if (menu->data.list.selected != previous_selection || menu_system.current->pending_focus != 0) {
-        Moby_PlaySound(1, 17, menu->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, menu->moby);
         if (menu->data.list.flags & LIST_CHOOSES_PLANET) {
-            selected_level_index = D_001602E0_1BB90[menu->data.list.selected];
+            selected_level_index = menu_level_indices[menu->data.list.selected];
         }
     }
     return 0;
@@ -1300,7 +1331,8 @@ extern s32 fade_menu_color(s32, s32, s32);
 
 /* Draws a list of texts, each with a shadow. An entry that does nothing is grey, and one that refuses is drawn as
    "???". Returns 1 to not draw this frame: the list then starts again with the small font, as a row was too wide.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/render_localized_ui_entry_list.c, render_localized_ui_entry_list. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/render_localized_ui_entry_list.c, render_localized_ui_entry_list. */
 s32 render_localized_ui_entry_list(MenuScreen *menu) {
     s32 focused;
     u8 *glyphs;
@@ -1328,17 +1360,17 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
     s32 shadow_y;
     s32 shadow_x;
     font_height = 12;
-    font_texture_index = 1;
+    font_texture_index = EFFECT_TEXTURE_FONT;
     glyphs = normal_font_metrics;
     focused = current_menu_page->focus == menu;
     if (menu->data.list.flags & LIST_LARGE_FONT) {
         font_height = 14;
-        font_texture_index = 3;
+        font_texture_index = EFFECT_TEXTURE_FONT_LARGE;
         glyphs = large_font_metrics;
     }
     if (menu->data.list.flags & LIST_SMALL_FONT) {
         font_height = 10;
-        font_texture_index = 2;
+        font_texture_index = EFFECT_TEXTURE_FONT_SMALL;
         glyphs = small_font_metrics;
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
@@ -1379,7 +1411,7 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
         if (menu_width < (maximum_text_width + 6)) {
             if (!(flags & LIST_SMALL_FONT)) {
                 menu->data.list.flags = flags | LIST_SMALL_FONT;
-                return 1;
+                return MENU_DRAW_NOTHING;
             }
         }
     }
@@ -1400,13 +1432,13 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
                 if (enabled) {
                     goto fade_timer;
                 }
-                color = 0x80006060;
+                color = MENU_OFF_SELECTED_COLOUR;
             } else if (enabled) {
             fade_timer:
                 color = fade_menu_color(selected_item->fade_timer, -1, -1);
 
             } else {
-                color = 0x80303030;
+                color = MENU_OFF_COLOUR;
             }
             text = msg_string(menu->data.list.items[entry_index].text);
             if (menu->data.list.items[entry_index].action == LIST_REFUSES) {
@@ -1449,7 +1481,7 @@ s32 render_localized_ui_entry_list(MenuScreen *menu) {
         } while (menu->data.list.items[entry_index].text != 0);
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 extern int menu_fade_duration SDATA(menu_fade_duration);
@@ -1477,8 +1509,9 @@ int fade_menu_color(int start, int col1, int col2) {
     return FastTweenColor(col1, col2, t);
 }
 
-/* A grid of items gets the focus. If it is hidden now, the focus goes to the first grid above it that is not. */
-int find_next_pause_page(MenuScreen *screen, int focus_only) {
+/* The page of a grid of items opens. If the grid is hidden now, the focus goes to the first grid above it that is not.
+   focus_only is set when only the focus moves; then it does nothing. */
+int enter_menu_item_grid(MenuScreen *screen, int focus_only) {
     int hidden = 0;
     int moved = 0;
 
@@ -1488,7 +1521,7 @@ int find_next_pause_page(MenuScreen *screen, int focus_only) {
     /* KEPT: one pointer per block; with one for the whole function the code is different. */
     {
         MenuSystem *menu = &menu_system;
-        if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
+        if (menu->head_is_locked != 0 && (screen->data.grid.flags & GRID_OF_HEAD)) {
             hidden = 1;
         }
         if (menu->clank_is_away != 0 && (screen->data.grid.flags & GRID_NEEDS_CLANK)) {
@@ -1500,7 +1533,7 @@ int find_next_pause_page(MenuScreen *screen, int focus_only) {
         moved = 1;
         screen = screen->data.grid.up;
         hidden = 0;
-        if (menu->unk134 != 0 && (screen->data.grid.flags & GRID_HIDDEN_BY_134)) {
+        if (menu->head_is_locked != 0 && (screen->data.grid.flags & GRID_OF_HEAD)) {
             hidden = 1;
         }
         if (menu->clank_is_away != 0 && (screen->data.grid.flags & GRID_NEEDS_CLANK)) {
@@ -1515,9 +1548,13 @@ int find_next_pause_page(MenuScreen *screen, int focus_only) {
 }
 
 
+#define SELECT_COOLDOWN 10 /* updates in which Cross does nothing after it has worked */
+#define MAX_DRONES 6 /* Hero.drones */
+
 /* A grid of items: the stick or the arrows choose a cell, and past the edge the focus goes to the grid next to it, or
-   to the other side of this one. Between a grid of 3 columns and one of 5 the column is put right. Cross takes the
-   item in the hand, or puts it away.
+   to the other side of this one. Between a grid of 3 columns and one of 5 the column is put right. Cross puts
+   the item to use. If it is in use already Cross takes it off, but only from the head or the feet: something is always
+   in the hand and on the back.
    Adapted from Lombyte's project (GPL-3.0): src/ui/menus/update_menu_grid_selection.c, update_menu_grid_selection. */
 s32 update_menu_grid_selection(MenuScreen *grid) {
     s32 column_count;
@@ -1571,7 +1608,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 next_rows = next->data.grid.rows;
                 next_columns = next->data.grid.cols;
                 hidden = 0;
-                if (menu_system.unk134 != 0 && (next->data.grid.flags & GRID_HIDDEN_BY_134)) {
+                if (menu_system.head_is_locked != 0 && (next->data.grid.flags & GRID_OF_HEAD)) {
                     hidden = 1;
                 }
                 if (menu_system.clank_is_away != 0 && (next->data.grid.flags & GRID_NEEDS_CLANK)) {
@@ -1606,7 +1643,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 next = next->data.grid.down;
                 next_column_count = next->data.grid.cols;
                 hidden = 0;
-                if (menu_system.unk134 != 0 && (next->data.grid.flags & GRID_HIDDEN_BY_134)) {
+                if (menu_system.head_is_locked != 0 && (next->data.grid.flags & GRID_OF_HEAD)) {
                     hidden = 1;
                 }
                 if (menu_system.clank_is_away != 0 && (next->data.grid.flags & GRID_NEEDS_CLANK)) {
@@ -1653,7 +1690,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
     }
 
     if (grid->data.grid.selected_cell != cursor || menu_system.current->pending_focus != 0) {
-        Moby_PlaySound(1, 17, grid->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, grid->moby);
     }
 
     if ((g_controller_state.pressed_unmasked & PAD_CROSS) &&
@@ -1664,17 +1701,18 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
         entry = &grid->data.grid.cells[grid->data.grid.selected_cell];
         if (entry->id != 0 && item_available[entry->id] != 0) {
             slot = item_info_table[entry->id].slot;
-            Moby_PlaySound(0, 17, grid->moby);
-            menu_system.select_cooldown = 10;
+            Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, grid->moby);
+            menu_system.select_cooldown = SELECT_COOLDOWN;
             if (menu_system.equipped[slot] == entry->id && slot != ITEM_IN_HAND && slot != ITEM_ON_BACK) {
                 menu_system.equipped[slot] = 0;
-            } else if (entry->id == 24) {
-                if (noop_callback_p(24) != 0 && menu_system.state == 3) {
-                    next_columns = noop_callback_p(24);
+            } else if (entry->id == ITEM_DRONE_DEVICE) {
+                /* Never: noop_callback_p gives 0. It was the refill of the drones from the menu. */
+                if (noop_callback_p(ITEM_DRONE_DEVICE) != 0 && menu_system.state == MENU_STATE_3) {
+                    next_columns = noop_callback_p(ITEM_DRONE_DEVICE);
                     g_hero.refill_drones = 1;
                     total = g_hero.drones_ready + next_columns;
-                    if (total > 6) {
-                        total = 6;
+                    if (total > MAX_DRONES) {
+                        total = MAX_DRONES;
                     }
                     g_hero.drones_ready = total;
                 }
@@ -1682,7 +1720,7 @@ s32 update_menu_grid_selection(MenuScreen *grid) {
                 menu_system.equipped[slot] = entry->id;
             }
         } else {
-            Moby_PlaySound(2, 17, grid->moby);
+            Moby_PlaySound(MENU_SOUND_REFUSE, MENU_SOUND_FLAGS, grid->moby);
         }
     }
     return 0;
@@ -1724,14 +1762,13 @@ int leave_map_screen(void) {
 
 extern u8 mission_menu_page[];
 extern u8 map_menu_page[];
-extern s32 *menu_level_indices SDATA(D_001602E0);
 extern u8 gHaveMapOMatic[];
 extern u8 level_visit_state[];
 extern struct DiscFile map_screen_disc_entries[];
 extern struct DiscFile map_screen_disc_entries_alt[];
 
 extern s32 update_map_zoom_and_pan();
-extern s32 find_id_in_terminated_table(s32 id);
+extern s32 find_level_in_map_order(s32 id);
 extern s32 find_map_entry_slot();
 extern s32 pick_map_slot_to_evict();
 extern void move_map_entry_slot();
@@ -1743,10 +1780,11 @@ extern void draw_menu_selection_marker(int x, int y, int done);
 extern s32 update_mission_list_r() __asm__("func_0020C7A0");
 
 
-/* Added to the number of a map for the version with the secret places (with the Map-O-Matic). */
-#define MAP_WITH_SECRETS 256
+/* Where these are in a PictureFile. */
+#define PICTURE_PALETTE 32
+#define PICTURE_PIXELS (PICTURE_PALETTE + GS_PALETTE_SIZE)
 
-/* MenuScreenWords.unk34 of the map screen. */
+/* MenuScreenWords.map_flags of the map screen. */
 #define MAP_SCREEN_NO_BUTTONS 0x40
 #define MAP_SCREEN_NO_TEXTURES 0x80
 
@@ -1777,7 +1815,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
     struct DiscFile *map;
 
     update_map_zoom_and_pan();
-    if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_BUTTONS)) {
+    if (!(screen->data.raw.map_flags & MAP_SCREEN_NO_BUTTONS)) {
         old = level_map_selection.level;
         if (g_controller_state.pressed_unmasked & PAD_MENU_CLOSE) {
             if (menu_system.close_locked == 0) {
@@ -1800,13 +1838,13 @@ s32 DrawMapScreen(MenuScreen *screen) {
             menu_system.return_state = MENU_MAP;
             menu_system.close_request = MENU_CLOSE_MOVIE;
             menu_system.action_value = level_map_selection.level;
-            Moby_PlaySound(0, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
             return 0;
         }
-        place = find_id_in_terminated_table(level_map_selection.level);
+        place = find_level_in_map_order(level_map_selection.level);
         if (place >= 0) {
             if (g_controller_state.pressed_unmasked & PAD_R1) {
-                if (place < 19) {
+                if (place < LEVEL_COUNT) {
                     level = menu_level_indices[place + 1];
                     if (level != 0) {
                         level_map_selection.level = level;
@@ -1820,7 +1858,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
             }
         }
         if (level_map_selection.level != old) {
-            Moby_PlaySound(1, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
             update_mission_list_r();
         }
     }
@@ -1845,7 +1883,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
         buffer = acquire_menu_stream_buffer(0);
         if (buffer != 0) {
             base = (u8 *)level_map_selection.hdr;
-            a = base + hdr->unk0 + 8;
+            a = base + hdr->codes_offset + 8;
             if (level_map_selection.level == g_current_level_index) {
                 compose_bitmap_from_mask(map_image, unseen, map_image, level_map_selection.hidden);
             } else {
@@ -1858,17 +1896,19 @@ s32 DrawMapScreen(MenuScreen *screen) {
                 compose_bitmap_from_mask(map_image, unseen, map_image, buffer);
             }
         }
-        if (!(screen->data.raw.unk34 & MAP_SCREEN_NO_TEXTURES)) {
+        if (!(screen->data.raw.map_flags & MAP_SCREEN_NO_TEXTURES)) {
             tbase = (u8 *)level_map_selection.hdr;
+            /* Three PictureFiles that use the palette of the first. */
             tex = tbase + hdr->picture_offset[0];
-            b = tbase + hdr->picture_offset[1] + 1056;
-            c = tbase + hdr->picture_offset[2] + 1056;
-            level_map_selection.tex0 = register_8bit_texture(
-                7, 7, tex + 0x20, tex + 0x420, level_map_selection.tex_clut_vram, level_map_selection.tex0_vram);
-            level_map_selection.tex1 = register_8bit_texture(7, 7, tex + 0x20, b, level_map_selection.tex_clut_vram,
-                                                             level_map_selection.tex1_vram);
-            level_map_selection.tex2 = register_8bit_texture(7, 7, tex + 0x20, c, level_map_selection.tex_clut_vram,
-                                                             level_map_selection.tex2_vram);
+            b = tbase + hdr->picture_offset[1] + PICTURE_PIXELS;
+            c = tbase + hdr->picture_offset[2] + PICTURE_PIXELS;
+            level_map_selection.tex0 =
+                register_8bit_texture(7, 7, tex + PICTURE_PALETTE, tex + PICTURE_PIXELS,
+                                      level_map_selection.tex_clut_vram, level_map_selection.tex0_vram);
+            level_map_selection.tex1 = register_8bit_texture(
+                7, 7, tex + PICTURE_PALETTE, b, level_map_selection.tex_clut_vram, level_map_selection.tex1_vram);
+            level_map_selection.tex2 = register_8bit_texture(
+                7, 7, tex + PICTURE_PALETTE, c, level_map_selection.tex_clut_vram, level_map_selection.tex2_vram);
             if (buffer != 0) {
                 register_8bit_texture(9, 9, map_image, map_image, 0x3FF000, level_map_selection.map_image_vram);
             }
@@ -1908,7 +1948,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
                     }
                     start_audio_stream_read(level_map_selection.slot[pick], map->sector, map->size);
                     menu_system.pending_buffer = 1;
-                    level_map_selection.slot_size[pick] = (map->size << 11) >> 4;
+                    level_map_selection.slot_size[pick] = (map->size << SECTOR_LOG2) >> 4;
                 }
                 level_map_selection.slot_id[pick] = next | MAP_SLOT_LOADING;
                 level_map_selection.filling_slot = pick;
@@ -1928,6 +1968,10 @@ extern int selected_mission_id;
 extern int selected_mission_index;
 extern void update_mission_list_v(void *) __asm__("func_0020C7A0");
 
+/* Where the list of the missions is made. */
+#define MISSION_IDS ((int *)SCRATCHPAD)
+#define MISSION_NUMBERS ((int *)(SCRATCHPAD + 256))
+
 /* The list of missions opens: collects the missions of the planet (their ids go to the scratchpad) and takes the one
    that was chosen before. */
 int enter_menu_mission_list(MenuScreen *screen) {
@@ -1935,12 +1979,12 @@ int enter_menu_mission_list(MenuScreen *screen) {
     int *choice;
 
     update_mission_list_v(screen);
-    *count = collect_mission_ids((void *)SCRATCHPAD, (void *)0, (void *)(SCRATCHPAD + 0x100), 1);
+    *count = collect_mission_ids(MISSION_IDS, (void *)0, MISSION_NUMBERS, 1);
     choice = screen->data.missions.choice;
     choice += selected_level_index;
     if (*choice != -1) {
-        selected_mission_id = ((int *)SCRATCHPAD)[*choice];
-        selected_mission_index = ((int *)(SCRATCHPAD + 0x100))[*choice];
+        selected_mission_id = MISSION_IDS[*choice];
+        selected_mission_index = MISSION_NUMBERS[*choice];
     }
     return 0;
 }
@@ -1988,7 +2032,7 @@ int update_menu_mission_list(MenuScreen *screen) {
         }
     }
     if (level_map_selection.level != old) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
         update_mission_list_i();
     }
     if (screen->data.missions.count != 0) {
@@ -2004,14 +2048,13 @@ int update_menu_mission_list(MenuScreen *screen) {
                 (screen->data.missions.choice[level_map_selection.level] + 1) % screen->data.missions.count;
         }
         if (screen->data.missions.choice[level_map_selection.level] != old_choice) {
-            Moby_PlaySound(1, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
         }
         if ((pressed & (PAD_UP | PAD_DOWN)) || level_map_selection.level != old) {
-            screen->data.missions.count =
-                collect_mission_ids((void *)SCRATCHPAD, (void *)0, (void *)(SCRATCHPAD + 0x100), 1);
+            screen->data.missions.count = collect_mission_ids(MISSION_IDS, (void *)0, MISSION_NUMBERS, 1);
             choice = &choices[level_map_selection.level];
-            selected_mission_id = ((unsigned int *)SCRATCHPAD)[*choice];
-            selected_mission_index = ((unsigned int *)(SCRATCHPAD + 0x100))[*choice];
+            selected_mission_id = MISSION_IDS[*choice];
+            selected_mission_index = MISSION_NUMBERS[*choice];
         }
     }
     if (g_controller_state.pressed_unmasked & PAD_TRIANGLE) {
@@ -2028,6 +2071,8 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 
 extern MoveUsage usage_stats[];
 
+#define QUICK_SELECT_SLOTS 8
+
 /* The eight places of the quick select: L1 and R1 choose a place, and Cross puts the item of the grid there, after
    taking it out of the place that it had. */
 int update_menu_item_slots(MenuScreen *screen) {
@@ -2038,13 +2083,13 @@ int update_menu_item_slots(MenuScreen *screen) {
     int i;
 
     if (pad->pressed_unmasked & PAD_R1) {
-        screen->data.slots.cursor = (old + 1) % 8;
+        screen->data.slots.cursor = (old + 1) % QUICK_SELECT_SLOTS;
     }
     if (pad->pressed_unmasked & PAD_L1) {
-        screen->data.slots.cursor = (screen->data.slots.cursor + 7) % 8;
+        screen->data.slots.cursor = (screen->data.slots.cursor + QUICK_SELECT_SLOTS - 1) % QUICK_SELECT_SLOTS;
     }
     if (screen->data.slots.cursor != old) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     if (item != 0 && item_available[item] != 0 && (pad->pressed_unmasked & PAD_CROSS)) {
         /* KEPT: the whole table; with a pointer to the row the code is different. */
@@ -2054,47 +2099,50 @@ int update_menu_item_slots(MenuScreen *screen) {
         if (usage[USAGE_QUICK_SELECT_SET].count < 0xFFFF) {
             usage[USAGE_QUICK_SELECT_SET].count++;
         }
-        if (scale_game_frame_count(gameplay_event_frame_count) / 600 > usage[USAGE_QUICK_SELECT_SET].last_time) {
-            usage[USAGE_QUICK_SELECT_SET].last_time = scale_game_frame_count(gameplay_event_frame_count) / 600;
+        if (scale_game_frame_count(gameplay_event_frame_count) / USAGE_TIME_UNIT >
+            usage[USAGE_QUICK_SELECT_SET].last_time) {
+            usage[USAGE_QUICK_SELECT_SET].last_time =
+                scale_game_frame_count(gameplay_event_frame_count) / USAGE_TIME_UNIT;
         }
         usage[USAGE_QUICK_SELECT_SET].level_mask =
-            usage[USAGE_QUICK_SELECT_SET].level_mask | (1 << g_current_level_index) | 0x80000000;
-        for (i = 0; i < 8; i++) {
+            usage[USAGE_QUICK_SELECT_SET].level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE;
+        for (i = 0; i < QUICK_SELECT_SLOTS; i++) {
             if (screen->data.slots.items[i] == item) {
                 break;
             }
         }
-        if (i < 8) {
+        if (i < QUICK_SELECT_SLOTS) {
             screen->data.slots.items[i] = 0;
         }
         screen->data.slots.items[screen->data.slots.cursor] = item;
-        screen->data.slots.cursor = (screen->data.slots.cursor + 1) % 8;
+        screen->data.slots.cursor = (screen->data.slots.cursor + 1) % QUICK_SELECT_SLOTS;
     }
     return 0;
 }
 
 
 /* The quick select screen opens: copies the eight items, and starts at the first free place. */
-int load_selection_list(MenuScreen *screen) {
+int enter_menu_item_slots(MenuScreen *screen) {
     int i;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < QUICK_SELECT_SLOTS; i++) {
         screen->data.slots.items[i] = quick_select_items[i];
     }
     screen->data.slots.cursor = 0;
     if (screen->data.slots.items[0] != 0) {
         do {
             screen->data.slots.cursor++;
-        } while (screen->data.slots.items[screen->data.slots.cursor] != 0 && screen->data.slots.cursor < 8);
+        } while (screen->data.slots.items[screen->data.slots.cursor] != 0 &&
+                 screen->data.slots.cursor < QUICK_SELECT_SLOTS);
     }
-    screen->data.slots.cursor %= 8;
+    screen->data.slots.cursor %= QUICK_SELECT_SLOTS;
     return 0;
 }
 
 /* The quick select screen closes: the eight items are now the ones of the game. */
-int pause_stage_sprite_lists(MenuScreen *screen) {
+int leave_menu_item_slots(MenuScreen *screen) {
     int *from = screen->data.slots.items;
     int *to = quick_select_items;
-    int i = 7;
+    int i = QUICK_SELECT_SLOTS - 1;
     do {
         *to++ = *from++;
     } while (--i >= 0);
@@ -2124,19 +2172,22 @@ int reset_menu_graphics_buffers(void) {
     return 0;
 }
 
-/* voice_pool.group_volume[2] */
+/* voice_pool.group_volume[VOLUME_SPEECH] */
 extern int pause_group_volume __asm__("D_0013E6A0");
 
-/* The sound screen opens: the sounds of group 2 get as loud as the player has set the sounds, not the music. */
+/* The sound screen opens: the speech gets as loud as the player has set the sounds, not the music. */
 int set_pause_sound_volume(void) {
     pause_group_volume = (sound_volume * 8) / 10;
     return 0;
 }
 
 
+#define VOLUME_STEP 3
+
 /* The sound screen: Up and Down choose a row, Left and Right change the volume of the sounds or of the music (0 to
    1024), and Cross on the third row changes between mono and stereo.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/audio/sound_options_menu.c, sound_options_menu. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/audio/sound_options_menu.c,
+   sound_options_menu. */
 s32 sound_options_menu(MenuScreen *menu) {
     s32 previous_selection;
     s32 *sound_volume_ptr;
@@ -2165,7 +2216,7 @@ s32 sound_options_menu(MenuScreen *menu) {
         menu->data.list.selected = (menu->data.list.selected + 1) % 3;
     }
     if ((menu->data.list.selected != previous_selection) || (menu_system.current->pending_focus != 0)) {
-        Moby_PlaySound(1, 17, menu->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, menu->moby);
         if (menu->data.list.flags & LIST_CHOOSES_PLANET) {
             selected_level_index = menu_level_indices[menu->data.list.selected];
         }
@@ -2175,34 +2226,38 @@ s32 sound_options_menu(MenuScreen *menu) {
     sound_volume_ptr = &sound_volume;
     if (g_controller_state.held_unmasked & PAD_RIGHT) {
         if (menu->data.list.selected == 0) {
-            sound_volume = (previous_sound_volume + 3 < 1025) ? previous_sound_volume + 3 : 1024;
+            sound_volume = (previous_sound_volume + VOLUME_STEP < VOICE_MAX_VOLUME + 1)
+                               ? previous_sound_volume + VOLUME_STEP
+                               : VOICE_MAX_VOLUME;
         }
         if (menu->data.list.selected == 1) {
-            music_volume = (previous_music_volume + 3 < 1025) ? previous_music_volume + 3 : 1024;
+            music_volume = (previous_music_volume + VOLUME_STEP < VOICE_MAX_VOLUME + 1)
+                               ? previous_music_volume + VOLUME_STEP
+                               : VOICE_MAX_VOLUME;
         }
     }
     if (g_controller_state.held_unmasked & PAD_LEFT) {
         if (menu->data.list.selected == 0) {
-            sound_volume = (sound_volume - 3 <= 0) ? 0 : sound_volume - 3;
+            sound_volume = (sound_volume - VOLUME_STEP <= 0) ? 0 : sound_volume - VOLUME_STEP;
         }
         if (menu->data.list.selected == 1) {
-            music_volume = (music_volume - 3 <= 0) ? 0 : music_volume - 3;
+            music_volume = (music_volume - VOLUME_STEP <= 0) ? 0 : music_volume - VOLUME_STEP;
         }
     }
     if ((previous_music_volume != music_volume) || (previous_sound_volume != *sound_volume_ptr)) {
-        voice_pool.group_volume[0] = *sound_volume_ptr * 8 / 10;
-        voice_pool.group_volume[2] = voice_pool.group_volume[1] = music_volume;
-        voice_pool.group_volume[3] = *sound_volume_ptr * 7 / 10;
+        voice_pool.group_volume[VOLUME_SOUNDS] = *sound_volume_ptr * 8 / 10;
+        voice_pool.group_volume[VOLUME_SPEECH] = voice_pool.group_volume[VOLUME_MUSIC] = music_volume;
+        voice_pool.group_volume[VOLUME_GROUP_3] = *sound_volume_ptr * 7 / 10;
         scaled_sound_volume = *sound_volume_ptr * 7 / 10;
-        voice_pool.group_volume[4] = scaled_sound_volume;
-        voice_pool.group_volume[5] = *sound_volume_ptr;
+        voice_pool.group_volume[VOLUME_GROUP_4] = scaled_sound_volume;
+        voice_pool.group_volume[VOLUME_GROUP_5] = *sound_volume_ptr;
     }
     if (g_controller_state.pressed_unmasked & PAD_CROSS) {
         if (menu->data.list.selected == 2) {
             playback_mode = !playback_mode;
         }
         snd_SetPlaybackMode(!playback_mode);
-        Moby_PlaySound(0, 17, menu->moby);
+        Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, menu->moby);
     }
     return 0;
 }
@@ -2210,6 +2265,9 @@ s32 sound_options_menu(MenuScreen *menu) {
 
 extern void font_print_right_r(s32, s32, u64, void *, s32) __asm__("func_001F6CF8");
 
+
+#define BAR_FRAME_COLOUR 0x80696969
+#define BAR_COLOUR 0x80383838
 
 /* Draws the sound screen: two rows with a bar for the volume, and one with mono or stereo.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/audio/draw_sound_menu.c, draw_sound_menu. */
@@ -2234,9 +2292,9 @@ s32 DrawSoundMenu(MenuScreen *menu) {
     font_print_right_r(label_right, row_height - 8,
                        menu->data.list.selected == 0 ? MENU_SELECTED_COLOUR : MENU_TEXT_COLOUR,
                        msg_string(TEXT_SOUND_VOLUME), -1);
-    append_screen_rect_packet(border_left, row_height - 8, menu->width - 63, row_height + 8, 0x80696969, 0);
-    append_screen_rect_packet(slider_left, row_height - 6, menu->width - 65, row_height + 6, 0x80383838, 0);
-    slider_length = (menu->width - slider_padding) * sound_volume / 1024;
+    append_screen_rect_packet(border_left, row_height - 8, menu->width - 63, row_height + 8, BAR_FRAME_COLOUR, 0);
+    append_screen_rect_packet(slider_left, row_height - 6, menu->width - 65, row_height + 6, BAR_COLOUR, 0);
+    slider_length = (menu->width - slider_padding) * sound_volume / VOICE_MAX_VOLUME;
     draw_hud_sprite_rect(GetIconFrame(HUD_ICON_MENU_PARTS, 8), slider_left << 4, (row_height - 6) << 4,
                          (center_x + 8 + slider_length) << 4, (row_height + 5) << 4, 0, 160, 496, 336, 128);
 
@@ -2244,9 +2302,9 @@ s32 DrawSoundMenu(MenuScreen *menu) {
     font_print_right_r(label_right, second_row - 8,
                        menu->data.list.selected == 1 ? MENU_SELECTED_COLOUR : MENU_TEXT_COLOUR,
                        msg_string(TEXT_MUSIC_VOLUME), -1);
-    append_screen_rect_packet(border_left, second_row - 8, menu->width - 63, second_row + 8, 0x80696969, 0);
-    append_screen_rect_packet(slider_left, second_row - 6, menu->width - 65, second_row + 6, 0x80383838, 0);
-    slider_length = (menu->width - slider_padding) * music_volume / 1024;
+    append_screen_rect_packet(border_left, second_row - 8, menu->width - 63, second_row + 8, BAR_FRAME_COLOUR, 0);
+    append_screen_rect_packet(slider_left, second_row - 6, menu->width - 65, second_row + 6, BAR_COLOUR, 0);
+    slider_length = (menu->width - slider_padding) * music_volume / VOICE_MAX_VOLUME;
     draw_hud_sprite_rect(GetIconFrame(HUD_ICON_MENU_PARTS, 9), slider_left << 4, (second_row - 6) << 4,
                          (center_x + 8 + slider_length) << 4, (second_row + 5) << 4, 0, 160, 496, 336, 128);
 
@@ -2257,7 +2315,7 @@ s32 DrawSoundMenu(MenuScreen *menu) {
     FontPrintLarge(center_x + 8, second_row - 8, MENU_TEXT_COLOUR,
                    msg_string(playback_mode != 0 ? TEXT_STEREO : TEXT_MONO), -1);
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 extern int active_message_record_count MACRO_ADDR;
@@ -2266,7 +2324,7 @@ extern struct MenuTextItem help_history_menu_items[];
 extern u16 message_id_code_table_b[][2];
 
 /* Makes the list of the help messages that the player has had, the newest first. */
-int build_reversed_active_message_list(void) {
+int build_help_history_list(void) {
     int i;
     for (i = 0; i < active_message_record_count;) {
         int next = i + 1;
@@ -2307,7 +2365,7 @@ int enter_menu_help_text(MenuScreen *screen) {
     menu = &menu_system;
     for (i = 0; i < MENU_BUFFERS; i++) {
         if (menu_stream_buffers[i].address != 0 &&
-            (unsigned int)menu_stream_buffers[i].address < (unsigned int)menu->unk10C) {
+            (unsigned int)menu_stream_buffers[i].address < (unsigned int)menu->picture_buffer) {
             menu_stream_buffers[i].flags |= MENU_BUFFER_TAKEN;
         }
     }
@@ -2425,17 +2483,17 @@ int draw_menu_text_list(MenuScreen *menu) {
     int y;
 
     size = 12;
-    font_number = 1;
+    font_number = EFFECT_TEXTURE_FONT;
     metrics = normal_font_metrics;
     focused = current_menu_page->focus == menu;
     if (menu->data.list.flags & LIST_LARGE_FONT) {
         size = 14;
-        font_number = 3;
+        font_number = EFFECT_TEXTURE_FONT_LARGE;
         metrics = large_font_metrics;
     }
     if (menu->data.list.flags & LIST_SMALL_FONT) {
         size = 10;
-        font_number = 2;
+        font_number = EFFECT_TEXTURE_FONT_SMALL;
         metrics = small_font_metrics;
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
@@ -2467,9 +2525,9 @@ int draw_menu_text_list(MenuScreen *menu) {
             if (menu->data.list.flags & LIST_NO_HIGHLIGHT) {
                 color = MENU_TEXT_COLOUR;
             } else if (selected) {
-                color = enabled ? MENU_SELECTED_COLOUR : 0x80006060;
+                color = enabled ? MENU_SELECTED_COLOUR : MENU_OFF_SELECTED_COLOUR;
             } else {
-                color = enabled ? MENU_TEXT_COLOUR : 0x80303030;
+                color = enabled ? MENU_TEXT_COLOUR : MENU_OFF_COLOUR;
             }
             if (!(menu->data.list.flags & LIST_NEVER_SCROLLS) && selected && box.y < 4) {
                 menu->data.list.scroll -= 4;
@@ -2516,9 +2574,9 @@ int draw_menu_text_list(MenuScreen *menu) {
     DoGifPaging();
     if (menu->data.list.flags & LIST_SCROLLS_AT_ONCE) {
         menu->data.list.flags ^= LIST_SCROLLS_AT_ONCE;
-        return 1;
+        return MENU_DRAW_NOTHING;
     }
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 
@@ -2527,8 +2585,13 @@ extern f32 menu_grid_icon_height SDATA(menu_grid_icon_height);
 
 s32 draw_menu_item_grid(MenuScreen *grid);
 
-/* 
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/fun_0021d948.c, draw_menu_item_grid. */
+/* Added to the frame of the icon of an item. */
+enum ItemIconFrame { ICON_IN_USE = 1, ICON_LOCKED = 2, ICON_GOLD = 4 };
+
+/* Draws a grid of items: the icon of each one that the player has, and a frame round the chosen cell that gets
+   lighter and darker. An item in use, a gold weapon and an item that cannot be used now have other pictures.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/fun_0021d948.c,
+   draw_menu_item_grid. */
 s32 draw_menu_item_grid(MenuScreen *grid) {
     PanelMobyPvars *pvars;
     MenuGridCell *cell;
@@ -2589,9 +2652,11 @@ s32 draw_menu_item_grid(MenuScreen *grid) {
             left = scale * x;
             right = left + icon_width;
             if (focused && grid->data.grid.selected_cell == cell - grid->data.grid.cells) {
-                color = ((subtract_integer_with_clamp((game_frame_counter & 63) - 32) + 64) * 0x10202) | 0x80000000;
-                append_screen_rect_packet(left - 48, top - 48, right + 48, bottom + 48, color, 1);
-                append_screen_rect_packet(left - 16, top - 16, right + 16, bottom + 16, (panel_clear_color), 1);
+                color = PULSE_COLOUR;
+                append_screen_rect_packet(left - ICON_FRAME, top - ICON_FRAME, right + ICON_FRAME, bottom + ICON_FRAME,
+                                          color, 1);
+                append_screen_rect_packet(left - ICON_FRAME_INSIDE, top - ICON_FRAME_INSIDE, right + ICON_FRAME_INSIDE,
+                                          bottom + ICON_FRAME_INSIDE, panel_clear_color, 1);
             }
             if (cell->kind == 0 ? item_available[cell->id] : gSpecialItems[cell->id]) {
                 frame_offset = 0;
@@ -2599,16 +2664,16 @@ s32 draw_menu_item_grid(MenuScreen *grid) {
                     id = cell->id;
                     if (menu_system.equipped[item_info_table[id].slot] == id &&
                         !(grid->data.grid.flags & GRID_NO_FRAME)) {
-                        frame_offset = 1;
+                        frame_offset = ICON_IN_USE;
                     }
                     if (frame_offset == 0) {
-                        frame_offset = gold_weapon_purchased[id] ? 4 : 0;
+                        frame_offset = gold_weapon_purchased[id] ? ICON_GOLD : 0;
                     }
-                    if (menu_system.unk134 != 0 && (grid->data.grid.flags & GRID_HIDDEN_BY_134)) {
-                        frame_offset = 2;
+                    if (menu_system.head_is_locked != 0 && (grid->data.grid.flags & GRID_OF_HEAD)) {
+                        frame_offset = ICON_LOCKED;
                     }
                     if (menu_system.clank_is_away != 0 && (grid->data.grid.flags & GRID_NEEDS_CLANK)) {
-                        frame_offset = 2;
+                        frame_offset = ICON_LOCKED;
                     }
                 }
                 draw_hud_sprite_subpixel(GetIconFrame(cell->icon, cell->frame + frame_offset), left, top, icon_width,
@@ -2620,27 +2685,30 @@ s32 draw_menu_item_grid(MenuScreen *grid) {
         y += row_step;
     }
     DoGifPaging();
-    return 2;
+    return MENU_DRAW_CORNER;
 }
 
 extern unsigned char hero_vehicle_mode NOT_SDA;
 
 /* KEPT: a function of its own that gives a short; written in place the code has no branch. */
 static inline short save_entry_action(void) {
-    if (hero_vehicle_mode != 1) {
+    if (hero_vehicle_mode != HERO_AS_CLANK) {
         return LIST_OPENS_PAGE;
     }
     return LIST_DOES_NOTHING;
 }
 
 /* The main page of the menu opens: its first entry does nothing while Clank is on his own. */
-int set_menu_pause_flag_state(MenuScreen *screen) {
+int enter_menu_main_page(MenuScreen *screen) {
     struct MenuTextItem *first = screen->data.raw.entries;
     first->action = save_entry_action();
     return 0;
 }
 
 extern int menu_preview_slot_draw_enabled[];
+
+/* MenuPreviewSceneData.attachments[0], as a number in the row of mobys. */
+#define PREVIEW_ATTACHMENT 7
 
 /* Draws Ratchet and what he wears. Some things are left out in a few frames of his animation, when they would be seen
    in the wrong place (assumed). */
@@ -2660,7 +2728,8 @@ int draw_menu_preview_objects(MenuScreen *screen) {
         if (menu_preview_slot_draw_enabled[i] == 0) {
             continue;
         }
-        if (i == 7 && ((Moby **)screen->data.raw.slots)[7]->oclass == MOBY_CLASS_MINE_74) {
+        if (i == PREVIEW_ATTACHMENT &&
+            ((Moby **)screen->data.raw.slots)[PREVIEW_ATTACHMENT]->oclass == MOBY_CLASS_MINE_74) {
             Moby *hero = ((Moby **)screen->data.raw.slots)[0];
             if (hero->seq != hero->next_seq) {
                 continue;
@@ -2772,11 +2841,11 @@ int update_item_preview_moby(MenuScreen *screen) {
 }
 
 
-extern void pack_image_descriptor(void *, MenuScreen *);
+extern void set_menu_text_window(void *, MenuScreen *);
 
 /* Draws the moby of the chosen item, or a text when it has none. Nothing for an item that the player does not have. */
 int draw_item_preview_screen(MenuScreen *screen) {
-    short window[10]; /* a FontWindow, without the last two fields */
+    FontWindow window;
     MenuScreen *grid = current_menu_page->focus;
 
     if (item_available[grid->data.grid.cells[grid->data.grid.selected_cell].id] == 0) {
@@ -2790,10 +2859,10 @@ int draw_item_preview_screen(MenuScreen *screen) {
         return MENU_DRAW_MIDDLE;
     }
     SetupGifPaging(0);
-    pack_image_descriptor(window, screen);
-    ((FontWindow *)window)->line_height = 16;
-    ((FontWindow *)window)->flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
-    font_print_window_regular(window, MENU_TEXT_COLOUR, msg_string(TEXT_USES_NO_AMMO), -1);
+    set_menu_text_window(&window, screen);
+    window.line_height = 16;
+    window.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
+    font_print_window_regular(&window, MENU_TEXT_COLOUR, msg_string(TEXT_USES_NO_AMMO), -1);
     DoGifPaging();
     return MENU_DRAW_CORNER;
 }
@@ -2832,9 +2901,14 @@ extern u8 resident_class_slot_by_id[];
 extern void update_item_preview_transform();
 
 
+/* The animation of the Heli-Pack in which its blades turn; the others are still in animation 1. */
+#define HELIPACK_BLADES 6
+#define HELIPACK_TURNS 8 /* how often a new one turns its blades */
+
 /* Shows the moby of the chosen item and lets it turn. For an item without a slot of its own the class is loaded first.
    A pack is shown with the plain pack behind it.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_0021e230.c, update_item_preview_binding. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_0021e230.c, update_item_preview_binding. */
 s32 update_item_preview_binding(MenuScreen *preview) {
     MenuScreen *grid;
     Moby *moby;
@@ -2899,18 +2973,18 @@ s32 update_item_preview_binding(MenuScreen *preview) {
                 if (g_hero_equipped_item_id[0] != 0 && oclass != g_hero_equipped_item_id[0]) {
                     noop_callback_q(0, 0);
                 }
-                if (oclass != menu_system.unk11C) {
+                if (oclass != menu_system.hand_class) {
                     select_world_object_resource_tables(oclass, menu_system.resource_table_toggle == 0);
                     menu_system.last_resource_table_toggle = active_decode_buffer;
-                    menu_system.unk140 = oclass;
-                    menu_system.unk120 = oclass;
+                    menu_system.loaded_class = oclass;
+                    menu_system.preview_class = oclass;
                     moby_class_resources[resident_class_slot_by_id[oclass]]->sound_count = 0;
                 }
             }
             moby = create_menu_preview_moby(oclass);
             not_heli_pack = item_index ^ ITEM_HELI_PACK;
             if (not_heli_pack == 0) {
-                animation_index = 6;
+                animation_index = HELIPACK_BLADES;
             } else {
                 animation_index = 1;
             }
@@ -2995,7 +3069,8 @@ int draw_available_item_preview_mobys(MenuScreen *screen) {
 
 
 /* The update of the moby of an item: turns it round, round the place that is given for this item.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/update_item_preview_transform.c, update_item_preview_transform. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/update_item_preview_transform.c, update_item_preview_transform. */
 void update_item_preview_transform(Moby *moby) {
     MenuScreen *screen = ((ItemPreviewVars *)moby->pvars)->screen;
     s32 item = ((ItemPreviewVars *)moby->pvars)->item;
@@ -3030,7 +3105,7 @@ extern int space_load_level MACRO_ADDR;
 extern int space_load_pending MACRO_ADDR;
 
 /* The buttons of the question to quit the game: Circle quits to the title screen, the others as in Pause_PageInput. */
-int Menu_BackInput(MenuScreen *screen) {
+int update_quit_question(MenuScreen *screen) {
     int pressed = g_controller_state.pressed_unmasked;
 
     if (pressed & PAD_MENU_CLOSE) {
@@ -3145,8 +3220,11 @@ static inline int divide_coordinate(s32 a, int n) {
     return a / n;
 }
 
+#define GOLD_TEXT_COLOUR 0x8000C0C0L
+
 /* Draws the screen about the gold bolts: the bolt, its name, and how many were found, used and are left.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/ui/menus/inventory/draw_items_menu.c, draw_items_menu. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/ui/menus/inventory/draw_items_menu.c, draw_items_menu. */
 s32 DrawItemsMenu(MenuScreen *menu) {
     char text_buffer[128];
     char *hyphen;
@@ -3194,10 +3272,10 @@ s32 DrawItemsMenu(MenuScreen *menu) {
                 text_buffer[add_offset(text_length, 1)] = ' ';
             }
         }
-        font_print_window_regular(&text_window, 0x8000C0C0L, text_buffer, -1);
+        font_print_window_regular(&text_window, GOLD_TEXT_COLOUR, text_buffer, -1);
         text_window.flags ^= FONT_WINDOW_MEASURE;
         text_window.y = (g_screen_extent.height - text_window.text_height) >> 1;
-        font_print_window_regular(&text_window, 0x8000C0C0L, text_buffer, -1);
+        font_print_window_regular(&text_window, GOLD_TEXT_COLOUR, text_buffer, -1);
     }
     x = add_offset(text_shadow_x, 200);
     y = add_offset(text_shadow_y, 29);
@@ -3281,7 +3359,7 @@ extern char ammo_count_grouped_decimal_format[];
 /* Draws the ammo of the chosen item, as "what there is/what fits", or that it uses none. */
 int draw_selected_item_ammo(MenuScreen *screen) {
     char text[80];
-    short window[10]; /* a FontWindow, without the last two fields */
+    FontWindow window;
     MenuScreen *grid = current_menu_page->focus;
     int item = grid->data.grid.cells[grid->data.grid.selected_cell].id;
     int have, most;
@@ -3311,10 +3389,10 @@ int draw_selected_item_ammo(MenuScreen *screen) {
         }
     }
     SetupGifPaging(0);
-    pack_image_descriptor(window, screen);
-    ((FontWindow *)window)->line_height = 16;
-    ((FontWindow *)window)->flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
-    font_print_window_regular(window, MENU_TEXT_COLOUR, text, -1);
+    set_menu_text_window(&window, screen);
+    window.line_height = 16;
+    window.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y;
+    font_print_window_regular(&window, MENU_TEXT_COLOUR, text, -1);
     DoGifPaging();
     return MENU_DRAW_CORNER;
 }
@@ -3416,7 +3494,7 @@ int MissionMenu_DrawObjectives(MenuScreen *screen) {
     i = 0;
     done = 0;
     SetupGifPaging(0);
-    count = collect_mission_ids((void *)SCRATCHPAD, &done, (void *)0, 0);
+    count = collect_mission_ids(MISSION_IDS, &done, (void *)0, 0);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(16));
     FontPrintLarge(4, 4, MENU_TEXT_COLOUR, msg_string(TEXT_MISSIONS), -1);
@@ -3427,7 +3505,7 @@ int MissionMenu_DrawObjectives(MenuScreen *screen) {
     window = first;
     if (i < count) {
         choice = screen->data.missions.choice;
-        missions = (int *)SCRATCHPAD;
+        missions = MISSION_IDS;
         do {
             int chosen = /* KEPT: choice[level]; by its index the sum is the other way round. */
                 *(int *)((char *)choice + (level_map_selection.level << 2)) == i;
@@ -3474,17 +3552,6 @@ void draw_menu_selection_marker(int x, int y, int done) {
 }
 
 
-/* A picture of 256 colours. */
-struct ClutImage {
-    u8 pad0[8];
-    s32 width;
-    s32 height;
-    u8 pad10[16];
-    u8 clut[1024];
-    u8 pixels[1];
-};
-
-
 /* Reads the picture that the flags choose from the disc into one buffer, and makes it the first texture of the map.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/menus/fun_0021f990.c, FUN_0021f990. */
 s32 update_menu_stream_image(MenuScreen *screen) {
@@ -3494,7 +3561,7 @@ s32 update_menu_stream_image(MenuScreen *screen) {
     s32 width;
     s32 height;
     u8 *address;
-    struct ClutImage *image;
+    PictureFile *image;
     u8 *clut;
     u8 *pixels;
 
@@ -3516,7 +3583,8 @@ s32 update_menu_stream_image(MenuScreen *screen) {
         if (index >= MEMORY_CARD_SLOTS) {
             index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0 &&
+            menu_system.card_idle_frames >= CARD_QUIET_TIME) {
             if (screen->data.stream.state == STREAM_FAILED) {
                 screen->data.stream.state = STREAM_START;
             }
@@ -3549,7 +3617,7 @@ s32 update_menu_stream_image(MenuScreen *screen) {
             address = (u8 *)screen->data.stream.buffer[0];
             if (screen->data.stream.flags & STREAM_PACKED) {
                 started = get_menu_stream_buffer_size(screen->data.stream.buffer[0]) -
-                          (screen->data.stream.entries[index].sector_count << 11);
+                          (screen->data.stream.entries[index].sector_count << SECTOR_LOG2);
                 screen->data.stream.read_offset = started;
                 address += started;
             }
@@ -3580,8 +3648,8 @@ s32 update_menu_stream_image(MenuScreen *screen) {
                                 screen->data.stream.buffer[0]);
                 screen->data.stream.read_offset = 0;
             }
-            image = (struct ClutImage *)screen->data.stream.buffer[0];
-            clut = image->clut;
+            image = (PictureFile *)screen->data.stream.buffer[0];
+            clut = image->palette;
             pixels = image->pixels;
             width = log2dim(image->width);
             height = log2dim(image->height);
@@ -3598,7 +3666,7 @@ extern DisplayBuffers fs_aa_buffer;
 extern long transition_overlay_tex0;
 
 /* Draws the picture of update_menu_stream_image over the whole screen. */
-int draw_transition_overlay(MenuScreen *screen) {
+int draw_menu_stream_background(MenuScreen *screen) {
     if (screen->data.stream.state < STREAM_FIRST_READY) {
         return 0;
     }
@@ -3646,6 +3714,9 @@ typedef struct {
 extern LanguageResourceOffsets language_resource_offsets;
 
 
+#define SKILL_POINTS 30 /* also the number of the picture for one that is not done */
+#define CHEAT_UNKNOWN_PICTURE 9
+
 /* Reads the picture that the flags choose from the disc. There are two buffers: the new picture is read into the
    one that is not shown, so that the old one stays on the screen until the new one is there.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_0021fdc8.c, update_menu_resource_stream. */
@@ -3673,7 +3744,8 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
         if (index >= MEMORY_CARD_SLOTS) {
             index = MEMORY_CARD_SLOTS - 1;
         }
-        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0 &&
+            menu_system.card_idle_frames >= CARD_QUIET_TIME) {
             if (screen->data.stream.state == STREAM_FAILED) {
                 screen->data.stream.state = STREAM_START;
             }
@@ -3681,7 +3753,7 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
             if (index == -1) {
                 screen->data.stream.state = index;
             }
-            if (memory_card_state.card[0].type != 2) {
+            if (memory_card_state.card[0].type != CARD_TYPE_PS2) {
                 screen->data.stream.state = STREAM_FAILED;
             }
         } else {
@@ -3694,7 +3766,7 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
             screen->data.stream.state = STREAM_FAILED;
         }
     } else if (flags & STREAM_CYCLES) {
-        index = screen->data.stream.elapsed_frames / scale_game_frame_count(300) % 19;
+        index = screen->data.stream.elapsed_frames / scale_game_frame_count(300) % LEVEL_COUNT;
     } else if (flags & STREAM_OF_LANGUAGE) {
         language_offsets = language_resource_offsets;
         index = *screen->data.stream.language_base + language_offsets.values[g_game_language];
@@ -3707,11 +3779,11 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
         if (flags & STREAM_OF_CHEAT) {
             struct MenuTextItem *item = focus->data.list.items;
             item += index;
-            index = item->action == LIST_REFUSES ? 9 : index;
+            index = item->action == LIST_REFUSES ? CHEAT_UNKNOWN_PICTURE : index;
         }
     }
     if (screen->data.stream.flags & STREAM_OF_SKILL_POINT) {
-        index = gSkillPoints[index] == 0 ? 30 : index;
+        index = gSkillPoints[index] == 0 ? SKILL_POINTS : index;
     }
     switch (screen->data.stream.state) {
         case STREAM_START: {
@@ -3721,8 +3793,8 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
                 s32 started;
                 if (screen->data.stream.flags & STREAM_PACKED) {
                     /* At the end of the buffer, so that it can be unpacked to the start. */
-                    s32 offset =
-                        get_menu_stream_buffer_size(buffer) - (screen->data.stream.entries[index].sector_count << 11);
+                    s32 offset = get_menu_stream_buffer_size(buffer) -
+                                 (screen->data.stream.entries[index].sector_count << SECTOR_LOG2);
                     screen->data.stream.read_offset = offset;
                     address += offset;
                 }
@@ -3778,7 +3850,7 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
                         if (screen->data.stream.flags & STREAM_PACKED) {
                             /* At the end of the buffer, so that it can be unpacked to the start. */
                             s32 offset = get_menu_stream_buffer_size(buffer) -
-                                         (screen->data.stream.entries[index].sector_count << 11);
+                                         (screen->data.stream.entries[index].sector_count << SECTOR_LOG2);
                             screen->data.stream.read_offset = offset;
                             address += offset;
                         }
@@ -3815,7 +3887,7 @@ s32 update_menu_resource_stream(MenuScreen *screen) {
                         if (screen->data.stream.flags & STREAM_PACKED) {
                             /* At the end of the buffer, so that it can be unpacked to the start. */
                             s32 offset = get_menu_stream_buffer_size(buffer) -
-                                         (screen->data.stream.entries[index].sector_count << 11);
+                                         (screen->data.stream.entries[index].sector_count << SECTOR_LOG2);
                             screen->data.stream.read_offset = offset;
                             address += offset;
                         }
@@ -3849,7 +3921,7 @@ extern long load_texture_file_v(int) __asm__("func_00205520");
 
 /* Draws the picture of update_menu_resource_stream over the whole screen. Nothing for an item that the player does not
    have. While the memory card is busy it draws a text with what is done to it. */
-int draw_checking_memory_card_data_menu(MenuScreen *screen) {
+int draw_menu_resource_stream(MenuScreen *screen) {
     FontWindow window;
     FontWindow first_window;
     MenuGridCell *entry;
@@ -3862,10 +3934,11 @@ int draw_checking_memory_card_data_menu(MenuScreen *screen) {
         if (!(screen->data.stream.flags & STREAM_OF_SAVE)) {
             return MENU_DRAW_NOTHING;
         }
-        if (memory_card_state.card[0].type != 2) {
+        if (memory_card_state.card[0].type != CARD_TYPE_PS2) {
             goto done;
         }
-        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11) {
+        if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0 &&
+            menu_system.card_idle_frames >= CARD_QUIET_TIME) {
             goto done;
         }
         SetupGifPaging(0);
@@ -3919,12 +3992,13 @@ done:
 }
 
 /* Reads the two halves of a picture of this language, one after the other, into the two buffers. */
-int advance_audio_stream_state(MenuScreen *screen) {
+int update_menu_split_picture(MenuScreen *screen) {
     switch (screen->data.stream.state) {
         case STREAM_START:
             if (screen->data.stream.buffer[0] != 0 && cd_read_state.read_state == 0) {
-                if (start_audio_stream_read(screen->data.stream.buffer[0], disc_table.unk2C8[g_game_language].sector,
-                                            disc_table.unk2C8[g_game_language].size) != 0) {
+                if (start_audio_stream_read(screen->data.stream.buffer[0],
+                                            disc_table.split_picture_left[g_game_language].sector,
+                                            disc_table.split_picture_left[g_game_language].size) != 0) {
                     screen->data.stream.state++;
                 } else {
                     screen->data.stream.state = STREAM_FAILED;
@@ -3938,8 +4012,9 @@ int advance_audio_stream_state(MenuScreen *screen) {
             break;
         case STREAM_FIRST_READY:
             if (screen->data.stream.buffer[1] != 0 && cd_read_state.read_state == 0) {
-                if (start_audio_stream_read(screen->data.stream.buffer[1], disc_table.unk2F8[g_game_language].sector,
-                                            disc_table.unk2F8[g_game_language].size) != 0) {
+                if (start_audio_stream_read(screen->data.stream.buffer[1],
+                                            disc_table.split_picture_right[g_game_language].sector,
+                                            disc_table.split_picture_right[g_game_language].size) != 0) {
                     screen->data.stream.state++;
                 } else {
                     screen->data.stream.state = STREAM_FAILED;
@@ -3955,8 +4030,8 @@ int advance_audio_stream_state(MenuScreen *screen) {
     return 0;
 }
 
-/* Draws the two halves of the picture of advance_audio_stream_state next to each other. */
-int draw_menu_stream_image(MenuScreen *screen) {
+/* Draws the two halves of the picture of update_menu_split_picture next to each other. */
+int draw_menu_split_picture(MenuScreen *screen) {
     long colour;
 
     if (screen->data.stream.state < STREAM_SECOND_READY) {
@@ -4037,7 +4112,7 @@ extern char pause_ring_right_label_text[];
 
 
 /* Draws the eight places of the quick select in a ring, with a frame that blinks round the chosen one. */
-int draw_pause_ring(MenuScreen *screen) {
+int draw_menu_item_slots(MenuScreen *screen) {
     s32 i;
     s32 wide;
     f32 center_x, center_y, radius;
@@ -4065,8 +4140,7 @@ int draw_pause_ring(MenuScreen *screen) {
         x = center_x + FastCos(angle) * radius;
         y = center_y + FastSin(angle) * radius;
         if (i == screen->data.slots.cursor) {
-            unsigned int color =
-                ((subtract_integer_with_clamp((game_frame_counter & 63) - 32) + 64) * 0x10202) | 0x80000000;
+            unsigned int color = PULSE_COLOUR;
 
             append_screen_rect_packet((int)x - 19, (int)y - 19, (int)x + 19, (int)y + 19, color, 0);
             append_screen_rect_packet((int)x - 18, (int)y - 18, (int)x + 18, (int)y + 18, panel_clear_color, 0);
@@ -4075,14 +4149,14 @@ int draw_pause_ring(MenuScreen *screen) {
         if (item == 0) {
             append_screen_rect_packet((int)x - 15, (int)y - 15, (int)x + 15, (int)y + 15, 0x40404040L, 0);
         } else {
-            int icon = GetIconFrame(items[item].icon, gold_weapon_purchased[item] == 0 ? 0 : 4);
+            int icon = GetIconFrame(items[item].icon, gold_weapon_purchased[item] == 0 ? 0 : ICON_GOLD);
 
             draw_hud_sprite(icon, (int)x - 17, (int)y - 17, 32, 32, 128);
         }
         i += 1;
         /* FAKEMATCH: the value is not used. */
         wide = 59806;
-    } while (i < 8);
+    } while (i < QUICK_SELECT_SLOTS);
     draw_hud_sprite(GetIconFrame(HUD_ICON_MENU_PARTS, 0), 8, 39, 32, -32, 128);
     draw_hud_sprite(GetIconFrame(HUD_ICON_MENU_PARTS, 0), screen->width - 10, 39, -32, -32, 128);
     FontPrintLarge(40, 15, MENU_TEXT_COLOUR, pause_ring_left_label_text, -1);
@@ -4148,7 +4222,7 @@ int update_menu_option_list(MenuScreen *screen) {
         {
             PadState *pad = &g_controller_state;
             if (pad->pressed_unmasked & PAD_CROSS) {
-                Moby_PlaySound(0, 17, screen->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
                 if (screen->data.options.list[screen->data.options.selection].flags & MENU_OPTION_VIDEO_MODE) {
                     if (*(u8 *)&requested_video_mode) {
                         MenuSystem *menu = &menu_system;
@@ -4167,7 +4241,7 @@ int update_menu_option_list(MenuScreen *screen) {
             }
         }
         if (screen->data.options.selection != before) {
-            Moby_PlaySound(1, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
         }
     }
     return 0;
@@ -4175,7 +4249,8 @@ int update_menu_option_list(MenuScreen *screen) {
 __asm__(".section .text\n\tnop\n");
 
 /* Draws a list of things that are on or off, such as the cheats, with that at the right.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/ui/menus/draw_cheats_menu.c, draw_cheats_menu. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/ui/menus/draw_cheats_menu.c, draw_cheats_menu. */
 s32 DrawCheatsMenu(MenuScreen *menu) {
     FontWindow window;
     FontWindow first_window;
@@ -4278,7 +4353,7 @@ int update_menu_choice_list(MenuScreen *screen) {
             }
         }
         if (before != screen->data.choices.selection) {
-            Moby_PlaySound(1, 17, screen->moby);
+            Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
         }
     }
     {
@@ -4298,7 +4373,7 @@ int update_menu_choice_list(MenuScreen *screen) {
             u8 *value = choice->value;
             if (value != 0) {
                 *value = (*value + 1) % count;
-                Moby_PlaySound(0, 17, screen->moby);
+                Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
             }
         }
     }
@@ -4345,13 +4420,15 @@ extern MenuGridCell pause_item_list_entries[];
 extern int pause_item_variant_values[];
 extern MenuScreen weapon_help_icon_list;
 
+#define HELP_WEAPONS 15
+
 /* The help about the weapons opens: makes the list of the weapons that the player has. */
-int build_pause_item_list(void) {
+int build_weapon_help_list(void) {
     int i;
     int count = 0;
     MenuScreen *list;
 
-    for (i = 0; i < 15; i++) {
+    for (i = 0; i < HELP_WEAPONS; i++) {
         int id = pause_item_candidate_entries[i].id;
         if (item_available[id] != 0) {
             MenuGridCell *cell = &pause_item_list_entries[count];
@@ -4381,23 +4458,26 @@ extern int gadget_help_name_text_ids[];
 extern int gadget_help_text_ids[];
 extern MenuScreen gadget_help_icon_list;
 
-/* The same for the help about the gadgets, from the four lists of where they are worn. */
-int build_filtered_menu_item_list(void) {
+/* 6 gadgets for the hand, 3 packs, 3 for the head and 2 for the feet, in a row. */
+enum GadgetRow { HAND_GADGETS_END = 6, PACK_GADGETS_END = 9, HEAD_GADGETS_END = 12, FOOT_GADGETS_END = 14 };
+
+/* As build_weapon_help_list, for the help about the gadgets, from the four lists of where they are worn. */
+int build_gadget_help_list(void) {
     int count;
     int i;
     int id;
     ItemInfo *info;
 
     count = 0;
-    for (i = 0; i < 14; i++) {
-        if (i < 6) {
+    for (i = 0; i < FOOT_GADGETS_END; i++) {
+        if (i < HAND_GADGETS_END) {
             id = pause_hand_gadget_cells[i].id;
-        } else if (i < 9) {
-            id = pause_pack_gadget_cells[i - 6].id;
-        } else if (i < 12) {
-            id = pause_head_gadget_cells[i - 9].id;
+        } else if (i < PACK_GADGETS_END) {
+            id = pause_pack_gadget_cells[i - HAND_GADGETS_END].id;
+        } else if (i < HEAD_GADGETS_END) {
+            id = pause_head_gadget_cells[i - PACK_GADGETS_END].id;
         } else {
-            id = pause_foot_gadget_cells[i - 12].id;
+            id = pause_foot_gadget_cells[i - HEAD_GADGETS_END].id;
         }
         if (item_available[id] != 0) {
             info = &item_info_table[id];
@@ -4425,10 +4505,10 @@ extern MenuTextItem planet_select_items[];
 
 /* The list of the planets opens: makes it from the planets that the player can go to, and chooses the one of the
    map. */
-int initialize_selection_entries_and_index(MenuScreen *screen) {
+int enter_menu_planet_list(MenuScreen *screen) {
     int i;
 
-    for (i = 0; i < 20 && gGalaxyList[i] != 0; i++) {
+    for (i = 0; i < MAP_COUNT && gGalaxyList[i] != 0; i++) {
         planet_select_items[i].text = level_select_texts[gGalaxyList[i]].planet;
         planet_select_items[i].action = 1; /* not used for a list of planets */
         planet_select_items[i].param.value = 0;
@@ -4466,7 +4546,7 @@ int draw_level_selection_map_screen(MenuScreen *screen) {
 
 /* The buttons of a chosen planet: Cross flies there, Circle shows its movie, Triangle goes back, Start closes the
    menu. */
-int handle_menu_action_buttons(MenuScreen *screen) {
+int update_menu_chosen_planet(MenuScreen *screen) {
     int pressed = g_controller_state.pressed_unmasked;
 
     if (pressed & PAD_TRIANGLE) {
@@ -4481,7 +4561,7 @@ int handle_menu_action_buttons(MenuScreen *screen) {
         selected_level_index = g_current_level_index;
         return 1;
     } else if (pressed & PAD_CROSS) {
-        Moby_PlaySound(0, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
         return 1;
     } else if (pressed & PAD_CIRCLE) {
         MenuSystem *menu = &menu_system;
@@ -4489,7 +4569,7 @@ int handle_menu_action_buttons(MenuScreen *screen) {
         menu->return_page = menu->current;
         menu->close_request = MENU_CLOSE_MOVIE;
         menu->return_state = MENU_PLANETS;
-        Moby_PlaySound(0, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
@@ -4587,12 +4667,13 @@ int draw_prompt_box(MenuScreen *screen) {
 extern MenuTextItem *in_level_movie_lists[];
 
 /* The list of the movies opens: takes the list of this level. */
-int assign_pause_level_sprite_list(MenuScreen *screen) {
+int enter_menu_movie_list(MenuScreen *screen) {
     screen->data.list.items = in_level_movie_lists[(unsigned int)g_current_level_index % LEVEL_COUNT];
     return 0;
 }
 
-/* The buttons of a screen that shows one of 30 pictures: Cross goes to the next, Circle to the one before. */
+/* The buttons of a screen that shows the picture of one of the 30 skill points: Cross goes to the next, Circle to the
+   one before. */
 int handle_cyclic_menu_selection_input(MenuScreen *screen) {
     PadState *pad = &g_controller_state; /* KEPT: one in each block, as in update_menu_option_list. */
     int pressed, before;
@@ -4622,17 +4703,19 @@ int handle_cyclic_menu_selection_input(MenuScreen *screen) {
     }
     before = screen->data.list.selected;
     if (pressed & PAD_CROSS) {
-        screen->data.list.selected = (before + 1) % 30;
+        screen->data.list.selected = (before + 1) % SKILL_POINTS;
     } else if (pressed & PAD_CIRCLE) {
-        screen->data.list.selected = (before + 29) % 30;
+        screen->data.list.selected = (before + SKILL_POINTS - 1) % SKILL_POINTS;
     }
     if (screen->data.list.selected != before) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
 
-/* The same for one of 12 pictures, also with left and right. */
+#define CYCLE_PICTURES 12
+
+/* As handle_cyclic_menu_selection_input, for one of 12 pictures, also with left and right. */
 int update_menu_cycle_selection(MenuScreen *screen) {
     PadState *pad = &g_controller_state; /* KEPT: one in each block, as in update_menu_option_list. */
     int pressed;
@@ -4661,11 +4744,11 @@ int update_menu_cycle_selection(MenuScreen *screen) {
         pressed = pad->pressed;
     }
     if (pressed & (PAD_CROSS | PAD_RIGHT)) {
-        screen->data.cycle.selection = (screen->data.cycle.selection + 1) % 12;
-        Moby_PlaySound(1, 17, screen->moby);
+        screen->data.cycle.selection = (screen->data.cycle.selection + 1) % CYCLE_PICTURES;
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     } else if (pressed & (PAD_CIRCLE | PAD_LEFT)) {
-        screen->data.cycle.selection = (screen->data.cycle.selection + 11) % 12;
-        Moby_PlaySound(1, 17, screen->moby);
+        screen->data.cycle.selection = (screen->data.cycle.selection + CYCLE_PICTURES - 1) % CYCLE_PICTURES;
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
@@ -4721,12 +4804,13 @@ extern int pause_restart_reset_flag MACRO_ADDR;
 extern MenuPage restart_confirm_page;
 
 extern unsigned char gold_bolts_collected_18[];
+#define LAST_SKILL_POINT 29
 
 
 /* The buttons after the game was won. Circle saves the game first. Cross goes back to the last level (assumed): the
    game from the start of the level comes back, but the cheats, the goodies, the gold bolts of the last level and
    the last skill point stay. */
-int process_global_state_flags(void) {
+int update_menu_game_won(void) {
     int pressed = g_controller_state.pressed;
 
     if (pressed & PAD_CIRCLE) {
@@ -4744,7 +4828,7 @@ int process_global_state_flags(void) {
 
         {
             u8 *done = gSkillPoints;
-            skill_point = done[29];
+            skill_point = done[LAST_SKILL_POINT];
         }
         for (i = 0; i < 4; i++) {
             gold_bolts[i] = gold_bolts_collected_18[i];
@@ -4757,7 +4841,7 @@ int process_global_state_flags(void) {
         }
         {
             u8 *done = gSkillPoints;
-            done[29] = skill_point;
+            done[LAST_SKILL_POINT] = skill_point;
         }
         for (i = 0; i < 4; i++) {
             gold_bolts_collected_18[i] = gold_bolts[i];
@@ -4767,7 +4851,7 @@ int process_global_state_flags(void) {
         challenge_mode = 1;
         pause_restart_reset_flag = 0;
         memcard_Save(0, -1);
-        clear_scene_state_buffers();
+        clear_level_moby_states();
         FadeToBlack(scale_game_frame_count(16));
         g_hero.fall_fade_pending = 1;
         return -1;
@@ -4801,7 +4885,7 @@ enum CreditsStep {
 };
 
 /* The credits start. */
-int enter_timed_menu_sequence(MenuScreen *screen) {
+int enter_menu_credits(MenuScreen *screen) {
     screen->data.textbox.countdown = 0;
     screen->data.textbox.step = CREDITS_START;
     screen->data.textbox.scroll = 0;
@@ -4817,13 +4901,13 @@ extern s32 timed_sequence_page5[];
 
 /* The credits. Holding all four shoulder buttons makes them twice as fast; when the game was just won they can only be
    left with Triangle and these four. */
-int update_timed_menu_sequence(MenuScreen *screen) {
+int update_menu_credits(MenuScreen *screen) {
     PadState *pad = &g_controller_state;
     MenuSystem *menu = &menu_system;
     int fast = (*(long *)&pad->held & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1)) == (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1);
     int before;
 
-    if (menu->unkDC == 0 || (fast && (pad->held & PAD_TRIANGLE))) {
+    if (menu->credits_only == 0 || (fast && (pad->held & PAD_TRIANGLE))) {
         if (pad->pressed_unmasked & PAD_MENU_CLOSE) {
             if (menu->close_locked == 0) {
                 return 1;
@@ -4976,7 +5060,7 @@ int update_timed_menu_sequence(MenuScreen *screen) {
             }
             {
                 MenuSystem *menu = &menu_system;
-                if (menu->unkDC != 0) {
+                if (menu->credits_only != 0) {
                     return 1;
                 }
             }
@@ -4986,7 +5070,7 @@ int update_timed_menu_sequence(MenuScreen *screen) {
 }
 
 /* Draws the part of the credits that is on: a list of texts that moves up, or one text at the top. */
-int draw_menu_text_box(MenuScreen *screen) {
+int draw_menu_credits(MenuScreen *screen) {
     FontWindow window;
     int y;
     int scrolled;
@@ -4995,7 +5079,7 @@ int draw_menu_text_box(MenuScreen *screen) {
     VU1_addGSregister(GS_REG_TEST, GS_DEPTH_ALWAYS);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SetupGifPaging(0);
-    pack_image_descriptor(&window, screen);
+    set_menu_text_window(&window, screen);
     window.flags = FONT_WINDOW_CENTER_X | FONT_WINDOW_SUBPIXEL;
     window.right = screen->x + screen->width;
     window.top = screen->y + 4;
@@ -5076,10 +5160,15 @@ int ObtainAllGoldWeaponsMenu(MenuScreen *screen) {
 extern u64 GetEffectTex_r(s32) __asm__("func_001F4868");
 extern void FontPrint_r2(s32, s32, u64, char *, s32, s64, u8 *) __asm__("func_001F6668");
 
+/* All there are. */
+#define GOLD_BOLTS 40
+#define GOLD_WEAPONS 10
+
 /* Draws how many gold bolts, gold weapons and skill points the player has, with a tick when that is all. With the small
    font when the widest text does not fit.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/draw_localized_three_option_menu.c, draw_localized_three_option_menu. */
-s32 DrawEndScreenMenuMaybe(MenuScreen *menu) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/ui/menus/draw_localized_three_option_menu.c,
+   draw_localized_three_option_menu. */
+s32 draw_completion_counts(MenuScreen *menu) {
     char text_buffer[80];
     s32 font_texture_index;
     u8 *glyphs;
@@ -5088,44 +5177,44 @@ s32 DrawEndScreenMenuMaybe(MenuScreen *menu) {
     s32 line_spacing;
     s32 draw_y;
 
-    font_texture_index = 1;
+    font_texture_index = EFFECT_TEXTURE_FONT;
     SetupGifPaging(0);
     line_spacing = menu->height / 5;
     draw_y = menu->height / 5 - 8;
     maximum_text_width = 0;
-    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), 40);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), GOLD_BOLTS);
     measured_width = measure_text_width_regular(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
     }
-    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), 10);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), GOLD_WEAPONS);
     measured_width = measure_text_width_regular(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
     }
-    sprintf(text_buffer, msg_string(TEXT_COUNT_SKILL_POINTS), count_skill_points(), 30);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_SKILL_POINTS), count_skill_points(), SKILL_POINTS);
     measured_width = measure_text_width_regular(text_buffer, -1);
     if (maximum_text_width < measured_width) {
         maximum_text_width = measured_width;
     }
     glyphs = normal_font_metrics;
     if (menu->width < maximum_text_width + 24) {
-        font_texture_index = 2;
+        font_texture_index = EFFECT_TEXTURE_FONT_SMALL;
         glyphs = small_font_metrics;
     }
     disable_font_color_codes();
     FontPrintCenter(menu->width >> 1, draw_y, MENU_TEXT_COLOUR, msg_string(TEXT_YOU_HAVE), -1);
     draw_y += line_spacing;
-    draw_menu_selection_marker(11, draw_y + 9, count_gold_bolts() == 40);
-    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), 40);
+    draw_menu_selection_marker(11, draw_y + 9, count_gold_bolts() == GOLD_BOLTS);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_BOLTS), count_gold_bolts(), GOLD_BOLTS);
     FontPrint_r2(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     draw_y += line_spacing;
-    draw_menu_selection_marker(11, draw_y + 9, count_gold_weapons() == 10);
-    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), 10);
+    draw_menu_selection_marker(11, draw_y + 9, count_gold_weapons() == GOLD_WEAPONS);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_GOLD_WEAPONS), count_gold_weapons(), GOLD_WEAPONS);
     FontPrint_r2(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     draw_y += line_spacing;
-    draw_menu_selection_marker(11, draw_y + 9, count_skill_points() == 30);
-    sprintf(text_buffer, msg_string(TEXT_COUNT_SKILL_POINTS), count_skill_points(), 30);
+    draw_menu_selection_marker(11, draw_y + 9, count_skill_points() == SKILL_POINTS);
+    sprintf(text_buffer, msg_string(TEXT_COUNT_SKILL_POINTS), count_skill_points(), SKILL_POINTS);
     FontPrint_r2(20, draw_y, MENU_TEXT_COLOUR, text_buffer, -1, GetEffectTex_r(font_texture_index), glyphs);
     enable_font_color_codes();
     DoGifPaging();
@@ -5133,13 +5222,14 @@ s32 DrawEndScreenMenuMaybe(MenuScreen *menu) {
 }
 
 /* Draws the names of the planet and the place of the chosen save. */
-int draw_menu_selection_text(MenuScreen *screen) {
+int draw_selected_save_place(MenuScreen *screen) {
     MenuSystem *menu = &menu_system;
     MemoryCardState *card = &memory_card_state;
     int planet = card->card[0].slots[menu->current->focus->data.save.slot].level;
 
     SetupGifPaging(0);
-    if (card->state < 3 && card->job < 0 && menu->card_idle_frames >= 11 && card->card[0].type == 2) {
+    if (card->state <= CARD_IDLE && card->job < 0 && menu->card_idle_frames >= CARD_QUIET_TIME &&
+        card->card[0].type == CARD_TYPE_PS2) {
         if (planet == -1) {
             FontPrintCenter(screen->width / 2, screen->height / 2 - 8, MENU_TEXT_COLOUR, msg_string(TEXT_EMPTY), -1);
         } else {
@@ -5215,13 +5305,13 @@ int saving_data_menu(MenuScreen *screen) {
             char *dates;
             MemoryCardState *card = &memory_card_state;
 
-            if (card->state >= 3) {
+            if (card->state > CARD_IDLE) {
                 return 0;
             }
             if (card->job >= 0) {
                 return 0;
             }
-            if (menu->card_idle_frames < 11) {
+            if (menu->card_idle_frames < CARD_QUIET_TIME) {
                 return 0;
             }
             menu->card_op_pending = 0;
@@ -5276,7 +5366,7 @@ int saving_data_menu(MenuScreen *screen) {
         int pressed;
         int slot;
 
-        if (card->state >= 3) {
+        if (card->state > CARD_IDLE) {
             return 0;
         }
         if (card->job >= 0) {
@@ -5284,14 +5374,14 @@ int saving_data_menu(MenuScreen *screen) {
         }
         {
             MenuSystem *menu = &menu_system;
-            if (menu->card_idle_frames < 11) {
+            if (menu->card_idle_frames < CARD_QUIET_TIME) {
                 return 0;
             }
         }
-        if (card->card[0].type != 2) {
+        if (card->card[0].type != CARD_TYPE_PS2) {
             return 0;
         }
-        if (screen->data.save.flags & SAVE_REPEATS) {
+        if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
             PadState *pad = &g_controller_state;
             pressed = pad->raw_pressed;
         } else {
@@ -5310,7 +5400,7 @@ int saving_data_menu(MenuScreen *screen) {
         if (pressed & PAD_CROSS) {
             MemoryCardState *card = &memory_card_state;
 
-            if (card->card[0].type == 2) {
+            if (card->card[0].type == CARD_TYPE_PS2) {
                 if (card->card[0].slots[memcard_selected_slot].level != -1) {
                     MenuSystem *menu = &menu_system;
 
@@ -5324,7 +5414,7 @@ int saving_data_menu(MenuScreen *screen) {
         }
     }
     if (screen->data.save.slot != before) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
@@ -5338,13 +5428,13 @@ int loading_data_menu(MenuScreen *screen) {
     if (menu->card_op_pending != 0) {
         MemoryCardState *card = &memory_card_state;
 
-        if (card->state >= 3) {
+        if (card->state > CARD_IDLE) {
             return 0;
         }
         if (card->job >= 0) {
             return 0;
         }
-        if (menu->card_idle_frames < 11) {
+        if (menu->card_idle_frames < CARD_QUIET_TIME) {
             return 0;
         }
         menu->card_op_pending = 0;
@@ -5362,12 +5452,12 @@ int loading_data_menu(MenuScreen *screen) {
             SoundVoices *voices = &voice_pool;
 
             card->save_requests = 1;
-            voices->group_volume[0] = volume * 8 / 10;
-            voices->group_volume[1] = music_volume;
-            voices->group_volume[2] = volume * 8 / 10;
-            voices->group_volume[3] = volume * 7 / 10;
-            voices->group_volume[4] = volume * 7 / 10;
-            voices->group_volume[5] = volume;
+            voices->group_volume[VOLUME_SOUNDS] = volume * 8 / 10;
+            voices->group_volume[VOLUME_MUSIC] = music_volume;
+            voices->group_volume[VOLUME_SPEECH] = volume * 8 / 10;
+            voices->group_volume[VOLUME_GROUP_3] = volume * 7 / 10;
+            voices->group_volume[VOLUME_GROUP_4] = volume * 7 / 10;
+            voices->group_volume[VOLUME_GROUP_5] = volume;
             snd_SetPlaybackMode(playback_mode == 0);
             request_space_load(g_current_level_index);
             screen_globals_base[0] = 0;
@@ -5406,7 +5496,7 @@ int loading_data_menu(MenuScreen *screen) {
         int pressed;
         int slot;
 
-        if (card->state >= 3) {
+        if (card->state > CARD_IDLE) {
             return 0;
         }
         if (card->job >= 0) {
@@ -5414,14 +5504,14 @@ int loading_data_menu(MenuScreen *screen) {
         }
         {
             MenuSystem *menu = &menu_system;
-            if (menu->card_idle_frames < 11) {
+            if (menu->card_idle_frames < CARD_QUIET_TIME) {
                 return 0;
             }
         }
-        if (card->card[0].type != 2) {
+        if (card->card[0].type != CARD_TYPE_PS2) {
             return 0;
         }
-        if (screen->data.save.flags & SAVE_REPEATS) {
+        if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
             PadState *pad = &g_controller_state;
             pressed = pad->raw_pressed;
         } else {
@@ -5440,12 +5530,12 @@ int loading_data_menu(MenuScreen *screen) {
         if (pressed & PAD_CROSS) {
             MemoryCardState *card = &memory_card_state;
 
-            if (card->card[0].type == 2) {
+            if (card->card[0].type == CARD_TYPE_PS2) {
                 if (card->card[0].slots[memcard_selected_slot].level >= 0) {
                     MenuSystem *menu;
 
-                    Moby_PlaySound(0, 17, screen->moby);
-                    card->xC8 = 0;
+                    Moby_PlaySound(MENU_SOUND_CHOOSE, MENU_SOUND_FLAGS, screen->moby);
+                    card->chosen_card = 0;
                     card->card[0].save_index = screen->data.save.slot;
                     if (card->job < 0) {
                         card->job_card = 0;
@@ -5460,7 +5550,7 @@ int loading_data_menu(MenuScreen *screen) {
         }
     }
     if (screen->data.save.slot != before) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
@@ -5468,11 +5558,11 @@ int loading_data_menu(MenuScreen *screen) {
 extern MenuPage save_menu_overwrite_confirm_page;
 extern MenuPage save_menu_load_confirm_page;
 
-extern void start_memory_card_save(int, int);
+extern void save_new_game(int, int);
 
 /* The list to save at the end of the game, and before it starts again in challenge mode. Circle goes on without a
    save. */
-s32 saving_data_menu2(MenuScreen *screen) {
+s32 update_menu_save_at_end(MenuScreen *screen) {
     s32 before;
     s32 pressed;
     s32 cursor;
@@ -5494,9 +5584,9 @@ s32 saving_data_menu2(MenuScreen *screen) {
     }
     if (screen->data.save.step == SAVE_START) {
         if (screen->data.save.flags & SAVE_FOR_CHALLENGE) {
-            load_level_zero_preserving_progress(screen->data.save.slot);
+            start_challenge_mode(screen->data.save.slot);
         } else {
-            start_memory_card_save(screen->data.save.save_data, screen->data.save.slot);
+            save_new_game(screen->data.save.save_data, screen->data.save.slot);
         }
         menu_system.card_op_pending = 1;
         menu_system.card_op_text = TEXT_CARD_SAVING;
@@ -5505,7 +5595,8 @@ s32 saving_data_menu2(MenuScreen *screen) {
     screen->data.save.step = SAVE_STARTED;
 
     if (menu_system.card_op_pending != 0) {
-        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11) {
+        if (memory_card_state.state > CARD_IDLE || memory_card_state.job >= 0 ||
+            menu_system.card_idle_frames < CARD_QUIET_TIME) {
             return 0;
         }
         menu_system.card_op_pending = 0;
@@ -5550,12 +5641,12 @@ s32 saving_data_menu2(MenuScreen *screen) {
         menu_system.next = menu_system.current->back;
         return 0;
     }
-    if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
-        memory_card_state.card[0].type != 2) {
+    if (memory_card_state.state > CARD_IDLE || memory_card_state.job >= 0 ||
+        menu_system.card_idle_frames < CARD_QUIET_TIME || memory_card_state.card[0].type != CARD_TYPE_PS2) {
         return 0;
     }
 
-    if (screen->data.save.flags & SAVE_REPEATS) {
+    if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
         pressed = g_controller_state.raw_pressed;
     } else {
         pressed = g_controller_state.pressed;
@@ -5572,7 +5663,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
     }
     cursor = screen->data.save.slot;
     memcard_selected_slot = cursor;
-    if ((pressed & PAD_CROSS) && memory_card_state.card[0].type == 2) {
+    if ((pressed & PAD_CROSS) && memory_card_state.card[0].type == CARD_TYPE_PS2) {
         if (memory_card_state.card[0].slots[cursor].level != -1) {
             menu_system.next = (screen->data.save.flags & SAVE_FOR_CHALLENGE) ? &save_menu_load_confirm_page
                                                                               : &save_menu_overwrite_confirm_page;
@@ -5589,7 +5680,7 @@ s32 saving_data_menu2(MenuScreen *screen) {
                 goto sound;
             }
             memory_card_state.save_requests = 0;
-            load_level_zero_preserving_progress(-1);
+            start_challenge_mode(-1);
         } else {
             goto no_save;
         }
@@ -5601,16 +5692,18 @@ s32 saving_data_menu2(MenuScreen *screen) {
         memory_card_state.save_requests = 0;
         flags = mode_freeze_flags & ~CARD_FLAG_SAVE;
         mode_freeze_flags = flags & ~CARD_FLAG_LOAD;
-        load_and_initialize_level_chunk();
+        memcard_restore_new_game();
         goto load;
     }
 sound:
     if (screen->data.save.slot != before) {
-        Moby_PlaySound(1, 17, screen->moby);
+        Moby_PlaySound(MENU_SOUND_MOVE, MENU_SOUND_FLAGS, screen->moby);
     }
     return 0;
 }
 
+
+#define MOST_BOLTS_SHOWN 9999999
 
 /* Draws the five saves of the memory card, with a frame round the chosen one: the time played, how often it was started
    again in challenge mode, the bolts and the date, or that it is empty.
@@ -5641,15 +5734,15 @@ s32 draw_save_slot_list(MenuScreen *menu) {
         inner_right = width - 3;
         inner_top = y - 1;
         inner_bottom = y + 49;
-        if (memory_card_state.state < 3 && memory_card_state.job < 0 && menu_system.card_idle_frames >= 11 &&
-            menu->data.save.slot == i) {
+        if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0 &&
+            menu_system.card_idle_frames >= CARD_QUIET_TIME && menu->data.save.slot == i) {
             append_screen_rect_packet(0, highlight_top, width, highlight_bottom, MENU_SELECTED_COLOUR, 0);
             append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, panel_clear_color, 0);
         }
         append_screen_rect_packet(3, inner_top, inner_right, inner_bottom, 0x80303030, 0);
         slot = &memory_card_state.card[0].slots[i];
-        if (memory_card_state.state >= 3 || memory_card_state.job >= 0 || menu_system.card_idle_frames < 11 ||
-            memory_card_state.card[0].type != 2) {
+        if (memory_card_state.state > CARD_IDLE || memory_card_state.job >= 0 ||
+            menu_system.card_idle_frames < CARD_QUIET_TIME || memory_card_state.card[0].type != CARD_TYPE_PS2) {
             y += 48;
         } else {
             if (slot->level == -1) {
@@ -5658,7 +5751,7 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                 y += 32;
             } else {
                 play_ticks = slot->time;
-                hours = play_ticks / 216000;
+                hours = play_ticks / (60 * 3600);
                 minutes = play_ticks / 3600 - hours * 60;
                 color = menu->data.save.slot == i ? (s32)MENU_SELECTED_COLOUR : (s32)MENU_TEXT_COLOUR;
                 if (hours > 99) {
@@ -5674,8 +5767,8 @@ s32 draw_save_slot_list(MenuScreen *menu) {
                     FontPrintSmall(96, y, color, text, -1);
                 }
                 bolts = slot->bolts;
-                if (bolts > 9999999) {
-                    bolts = 9999999;
+                if (bolts > MOST_BOLTS_SHOWN) {
+                    bolts = MOST_BOLTS_SHOWN;
                 }
                 y += 16;
                 if (bolts < 1000) {
@@ -5723,7 +5816,8 @@ struct MenuPanelOwner {
 void draw_menu_flashing_panel(struct MenuPanelOwner *owner);
 
 /* Draws the panel behind a screen: a frame with scan lines, and now and then noise that fades in and out (assumed).
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/fun_00223e28.c, draw_menu_flashing_panel. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/ui/menus/fun_00223e28.c, draw_menu_flashing_panel. */
 void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
     struct MenuFlashingPanel *panel;
     s32 x;
@@ -5760,11 +5854,12 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
         panel->time += 2;
         u = random_integer_below(200);
         v = random_integer_below(200);
-        alpha = 128 - subtract_integer_with_clamp(panel->time - 128);
+        alpha = 128 - absolute_int(panel->time - 128);
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
         alpha = alpha * 2;
         VU1_addGSregister(GS_REG_ALPHA, ((u64)(alpha > 128 ? 128 : alpha) << 32) | GS_BLEND_ADD_FIXED);
-        DrawTexturedQuad(x, y, width, height, u, v, width, height, 0x808080, GetEffectTex_r(26));
+        DrawTexturedQuad(x, y, width, height, u, v, width, height, 0x808080,
+                         GetEffectTex_r(EFFECT_TEXTURE_VENDOR_NOISE));
         if (panel->time >= 256) {
             panel->active = 0;
         }
@@ -5776,7 +5871,8 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     width_adjustment = -2;
     height_adjustment = -2;
-    DrawTexturedQuad(x, y, width, height, 0, 0, width, (height * 3) >> 1, 0x50606060, GetEffectTex_r(28));
+    DrawTexturedQuad(x, y, width, height, 0, 0, width, (height * 3) >> 1, 0x50606060,
+                     GetEffectTex_r(EFFECT_TEXTURE_VENDOR_BAND));
     if (width >= 76) {
         width_adjustment = -1;
     }
@@ -5790,7 +5886,7 @@ void draw_menu_flashing_panel(struct MenuPanelOwner *owner) {
         height_adjustment = 0;
     }
     DrawTexturedQuad(x + 1, y + 1, width + width_adjustment, height + height_adjustment, 1, 1, 62, 62, 0x80808080,
-                     GetEffectTex_r(25));
+                     GetEffectTex_r(EFFECT_TEXTURE_VENDOR_GLASS));
 }
 
 extern int clear_preview_animation_queue(void);
@@ -5801,11 +5897,14 @@ extern Manip second_attachment_manipulator;
 extern char level_init_cleared_block[];
 
 extern void gadget_moby_update_noop(void);
-extern void update_menu_preview_animation_pose(Moby *);
+extern void update_menu_pack(Moby *);
+
+#define NO_ANIMATION 255 /* MenuSystem.loaded_animation */
+#define CLASS_NOT_LOADED 255 /* resident_class_slot_by_id */
 
 /* The page with Ratchet opens: takes the buffers for his animations and the items, and makes him in front of the
    camera, with the plain pack on his back. */
-int initialize_menu_preview_objects(MenuScreen *screen) {
+int enter_menu_ratchet(MenuScreen *screen) {
     Moby *moby;
     int *buffer;
     int *vars;
@@ -5818,12 +5917,12 @@ int initialize_menu_preview_objects(MenuScreen *screen) {
         MenuSystem *menu = &menu_system;
 
         active_class_resource_index = -1;
-        menu->unk11C = -1;
-        menu->unk120 = -1;
+        menu->hand_class = -1;
+        menu->preview_class = -1;
         menu->stream_buffer[0] = acquire_menu_stream_buffer(MENU_BUFFER_BIG);
         menu->stream_buffer[1] = acquire_menu_stream_buffer(MENU_BUFFER_BIG);
-        menu->loaded_animation[0] = 255;
-        menu->loaded_animation[1] = 255;
+        menu->loaded_animation[0] = NO_ANIMATION;
+        menu->loaded_animation[1] = NO_ANIMATION;
         menu->read_buffer_index = 0;
         buffer = menu->binding_buffer;
         for (i = 2; i >= 0; i--) {
@@ -5861,15 +5960,15 @@ int initialize_menu_preview_objects(MenuScreen *screen) {
         vars[1] = 0;
         vars[2] = 0;
         menu = &menu_system;
-        menu->unkC0 = -1;
+        menu->unk_C0 = -1;
         FastMemSet(level_init_cleared_block, 0, 64);
         noop_callback_e(moby);
     }
     moby = create_menu_preview_moby(MOBY_CLASS_PLAIN_PACK);
     if (moby != 0) {
         *(int *)moby->pvars = (int)screen;
-        moby->update = (void (*)(Moby *))update_menu_preview_animation_pose;
-        moby->flags = 4;
+        moby->update = (void (*)(Moby *))update_menu_pack;
+        moby->flags = MOBY_NO_BOUNDS;
     }
     screen->data.scene.plain_pack = moby;
     return 0;
@@ -5879,7 +5978,7 @@ __asm__(".section .text\n\tnop\n");
 extern void clear_preview_resource_bindings(void);
 
 /* The page with Ratchet closes: removes his mobys and gives the buffers back. */
-int release_menu_preview_objects(MenuScreen *screen) {
+int leave_menu_ratchet(MenuScreen *screen) {
     int *moby;
     int *buffer;
     int i;
@@ -5894,8 +5993,8 @@ int release_menu_preview_objects(MenuScreen *screen) {
     menu = &menu_system;
     menu->stream_buffer[0] = release_menu_stream_buffer(menu->stream_buffer[0]);
     menu->stream_buffer[1] = release_menu_stream_buffer(menu->stream_buffer[1]);
-    menu->loaded_animation[0] = 255;
-    menu->loaded_animation[1] = 255;
+    menu->loaded_animation[0] = NO_ANIMATION;
+    menu->loaded_animation[1] = NO_ANIMATION;
     menu->read_buffer_index = 0;
     clear_preview_resource_bindings();
     buffer = &menu->binding_buffer[0];
@@ -5915,16 +6014,32 @@ extern f32 ammo_preview_velocities[];
 extern int update_preview_animation_and_attachments(Moby *, Moby *, Moby *, Moby **, Moby **, Moby **);
 extern s32 queue_preview_animation(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern s32 clear_preview_animation_queue(void);
-extern void update_menu_preview_class_pose(Moby *);
-extern void update_menu_preview_animation_transform(Moby *);
-extern void update_menu_preview_pose_and_attachments(Moby *);
-extern void update_menu_preview_animation_pose(Moby *);
-extern void update_menu_preview_class_transform(Moby *);
-extern void update_ammo_preview_transform(Moby *);
+extern void update_menu_hand_item(Moby *);
+extern void update_menu_helmet(Moby *);
+extern void update_menu_boot(Moby *);
+extern void update_menu_pack(Moby *);
+extern void update_menu_body_item(Moby *);
+extern void update_menu_drone(Moby *);
+
+#define PREVIEW_DRONES 8 /* MenuPreviewSceneData.drones */
+#define DRONE_START_HEIGHT 3.0f
+
+/* The joints of Ratchet, by what the menu puts on them (assumed). */
+enum MenuRatchetJoint {
+    RATCHET_LEFT_LEG = 2, /* the boots are drawn here ... */
+    RATCHET_RIGHT_LEG = 3,
+    RATCHET_HEAD = 4,
+    RATCHET_BACK = 5,
+    RATCHET_LEFT_FOOT = 22, /* ... and these are made small */
+    RATCHET_RIGHT_FOOT = 23,
+    RATCHET_BELT = 29,
+    RATCHET_PERSUADER = 30
+};
 
 /* Puts on Ratchet what is in use now: when an item has changed its old moby is removed and a new one is made. A new
-   item also starts the animation in which he takes it.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/gameplay/gadgets/load_hand_gadget.c, load_hand_gadget. */
+   item for the hand, the head or the feet also starts the animation in which he takes it; a pack does not.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/gameplay/gadgets/load_hand_gadget.c, load_hand_gadget. */
 s32 LoadHandGadget(MenuScreen *screen) {
     Moby *moby;
     s32 old_class;
@@ -5949,7 +6064,7 @@ s32 LoadHandGadget(MenuScreen *screen) {
     old_class = moby != 0 ? moby->oclass : -1;
     hand_item = menu_system.equipped[ITEM_IN_HAND];
     hand_class = item_info_table[hand_item].oclass;
-    is_loaded = hand_class == menu_system.unk120;
+    is_loaded = hand_class == menu_system.preview_class;
     if (old_class != hand_class && is_loaded) {
         delete_moby(moby);
         if (class_pose_manipulator.attached) {
@@ -5960,9 +6075,9 @@ s32 LoadHandGadget(MenuScreen *screen) {
         }
         active_decode_buffer = menu_system.resource_table_toggle == 0;
         select_world_object_resource_tables(hand_class, -1);
-        menu_system.unk11C = hand_class;
+        menu_system.hand_class = hand_class;
         menu_system.resource_table_toggle = active_decode_buffer;
-        menu_system.unk140 = hand_class;
+        menu_system.loaded_class = hand_class;
         menu_system.last_resource_table_toggle = active_decode_buffer;
         moby_class_resources[resident_class_slot_by_id[hand_class]]->sound_count = 0;
         moby = create_menu_preview_moby(hand_class);
@@ -5972,8 +6087,8 @@ s32 LoadHandGadget(MenuScreen *screen) {
                 noop_callback_r(moby, (s32)screen->data.scene.ratchet);
             }
             *(void **)moby->pvars = screen;
-            *(void **)&moby->update = update_menu_preview_class_pose;
-            moby->flags = 4;
+            *(void **)&moby->update = update_menu_hand_item;
+            moby->flags = MOBY_NO_BOUNDS;
             if (new_item == ITEM_WALLOPER) {
                 AttachManipulator((s32)screen->data.scene.ratchet, 0, &class_pose_manipulator);
                 class_pose_manipulator.scale.f[0] = 0;
@@ -5993,8 +6108,8 @@ s32 LoadHandGadget(MenuScreen *screen) {
             if (moby != 0) {
                 new_item = menu_system.equipped[ITEM_ON_HEAD];
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_animation_transform;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_helmet;
+                moby->flags = MOBY_NO_BOUNDS;
             }
         }
         screen->data.scene.helmet = moby;
@@ -6015,10 +6130,10 @@ s32 LoadHandGadget(MenuScreen *screen) {
             if (moby != 0) {
                 new_item = menu_system.equipped[ITEM_ON_FEET];
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_pose_and_attachments;
-                moby->flags = 4;
-                AttachManipulator((s32)screen->data.scene.ratchet, 22, &first_attachment_manipulator);
-                AttachManipulator((s32)screen->data.scene.ratchet, 23, &second_attachment_manipulator);
+                *(void **)&moby->update = update_menu_boot;
+                moby->flags = MOBY_NO_BOUNDS;
+                AttachManipulator((s32)screen->data.scene.ratchet, RATCHET_LEFT_FOOT, &first_attachment_manipulator);
+                AttachManipulator((s32)screen->data.scene.ratchet, RATCHET_RIGHT_FOOT, &second_attachment_manipulator);
                 /* KEPT: in one line; apart the values are stored in another order. */
                 second_attachment_manipulator.scale.f[2] = first_attachment_manipulator.scale.f[2] =
                     second_attachment_manipulator.scale.f[1] = second_attachment_manipulator.scale.f[0] =
@@ -6031,8 +6146,8 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby = create_menu_preview_moby(new_class);
             if (moby != 0) {
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_pose_and_attachments;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_boot;
+                moby->flags = MOBY_NO_BOUNDS;
             }
         }
         screen->data.scene.right_boot = moby;
@@ -6046,13 +6161,13 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby = create_menu_preview_moby(new_class);
             if (moby != 0) {
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_animation_pose;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_pack;
+                moby->flags = MOBY_NO_BOUNDS;
                 if (moby->oclass == MOBY_CLASS_HELIPACK) {
-                    if (moby->next_seq != 6) {
-                        MobyBlendAnimation(moby, 6, 0, 10);
+                    if (moby->next_seq != HELIPACK_BLADES) {
+                        MobyBlendAnimation(moby, HELIPACK_BLADES, 0, 10);
                     }
-                    moby->state = 8;
+                    moby->state = HELIPACK_TURNS;
                 }
             }
         }
@@ -6067,8 +6182,8 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby = create_menu_preview_moby(new_class);
             if (moby != 0) {
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_class_transform;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_body_item;
+                moby->flags = MOBY_NO_BOUNDS;
             }
         }
         screen->data.scene.persuader = moby;
@@ -6082,8 +6197,8 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby = create_menu_preview_moby(new_class);
             if (moby != 0) {
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_class_transform;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_body_item;
+                moby->flags = MOBY_NO_BOUNDS;
             }
         }
         screen->data.scene.map_o_matic = moby;
@@ -6097,14 +6212,14 @@ s32 LoadHandGadget(MenuScreen *screen) {
             moby = create_menu_preview_moby(new_class);
             if (moby != 0) {
                 *(void **)moby->pvars = screen;
-                *(void **)&moby->update = update_menu_preview_class_transform;
-                moby->flags = 4;
+                *(void **)&moby->update = update_menu_body_item;
+                moby->flags = MOBY_NO_BOUNDS;
             }
         }
         screen->data.scene.bolt_grabber = moby;
     }
-    /* The drones that fly round him. They come down when they are there; those that were used up stay high
-       (assumed). */
+    /* The drones that fly round him. One that was not out yet in the game starts higher, and all come down
+       to the same height (update_menu_drone). */
     i = 0;
     height = ammo_preview_offsets;
     drone = screen->data.scene.drones;
@@ -6117,12 +6232,12 @@ s32 LoadHandGadget(MenuScreen *screen) {
             if (new_class != -1) {
                 moby = create_menu_preview_moby(new_class);
                 offset = i * 4;
-                *height = i < g_hero.drone_count ? 0.0f : 3.0f;
+                *height = i < g_hero.drone_count ? 0.0f : DRONE_START_HEIGHT;
                 *(f32 *)((u8 *)ammo_preview_velocities + offset) = 0; /* KEPT: [i]; by its index the sum comes later. */
                 if (moby != 0) {
                     *(void **)moby->pvars = screen;
-                    *(void **)&moby->update = update_ammo_preview_transform;
-                    moby->flags = 4;
+                    *(void **)&moby->update = update_menu_drone;
+                    moby->flags = MOBY_NO_BOUNDS;
                     moby->command = i;
                 }
             }
@@ -6131,18 +6246,18 @@ s32 LoadHandGadget(MenuScreen *screen) {
         i++;
         drone++;
         height++;
-    } while (i < 8);
+    } while (i < PREVIEW_DRONES);
     if (new_item != menu_system.current_gadget && new_item > 0 && new_item < ITEM_DEVASTATOR_36) {
         menu_system.current_gadget = new_item;
         clear_preview_animation_queue();
         queue_preview_animation(
             gadget_animations[new_item].primary_animation + (s32)menu_system.streamed_animation_base, 0,
-            gadget_animations[new_item].delay_frames, new_item, gadget_animations[new_item].item_animation,
+            gadget_animations[new_item].delay_loops, new_item, gadget_animations[new_item].item_animation,
             gadget_animations[new_item].attachment0_class, gadget_animations[new_item].attachment0_animation,
             gadget_animations[new_item].attachment1_class, gadget_animations[new_item].attachment1_animation,
             gadget_animations[new_item].attachment2_class, gadget_animations[new_item].attachment2_animation,
             gadget_animations[new_item].resource_first, gadget_animations[new_item].resource_count);
-        if (gadget_animations[new_item].delay_frames != 0) {
+        if (gadget_animations[new_item].delay_loops != 0) {
             queue_preview_animation(gadget_animations[new_item].secondary_animation +
                                         (s32)menu_system.streamed_animation_base,
                                     2, 0, new_item, 1, -1, 0, -1, 0, -1, 0, 0, 0);
@@ -6169,6 +6284,9 @@ void attachment_update_callback(void) {
 }
 
 /* KEPT: more names for item_info_table. The three updates below need the address once for each argument. */
+/* The three updates set the frame data of their moby to item_info_table, which holds no animation. noop_callback_s
+   does nothing in this build; it may once have written a pose to a buffer whose size is now 0, so that its address is
+   that of the table behind it (assumed). */
 extern char item_info_table_a[] __asm__("D_001864D0");
 extern char item_info_table_b[] __asm__("D_001864D0");
 
@@ -6176,7 +6294,7 @@ extern char item_info_table_b[] __asm__("D_001864D0");
 #define PREVIEW_RATCHET(moby) ((int)(*(MenuScreen **)(moby)->pvars)->data.scene.ratchet)
 
 /* The update of the item in his hand: it stays at his hand, or where the item hangs. */
-void update_menu_preview_class_pose(Moby *moby) {
+void update_menu_hand_item(Moby *moby) {
     float matrix[16];
     int ratchet = PREVIEW_RATCHET(moby);
     int i;
@@ -6184,10 +6302,10 @@ void update_menu_preview_class_pose(Moby *moby) {
     int was_attached;
     Manip *arm;
 
-    if ((moby->anim_flags & 2) && moby->next_seq != 1) {
+    if ((moby->anim_flags & MOBY_ANIM_LOOPED) && moby->next_seq != 1) {
         MobyBlendAnimation(moby, 1, 0, 0);
     }
-    for (i = 0; i < 37; i++) {
+    for (i = 0; i <= ITEM_DEVASTATOR_36; i++) {
         if (item_info_table[i].oclass == moby->oclass) {
             break;
         }
@@ -6224,13 +6342,13 @@ void update_menu_preview_class_pose(Moby *moby) {
 }
 
 /* The update of the helmet: it stays on his head. */
-void update_menu_preview_animation_transform(Moby *moby) {
+void update_menu_helmet(Moby *moby) {
     float matrix[16];
     int ratchet = PREVIEW_RATCHET(moby);
 
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
-    get_moby_joint_matrix_in_level(ratchet, 4, matrix);
+    get_moby_joint_matrix_in_level(ratchet, RATCHET_HEAD, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6247,8 +6365,9 @@ void update_menu_preview_animation_transform(Moby *moby) {
 }
 
 /* The update of a boot: it stays on his foot, and his own foot is made so small that it cannot be seen (assumed).
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00224e18.c, update_menu_preview_pose_and_attachments. */
-void update_menu_preview_pose_and_attachments(Moby *moby) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_00224e18.c, update_menu_preview_pose_and_attachments. */
+void update_menu_boot(Moby *moby) {
     MenuScreen **vars = (MenuScreen **)moby->pvars;
     f32 matrix[16];
     s32 ratchet = (s32)(*vars)->data.scene.ratchet;
@@ -6259,7 +6378,7 @@ void update_menu_preview_pose_and_attachments(Moby *moby) {
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
     is_right = moby == (*vars)->data.scene.right_boot;
-    get_moby_joint_matrix_in_level(ratchet, is_right ? 3 : 2, matrix);
+    get_moby_joint_matrix_in_level(ratchet, is_right ? RATCHET_RIGHT_LEG : RATCHET_LEFT_LEG, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6284,13 +6403,13 @@ void update_menu_preview_pose_and_attachments(Moby *moby) {
         moby->next_frame_data = item_info_table_a;
     }
     if (right_was_attached) {
-        AttachManipulator(ratchet, 23, &second_attachment_manipulator);
+        AttachManipulator(ratchet, RATCHET_RIGHT_FOOT, &second_attachment_manipulator);
         second_attachment_manipulator.scale.f[0] = 0;
         second_attachment_manipulator.scale.f[1] = 0;
         second_attachment_manipulator.scale.f[2] = 0;
     }
     if (left_was_attached) {
-        AttachManipulator(ratchet, 22, &first_attachment_manipulator);
+        AttachManipulator(ratchet, RATCHET_LEFT_FOOT, &first_attachment_manipulator);
         first_attachment_manipulator.scale.f[0] = 0;
         first_attachment_manipulator.scale.f[1] = 0;
         first_attachment_manipulator.scale.f[2] = 0;
@@ -6299,20 +6418,21 @@ void update_menu_preview_pose_and_attachments(Moby *moby) {
     *(int *)&moby->frame = 0;
 }
 
-/* The update of a pack: it stays on his back. A new Heli-Pack first turns its blades eight times. */
-void update_menu_preview_animation_pose(Moby *moby) {
+/* The update of a pack: it stays on his back. A new Heli-Pack first turns its blades eight times;
+   Moby.state counts them down. */
+void update_menu_pack(Moby *moby) {
     float matrix[16];
     int ratchet = PREVIEW_RATCHET(moby);
 
-    if (moby->anim_flags & 2) {
+    if (moby->anim_flags & MOBY_ANIM_LOOPED) {
         if (moby->oclass == MOBY_CLASS_HELIPACK) {
-            if (moby->seq == 6) {
+            if (moby->seq == HELIPACK_BLADES) {
                 if (--moby->state == 0) {
                     if (moby->next_seq != 1) {
                         MobyBlendAnimation(moby, 1, 0, 10);
                     }
-                } else if (moby->next_seq != 6) {
-                    MobyBlendAnimation(moby, 6, 0, 0);
+                } else if (moby->next_seq != HELIPACK_BLADES) {
+                    MobyBlendAnimation(moby, HELIPACK_BLADES, 0, 0);
                 }
             } else if (moby->next_seq != 1) {
                 MobyBlendAnimation(moby, 1, 0, 0);
@@ -6321,7 +6441,7 @@ void update_menu_preview_animation_pose(Moby *moby) {
             MobyBlendAnimation(moby, 1, 0, 0);
         }
     }
-    get_moby_joint_matrix_in_level(ratchet, 5, matrix);
+    get_moby_joint_matrix_in_level(ratchet, RATCHET_BACK, matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6329,13 +6449,14 @@ void update_menu_preview_animation_pose(Moby *moby) {
 }
 
 /* The update of the Persuader, the Map-O-Matic and the Bolt Grabber: they stay on his body. */
-void update_menu_preview_class_transform(Moby *moby) {
+void update_menu_body_item(Moby *moby) {
     float matrix[16];
     int ratchet = PREVIEW_RATCHET(moby);
 
     advance_moby_animation(moby);
     refresh_moby_spatial_bounds(moby);
-    get_moby_joint_matrix_in_level(ratchet, moby->oclass == MOBY_CLASS_PERSUADER ? 30 : 29, matrix);
+    get_moby_joint_matrix_in_level(ratchet, moby->oclass == MOBY_CLASS_PERSUADER ? RATCHET_PERSUADER : RATCHET_BELT,
+                                   matrix);
     qcopy(&moby->pos, &matrix[12]);
     copy_matrix3x4(&moby->rot_row0, matrix);
     normalize_vector_triplet(&moby->rot_row0);
@@ -6345,8 +6466,9 @@ void update_menu_preview_class_transform(Moby *moby) {
 extern f32 g_frame_time MACRO_ADDR;
 extern f32 g_frame_time_sq SDATA(g_frame_time_sq);
 /* The update of a drone: it flies round Ratchet, up and down. The drones share the circle in six parts.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/item_preview/update_ammo_preview_transform.c, update_ammo_preview_transform. */
-void update_ammo_preview_transform(Moby *moby) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/ui/menus/item_preview/update_ammo_preview_transform.c, update_ammo_preview_transform. */
+void update_menu_drone(Moby *moby) {
     f32 offset[4];
     f32 rotation_basis[12];
     f32 angles[4];
@@ -6406,7 +6528,7 @@ extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 void *create_menu_preview_moby(int oclass) {
     Moby *moby;
 
-    if (resident_class_slot_by_id[oclass] == 255) {
+    if (resident_class_slot_by_id[oclass] == CLASS_NOT_LOADED) {
         return 0;
     }
     moby = (Moby *)CreateMoby(oclass);
@@ -6418,7 +6540,7 @@ void *create_menu_preview_moby(int oclass) {
         refresh_moby_spatial_bounds(moby);
         pack_render_command_fields(moby, 0x202020, 14, 14, 0);
         if (*((u8 *)moby->pclass + 6) != 0) {
-            moby->unk73 = 24;
+            moby->metal_dist = 24;
         }
     }
     return moby;
@@ -6502,8 +6624,24 @@ extern s32 queued_dialogue_id[];
 extern s16 dialogue_playback_phase[];
 
 
+#define HELPER_SPEECH 60000 /* the first of his speeches: three, each in six languages */
+#define HELPER_ANIMATIONS 3
+
+/* Moby.state of Ratchet while he talks (HELPER_TALKS): a speech, then its animation. After the first speech comes the
+   second, then he waits and starts again. In challenge mode he only says the third. Moby.command counts the frames. */
+enum HelperState {
+    HELPER_SAYS_1 = 0,
+    HELPER_MOVES_1 = 1,
+    HELPER_SAYS_2 = 2,
+    HELPER_MOVES_2 = 3,
+    HELPER_SAYS_3 = 4,
+    HELPER_MOVES_3 = 5,
+    HELPER_WAITS = 6
+};
+
 /* The one who talks to the player: reads his animations, then he speaks and moves in turn.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/assembly/textbin/fun_002256e8.c, update_streamed_moby_animation. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/assembly/textbin/fun_002256e8.c, update_streamed_moby_animation. */
 s32 update_streamed_moby_animation(MenuScreen *screen) {
     Moby *moby;
     AnimationTableHeader *header;
@@ -6517,11 +6655,11 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
     u16 class_slot;
 
     switch (screen->data.scene.step) {
-        case 0:
+        case HELPER_START:
             if (cd_read_active[0] != 0) {
                 break;
             }
-            table_index = STREAMED_ANIMATION_SIZE - (disc_table.animation_table.size << 11);
+            table_index = STREAMED_ANIMATION_SIZE - (disc_table.animation_table.size << SECTOR_LOG2);
             if (start_audio_stream_read((int)((u8 *)screen->data.scene.buffer + table_index),
                                         disc_table.animation_table.sector, disc_table.animation_table.size) != 0) {
                 screen->data.scene.read_offset = table_index;
@@ -6532,8 +6670,8 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
             }
             screen->data.scene.step = HELPER_FAILED;
             break;
-        case 1:
-            /* Decompress the completed read and relocate three animation tables. */
+        case HELPER_READS:
+            /* Unpacks the file, and puts its three animations into the class. */
             if (cd_read_active[0] != 0) {
                 break;
             }
@@ -6544,7 +6682,7 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
             classes = moby_class_resources;
             header = (AnimationTableHeader *)(u8 *)screen->data.scene.buffer;
             moby_class = &classes[class_slot];
-            for (k = 0; k < 3; k++) {
+            for (k = 0; k < HELPER_ANIMATIONS; k++) {
                 animation_table =
                     (u8 *)screen->data.scene.buffer + ((AnimationTableHeader *)((u8 *)header + (k << 3)))->offset;
                 (*moby_class)->seqs[k + 1] = (struct AnimSeq *)animation_table;
@@ -6552,26 +6690,25 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
             }
             screen->data.scene.step = HELPER_TALKS;
             if (challenge_mode_count == 0) {
-                screen->data.scene.ratchet->state = 0;
+                screen->data.scene.ratchet->state = HELPER_SAYS_1;
             } else {
-                screen->data.scene.ratchet->state = 4;
+                screen->data.scene.ratchet->state = HELPER_SAYS_3;
             }
             screen->data.scene.ratchet->command = 0;
             break;
-        case 2:
-            /* He says three things, each followed by its animation; then he waits and says the last again. */
+        case HELPER_TALKS:
             moby = screen->data.scene.ratchet;
             switch (moby->state) {
-                case 0:
-                case 2:
-                case 4:
+                case HELPER_SAYS_1:
+                case HELPER_SAYS_2:
+                case HELPER_SAYS_3:
                     dialogue_column = g_game_language - 1;
                     if (dialogue_column < 0) {
                         dialogue_column = 0;
                     }
                     animation_index = moby->state >> 1;
                     if (moby->command == 0) {
-                        queued_dialogue_id[0] = animation_index * 6 + dialogue_column + 60000;
+                        queued_dialogue_id[0] = animation_index * 6 + dialogue_column + HELPER_SPEECH;
                     }
                     moby->command++;
                     if (moby->command > scale_game_frame_count(120)) {
@@ -6580,32 +6717,32 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                     if (moby->command < scale_game_frame_count(120)) {
                         return 0;
                     }
-                    if (dialogue_playback_phase[0] != 3) {
+                    if (dialogue_playback_phase[0] != STREAM_READY) {
                         return 0;
                     }
                     moby->command = 0;
                     moby->state++;
                     MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(24));
                     break;
-                case 1:
-                case 3:
-                case 5:
+                case HELPER_MOVES_1:
+                case HELPER_MOVES_2:
+                case HELPER_MOVES_3:
                     if (moby->command == 0 && moby->seq == moby->next_seq) {
                         continue_audio_stream_if_ready();
                         moby->command = 1;
                     }
-                    if (moby->anim_flags & 2) {
-                        if (moby->state == 1) {
+                    if (moby->anim_flags & MOBY_ANIM_LOOPED) {
+                        if (moby->state == HELPER_MOVES_1) {
                             moby->state = moby->state + 1;
                         } else {
-                            moby->state = 6;
+                            moby->state = HELPER_WAITS;
                         }
                         moby->command = 0;
                         MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(24));
                         break;
                     }
                     break;
-                case 6:
+                case HELPER_WAITS:
                     moby->command++;
                     if (moby->command > scale_game_frame_count(240)) {
                         moby->command = scale_game_frame_count(240);
@@ -6614,9 +6751,9 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                         return 0;
                     }
                     if (challenge_mode_count == 0) {
-                        moby->state = 0;
+                        moby->state = HELPER_SAYS_1;
                     } else {
-                        moby->state = 4;
+                        moby->state = HELPER_SAYS_3;
                     }
                     moby->command = 0;
                     break;
@@ -6650,7 +6787,7 @@ void helper_moby_update_noop(void) {
 void initialize_menu_stream_buffers(int with_big) {
     MenuSystem *menu = &menu_system;
     int address = menu->help_text_buffer;
-    int second_address = menu->unk10C;
+    int second_address = menu->picture_buffer;
     int second, big;
     int i, end;
 
@@ -6715,7 +6852,8 @@ int acquire_menu_stream_buffer(int big) {
     return 0;
 }
 
-/* Gives a buffer back, and stops the read into it. Gives 0, for the variable that held it. */
+/* Gives a buffer back. When the disc reads into it, and MenuSystem.pending_buffer says that this read is still on, the
+   read is stopped. Gives 0, for the variable that held it. */
 int release_menu_stream_buffer(int address) {
     int i;
     MenuSystem *menu;
@@ -6807,7 +6945,7 @@ extern void attachment_update_callback(void);
 enum PreviewRequestStart {
     START_NOW = 0,
     START_AFTER_LAST = 1, /* when the one before has ended */
-    START_AFTER_DELAY = 2, /* and its delay is over */
+    START_AFTER_DELAY = 2, /* when that one has played PreviewAnimationRequest.delay times */
     START_NEVER = 3
 };
 
@@ -6833,7 +6971,7 @@ int update_preview_animation_and_attachments(Moby *ratchet, Moby *hand_item, Mob
         return 0;
     }
     {
-        if (ratchet->anim_flags & 2) {
+        if (ratchet->anim_flags & MOBY_ANIM_LOOPED) {
             ended = 1;
             if (current_preview_animation_request[0].delay == 0 || --current_preview_animation_request[0].delay == 0) {
                 next_may_start = 1;
@@ -6872,7 +7010,7 @@ int update_preview_animation_and_attachments(Moby *ratchet, Moby *hand_item, Mob
             } else {
                 int stream = animation - menu_system.streamed_animation_base;
                 int buffer = menu_system.stream_buffer[index];
-                int size = disc_table.animation_streams[stream].size << 11;
+                int size = disc_table.animation_streams[stream].size << SECTOR_LOG2;
                 int address = buffer + get_menu_stream_buffer_size(buffer) - size;
                 menu_system.read_offset = address - buffer;
                 if (start_audio_stream_read(address, disc_table.animation_streams[stream].sector,
@@ -6881,7 +7019,7 @@ int update_preview_animation_and_attachments(Moby *ratchet, Moby *hand_item, Mob
                 }
                 mark_menu_stream_buffer_read_active(buffer);
                 menu_system.pending_buffer = menu_system.read_buffer_index + 1;
-                loaded[menu_system.read_buffer_index] = 255;
+                loaded[menu_system.read_buffer_index] = NO_ANIMATION;
                 preview_animation_requests[0].state = REQUEST_READS;
                 menu_system.loading_animation = preview_animation_requests[0].animation;
             }
@@ -7038,7 +7176,7 @@ int clear_preview_animation_queue(void) {
 }
 
 /* Makes a text window as big as the screen, with the text from its middle. */
-void pack_image_descriptor(void *window, MenuScreen *screen) {
+void set_menu_text_window(void *window, MenuScreen *screen) {
     FontWindow *box = window;
     unsigned short height, width;
     int x, y;
@@ -7069,7 +7207,8 @@ extern PreviewResourceBinding preview_resource_bindings[];
 void clear_preview_resource_bindings(void);
 
 /* Takes the extra animations out of their classes again.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/item_preview/clear_preview_resource_bindings.c, clear_preview_resource_bindings. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/ui/menus/item_preview/clear_preview_resource_bindings.c, clear_preview_resource_bindings. */
 void clear_preview_resource_bindings(void) {
     s32 index = menu_system.first_binding;
 
@@ -7160,22 +7299,22 @@ void prepare_save_game(int save_data, int slot) {
     memcard_MakeWholeSave((char *)save_data);
     card->buf = save_data;
     card->card[0].save_index = slot;
-    card->xC8 = 0;
+    card->chosen_card = 0;
     if (card->job < 0) {
         card->job_card = 0;
         card->job = CARD_JOB_SAVE;
     }
 }
 
-/* The same for a new game. */
-void start_memory_card_save(int save_data, int slot) {
-    load_and_initialize_level_chunk();
+/* As prepare_save_game, for a new game. */
+void save_new_game(int save_data, int slot) {
+    memcard_restore_new_game();
     sce_cd_read_clock(save_clock_time);
     sce_scf_get_local_time_from_rtc(save_clock_time);
     memcard_MakeWholeSave((char *)save_data);
     {
         MemoryCardState *card = &memory_card_state;
-        card->xC8 = 0;
+        card->chosen_card = 0;
         card->card[0].save_index = slot;
         card->card[0].slots[slot].level = 0;
         card->buf = save_data;
@@ -7194,7 +7333,7 @@ extern u8 gHelpDeskText[] MACRO_ADDR;
 extern s32 preserved_item_available_indices[];
 
 
-/* What load_level_zero_preserving_progress keeps, in the scratchpad. */
+/* What start_challenge_mode keeps, in the scratchpad. */
 typedef struct {
     u8 gold_weapons[48];
     u8 items[48];
@@ -7211,7 +7350,7 @@ typedef struct {
 /* Starts the game again in challenge mode: a new game, but with the weapons, the ammo, the bolts, the gold bolts, the
    skill points, the cheats, the goodies and the health that the player has. With a slot of 0 or more it is saved there.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_00226b08.c, FUN_00226b08. */
-void load_level_zero_preserving_progress(s32 slot) {
+void start_challenge_mode(s32 slot) {
     s32 bolts;
     u32 count;
     u8 has_premium_nanotech;
@@ -7235,14 +7374,14 @@ void load_level_zero_preserving_progress(s32 slot) {
     has_premium_nanotech = gSpecialItems[SPECIAL_ITEM_PREMIUM_NANOTECH] != 0;
     has_ultra_nanotech = gSpecialItems[SPECIAL_ITEM_ULTRA_NANOTECH] != 0;
     items = KEPT_PROGRESS->items;
-    load_and_initialize_level_chunk();
+    memcard_restore_new_game();
     copy_memory_aligned(gold_weapon_purchased, KEPT_PROGRESS->gold_weapons, 40);
     for (j = 0; preserved_item_available_indices[j] != -1; j++) {
         item_available[preserved_item_available_indices[j]] = items[preserved_item_available_indices[j]];
     }
     copy_memory_aligned(weapon_ammo_counts, KEPT_PROGRESS->ammo, 148);
     copy_memory_aligned(gold_bolts_collected, KEPT_PROGRESS->gold_bolts, 80);
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < QUICK_SELECT_SLOTS; i++) {
         s32 item = quick_select[i];
         quick_select_items[i] = item_available[item] ? item : 0;
     }
@@ -7269,7 +7408,7 @@ void load_level_zero_preserving_progress(s32 slot) {
         memory_card_state.card[0].slots[slot].level = 0;
         memcard_MakeWholeSave(menu_system.kept_save);
         memory_card_state.buf = menu_system.kept_save;
-        memory_card_state.xC8 = 0;
+        memory_card_state.chosen_card = 0;
         if (memory_card_state.job < 0) {
             memory_card_state.job_card = 0;
             memory_card_state.job = CARD_JOB_SAVE;
@@ -7281,7 +7420,7 @@ extern int counter_advance_disabled MACRO_ADDR;
 
 /* The clock of the time played, once in each frame. It counts in 1/60 of a second, so at 50 frames it goes 10 further
    once a second. */
-void tick_space_transition(void) {
+void count_play_time(void) {
     int ticks;
 
     if (counter_advance_disabled != 0) {
@@ -7299,10 +7438,10 @@ extern s32 reward_menu_page[];
 
 /* The list of the goodies: the last four can only be chosen with enough skill points or with all gold weapons, and say
    so until then. */
-void update_skill_point_and_gold_weapon_menu_entries(void) {
+void update_goodies_list(void) {
     int some_skill_points = count_skill_points() >= 15;
-    int all_skill_points = count_skill_points() >= 30;
-    int all_gold_weapons = count_gold_weapons() >= 10;
+    int all_skill_points = count_skill_points() >= SKILL_POINTS;
+    int all_gold_weapons = count_gold_weapons() >= GOLD_WEAPONS;
 
     /* KEPT: a pointer to the list in each block; by the name itself the address is made in another way. */
     {
@@ -7340,7 +7479,7 @@ extern int scene_state_buffer_1[];
 extern int scene_state_reset_buffer[];
 
 /* Forgets what the levels remember of their mobys and checkpoints (assumed). */
-void clear_scene_state_buffers(void) {
+void clear_level_moby_states(void) {
     FastMemSet(scene_state_buffer_0, 0, 3168);
     FastMemSet(scene_state_buffer_1, 0, 3168);
     FastMemSet(scene_state_reset_buffer, 0, 256);
@@ -7362,8 +7501,9 @@ typedef union {
 
 /* Sets the direction of the light, the same with a length of scale, and a direction across it, made from the three
    parts in another order.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/ui/menus/fun_00226fb8.c, FUN_00226fb8. */
-void prepare_scaled_direction_and_perpendicular(PauseVec *dir, f32 scale) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/ui/menus/fun_00226fb8.c, FUN_00226fb8. */
+void set_shadow_light_direction(PauseVec *dir, f32 scale) {
     PauseVec d;
     f32 *v = d.v;
 
@@ -7396,7 +7536,7 @@ void prepare_scaled_direction_and_perpendicular(PauseVec *dir, f32 scale) {
 }
 
 /* Makes the outline of one part of a shadow, a ball or a capsule. Gives the next part. */
-void *parse_typed_resource_record(char *record) {
+void *build_shadow_part_outline(char *record) {
     short kind = *(short *)record;
 
     /* KEPT: one return at the end; a return in each branch is one instruction shorter. */
@@ -7412,21 +7552,31 @@ void *parse_typed_resource_record(char *record) {
 
 extern int *g_render_packet_cursor MACRO_ADDR;
 extern char graphics_dma_reference_records[];
-/* KEPT: an int array; as a short GCC takes its address from the gp register. */
+/* The colours of the strips, as an array of int: 0x7F8080FF for the kind 1 and 0x8280FF80 for the kind 2.
+   KEPT: declared as one short, so that GCC takes its address from the gp register. */
 extern short graphics_packet_payload_words_by_slot;
+
+/* The strips multiply the alpha on the screen by their own: the setup packet makes the screen its own texture. The
+   kind 2 has 130/128 and the kind 1 127/128, so the start value of 127 becomes 128 behind the one, and 127 again behind
+   the other. What keeps 128 is inside a volume (assumed, from the values of the packets). */
+enum VolumeStrips { VOLUME_COUNT_DOWN = 1, VOLUME_COUNT_UP = 2 };
+#define VOLUME_TEST_CLOSER 2 /* the record that draws only what is in front, and leaves the depth alone */
 
 /* Sends one of the records with GS registers, then the strips of one kind of the shadow volume. */
 void emit_selected_graphics_dma_packets(int kind, int payload, int record) {
     g_render_packet_cursor[0] = DMA_REF(3);
     g_render_packet_cursor[1] = (int)(graphics_dma_reference_records + record * 48);
-    g_render_packet_cursor[2] = 0x13000000;
+    g_render_packet_cursor[2] = VIF_FLUSHA;
     g_render_packet_cursor[3] = VIF_DIRECT(3);
     g_render_packet_cursor += 4;
     emit_setup_strips_of_kind(kind, ((int *)&graphics_packet_payload_words_by_slot)[payload]);
 }
 
-/* Covers the screen with one grey, in strips of 32 pixels: the start value for the shadow volumes. */
-void append_fullscreen_setup_strips(void) {
+#define STRIP_WIDTH (32 * 16)
+
+/* Sets the alpha of the whole screen to 127, the start value for the shadow volumes, in strips of 32 pixels. The
+   colours stay as they are: the blend takes 0 of the new one. */
+void clear_shadow_buffer(void) {
     s32 *base;
     s64 *commands;
     s64 *vertices;
@@ -7460,23 +7610,23 @@ void append_fullscreen_setup_strips(void) {
     base = g_render_packet_cursor;
     commands = (s64 *)(base + 4);
     g_render_packet_cursor = (s32 *)commands;
-    ((s64 *)base)[2] = 0x1000000000000001;
-    commands[1] = 14; /* a value and its register */
-    commands[2] = 0x31001;
+    ((s64 *)base)[2] = GIF_AD(1);
+    commands[1] = GIF_REGS_AD;
+    commands[2] = GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_ALWAYS;
     commands[3] = GS_REG_TEST;
     commands[4] = GIF_REGLIST_END(2);
-    commands[5] = 16;
+    commands[5] = GS_REGS_COLOUR;
     commands[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
-    commands[7] = 0x7F808080;
-    commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    commands[7] = 0x7F808080; /* the 7F is the alpha */
+    commands[8] = (s64)(strip_count | GIF_LAST) | GIF_REGLIST_NO_TIMES(2);
+    commands[9] = GS_REGS_CORNERS;
     if (strip_index < strip_count) {
-        bottom_y = display_height * 8 + 32752;
-        top_y = 32768 - display_height * 8;
+        bottom_y = display_height * 8 + (GS_CENTRE - 16);
+        top_y = GS_CENTRE - display_height * 8;
         negative_half_width = -(display_width * 8);
         packed_top_y = (s64)top_y << 16;
-        left_x = negative_half_width + 32768;
-        right_x = negative_half_width + 33280;
+        left_x = negative_half_width + GS_CENTRE;
+        right_x = negative_half_width + (GS_CENTRE + STRIP_WIDTH);
         packed_bottom_y = (s64)bottom_y << 16;
         vertices = (s64 *)(base + 24);
         do {
@@ -7485,18 +7635,20 @@ void append_fullscreen_setup_strips(void) {
             *vertices = first;
             strip_index++;
             vertices++;
-            right_x += 512;
+            right_x += STRIP_WIDTH;
             *vertices = second;
-            left_x += 512;
+            left_x += STRIP_WIDTH;
             vertices++;
         } while (strip_index < strip_count);
     }
     g_render_packet_cursor = (s32 *)((u8 *)g_render_packet_cursor + (strip_count * 16 + 80));
 }
 
-/* Covers the screen with a colour where the shadow volumes have left a shadow, in strips of 32 pixels (assumed).
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00227378.c, append_fullscreen_clear_strips. */
-void append_fullscreen_clear_strips(s64 color) {
+/* Covers the screen with a colour where the shadow volumes have left a shadow (the highest bit of the alpha), in strips
+   of 32 pixels.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_00227378.c, append_fullscreen_clear_strips. */
+void darken_shadowed_pixels(s64 color) {
     s32 *base;
     s64 *commands;
     s64 *vertices;
@@ -7529,23 +7681,23 @@ void append_fullscreen_clear_strips(s64 color) {
     base = g_render_packet_cursor;
     commands = (s64 *)(base + 4);
     g_render_packet_cursor = (s32 *)commands;
-    ((s64 *)base)[2] = 0x1000000000000001;
-    commands[1] = 14; /* a value and its register */
-    commands[2] = 0x3D801;
+    ((s64 *)base)[2] = GIF_AD(1);
+    commands[1] = GIF_REGS_AD;
+    commands[2] = GS_TEST_NO_ALPHA(128) | GS_FAIL_COLOUR_AND_ALPHA | GS_WHERE_ALPHA_IS_HIGH | GS_DEPTH_ALWAYS;
     commands[3] = GS_REG_TEST;
     commands[4] = GIF_REGLIST(2);
-    commands[5] = 16;
+    commands[5] = GS_REGS_COLOUR;
     commands[6] = GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_UV;
     commands[7] = color;
-    commands[8] = (s64)(strip_count | 0x8000) | 0x2400000000000000;
-    commands[9] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
+    commands[8] = (s64)(strip_count | GIF_LAST) | GIF_REGLIST_NO_TIMES(2);
+    commands[9] = GS_REGS_CORNERS;
     if (strip_index < strip_count) {
-        bottom_y = display_height * 8 + 32752;
-        top_y = 32768 - display_height * 8;
+        bottom_y = display_height * 8 + (GS_CENTRE - 16);
+        top_y = GS_CENTRE - display_height * 8;
         negative_half_width = -(display_width * 8);
         packed_top_y = (s64)top_y << 16;
-        left_x = negative_half_width + 32768;
-        right_x = negative_half_width + 33280;
+        left_x = negative_half_width + GS_CENTRE;
+        right_x = negative_half_width + (GS_CENTRE + STRIP_WIDTH);
         packed_bottom_y = (s64)bottom_y << 16;
         vertices = (s64 *)(base + 24);
         do {
@@ -7554,22 +7706,24 @@ void append_fullscreen_clear_strips(s64 color) {
             *vertices = first;
             strip_index++;
             vertices++;
-            right_x += 512;
+            right_x += STRIP_WIDTH;
             *vertices = second;
-            left_x += 512;
+            left_x += STRIP_WIDTH;
             vertices++;
         } while (strip_index < strip_count);
     }
     g_render_packet_cursor = (s32 *)((u8 *)g_render_packet_cursor + (strip_count * 16 + 80));
     g_render_packet_cursor[0] = DMA_CNT(0);
     g_render_packet_cursor[1] = 0;
-    g_render_packet_cursor[2] = 0x13000000;
+    g_render_packet_cursor[2] = VIF_FLUSHA;
     g_render_packet_cursor[3] = 0;
     g_render_packet_cursor += 4;
 }
 __asm__(".section .text\n\tnop\n");
 
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
+#define LIGHT_LENGTH 1000.0f /* of the direction along which the outlines are stretched */
+
 /* A shadow: the parts that make it come after this. */
 struct GraphicsSetupRecord {
     s32 command_count;
@@ -7583,44 +7737,45 @@ extern u8 ntsc_graphics_setup_packet[];
 extern s32 graphics_setup_word MACRO_ADDR;
 /* Draws all shadows: the outline of each part is stretched along the light into a volume, its back and front are
    counted in the frame buffer, and at the end the places inside a volume are made dark.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/fun_00227548.c, submit_graphics_setup_command_stream. */
-void submit_graphics_setup_command_stream(u8 *command_stream) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_00227548.c, submit_graphics_setup_command_stream. */
+void draw_shadow_volumes(u8 *command_stream) {
     f32 first_vector[4];
     f32 second_vector[4];
     f32 direction[4];
     struct GraphicsSetupRecord *record;
     s32 command_index;
 
-    append_fullscreen_setup_strips();
+    clear_shadow_buffer();
     record = (struct GraphicsSetupRecord *)command_stream;
     g_render_packet_cursor[0] = DMA_REF(7);
     g_render_packet_cursor[1] = (int)(pal_mode != 0 ? pal_graphics_setup_packet : ntsc_graphics_setup_packet);
-    g_render_packet_cursor[2] = 0x13000000;
+    g_render_packet_cursor[2] = VIF_FLUSHA;
     g_render_packet_cursor[3] = VIF_DIRECT(7);
     second_vector[1] = first_vector[1] = second_vector[0] = first_vector[0] = 0.0f;
     g_render_packet_cursor += 4;
     while (record->command_count != 0) {
         command_stream += 32;
         *(u128 *)direction = record->direction;
-        prepare_scaled_direction_and_perpendicular(direction, 1000.0f);
+        set_shadow_light_direction(direction, LIGHT_LENGTH);
         first_vector[2] = record->first_depth;
         second_vector[2] = record->second_depth;
         for (command_index = 0; command_index < record->command_count; command_index++) {
-            command_stream = parse_typed_resource_record(command_stream);
+            command_stream = build_shadow_part_outline(command_stream);
             stretch_scratchpad_segments_to_depths(first_vector, second_vector);
             project_setup_strips_to_screen(SCRATCHPAD, graphics_setup_word, record->command_flags);
-            emit_selected_graphics_dma_packets(2, 1, 2);
-            emit_selected_graphics_dma_packets(1, 0, 2);
+            emit_selected_graphics_dma_packets(VOLUME_COUNT_UP, 1, VOLUME_TEST_CLOSER);
+            emit_selected_graphics_dma_packets(VOLUME_COUNT_DOWN, 0, VOLUME_TEST_CLOSER);
         }
         record = (struct GraphicsSetupRecord *)command_stream;
     }
     if (pal_mode) {
-        VU1_addGSregister(GS_REG_FRAME, 0x80080);
+        VU1_addGSregister(GS_REG_FRAME, GS_FRAME_512(0x100000));
     } else {
-        VU1_addGSregister(GS_REG_FRAME, 0x80070);
+        VU1_addGSregister(GS_REG_FRAME, GS_FRAME_512(0xE0000));
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
-    append_fullscreen_clear_strips(0);
+    darken_shadowed_pixels(0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }

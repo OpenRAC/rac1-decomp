@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void reset_racer_group_to_hero_path_position(void *);
+extern void start_rail_race(void *);
 
 #endif /* OVERLAYS_L14_OLTANIS_HEAVY_INTERCEPTOR_AND_TURRETS_H */

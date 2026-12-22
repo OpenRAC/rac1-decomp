@@ -5,12 +5,12 @@
 
 #include "common.h"
 
-extern void emit_moby_offset_particles(void *);
-extern void initialize_moby_path_state(void *);
-extern void moby_set_state_one(void *);
-extern char *func_L14_00300F80(void *, void *);
-extern void *spawn_path_or_ballistic_debris(void *, void *, int);
+extern void spawn_minebot_jet(void *);
+extern void minebot_start_path(void *);
+extern void let_minebot_mine_go(void *);
+extern char *spawn_minebot_mine(void *, void *);
+extern void *spawn_burning_debris(void *, void *, int);
 extern void *spawn_plasmabot_death_debris(void *, void *);
-extern void update_linked_moby_position(void *);
+extern void minebot_carry_mine(void *);
 
 #endif /* OVERLAYS_SHARED_PLASMABOT_H */

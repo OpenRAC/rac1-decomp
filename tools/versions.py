@@ -90,6 +90,8 @@ VERSIONS = (
 PRIMARY = next(v for v in VERSIONS if v.primary)
 BY_KEY = {v.key: v for v in VERSIONS}
 OTHERS = tuple(v for v in VERSIONS if not v.primary)
+# Folders of src/versions/ for functions that more than one version has in the same form.
+COMMON_FOLDERS = {"us_pal_v1": ("us", "pal_v1")}
 INTEGRATED = VERSIONS  # every version is built, checked and reported here
 
 
@@ -101,6 +103,11 @@ def get(key: str | None) -> Version:
         if key in (v.key, v.id):
             return v
     sys.exit(f"unknown version {key!r}: one of " + ", ".join(v.key for v in VERSIONS))
+
+
+def source_folders(v: Version) -> list[Path]:
+    """The folders of src/versions/ that hold V's own definitions."""
+    return [ROOT / "src/versions" / f for f in (v.key, *(f for f, keys in COMMON_FOLDERS.items() if v.key in keys))]
 
 
 def program_names() -> list[str]:

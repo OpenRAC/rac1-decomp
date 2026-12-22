@@ -1,3 +1,13 @@
+/*
+ * The help desk: the window with a tip that opens at the bottom of the screen, its voice, and the texts of the game
+ * by id (msg_string). Also the picture of the galaxy with the planets.
+ *
+ * Level code asks for a message (HelpState.pending); Help_Update opens the window, waits and closes it, and
+ * draw_help draws it. See docs/game/ui.md.
+ *
+ * help.cpp in the original source; text 0x1FDF10-0x1FF668. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/data/game_ui_help.h"
 #include "callees.h"
@@ -19,58 +29,69 @@
 #include "structs/music.h"
 #include "structs/usage_stats.h"
 #include "structs/gs_packet.h"
-
-/*
- * help.cpp in the original source; text 0x1FDF10-0x1FF668.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "structs/draw.h"
+#include "structs/font_window.h"
+#include "enums/game_mode.h"
+#include "enums/level.h"
 
 extern int level_resource_buffers[];
 extern int current_vu_chain MACRO_ADDR;
 
 /* Gives the address of size bytes at the end of each of the two VU1 packet buffers. Returns -1, and 0 for both, when
    size is over 128 KB. */
-int calculate_ring_buffer_bounds(unsigned int size, int *out1, int *out2) {
-    if (size > 0x20000) {
-        *out1 = 0;
-        *out2 = 0;
+int calculate_ring_buffer_bounds(unsigned int size, int *first, int *second) {
+    if (size > 128 * 1024) {
+        *first = 0;
+        *second = 0;
         return -1;
     }
-    *out1 = level_resource_buffers[1] + current_vu_chain - size;
-    *out2 = level_resource_buffers[2] + current_vu_chain - size;
+    *first = level_resource_buffers[1] + current_vu_chain - size;
+    *second = level_resource_buffers[2] + current_vu_chain - size;
     return 0;
 }
 
-/* The NTSC decomp's pending C for the same instructions (a draft it has not matched
-   yet), carried to PAL's names by OpenRAC's tools/port.py. Never compared with retail's bytes here. */
+#define MAP_LEVELS 20
+
+/* The name of a planet on the galaxy map. */
 typedef struct {
     s32 label_text;
     s32 pad4[2];
 } LevelMapMarkerText;
 extern LevelMapMarkerText level_map_label_texts[19] __asm__("D_001DE0C4");
-extern LevelMapMarker level_map_markers[20];
+extern LevelMapMarker level_map_markers[MAP_LEVELS];
 extern MapState level_map_selection;
-extern u8 level_available[20];
-extern u8 level_visit_state[20];
+extern u8 level_available[MAP_LEVELS];
+extern u8 level_visit_state[MAP_LEVELS];
 extern s32 pal_mode MACRO_ADDR;
 extern s32 game_frame_counter MACRO_ADDR;
 extern s32 map_label_text_y_offset SDATA(map_label_text_y_offset);
 
 extern void *msg_string(s32);
 
-/* Map state of a level: 3 when visited, 2 when available, else 0. */
+/* The frames of HUD_ICON_MAP_PARTS that the galaxy map uses. */
+enum GalaxyMapPart { MAP_PART_PLANET = 12, MAP_PART_RING = 13, MAP_PART_GALAXY = 14, MAP_PART_CLOUDS = 15 };
+
+#define MAP_LINE_COLOUR 0x80F0F0F0
+#define MAP_SHADOW_COLOUR 0x80000000
+
+/* What the map shows of a planet. */
+enum MapPlanet { PLANET_UNKNOWN = 0, PLANET_NEW = 2, PLANET_VISITED = 3 };
+
+/* How well the player knows a planet. */
 static inline int map_availability(int level_index) {
     if (level_visit_state[level_index] != 0) {
-        return 3;
+        return PLANET_VISITED;
     }
     if (level_available[level_index] != 0) {
-        return 2;
+        return PLANET_NEW;
     }
-    return 0;
+    return PLANET_UNKNOWN;
 }
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/assembly/textbin/fun_001fd748.c, draw_level_selection_map. */
+/* Draws the galaxy map: a still picture, one that moves over it, and a dot for each planet that can be reached. The
+   dot of a planet that was not visited yet blinks. The chosen planet gets a ring, and a line to its name.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/assembly/textbin/fun_001fd748.c,
+   draw_level_selection_map. */
 void draw_level_selection_map(int left, int right, int top, int bottom) {
     float label_direction[4];
     int level_index;
@@ -94,21 +115,21 @@ void draw_level_selection_map(int left, int right, int top, int bottom) {
     SetupGifPaging(0);
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4));
-    append_screen_rect_packet(0, 0, 512, 448, 0x80000000, 0);
-    texture_index = GetIconFrame(HUD_ICON_MAP_PARTS, 14);
+    append_screen_rect_packet(0, 0, 512, 448, MAP_SHADOW_COLOUR, 0);
+    texture_index = GetIconFrame(HUD_ICON_MAP_PARTS, MAP_PART_GALAXY);
     screen_width_subpixels = (right - left) * 16;
     screen_height_subpixels = (bottom - top) * 16;
     draw_hud_sprite_uv(texture_index, 0, 0, screen_width_subpixels, screen_height_subpixels, 0, 0, 128);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
-    draw_hud_sprite_uv(GetIconFrame(HUD_ICON_MAP_PARTS, 15), 0, 0, screen_width_subpixels, screen_height_subpixels,
-                       game_frame_counter & 0xFFF, 0, 128);
+    draw_hud_sprite_uv(GetIconFrame(HUD_ICON_MAP_PARTS, MAP_PART_CLOUDS), 0, 0, screen_width_subpixels,
+                       screen_height_subpixels, game_frame_counter & 0xFFF, 0, 128);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
-    for (level_index = 1; level_index < 20; level_index++) {
+    for (level_index = 1; level_index < MAP_LEVELS; level_index++) {
         if (level_map_markers[level_index].x == 0) {
             continue;
         }
         availability = map_availability(level_index);
-        if (availability == 0) {
+        if (availability == PLANET_UNKNOWN) {
             continue;
         }
         marker_x = level_map_markers[level_index].x;
@@ -116,16 +137,18 @@ void draw_level_selection_map(int left, int right, int top, int bottom) {
         if (pal_mode != 0) {
             marker_y = marker_y * 448 / 416;
         }
-        if (availability == 3 ||
-            (availability == 2 && game_frame_counter % (scale_game_frame_count(22) + scale_game_frame_count(8)) <
-                                      scale_game_frame_count(22))) {
-            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, 12), marker_x - 5, marker_y - 5, 10, 10, 128);
+        if (availability == PLANET_VISITED ||
+            (availability == PLANET_NEW &&
+             game_frame_counter % (scale_game_frame_count(22) + scale_game_frame_count(8)) <
+                 scale_game_frame_count(22))) {
+            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, MAP_PART_PLANET), marker_x - 5, marker_y - 5, 10, 10, 128);
         }
         if (level_index == level_map_selection.level) {
             label_x = marker_x + level_map_markers[level_index].label_offset_x;
             label_y = marker_y + level_map_markers[level_index].label_offset_y;
             label_direction[1] = level_map_markers[level_index].label_offset_y;
             label_direction[0] = level_map_markers[level_index].label_offset_x;
+            /* The line starts 8 pixels from the planet; the length is in 1/1000 of a pixel. */
             direction_length = vector_length_xy(label_direction) * 1000.0f;
             line_fraction = direction_length - 8000;
             line_start_x = label_x + (marker_x - label_x) * line_fraction / direction_length;
@@ -137,14 +160,14 @@ void draw_level_selection_map(int left, int right, int top, int bottom) {
             } else {
                 line_end_x = label_x + text_width;
             }
-            draw_hud_rect(line_start_x + 1, line_start_y + 1, label_x + 1, label_y + 1, 0x80000000, 0);
-            draw_hud_rect(label_x + 1, label_y + 1, line_end_x + 1, label_y + 1, 0x80000000, 0);
+            draw_hud_line(line_start_x + 1, line_start_y + 1, label_x + 1, label_y + 1, MAP_SHADOW_COLOUR, 0);
+            draw_hud_line(label_x + 1, label_y + 1, line_end_x + 1, label_y + 1, MAP_SHADOW_COLOUR, 0);
             text_x = (line_end_x < label_x) ? line_end_x : label_x;
-            FontPrintLarge(text_x + 1, label_y - (map_label_text_y_offset) + 1, 0x80000000, label_text, -1);
-            draw_hud_rect(line_start_x, line_start_y, label_x, label_y, 0x80F0F0F0, 0);
-            draw_hud_rect(label_x, label_y, line_end_x, label_y, 0x80F0F0F0, 0);
-            FontPrintLarge(text_x, label_y - (map_label_text_y_offset), 0x80F0F0F0, label_text, -1);
-            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, 13), marker_x - 10, marker_y - 10, 20, 20, 128);
+            FontPrintLarge(text_x + 1, label_y - map_label_text_y_offset + 1, MAP_SHADOW_COLOUR, label_text, -1);
+            draw_hud_line(line_start_x, line_start_y, label_x, label_y, MAP_LINE_COLOUR, 0);
+            draw_hud_line(label_x, label_y, line_end_x, label_y, MAP_LINE_COLOUR, 0);
+            FontPrintLarge(text_x, label_y - map_label_text_y_offset, MAP_LINE_COLOUR, label_text, -1);
+            draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, MAP_PART_RING), marker_x - 10, marker_y - 10, 20, 20, 128);
         }
     }
     DoGifPaging();
@@ -152,6 +175,10 @@ void draw_level_selection_map(int left, int right, int top, int bottom) {
 
 /* KEPT: the cast is needed as g_help_state is declared as bytes for other files. */
 #define HS (*(HelpState *)g_help_state)
+
+/* How long the parts of opening and closing take. */
+#define HELP_RESIZE_FRAMES 8
+#define HELP_FADE_FRAMES 4
 
 /* Closes the help window from the state it is in, or forgets the message that waits. */
 void dismiss_help(void) {
@@ -170,7 +197,7 @@ void dismiss_help(void) {
             break;
         case HELP_FADE_IN:
             HS.state = HELP_FADE_OUT;
-            HS.timer = 4 - HS.timer;
+            HS.timer = HELP_FADE_FRAMES - HS.timer;
             break;
         case HELP_READING:
             HS.state = HELP_FADE_OUT;
@@ -186,10 +213,8 @@ LINKER_REMNANT("asm/remnants/text", func_001FE4C0);
 
 extern HelpText *help_msgs MACRO_ADDR;
 
-/* Help_FindIndex: the index of the first help_msgs entry with this id,
-   or -1. `r = -1` and a `break` give retail's peeled first compare and
-   rotated loop; the count goes through the struct so its +0x2C stays a
-   displacement. */
+/* The row of help_msgs with this text id, or -1. For the match the loop needs `r` and the `break`, and the count
+   has to be read through HS. */
 int Help_FindIndex(int id) {
     int r = -1;
     int i;
@@ -221,12 +246,14 @@ extern int gHelpDeskVoice MACRO_ADDR;
 #define HELP_TEXT_ON (*(unsigned char *)&gHelpDeskText)
 #define HELP_VOICE_ON (*(unsigned char *)&gHelpDeskVoice)
 
+#define HELP_TEXT_COLOUR 0xFFA888
+
 extern int frame_size;
 
 /* Opens the help window for the message HS.msg: plays a sound, measures the text and puts the window at the bottom of
    the screen. */
-void link_localized_display_text(void) {
-    short win[12];
+void open_help_window(void) {
+    FontWindow window;
     int idx;
     char *text;
     int screenY;
@@ -242,12 +269,13 @@ void link_localized_display_text(void) {
 
     idx = HS.msg;
     text = help_msgs[idx].text;
-    FontSetWindow((void *)win, 240, 480, 44, 468, 256, 360, 16, 7);
-    font_print_window_small((void *)win, 0x80FFA888L, text, -1);
+    FontSetWindow(&window, 240, 480, 44, 468, 256, 360, 16,
+                  FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y | FONT_WINDOW_MEASURE);
+    font_print_window_small(&window, HELP_TEXT_COLOUR | 0x80000000L, text, -1);
 
     screenY = frame_size;
-    w = win[6];
-    h = win[7];
+    w = window.text_width;
+    h = window.text_height;
     hHalf5 = (h >> 1) + 5;
     y0 = screenY - 60;
 
@@ -262,7 +290,7 @@ void link_localized_display_text(void) {
     }
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
+/* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
 
 extern int pad_held;
@@ -274,7 +302,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern MoveUsage help_records[];
 extern struct MusicStreamState cd_read_state;
 
-#define PLAY_TIME (scale_game_frame_count(gameplay_event_frame_count) / 600)
+#define PLAY_TIME (scale_game_frame_count(gameplay_event_frame_count) / USAGE_TIME_UNIT)
 
 #define RECORD_COUNT()                            \
     if (help_records[HS.record].count < 0xFFFF) { \
@@ -286,8 +314,9 @@ extern struct MusicStreamState cd_read_state;
         help_records[HS.record].last_time = PLAY_TIME;   \
     }
 
-#define RECORD_LEVEL() \
-    help_records[HS.record].level_mask = help_records[HS.record].level_mask | (1 << g_current_level_index) | 0x80000000
+#define RECORD_LEVEL()                   \
+    help_records[HS.record].level_mask = \
+        help_records[HS.record].level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE
 
 /* Steps the help window: opens it for a message that waits, shows it for as long as its voice or 420 frames last, and
    closes it, or at once when Triangle is pressed. How often and how late each message was shown is kept in
@@ -305,7 +334,7 @@ void Help_Update(void) {
         }
     }
 
-    if (g_game_mode != 0 || HS.started == 0) {
+    if (g_game_mode != GAME_MODE_PLAY || HS.started == 0) {
         HS.pending = -1;
         HS.state = HELP_CLOSED;
         HS.timer = 0;
@@ -321,7 +350,7 @@ void Help_Update(void) {
             if (HS.msg >= 0) {
                 if (HS.shown_again == 0) {
                     if (fast_dec_timer(&HS.jet_hint_timer) != 0) {
-                        link_localized_display_text();
+                        open_help_window();
                         HS.shown_again++;
                     }
                     break;
@@ -340,7 +369,7 @@ void Help_Update(void) {
                 HS.msg = Help_FindIndex(HS.pending);
                 HS.pending = -1;
                 if (HS.msg >= 0) {
-                    link_localized_display_text();
+                    open_help_window();
                 }
             }
             break;
@@ -357,7 +386,7 @@ void Help_Update(void) {
                 RECORD_COUNT();
                 RECORD_TIME();
                 RECORD_LEVEL();
-                HS.timer = 8 - HS.timer;
+                HS.timer = HELP_RESIZE_FRAMES - HS.timer;
                 HS.state = HELP_CLOSING;
             } else if (HS.timer >= 6) {
                 HS.timer = 0;
@@ -377,7 +406,7 @@ void Help_Update(void) {
                 HS.timer = 0;
                 RECORD_LEVEL();
             } else if (HS.timer >= scale_game_frame_count(24)) {
-                if (cd_read_state.secondary.state == 3 || (id = help_msgs[HS.msg].voice) == -1 ||
+                if (cd_read_state.secondary.state == STREAM_READY || (id = help_msgs[HS.msg].voice) == -1 ||
                     id != cd_read_state.secondary.track - HELP_VOICE_FIRST_TRACK) {
                     HS.state = HELP_GROWING;
                     HS.timer = 0;
@@ -394,7 +423,7 @@ void Help_Update(void) {
                 HS.state = HELP_CLOSING;
                 HS.timer = 0;
                 RECORD_LEVEL();
-            } else if (HS.timer >= 8) {
+            } else if (HS.timer >= HELP_RESIZE_FRAMES) {
                 HS.timer = 0;
                 HS.state = HELP_FADE_IN;
             }
@@ -409,11 +438,11 @@ void Help_Update(void) {
                 RECORD_TIME();
                 HS.state = HELP_FADE_OUT;
                 RECORD_LEVEL();
-                HS.timer = 4 - HS.timer;
-            } else if (HS.timer >= 4) {
+                HS.timer = HELP_FADE_FRAMES - HS.timer;
+            } else if (HS.timer >= HELP_FADE_FRAMES) {
                 id = help_msgs[HS.msg].voice;
                 if (id != -1 && id == cd_read_state.secondary.track - HELP_VOICE_FIRST_TRACK &&
-                    cd_read_state.secondary.state == 3) {
+                    cd_read_state.secondary.state == STREAM_READY) {
                     continue_audio_stream_if_ready();
                 }
                 HS.state = HELP_READING;
@@ -441,7 +470,7 @@ void Help_Update(void) {
         }
 
         case HELP_FADE_OUT:
-            if (HELP_TEXT_ON == 0 || HS.timer >= 4 || (pad0_pressed & PAD_TRIANGLE)) {
+            if (HELP_TEXT_ON == 0 || HS.timer >= HELP_FADE_FRAMES || (pad0_pressed & PAD_TRIANGLE)) {
                 HS.state = HELP_CLOSING;
                 HS.timer = 0;
             }
@@ -453,10 +482,10 @@ void Help_Update(void) {
             force_help_message(5, 0);
             id = help_msgs[HS.msg].voice;
             if (id != -1 && id == cd_read_state.secondary.track - HELP_VOICE_FIRST_TRACK &&
-                (unsigned short)cd_read_state.secondary.state - 6U >= 2) {
-                cd_read_state.secondary.state = 5;
+                (unsigned short)cd_read_state.secondary.state - (unsigned int)STREAM_STOPPING >= 2) {
+                cd_read_state.secondary.state = STREAM_STOP;
             }
-            if (HS.timer >= 8) {
+            if (HS.timer >= HELP_RESIZE_FRAMES) {
                 if (HS.jet_hint != 0) {
                     HS.state = HELP_WAITING;
                 } else {
@@ -487,7 +516,8 @@ void Help_DrawPrompt(void) {
     if (alpha > 128) {
         alpha = 128;
     }
-    DrawTexturedQuad(HS.x - 32, HS.y - 32, 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080, GetEffectTex_v(4));
+    DrawTexturedQuad(HS.x - 32, HS.y - 32, 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080,
+                     GetEffectTex_v(EFFECT_TEXTURE_TRIANGLE_BUTTON));
 }
 
 __asm__(".section .text\n\tnop\n");
@@ -520,27 +550,27 @@ void draw_help(void) {
             break;
         case HELP_GROWING:
             if (HELP_TEXT_ON) {
-                int a = (HS.full_half_width - 32) * HS.timer / 8 + 32;
-                int b = (HS.full_half_height - 32) * HS.timer / 8 + 32;
+                int a = (HS.full_half_width - 32) * HS.timer / HELP_RESIZE_FRAMES + 32;
+                int b = (HS.full_half_height - 32) * HS.timer / HELP_RESIZE_FRAMES + 32;
                 int alpha;
 
                 HS.half_width = a;
                 HS.half_height = b;
                 DrawUIFrame(HS.y - b, HS.y + b, HS.x - a, HS.x + a, 96);
-                alpha = (8 - HS.timer) * 16;
+                alpha = (HELP_RESIZE_FRAMES - HS.timer) * 16;
                 if (alpha < 0) {
                     alpha = 0;
                 }
                 DrawTexturedQuad(HS.x - 32, HS.y - 32, 64, 64, 0, 0, 64, 64, (alpha << 24) | 0x808080,
-                                 GetEffectTex_v(4));
+                                 GetEffectTex_v(EFFECT_TEXTURE_TRIANGLE_BUTTON));
             }
             break;
         case HELP_FADE_IN:
         case HELP_READING:
         case HELP_FADE_OUT:
             if (HELP_TEXT_ON) {
-                short win[12];
-                int col = 0x80FFA888;
+                FontWindow window;
+                int colour = HELP_TEXT_COLOUR | 0x80000000;
                 char *text;
 
                 HS.half_width = HS.full_half_width;
@@ -548,30 +578,31 @@ void draw_help(void) {
                 DrawUIFrame(HS.y - HS.full_half_height, HS.y + HS.full_half_height, HS.x - HS.full_half_width,
                             HS.x + HS.full_half_width, 96);
                 if (HS.state == HELP_FADE_IN) {
-                    col = 0xFFA888 | (HS.timer << 29);
+                    colour = HELP_TEXT_COLOUR | (HS.timer << 29);
                 } else if (HS.state == HELP_FADE_OUT) {
-                    col = ((4 - HS.timer) << 29) | 0xFFA888;
+                    colour = ((HELP_FADE_FRAMES - HS.timer) << 29) | HELP_TEXT_COLOUR;
                 }
                 text = help_msgs[HS.msg].text;
-                FontSetWindow((void *)win, 240, 480, 44, 468, 256, HS.y, 16, 3);
-                font_print_window_small((void *)win, col, text, -1);
+                FontSetWindow(&window, 240, 480, 44, 468, 256, HS.y, 16, FONT_WINDOW_CENTER_X | FONT_WINDOW_CENTER_Y);
+                font_print_window_small(&window, colour, text, -1);
             }
             break;
         case HELP_CLOSING:
             if (HELP_TEXT_ON) {
-                int b = HS.half_width - (HS.half_width - 8) * HS.timer / 8;
-                int a = HS.half_height - (HS.half_height - 8) * HS.timer / 8;
+                int b = HS.half_width - (HS.half_width - 8) * HS.timer / HELP_RESIZE_FRAMES;
+                int a = HS.half_height - (HS.half_height - 8) * HS.timer / HELP_RESIZE_FRAMES;
 
-                DrawUIFrame(HS.y - a, HS.y + a, HS.x - b, HS.x + b, (8 - HS.timer) * 12);
+                DrawUIFrame(HS.y - a, HS.y + a, HS.x - b, HS.x + b, (HELP_RESIZE_FRAMES - HS.timer) * 12);
             }
             break;
     }
 }
 
 extern short message_id_code_table[];
+#define MESSAGE_CODES 150
 
-/* Looks up key in message_id_code_table, a list of 150 pairs: which 0 looks at the first number of a pair, 1 at the
-   second. out gets the other one of the pair. Returns the row, or -1. */
+/* Looks up key in message_id_code_table, a list of MESSAGE_CODES pairs: which 0 looks at the first number of a pair, 1
+   at the second. out gets the other one of the pair. Returns the row, or -1. */
 int find_help_entry(short key, int which, short *out) {
     char *base = (char *)message_id_code_table;
     short *p = (short *)(base + which * 2);
@@ -592,7 +623,7 @@ int find_help_entry(short key, int which, short *out) {
         idx++;
         off += 4;
         p = (short *)((char *)p + 4);
-    } while (idx < 150);
+    } while (idx < MESSAGE_CODES);
     return -1;
 }
 

@@ -6,16 +6,18 @@
 /*
  * core_text object 0x11DDD0-0x11DF10. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * Sony's EE kernel library (libkernl), alarm.o: InitAlarm, which replaces
+ * the kernel's alarm calls (SetAlarm and its relatives) with the library's
+ * own. Only _InitSys (supplement_crt0.c) calls it. The users of alarms are
+ * libcdvd and libmc, for short waits.
  */
 
 ASM_FUNC("asm/handwritten/core_text", func_0011DDD0);
 
 ASM_FUNC("asm/handwritten/core_text", func_0011DDE0);
 
-/* kCopy: alarm.o's own copy of the word-at-a-time copy helper (nbytes
- * rounded down to words); returns 0. Same body as kCopy
- * (initsys.o), tlbfunc_kcopy and osd_kCopy (libosd.o's copy) -- each
- * kernel module linked its own instance of this helper. */
+/* kCopy of alarm.o: copies nbytes, rounded down to words, a word at a time; returns 0. */
 int alarm_kCopy(int *dst, int *src, unsigned int nbytes) {
     unsigned int i;
     for (i = 0; i < nbytes >> 2; i++) {
@@ -31,24 +33,17 @@ extern char alarm_kernel_patch_payload[];
 extern char alarm_call_trampoline_payload[];
 
 typedef struct {
-    int a;
-    int b;
-} D_00131358_pair;
+    int number; /* of the system call */
+    int entry; /* its function */
+} SyscallPatch;
 
-/*
- * Same shape as InitTLBFunctions:
- * guarded by a hardware status bit at 0x10001810 (skip everything if
- * already done), two (addr,value) pokes through alarm_set_syscall, two
- * alarm_kernel_copy block copies (to a fixed load address and to
- * scratchpad at 0x82000), an interrupt disable/enable bracket, a
- * third alarm_set_syscall poke, then a 6-entry table loop where
- * alarm_get_syscall_entry reads the entry's current value back before
- * alarm_set_syscall rewrites it. All three callees are handwritten
- * syscall wrappers.
- */
+/* InitAlarm: puts the library's alarm code in the kernel. Nothing to do when the compare interrupt of timer 3 (T3_MODE,
+   0x10001810, bit 8) is on already. Otherwise copies the code to kernel memory (0x80076000) and a small trampoline to
+   low memory (0x82000), writes back the data cache and clears the instruction cache, and installs the system calls of
+   alarm_syscall_patch_pairs. From the third pair on, the new get-entry call gives the function for the number. */
 void InitAlarm(void) {
     int *t;
-    D_00131358_pair *p;
+    SyscallPatch *p;
     unsigned int i;
     int old;
 
@@ -64,10 +59,10 @@ void InitAlarm(void) {
     flush_cache(2);
     alarm_set_syscall(t[2], t[3]);
 
-    p = (D_00131358_pair *)(t + 4);
+    p = (SyscallPatch *)(t + 4);
     for (i = 2; i < 8; i++) {
-        old = alarm_get_syscall_entry(p->a);
-        alarm_set_syscall(p->a, old);
+        old = alarm_get_syscall_entry(p->number);
+        alarm_set_syscall(p->number, old);
         p++;
     }
 }

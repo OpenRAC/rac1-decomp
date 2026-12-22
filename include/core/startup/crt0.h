@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void func_0012DA28(int);
+extern void crt0_exit(int);
 
 #endif /* CORE_STARTUP_CRT0_H */

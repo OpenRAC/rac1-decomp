@@ -34,6 +34,7 @@
 #include "game/gameplay/freeze.h"
 #include "overlays/shared/global_state_pointer.h"
 #include "structs/gs_packet.h"
+#include "structs/debug_text.h"
 
 extern Hero g_hero;
 extern PadState g_controller_state;
@@ -44,12 +45,6 @@ extern int frame_size;
 extern char gold_weapon_purchased[];
 extern char weapon_ammo_counts[];
 
-/* A text that is drawn at the end of the frame. */
-typedef struct DebugText {
-    s32 x, y, colour;
-    s32 text; /* address in debug_text_queue_buffer */
-} DebugText;
-
 extern s32 debug_text_queue_count SDATA(debug_text_queue_count);
 extern void *debug_text_queue_cursor SDATA(debug_text_queue_cursor);
 extern DebugText l00_debug_text_queue_entries[];
@@ -57,23 +52,31 @@ extern u8 debug_text_queue_buffer[];
 void draw_debug_text(s32, s32, s32, s32);
 
 /* Draws the texts that print_debug_text queued, and empties the queue.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/rendering_debug_001f36f8.c, FUN_L00_001f36f8. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/rendering_debug_001f36f8.c, FUN_L00_001f36f8. */
 void flush_debug_text_queue(void) {
     s32 i;
 
     for (i = 0; i < debug_text_queue_count; i++) {
         draw_debug_text(l00_debug_text_queue_entries[i].x, l00_debug_text_queue_entries[i].y,
-                        l00_debug_text_queue_entries[i].colour, l00_debug_text_queue_entries[i].text);
+                        l00_debug_text_queue_entries[i].color, (s32)l00_debug_text_queue_entries[i].text);
     }
     debug_text_queue_count = 0;
     debug_text_queue_cursor = debug_text_queue_buffer;
 }
 
 extern int *dma_packet_cursor MACRO_ADDR;
-extern long debug_font_pif_header MACRO_ADDR;
-extern int debug_font_glyph_texture_coordinates[];
-extern int debug_font_glyph_advances[];
+extern long debug_font_tex0 MACRO_ADDR; /* the TEX0 of the font */
+extern int debug_font_glyph_texture_coordinates[]; /* -1 for a letter without a picture, like the space (assumed) */
+extern int debug_font_glyph_advances[]; /* how wide each letter is */
 extern ScreenExtent g_screen_extent;
+
+#define DEBUG_FONT_LETTERS 96
+#define DEBUG_LETTER_WIDTH 10
+#define DEBUG_LETTER_HEIGHT 12
+#define DEBUG_TEXT_DEPTH 0xFFFFF300000000UL /* before nearly all else; the upper half of XYZ2 */
+#define GS_REGS_COLOUR_AND_TEXTURE 0x61 /* RGBAQ, TEX0_1 */
+#define GS_UV_32(u, v) ((v) << 16 | (u))
 
 /* Draws a line of debug text, each letter as a sprite of 10 by 12 pixels. What is not in the font (it has 96 letters,
    from the space on) becomes an "@". The sizes in the tags are filled in at the end. */
@@ -91,45 +94,46 @@ void draw_debug_text(int x, int y, int colour, int text_address) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     packet = (u64 *)dma_packet_cursor;
     dma_packet_cursor = (int *)(packet + 2);
-    packet[2] = 0x10AB400000000001UL;
+    packet[2] = GIF_AD_PRIM(1, GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV);
     cursor = packet + 2;
-    cursor[1] = 14;
-    cursor[2] = 1;
-    cursor[3] = 20;
-    cursor[4] = 0x2400000000000001UL;
-    cursor[5] = 97;
+    cursor[1] = GIF_REGS_AD;
+    cursor[2] = 1; /* no filter, no smaller copies */
+    cursor[3] = GS_REG_TEX1;
+    cursor[4] = GIF_REGLIST(2);
+    cursor[5] = GS_REGS_COLOUR_AND_TEXTURE;
     cursor[6] = colour & 0xFFFFFFFFUL;
-    cursor[7] = debug_font_pif_header;
-    cursor[8] = 0x4400000000008003UL;
-    cursor[9] = 21331;
+    cursor[7] = debug_font_tex0;
+    cursor[8] = GIF_REGLIST_END_TIMES(4, 3); /* the number of letters comes below */
+    cursor[9] = GS_REGS_TEXTURED_CORNERS;
     glyph_tag = packet + 10;
     dma_packet_cursor = (int *)((u64 *)dma_packet_cursor + 10);
     quadwords = 5;
     while (*text != 0) {
         cursor = (u64 *)dma_packet_cursor;
         glyph = (u8)(*text - ' ');
-        if (glyph >= 96)
+        if (glyph >= DEBUG_FONT_LETTERS)
             glyph = '@' - ' ';
         texture_coordinates = debug_font_glyph_texture_coordinates[glyph];
         text++;
         if (texture_coordinates != -1) {
             cursor[0] = (s64)texture_coordinates;
             cursor[1] = (s64)((x * 16) + g_screen_extent.left - 8) |
-                        ((u64)(s64)((y * 16) + g_screen_extent.top - 8) << 16) | 0xFFFFF300000000UL;
-            cursor[2] = (s64)(texture_coordinates + 0xC000A0);
+                        ((u64)(s64)((y * 16) + g_screen_extent.top - 8) << 16) | DEBUG_TEXT_DEPTH;
+            cursor[2] = (s64)(texture_coordinates + GS_UV_32(DEBUG_LETTER_WIDTH * 16, DEBUG_LETTER_HEIGHT * 16));
             glyph_count++;
             quadwords += 2;
-            cursor[3] = (s64)(((x + 10) * 16) + g_screen_extent.left - 8) |
-                        ((u64)(s64)(((y + 12) * 16) + g_screen_extent.top - 8) << 16) | 0xFFFFF300000000UL;
+            cursor[3] = (s64)(((x + DEBUG_LETTER_WIDTH) * 16) + g_screen_extent.left - 8) |
+                        ((u64)(s64)(((y + DEBUG_LETTER_HEIGHT) * 16) + g_screen_extent.top - 8) << 16) |
+                        DEBUG_TEXT_DEPTH;
             dma_packet_cursor = (int *)((u64 *)dma_packet_cursor + 4);
         }
         x += debug_font_glyph_advances[glyph];
     }
-    ((u32 *)packet)[0] = quadwords | 0x10000000;
+    ((u32 *)packet)[0] = DMA_CNT(quadwords);
     ((u32 *)packet)[1] = 0;
     ((u32 *)packet)[2] = 0;
-    ((u32 *)packet)[3] = quadwords | 0x50000000;
-    *glyph_tag = (s64)(glyph_count | 0x8000) | 0x4400000000000000UL;
+    ((u32 *)packet)[3] = VIF_DIRECT(quadwords);
+    *glyph_tag = (s64)(glyph_count | GIF_LAST) | GIF_REGLIST_NO_TIMES(4);
 }
 LINKER_REMNANT("asm/overlays", func_L00_001F3DF0);
 extern CameraSystem player_camera_r __asm__("D_L00_00166D80");
@@ -153,8 +157,9 @@ extern void multiply_matrix(void *, void *, void *);
 #define POS_BEFORE_UP 0x230
 
 /* The debug camera: up, down, L2 and R2 move it, left and right turn it, L2 and R2 together with up and down tilt it,
-   and L1 and R1 lift it. All speeds grow and fade. While Start is held it waits. In the second mode of the Magneboots,
-   which the game never sets, it moves along its own axes and can also roll; else it moves over the ground. */
+   R1 lifts it and L1 lowers it. All speeds grow and fade. While Start is held or the left stick is pushed it waits. In
+   the second mode of the Magneboots, which the game never sets, it moves along its own axes and can also roll; else it
+   moves over the ground. */
 void update_debug_camera(void) {
     float m[52] __attribute__((aligned(16))); /* matrices, one after the other */
     int moved = 0;
@@ -447,10 +452,10 @@ extern float level_fog_far_distance MACRO_ADDR;
 extern float level_fog_near_intensity MACRO_ADDR;
 extern float level_fog_far_intensity MACRO_ADDR;
 extern char *occlusion_grid MACRO_ADDR;
-extern s32 cinematic_mode MACRO_ADDR;
+extern s32 level_game_mode MACRO_ADDR;
 extern s32 sound_update(void);
 
-extern double func_00120778(float);
+extern double float_to_double(float);
 extern s32 sceOpen(char *, s32, ...);
 
 extern s32 sceClose(s32);
@@ -460,10 +465,21 @@ extern s32 sceClose(s32);
 #define KEYS_LESS (PAD_TRIANGLE | ((s64)PAD_L1 << 32))
 
 #define DEBUG_SCENE_COUNT 36
-#define DEBUG_SEGMENT_COUNT 16
+#define DEBUG_SEGMENT_COUNT 16 /* the missions of a level */
+#define DEBUG_AMMO_ROW_BOLTS 13 /* the row behind the weapons */
+#define DEBUG_BOLTS_MAX 999999
+#define SAMPLES_FILE_MAX (1024 * 1024)
+#define SAMPLE_BYTES 12 /* x, y and z */
 
-/* The debug menu: up, down, left and right choose a row, the other buttons change it. Select or R3 closes it, and then
-   the chosen scene starts if there is one. */
+/* The fog: distances in 1024ths, strengths from 0 (all fog) to 255 (none), so 2.55 is one of the percents that the
+   menu shows. */
+#define FOG_DISTANCE_STEP 1024.0f
+#define FOG_DISTANCE_MAX (512 * 1024.0f)
+#define FOG_STRENGTH_STEP 2.55f
+
+/* The debug menu (game mode -1; nothing in the game is known to open it). Left and right choose a column, up and down a
+   row, the other buttons change it. Select or R3 closes it, and then the chosen scene starts if there is one. The two
+   rows that save write to files on the PC of a developer. */
 void update_debug_menu(void) {
     DebugRowCounts counts;
     union {
@@ -480,9 +496,10 @@ void update_debug_menu(void) {
     sound_update();
     buttons = g_controller_state.pressed;
     if (buttons & (PAD_SELECT | PAD_R3)) {
-        cinematic_mode = gDebugFreeCamLvl.next_mode;
+        level_game_mode = gDebugFreeCamLvl.next_mode;
         SetBackgroundColor(render_view_params.background[0], render_view_params.background[1],
                            render_view_params.background[2]);
+        /* the menu closes */
         gDebugFreeCamLvl.start_saved = 'n';
         gDebugFreeCamLvl.sample_saved = 'n';
         gDebugFreeCamLvl.camera_cell[0] = (s32)gCameraLvl.pos.f[0] >> 2;
@@ -490,6 +507,8 @@ void update_debug_menu(void) {
         gDebugFreeCamLvl.camera_cell[2] = (s32)gCameraLvl.pos.f[2] >> 2;
         return;
     }
+    /* Three columns are above the other three. Left and right stay in their row of columns; up and down go on in the
+       column above or below at the end of one. */
     counts = l00_debug_menu_column_row_counts;
     if (buttons & PAD_RIGHT) {
         if (++gDebugFreeCamLvl.column == 3)
@@ -564,12 +583,12 @@ void update_debug_menu(void) {
                     break;
                 case DEBUG_MODE_PROFILER:
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++gDebugFreeCamLvl.profiler_mode >= 8)
+                        if (++gDebugFreeCamLvl.profiler_mode >= DEBUG_PROFILER_MODES)
                             gDebugFreeCamLvl.profiler_mode = 0;
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
                         if (--gDebugFreeCamLvl.profiler_mode < 0)
-                            gDebugFreeCamLvl.profiler_mode = 7;
+                            gDebugFreeCamLvl.profiler_mode = DEBUG_PROFILER_MODES - 1;
                     }
                     break;
                 case DEBUG_MODE_OCCLUSION:
@@ -578,12 +597,12 @@ void update_debug_menu(void) {
                         break;
                     }
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++gDebugFreeCamLvl.occlusion_mode >= 3)
+                        if (++gDebugFreeCamLvl.occlusion_mode >= DEBUG_OCCLUSION_MODES)
                             gDebugFreeCamLvl.occlusion_mode = 0;
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
                         if (--gDebugFreeCamLvl.occlusion_mode < 0)
-                            gDebugFreeCamLvl.occlusion_mode = 2;
+                            gDebugFreeCamLvl.occlusion_mode = DEBUG_OCCLUSION_MODES - 1;
                     }
                     break;
                 case DEBUG_MODE_BOOKMARK:
@@ -614,12 +633,12 @@ void update_debug_menu(void) {
                     break;
                 case DEBUG_MODE_COLLISION:
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++gDebugFreeCamLvl.collision_mode >= 3)
+                        if (++gDebugFreeCamLvl.collision_mode >= DEBUG_COLLISION_MODES)
                             gDebugFreeCamLvl.collision_mode = 0;
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
                         if (--gDebugFreeCamLvl.collision_mode < 0)
-                            gDebugFreeCamLvl.collision_mode = 2;
+                            gDebugFreeCamLvl.collision_mode = DEBUG_COLLISION_MODES - 1;
                     }
                     break;
                 case DEBUG_MODE_TELEVISION:
@@ -689,8 +708,8 @@ void update_debug_menu(void) {
             break;
         case DEBUG_COLUMN_AMMO: {
             s32 *value;
-            s32 limit = 999999;
-            if (gDebugFreeCamLvl.row < 13) {
+            s32 limit = DEBUG_BOLTS_MAX;
+            if (gDebugFreeCamLvl.row < DEBUG_AMMO_ROW_BOLTS) {
                 s32 id = ((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row];
                 value = (s32 *)weapon_ammo_counts + id;
                 limit = item_price_table[id].max_ammo;
@@ -724,6 +743,8 @@ void update_debug_menu(void) {
             }
             if (*value > limit)
                 *value = limit;
+            /* Triangle and Square: the number of gold weapons. In the row of the bolts, that has no weapon, this takes
+               the byte behind the list of the item ids. */
             if (g_controller_state.pressed & PAD_TRIANGLE)
                 ((u8 *)gold_weapon_purchased)[((u8 *)&debug_menu_item_ids)[gDebugFreeCamLvl.row]]++;
             if (g_controller_state.pressed & PAD_SQUARE)
@@ -741,9 +762,9 @@ void update_debug_menu(void) {
             if (gDebugFreeCamLvl.row == DEBUG_FOG_NEAR_DISTANCE) {
                 s64 keys = PAD_KEYS.l;
                 if (keys & KEYS_MORE)
-                    level_fog_near_distance += 1024.0f;
+                    level_fog_near_distance += FOG_DISTANCE_STEP;
                 if (keys & KEYS_LESS)
-                    level_fog_near_distance -= 1024.0f;
+                    level_fog_near_distance -= FOG_DISTANCE_STEP;
                 if (level_fog_near_distance > level_fog_far_distance)
                     level_fog_near_distance = level_fog_far_distance;
                 else if (level_fog_near_distance < 0.0f)
@@ -752,20 +773,20 @@ void update_debug_menu(void) {
             if (gDebugFreeCamLvl.row == DEBUG_FOG_FAR_DISTANCE) {
                 s64 keys = PAD_KEYS.l;
                 if (keys & KEYS_MORE)
-                    level_fog_far_distance += 1024.0f;
+                    level_fog_far_distance += FOG_DISTANCE_STEP;
                 if (keys & KEYS_LESS)
-                    level_fog_far_distance -= 1024.0f;
-                if (level_fog_far_distance > 524288.0f)
-                    level_fog_far_distance = 524288.0f;
+                    level_fog_far_distance -= FOG_DISTANCE_STEP;
+                if (level_fog_far_distance > FOG_DISTANCE_MAX)
+                    level_fog_far_distance = FOG_DISTANCE_MAX;
                 else if (level_fog_far_distance < level_fog_near_distance)
                     level_fog_far_distance = level_fog_near_distance;
             }
             if (gDebugFreeCamLvl.row == DEBUG_FOG_NEAR_INTENSITY) {
                 s64 keys = PAD_KEYS.l;
                 if (keys & KEYS_MORE)
-                    level_fog_near_intensity -= 2.55f;
+                    level_fog_near_intensity -= FOG_STRENGTH_STEP;
                 if (keys & KEYS_LESS)
-                    level_fog_near_intensity += 2.55f;
+                    level_fog_near_intensity += FOG_STRENGTH_STEP;
                 if (level_fog_near_intensity > 255.0f)
                     level_fog_near_intensity = 255.0f;
                 else if (level_fog_near_intensity < 0.0f)
@@ -774,9 +795,9 @@ void update_debug_menu(void) {
             if (gDebugFreeCamLvl.row == DEBUG_FOG_FAR_INTENSITY) {
                 s64 keys = PAD_KEYS.l;
                 if (keys & KEYS_MORE)
-                    level_fog_far_intensity -= 2.55f;
+                    level_fog_far_intensity -= FOG_STRENGTH_STEP;
                 if (keys & KEYS_LESS)
-                    level_fog_far_intensity += 2.55f;
+                    level_fog_far_intensity += FOG_STRENGTH_STEP;
                 if (level_fog_far_intensity > 255.0f)
                     level_fog_far_intensity = 255.0f;
                 else if (level_fog_far_intensity < 0.0f)
@@ -828,6 +849,8 @@ void update_debug_menu(void) {
                                 found = 1;
                                 break;
                             }
+                            /* BUG: a sample is three numbers, but this goes on by one: it compares numbers of two
+                               samples, and only reaches the first third of them. */
                             p++;
                         } while (++i < count);
                     }
@@ -836,8 +859,8 @@ void update_debug_menu(void) {
                     break;
                 sprintf(buf.sample.path, dev, fmt, g_current_level_index, occlusion_deltas_file_name,
                         iso_version_suffix);
-                sprintf(buf.sample.text, add_sample_format, func_00120778(gCameraLvl.pos.f[0]),
-                        func_00120778(gCameraLvl.pos.f[1]), func_00120778(gCameraLvl.pos.f[2]));
+                sprintf(buf.sample.text, add_sample_format, float_to_double(gCameraLvl.pos.f[0]),
+                        float_to_double(gCameraLvl.pos.f[1]), float_to_double(gCameraLvl.pos.f[2]));
                 fd = sceOpen(buf.sample.path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                 if (fd >= 0) {
                     sceLseek(fd, 0, FILE_FROM_END);
@@ -857,10 +880,10 @@ void update_debug_menu(void) {
                         sceWrite(fd, &gCameraLvl.pos.f[2], 4);
                         sceLseek(fd, 0, FILE_FROM_START);
                         size = sceLseek(fd, 0, FILE_FROM_END);
-                        if (size <= 1048576) {
+                        if (size <= SAMPLES_FILE_MAX) {
                             sceLseek(fd, 0, FILE_FROM_START);
                             sceRead(fd, p, size);
-                            occlusion_sample_count = size / 12;
+                            occlusion_sample_count = size / SAMPLE_BYTES;
                         } else
                             occlusion_sample_count = 0;
                         sceClose(fd);
@@ -874,8 +897,8 @@ void update_debug_menu(void) {
                 s32 fd;
                 sprintf(buf.start.path, level_file_path_format, level_directory, g_current_level_index,
                         occlusion_deltas_file_name, iso_version_suffix);
-                sprintf(buf.start.text, start_point_format, func_00120778(gCameraLvl.pos.f[0]),
-                        func_00120778(gCameraLvl.pos.f[1]), func_00120778(gCameraLvl.pos.f[2]));
+                sprintf(buf.start.text, start_point_format, float_to_double(gCameraLvl.pos.f[0]),
+                        float_to_double(gCameraLvl.pos.f[1]), float_to_double(gCameraLvl.pos.f[2]));
                 fd = sceOpen(buf.start.path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                 if (fd >= 0) {
                     sceLseek(fd, 0, FILE_FROM_END);
@@ -892,7 +915,7 @@ extern volatile s32 debug_text_flush_wait_flag MACRO_ADDR;
 
 extern void flush_debug_text_queue(void);
 
-extern double func_00120778(float);
+extern double float_to_double(float);
 extern char debug_menu_title_text[];
 extern char debug_menu_title_underline[];
 extern char debug_menu_update_heading[];
@@ -983,7 +1006,9 @@ static __inline__ int toggle_text_offset(int flag) {
 }
 #define TOGGLE_TEXT(flag) (*(char **)((char *)debug_menu_toggle_value_texts + toggle_text_offset(flag)))
 
-/* Draws the debug menu: six columns, each with a heading, its rows 15 pixels apart, and a mark at the chosen row. */
+#define TEXT_ROW 15 /* pixels from one row to the next */
+
+/* Draws the debug menu: six columns, each with a heading, its rows, and a mark at the chosen row. */
 void draw_debug_menu(void) {
     char buf[16];
     int missions;
@@ -991,7 +1016,7 @@ void draw_debug_menu(void) {
     s32 *ammo;
     u8 *gold;
 
-    append_gif_transfer_packet();
+    clear_large_picture();
     if (skip_frame == 0) {
         print_debug_text_centered(256, 16, DEBUG_TITLE_COLOUR, debug_menu_title_text);
         print_debug_text_centered(256, 24, DEBUG_TITLE_COLOUR, debug_menu_title_underline);
@@ -1008,7 +1033,7 @@ void draw_debug_menu(void) {
         print_debug_text(20, 124, DEBUG_LABEL_COLOUR, debug_menu_step_update_label);
         print_debug_text(108, 124, DEBUG_VALUE_COLOUR, TOGGLE_TEXT(gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS));
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_UPDATE) {
-            print_debug_text(9, gDebugFreeCamLvl.row * 15 + 64, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(9, gDebugFreeCamLvl.row * TEXT_ROW + 64, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
         }
         print_debug_text(168, 44, DEBUG_HEADING_COLOUR, debug_menu_mode_heading);
         print_debug_text(168, 50, DEBUG_HEADING_COLOUR, debug_menu_section_heading_underline);
@@ -1041,7 +1066,7 @@ void draw_debug_menu(void) {
         } else {
             print_debug_text(264, 199, DEBUG_VALUE_COLOUR, debug_menu_no_scene_text);
         }
-        missions = 16;
+        missions = DEBUG_SEGMENT_COUNT;
         print_debug_text(176, 214, DEBUG_LABEL_COLOUR, debug_menu_segment_label);
         {
             int mission = gDebugFreeCamLvl.segment;
@@ -1050,7 +1075,8 @@ void draw_debug_menu(void) {
         }
         print_debug_text(264, 214, DEBUG_VALUE_COLOUR, buf);
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_MODE) {
-            print_debug_text(165, gDebugFreeCamLvl.row * 15 + 64, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(165, gDebugFreeCamLvl.row * TEXT_ROW + 64, DEBUG_MARKER_COLOUR,
+                             debug_menu_selection_marker);
         }
         print_debug_text(344, 44, DEBUG_HEADING_COLOUR, debug_menu_draw_heading);
         print_debug_text(344, 50, DEBUG_HEADING_COLOUR, debug_menu_section_heading_underline);
@@ -1076,12 +1102,14 @@ void draw_debug_menu(void) {
         print_debug_text(352, 184, DEBUG_LABEL_COLOUR, debug_menu_text_draw_label);
         print_debug_text(460, 184, DEBUG_VALUE_COLOUR, TOGGLE_TEXT(gDebugFreeCamLvl.draw_flags & DEBUG_DRAW_TEXT));
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_DRAW) {
-            print_debug_text(341, gDebugFreeCamLvl.row * 15 + 62, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(341, gDebugFreeCamLvl.row * TEXT_ROW + 62, DEBUG_MARKER_COLOUR,
+                             debug_menu_selection_marker);
         }
         print_debug_text(12, 166, DEBUG_HEADING_COLOUR, debug_menu_ammo_heading);
         print_debug_text(12, 172, DEBUG_HEADING_COLOUR, debug_menu_section_heading_underline);
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_AMMO) {
-            print_debug_text(9, gDebugFreeCamLvl.row * 15 + 184, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(9, gDebugFreeCamLvl.row * TEXT_ROW + 184, DEBUG_MARKER_COLOUR,
+                             debug_menu_selection_marker);
         }
         print_debug_text(20, 186, DEBUG_LABEL_COLOUR, debug_menu_suck_cannon_label);
         /* KEPT: &gold_weapon_purchased. VIA_BASE gives other registers. */
@@ -1145,19 +1173,20 @@ void draw_debug_menu(void) {
         print_debug_text(188, 256, DEBUG_HEADING_COLOUR, debug_menu_fog_heading);
         print_debug_text(188, 262, DEBUG_HEADING_COLOUR, debug_menu_fog_heading_underline);
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_FOG) {
-            print_debug_text(185, gDebugFreeCamLvl.row * 15 + 274, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(185, gDebugFreeCamLvl.row * TEXT_ROW + 274, DEBUG_MARKER_COLOUR,
+                             debug_menu_selection_marker);
         }
         print_debug_text(196, 276, DEBUG_LABEL_COLOUR, debug_menu_fog_near_distance_label);
-        sprintf(buf, debug_menu_fog_float_format, func_00120778(level_fog_near_distance * (1.0f / 1024)));
+        sprintf(buf, debug_menu_fog_float_format, float_to_double(level_fog_near_distance * (1.0f / 1024)));
         print_debug_text(284, 276, DEBUG_VALUE_COLOUR, buf);
         print_debug_text(196, 291, DEBUG_LABEL_COLOUR, debug_menu_fog_near_intensity_label);
-        sprintf(buf, debug_menu_fog_float_format, func_00120778(100.0f - (level_fog_near_intensity / 2.55f)));
+        sprintf(buf, debug_menu_fog_float_format, float_to_double(100.0f - (level_fog_near_intensity / 2.55f)));
         print_debug_text(284, 291, DEBUG_VALUE_COLOUR, buf);
         print_debug_text(196, 306, DEBUG_LABEL_COLOUR, debug_menu_fog_far_distance_label);
-        sprintf(buf, debug_menu_fog_float_format, func_00120778(level_fog_far_distance * (1.0f / 1024)));
+        sprintf(buf, debug_menu_fog_float_format, float_to_double(level_fog_far_distance * (1.0f / 1024)));
         print_debug_text(284, 306, DEBUG_VALUE_COLOUR, buf);
         print_debug_text(196, 321, DEBUG_LABEL_COLOUR, debug_menu_fog_far_intensity_label);
-        sprintf(buf, debug_menu_fog_float_format, func_00120778(100.0f - (level_fog_far_intensity / 2.55f)));
+        sprintf(buf, debug_menu_fog_float_format, float_to_double(100.0f - (level_fog_far_intensity / 2.55f)));
         print_debug_text(284, 321, DEBUG_VALUE_COLOUR, buf);
         print_debug_text(196, 336, DEBUG_LABEL_COLOUR, debug_menu_fog_red_label);
         sprintf(buf, fmt, (s32)level_fog_color_red[0]);
@@ -1171,7 +1200,8 @@ void draw_debug_menu(void) {
         print_debug_text(352, 256, DEBUG_HEADING_COLOUR, debug_menu_misc_heading);
         print_debug_text(352, 262, DEBUG_HEADING_COLOUR, debug_menu_section_heading_underline);
         if (gDebugFreeCamLvl.column == DEBUG_COLUMN_MISC) {
-            print_debug_text(349, gDebugFreeCamLvl.row * 15 + 274, DEBUG_MARKER_COLOUR, debug_menu_selection_marker);
+            print_debug_text(349, gDebugFreeCamLvl.row * TEXT_ROW + 274, DEBUG_MARKER_COLOUR,
+                             debug_menu_selection_marker);
         }
         print_debug_text(360, 276, DEBUG_LABEL_COLOUR, debug_menu_battle_camera_label);
         print_debug_text(458, 276, DEBUG_VALUE_COLOUR,
@@ -1192,24 +1222,36 @@ void draw_debug_menu(void) {
         }
     }
 }
-extern char frame_roll_counters_base[];
+/* Two counters of the frame, far apart in the data (frame_roll_counters_base). */
+typedef struct FrameCounters {
+    u8 pad0[0x1B0];
+    s32 cleared; /* 0x1B0 */
+    u8 pad1B4[0x1B0];
+    s32 count; /* 0x364 */
+    s32 last_count; /* 0x368: of the frame before */
+} FrameCounters;
 
-/* Starts a new frame for two counters (assumed): the first one is kept in the word after it, the second is cleared. */
+extern FrameCounters frame_roll_counters_base;
+
+/* Starts a new frame for two counters: one is kept in the word behind it and starts again, the other only starts
+   again. What they count is not known. */
 void frame_roll_counter(void) {
-    char *counters = frame_roll_counters_base;
-    int last = *(int *)(counters + 868);
-    *(int *)(counters + 868) = 0;
-    *(int *)(counters + 432) = 0;
-    *(int *)(counters + 872) = last;
+    FrameCounters *counters = &frame_roll_counters_base;
+    int last = counters->count;
+    counters->count = 0;
+    counters->cleared = 0;
+    counters->last_count = last;
 }
 
 
-/* ParseOcclGrid(x, y, z): walks the three-level occlusion grid at
-   occlusion_grid, the same function as the core's ParseOcclGrid (src/game/render/draw.c).
-   Each level is {u16 start, u16 count, u16 entry[count]}; the coordinate minus
-   start must fall in [0, count). Retail's function is 0xD4 bytes: this stub's
-   0x84 bytes, the occl_grid_lookup_tail piece (0x48) and the shared return
-   (noop_callback_l, 8 bytes) are one C function (config/overlays/joined.tsv). */
+/* A list of the occlusion grid: the first cell it has, how many, and one entry for each: in the first list the place of
+   the list for that z, in the second of the list for that y, both in words from the start of the grid (0 none), in the
+   third the number of the record (OCCLUSION_NONE none). */
+#define LIST_START 0
+#define LIST_COUNT 1
+#define LIST_ENTRIES 2
+#define OCCLUSION_NONE 65535
+#define OCCLUSION_RECORD_BYTES 128
 
 /* Looks cell (x, y, z) up in the occlusion grid: 0 when it is outside or empty, else the address of its 128 bytes with
    a bit for each piece of the level that can be seen from there. */
@@ -1219,29 +1261,30 @@ int OcclGrid_Lookup(int x, int y, int z) {
     unsigned short *list = (unsigned short *)(grid + 4);
     int row_z, row_y, row_x;
 
-    row_z = z - list[0];
+    row_z = z - list[LIST_START];
     if (row_z < 0)
         return 0;
-    if (row_z >= list[1])
+    if (row_z >= list[LIST_COUNT])
         return 0;
-    if (list[row_z + 2] == 0)
+    if (list[row_z + LIST_ENTRIES] == 0)
         return 0;
-    list = (unsigned short *)(grid + list[row_z + 2] * 4);
-    row_y = y - list[0];
+    list = (unsigned short *)(grid + list[row_z + LIST_ENTRIES] * 4);
+    row_y = y - list[LIST_START];
     if (row_y < 0)
         return 0;
-    if (row_y >= list[1])
+    if (row_y >= list[LIST_COUNT])
         return 0;
-    if (list[row_y + 2] == 0)
+    if (list[row_y + LIST_ENTRIES] == 0)
         return 0;
-    list = (unsigned short *)(grid + list[row_y + 2] * 4);
-    row_x = x - list[0];
-    if (row_x < 0 || row_x >= list[1])
+    list = (unsigned short *)(grid + list[row_y + LIST_ENTRIES] * 4);
+    row_x = x - list[LIST_START];
+    if (row_x < 0 || row_x >= list[LIST_COUNT])
         return 0;
-    if (list[row_x + 2] == 65535)
+    if (list[row_x + LIST_ENTRIES] == OCCLUSION_NONE)
         return 0;
-    return (int)(records + list[row_x + 2] * 128);
+    return (int)(records + list[row_x + LIST_ENTRIES] * OCCLUSION_RECORD_BYTES);
 }
+/* Not a function: the end of the one before it. */
 INCLUDE_ASM("asm/overlays", func_L00_001F767C);
 
 extern int level_reset_counter_524 MACRO_ADDR;
@@ -1252,8 +1295,8 @@ extern int ground_shadow_count MACRO_ADDR;
 extern int level_reset_counter_3f0 MACRO_ADDR;
 extern int level_reset_counter_3f4 MACRO_ADDR;
 extern int scripted_camera_move_active MACRO_ADDR;
-extern int D_L00_0015F508 MACRO_ADDR;
-extern int visibomb_occlusion_skip_flag MACRO_ADDR;
+extern int level_reset_flag_508 MACRO_ADDR;
+extern int level_occl_fallback_mode MACRO_ADDR;
 extern int water_patches MACRO_ADDR;
 extern int water_patches_field_4 MACRO_ADDR;
 extern int water_patch_count MACRO_ADDR;
@@ -1272,52 +1315,61 @@ void Level_ResetGameplayGlobals(void) {
     level_reset_counter_3f0 = 0;
     level_reset_counter_3f4 = 0;
     scripted_camera_move_active = 0;
-    D_L00_0015F508 = 0;
+    level_reset_flag_508 = 0;
     visibomb_render_override_active = 0;
     level_screen_fade_on = 0;
     level_screen_overlay_on = 0;
-    visibomb_occlusion_skip_flag = 0;
+    level_occl_fallback_mode = 0;
     water_patches = 0;
     water_patches_field_4 = 0;
     water_patch_count = 0;
     water_patches_field_c = 0;
 }
 extern int skip_frame MACRO_ADDR;
-extern int cinematic_mode MACRO_ADDR;
+extern int level_game_mode MACRO_ADDR;
 extern int debug_profiler_color MACRO_ADDR;
-extern unsigned char g_hero_field_20a5[] NOT_SDA;
+extern unsigned char hero_hidden[] NOT_SDA; /* &g_hero.hide_hero */
 
-/* 0xBBGGRR */
+/* g_hero.fall_fade_pending: the hero fell to death, or off the train of Kerwan. KEPT: the bytes need the name of an
+   earlier field. */
+#define HERO_FALL_FADE_PENDING (hero_hidden[12])
+
+/* debug_profiler_color, 0xBBGGRR; nothing in the C reads it. */
 #define PROFILER_RED 0x100FF
 #define PROFILER_DARK_RED 0x7F
 
-/* GAME_MODE_PLAY: the bars of the debug profiler, but not while the hero is hidden (assumed). */
-void draw_debug_profiler_if_enabled(void) {
-    if (skip_frame == 0 && g_hero_field_20a5[12] == 0) {
+/* GAME_MODE_PLAY: draws the whole frame of the game, but not while the screen goes dark after a fall. The frame itself
+   is in draw_whole_frame (src/game/render/draw.c). */
+void draw_play_frame(void) {
+    if (skip_frame == 0 && HERO_FALL_FADE_PENDING == 0) {
         debug_profiler_color = PROFILER_RED;
-        if (cinematic_mode == GAME_MODE_MENU)
+        if (level_game_mode == GAME_MODE_MENU)
             debug_profiler_color = PROFILER_DARK_RED;
-        DrawDebugProfiler();
+        draw_whole_frame();
     }
 }
 
-/* GAME_MODE_MESSAGE: the message over the game, or over the menu when it was open. */
-void draw_dialog_background_and_text(void) {
+/* GAME_MODE_MESSAGE: the message over the game, or over the menu when it was open. get_mode_before_message gives the
+   mode from before the message. */
+void draw_message_frame(void) {
     if (skip_frame == 0) {
-        if (GetDebugOverlayMode() == GAME_MODE_PLAY) {
-            append_gif_transfer_packet();
+        if (get_mode_before_message() == GAME_MODE_PLAY) {
+            clear_large_picture();
             debug_profiler_color = PROFILER_RED;
-            DrawDebugProfiler();
+            draw_whole_frame();
         } else {
-            if (GetDebugOverlayMode() == GAME_MODE_MENU)
+            if (get_mode_before_message() == GAME_MODE_MENU)
                 draw_pause_menu_pages(1);
         }
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+        emit_rgba_draw_packet(0, 0, 0, 64); /* makes what is behind the message darker */
+#endif
         draw_freeze_message_box();
     }
 }
 
 /* GAME_MODE_MENU: the pause menu. */
-void draw_page_contents(void) {
+void draw_pause_menu_mode(void) {
     if (skip_frame == 0)
         draw_pause_menu_pages(0);
 }
@@ -1330,10 +1382,18 @@ extern int truncate_float_to_s32(float);
 
 extern void draw_timed_text(void *, int);
 
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+#define TIMED_TEXT_COUNT 183
+#endif
+
 /* GAME_MODE_SLIDESHOW: the picture, the fade over it and the texts. */
 void draw_framebuffer_with_timed_text(void) {
     TimedText *entry;
-    TimedText *drawn;
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+    int left;
+#else
+    TimedText *drawn; /* the same as entry */
+#endif
 
     if (skip_frame == 0) {
         queue_framebuffer_upload(slideshow.shown);
@@ -1344,6 +1404,16 @@ void draw_framebuffer_with_timed_text(void) {
             emit_rgba_draw_packet(0, 0, 0, truncate_float_to_s32(gFadeLvl * 128.0f));
         }
         ResetGsRegisters();
+#if defined(VERSION_US) || defined(VERSION_PAL_V1)
+        ((void (*)(int))SetupGifPaging)(0);
+        entry = timed_text_records;
+        /* a fixed number of texts, not a list with an end */
+        left = TIMED_TEXT_COUNT - 1;
+        do {
+            draw_timed_text(entry, slideshow.time);
+            entry++;
+        } while (--left >= 0);
+#else
         ((int (*)(int))SetupGifPaging)(0);
         entry = timed_text_records;
         if (entry->text >= 0) {
@@ -1354,6 +1424,7 @@ void draw_framebuffer_with_timed_text(void) {
                 drawn++;
             } while (entry->text >= 0);
         }
+#endif
         DoGifPaging();
     }
 }
@@ -1366,7 +1437,7 @@ void capture_draw_buffer(void *dst) {
     sce_gs_sync_v(0);
     rendered_frame_count = rendered_frame_count + 1;
     VU1_initChain();
-    transfer_draw_buffer_chunks(dst, draw_buffer_address, frame_size << 11);
+    save_screen_picture(dst, draw_buffer_address, frame_size << 11);
 }
 
 extern unsigned char effect3_font_metrics[];
@@ -1411,6 +1482,10 @@ typedef void (*DrawLine)(int, int, int, float, float, unsigned char *);
 
 #define TEXT_NEW_LINE 1 /* the code in a text */
 
+#define BOX_OPENS 16 /* frames in which the box opens; then the text comes in as many */
+#define BOX_CLOSES 8 /* frames in which the text goes, and then the box */
+#define TIMED_TEXT_LINE 26 /* pixels from one line to the next */
+
 /* Draws a text of the slideshow when its time has come. The box opens over 16 frames, and the text comes in after it;
    at the end the text fades out first. */
 void draw_timed_text(void *entry_address, int time) {
@@ -1429,20 +1504,20 @@ void draw_timed_text(void *entry_address, int time) {
     if (end < time)
         return;
     opened = 1.0f;
-    if (time < start + 16)
-        opened = (float)(time - start) * 0.0625f;
-    if (end - 8 < time)
-        opened = (float)(end - time) * 0.125f;
+    if (time < start + BOX_OPENS)
+        opened = (float)(time - start) * (1.0f / BOX_OPENS);
+    if (end - BOX_CLOSES < time)
+        opened = (float)(end - time) * (1.0f / BOX_CLOSES);
     alpha = 1.0f;
-    if (time < start + 32) {
-        shifted = time - 16;
-        alpha = (float)(shifted - start) * 0.0625f;
+    if (time < start + 2 * BOX_OPENS) {
+        shifted = time - BOX_OPENS;
+        alpha = (float)(shifted - start) * (1.0f / BOX_OPENS);
         if (alpha < 0.0f)
             alpha = 0.0f;
     }
-    if (end - 16 < time) {
-        shifted = time + 8;
-        alpha = (float)(end - shifted) * 0.125f;
+    if (end - 2 * BOX_CLOSES < time) {
+        shifted = time + BOX_CLOSES;
+        alpha = (float)(end - shifted) * (1.0f / BOX_CLOSES);
         if (alpha < 0.0f)
             alpha = 0.0f;
     }
@@ -1478,7 +1553,7 @@ void draw_timed_text(void *entry_address, int time) {
             if (*text == TEXT_NEW_LINE) {
                 *out = 0;
                 ((DrawLine)draw_timed_text_line)(entry->x, y, entry->align, opened, alpha, (unsigned char *)line);
-                y += 26;
+                y += TIMED_TEXT_LINE;
                 out = line;
                 while (*text == TEXT_NEW_LINE)
                     text++;

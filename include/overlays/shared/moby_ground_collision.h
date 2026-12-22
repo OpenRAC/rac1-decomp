@@ -5,6 +5,11 @@
 
 #include "common.h"
 
+/* What MoveMobyWithCollision returns, added together */
+#define MOVE_TOUCHED 1
+#define MOVE_ON_GROUND 2
+#define MOVE_GROUND_STEEP 4 /* the ground under it: more than 0.5 (29 degrees) */
+
 extern void ClampVectorLength(void *, float);
 extern int ClassifyTargetInCone(void *, void *, void *, void *);
 extern int ComputeHitResponse(void *, void *, void *, int, void *, void *, int, int);
@@ -46,7 +51,7 @@ extern void grant_inventory_item(int, int);
 extern void hit_mobys_around_moby_point(void *, float, float, float, int, int, int, int, int);
 extern void initialize_hit_descriptor(float, void *, void *, int);
 extern float interpolate_angle(float, float, float);
-extern float interpolate_scalar_linear(float, float, float);
+extern float lerp_float(float, float, float);
 extern void interpolate_vector_xyz_cosine_eased(void *, void *, void *, float);
 extern float interpolate_wrapped_angle_cosine_eased(float, float, float);
 extern void interpolate_wrapped_rotations_cosine_eased(void *, void *, void *, float);
@@ -68,7 +73,7 @@ extern int pose_to_moby_space(void *, void *, void *, void *, void *, void *);
 extern void post_hit_message_without_push(float, void *, void *, int, void *);
 extern float predict_fall_height(float *a, float *b, int *out, float f);
 extern void predict_position_with_vertical_drop(void *, void *, void *, int, float);
-extern float probe_ground_height_flag20(void *);
+extern float probe_ground_height_under_water(void *);
 extern int probe_vertical_ground_collision(void *, int, int, float, float);
 extern float randf_sym(float lo, float hi);
 extern int random_int_between(int, int);
@@ -79,14 +84,14 @@ extern void set_ground_height_band(void *);
 extern s32 solve_quadratic_equation(f32 *, f32 *, f32, f32, f32);
 extern void spawn_explosion(void *, void *, void *, float, float, int, int, int, float, float, float, float, int, float,
                             int, int, int, int);
-extern void spawn_particles_at_shape_points(void *, void *, int);
+extern void spawn_burning_moby_flames(void *, void *, int);
 extern void spawn_small_explosion(void *, void *, int, float, float);
 extern void spawn_small_gold_explosion(void *, void *, int, float, float);
 extern void split_hit_push(void *, void *, void *, void *);
 extern float spring_angle(void *, float, void *, int, float, float, float);
 extern float step_angle_toward_target(void *, int, float, float);
 extern int step_moby_motion(void *, void *);
-extern void subtract_homogeneous_scaled_vector_xyz(void *, void *, void *, float);
+extern void remove_vector_along_axis(void *, void *, void *, float);
 extern void swap_color_channel_words(int *, int *, int *, int);
 extern unsigned int swap_packed_color_channels(unsigned int, int);
 extern int sweep_line_hits(void *, void *, void *, void *, void *, void *, int);

@@ -16,10 +16,10 @@ void spawn_beam_shot_particle(int owner, int *back, int *front, float *vel, int 
         float *data_vel;
         part->color = 0x7FFFFFFF;
         *(int *)&part->size = 0xFFFFFFF; /* the colour at its back */
-        part->unk_09 = truncate_float_to_s32(2.0f) + 112;
+        part->draw_range = truncate_float_to_s32(2.0f) + 112;
         part->blend = PART_BLENDS;
         data_vel = (float *)&part->data[16];
-        part->unk_01 = 2;
+        part->shape = 2;
         qcopy(&part->pos, front);
         qcopy(part->data, back);
         data_vel[0] = vel[0];

@@ -132,7 +132,7 @@ u32 D_L07_00182A30[] DATA_SECTION(D_L07_00182A30) = {
 #include "data_inc/l07/D_L07_00182A30.inc"
 };
 
-u32 l07_packed_bit_grid[174] DATA_SECTION(D_L07_001842F0) = {0};
+u32 umbris_map_menu_state[174] DATA_SECTION(D_L07_001842F0) = {0};
 
 u32 umbris_indicator_states[] DATA_SECTION(D_L07_001845A8) = {
 #include "data_inc/l07/D_L07_001845A8.inc"
@@ -1720,7 +1720,7 @@ u32 D_L07_001C32B0[] DATA_SECTION(D_L07_001C32B0) = {
 #include "data_inc/l07/D_L07_001C32B0.inc"
 };
 
-u32 l07_ammo_spawner_scaling_rows[] DATA_SECTION(D_L07_001C43B0) = {
+u32 umbris_item_prices[] DATA_SECTION(D_L07_001C43B0) = {
 #include "data_inc/l07/D_L07_001C43B0.inc"
 };
 
@@ -1824,7 +1824,7 @@ u32 D_L07_001D2EC0[] DATA_SECTION(D_L07_001D2EC0) = {
 #include "data_inc/l07/D_L07_001D2EC0.inc"
 };
 
-u32 umbris_ambient_stream_scaled_table[] DATA_SECTION(D_L07_001D36C0) = {
+u32 umbris_textured_grid[] DATA_SECTION(D_L07_001D36C0) = {
 #include "data_inc/l07/D_L07_001D36C0.inc"
 };
 

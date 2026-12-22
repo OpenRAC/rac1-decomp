@@ -12,13 +12,13 @@ void transition_load_wad(void) {
     s32 cnt;
     s32 logo;
     s32 *chunk_address;
-    LevelTextureEntry *textures;
-    LevelTextureEntry *table;
+    LevelTextureRow *textures;
+    LevelTextureRow *table;
     u8 *particle_images;
     s32 particle_textures;
     s32 offset;
-    LevelClassEntry *class_entry;
-    LevelShrubClassEntry *shrub_class;
+    LevelClassRow *class_entry;
+    LevelShrubClassRow *shrub_class;
     SceneChunkEntry *chunk;
     HelpText *text;
     s32 k_800 = DISC_SECTOR_SIZE;
@@ -56,50 +56,50 @@ void transition_load_wad(void) {
     special_material_template[0] = (tex0_low | tex0_palette) | (((s64)(-1)) << 63);
     special_material_template[1] = 0xFFA0000000E0;
     special_material_template[2] = 0x0040000400004000;
-    textures = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tfrag_textures);
+    textures = (LevelTextureRow *)(((u8 *)hdr) + hdr->tfrag_textures);
     tfrag_texture_definition_count = hdr->tfrag_texture_count;
     for (i = 0; i < tfrag_texture_definition_count; i++) {
         tfrag_texture_size_table[i] = TEXTURE_LOOKUP(images, textures[i]);
     }
     /* FAKEMATCH: table, also in the next two; it gives the address a register of its own. */
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->moby_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures));
     resident_indexed_texture_count = hdr->moby_texture_count;
     for (k = 0; k < resident_indexed_texture_count; k++) {
         moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tie_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures));
     object_render_texture_definition_count = hdr->tie_texture_count;
     for (k = 0; k < object_render_texture_definition_count; k++) {
         object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->shrub_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures));
     shrub_render_texture_definition_count = hdr->shrub_texture_count;
     for (k = 0; k < shrub_render_texture_definition_count; k++) {
         shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
     initialize_tfrag_render_data(data + hdr->tfrags, ((u8 *)hdr) + hdr->tfrag_textures);
     relocate_sky_definition(data + hdr->sky);
-    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->moby_classes);
+    class_entry = (LevelClassRow *)(((u8 *)hdr) + hdr->moby_classes);
     resident_moby_class_count = 0;
     registered_object_render_class_count = 0;
     registered_shrub_render_class_count = 0;
     for (k = 0; k < hdr->moby_class_count; k++) {
-        register_moby_class((class_entry->offset != 0) ? (data + class_entry->offset) : (0),
-                            ((u8 *)hdr) + hdr->moby_textures, class_entry->texture_map, class_entry->class_id);
+        register_moby_class((class_entry->data != 0) ? (data + class_entry->data) : (0),
+                            ((u8 *)hdr) + hdr->moby_textures, class_entry->textures, class_entry->class_id);
         class_entry++;
     }
 
-    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->tie_classes);
+    class_entry = (LevelClassRow *)(((u8 *)hdr) + hdr->tie_classes);
     for (k = 0; k < hdr->tie_class_count; k++) {
-        register_object_render_class(data + class_entry->offset, ((u8 *)hdr) + hdr->tie_textures,
-                                     class_entry->texture_map, class_entry->class_id);
+        register_object_render_class(data + class_entry->data, ((u8 *)hdr) + hdr->tie_textures, class_entry->textures,
+                                     class_entry->class_id);
         class_entry++;
     }
 
-    shrub_class = (LevelShrubClassEntry *)(((u8 *)hdr) + hdr->shrub_classes);
+    shrub_class = (LevelShrubClassRow *)(((u8 *)hdr) + hdr->shrub_classes);
     for (k = 0; k < hdr->shrub_class_count; k++) {
-        register_shrub_render_class(data + shrub_class->offset, ((u8 *)hdr) + hdr->shrub_textures,
-                                    shrub_class->texture_map, shrub_class->flat_picture, shrub_class->class_id);
+        register_shrub_render_class(data + shrub_class->data, ((u8 *)hdr) + hdr->shrub_textures, shrub_class->textures,
+                                    shrub_class->flat_picture, shrub_class->class_id);
         shrub_class++;
     }
 

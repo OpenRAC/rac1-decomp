@@ -5,9 +5,12 @@
 
 #include "common.h"
 
-extern void initialize_leg_rig(void *, void *);
-extern void initialize_leg_rig_angle_defaults(void *, void *);
-extern int leg_walker_update(void *, void *, float, float, float);
-extern void reset_leg_rig_from_animation(void *, void *);
+struct Moby;
+struct LegRig;
+
+extern void initialize_leg_rig(struct Moby *, struct LegRig *);
+extern void initialize_leg_rig_angle_defaults(struct Moby *, struct LegRig *);
+extern int leg_walker_update(struct Moby *, struct LegRig *, float, float, float);
+extern void reset_leg_rig_from_animation(struct Moby *, struct LegRig *);
 
 #endif /* OVERLAYS_L04_EUDORA_WALKER_RIG_GAIT_H */

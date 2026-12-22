@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void build_symmetric_adjacency_masks(int *, int, int);
-extern void *select_candidate_by_max_float_2c(void *, void *, void *, int);
+extern void find_straight_ways_between_path_points(int *, int, int);
+extern void *get_strongest_hit(void *, void *, void *, int);
 
 #endif /* OVERLAYS_SHARED_CANDIDATE_ADJACENCY_MASKS_H */

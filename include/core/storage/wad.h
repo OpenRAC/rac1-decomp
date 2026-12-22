@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern int load_disc_sectors_into_global_buffer(void);
-extern int read_file_entry_with_retry(int);
+extern int load_disc_table(void);
+extern int load_level_archive_table(int);
 extern int wad_GetSectors_FiiPv(int, int, void *);
 
 #endif /* CORE_STORAGE_WAD_H */

@@ -1,6 +1,6 @@
 ## Contributing
 
-All 5116 functions match, so most work now makes the code easier to read. Start with
+All 5118 functions match, so most work now makes the code easier to read. Start with
 [`docs/README.md`](docs/README.md) to see where things are and what is left. Any change must keep the match:
 run `bash tools/check_all.sh` before a PR.
 
@@ -24,7 +24,8 @@ To match a function, the full procedure is in [`docs/contributing/workflow.md`](
 4. Verify from scratch with `bash tools/check_all.sh`. It rebuilds, checks every version and refreshes the
    progress report. Commit the report with your change: CI fails if it is out of date.
 
-On macOS and Linux, prefix each of these with `bash tools/docker/run.sh`.
+On macOS and Linux, prefix each of these with `bash tools/docker/run.sh`, except `tools/check_all.sh`, which starts the
+container itself.
 m2c and asm-differ are used from local clones (not vendored):
 
 ```

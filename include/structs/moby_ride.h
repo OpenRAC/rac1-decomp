@@ -11,6 +11,8 @@ typedef struct MobyRide {
     s32 flags; /* 0x3C MOBY_RIDE_* */
 } MobyRide;
 
+#define MOBY_RIDE_LEDGE 1 /* the hero can hang from its edge, as MOBY_INFO_LEDGE */
+#define MOBY_RIDE_KEEP_SPEED 2 /* a jump off it keeps all of its speed */
 #define MOBY_RIDE_FULL_STEP 4 /* what hangs on it moves with the whole step, and gets its place in the moby again */
 
 #endif /* STRUCTS_MOBY_RIDE_H */

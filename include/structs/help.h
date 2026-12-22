@@ -34,7 +34,7 @@ typedef struct HelpState {
     s32 pending; /* 0x24: id of the message to show next, -1 none */
     s32 record; /* 0x28: its row of help_records */
     s32 count; /* 0x2C: rows of help_msgs */
-    s32 started; /* 0x30: no help before the player has moved for a while */
+    s32 started; /* 0x30: 0 until 120 ticks after the player first moved: no help before that */
     s32 delay; /* 0x34 */
     s16 jet_hint; /* 0x38: the jet camera shows its own hint */
     s16 shown_again; /* 0x3A: the message came back after that hint */
@@ -42,12 +42,12 @@ typedef struct HelpState {
 } HelpState;
 
 /* A help message (help_msgs, and help_text_entries in the levels). help_records counts how often each was shown; with a
-   count of 0xFFFF it is never shown again (assumed). */
+   count of 0xFFFF it is not shown any more. */
 typedef struct HelpText {
     char *text; /* 0x00: an offset until the file is loaded */
     s32 id;
     s32 voice; /* 0x08: the line that is spoken with it, -1 none */
-    s32 unk0C;
+    s32 pad_0C; /* 0x0C: 0 in the texts of all levels */
 } HelpText;
 
 #endif /* STRUCTS_HELP_H */

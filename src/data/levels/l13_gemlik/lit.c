@@ -49,11 +49,11 @@ u32 gemlik_game_mode[2] DATA_SECTION(D_L13_0015F6A8) = {0};
 
 u32 gemlik_frame_count DATA_SECTION(D_L13_0015F6B0) = 0;
 
-u32 optional_glow_suppression_level DATA_SECTION(D_L13_0015F6B4) = 0;
+u32 gemlik_cpu_frame_load DATA_SECTION(D_L13_0015F6B4) = 0;
 
-u32 blarg_space_fighter_fire_suppression_level[12] DATA_SECTION(D_L13_0015F6B8) = {0};
+u32 gemlik_draw_frame_load[12] DATA_SECTION(D_L13_0015F6B8) = {0};
 
-u32 gemlik_play_mode[] DATA_SECTION(D_L13_0015F6E8) = {
+u32 gemlik_occl_fallback_mode[] DATA_SECTION(D_L13_0015F6E8) = {
 #include "data_inc/l13/D_L13_0015F6E8.inc"
 };
 
@@ -219,7 +219,7 @@ char D_L13_00160031[15] DATA_SECTION(D_L13_00160031) =
 
 u32 D_L13_00160040[6] DATA_SECTION(D_L13_00160040) = {0};
 
-u32 moby_base[2] DATA_SECTION(D_L13_00160058) = {0};
+u32 gemlik_mobys[2] DATA_SECTION(D_L13_00160058) = {0};
 
 u32 l13_moby_scan_inclusive_end DATA_SECTION(D_L13_00160060) = 0;
 
@@ -227,7 +227,7 @@ u32 level13_moby_list_head[] DATA_SECTION(D_L13_00160064) = {
 #include "data_inc/l13/D_L13_00160064.inc"
 };
 
-u32 gemlik_scene_points[] DATA_SECTION(D_L13_0016016C) = {
+u32 gemlik_cuboids[] DATA_SECTION(D_L13_0016016C) = {
 #include "data_inc/l13/D_L13_0016016C.inc"
 };
 
@@ -559,7 +559,7 @@ float robosquawker_jump_gravity DATA_SECTION(D_L13_00161424) =
 #include "data_inc/l13/D_L13_00161424.inc"
     ;
 
-u32 robosquawker_move_params[] DATA_SECTION(D_L13_00161428) = {
+u32 robosquawker_suck_anims[] DATA_SECTION(D_L13_00161428) = {
 #include "data_inc/l13/D_L13_00161428.inc"
 };
 
@@ -595,15 +595,15 @@ u32 l13_fighter_jet_extra_joint_particle_definition[] DATA_SECTION(D_L13_001614A
 #include "data_inc/l13/D_L13_001614A8.inc"
 };
 
-float fighter_jet_steering_reference_position[] DATA_SECTION(D_L13_001614C0) = {
+float gemlik_level_middle[] DATA_SECTION(D_L13_001614C0) = {
 #include "data_inc/l13/D_L13_001614C0.inc"
 };
 
-u32 jet_boarding_group_ids_b[] DATA_SECTION(D_L13_001614D0) = {
+u32 classes_stopped_in_flight[] DATA_SECTION(D_L13_001614D0) = {
 #include "data_inc/l13/D_L13_001614D0.inc"
 };
 
-u32 hovering_rocket_attacker_scale_multiplier[] DATA_SECTION(D_L13_00161520) = {
+u32 hover_fighter_scale[] DATA_SECTION(D_L13_00161520) = {
 #include "data_inc/l13/D_L13_00161520.inc"
 };
 
@@ -669,11 +669,11 @@ float blarg_commando_engage_range DATA_SECTION(D_L13_00161F04) =
 #include "data_inc/l13/D_L13_00161F04.inc"
     ;
 
-float space_commando_move_ctl_step_scale DATA_SECTION(D_L13_00161F08) =
+float commando_walk_speed DATA_SECTION(D_L13_00161F08) =
 #include "data_inc/l13/D_L13_00161F08.inc"
     ;
 
-float gemlik_trail_pull DATA_SECTION(D_L13_00161F0C) =
+float commando_wave_speed DATA_SECTION(D_L13_00161F0C) =
 #include "data_inc/l13/D_L13_00161F0C.inc"
     ;
 

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void show_tracked_moby(void);
+extern void show_hero_ship(void);
 
 #endif /* OVERLAYS_SHARED_TRACKED_MOBY_SHOW_H */

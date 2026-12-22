@@ -1,11 +1,8 @@
 #ifndef STRUCTS_CHECKPOINT_H
 #define STRUCTS_CHECKPOINT_H
 
+#include "structs/moby.h"
 #include "structs/vector.h"
-
-/* The value of a mission in saved_mission_state when it is done, and of Moby.mission when it belongs to none */
-#define MISSION_DONE 255
-#define MISSION_NONE 255
 
 /* A few bytes of a moby that must stay as they are after the hero dies. */
 typedef struct MobyStateEntry {
@@ -14,7 +11,7 @@ typedef struct MobyStateEntry {
     u16 size; /* 0x8 in bytes */
     s16 in_moby; /* 0xA 1: offset is in the moby; else in its variables */
     s16 save_id; /* 0xC of the moby */
-    s16 unkE;
+    s16 oclass; /* 0xE and of its class; find_moby_by_id does not look at it */
 } MobyStateEntry;
 
 typedef struct MobyStates {
@@ -30,7 +27,7 @@ typedef struct CheckpointState {
     Vec4 hero_position; /* 0x10 */
     Vec4 hero_rot; /* 0x20 */
     s32 hero_light[2]; /* 0x30 Moby.spawn_frame of the hero: its colour */
-    s32 hero_unk80; /* 0x38 */
+    s32 hero_ambient_color; /* 0x38 Moby.ambient_color of the hero */
     s32 reverb_depth; /* 0x3C */
     u8 reverb_type;
     u8 reverb_delay;

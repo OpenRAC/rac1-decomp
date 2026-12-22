@@ -11,6 +11,8 @@
  * newlib (the SDK's libc.a): fvwrite.o (__sfvwrite) and fwalk.o
  * (_fwalk), back to back. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like libc.a.
+ *
+ * Used only inside newlib: __sfvwrite is how vfprintf writes to a file.
  */
 
 /* No user fns here.  Pesch 15apr92. */
@@ -50,15 +52,11 @@ struct __suio {
 #define size_t unsigned int
 #define BUFSIZ 1024
 #define EOF (-1)
-#define __SNBF 2
-#define __SLBF 1
-#define __SSTR 0x200
-#define __SERR 0x40
-#define memmove func_001152F8
-#define memchr func_001150D4
+#define memmove libc_memmove
+#define memchr libc_memchr
 #define fflush(fp) libc_fflush_f(fp)
-#define __swsetup func_00118928
-#define cantwrite(fp) ((((fp)->_flags & 8) == 0 || (fp)->_bf._base == 0) && __swsetup(fp))
+#define __swsetup libc_swsetup
+#define cantwrite(fp) ((((fp)->_flags & __SWR) == 0 || (fp)->_bf._base == 0) && __swsetup(fp))
 
 extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
@@ -209,10 +207,6 @@ err:
 #undef size_t
 #undef BUFSIZ
 #undef EOF
-#undef __SNBF
-#undef __SLBF
-#undef __SSTR
-#undef __SERR
 #undef memmove
 #undef memchr
 #undef fflush
@@ -223,10 +217,8 @@ err:
 #undef GETIOV
 
 
-/* newlib's _fwalk (findfp.c), verbatim: call function on every FILE in
-   use (_flags != 0) in every glue block of ptr->__sglue (+0x1D8), or-ing
-   the results. It returns int; the shared preamble's void declaration is
-   gone from this file. */
+/* newlib's _fwalk (fwalk.c), its own text: calls FUNCTION on every FILE in use of PTR and returns the results or-ed
+   together. */
 int _fwalk(struct _reent_nl *ptr, int (*function)()) {
     register FILE_nl *fp;
     register int n, ret = 0;

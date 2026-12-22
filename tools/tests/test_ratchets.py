@@ -41,11 +41,14 @@ class MetricTest(unittest.TestCase):
         self.assertEqual(count("generated_names", "temperature = arguments + speed;"), 0)
 
     def test_uncommented_functions(self):
-        self.assertEqual(ratchets.uncommented_functions("/* A. */\nint f(void) {\n}\n"), 0)
+        self.assertEqual(ratchets.uncommented_functions("/* Adds one. */\nint f(void) {\n}\n"), 0)
         self.assertEqual(ratchets.uncommented_functions("/* A.\n   B. */\nint f(int a,\n      int b) {\n}\n"), 0)
         self.assertEqual(ratchets.uncommented_functions("int f(int a,\n      int b) {\n}\nint g(void) {\n}\n"), 2)
-        self.assertEqual(ratchets.uncommented_functions("int x; /* A. */\nint f(void) {\n}\n"), 1)
+        self.assertEqual(ratchets.uncommented_functions("int x; /* The x. */\nint f(void) {\n}\n"), 1)
         self.assertEqual(ratchets.uncommented_functions("extern int f(void);\nint a[] = {1};\n"), 0)
+        # Only a name or a credit does not say what the function does.
+        self.assertEqual(ratchets.uncommented_functions("/* f. */\nint f(void) {\n}\n"), 1)
+        self.assertEqual(ratchets.uncommented_functions("/* Adapted from a project, f.c. */\nint f(void) {\n}\n"), 1)
 
 
 if __name__ == "__main__":

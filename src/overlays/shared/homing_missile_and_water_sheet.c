@@ -1,5 +1,10 @@
-/* Shared code following vendor: the missiles and shots of ships, the sea of Pokitaru, the lock of the Thruster Pack,
-   drawing on the screen for the jet, and what the Blarg ships share. Starts at 0x002C99E0 (was vendor_002C99E0.c). */
+/* What flies over Pokitaru and shoots there, and its sea. The missiles of the jet (class FIGHTER_JET_MISSILE), the
+   shots of the Blarg ships (BLARG_SHIP_SHOT), a rocket (ROCKET_1034), the raritanium to pick up, the sea
+   (OCEAN_POKITARU), and the switch for the power slam (THRUSTER_PACK_LOCK).
+
+   And functions that ship_flight_and_oil_tanker.c and the jets of other levels call: pictures on the screen for the
+   sight of the jet, the flames of its engines, and the trails, the hits and the path of the Blarg ships. Starts at
+   0x002C99E0. */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/hit_message.h"
@@ -44,8 +49,11 @@
 #include "structs/view.h"
 #include "structs/water_pool.h"
 #include "structs/world_quad.h"
+#include "pvars/ship_rocket.h"
+#include "pvars/pokitaru.h"
 #include "overlays/shared/homing_missile_and_water_sheet.h"
 #include "game/system/stub.h"
+#include "enums/help_record.h"
 
 extern Hero g_hero;
 extern u8 hero_pos[]; /* g_hero.motion.pos */
@@ -69,9 +77,9 @@ extern int truncate_float_to_s32(float);
 extern void libc_memset(void *, int, int);
 
 /* Moby.state from which a moby is being deleted. */
-#define IS_GONE(moby) ((moby) == 0 || (moby)->state == 254 || (moby)->state == 253)
+#define IS_GONE(moby) ((moby) == 0 || (moby)->state == MOBY_FREE || (moby)->state == MOBY_DELETED)
 
-#define IS_THERE(moby) ((moby) != 0 && (moby)->state != 254 && (moby)->state != 253)
+#define IS_THERE(moby) ((moby) != 0 && (moby)->state != MOBY_FREE && (moby)->state != MOBY_DELETED)
 
 /* A moby this close to the edge of the level is deleted. */
 #define OUT_OF_LEVEL(pos) \
@@ -89,9 +97,20 @@ extern void libc_memset(void *, int, int);
     (vector).f[1] = random_float_between(-1.0f, 1.0f); \
     (vector).f[2] = random_float_between(-1.0f, 1.0f);
 
-#define HIT_BLAST 0x10000
+/* Five sparks fly off the wall that a shot hit, half as wide apart as they are fast. */
+#define BURST_INTO_SPARKS                                                                                        \
+    for (i = 0; i < 5; i++) {                                                                                    \
+        RANDOM_DIRECTION(way)                                                                                    \
+        spark = way;                                                                                             \
+        reflect_vector(&way, &vars->velocity, &pokitaru_coll_hit_normal);                                        \
+        vec_scale_to_length(&spark, &spark, FastVecLength(&way) * 0.5f);                                         \
+        FastVecAdd(&spark, &way, &spark);                                                                        \
+        vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 5.0f, g_frame_time * 9.0f));     \
+        spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)), \
+                              90000.0f);                                                                         \
+    }
 
-/* A list of places in moby_array_start: the last one has the top bit set. */
+/* The places of a group of mobys in the array of all of them; the last one has the top bit set. */
 #define GROUP_INDEX 0x7FFF
 
 /* A place on the screen for the GS; x and y are in sixteenths of a pixel, from the top left of the picture. */
@@ -100,14 +119,17 @@ extern void libc_memset(void *, int, int);
 
 LINKER_REMNANT("asm/overlays", func_L11_002C99E0);
 
+/* ---- Raritanium ---- */
+
 extern u8 l11_proximity_removal_flag[];
 extern char pokitaru_pickup_message_buffer[];
 extern char raritanium_acquired_text[];
 extern int proximity_removal_frame_count MACRO_ADDR;
 
 /* Raritanium: the hero picks it up by coming close, and a message says so for three seconds.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002c8830.c, FUN_L11_002cb790. */
-void remove_when_near_hero_update(Moby *m) {
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002c8830.c, FUN_L11_002cb790. */
+void raritanium_pickup_update(Moby *m) {
     if (fast_vec_dist(&m->pos, hero_pos) < 2.0f) {
         l11_proximity_removal_flag[0] = 1;
         sprintf(pokitaru_pickup_message_buffer, raritanium_acquired_text);
@@ -115,6 +137,8 @@ void remove_when_near_hero_update(Moby *m) {
         DeleteMoby(m);
     }
 }
+
+/* ---- Missiles and shots ---- */
 
 extern Moby *target_search_moby_list_head MACRO_ADDR;
 
@@ -135,13 +159,17 @@ Moby *select_homing_missile_target(float *pos, float *rot, float max_yaw, float 
                 float aim[4];
                 float yaw, pitch, pitch_off, score;
                 qcopy(aim, other_pos);
+                /* Aim 0.4 above its feet. Both angles count as squares. */
                 aim[2] = aim[2] + 0.4f;
                 yaw = FastDiffRots(rot[2], fast_atan2(aim[0] - pos[0], aim[1] - pos[1]));
                 yaw = yaw * yaw;
                 if (yaw < max_yaw * max_yaw) {
+                    /* (BUG, assumed: rot[1] of a missile is less than 0 when it climbs, this angle is more than 0. A
+                       target straight ahead of one that climbs or dives counts as off by twice its slope.) */
                     pitch_off = FastDiffRots(rot[1], fast_atan2(distance, aim[2] - pos[2]));
                     pitch = pitch_off * pitch_off;
                     if (pitch < max_pitch * max_pitch) {
+                        /* The lowest score wins: the distance, and the angles only when both are off. */
                         score = yaw * pitch * 30.0f;
                         score = score + square_root(fast_vec_dist(pos, aim));
                         if (score < best_score) {
@@ -180,7 +208,7 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
         }
         qcopy(&m->pos, pos);
         vars->timer = vars->lifetime = truncate_float_to_s32(range / speed);
-        *(short *)&m->flags = 512;
+        *(short *)&m->flags = MOBY_FADES;
         m->scale = m->pclass->scale * (owner->scale / owner->pclass->scale);
         m->alpha = truncate_float_to_s32(vars->size * 24.0f);
         set_moby_color(m, 255, 255, 255);
@@ -189,17 +217,19 @@ Moby *spawn_fighter_jet_missile(Moby *owner, float *way, float *pos, float range
     return m;
 }
 
-/* Copy an xyz vector. */
+/* Copies x, y and z. */
 static inline void copy_xyz_089d0(float *dst, float *src) {
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
 }
 
-/* The missile of a jet: looks for the best target every sixth frame, turns towards it by at most 50 degrees per second
+/* The missile of a jet: looks for the best target when it has none, and forgets the old one every sixth
+   frame. It turns towards it by at most 50 degrees per second
    as long as it is less than 15 degrees off, and flies on. When it hits something it bursts into five sparks; when its
    time is over it shrinks away.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002c8830.c, FUN_L11_003089d0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002c8830.c, FUN_L11_003089d0. */
 void fighter_jet_missile_update(Moby *m) {
     ShipShotVars *vars = (ShipShotVars *)m->pvars;
     float old_pos[4];
@@ -224,6 +254,7 @@ void fighter_jet_missile_update(Moby *m) {
     if (IS_GONE(target) || fast_vec_dist(&target->pos, target_pos) > 3.0f)
         vars->target = select_homing_missile_target((float *)&m->pos, (float *)&m->rot, DEG(15), DEG(15), 60.0f);
     if (vars->target != 0) {
+        /* Turn towards the target; one that is 15 degrees off or more is forgotten. */
         copy_xyz_089d0(vars->target_pos, (float *)&vars->target->pos);
         speed = FastVecLength(&vars->velocity);
         yaw_off = FastSubRots(fast_atan2(vars->target->pos.x - m->pos.x, vars->target->pos.y - m->pos.y), m->rot.z);
@@ -255,22 +286,15 @@ void fighter_jet_missile_update(Moby *m) {
         DeleteMoby(m);
         return;
     }
-    initialize_hit_descriptor(1.0f, &hit, m, HIT_BLAST);
+    /* One point of damage. */
+    initialize_hit_descriptor(1.0f, &hit, m, HIT_FROM_MOBY);
     hit.source_class = m->oclass;
     if (coll_line(old_pos, &m->pos, 0, vars->owner, &hit)) {
-        for (i = 0; i < 5; i++) {
-            RANDOM_DIRECTION(way)
-            spark = way;
-            reflect_vector(&way, &vars->velocity, &pokitaru_coll_hit_normal);
-            vec_scale_to_length(&spark, &spark, FastVecLength(&way) * 0.5f);
-            FastVecAdd(&spark, &way, &spark);
-            vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 5.0f, g_frame_time * 9.0f));
-            spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
-                                  90000.0f);
-        }
+        BURST_INTO_SPARKS
         DeleteMoby(m);
         return;
     }
+    /* Its time is over: a quarter smaller every frame. */
     if (fast_dec_timer(&vars->timer)) {
         vars->size *= 0.74f;
         if (vars->size < 0.02f)
@@ -305,7 +329,7 @@ Moby *spawn_blarg_ship_shot(Moby *owner, float *way, float *pos, float range, fl
         vars->lifetime = lifetime;
         vars->damage = damage;
         vars->timer = lifetime - 13; /* so many frames pass until `size` is below 0.02 */
-        *(short *)&m->flags = 512;
+        *(short *)&m->flags = MOBY_FADES;
         moby_build_matrix(m);
     }
     return m;
@@ -334,6 +358,7 @@ void blarg_ship_shot_update(Moby *m) {
         return;
     pos = (char *)&m->pos;
     qcopy(old_pos, pos);
+    /* A particle of the trail: near the shot, in a colour between the two. */
     color = FastTweenColor(*(int *)&projectile_trail_color_a, *(int *)&projectile_trail_color_b,
                            random_float_between(0.0f, 1.0f));
     random_vector(trail_pos, 0.0f, 0.1f);
@@ -342,22 +367,14 @@ void blarg_ship_shot_update(Moby *m) {
     spawn_fading_particle(trail_pos, trail_way, color, scale_ticks(*(int *)&projectile_trail_life_ticks),
                           (float)*(int *)&l11_projectile_trail_initial_particle_scalar);
     FastVecAdd(pos, pos, &vars->velocity);
-    make_hit_descriptor(&hit, m, HIT_BLAST, vars->damage, &vars->velocity);
+    make_hit_descriptor(&hit, m, HIT_FROM_MOBY, vars->damage, &vars->velocity);
     if (coll_line(old_pos, pos, 0, vars->owner, &hit)) {
         int i;
-        for (i = 0; i < 5; i++) {
-            RANDOM_DIRECTION(way)
-            spark = way;
-            reflect_vector(&way, &vars->velocity, &pokitaru_coll_hit_normal);
-            vec_scale_to_length(&spark, &spark, FastVecLength(&way) * 0.5f);
-            FastVecAdd(&spark, &way, &spark);
-            vec_scale_to_length(&spark, &spark, random_float_between(g_frame_time * 5.0f, g_frame_time * 9.0f));
-            spawn_fading_particle(&m->pos, &spark, 0x7F2F4F6F, random_int_between(scale_ticks(10), scale_ticks(15)),
-                                  90000.0f);
-        }
+        BURST_INTO_SPARKS
         DeleteMoby(m);
         return;
     }
+    /* Its time is over: a quarter smaller every frame. */
     if (fast_dec_timer(&vars->timer)) {
         vars->size *= 0.74f;
         if (vars->size < 0.02f) {
@@ -366,24 +383,13 @@ void blarg_ship_shot_update(Moby *m) {
     }
 }
 
-/* A rocket that follows a moby (MOBY_CLASS_ROCKET_1034). */
-typedef struct RocketVars {
-    Vec4 velocity; /* 0x00 per frame */
-    Vec4 target_pos; /* 0x10 where the target was in the last frame */
-    Moby *owner; /* 0x20 it flies through this one */
-    Moby *target; /* 0x24 */
-    s32 timer; /* 0x28 frames left */
-    f32 speed; /* 0x2C per frame */
-    f32 turn_speed; /* 0x30 */
-} RocketVars;
-
 extern u8 *rocket_smoke_texture[]; /* the pictures of each kind of effect */
 extern Vec4 rocket_impact_effect_origin; /* CollisionHit.point */
 
 /* The rocket: leaves smoke and sparks, and points at its target in every frame; one that lost its target flies straight
    on. It explodes when it hits something, and is simply gone when its time is over. */
 void rocket_1034_update(Moby *m) {
-    RocketVars *vars = (RocketVars *)m->pvars;
+    ShipRocketVars *vars = (ShipRocketVars *)m->pvars;
     Vec4f *pos;
     Vec4 old_pos, tip, offset, velocity, random;
     float fraction;
@@ -392,6 +398,7 @@ void rocket_1034_update(Moby *m) {
 
     qcopy(&old_pos, &m->pos);
     m->scale += (m->pclass->scale - m->scale) * 0.1f;
+    /* A small bright cloud at the rocket. */
     RANDOM_DIRECTION(random)
     velocity.q = random.q;
     vec_scale_to_length(&velocity, &velocity, random_float_between(0.1f, 0.2f) * g_frame_time);
@@ -413,6 +420,7 @@ void rocket_1034_update(Moby *m) {
             smoke->blend = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND;
             smoke->texture = picture;
         }
+        /* A spark off to the side with each puff. */
         random.q = 0;
         random.f[2] = 0.02f;
         transform_vector_by_basis(&random, &random, &m->rot_row0);
@@ -421,14 +429,16 @@ void rocket_1034_update(Moby *m) {
     }
     pos = &m->pos;
     target = vars->target;
+    /* A target that jumps further than 3 in one frame is another moby in the same place. */
     if (IS_THERE(target) && fast_vec_dist(&vars->target_pos, &target->pos) < 3.0f) {
         m->rot.z = fast_atan2(vars->target->pos.x - m->pos.x, vars->target->pos.y - m->pos.y);
         m->rot.y = -fast_atan2(vec_distance_xy(pos, &vars->target->pos), vars->target->pos.z - m->pos.z);
         qcopy(&vars->target_pos, &vars->target->pos);
     } else {
-        SteerAngleWithVelocity(&m->rot.z, &vars->turn_speed, m->rot.z, g_frame_time_sq * DEG(14400),
+        /* This steers to the way that it has already, so it changes nothing (assumed). */
+        SteerAngleWithVelocity(&m->rot.z, &vars->yaw_velocity, m->rot.z, g_frame_time_sq * DEG(14400),
                                g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
-        SteerAngleWithVelocity(&m->rot.y, &vars->turn_speed, m->rot.y, g_frame_time_sq * DEG(14400),
+        SteerAngleWithVelocity(&m->rot.y, &vars->yaw_velocity, m->rot.y, g_frame_time_sq * DEG(14400),
                                g_frame_time_sq * DEG(14400), g_frame_time * 2513.2742f);
         vars->target = 0;
     }
@@ -440,14 +450,17 @@ void rocket_1034_update(Moby *m) {
     }
     moby_point_position(m, 1, &tip);
     if (coll_line(&old_pos, &tip, 0, vars->owner, 0)) {
+        /* A blast at the place that it hit. */
         spawn_explosion(m, vars, &rocket_impact_effect_origin, 2.0f, 10.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1,
                         20.0f, 0, 1, -1, 0);
         DeleteMoby(m);
         return;
     }
-    if (fast_dec_timer(&vars->timer))
+    if (fast_dec_timer(&vars->life))
         DeleteMoby(m);
 }
+
+/* ---- The sea ---- */
 
 /* The sea of Pokitaru (MOBY_CLASS_OCEAN_POKITARU). */
 typedef struct OceanVars {
@@ -459,7 +472,7 @@ typedef struct OceanVars {
     f32 height; /* 0x14 */
     f32 cell_size; /* 0x18 of the squares with waves */
     s32 wave_texture; /* 0x1C */
-    f32 lowest_camera; /* 0x20 with the camera below this the sea stands still */
+    f32 lowest_camera; /* 0x20 with the camera below this the sea does not move and is not drawn */
     f32 haze_drop; /* 0x24 how far below the camera the haze ends */
     f32 far_distance; /* 0x28 */
     f32 wave_range; /* 0x2C no waves when the camera is this high above the water */
@@ -530,6 +543,7 @@ void draw_pokitaru_ocean(Moby *m) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(22));
     font_queue_vu_state();
+    /* The way ahead and to the right, level with the ground. */
     ahead.x = 1.0f;
     ahead.y = 0.0f;
     ahead.z = 0.0f;
@@ -544,6 +558,7 @@ void draw_pokitaru_ocean(Moby *m) {
     vec_scale_to_length(&ahead, &ahead, 1.0f);
     side.z = 0.0f;
     vec_scale_to_length(&side, &side, 1.0f);
+    /* The corners of the strip: 75 behind the camera and 87 to each side, far away 750 to each side. */
     vec_scale_to_length(&v0, &ahead, -75.0f);
     vec_scale_to_length(&v1, &side, -87.0f);
     FastVecAdd(&corner[0], &v0, &v1);
@@ -559,6 +574,7 @@ void draw_pokitaru_ocean(Moby *m) {
         FastVecAdd(p, p, camera_pos_b358);
         p->z = pokitaru_ocean_height;
     }
+    /* The strip: six lines across, one every fifth of the way. */
     FastVecSub(&left_edge, &corner[1], &corner[0]);
     FastVecSub(&right_edge, &corner[3], &corner[2]);
     t = 10.0f;
@@ -584,6 +600,7 @@ void draw_pokitaru_ocean(Moby *m) {
     }
     draw_env_overlay_mesh(12, l11_ocean_strip_vertex_positions, ocean_strip_vertex_colors, l11_ocean_strip_vertex_uvs,
                           1);
+    /* The haze: a wall at the far edge, from the water up. */
     haze.tex0 = GetEffectTex(22);
     haze.tex1 = GS_TEX1_SMOOTH;
     haze.alpha = GS_BLEND_MIX | GS_BLEND_FIXED(128);
@@ -614,6 +631,7 @@ void draw_pokitaru_ocean(Moby *m) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
+    /* The waves: weaker the higher the camera is. */
     near_color = vars->wave_near_color;
     far_color = vars->wave_far_color;
     t = 1.0f - (l11_camera.pos.f[2] - pokitaru_ocean_height) / vars->wave_range;
@@ -629,6 +647,7 @@ void draw_pokitaru_ocean(Moby *m) {
             for (y = vars->cell_size * -2.0f; y < vars->cell_size * 2.0f; y += vars->cell_size) {
                 n = 0;
                 for (x = vars->cell_size * -2.0f; x < vars->cell_size * 2.0f; x += vars->cell_size) {
+                    /* The four corners of a square, coloured by how far away they are. */
                     WAVE_VERTEX(n, x, y, x, y)
                     i = n + 1;
                     WAVE_VERTEX(i, x, y + vars->cell_size, x, y + vars->cell_size)
@@ -657,6 +676,7 @@ void draw_pokitaru_ocean(Moby *m) {
             }
         }
     }
+    /* The fog as it was. */
     render_fog_context.fog_near_intensity = fog_near;
     render_fog_context.fog_far_intensity = fog_far;
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
@@ -672,7 +692,11 @@ extern u8 pokitaru_water_tint_a[] MACRO_ADDR;
 extern u8 pokitaru_water_tint2_r[] MACRO_ADDR;
 extern u8 pokitaru_water_tint2_g[] MACRO_ADDR;
 extern u8 pokitaru_water_tint2_b[] MACRO_ADDR;
+#ifdef VERSION_PAL_V1
+extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_E1_L11_001627C0);
+#else
 extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_L11_001628C0);
+#endif
 extern float pokitaru_ocean_base_height MACRO_ADDR;
 extern TexturePoint pokitaru_wave_scroll_speed[]; /* per second */
 /* Where the hero can fall into the sea (assumed): the whole level. */
@@ -689,7 +713,9 @@ void ocean_pokitaru_update(Moby *m) {
     OceanVars *vars = (OceanVars *)m->pvars;
     float moved[4];
     float shift[4];
+#ifndef VERSION_PAL_V1
     float tide;
+#endif
     int i;
 
     if (m->state == OCEAN_STARTS) {
@@ -703,6 +729,8 @@ void ocean_pokitaru_update(Moby *m) {
         pokitaru_ocean_base_height = vars->height;
         return;
     }
+#ifndef VERSION_PAL_V1
+    /* High up the water tint is turquoise. */
     if (180.0f < l11_camera.pos.f[2]) {
         pokitaru_water_tint_r[0] = 40;
         pokitaru_water_tint_g[0] = 144;
@@ -712,12 +740,14 @@ void ocean_pokitaru_update(Moby *m) {
         pokitaru_water_tint_a[0] = 64;
         pokitaru_water_tint2_b[0] = 144;
     }
+#endif
     FastVecSub(moved, &l11_camera.pos, &pokitaru_ocean_last_camera_pos);
     qcopy(&pokitaru_ocean_last_camera_pos, &l11_camera.pos);
     if (!(vars->lowest_camera < l11_camera.pos.f[2])) {
         return;
     }
     for (i = 0; i < WAVE_LAYERS; i++) {
+        /* Against the way of the camera. */
         FastVecScale(shift, moved, (wave_speed[i] + wave_speed[i]) / (vars->cell_size * 5.0f));
         /* (BUG, harmless: the second test was meant to be < -1; like this it is done for every value but 1.) */
         if (1.0f < shift[0] || shift[0] < 1.0f) {
@@ -741,6 +771,10 @@ void ocean_pokitaru_update(Moby *m) {
             wave_offset[i].v = wave_offset[i].v + 1.0f;
         }
     }
+#ifdef VERSION_PAL_V1
+    pokitaru_ocean_height =
+        pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame % 360) * 0.017444445f - 3.14f) * 0.25f;
+#else
     tide = pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame % 360) * 0.017444445f - 3.14f) * 0.25f;
     ocean_area_on = 1;
     ocean_area_x = 512.0f;
@@ -748,7 +782,9 @@ void ocean_pokitaru_update(Moby *m) {
     ocean_area_radius = 1024.0f;
     pokitaru_ocean_height = tide;
     pokitaru_ocean_tide_z = tide;
+#endif
     for (i = 0; i < WAVE_LAYERS; i++) {
+        /* And their own way. */
         float offset = wave_offset[i].u + pokitaru_wave_scroll_speed[i].u * frame_delta_time;
         wave_offset[i].u = offset;
         if (1.0f < offset) {
@@ -769,14 +805,9 @@ void ocean_pokitaru_update(Moby *m) {
     AddDrawCallback(draw_pokitaru_ocean, m);
 }
 
-#define WATER_TILES ((PoolTile *)l11_water_grids)
+/* ---- A pool whose water moves ---- */
 
-/* The first variables of a moby that is a tile of water. */
-typedef struct WaterTileVars {
-    f32 speed; /* 0x0 of the water that goes up or down */
-    s32 tile; /* 0x4 its place in l11_water_grids */
-    s32 moves; /* 0x8 */
-} WaterTileVars;
+#define WATER_TILES ((PoolTile *)l11_water_grids)
 
 /* Puts the water of all tiles in the group of this moby at the height of this moby. */
 void Group_CopyZToTableSlots(Moby *m) {
@@ -792,9 +823,8 @@ void Group_CopyZToTableSlots(Moby *m) {
     } while (*index++ >= 0);
 }
 
-/* Rows of help_records. */
-#define RECORD_POWER_SLAM_SWITCH 108
-#define RECORD_NEED_THRUSTER_PACK 113
+/* ---- The switch for the power slam ---- */
+
 
 extern u8 gHaveHeliPack[]; /* [1]: the Thruster-Pack */
 extern CheckpointState l11_thruster_pack_lock_restore_state; /* checkpoint_level_state */
@@ -809,7 +839,7 @@ typedef struct HelpRecordTable {
 #define HERO ((Hero *)VIA_BASE(g_hero))
 
 /* MoveUsage.last_time for now. */
-#define USAGE_TIME (scale_ticks(gameplay_event_frame_count) / 600)
+#define USAGE_TIME (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT)
 #define SET_USAGE_TIME(usage)               \
     {                                       \
         int now = USAGE_TIME;               \
@@ -819,18 +849,19 @@ typedef struct HelpRecordTable {
     }
 
 /* A switch for the power slam of the Thruster-Pack: goes down for good when the hero slams onto it. While the hero
-   stands near and does nothing it gives a hint: that they need the pack, or how it is done. Each hint waits 18
-   seconds before it comes again. */
+   stands near and does nothing it gives a hint: that they need the pack, or how it is done. Each hint comes
+   only when the hero was away for 18 seconds: the time starts again each frame that they stand near. */
 void thruster_pack_lock_update(Moby *m) {
     char *vars = (char *)m->pvars;
 
     switch (m->state) {
         case LOCK_STARTS: {
             int level = g_current_level_index;
-            RECORDS[RECORD_POWER_SLAM_SWITCH].count = 0;
-            RECORDS[RECORD_POWER_SLAM_SWITCH].last_time = 0;
+            RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].count = 0;
+            RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].last_time = 0;
             ((MobyTargetInfo *)(vars + 32))->flags |= MOBY_INFO_NO_WALK_GROUND;
-            if (level == LEVEL_POKITARU && m->mission != 255) {
+            /* Pressed before: it stays down. */
+            if (level == LEVEL_POKITARU && m->mission != MISSION_NONE) {
                 if (l11_thruster_pack_lock_restore_state.mobys.killed[(short)m->save_id] != 0 ||
                     ((*(int *)(VIA_BASE(level_moby_killed) + (((short)m->save_id >> 5) * 4 + (level << 8))) >>
                       (m->save_id & 31)) &
@@ -845,9 +876,11 @@ void thruster_pack_lock_update(Moby *m) {
             break;
         }
         case LOCK_CLOSED:
+            /* The power slam onto it. */
             if (HERO->ground_moby == m && gHaveHeliPack[1] != 0 && HERO->air_frames.s == 0 &&
-                HERO->state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY) {
-                if (g_current_level_index == LEVEL_POKITARU && m->mission != 255) {
+                HERO->state.current == HERO_STATE_THRUSTER_SLAM) {
+                /* Remember it. For the checkpoint only if the mission is done, but not in this visit (assumed). */
+                if (g_current_level_index == LEVEL_POKITARU && m->mission != MISSION_NONE) {
                     int mission;
                     int row;
                     l11_thruster_pack_lock_activation_state.mobys.killed[(short)m->save_id] = m->mission + 2;
@@ -855,7 +888,7 @@ void thruster_pack_lock_update(Moby *m) {
                     row = mission & 255;
                     if (mission == 255 ||
                         (pokitaru_mission_group_state[row] != 255 &&
-                         (VIA_BASE(saved_mission_state))[row + (g_current_level_index << 4)] == 255)) {
+                         (VIA_BASE(saved_mission_state))[row + (g_current_level_index << 4)] == MISSION_DONE)) {
                         l11_thruster_pack_lock_restore_state.mobys.killed[(short)m->save_id] = mission + 2;
                     }
                 }
@@ -863,38 +896,39 @@ void thruster_pack_lock_update(Moby *m) {
                 m->pos.z = m->pos.z - 1.5f;
                 Moby_PlaySound(0, 0, m);
             }
-            if (m->mission == 255) {
+            /* The hints. */
+            if (m->mission == MISSION_NONE) {
                 return;
             }
             if (!(vec_distance_xy(&m->pos, VIA_BASE(hero_pos)) < 4.0f)) {
                 return;
             }
-            if (!((unsigned int)HERO->state.control_mode < 2)) {
+            if (!((unsigned int)HERO->state.control_mode <= HERO_MODE_RUN)) {
                 return;
             }
             if (gHaveHeliPack[1] == 0) {
-                int waited =
-                    scale_ticks(gameplay_event_frame_count) - RECORDS[RECORD_NEED_THRUSTER_PACK].last_time * 600;
+                int waited = scale_ticks(gameplay_event_frame_count) -
+                             RECORDS[HELP_RECORD_NEED_THRUSTER_PACK].last_time * USAGE_TIME_UNIT;
                 if ((int)((float)scale_ticks(18) * 60.0f) < waited ||
-                    RECORDS[RECORD_NEED_THRUSTER_PACK].last_time * 600 == 0) {
-                    help_request(HELP_NEED_THRUSTER_PACK, RECORD_NEED_THRUSTER_PACK);
+                    RECORDS[HELP_RECORD_NEED_THRUSTER_PACK].last_time * USAGE_TIME_UNIT == 0) {
+                    help_request(HELP_NEED_THRUSTER_PACK, HELP_RECORD_NEED_THRUSTER_PACK);
                     return;
                 }
-                SET_USAGE_TIME(RECORDS[RECORD_NEED_THRUSTER_PACK])
-            } else if (RECORDS[RECORD_POWER_SLAM_SWITCH].count != 0) {
-                int waited =
-                    scale_ticks(gameplay_event_frame_count) - RECORDS[RECORD_POWER_SLAM_SWITCH].last_time * 600;
+                SET_USAGE_TIME(RECORDS[HELP_RECORD_NEED_THRUSTER_PACK])
+            } else if (RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].count != 0) {
+                int waited = scale_ticks(gameplay_event_frame_count) -
+                             RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].last_time * USAGE_TIME_UNIT;
                 if ((int)((float)scale_ticks(18) * 60.0f) < waited ||
-                    RECORDS[RECORD_POWER_SLAM_SWITCH].last_time * 600 == 0) {
-                    help_request(HELP_POWER_SLAM_SWITCH, RECORD_POWER_SLAM_SWITCH);
+                    RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].last_time * USAGE_TIME_UNIT == 0) {
+                    help_request(HELP_POWER_SLAM_SWITCH, HELP_RECORD_POWER_SLAM_SWITCH);
                     return;
                 }
-                SET_USAGE_TIME(RECORDS[RECORD_POWER_SLAM_SWITCH])
+                SET_USAGE_TIME(RECORDS[HELP_RECORD_POWER_SLAM_SWITCH])
             } else {
-                RECORDS[RECORD_POWER_SLAM_SWITCH].count += 1;
-                SET_USAGE_TIME(RECORDS[RECORD_POWER_SLAM_SWITCH])
-                RECORDS[RECORD_POWER_SLAM_SWITCH].level_mask =
-                    RECORDS[RECORD_POWER_SLAM_SWITCH].level_mask | (1 << g_current_level_index) | 0x80000000;
+                RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].count += 1;
+                SET_USAGE_TIME(RECORDS[HELP_RECORD_POWER_SLAM_SWITCH])
+                RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].level_mask =
+                    RECORDS[HELP_RECORD_POWER_SLAM_SWITCH].level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE;
             }
             break;
     }
@@ -908,13 +942,16 @@ int is_pack_lock_pressed(Moby *m) {
     return 0;
 }
 
+/* ---- Pictures on the screen, for the sight of the jet ---- */
+
 extern char *l11_gif_packet_cursor MACRO_ADDR; /* the end of the picture's packet */
 extern VecQuad l11_screen_triangle_strip_setup_gif_tag_template;
 extern VecQuad l11_screen_triangle_strip_vertex_gif_tag_template;
 
 /* Draws a strip of triangles in one colour on the screen: `count` points (x, y) of `shape`, made bigger by `scale`,
    from (x, y) on. `depth` is the Z of all of it.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/0030e690.c, FUN_L11_00310ad0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/vendor/0030e690.c, FUN_L11_00310ad0. */
 void append_scaled_screen_triangle_strip(void *shape, int count, float x, float y, unsigned int depth,
                                          unsigned long color, float scale) {
     short *points = shape;
@@ -954,7 +991,7 @@ void append_scaled_screen_triangle_strip(void *shape, int count, float x, float 
     l11_gif_packet_cursor += ((count + 1) / 2) * 16;
 }
 
-/* Draws a picture on the screen that can be turned. (x, y) is its bottom right corner before it is turned, and the
+/* Draws a picture on the screen that can be turned. (x, y) is its top right corner before it is turned, and the
    point it turns around; `u` and `v` are the far end of the part of the texture to show. */
 void append_rotated_textured_screen_quad(float x, float y, float width, float height, float angle, int u, int v,
                                          long tex0, int depth, int red, int green, int blue, int alpha) {
@@ -991,6 +1028,7 @@ void append_rotated_textured_screen_quad(float x, float y, float width, float he
     tex = tex0;
     z = depth;
 
+    /* The four corners. */
     corner[0] = x;
     corner[1] = y;
     up[0] = height * FastSin(angle);
@@ -1003,6 +1041,7 @@ void append_rotated_textured_screen_quad(float x, float y, float width, float he
     FastVecSub(left_bottom, corner, across);
     qcopy(right_bottom, corner);
 
+    /* The packet: texture, kind of shape, colour, then a texture point and a place for each corner. */
     *(int *)(l11_gif_packet_cursor + 0) = DMA_CNT(7);
     color1 = color1 << 8;
     color = color | color1;
@@ -1091,6 +1130,8 @@ void project_world_point_to_screen_pixels(void *point, int *x, int *y, int down)
     *y = truncate_float_to_s32((projected[1] - (float)screen->top) * 0.0625f) + down;
 }
 
+/* ---- The flames of the jet ---- */
+
 /* The variables of a jet that its flames use. */
 typedef struct JetVars {
     u8 pad_00[100];
@@ -1099,7 +1140,7 @@ typedef struct JetVars {
     f32 boost; /* 0xC4 how far the speed is above the normal one, 0 to 1 */
 } JetVars;
 
-extern float joint_trail_reference_speed SDATA(joint_trail_reference_speed); /* the normal speed of the jet */
+extern float ship_cruise_speed SDATA(ship_cruise_speed); /* the normal speed of the jet */
 /* What each of the flames looks like. KEPT: declared as shorts. */
 extern short first_position_particle_config;
 extern short second_position_particle_config;
@@ -1113,7 +1154,7 @@ extern short extra_joint_position_particle_config;
     spawn_spark_on_moby_particle(m, pos, velocity, &(config), 1);
 
 /* The flames behind the two engines of a jet: three each, and eight with more than half of the boost. */
-void emit_type_74_particles_from_moby_joints(Moby *m, JetVars *jet) {
+void emit_jet_flames(Moby *m, JetVars *jet) {
     int engine;
     for (engine = 1; engine < 3; engine++) {
         float velocity[4];
@@ -1124,7 +1165,7 @@ void emit_type_74_particles_from_moby_joints(Moby *m, JetVars *jet) {
         float scale;
 
         *(VecQuad *)velocity = 0;
-        scale = jet->speed / joint_trail_reference_speed;
+        scale = jet->speed / ship_cruise_speed;
         if (scale > 1.0f) {
             scale = 1.0f;
         } else if (scale < 0.35f) {
@@ -1154,6 +1195,8 @@ void emit_type_74_particles_from_moby_joints(Moby *m, JetVars *jet) {
     }
 }
 
+/* ---- Blarg ships and oil tankers ---- */
+
 extern float moby_trail_length SDATA(moby_trail_length);
 extern float trail_quad_texture_coordinates[][2];
 
@@ -1172,7 +1215,7 @@ void draw_linked_moby_trails(Moby *m) {
     Moby *ship;
     BlargShipVars *vars;
 
-    if (m->group == 255) {
+    if (m->group == MOBY_NO_GROUP) {
         return;
     }
     if (gCheats[CHEAT_LONG_TRAILS] != 0) {
@@ -1204,6 +1247,7 @@ void draw_linked_moby_trails(Moby *m) {
         }
     }
 
+    /* The trail stands upright: a quarter of a metre up and down. */
     libc_memset(half_width, 0, 32);
     half_width[0][2] = 0.25f;
     half_width[1][2] = -0.25f;
@@ -1216,6 +1260,7 @@ void draw_linked_moby_trails(Moby *m) {
         oclass = ship->oclass;
         own_oclass = m->oclass;
         visible = ship->visible;
+        /* Only ships of this class that are on the screen. */
         if ((oclass ^ own_oclass) == 0) {
             skip = 0;
         }
@@ -1228,6 +1273,7 @@ void draw_linked_moby_trails(Moby *m) {
             if (vars->trail_count > 0) {
                 do {
                     next_piece = piece + 1;
+                    /* From the newest point back. */
                     start = (vars->trail_head - piece + TRAIL_POINTS - 1) % TRAIL_POINTS;
                     wing = 0;
                     do {
@@ -1265,6 +1311,7 @@ void update_moby_trail_points(Moby *m) {
         }
     }
     *(VecQuad *)left = 0;
+    /* The tips of the wings: 1.2 back, 0.7 to the side, 0.3 up. */
     left[1] = 0.7f;
     left[0] = -1.2f;
     left[2] = 0.3f;
@@ -1280,6 +1327,7 @@ void update_moby_trail_points(Moby *m) {
     frame = level_frame;
     vars->trail[1][vars->trail_head].f[3] = 1.0f;
     if (frame != 0) {
+        /* The ships of the group share this number. */
         int *drawn_frame = vars->trail_frame;
         if (frame != *drawn_frame) {
             *drawn_frame = frame;
@@ -1292,16 +1340,15 @@ extern int skill_point_18_kill_count MACRO_ADDR;
 extern u8 gSkillPoints[] NOT_SDA;
 
 #define SKILL_POINT_BLARG_SHIPS 18 /* three Blarg ships of Pokitaru with the Visibomb */
-#define HIT_SHIP_MASK 0x330000
 
 /* What happens when a Blarg ship is hit: it is counted, also for the skill point, and it goes down. A ship that hunts
    the hero also goes down when it flies into something, and hides when the hero leaves the jet. Weapons can aim at the
    ships only while the hero is in the jet. */
 void update_moby_hit_stats_and_state(Moby *m) {
     BlargShipVars *vars = (BlargShipVars *)m->pvars;
-    HitMessage *message = (HitMessage *)MobyGetHitMessage(m, HIT_SHIP_MASK, 0);
+    HitMessage *message = (HitMessage *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     Hero *hero;
-    m->hit_slot = 255;
+    m->hit_slot = MOBY_NO_HIT;
     hero = &g_hero;
     if (hero->state.current != HERO_STATE_RIDE) {
         m->flags &= ~MOBY_IS_TARGET;
@@ -1371,6 +1418,7 @@ void update_moby_path_transform(Moby *m) {
     qcopy(to, &path->points[(point + 1) % count]);
     qcopy(next, &path->points[(point + 2) % count]);
     clear_u64_value(rot);
+    /* The turn of this piece and of the next one, mixed by how far it is on the piece. */
     yaw = fast_atan2(from[0] - to[0], from[1] - to[1]);
     next_yaw = fast_atan2(to[0] - next[0], to[1] - next[1]);
     pitch = fast_atan2(vec_distance_xy(from, to), to[2] - from[2]);
@@ -1378,16 +1426,19 @@ void update_moby_path_transform(Moby *m) {
         FastAddRots(FastSubRots(fast_atan2(vec_distance_xy(to, next), next[2] - to[2]), pitch) * vars->progress, pitch);
     rot[2] = FastAddRots(FastSubRots(next_yaw, yaw) * vars->progress, yaw);
     qcopy(&m->rot, rot);
+    /* The angles look backwards along the path, so a ship that flies forwards turns around. */
     if (vars->speed > 0.0f) {
         m->rot.z = FastAddRots(m->rot.z, 3.14159f);
         m->rot.y = -m->rot.y;
     }
+    /* Its place: beside the path, at side_angle around it. */
     lerp_vector(goal, from, to, vars->progress);
     euler_to_matrix(basis, rot);
     vec_scale_to_length(step, basis[1], vars->side_distance * FastSin(vars->side_angle));
     FastVecAdd(goal, goal, step);
     vec_scale_to_length(step, basis[2], vars->side_distance * FastCos(vars->side_angle));
     FastVecAdd(goal, goal, step);
+    /* Go there, faster and faster, at most 20 metres a second. */
     unused_speed = 0.0f;
     distance = fast_vec_dist(&m->pos, goal);
     ApproachWithVelocity(&unused_speed, &vars->move_speed, distance, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,

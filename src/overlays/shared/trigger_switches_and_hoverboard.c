@@ -36,6 +36,7 @@
 #include "structs/usage_stats.h"
 #include "structs/vector.h"
 #include "structs/world_quad.h"
+#include "structs/particle_data.h"
 #include "via_base.h"
 #include "asm_functions/executable.h"
 #include "asm_functions/shared_levels.h"
@@ -57,6 +58,8 @@
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/move_control_and_clear_path.h"
 #include "overlays/shared/trigger_switches_and_hoverboard.h"
+#include "enums/ground_type.h"
+#include "enums/help_record.h"
 
 extern Hero g_hero;
 
@@ -78,7 +81,7 @@ LINKER_REMNANT("asm/overlays", func_L05_002D5398);
 /* Makes the rocket that the hero fires at another racer in the hoverboard race, and returns it, or 0. yaw and pitch are
    the way it starts. Only Kalebo III has rockets to pick up (measured), so Rilgar never gets here. */
 Moby *create_rocket_1475_moby(Moby *owner, void *pos, Moby *target, float yaw, float pitch) {
-    Moby *moby = (Moby *)CreateMoby(MOBY_CLASS_ROCKET_1475);
+    Moby *moby = (Moby *)CreateMoby(MOBY_CLASS_HOVERBOARD_RACE_ROCKET);
     if (moby != 0) {
         RaceRocketVars *vars = (RaceRocketVars *)moby->pvars;
         moby->update_dist = 255;
@@ -151,7 +154,7 @@ void apply_spatial_trigger_to_moby(int index, SpatialTriggerVars *trigger, int i
 INCLUDE_ASM("asm/overlays", func_L05_002F63DC);
 INCLUDE_ASM("asm/overlays", func_L05_002F63FC);
 
-/* The same for all mobys of a group. `trigger_moby` is not used. */
+/* As apply_spatial_trigger_to_moby, for all mobys of a group. `trigger_moby` is not used. */
 void apply_spatial_trigger_to_moby_list(Moby *trigger_moby, SpatialTriggerVars *trigger, int group, int inside) {
     u16 *entry = rilgar_moby_groups[group];
     if (entry != 0) {
@@ -164,7 +167,8 @@ void apply_spatial_trigger_to_moby_list(Moby *trigger_moby, SpatialTriggerVars *
 /* Update of a spatial trigger (258): an unseen object that switches others when the hero or the camera comes into
    its place or leaves it, so that what cannot be seen from there costs no time (assumed). Moby.command is 1 while the
    target is inside.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b3840.c, FUN_L05_002f5200. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b3840.c, FUN_L05_002f5200. */
 void moby_spatial_trigger_update(Moby *moby) {
     SpatialTriggerVars *vars = (SpatialTriggerVars *)moby->pvars;
     Vec4 target;
@@ -312,9 +316,8 @@ extern int l05_hoverboard_effect_initial_color SDATA(l05_hoverboard_effect_initi
 extern int l05_hoverboard_effect_color_endpoint SDATA(l05_hoverboard_effect_color_endpoint);
 extern unsigned char special_items_base[];
 extern unsigned char help_stats_base[];
-extern u16 hoverboard_race_help_shown_count[]; /* the count in help_records[HOVERBOARD_TRICKS_RECORD] */
+extern u16 hoverboard_race_help_shown_count[]; /* the count in help_records[HELP_RECORD_HOVERBOARD_TRICKS] */
 
-#define HOVERBOARD_TRICKS_RECORD 95
 
 /* Update of the hoverboard (MOBY_CLASS_HOVERBOARD_439), in Rilgar and Kalebo III. When the hero comes near he
    gets on without a button, and from then on his own code moves the board. Here it waits, goes home when he gets off,
@@ -333,7 +336,7 @@ void hoverboard_update(Moby *moby) {
                     Hero *hero = &g_hero;
                     int mode = hero->state.control_mode;
                     /* KEPT: two ifs; with && the compiler tests both modes at once. */
-                    if (mode != HERO_MODE_HOVERBOARD_21) {
+                    if (mode != HERO_MODE_OLD_HOVERBOARD) {
                         if (mode != HERO_MODE_HOVERBOARD) {
                             hero->hoverboard_moby = moby;
                             l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 1);
@@ -359,7 +362,7 @@ void hoverboard_update(Moby *moby) {
                             int wait = scale_ticks(1200);
                             if (wait < rider->control_mode_timer) {
                                 if (hoverboard_race_help_shown_count[0] == 0) {
-                                    help_request(HELP_HOVERBOARD_TRICKS, HOVERBOARD_TRICKS_RECORD);
+                                    help_request(HELP_HOVERBOARD_TRICKS, HELP_RECORD_HOVERBOARD_TRICKS);
                                 }
                             }
                         }
@@ -863,7 +866,8 @@ extern LevelCuboid *l05_cuboids MACRO_ADDR;
    notes the new stop. So each stop keeps a taxi. The other one finds its own start_stop again from its place
    (initialize_taxi_stop_state_l05). taxi_update_l05 in electric_gate.c has the whole trip.
    The taxis of Rilgar and Oltanis use this and the next functions.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b3840.c, FUN_L05_00319510. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002b3840.c, FUN_L05_00319510. */
 void move_hidden_taxi_to_free_stop(Moby *moby) {
     TaxiVars *vars = (TaxiVars *)moby->pvars;
     Moby *other = find_taxi_at_stop(moby, vars->end_stop);
@@ -1022,18 +1026,6 @@ extern f32 breakable_lamp_tip_distance_gp SDATA(breakable_lamp_tip_distance_gp);
 extern f32 debris_axis_launch_speed_gp SDATA(debris_axis_launch_speed_gp);
 extern f32 debris_upward_launch_speed_gp SDATA(debris_upward_launch_speed_gp);
 
-/* The own data of a drifting glow particle, as effect_particle_updates.c has it. */
-typedef struct DriftingGlowData {
-    s32 color; /* 0x00 */
-    s32 state; /* 0x04 GLOW_* */
-    char spin_speed; /* 0x08 */
-    char pad_09;
-    u8 max_alpha; /* 0x0A */
-    u8 max_timer; /* 0x0B */
-    f32 size_factor; /* 0x0C each frame */
-    Vec4 velocity; /* 0x10 */
-} DriftingGlowData;
-#define GLOW_FADES_OUT_FROM_MAX 2
 
 extern Moby *spawn_lamp_destroyed_from_source(Moby *);
 extern void draw_street_lamp_light(Moby *);
@@ -1041,7 +1033,8 @@ extern void draw_street_lamp_light(Moby *);
 /* Update of a street lamp (MOBY_CLASS_LAMP_1511). Its light is full within 32 of the camera, and out from 48 on, where
    nothing can break it either. A blast breaks it wherever it hits; any other hit, also from the wrench, only within 0.8
    of its head. It leaves a stump, three pieces, its bolts and a cloud of lights.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/0031abe0.c, FUN_L05_0031c8e0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/vendor/0031abe0.c, FUN_L05_0031c8e0. */
 void breakable_lamp_update(Moby *moby) {
     BreakableLampVars *vars = (BreakableLampVars *)moby->pvars;
     Vec4 head;
@@ -1063,8 +1056,8 @@ void breakable_lamp_update(Moby *moby) {
     s32 i;
     s32 frames;
 
-    if (moby->state == 0) {
-        moby->state = 1;
+    if (moby->state == MOBY_STARTS) {
+        moby->state = MOBY_RUNS;
         moby->glow_color = (0x7F000000 | vars->blue << 16 | vars->green << 8) | vars->red;
         vars->light_color = vars->light_blue << 16 | vars->light_green << 8 | vars->light_red;
     }
@@ -1086,7 +1079,7 @@ void breakable_lamp_update(Moby *moby) {
     /* Finds nearly every hit, as they share the bit HIT_FROM_MOBY. The other bit of HIT_FROM_BLAST makes it a blast:
        HIT_FROM_HERO has it too, but not the hits of the wrench (0x10000) and of the hero's own body (0x30000). */
     hit = (HitMessage *)MobyGetHitMessage(moby, HIT_FROM_BLAST, 0);
-    moby->hit_slot = 255;
+    moby->hit_slot = MOBY_NO_HIT;
     if (hit == 0) {
         return;
     }
@@ -1220,7 +1213,8 @@ void draw_street_lamp_light(Moby *moby) {
 }
 
 /* Puts the stump of a broken street lamp in the place of the lamp and returns it, or 0.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay_vendor_0031abe0.c, FUN_L05_0031d160. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay_vendor_0031abe0.c, FUN_L05_0031d160. */
 Moby *spawn_lamp_destroyed_from_source(Moby *lamp) {
     Moby *moby = (Moby *)CreateMoby(MOBY_CLASS_LAMP_DESTROYED);
     if (moby != 0) {
@@ -1350,7 +1344,8 @@ extern CameraDef *rilgar_camera_descriptors MACRO_ADDR;
 
 /* Starts the camera with the settings of the level: clears its springs, takes over the distances and heights, and
    puts it behind the hero.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/vendor/0031abe0.c, FUN_L05_003296e0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/vendor/0031abe0.c, FUN_L05_003296e0. */
 void reset_hoverboard_camera(Camera *camera) {
     HoverboardCameraInfo *info = (HoverboardCameraInfo *)rilgar_camera_descriptors[camera->def_index].info;
     HoverboardCameraState *state;
@@ -1371,15 +1366,15 @@ void reset_hoverboard_camera(Camera *camera) {
     clear_u64_value(&state->bias);
     clear_u64_value(&state->bias_velocity);
     target = &HOVERBOARD_CAMERA(camera)->target;
-    target->unk40 = 5;
+    target->unk_40 = 5;
     target->moby = g_hero.moby;
     target->look_height = state->look_height;
-    target->unk48 = DEG(12);
-    target->unk58 = DEG(0.1);
-    target->unk5C = -DEG(0.25);
+    target->unk_48 = DEG(12);
+    target->unk_58 = DEG(0.1);
+    target->unk_5C = -DEG(0.25);
     offset = &HOVERBOARD_CAMERA(camera)->offset;
     offset->distance = state->distance;
-    offset->unk04 = 0.5f;
+    offset->unk_04 = 0.5f;
     offset->height = state->height;
     spring = HOVERBOARD_CAMERA(camera);
     spring->stiffness = 0.01f;
@@ -1388,20 +1383,20 @@ void reset_hoverboard_camera(Camera *camera) {
     spring->mode = HOVERBOARD_CAMERA_BEHIND;
     clear_u64_value(&spring->velocity);
     side = &HOVERBOARD_CAMERA(camera)->side;
-    clear_u64_value(&side->unk00);
+    clear_u64_value(&side->unk_00);
     clear_u64_value(side->velocity);
     side->offset = 0.0f;
-    side->unk10 = info->unk00;
+    side->unk_10 = info->unk_00;
     side->stiffness = info->side_stiffness;
     side->damping = info->side_damping;
     side->max_speed = 0.0f;
-    unused = &HOVERBOARD_CAMERA(camera)->unk30;
-    unused->unk20 = 0.8f;
-    unused->unk24 = 0.3f;
-    unused->unk40 = 1.3333334f;
-    unused->unk28 = 0;
-    unused->unk2C = 0;
-    clear_u64_value(&unused->unk00);
+    unused = &HOVERBOARD_CAMERA(camera)->unused;
+    unused->unk_20 = 0.8f;
+    unused->unk_24 = 0.3f;
+    unused->unk_40 = 1.3333334f;
+    unused->unk_28 = 0;
+    unused->unk_2C = 0;
+    clear_u64_value(&unused->unk_00);
     set_hoverboard_camera_distances(info->distance, info->height, info->look_height, info->air_distance,
                                     info->air_height, info->air_look_height, info->stiffness, info->damping);
     place_hoverboard_camera(camera);
@@ -1498,11 +1493,11 @@ void update_hoverboard_camera_overhead(Camera *camera) {
         rotate_vector_around_axis(side, side, start, HOVERBOARD_CAMERA_PLACE(camera)->pitch);
         FastVecAdd(&camera->pos, target, side);
         HOVERBOARD_CAMERA_PLACE(camera)->yaw =
-            rope_spring_turn(&swing->velocity[0], HOVERBOARD_CAMERA_PLACE(camera)->yaw, swing->goal[0],
-                             swing->stiffness[0], swing->damping[0], 0.0f);
+            camera_smooth_angle(&swing->velocity[0], HOVERBOARD_CAMERA_PLACE(camera)->yaw, swing->goal[0],
+                                swing->stiffness[0], swing->damping[0], 0.0f);
         HOVERBOARD_CAMERA_PLACE(camera)->pitch =
-            rope_spring_turn(&swing->velocity[1], HOVERBOARD_CAMERA_PLACE(camera)->pitch, swing->goal[1],
-                             swing->stiffness[1], swing->damping[1], 0.0f);
+            camera_smooth_angle(&swing->velocity[1], HOVERBOARD_CAMERA_PLACE(camera)->pitch, swing->goal[1],
+                                swing->stiffness[1], swing->damping[1], 0.0f);
         HOVERBOARD_CAMERA_PLACE(camera)->distance =
             Cam_InterpValues(HOVERBOARD_CAMERA_PLACE(camera)->distance, swing->goal[2], &swing->velocity[2],
                              swing->stiffness[2], swing->damping[2], 0.0f);
@@ -1591,7 +1586,7 @@ void update_hoverboard_camera(Camera *camera) {
         FastVecSub(&step, pos, &probe);
         FastVecScale(&step, &step, 0.16666667f);
         while (i < 6) {
-            if (coll_sphere(0.5f, &probe, 18, 0) != 0) {
+            if (coll_sphere(0.5f, &probe, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0) != 0) {
                 offset->height = Cam_InterpValues(offset->height, rilgar_coll_resolved_pos_z - target_pos.z,
                                                   &info->height_velocity, 0.05f, 0.2f, 0.0f);
                 break;

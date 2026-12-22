@@ -4,6 +4,14 @@
 #include "structs/moby.h"
 #include "structs/vector.h"
 
+/* Moby.command of a missile: the Devastator, Giant Clank, the RYNO, the Visibomb and others. It sets it itself, and
+   explodes in the same frame. */
+enum MissileCommand {
+    MISSILE_FLIES = 0,
+    MISSILE_HIT_WALL = 1, /* or its time is over */
+    MISSILE_HIT_MOBY = 2
+};
+
 /* A missile that follows its target: those of the Devastator and of Giant Clank. */
 typedef struct MissileVars {
     Vec4A aim_pos; /* 0x00 where the target was in the last frame, aim_height above its place */

@@ -1,3 +1,10 @@
+/*
+ * Draws a frame (draw_whole_frame), and everything around that: the view, the fog, what the camera can see, the
+ * memory of the GS, the fonts, and rectangles on the screen. See docs/game/render.md.
+ *
+ * draw.cpp in the original source; text 0x1F0F30-0x1F7C60. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "ee_timer.h"
 #include "structs/data/game_render_draw.h"
@@ -26,6 +33,7 @@
 #include "core/gs/put_draw_env.h"
 #include "core/gs/def_load_image.h"
 #include "core/gs/load_image.h"
+#include "core/gs/gparam.h"
 #include "game/render/tiefunc.h"
 #include "game/system/update.h"
 #include "game/render/shrubfunc.h"
@@ -35,6 +43,7 @@
 #include "structs/hud.h"
 #include "structs/gs.h"
 #include "structs/gs_packet.h"
+#include "structs/sky.h"
 #include "enums/file_flags.h"
 #include "enums/game_mode.h"
 #include "structs/cutscene.h"
@@ -45,12 +54,9 @@
 #include "structs/item_def.h"
 #include "structs/view.h"
 #include "structs/world_quad.h"
-
-/*
- * draw.cpp in the original source; text 0x1F0F30-0x1F7C60.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "enums/occlusion.h"
+#include "structs/screen_tint.h"
+#include "structs/debug_text.h"
 
 /* Turns on all switches of draw_config. */
 void reset_draw_config(void) {
@@ -65,13 +71,6 @@ void reset_draw_config(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_001F0F70);
 
-/* A text that draw_debug_font draws at the end of the frame. */
-typedef struct DebugText {
-    int x;
-    int y;
-    int color;
-    char *str;
-} DebugText;
 extern DebugText font_text_slots[];
 extern char *font_text_cursor SDATA(font_text_cursor);
 extern int font_text_slot_index SDATA(font_text_slot_index);
@@ -85,7 +84,7 @@ void print_debug_text(int x, int y, int color, char *str) {
     font_text_slots[n].x = x;
     font_text_slots[n].y = y;
     font_text_slots[n].color = color;
-    font_text_slots[n].str = font_text_cursor;
+    font_text_slots[n].text = font_text_cursor;
     font_text_slot_index = n + 1;
     font_text_cursor += sprintf(font_text_cursor, font_text_format, str) + 1;
 }
@@ -94,8 +93,8 @@ LINKER_REMNANT("asm/remnants/text", func_001F0FF0);
 
 extern int font_char_widths[];
 
-/* The same, with the middle of the text at x. Returns where it starts. Characters that the font does not have are as
-   wide as a space. */
+/* As print_debug_text, with the middle of the text at x. Returns where it starts. Characters that the font does not
+   have are as wide as a space. */
 int print_debug_text_centered(int x, int y, int color, char *str) {
     int w = 0;
     unsigned char *p = (unsigned char *)str;
@@ -120,7 +119,7 @@ LINKER_REMNANT("asm/remnants/text", func_001F1088);
 LINKER_REMNANT("asm/remnants/text", func_001F10A0);
 
 extern PadState g_controller_state;
-extern DebugMenu occl_cam_state;
+extern DebugMenu debug_menu_state;
 extern CameraSystem gCamera;
 
 extern Hero g_hero;
@@ -180,144 +179,144 @@ void update_render_debug_menu(void) {
 
     ((int (*)(void))sound_update)();
     if (g_controller_state.pressed & (PAD_SELECT | PAD_R3)) {
-        g_game_mode = occl_cam_state.next_mode;
+        g_game_mode = debug_menu_state.next_mode;
         SetBackgroundColor(view_context.background[0], view_context.background[1], view_context.background[2]);
-        occl_cam_state.start_saved = 'n';
-        occl_cam_state.sample_saved = 'n';
-        occl_cam_state.camera_cell[0] = (int)gCamera.pos.f[0] >> 2;
-        occl_cam_state.camera_cell[1] = (int)gCamera.pos.f[1] >> 2;
-        occl_cam_state.camera_cell[2] = (int)gCamera.pos.f[2] >> 2;
+        debug_menu_state.start_saved = 'n';
+        debug_menu_state.sample_saved = 'n';
+        debug_menu_state.camera_cell[0] = (int)gCamera.pos.f[0] >> 2;
+        debug_menu_state.camera_cell[1] = (int)gCamera.pos.f[1] >> 2;
+        debug_menu_state.camera_cell[2] = (int)gCamera.pos.f[2] >> 2;
         return;
     } else {
         counts = render_debug_menu_row_counts;
 
         if (g_controller_state.pressed & PAD_RIGHT) {
-            int p = ++occl_cam_state.column;
+            int p = ++debug_menu_state.column;
             if (p == 3) {
-                occl_cam_state.column = 0;
+                debug_menu_state.column = 0;
             } else if (p == 6) {
-                occl_cam_state.column = 3;
+                debug_menu_state.column = 3;
             }
         } else if (g_controller_state.pressed & PAD_LEFT) {
-            int p = --occl_cam_state.column;
+            int p = --debug_menu_state.column;
             if (p < 0) {
-                occl_cam_state.column = 2;
+                debug_menu_state.column = 2;
             } else if (p == 2) {
-                occl_cam_state.column = 5;
+                debug_menu_state.column = 5;
             }
         }
 
-        if ((g_controller_state.pressed & PAD_UP) && --occl_cam_state.row < 0) {
-            if (occl_cam_state.column >= 3) {
-                occl_cam_state.column = (occl_cam_state.column + 3) % 6;
+        if ((g_controller_state.pressed & PAD_UP) && --debug_menu_state.row < 0) {
+            if (debug_menu_state.column >= 3) {
+                debug_menu_state.column = (debug_menu_state.column + 3) % 6;
             }
-            occl_cam_state.row = counts.rows[occl_cam_state.column] - 1;
+            debug_menu_state.row = counts.rows[debug_menu_state.column] - 1;
         } else if (g_controller_state.pressed & PAD_DOWN) {
-            if (++occl_cam_state.row >= counts.rows[occl_cam_state.column]) {
-                if (occl_cam_state.column < 3) {
-                    occl_cam_state.column = (occl_cam_state.column + 9) % 6;
+            if (++debug_menu_state.row >= counts.rows[debug_menu_state.column]) {
+                if (debug_menu_state.column < 3) {
+                    debug_menu_state.column = (debug_menu_state.column + 9) % 6;
                 }
-                occl_cam_state.row = 0;
+                debug_menu_state.row = 0;
             }
         }
 
-        if (occl_cam_state.row >= counts.rows[occl_cam_state.column]) {
-            occl_cam_state.row = counts.rows[occl_cam_state.column] - 1;
+        if (debug_menu_state.row >= counts.rows[debug_menu_state.column]) {
+            debug_menu_state.row = counts.rows[debug_menu_state.column] - 1;
         }
     }
 
-    switch (occl_cam_state.column) {
+    switch (debug_menu_state.column) {
         case DEBUG_COLUMN_UPDATE:
             if (g_controller_state.pressed & PAD_CROSS) {
-                int bit = 1 << occl_cam_state.row;
-                occl_cam_state.run_flags ^= bit;
+                int bit = 1 << debug_menu_state.row;
+                debug_menu_state.run_flags ^= bit;
                 if (bit == DEBUG_RUN_STEPS) {
-                    if (occl_cam_state.run_flags & DEBUG_RUN_STEPS) {
-                        occl_cam_state.run_flags = bit;
+                    if (debug_menu_state.run_flags & DEBUG_RUN_STEPS) {
+                        debug_menu_state.run_flags = bit;
                     } else {
-                        occl_cam_state.run_flags = DEBUG_RUN_ALL;
+                        debug_menu_state.run_flags = DEBUG_RUN_ALL;
                     }
                 }
             }
             break;
         case DEBUG_COLUMN_MODE:
-            switch (occl_cam_state.row) {
+            switch (debug_menu_state.row) {
                 case DEBUG_MODE_CONTROL:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
-                            if (++occl_cam_state.control >= DEBUG_CONTROL_COUNT) {
-                                occl_cam_state.control = 0;
+                            if (++debug_menu_state.control >= DEBUG_CONTROL_COUNT) {
+                                debug_menu_state.control = 0;
                             }
                         }
                         if (g_controller_state.pressed & PAD_TRIANGLE) {
-                            if (--occl_cam_state.control < 0) {
-                                occl_cam_state.control = DEBUG_CONTROL_COUNT - 1;
+                            if (--debug_menu_state.control < 0) {
+                                debug_menu_state.control = DEBUG_CONTROL_COUNT - 1;
                             }
                         }
-                        switch (occl_cam_state.control) {
+                        switch (debug_menu_state.control) {
                             case DEBUG_CONTROL_HERO:
-                                occl_cam_state.run_flags = DEBUG_RUN_ALL;
+                                debug_menu_state.run_flags = DEBUG_RUN_ALL;
                                 break;
                             case DEBUG_CONTROL_CAMERA:
-                                occl_cam_state.run_flags = 0;
+                                debug_menu_state.run_flags = 0;
                                 break;
                             case DEBUG_CONTROL_CAMERA_WITH_HERO: {
                                 float v[4];
-                                occl_cam_state.run_flags = 0;
+                                debug_menu_state.run_flags = 0;
                                 FastVecSub(v, g_hero.motion.pos.f, gCamera.pos.f);
-                                occl_cam_state.hero_distance = vector_length_xy(v);
-                                occl_cam_state.hero_angle = FastSubRots(fast_arc_tan(v[0], v[1]), gCamera.rot.f[2]);
-                                occl_cam_state.hero_height = g_hero.motion.pos.f[2] - gCamera.pos.f[2];
-                                occl_cam_state.hero_yaw = FastSubRots(g_hero.motion.rot.f[2], gCamera.rot.f[2]);
+                                debug_menu_state.hero_distance = vector_length_xy(v);
+                                debug_menu_state.hero_angle = FastSubRots(fast_arc_tan(v[0], v[1]), gCamera.rot.f[2]);
+                                debug_menu_state.hero_height = g_hero.motion.pos.f[2] - gCamera.pos.f[2];
+                                debug_menu_state.hero_yaw = FastSubRots(g_hero.motion.rot.f[2], gCamera.rot.f[2]);
                                 break;
                             }
                             case DEBUG_CONTROL_CAMERA_LIVE:
-                                occl_cam_state.run_flags = DEBUG_RUN_MOBYS | DEBUG_RUN_PARTS;
+                                debug_menu_state.run_flags = DEBUG_RUN_MOBYS | DEBUG_RUN_PARTS;
                                 break;
                         }
                     }
                     break;
                 case DEBUG_MODE_PROFILER:
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++occl_cam_state.profiler_mode >= 8) {
-                            occl_cam_state.profiler_mode = 0;
+                        if (++debug_menu_state.profiler_mode >= DEBUG_PROFILER_MODES) {
+                            debug_menu_state.profiler_mode = 0;
                         }
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
-                        if (--occl_cam_state.profiler_mode < 0) {
-                            occl_cam_state.profiler_mode = 7;
+                        if (--debug_menu_state.profiler_mode < 0) {
+                            debug_menu_state.profiler_mode = DEBUG_PROFILER_MODES - 1;
                         }
                     }
                     break;
                 case DEBUG_MODE_OCCLUSION:
                     if (camera_visibility_grid == 0) {
-                        occl_cam_state.occlusion_mode = 0;
+                        debug_menu_state.occlusion_mode = 0;
                         break;
                     }
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++occl_cam_state.occlusion_mode >= 3) {
-                            occl_cam_state.occlusion_mode = 0;
+                        if (++debug_menu_state.occlusion_mode >= DEBUG_OCCLUSION_MODES) {
+                            debug_menu_state.occlusion_mode = 0;
                         }
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
-                        if (--occl_cam_state.occlusion_mode < 0) {
-                            occl_cam_state.occlusion_mode = 2;
+                        if (--debug_menu_state.occlusion_mode < 0) {
+                            debug_menu_state.occlusion_mode = DEBUG_OCCLUSION_MODES - 1;
                         }
                     }
                     break;
                 case DEBUG_MODE_BOOKMARK:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
-                        occl_cam_state.no_bookmark = !occl_cam_state.no_bookmark;
+                        debug_menu_state.no_bookmark = !debug_menu_state.no_bookmark;
                     }
                     break;
                 case DEBUG_MODE_INVINCIBLE:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
-                        occl_cam_state.invincible = !occl_cam_state.invincible;
+                        debug_menu_state.invincible = !debug_menu_state.invincible;
                     }
                     break;
                 case DEBUG_MODE_DRAW_DISTANCE:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
-                        if ((occl_cam_state.draw_near = !occl_cam_state.draw_near) != 0) {
+                        if ((debug_menu_state.draw_near = !debug_menu_state.draw_near) != 0) {
                             tfrag_draw_distance = 65536.0f;
                             tie_draw_distance = 64.0f;
                             occl_fog_density_set = 40.0f;
@@ -334,24 +333,24 @@ void update_render_debug_menu(void) {
                     break;
                 case DEBUG_MODE_COLLISION:
                     if (g_controller_state.pressed & PAD_CROSS) {
-                        if (++occl_cam_state.collision_mode >= 3) {
-                            occl_cam_state.collision_mode = 0;
+                        if (++debug_menu_state.collision_mode >= DEBUG_COLLISION_MODES) {
+                            debug_menu_state.collision_mode = 0;
                         }
                     }
                     if (g_controller_state.pressed & PAD_TRIANGLE) {
-                        if (--occl_cam_state.collision_mode < 0) {
-                            occl_cam_state.collision_mode = 2;
+                        if (--debug_menu_state.collision_mode < 0) {
+                            debug_menu_state.collision_mode = DEBUG_COLLISION_MODES - 1;
                         }
                     }
                     break;
                 case DEBUG_MODE_TELEVISION:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
-                        occl_cam_state.television_mode = !occl_cam_state.television_mode;
+                        debug_menu_state.television_mode = !debug_menu_state.television_mode;
                     }
                     break;
                 case DEBUG_MODE_SCREEN:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
-                        if ((occl_cam_state.small_screen = !occl_cam_state.small_screen) != 0) {
+                        if ((debug_menu_state.small_screen = !debug_menu_state.small_screen) != 0) {
                             ViewParams *view = &view_context;
                             view->half_width = IntToFloat(fs_aa_buffer.display_width) * 0.125f;
                             view->half_height = IntToFloat(fs_aa_buffer.display_height) * 0.125f;
@@ -371,38 +370,38 @@ void update_render_debug_menu(void) {
                 case DEBUG_MODE_SCENE:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
-                            occl_cam_state.scene++;
-                            while (occl_cam_state.scene == DEBUG_SCENE_COUNT) {
-                                occl_cam_state.scene = -1;
+                            debug_menu_state.scene++;
+                            while (debug_menu_state.scene == DEBUG_SCENE_COUNT) {
+                                debug_menu_state.scene = -1;
                             }
                         } else {
-                            occl_cam_state.scene--;
-                            while (occl_cam_state.scene < -1) {
-                                occl_cam_state.scene = DEBUG_SCENE_COUNT - 1;
+                            debug_menu_state.scene--;
+                            while (debug_menu_state.scene < -1) {
+                                debug_menu_state.scene = DEBUG_SCENE_COUNT - 1;
                             }
                         }
                     }
-                    if (occl_cam_state.scene >= 0) {
-                        occl_cam_state.next_mode = GAME_MODE_CUTSCENE;
+                    if (debug_menu_state.scene >= 0) {
+                        debug_menu_state.next_mode = GAME_MODE_CUTSCENE;
                     } else {
-                        occl_cam_state.next_mode = GAME_MODE_PLAY;
+                        debug_menu_state.next_mode = GAME_MODE_PLAY;
                     }
                     break;
                 case DEBUG_MODE_SEGMENT:
                     if (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS)) {
                         if (g_controller_state.pressed & PAD_CROSS) {
-                            occl_cam_state.segment++;
-                            while (occl_cam_state.segment == DEBUG_SEGMENT_COUNT) {
-                                occl_cam_state.segment = 0;
+                            debug_menu_state.segment++;
+                            while (debug_menu_state.segment == DEBUG_SEGMENT_COUNT) {
+                                debug_menu_state.segment = 0;
                             }
                         } else {
-                            occl_cam_state.segment--;
-                            while (occl_cam_state.segment < 0) {
-                                occl_cam_state.segment = DEBUG_SEGMENT_COUNT - 1;
+                            debug_menu_state.segment--;
+                            while (debug_menu_state.segment < 0) {
+                                debug_menu_state.segment = DEBUG_SEGMENT_COUNT - 1;
                             }
                         }
                     } else if (g_controller_state.pressed & PAD_CIRCLE) {
-                        int i = occl_cam_state.segment;
+                        int i = debug_menu_state.segment;
                         unsigned char *e = &saved_mission_state[i + g_current_level_index * DEBUG_SEGMENT_COUNT];
                         *e = (*e == 0) ? 255 : 0;
                         debug_mission_state_mirror[i] = *e;
@@ -412,14 +411,14 @@ void update_render_debug_menu(void) {
             break;
         case DEBUG_COLUMN_DRAW:
             if (g_controller_state.pressed & PAD_CROSS) {
-                occl_cam_state.draw_flags ^= 1 << occl_cam_state.row;
+                debug_menu_state.draw_flags ^= 1 << debug_menu_state.row;
             }
             break;
         case DEBUG_COLUMN_AMMO: {
             int limit = 999999;
             int *value;
-            if (occl_cam_state.row < 13) {
-                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[occl_cam_state.row];
+            if (debug_menu_state.row < 13) {
+                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row];
                 limit = vendor_item_prices[k].max_ammo;
                 value = &weapon_ammo_counts[k];
             } else {
@@ -461,13 +460,13 @@ void update_render_debug_menu(void) {
                 *value = limit;
             }
             if (g_controller_state.pressed & PAD_TRIANGLE) {
-                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[occl_cam_state.row]]++;
+                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row]]++;
             }
             if (g_controller_state.pressed & PAD_SQUARE) {
-                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[occl_cam_state.row]]--;
+                gold_weapon_purchased[((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row]]--;
             }
             {
-                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[occl_cam_state.row];
+                unsigned char k = ((unsigned char *)&debug_weapon_item_ids)[debug_menu_state.row];
                 unsigned char *c = &gold_weapon_purchased[k];
                 ItemDef *g = &item_info_table[k];
                 if (g->max_gold < *c) {
@@ -477,7 +476,7 @@ void update_render_debug_menu(void) {
             return;
         }
         case DEBUG_COLUMN_FOG:
-            if (occl_cam_state.row == DEBUG_FOG_NEAR_DISTANCE) {
+            if (debug_menu_state.row == DEBUG_FOG_NEAR_DISTANCE) {
                 if ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1)) {
                     fog_near_distance += 1024.0f;
                 }
@@ -490,7 +489,7 @@ void update_render_debug_menu(void) {
                     fog_near_distance = 0.0f;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_FAR_DISTANCE) {
+            if (debug_menu_state.row == DEBUG_FOG_FAR_DISTANCE) {
                 if ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1)) {
                     fog_far_distance += 1024.0f;
                 }
@@ -503,7 +502,7 @@ void update_render_debug_menu(void) {
                     fog_far_distance = fog_near_distance;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_NEAR_INTENSITY) {
+            if (debug_menu_state.row == DEBUG_FOG_NEAR_INTENSITY) {
                 if ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1)) {
                     fog_near_intensity -= 2.55f;
                 }
@@ -516,7 +515,7 @@ void update_render_debug_menu(void) {
                     fog_near_intensity = 0.0f;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_FAR_INTENSITY) {
+            if (debug_menu_state.row == DEBUG_FOG_FAR_INTENSITY) {
                 if ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1)) {
                     fog_far_intensity -= 2.55f;
                 }
@@ -529,7 +528,7 @@ void update_render_debug_menu(void) {
                     fog_far_intensity = 0.0f;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_RED) {
+            if (debug_menu_state.row == DEBUG_FOG_RED) {
                 if (fog_color_red.r < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_red.r++;
@@ -539,7 +538,7 @@ void update_render_debug_menu(void) {
                     fog_color_red.r--;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_GREEN) {
+            if (debug_menu_state.row == DEBUG_FOG_GREEN) {
                 if (fog_color_green[0] < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_green[0]++;
@@ -549,7 +548,7 @@ void update_render_debug_menu(void) {
                     fog_color_green[0]--;
                 }
             }
-            if (occl_cam_state.row == DEBUG_FOG_BLUE) {
+            if (debug_menu_state.row == DEBUG_FOG_BLUE) {
                 if (fog_color_blue[0] < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
                     fog_color_blue[0]++;
@@ -562,15 +561,15 @@ void update_render_debug_menu(void) {
             ((void (*)(void))UpdateFog)();
             return;
         case DEBUG_COLUMN_MISC:
-            if (occl_cam_state.row == DEBUG_MISC_BATTLE_CAMERA &&
+            if (debug_menu_state.row == DEBUG_MISC_BATTLE_CAMERA &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS))) {
-                occl_cam_state.no_battle_camera = !occl_cam_state.no_battle_camera;
+                debug_menu_state.no_battle_camera = !debug_menu_state.no_battle_camera;
             }
-            if (occl_cam_state.row == DEBUG_MISC_ACTUATOR &&
+            if (debug_menu_state.row == DEBUG_MISC_ACTUATOR &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CROSS))) {
-                occl_cam_state.actuator = !occl_cam_state.actuator;
+                debug_menu_state.actuator = !debug_menu_state.actuator;
             }
-            if (occl_cam_state.row == DEBUG_MISC_SAVE_SAMPLE &&
+            if (debug_menu_state.row == DEBUG_MISC_SAVE_SAMPLE &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
                 extern char camera_sample_path_format;
                 char *fmt = camera_sample_dir;
@@ -597,14 +596,14 @@ void update_render_debug_menu(void) {
                     int fd, size;
 
                     sprintf(path, dev, fmt, g_current_level_index, camera_sample_text_name, camera_sample_path_suffix);
-                    sprintf(line, camera_sample_line_format, func_00120778(gCamera.pos.f[0]),
-                            func_00120778(gCamera.pos.f[1]), func_00120778(gCamera.pos.f[2]));
+                    sprintf(line, camera_sample_line_format, float_to_double(gCamera.pos.f[0]),
+                            float_to_double(gCamera.pos.f[1]), float_to_double(gCamera.pos.f[2]));
                     fd = sceOpen(path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                     if (fd >= 0) {
                         sceLseek(fd, 0, FILE_FROM_END);
                         sceWrite(fd, line, libc_strlen(line));
                         sceClose(fd);
-                        occl_cam_state.sample_saved = 'y';
+                        debug_menu_state.sample_saved = 'y';
                     }
                     samples = camera_sample_points;
                     sprintf(path, dev, fmt, g_current_level_index, camera_sample_bin_name, camera_sample_path_suffix);
@@ -627,7 +626,7 @@ void update_render_debug_menu(void) {
                     }
                 }
             }
-            if (occl_cam_state.row == DEBUG_MISC_SAVE_START &&
+            if (debug_menu_state.row == DEBUG_MISC_SAVE_START &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
                 /* KEPT: char and char[] are addressed differently at -G2. */
                 extern char camera_sample_path_format[];
@@ -637,14 +636,14 @@ void update_render_debug_menu(void) {
 
                 sprintf(path, camera_sample_path_format, camera_sample_dir, g_current_level_index,
                         camera_sample_text_name, camera_sample_path_suffix);
-                sprintf(line, camera_sample_alt_line_format, func_00120778(gCamera.pos.f[0]),
-                        func_00120778(gCamera.pos.f[1]), func_00120778(gCamera.pos.f[2]));
+                sprintf(line, camera_sample_alt_line_format, float_to_double(gCamera.pos.f[0]),
+                        float_to_double(gCamera.pos.f[1]), float_to_double(gCamera.pos.f[2]));
                 fd = sceOpen(path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                 if (fd >= 0) {
                     sceLseek(fd, 0, FILE_FROM_END);
                     sceWrite(fd, line, libc_strlen(line));
                     sceClose(fd);
-                    occl_cam_state.start_saved = 'y';
+                    debug_menu_state.start_saved = 'y';
                 }
             }
             break;
@@ -687,11 +686,11 @@ void project_to_screen(Vec3f *screen, float *place) {
 LINKER_REMNANT("asm/remnants/text", func_001F2550);
 
 /* Does nothing: what is left of the profiler. */
-void noop_core_callback(void) {
+void profile_draw_end(void) {
 }
 
 /* Does nothing, too. */
-void noop_core_callback_secondary(void) {
+void profile_draw_begin(void) {
 }
 
 extern int space_load_in_progress MACRO_ADDR;
@@ -702,9 +701,6 @@ extern int *g_render_packet_cursor MACRO_ADDR;
 extern void SetPalMode(void);
 
 extern volatile int vif_chain_flags MACRO_ADDR;
-
-#define GS_MODE_NTSC 2
-#define GS_MODE_PAL 3
 
 /* Starts the GS, VIF1 and VU1 again, for the television of the country. KEPT: vif_chain_flags is volatile, so its
    store stays before the next call. */
@@ -718,8 +714,8 @@ void reset_graphics(void) {
     sceDmaReset(1);
     InitDma();
     flag = pal_mode;
-    sceGsResetGraph(0, 1, flag ? GS_MODE_PAL : GS_MODE_NTSC, 0);
-    reset_vif1_gif();
+    sceGsResetGraph(GS_RESET_ALL, 1, flag ? GS_MODE_PAL : GS_MODE_NTSC, 0);
+    sceGsResetPath();
     VU1_initChain();
     texture_start = g_gs_texture_allocation_start;
     g_render_packet_cursor = 0;
@@ -730,6 +726,10 @@ void reset_graphics(void) {
 }
 
 __asm__(".section .text\n\tnop\n");
+
+/* What the GIF tags of the VU1 programs draw. */
+#define VU_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_SMOOTH | GS_PRIM_BLEND)
+#define VU_PRIM_FAN (GS_PRIM_TRIANGLE_FAN | GS_PRIM_SMOOTH | GS_PRIM_BLEND)
 
 extern char view_context_field_c0[];
 extern float sky_view_mtx[4][4];
@@ -805,14 +805,14 @@ void update_camera_view_matrices(void) {
     sky_view_mtx[3][3] = 1024.0f;
 }
 
-extern int use_alt_fog;
+extern int camera_is_underwater;
 extern FogPreset water_fog_color_red MACRO_ADDR;
 extern int level_fog_mode MACRO_ADDR;
 extern void UpdateViewContext(void);
 
 /* Gives the fog of the level to the view, or the one for under water, where things also end sooner. */
 void UpdateFog(void) {
-    if (use_alt_fog != 0) {
+    if (camera_is_underwater != 0) {
         view_context.fog_color[0] = water_fog_color_red.r;
         view_context.fog_color[1] = water_fog_color_red.g;
         view_context.fog_color[2] = water_fog_color_red.b;
@@ -959,17 +959,17 @@ void BuildOcclVisibility(void) {
         }
         if (vis == 0) {
             switch (occl_fallback_mode) {
-                case 0:
+                case OCCL_FALLBACK_LAST:
                     if (camera_position_publication_suppressed == 0 && occl_previous_grid != 0) {
                         FastMemCopy(occl_visibility, occl_previous_grid, OCCLUSION_BYTES);
                     } else {
                         FastMemSet(occl_visibility, -1, OCCLUSION_BYTES);
                     }
                     break;
-                case 1:
+                case OCCL_FALLBACK_ALL:
                     FastMemSet(occl_visibility, -1, OCCLUSION_BYTES);
                     break;
-                case 2:
+                case OCCL_FALLBACK_OCTANT:
                     octants = occl_oct;
                     if (octants != 0) {
                         bx = 0.0f < gCamera_cam.pos.f[0] - octants[0];
@@ -992,10 +992,6 @@ void BuildOcclVisibility(void) {
     }
 }
 
-/* Unprototyped deliberately: two call sites need incompatible arg1
-   types (-1 and a pointer) and both callers are byte-exact, so
-   neither may be edited. Codegen is identical either way -- int and
-   pointer are both 32-bit in the same arg register. */
 extern void BuildOcclVisibility(void);
 extern int occl_update NOT_SDA;
 
@@ -1217,27 +1213,27 @@ void UpdateViewContext(void) {
     view->viewport_guard[2] = 1.0f;
     view->viewport_guard[3] = 1.0f;
     view->packet[0] = *(s32 *)&view->fog_far_intensity;
-    view->packet[1] = 0x103E4000;
-    view->packet[2] = 14;
+    view->packet[1] = GIF_PRIM_WORD(1, VU_PRIM | GS_PRIM_TEXTURE | GS_PRIM_FOG);
+    view->packet[2] = GIF_REGS_AD;
     view->packet[3] = 0;
     qzero(view->packets[0]);
 
     packet_view = &view_context;
     packet_view->packets[5][0] = *(s32 *)&packet_view->fog_scale;
-    packet_view->packets[5][1] = 0x303E4000;
-    packet_view->packets[5][2] = 1042;
-    packet_view->packets[5][3] = 0x303EC000;
+    packet_view->packets[5][1] = GIF_PRIM_WORD(3, VU_PRIM | GS_PRIM_TEXTURE | GS_PRIM_FOG);
+    packet_view->packets[5][2] = GS_REGS_TEXTURED_CORNER;
+    packet_view->packets[5][3] = GIF_PRIM_WORD(3, VU_PRIM_FAN | GS_PRIM_TEXTURE | GS_PRIM_FOG);
     packet_view->packets[6][0] = *(s32 *)&packet_view->fog_scale;
-    packet_view->packets[6][1] = 0x302E4000;
-    packet_view->packets[6][2] = 1042;
-    packet_view->packets[6][3] = 0x302EC000;
+    packet_view->packets[6][1] = GIF_PRIM_WORD(3, VU_PRIM | GS_PRIM_TEXTURE);
+    packet_view->packets[6][2] = GS_REGS_TEXTURED_CORNER;
+    packet_view->packets[6][3] = GIF_PRIM_WORD(3, VU_PRIM_FAN | GS_PRIM_TEXTURE);
     packet_view->packets[7][0] = *(s32 *)&packet_view->fog_scale;
-    packet_view->packets[7][1] = 0x20364000;
-    packet_view->packets[7][2] = GS_PRIM_LINE | GS_PRIM_BLEND;
+    packet_view->packets[7][1] = GIF_PRIM_WORD(2, VU_PRIM | GS_PRIM_FOG);
+    packet_view->packets[7][2] = GS_REGS_COLOURED_CORNER;
     packet_view->packets[7][3] = 0;
     packet_view->packets[8][0] = *(s32 *)&packet_view->fog_scale;
-    packet_view->packets[8][1] = 0x20264000;
-    packet_view->packets[8][2] = GS_PRIM_LINE | GS_PRIM_BLEND;
+    packet_view->packets[8][1] = GIF_PRIM_WORD(2, VU_PRIM);
+    packet_view->packets[8][2] = GS_REGS_COLOURED_CORNER;
     packet_view->packets[8][3] = 0;
     qcopy(packet_view->packets[0], packet_view->packets[5]);
     qcopy(packet_view->packets[1], packet_view->viewport_guard);
@@ -1307,11 +1303,6 @@ typedef struct {
     u64 scissor2;
 } GsDrawEnvRegs;
 
-/* The packet of sceGsSetDefLoadImage. */
-typedef struct GsLoadImage {
-    char bytes[96];
-} GsLoadImage;
-
 extern GsDrawEnvRegs draw_env __asm__("D_0013D010");
 extern u64 depth_buffer_register;
 extern u64 masked_depth_buffer_register;
@@ -1375,7 +1366,7 @@ void SetPalMode(void) {
     masked_depth_buffer_register = zbuf | GS_DEPTH_NOT_WRITTEN;
     flush_cache(0);
     PutDrawBufferLarge();
-    append_gif_transfer_packet();
+    clear_large_picture();
     flush_cache(0);
     wait_for_graphics_pipeline_idle(0, 0);
     PutDispBuffer();
@@ -1420,7 +1411,7 @@ void ResetDrawGlobals(void) {
     screen_overlay_enabled = 0;
     draw_unused_reset_flag = 0;
     *(int *)&occl_debug_overlay_enabled = 0;
-    occl_fallback_mode = 0;
+    occl_fallback_mode = OCCL_FALLBACK_LAST;
     surface_height_tiles = 0;
     occl_cell_table = 0;
     occl_cell_count = 0;
@@ -1466,7 +1457,7 @@ extern int screen_color_effect_now SDATA(screen_color_effect_now); /* Stripes * 
 extern char *level_sky_effect_data MACRO_ADDR;
 extern int draw_force_gif_transfer[];
 extern int draw_enable_mask_f __asm__("D_0015F534") MACRO_ADDR;
-extern int font_state MACRO_ADDR;
+extern int loaded_vu1_program MACRO_ADDR;
 extern unsigned char subtitles_enabled[] MACRO_ADDR;
 extern float gFade MACRO_ADDR;
 extern float white_fade_level MACRO_ADDR;
@@ -1508,10 +1499,10 @@ extern void dispatch_callback_list_2(void);
 extern void DoGifPaging(void);
 
 extern void draw_fogged_fullscreen_sprite(char *);
-extern void draw_debug_font(void);
+extern void draw_world_texts(void);
 extern void dispatch_callback_list_3(void);
 
-extern void dispatch_callback_list_1(void);
+extern void run_draw_callbacks(void);
 
 extern void draw_light_quads(void);
 
@@ -1523,22 +1514,23 @@ extern void emit_rgba_draw_packet(int, int, int, int);
 extern void draw_screen_effect(void);
 
 /* Draws the whole frame: the sky and the level, the mobys, the effects, the HUD, and the colours over the screen.
+   The profiler calls between the parts are for debugging.
    While the VU1 draws one part, the EE works out the light of the next one.
    Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/draw_debug_profiler.c, draw_debug_profiler. */
-void DrawDebugProfiler(void) {
+void draw_whole_frame(void) {
     float ticks;
     float div;
 
-    if (level_sky_effect_data == 0 || *(short *)(level_sky_effect_data + 4) != 0 ||
+    if (level_sky_effect_data == 0 || ((Sky *)level_sky_effect_data)->is_new != 0 ||
         ((draw_enable_mask_f ^ DRAW_SKY) & DRAW_SKY) || draw_config[DRAW_CONFIG_SKY] == 0 ||
         draw_force_gif_transfer[0] != 0) {
-        append_gif_transfer_packet();
+        clear_large_picture();
     }
     update_camera_view_matrices();
     free_moby_blend_slots();
     UpdateOcclusion();
     ResetGsRegisters();
-    font_state = -1;
+    loaded_vu1_program = VU_PROGRAM_NONE;
     ProfileMarker_End_a(render_setup_label, 15);
     ProfileMarker_Begin_a(render_setup_label, 15);
     if (level_sky_effect_data != 0 && (draw_enable_mask_f & DRAW_SKY)) {
@@ -1578,7 +1570,7 @@ void DrawDebugProfiler(void) {
     }
     if (draw_enable_mask_f & DRAW_EFFECTS) {
         SetupGifPaging(1);
-        draw_debug_font();
+        draw_world_texts();
         DoGifPaging();
     }
     if (draw_config[DRAW_CONFIG_CALLBACKS] != 0 && draw_callback4_count != 0) {
@@ -1593,9 +1585,10 @@ void DrawDebugProfiler(void) {
     }
     append_dma_tag(CHAIN_PART_DONE(CHAIN_MOBYS));
     SetupGifPaging(0);
-    if ((draw_enable_mask_f & DRAW_EFFECTS) && draw_config[DRAW_CONFIG_MOBY_PROGRAM] != 0 && font_state != 6) {
+    if ((draw_enable_mask_f & DRAW_EFFECTS) && draw_config[DRAW_CONFIG_MOBY_PROGRAM] != 0 &&
+        loaded_vu1_program != VU_PROGRAM_MOBYS) {
         VU1_addDataRef(moby_vu1_data, moby_vu1_data_qwc);
-        font_state = 6;
+        loaded_vu1_program = VU_PROGRAM_MOBYS;
     }
     ProfileMarker_Begin_a(vu_effects_label, 4);
     ProfileMarker_End_a(vu_effects_label, 4);
@@ -1603,7 +1596,7 @@ void DrawDebugProfiler(void) {
         vu1_gs_regs_alt();
         if (draw_config[DRAW_CONFIG_CALLBACKS] != 0) {
             if (draw_callback_count != 0) {
-                dispatch_callback_list_1();
+                run_draw_callbacks();
             }
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
             draw_lens_flare();
@@ -1617,7 +1610,7 @@ void DrawDebugProfiler(void) {
             vu1_gs_regs_alt();
             flush_cache(0);
             PartProc();
-            font_state = 8;
+            loaded_vu1_program = VU_PROGRAM_PARTS;
         }
         ProfileMarker_End_a(part_draw_label, 8);
         ProfileMarker_Begin_a(part_draw_label, 8);
@@ -1627,7 +1620,7 @@ void DrawDebugProfiler(void) {
                 dispatch_callback_list_4();
             }
             if (g_game_mode == GAME_MODE_PLAY) {
-                append_billboard_batch();
+                draw_glow_billboards();
             }
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
             render_queued_rotated_sprites();
@@ -1640,7 +1633,7 @@ void DrawDebugProfiler(void) {
     }
     ProfileMarker_Begin_a(aa_blur_label, 15);
     vu1_gs_regs_alt();
-    if (draw_enable_mask_f & 0x10000) {
+    if (draw_enable_mask_f & DRAW_EMPTY_HOOK) {
         noop_graphics_callback();
     }
     if ((draw_enable_mask_f & DRAW_HUD) && draw_config[DRAW_CONFIG_HUD] != 0) {
@@ -1657,7 +1650,7 @@ void DrawDebugProfiler(void) {
     if (draw_enable_mask_f & DRAW_OVERLAYS) {
         if (draw_config[DRAW_CONFIG_OVERLAYS] != 0) {
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
-            if (use_alt_fog != 0) {
+            if (camera_is_underwater != 0) {
                 emit_rgba_draw_packet(underwater_screen_tint_r[0], underwater_screen_tint_g[0],
                                       underwater_screen_tint_b[0], underwater_screen_tint_a[0]);
             }
@@ -1697,8 +1690,8 @@ void DrawDebugProfiler(void) {
     if (draw_enable_mask_f & DRAW_TIES) {
         if (draw_config[DRAW_CONFIG_TIE_LIGHT] != 0) {
             if (pal_mode != 0) {
-                register_entity_render_resources();
-                copy_render_buffer_pair();
+                light_ties_both_halves();
+                patch_tie_gifs_both_halves();
             } else {
                 LightTies(tie_light_data);
                 PatchTieGifs();
@@ -1724,17 +1717,17 @@ void DrawDebugProfiler(void) {
         ProfileMarker_End_a(moby_patch_label, 3);
     }
     UpdateFog_v();
-    occl_fallback_mode = 0;
+    occl_fallback_mode = OCCL_FALLBACK_LAST;
 }
 
-extern void DrawDebugProfiler(void);
+extern void draw_whole_frame(void);
 
 /* Draws a frame without the HUD, unless the flight through space is being loaded. */
-void prepare_debug_profiler_render(void) {
+void draw_frame_without_hud(void) {
     if (space_load_in_progress == 0) {
-        append_gif_transfer_packet();
+        clear_large_picture();
         *(int *)&draw_enable_mask = DRAW_GAME_SCENE;
-        DrawDebugProfiler();
+        draw_whole_frame();
     }
 }
 
@@ -1855,23 +1848,23 @@ u64 func_001F4868_r(s32 index) {
         image_address = g_gs_texture_allocation_cursor + GS_PALETTE_SIZE;
         image_block = image_address >> 8;
         uploads = pending_texture_upload_count;
-        tex0 = ((u64)(1 << ((buffer_width_log2 <= -1) ? 0 : buffer_width_log2)) << 14);
+        tex0 = GS_TEX0_BUFFER_WIDTH(1 << ((buffer_width_log2 <= -1) ? 0 : buffer_width_log2));
         tex0 |= image_block;
-        width_bits = ((s64)((u64)(u16)texture->width_log2 << 48) >> 22) | 0x1300000;
+        width_bits = ((s64)((u64)(u16)texture->width_log2 << 48) >> 22) | (s64)GS_TEX0_PIXELS(GS_PIXELS_8);
         tex0 |= width_bits;
         tex0 |= (s64)((u64)(u16)texture->height_log2 << 48) >> 18;
-        palette_bits = (u64)palette_block << 37;
-        palette_bits |= (u64)1 << 34;
+        palette_bits = GS_TEX0_PALETTE_BLOCK(palette_block);
+        palette_bits |= GS_TEX0_HAS_ALPHA;
         width_log2 += texture->height_log2;
         tex0 |= palette_bits;
-        tex0 |= (u64)1 << 63;
+        tex0 |= GS_TEX0_LOAD_PALETTE;
         g_gs_texture_allocation_cursor = image_address + (1 << width_log2);
         texture->tex0 = tex0;
         if (uploads < MAX_TEXTURE_UPLOADS) {
             upload = &pending_texture_uploads[uploads];
             upload->clut_data = level_texture_payload_address + texture->palette * 16;
             upload->cbp = palette_block;
-            upload->unk4 = 0;
+            upload->unk_04 = 0;
             *(s32 *)((u8 *)pending_texture_uploads + uploads * 16 + 8) = /* KEPT: image_data */
                 level_texture_payload_address + texture->image * 16;
             upload->tw = (u8)texture->width_log2;
@@ -1907,7 +1900,7 @@ void AddDrawCallback(DrawCallback fn, void *arg) {
 }
 
 /* Draws the effects of the first list. */
-void dispatch_callback_list_1(void) {
+void run_draw_callbacks(void) {
     int i;
     for (i = 0; i < draw_callback_count; i++) {
         draw_callback_funcs[i](draw_callback_args[i]);
@@ -1931,7 +1924,7 @@ void dispatch_callback_list_3(void) {
 }
 
 /* Calls fn(arg) after the parts of this frame. */
-void enqueue_callback_list_4(DrawCallback fn, void *arg) {
+void add_draw_callback_after_particles(DrawCallback fn, void *arg) {
     int count = draw_callback2_count;
     if (count < DRAW_CALLBACKS) {
         draw_callback2_funcs[count] = fn;
@@ -1956,7 +1949,7 @@ typedef struct LightSpot {
 extern QuadCorner light_quad_vertex_template[4]; /* x, y, then the place in the texture */
 extern LightSpot effect_quad_entries[];
 
-/* GetEffectTex as it really returns: the 64-bit TEX0 (for the callers that keep it whole). */
+/* GetEffectTex with the 64 bits that it returns. Other files have it with 32. */
 extern long GetEffectTex64(int) __asm__("func_001F4868");
 
 /* Draws the spots of light. Each corner is moved along the normal so that the quad lies flat on it. */
@@ -1966,7 +1959,7 @@ void draw_light_quads(void) {
     int i;
     int j;
 
-    quad.tex0 = GetEffectTex(0);
+    quad.tex0 = GetEffectTex(EFFECT_TEXTURE_LIGHT);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = GS_CLAMP_EDGE;
     quad.alpha = GS_BLEND_FIXED(128) | GS_BLEND_MIX;
@@ -2014,7 +2007,7 @@ void FadeToBlack(int frames) {
     if (frames_left >= 0) {
         do {
             PutDrawBufferLarge();
-            append_gif_transfer_packet();
+            clear_large_picture();
             emit_rgba_draw_packet(0, 0, 0, 128);
             PutDrawBufferSmall();
 
@@ -2042,7 +2035,7 @@ void FadeToBlack(int frames) {
     game_frame_counter = game_frame_counter + 1;
     VU1_initChain();
     PutDrawBufferLarge();
-    append_gif_transfer_packet();
+    clear_large_picture();
 }
 
 extern CutsceneState render_sequence;
@@ -2104,8 +2097,6 @@ extern char rect_overlay_gif_regs_b[];
 
 #define LETTERBOX_LINES 24
 #define LETTERBOX_DEPTH ((long)0xFFFFF3 << 32)
-/* The low half of a GIF tag: that many times, and the last one in the packet. */
-#define GIF_WITH_COUNT(n) (0x8000 | (n))
 
 /* Draws the black bars of the cutscenes at the top and the bottom of the screen. They move in and out one line in
    each frame. */
@@ -2135,7 +2126,7 @@ void draw_letterbox_bars(void) {
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
         qcopy(g_render_packet_cursor, rect_overlay_gif_regs_a);
-        *(short *)(base + 4) = GIF_WITH_COUNT(1);
+        SET_LAST_GIF_COUNT(base + 4, 1);
     }
     {
         int *base = g_render_packet_cursor;
@@ -2149,7 +2140,7 @@ void draw_letterbox_bars(void) {
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
         qcopy(g_render_packet_cursor, rect_overlay_gif_regs_b);
-        *(short *)(base + 4) = GIF_WITH_COUNT(8);
+        SET_LAST_GIF_COUNT(base + 4, 8);
     }
     {
         int *base = g_render_packet_cursor;
@@ -2167,13 +2158,6 @@ void draw_letterbox_bars(void) {
     }
     g_render_packet_cursor = (int *)((char *)g_render_packet_cursor + 64);
 }
-
-/* A colour over the whole screen. */
-typedef struct ScreenTint {
-    int unk00;
-    int color; /* 0x04 nothing is drawn when its alpha is 0 */
-    long blend; /* 0x08 for the ALPHA register, 0 to keep it */
-} ScreenTint;
 
 /* A colour over the whole screen, and stripes of two other colours in turn. */
 typedef struct ScreenStripes {
@@ -2211,7 +2195,7 @@ void draw_screen_effect(void) {
     if (blend != 0) {
         VU1_addGSregister(GS_REG_ALPHA, blend & GS_BLEND_BITS);
     }
-    color = STRIPES->all.color;
+    color = STRIPES->all.color.rgba;
     if (HAS_ALPHA(color)) {
         DrawRectOverlay_FiiiiUl(0, height, 0, fs_aa_buffer.display_width, (unsigned long)((long)color << 32) >> 32);
     }
@@ -2252,10 +2236,9 @@ void draw_fogged_fullscreen_sprite(char *tint_data) {
     if (blend != 0) {
         VU1_addGSregister(GS_REG_ALPHA, blend & GS_BLEND_BITS);
     }
-    if (HAS_ALPHA(tint->color) != 0) {
+    if (HAS_ALPHA(tint->color.rgba) != 0) {
         VU1_addGSregister(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
-        DrawRectOverlay_FiiiiUl(0, fs_aa_buffer.display_height, 0, fs_aa_buffer.display_width,
-                                *(unsigned int *)&tint->color);
+        DrawRectOverlay_FiiiiUl(0, fs_aa_buffer.display_height, 0, fs_aa_buffer.display_width, tint->color.rgba);
         VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
     }
     if (tint->blend != 0) {
@@ -2283,7 +2266,7 @@ void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long color
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
         qcopy(g_render_packet_cursor, rect_overlay_gif_regs_a);
-        *(short *)(base + 4) = GIF_WITH_COUNT(1);
+        SET_LAST_GIF_COUNT(base + 4, 1);
     }
     {
         int *base = g_render_packet_cursor;
@@ -2297,7 +2280,7 @@ void DrawRectOverlay_FiiiiUl(int y0, int y1, int x0, int x1, unsigned long color
         int *base = g_render_packet_cursor;
         g_render_packet_cursor = base + 4;
         qcopy(g_render_packet_cursor, rect_overlay_gif_regs_b);
-        *(short *)(base + 4) = GIF_WITH_COUNT(4);
+        SET_LAST_GIF_COUNT(base + 4, 4);
     }
     {
         int *base = g_render_packet_cursor;
@@ -2355,7 +2338,7 @@ void DrawTexturedQuad(int x, int y, int width, int height, int u, int v, int u_w
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-/* The same, but the place on the screen may be a part of a pixel. */
+/* As DrawTexturedQuad, but the place on the screen may be a part of a pixel. */
 void append_subpixel_textured_screen_quad(float x, float y, float width, float height, int u, int v, int u_width,
                                           int v_height, unsigned long color, unsigned long tex0) {
     int x0 = truncate_float_to_s32_r(x * 16.0f) + g_screen_extent[4] - 8;
@@ -2397,10 +2380,9 @@ extern char textured_rectangle_packet_header_template[];
 /* About what can be on the screen, in 1/16 of a pixel. */
 #define GS_XY_START 28672
 #define GS_XY_END 36864
-#define GS_CLAMP_REGION 0xA
 
-/* The same, but nothing is drawn when it is not on the screen, and the pixels next to this part of the texture never
-   show. */
+/* As append_subpixel_textured_screen_quad, but nothing is drawn when it is not on the screen, and the pixels next to
+   this part of the texture never show. */
 void emit_textured_rectangle(float x, float y, float width, float height, int u, int v, int u_width, int v_height,
                              unsigned long color, unsigned long tex0) {
     int x0 = truncate_float_to_s32_r(x * 16.0f) + g_screen_extent[4] - 8;
@@ -2432,7 +2414,7 @@ void emit_textured_rectangle(float x, float y, float width, float height, int u,
     g_render_packet_cursor = base + 8;
     p[0] = tex0;
     p[1] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
-    p[2] = GS_CLAMP_REGION | ((long)u << 4) | ((long)u_end << 14) | ((long)v << 24) | ((long)v_bottom << 34);
+    p[2] = GS_CLAMP_REGION(u, u_end, v, v_bottom);
     p[3] = color;
     p[4] = (v << 20) + u_left;
     p[5] = GS_XYZ(x0, y0, SCREEN_FRONT);
@@ -2448,18 +2430,6 @@ void emit_textured_rectangle(float x, float y, float width, float height, int u,
 }
 
 extern ScreenExtent g_screen_extent_r __asm__("D_0013E600");
-struct DmaTag {
-    u32 tag;
-    u32 addr;
-    u32 vif0;
-    u32 vif1;
-};
-union PacketCursor {
-    struct DmaTag *tag;
-    s32 *words;
-    u8 *bytes;
-    s32 addr;
-};
 extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
@@ -2754,14 +2724,14 @@ extern void FontPrint_v(void *, void *, void *, void *, void *, long, unsigned c
 
 /* Draws a text in the normal font. */
 void FontPrintLarge(void *x, void *y, void *color, void *text, void *count) {
-    long tex0 = GetEffectTex64(1);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
     FontPrint_v(x, y, color, text, count, tex0, normal_font_metrics);
 }
 
 /* Draws a text in the small font. */
 void FontPrintSmall(void *x, void *y, void *color, void *text, void *count) {
-    long tex0 = GetEffectTex64(2);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
     FontPrint_v(x, y, color, text, count, tex0, small_font_metrics);
 }
@@ -2772,15 +2742,14 @@ extern s32 font_window_active MACRO_ADDR;
 extern s32 font_palette_colors[];
 
 extern void emit_textured_rectangle_r(f32, f32, f32, f32, s32, s32, s32, s32, u64, s64) __asm__("func_001F5BB8");
-void process_bgm_display_text_event(u64 color, u8 *s, f32 x, s32 n, s64 tex, struct Glyph *g, f32 y, f32 scale);
+void draw_text_scaled(u64 color, u8 *s, f32 x, s32 n, s64 tex, struct Glyph *g, f32 y, f32 scale);
 
 /* Draws a text on one line, in any size and at any part of a pixel.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/audio/music/process_bgm_display_text_event.c, process_bgm_display_text_event.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/audio/music/process_bgm_display_text_event.c, process_bgm_display_text_event. */
-void process_bgm_display_text_event(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y,
-                                    f32 scale) {
+void draw_text_scaled(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y, f32 scale) {
     u8 *cursor;
     s32 i;
     f32 size;
@@ -2844,7 +2813,7 @@ extern int measure_text_width_small(unsigned char *, int);
 /* Draws a text in the normal font that ends at x. */
 void font_print_right(char *x, void *y, void *color, unsigned char *text, int count) {
     char *left = x - measure_text_width_regular(text, count);
-    long tex0 = GetEffectTex64(1);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
     FontPrint_v(left, y, color, text, (void *)count, tex0, normal_font_metrics);
 }
@@ -2852,7 +2821,7 @@ void font_print_right(char *x, void *y, void *color, unsigned char *text, int co
 /* Draws a text in the small font that ends at x. */
 void font_print_right_small(char *x, void *y, void *color, unsigned char *text, int count) {
     char *left = x - measure_text_width_small(text, count);
-    long tex0 = GetEffectTex64(2);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
     FontPrint_v(left, y, color, text, (void *)count, tex0, small_font_metrics);
 }
@@ -2860,7 +2829,7 @@ void font_print_right_small(char *x, void *y, void *color, unsigned char *text, 
 /* Draws a text in the large font that ends at x. */
 void font_print_right_large(char *x, void *y, void *color, unsigned char *text, int count) {
     char *left = x - measure_text_width_large(text, count);
-    long tex0 = GetEffectTex64(3);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_LARGE);
 
     FontPrint_v(left, y, color, text, (void *)count, tex0, large_font_metrics);
 }
@@ -2868,7 +2837,7 @@ void font_print_right_large(char *x, void *y, void *color, unsigned char *text, 
 /* Draws a text in the normal font with its middle at x. Returns where it starts. */
 int FontPrintCenter(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_regular((unsigned char *)text, count) >> 1);
-    long tex0 = GetEffectTex64(1);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
     FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, normal_font_metrics);
     return left;
@@ -2877,7 +2846,7 @@ int FontPrintCenter(int x, int y, int color, int text, int count) {
 /* Draws a text in the small font with its middle at x. */
 int FontPrintCenterSmall(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_small((unsigned char *)text, count) >> 1);
-    long tex0 = GetEffectTex64(2);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_SMALL);
 
     FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, small_font_metrics);
     return left;
@@ -2886,7 +2855,7 @@ int FontPrintCenterSmall(int x, int y, int color, int text, int count) {
 /* Draws a text in the large font with its middle at x. */
 int FontPrintCenterLarge(int x, int y, int color, int text, int count) {
     int left = x - (measure_text_width_large((unsigned char *)text, count) >> 1);
-    long tex0 = GetEffectTex64(3);
+    long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT_LARGE);
 
     FontPrint_v((void *)left, (void *)y, (void *)color, (void *)text, (void *)count, tex0, large_font_metrics);
     return left;
@@ -3005,9 +2974,8 @@ void FontPrintWindow(void *window_data, long color, void *text_data, int count, 
                     x = (win->x - (width >> 1)) + win->x_part * (1.0f / 16.0f);
                 else
                     x = win->x + win->x_part * (1.0f / 16.0f);
-                process_bgm_display_text_event(font_palette_colors[line_color[line]], text + line_start[line], x,
-                                               length, tex0, (struct Glyph *)glyphs, y + win->y_part * (1.0f / 16.0f),
-                                               1.0f);
+                draw_text_scaled(font_palette_colors[line_color[line]], text + line_start[line], x, length, tex0,
+                                 (struct Glyph *)glyphs, y + win->y_part * (1.0f / 16.0f), 1.0f);
             } else if (win->flags & FONT_WINDOW_CENTER_X) {
                 FontPrint_v((void *)(win->x - (width >> 1)), (void *)y, (void *)font_palette_colors[line_color[line]],
                             text + line_start[line], (void *)length, tex0, glyphs);
@@ -3023,14 +2991,14 @@ void FontPrintWindow(void *window_data, long color, void *text_data, int count, 
 
 /* Draws a text in a box, in the normal font. */
 void font_print_window_regular(void *window, void *color, void *text, void *count) {
-    int tex0 = GetEffectTex(1);
+    int tex0 = GetEffectTex(EFFECT_TEXTURE_FONT);
 
     FontPrintWindow(window, color, text, count, tex0, normal_font_metrics);
 }
 
 /* Draws a text in a box, in the small font. */
 void font_print_window_small(void *window, void *color, void *text, void *count) {
-    int tex0 = GetEffectTex(2);
+    int tex0 = GetEffectTex(EFFECT_TEXTURE_FONT_SMALL);
 
     FontPrintWindow(window, color, text, count, tex0, small_font_metrics);
 }
@@ -3056,50 +3024,51 @@ void FontSetWindow(void *window_data, int top, int bottom, int left, int right, 
 }
 
 extern int frame_size[];
-#define PK ((unsigned char *)g_render_packet_cursor)
+#define FRAME_ROW_SIZE 2048 /* 512 pixels of 32 bits */
+#define UPLOAD_ROWS 128     /* at a time */
 
-/* Sends a picture from the main memory to the one that is drawn, in pieces of 128 times 2048 bytes. */
+/* Sends a picture from the main memory to the one that is drawn, in pieces of UPLOAD_ROWS rows. */
 void queue_framebuffer_upload(unsigned int source) {
     int remaining = frame_size[0];
     int destination = draw_buffer_address >> 8;
-    unsigned long pages;
+    unsigned long rows;
     unsigned long quadwords;
     unsigned char *packet;
     unsigned long *words;
 
     do {
-        pages = (long)remaining;
-        if (pages > 128)
-            pages = 128;
-        *(unsigned int *)(PK + 0) = DMA_CNT(6);
-        remaining -= 128;
-        *(unsigned int *)(PK + 4) = 0;
-        *(unsigned int *)(PK + 8) = 0;
-        *(unsigned int *)(PK + 12) = VIF_DIRECT(6);
-        packet = PK;
-        g_render_packet_cursor = (int *)(packet + 16);
-        quadwords = (unsigned long)pages << 7;
-        words = (unsigned long *)(packet + 16);
-        words[0] = 0x4000000000000001UL;
-        words[1] = 0x0eeeeeee;
-        words[2] = ((unsigned long)(unsigned int)destination << 32) | 0x8000000000000UL;
+        rows = (long)remaining;
+        if (rows > UPLOAD_ROWS)
+            rows = UPLOAD_ROWS;
+        g_render_packet_cursor_r.tag->tag = DMA_CNT(6);
+        remaining -= UPLOAD_ROWS;
+        g_render_packet_cursor_r.tag->addr = 0;
+        g_render_packet_cursor_r.tag->vif0 = 0;
+        g_render_packet_cursor_r.tag->vif1 = VIF_DIRECT(6);
+        packet = g_render_packet_cursor_r.bytes;
+        g_render_packet_cursor_r.bytes = packet + sizeof(struct DmaTag);
+        quadwords = (unsigned long)rows << 7;
+        words = (unsigned long *)(packet + sizeof(struct DmaTag));
+        words[0] = GIF_AD_FOUR;
+        words[1] = GIF_REGS_AD_ALL;
+        words[2] = GS_COPY_TO((unsigned int)destination, 512 / 64);
         words[3] = GS_REG_BITBLTBUF;
         words[4] = 0;
         words[5] = GS_REG_TRXPOS;
-        words[6] = ((unsigned long)pages << 32) | 512;
+        words[6] = GS_COPY_SIZE(512, rows);
         words[7] = GS_REG_TRXREG;
         words[8] = 0;
         words[9] = GS_REG_TRXDIR;
-        words[10] = quadwords | 0x0800000000008000UL;
+        words[10] = quadwords | (GIF_IMAGE | GIF_LAST);
         words[11] = 0;
-        g_render_packet_cursor = (int *)(packet + 112);
-        *(unsigned int *)(packet + 112) = (unsigned int)(long)(int)(quadwords | DMA_REF(0));
-        *(unsigned int *)(PK + 4) = source;
-        source += (int)(pages * 2048);
-        destination += (int)(pages * 8);
-        *(unsigned int *)(PK + 8) = 0;
-        *(unsigned int *)(PK + 12) = (unsigned int)quadwords | VIF_DIRECT(0);
-        g_render_packet_cursor = (int *)(PK + 16);
+        g_render_packet_cursor_r.bytes = packet + 112;
+        ((struct DmaTag *)(packet + 112))->tag = (unsigned int)(long)(int)(quadwords | DMA_REF(0));
+        g_render_packet_cursor_r.tag->addr = source;
+        source += (int)(rows * FRAME_ROW_SIZE);
+        destination += (int)(rows * (FRAME_ROW_SIZE / 256));
+        g_render_packet_cursor_r.tag->vif0 = 0;
+        g_render_packet_cursor_r.tag->vif1 = (unsigned int)quadwords | VIF_DIRECT(0);
+        g_render_packet_cursor_r.tag++;
     } while (remaining > 0);
     VU1_texFlush();
 }
@@ -3109,7 +3078,23 @@ extern unsigned short font_vu_program_tag NOT_SDA;
 extern char font_vu_program[];
 extern char camera_position[];
 
-#define FONT_VU_PROGRAM 7 /* font_state: which program the VU1 has */
+/* The packet with the constants of the VU1 program of the font. */
+struct FontConstants {
+    struct DmaTag tag; /* 0x00 */
+    int unpack[4]; /* 0x10 VIF codes; what follows goes to FONT_CONSTANTS_AT */
+    float screen_matrix[16]; /* 0x20 from the units of the text to the view */
+    float clip_matrix[16]; /* 0x60 -1 to 1 is the area that may be drawn */
+    int gif_tag[3]; /* 0xA0 */
+    float fog_scale; /* 0xAC */
+    float scale[4]; /* 0xB0 */
+    float offset[4]; /* 0xC0 */
+    float fog_far_intensity; /* 0xD0 */
+    float fog_near_intensity;
+    int padD8[2];
+    int start[4]; /* 0xE0 VIF codes: where the two buffers are, and where the program starts */
+};
+#define FONT_CONSTANTS_AT 932
+#define FONT_BUFFER 466 /* the second one; the first is at 0 */
 
 /* Sends the VU1 program of the font when another one is there, then its matrices, the place on the screen and the
    fog. The depth moves by font_depth_bias, so that a text is in front of what it lies on. */
@@ -3117,52 +3102,52 @@ void font_queue_vu_state(void) {
     float to_view[16];
     char *eye;
     ViewParams *view;
-    int *base;
-    int *p;
+    struct FontConstants *packet;
+    void *p;
 
     set_scale_matrix(to_view, 1024.0f);
     eye = camera_position;
     FastVecScale(&to_view[12], eye, -1024.0f);
     to_view[15] = 1.0f;
-    if (font_state != FONT_VU_PROGRAM) {
+    if (loaded_vu1_program != VU_PROGRAM_FONT) {
         VU1_addDataRef(font_vu_program, font_vu_program_tag);
-        font_state = FONT_VU_PROGRAM;
+        loaded_vu1_program = VU_PROGRAM_FONT;
     }
-    g_render_packet_cursor[0] = DMA_CNT(0);
-    g_render_packet_cursor[1] = 0;
-    g_render_packet_cursor[2] = VIF_FLUSH;
-    g_render_packet_cursor[3] = VIF_STCYCL(4, 4);
-    base = g_render_packet_cursor;
-    base[4] = 0;
-    base[5] = 0;
-    base[6] = 0;
-    base[7] = VIF_UNPACK_V4_32(12, 932);
-    p = base + 8;
-    multiply_matrix(p, eye - 256, to_view);
-    *(float *)(p + 14) += *(float *)&font_depth_bias;
-    p = base + 24;
-    multiply_matrix(p, eye - 128, to_view);
-    *(float *)(p + 14) += *(float *)&font_depth_bias;
+    g_render_packet_cursor_r.tag->tag = DMA_CNT(0);
+    g_render_packet_cursor_r.tag->addr = 0;
+    g_render_packet_cursor_r.tag->vif0 = VIF_FLUSH;
+    g_render_packet_cursor_r.tag->vif1 = VIF_STCYCL(4, 4);
+    packet = (struct FontConstants *)g_render_packet_cursor_r.tag;
+    packet->unpack[0] = 0;
+    packet->unpack[1] = 0;
+    packet->unpack[2] = 0;
+    packet->unpack[3] = VIF_UNPACK_V4_32(12, FONT_CONSTANTS_AT);
+    p = packet->screen_matrix;
+    multiply_matrix(p, CAMERA_FROM(eye, pos, view_matrix), to_view);
+    ((float *)p)[14] += *(float *)&font_depth_bias;
+    p = packet->clip_matrix;
+    multiply_matrix(p, CAMERA_FROM(eye, pos, clip_matrix), to_view);
+    ((float *)p)[14] += *(float *)&font_depth_bias;
     view = &view_context;
-    base[40] = 0x8000;
-    base[41] = 0x303EC000;
-    base[42] = 1042;
-    *(float *)(base + 43) = view->fog_scale;
-    p = base + 44;
+    packet->gif_tag[0] = GIF_LAST;
+    packet->gif_tag[1] = GIF_PRIM_WORD(3, VU_PRIM_FAN | GS_PRIM_TEXTURE | GS_PRIM_FOG);
+    packet->gif_tag[2] = GS_REGS_TEXTURED_CORNER;
+    packet->fog_scale = view->fog_scale;
+    p = packet->scale;
     qcopy(p, view->scale);
-    p = base + 48;
+    p = packet->offset;
     qcopy(p, view->offset);
-    *(float *)(base + 52) = view->fog_far_intensity;
-    *(float *)(base + 53) = view->fog_near_intensity;
-    base[54] = 0;
-    base[55] = 0;
-    base[56] = VIF_BASE(0);
-    base[57] = VIF_OFFSET(466);
-    base[58] = VIF_MSCALF(0);
-    base[59] = 0;
-    p = base + 60;
-    g_render_packet_cursor[0] |= ((char *)p - (char *)g_render_packet_cursor >> 4) - 1;
-    g_render_packet_cursor = p;
+    packet->fog_far_intensity = view->fog_far_intensity;
+    packet->fog_near_intensity = view->fog_near_intensity;
+    packet->padD8[0] = 0;
+    packet->padD8[1] = 0;
+    packet->start[0] = VIF_BASE(0);
+    packet->start[1] = VIF_OFFSET(FONT_BUFFER);
+    packet->start[2] = VIF_MSCALF(0);
+    packet->start[3] = 0;
+    p = packet + 1;
+    g_render_packet_cursor_r.tag->tag |= ((char *)p - (char *)g_render_packet_cursor_r.tag >> 4) - 1;
+    g_render_packet_cursor_r.tag = p;
     vu1_gs_regs_font();
 }
 
@@ -3213,7 +3198,7 @@ extern short font_depth_bias; /* SDA, gp -0x78B8 */
 extern void font_queue_vu_state(void);
 
 /* Draws the quads of text that stand in the level, if there are any. */
-void draw_debug_font(void) {
+void draw_world_texts(void) {
     if (font_quad_count != 0) {
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         VU1_addGSregister(GS_REG_TEX1, 0x61);

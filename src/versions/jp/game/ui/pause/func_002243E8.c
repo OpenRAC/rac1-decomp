@@ -89,7 +89,7 @@ int loading_data_menu(MenuScreen *screen) {
         if (card->card[0].type != 2) {
             return 0;
         }
-        if (screen->data.save.flags & SAVE_REPEATS) {
+        if (screen->data.save.flags & SAVE_ONLY_BUTTONS) {
             PadState *pad = &g_controller_state;
             pressed = pad->raw_pressed;
         } else {
@@ -113,7 +113,7 @@ int loading_data_menu(MenuScreen *screen) {
                     MenuSystem *menu;
 
                     Moby_PlaySound(0, 17, screen->moby);
-                    card->xC8 = 0;
+                    card->chosen_card = 0;
                     card->card[0].save_index = screen->data.save.slot;
                     if (card->job < 0) {
                         card->job_card = 0;

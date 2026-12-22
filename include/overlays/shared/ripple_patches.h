@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void func_L01_002B8E20(void *, void *);
-extern void func_L01_002B8C00(void *, s32);
+extern void pool_bind_tile(void *, void *);
+extern void pool_init_tiles(void *, s32);
 
 #endif /* OVERLAYS_SHARED_RIPPLE_PATCHES_H */

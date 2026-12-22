@@ -9,15 +9,19 @@ enum DoomBotState {
     DOOM_BOT_STARTS = 0,
     DOOM_BOT_WAITS = 1, /* for its animation */
     DOOM_BOT_STANDS = 2,
+    DOOM_BOT_STATE_3 = 3, /* as STANDS; nothing sets it */
     DOOM_BOT_RUNS = 4, /* after its target */
     DOOM_BOT_WALKS = 5,
     DOOM_BOT_TURNS = 6, /* before a hop */
     DOOM_BOT_HOPS = 7,
     DOOM_BOT_FLUNG = 8, /* bumped into something */
+    DOOM_BOT_STATE_9 = 9, /* as WAITS; nothing sets this one and the next */
+    DOOM_BOT_STATE_10 = 10,
     DOOM_BOT_EXPLODES = 11,
     DOOM_BOT_NOTICES = 12, /* found a target; then it runs */
     DOOM_BOT_OFF = 13, /* does nothing as long as its owner is there */
-    DOOM_BOT_FALLS = 14 /* out of the ball of the glove */
+    DOOM_BOT_FALLS = 14, /* out of the ball of the glove */
+    DOOM_BOT_STATE_15 = 15 /* starts again; nothing sets it */
 };
 
 /* Doom Bot. Parts of it go to Hero.bot_walk and Hero.bot_hop and back, for the functions that move it. */

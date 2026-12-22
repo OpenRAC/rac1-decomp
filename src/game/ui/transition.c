@@ -1,14 +1,30 @@
+/*
+ * The title screen: loading it, drawing it and running it until the player starts a game. The scene behind the menu
+ * is one of the space flights (space.c), so this file also sets up a small level for it: fog, lights, ties, shrubs,
+ * mobys and particles.
+ *
+ * startlevel (system/bmain.c) calls transition_do_transition once after start-up. It returns when a
+ * new or a loaded game has asked for its level (space_load_pending). See docs/game/ui.md.
+ *
+ * transition.cpp in the original source; text 0x1E9E70-0x1EC038. Name and boundary from the NTSC split of this
+ * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/disc.h"
 #include "callees.h"
 #include "structs/moby.h"
 #include "structs/misc.h"
 #include "structs/camera.h"
+#include "structs/collision.h"
+#include "structs/debug_menu.h"
+#include "structs/draw.h"
 #include "structs/cutscene.h"
 #include "structs/help.h"
 #include "structs/level_geometry.h"
 #include "structs/level_memory.h"
 #include "structs/pad.h"
+#include "structs/sky.h"
+#include "structs/view.h"
 #include "structs/voice.h"
 #include "enums/game_mode.h"
 #include "enums/moby_class.h"
@@ -32,6 +48,7 @@
 #include "core/gs/def_load_image.h"
 #include "game/ui/menu.h"
 #include "core/gs/load_image.h"
+#include "core/gs/gparam.h"
 #include "game/render/tiefunc.h"
 #include "game/system/stash.h"
 #include "game/render/tfragfunc.h"
@@ -42,19 +59,14 @@
 #include "game/system/pad.h"
 #include "game/system/initonce.h"
 #include "structs/gs_packet.h"
-
-/*
- * transition.cpp in the original source; text 0x1E9E70-0x1EC038.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
+#include "structs/level_file.h"
 
 extern int depth_buffer_address MACRO_ADDR;
 
 /* Draws the sky, and then sets the depth test for everything in front of it. */
 void Transition_DrawSky(void) {
     SetupSkyGifPaging();
-    SkyLevelGeneric___maybe();
+    draw_sky_and_stars();
     DoSkyGifPaging();
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     VU1_addGSregister(GS_REG_ZBUF, GS_ZBUF_24(depth_buffer_address));
@@ -70,28 +82,6 @@ typedef struct {
     int shrubs; /* 0x3C */
 } LevelPartsHeader;
 
-typedef struct {
-    unsigned char pad00[572];
-    int background_red; /* 0x23C */
-    int background_green;
-    int background_blue;
-} ViewContextView;
-
-/* What the collision code gives back. */
-typedef struct {
-    int x0;
-    unsigned char *pos; /* 0x04 */
-    unsigned char *moby; /* 0x08 */
-    int xC;
-    int x10;
-    int x14;
-} CollisionOutputView;
-
-typedef struct {
-    int tag;
-    unsigned char *address;
-} DmaRefTag;
-
 /* Memory for the mobys of a scene, behind the parts of the level. */
 #define SCENE_MOBYS 64
 #define SCENE_MOBY_VARS_SIZE 0x2000
@@ -99,6 +89,11 @@ typedef struct {
 
 #define MAX_DIR_LIGHTS 12
 #define SHRUB_COLORS 24
+#define MIN_SHRUB_DISTANCE 16.0f
+#define FLAT_SHRUB_RANGE 24.0f
+/* The numbers of the tfrags for the light code: as many at a time as fit in 2 KB of the scratchpad, from 12 KB on. */
+#define TFRAG_LIST (SCRATCHPAD + 12288)
+#define TFRAG_LIST_SIZE 1023
 /* A list of numbers for the light code ends with this. */
 #define LIST_END 0xFFFF
 /* Moves an address up to a multiple of 64. */
@@ -113,12 +108,12 @@ extern unsigned char *level_resource_buffers_data_end;
 extern unsigned char g_hero[];
 extern CameraSystem gCamera;
 extern unsigned char level_start_cleared_state[];
-extern CollisionOutputView coll_output;
+extern CollisionHit coll_output;
 extern unsigned char image_clear_buffer[];
 extern unsigned char coll_output_aux_buffer[];
 extern unsigned char moby_grids[];
 extern unsigned char moby_grid_block_bitmap[];
-extern ViewContextView view_context;
+extern ViewParams view_context;
 extern int fog_color_red MACRO_ADDR;
 extern int fog_color_green MACRO_ADDR;
 extern int fog_color_blue MACRO_ADDR;
@@ -151,7 +146,7 @@ extern ShrubInstance *shrubs MACRO_ADDR;
 extern ShrubInstance *shrubs_end MACRO_ADDR;
 extern ShrubMatrix *shrub_data_table MACRO_ADDR;
 extern unsigned char *shrub_colors MACRO_ADDR;
-extern DmaRefTag shrub_color_dma_ref_tag;
+extern struct DmaTag shrub_color_dma_ref_tag;
 extern Moby *resident_object_pool MACRO_ADDR;
 extern Moby *moby_instance_end MACRO_ADDR;
 extern Moby *moby_instance_perm_end MACRO_ADDR;
@@ -161,7 +156,7 @@ extern int part_slot_search_start MACRO_ADDR;
 extern int part_slot_high_water MACRO_ADDR;
 extern int part_active_count MACRO_ADDR;
 extern unsigned char part_slot_bitmap[];
-extern int occl_cam_state[];
+extern DebugMenu debug_menu_state;
 extern int world_update_time MACRO_ADDR;
 extern float gFade MACRO_ADDR;
 
@@ -232,20 +227,20 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         set_video_timing(0);
     }
     *(unsigned char *)&requested_video_mode = *(unsigned char *)&pal_mode;
-    coll_output.pos = image_clear_buffer;
-    coll_output.moby = coll_output_aux_buffer;
-    coll_output.xC = 0;
-    coll_output.x10 = 0;
-    coll_output.x14 = 0;
+    coll_output.memory = image_clear_buffer;
+    coll_output.mobys = coll_output_aux_buffer;
+    coll_output.next_moby = 0;
+    coll_output.flags = 0;
+    coll_output.next_message = 0;
     FastMemZero16(moby_grids, 0x10000);
     FastMemZero16(moby_grid_block_bitmap, 96);
 
     settings = (unsigned char *)hdr + hdr->settings;
-    view_context.background_red = *(int *)settings;
+    view_context.background[0] = *(int *)settings;
     settings += 4;
-    view_context.background_green = *(int *)settings;
+    view_context.background[1] = *(int *)settings;
     settings += 4;
-    view_context.background_blue = *(int *)settings;
+    view_context.background[2] = *(int *)settings;
     settings += 4;
     *(unsigned char *)&fog_color_red = *settings;
     settings += 4;
@@ -258,12 +253,13 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     fog_near_intensity = ((float *)settings)[2];
     fog_far_intensity = ((float *)settings)[3];
     UpdateFog();
-    tfrag_draw_distance = 512000.0f;
+    /* So far away things are still drawn. The first and the last are in 1/1024 (assumed). */
+    tfrag_draw_distance = 500.0f * 1024;
     tie_draw_distance = 720.0f;
     occl_fog_density_set = 500.0f;
     occl_fog_count = 500;
     part_clip_dist = 2000 * 1024;
-    SetBackgroundColor(view_context.background_red, view_context.background_green, view_context.background_blue);
+    SetBackgroundColor(view_context.background[0], view_context.background[1], view_context.background[2]);
     VU0_loadMicroProgram(frame_vu0_micro_program);
     FastMemZero16(point_lights, 256);
     FastMemZero16(point_light_data, 384);
@@ -285,12 +281,12 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     }
     i1 = 0;
     while (i1 < tfrag_render_record_count) {
-        tfrag_list = (unsigned short *)(SCRATCHPAD + 12288);
-        for (j = 0; j < 1023 && i1 < tfrag_render_record_count; j++, i1++) {
+        tfrag_list = (unsigned short *)TFRAG_LIST;
+        for (j = 0; j < TFRAG_LIST_SIZE && i1 < tfrag_render_record_count; j++, i1++) {
             *tfrag_list++ = (unsigned short)i1;
         }
         *tfrag_list = LIST_END;
-        LightTfrags((void *)(SCRATCHPAD + 12288));
+        LightTfrags((void *)TFRAG_LIST);
     }
 
     tie_file = (unsigned char *)hdr + hdr->ties;
@@ -350,8 +346,8 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         tie_data_table[i2].axes[0].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[0]);
         tie_data_table[i2].axes[1].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[1]);
         tie_data_table[i2].axes[2].w = 1.0f / FastVecLength(&tie_data_table[i2].axes[2]);
-        copy_memory_aligned(tie_matrix->colors, tie_file, 128);
-        tie_file += 128;
+        copy_memory_aligned(tie_matrix->colors, tie_file, sizeof(tie_matrix->colors));
+        tie_file += sizeof(tie_matrix->colors);
         tie->dir_lights = *(unsigned short *)tie_file;
         tie_file += 16;
     }
@@ -386,7 +382,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         FastMemSet(shrub_colors, 0, shrub_colors_size);
     }
     last_shrub_slot = -1;
-    shrub_color_dma_ref_tag.address = shrub_colors;
+    shrub_color_dma_ref_tag.addr = (int)shrub_colors;
     shrubs_end = shrubs + shrub_count;
 
     for (i = 0; i < shrub_count; i++) {
@@ -402,15 +398,15 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         shrub_render_classes[slot]->instance_count++;
         shrub->index = (short)i;
         shrub->draw_distance = ((LevelShrubRecord *)shrub_file)->draw_distance;
-        if (shrub->draw_distance < 16.0f) {
-            shrub->draw_distance = 16.0f;
+        if (shrub->draw_distance < MIN_SHRUB_DISTANCE) {
+            shrub->draw_distance = MIN_SHRUB_DISTANCE;
         }
         shrub->light_changed = 0;
         shrub->point_lights = NO_POINT_LIGHTS;
         if (shrub_render_classes[slot]->flat_picture != 0) {
-            /* The flat picture must show for a while before the shrub is gone. */
+            /* The flat picture must show for FLAT_SHRUB_RANGE before the shrub is gone. */
             shrub->flat_distance = (unsigned char)truncate_float_to_s32(*shrub_render_classes[slot]->flat_picture);
-            nearest = IntToFloat(shrub->flat_distance) + 24.0f;
+            nearest = IntToFloat(shrub->flat_distance) + FLAT_SHRUB_RANGE;
             if (shrub->draw_distance < nearest) {
                 shrub->draw_distance = nearest;
             }
@@ -492,7 +488,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     FastMemSet(p, 0, SCENE_MOBYS * sizeof(Moby));
     p += SCENE_MOBYS * sizeof(Moby);
     moby_instance_end = resident_object_pool;
-    resident_object_pool->state = 255;
+    resident_object_pool->state = MOBY_LIST_END;
     g_moby_vars = p;
     p += SCENE_MOBY_VARS_SIZE;
     part_instance_pool = p;
@@ -511,7 +507,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     for (i0 = 0; i0 < tfrag_render_record_count; i0++) {
         tfrag_render_records[i0].occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
-    occl_cam_state[7] = 0;
+    debug_menu_state.occlusion_mode = 0;
     ResetDrawGlobals();
     reset_pad_history();
     enable_font_color_codes();
@@ -558,25 +554,6 @@ typedef struct {
     s32 logo; /* 0x84 in data */
 } TitleScreenHeader;
 typedef struct {
-    s32 offset;
-    u16 width;
-    u16 height;
-    s32 pad8[2];
-} LevelTextureEntry;
-typedef struct {
-    s32 offset; /* in data; 0 none */
-    s32 class_id;
-    s32 pad8[2];
-    u8 texture_map[16]; /* 0x10 */
-} LevelClassEntry;
-typedef struct {
-    s32 offset;
-    s32 class_id;
-    s32 pad8[2];
-    u8 texture_map[16]; /* 0x10 */
-    u8 flat_picture[16]; /* 0x20 */
-} LevelShrubClassEntry;
-typedef struct {
     s32 offset; /* from the end of the first 2048 bytes */
     s32 size; /* 0 at the end of the list */
 } SceneChunkEntry;
@@ -587,6 +564,11 @@ typedef struct {
 #define SCENE_CHUNK_SIZE 0x40000
 #define DISC_SECTOR_SIZE 2048
 #define LANGUAGES 8
+#define LOGO_WIDTH 256
+#define LOGO_HEIGHT 128
+#define TITLE_PACKED ((u8 *)0x1400000) /* the packed file is read here */
+#define SCENE_CHUNKS 70
+#define SEQUENCE_CLEARED 448 /* the part of a CutsceneState that starts from 0 */
 
 extern struct DiscTable disc_table;
 extern s32 g_gs_texture_allocation_cursor MACRO_ADDR;
@@ -629,7 +611,7 @@ extern unsigned int Load(u8 *, s32, s32);
 extern void update_audio_stream_until_idle(s32);
 
 /* A texture in the lookup tables: its address, with log2 of its width in the top four bits. */
-#define TEXTURE_LOOKUP(images, texture) ((((s32)(images)) + (texture).offset) + (log2dim((texture).width) << 28))
+#define TEXTURE_LOOKUP(images, texture) ((((s32)(images)) + (texture).pixels) + (log2dim((texture).width) << 28))
 
 /* Loads the title screen: its textures and classes, its level parts, the scene that flies through them, the logo, and
    the help texts of every language.
@@ -646,13 +628,13 @@ void transition_load_wad(void) {
     s32 cnt;
     s32 logo;
     s32 *chunk_address;
-    LevelTextureEntry *textures;
-    LevelTextureEntry *table;
+    LevelTextureRow *textures;
+    LevelTextureRow *table;
     u8 *particle_images;
     s32 particle_textures;
     s32 offset;
-    LevelClassEntry *class_entry;
-    LevelShrubClassEntry *shrub_class;
+    LevelClassRow *class_entry;
+    LevelShrubClassRow *shrub_class;
     SceneChunkEntry *chunk;
     HelpText *text;
     s32 k_800 = DISC_SECTOR_SIZE;
@@ -663,7 +645,7 @@ void transition_load_wad(void) {
     i = 0;
     select_level_vu_chain();
     InitMemSlots();
-    current_vu_chain = 0x100000;
+    current_vu_chain = 1024 * 1024;
     g_gs_texture_allocation_base = TITLE_TEXTURES;
     g_gs_texture_allocation_start = TITLE_TEXTURES;
     g_gs_texture_allocation_cursor = TITLE_TEXTURES;
@@ -674,65 +656,67 @@ void transition_load_wad(void) {
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
-    start_audio_stream_read((u8 *)0x1400000, disc_table.title_screen.sector, disc_table.title_screen.size);
+    start_audio_stream_read(TITLE_PACKED, disc_table.title_screen.sector, disc_table.title_screen.size);
     update_audio_stream_until_idle(1);
     flush_cache(0);
-    size = fast_decompress((u8 *)0x1400000, level_resource_buffers.assets);
+    size = fast_decompress(TITLE_PACKED, level_resource_buffers.assets);
     flush_cache(0);
     hdr = (TitleScreenHeader *)level_resource_buffers.assets;
     upload_texture_images(((u8 *)hdr) + hdr->textures, hdr->texture_count, ((u8 *)hdr) + hdr->texture_table);
-    /* TEX0 of the special material: 128 x 128 points of 8 bits. The others are TEX1 and MIPTBP1. */
-    tex0_low = ((s64)((g_gs_texture_allocation_base + hdr->special_image) >> 8)) | 0x1D308000;
-    tex0_palette = (((s64)((g_gs_texture_allocation_base + hdr->special_palette) >> 8)) << 37) | (((s64)0xB800) << 19);
+    /* The registers of the texture that mirrors its surroundings (TEXTURE_MIRROR in loaders.c). */
+    tex0_low = ((s64)((g_gs_texture_allocation_base + hdr->special_image) >> 8)) |
+               (s32)(GS_TEX0_BUFFER_WIDTH(128 / 64) | GS_TEX0_PIXELS(GS_PIXELS_8) | GS_TEX0_WIDTH_LOG2(7));
+    tex0_palette = (((s64)((g_gs_texture_allocation_base + hdr->special_palette) >> 8)) << 37) |
+                   (s64)(GS_TEX0_HEIGHT_LOG2(7) | GS_TEX0_HAS_ALPHA);
     data = ((u8 *)hdr) + hdr->data;
     images = data + hdr->texture_images;
-    special_material_template[0] = (tex0_low | tex0_palette) | (((s64)(-1)) << 63);
-    special_material_template[1] = 0xFFA0000000E0;
-    special_material_template[2] = 0x0040000400004000;
-    textures = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tfrag_textures);
+    special_material_template[0] = (tex0_low | tex0_palette) | (s64)GS_TEX0_LOAD_PALETTE;
+    special_material_template[1] = 0xFFA0000000E0; /* TEX1: linear filter */
+    special_material_template[2] = 0x0040000400004000; /* MIPTBP1: no smaller copies */
+    textures = (LevelTextureRow *)(((u8 *)hdr) + hdr->tfrag_textures);
     tfrag_texture_definition_count = hdr->tfrag_texture_count;
     for (i = 0; i < tfrag_texture_definition_count; i++) {
         tfrag_texture_size_table[i] = TEXTURE_LOOKUP(images, textures[i]);
     }
     /* FAKEMATCH: table, also in the next two; it gives the address a register of its own. */
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->moby_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->moby_textures));
     resident_indexed_texture_count = hdr->moby_texture_count;
     for (k = 0; k < resident_indexed_texture_count; k++) {
         moby_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->tie_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->tie_textures));
     object_render_texture_definition_count = hdr->tie_texture_count;
     for (k = 0; k < object_render_texture_definition_count; k++) {
         object_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
-    textures = (table = (LevelTextureEntry *)(((u8 *)hdr) + hdr->shrub_textures));
+    textures = (table = (LevelTextureRow *)(((u8 *)hdr) + hdr->shrub_textures));
     shrub_render_texture_definition_count = hdr->shrub_texture_count;
     for (k = 0; k < shrub_render_texture_definition_count; k++) {
         shrub_render_texture_lookup_table[k] = TEXTURE_LOOKUP(images, textures[k]);
     }
     initialize_tfrag_render_data(data + hdr->tfrags, ((u8 *)hdr) + hdr->tfrag_textures);
     relocate_sky_definition(data + hdr->sky);
-    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->moby_classes);
+    class_entry = (LevelClassRow *)(((u8 *)hdr) + hdr->moby_classes);
     resident_moby_class_count = 0;
     registered_object_render_class_count = 0;
     registered_shrub_render_class_count = 0;
     for (k = 0; k < hdr->moby_class_count; k++) {
-        register_moby_class((class_entry->offset != 0) ? (data + class_entry->offset) : (0),
-                            ((u8 *)hdr) + hdr->moby_textures, class_entry->texture_map, class_entry->class_id);
+        register_moby_class((class_entry->data != 0) ? (data + class_entry->data) : (0),
+                            ((u8 *)hdr) + hdr->moby_textures, class_entry->textures, class_entry->class_id);
         class_entry++;
     }
 
-    class_entry = (LevelClassEntry *)(((u8 *)hdr) + hdr->tie_classes);
+    class_entry = (LevelClassRow *)(((u8 *)hdr) + hdr->tie_classes);
     for (k = 0; k < hdr->tie_class_count; k++) {
-        register_object_render_class(data + class_entry->offset, ((u8 *)hdr) + hdr->tie_textures,
-                                     class_entry->texture_map, class_entry->class_id);
+        register_object_render_class(data + class_entry->data, ((u8 *)hdr) + hdr->tie_textures, class_entry->textures,
+                                     class_entry->class_id);
         class_entry++;
     }
 
-    shrub_class = (LevelShrubClassEntry *)(((u8 *)hdr) + hdr->shrub_classes);
+    shrub_class = (LevelShrubClassRow *)(((u8 *)hdr) + hdr->shrub_classes);
     for (k = 0; k < hdr->shrub_class_count; k++) {
-        register_shrub_render_class(data + shrub_class->offset, ((u8 *)hdr) + hdr->shrub_textures,
-                                    shrub_class->texture_map, shrub_class->flat_picture, shrub_class->class_id);
+        register_shrub_render_class(data + shrub_class->data, ((u8 *)hdr) + hdr->shrub_textures, shrub_class->textures,
+                                    shrub_class->flat_picture, shrub_class->class_id);
         shrub_class++;
     }
 
@@ -743,17 +727,20 @@ void transition_load_wad(void) {
     particle_textures = hdr->particle_textures;
     ParseParticleTexs(((u8 *)hdr) + (offset = hdr->particle_table), particle_images, ((u8 *)hdr) + particle_textures,
                       hdr->particle_texture_count);
-    sceGsSetDefLoadImage(load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 4, 0, 0, 0, 256, 128);
+    sceGsSetDefLoadImage(load_image, (g_gs_texture_allocation_cursor << 8) >> 16, 256 / 64, GS_PIXELS_32, 0, 0,
+                         LOGO_WIDTH, LOGO_HEIGHT);
     flush_cache(0);
     sceGsExecLoadImage(load_image, data + hdr->logo);
     wait_for_graphics_pipeline_idle(0, 0);
     level_resource_buffers.assets_end = ((s32)level_resource_buffers.assets) + size;
     logo = g_gs_texture_allocation_cursor;
-    intro_overlay_tex0_store = ((logo >> 8) | 0x20010000) | (((s64)0xB800) << 19);
-    g_gs_texture_allocation_cursor = logo + 0x20000;
-    g_gs_texture_allocation_start = logo + 0x20000;
+    intro_overlay_tex0_store =
+        ((logo >> 8) | (s32)(GS_TEX0_BUFFER_WIDTH(256 / 64) | GS_TEX0_PIXELS(GS_PIXELS_32) | GS_TEX0_WIDTH_LOG2(8))) |
+        (s64)(GS_TEX0_HEIGHT_LOG2(7) | GS_TEX0_HAS_ALPHA);
+    g_gs_texture_allocation_cursor = logo + LOGO_WIDTH * LOGO_HEIGHT * 4;
+    g_gs_texture_allocation_start = logo + LOGO_WIDTH * LOGO_HEIGHT * 4;
     level_resource_buffers.end = (s32)initialize_level_render_state((LevelPartsHeader *)(data + hdr->parts));
-    FastMemSet(&render_sequence, 0, 448);
+    FastMemSet(&render_sequence, 0, SEQUENCE_CLEARED);
     FastMemSet(level_init_cleared_block, 0, 64);
     render_sequence.memory = level_resource_buffers.end;
     render_sequence.memory2 = (level_resource_buffers.end += SCENE_CHUNK_SIZE);
@@ -767,7 +754,7 @@ void transition_load_wad(void) {
             *chunk_address = ((s32)(data + hdr->scene)) + (chunk->offset + k_800);
             chunk++;
             chunk_address++;
-        } while ((cnt < 70) && (chunk->size != 0));
+        } while ((cnt < SCENE_CHUNKS) && (chunk->size != 0));
     }
     parse_space_scene_chunk(0);
     help_msg_data = level_resource_buffers.end;
@@ -822,7 +809,7 @@ unsigned char Transition_UpdateMovieCamera(void) {
     CameraSystem *camera;
     float m[4][4];
 
-    view_tan_half_fov = 0.63f;
+    view_tan_half_fov = 0.63f; /* a field of view of 64 degrees */
     UpdateViewContext();
     qcopy(&gCamera.pos, key);
     sceVu0UnitMatrix(m);
@@ -847,8 +834,8 @@ extern s32 language_intro_overlay_alpha MACRO_ADDR;
 extern s32 g_game_mode MACRO_ADDR;
 extern PadState g_controller_state;
 
-/* One frame of the title screen: the flight goes on (and starts again at its end), its actors move, and the logo and
-   the text to press Start fade in. With the menu open both are gone.
+/* One frame of the title screen: the flight goes on (and starts again at its end), its actors move, the logo fades
+   in, and the text to press Start gets stronger and weaker once in 60 frames. With the menu open both fade out.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_001eb0a8.c, update_gameplay_frame. */
 void update_gameplay_frame(void) {
     Vec4 first_position;
@@ -887,7 +874,7 @@ void update_gameplay_frame(void) {
         FastVecScale(&first_position, &positions[actor->frame], 1.0f - actor->anim_time);
         FastVecScale(&next_position, &positions[actor->next_frame], actor->anim_time);
         FastVecAdd(&actor->pos, &first_position, &next_position);
-        actor->unk71 = 255;
+        actor->bounds_frame = 255;
         refresh_moby_spatial_bounds(actor);
         actor->shadow_range = 0;
         if (actor->oclass == MOBY_CLASS_RATCHET) {
@@ -908,7 +895,7 @@ void update_gameplay_frame(void) {
                 96;
         }
         if (g_controller_state.pressed & (PAD_START | PAD_CROSS)) {
-            enter_main_menu();
+            open_title_menu();
         }
         sound_update();
     } else if (g_game_mode == GAME_MODE_MENU) {
@@ -919,7 +906,7 @@ void update_gameplay_frame(void) {
         if ((language_intro_overlay_alpha -= 16) < 0) {
             language_intro_overlay_alpha = 0;
         }
-        update_menu_system();
+        update_title_menu();
         sound_update();
     } else if (g_game_mode == GAME_MODE_MESSAGE) {
         update_mode_freeze();
@@ -927,60 +914,57 @@ void update_gameplay_frame(void) {
     }
 }
 
-typedef struct {
-    u8 pad00[4];
-    s16 unk4;
-    u8 pad06[2];
-} SkyHeaderView;
-
 extern s32 frame_size[];
 extern s32 g_game_language SDATA(g_game_language);
 extern s64 intro_overlay_tex0 SDATA(intro_overlay_tex0);
 extern s32 draw_callback_count MACRO_ADDR;
-extern s32 font_state MACRO_ADDR;
-extern SkyHeaderView *level_sky_effect_data MACRO_ADDR;
+extern s32 loaded_vu1_program MACRO_ADDR;
+extern Sky *level_sky_effect_data MACRO_ADDR;
 extern s32 transition_draw_particles[];
 extern u8 occl_visibility[];
 extern u8 shrub_scratchpad_copy[];
 extern u8 tfrag_dma_block[];
 extern u8 tie_light_data[];
 
+#define TEXTURE_PRESS_START 4 /* by language: the title screen has its own textures of the effects */
+
 extern u64 GetEffectTex_v() __asm__("func_001F4868"); /* KEPT: it gives a whole TEX0 */
 
 /* Draws a frame of the title screen: sky, level, mobys and particles, then the logo, the text to press Start and the
    fade. After that it lights what the next frame draws.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/state/transition_default_draw.c, transition_default_draw. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/gameplay/state/transition_default_draw.c, transition_default_draw. */
 void Transition_DefaultDraw(void) {
     s32 language;
 
-    if (level_sky_effect_data == 0 || level_sky_effect_data->unk4 != 0) {
-        append_gif_transfer_packet();
+    if (level_sky_effect_data == 0 || level_sky_effect_data->is_new != 0) {
+        clear_large_picture();
     }
     FastMemSet(occl_visibility, -1, 128);
     Transition_UpdateMovieCamera();
     update_camera_view_matrices();
     free_moby_blend_slots();
     ResetGsRegisters();
-    font_state = -1;
+    loaded_vu1_program = VU_PROGRAM_NONE;
     if (level_sky_effect_data != 0) {
         Transition_DrawSky();
     }
     DrawTfrag();
-    append_dma_tag(0x02010000);
+    append_dma_tag(CHAIN_PART_DONE(CHAIN_TFRAGS));
     DrawTies_1();
-    append_dma_tag(0x02020000);
+    append_dma_tag(CHAIN_PART_DONE(CHAIN_TIES));
     DrawShrubs();
-    append_dma_tag(0x02040000);
+    append_dma_tag(CHAIN_PART_DONE(CHAIN_SHRUBS));
     if (g_game_mode == GAME_MODE_MENU) {
-        render_level_effects_and_screen_sprites();
+        draw_title_menu_pages();
     } else {
         DrawMobys();
     }
-    append_dma_tag(0x02080000);
+    append_dma_tag(CHAIN_PART_DONE(CHAIN_MOBYS));
     SetupGifPaging(0);
     vu1_gs_regs_alt();
     if (draw_callback_count != 0) {
-        dispatch_callback_list_1();
+        run_draw_callbacks();
     }
     vu1_gs_regs_alt();
     if (transition_draw_particles[0] != 0) {
@@ -988,7 +972,7 @@ void Transition_DefaultDraw(void) {
         vu1_gs_regs_alt();
         flush_cache(0);
         PartProc();
-        font_state = 8;
+        loaded_vu1_program = VU_PROGRAM_PARTS;
     }
     AA_BlurPass();
     ResetGsRegisters();
@@ -1002,7 +986,8 @@ void Transition_DefaultDraw(void) {
             language = 0;
         }
         DrawTexturedQuad(160, frame_size[0] - 80, 192, 96, 0, 0, 256, 128,
-                         (long)(language_intro_overlay_alpha << 24 | 0x808080), GetEffectTex_v(language + 4));
+                         (long)(language_intro_overlay_alpha << 24 | 0x808080),
+                         GetEffectTex_v(language + TEXTURE_PRESS_START));
     }
     DoGifPaging();
     if (gFade > 0.0f) {
@@ -1017,16 +1002,16 @@ void Transition_DefaultDraw(void) {
         draw_freeze_message_box();
     }
     /* Each kind of object waits until it is drawn, and is then lit for the next frame. */
-    VU1_syncChain(2);
+    VU1_syncChain(CHAIN_TFRAGS);
     LightTfrags(tfrag_dma_block);
     PatchTfragGifs();
-    VU1_syncChain(4);
+    VU1_syncChain(CHAIN_TIES);
     LightTies(tie_light_data);
     PatchTieGifs();
-    VU1_syncChain(8);
+    VU1_syncChain(CHAIN_SHRUBS);
     LightShrubs(shrub_scratchpad_copy);
     patch_shrub_gifs();
-    VU1_syncChain(16);
+    VU1_syncChain(CHAIN_MOBYS);
     PatchMobyGifs();
     UpdateFog();
 }
@@ -1037,27 +1022,16 @@ extern int bank_sound_count MACRO_ADDR;
 /* Does this voice still play this sound? */
 int is_voice_active(int voice, int sound) {
     if (voice >= 0) {
-        VoicePoolRow *row = (VoicePoolRow *)(voice_pool + voice * 112);
+        VoicePoolRow *row = (VoicePoolRow *)(voice_pool + voice * sizeof(SoundVoice));
         if (row->linked_index == sound + bank_sound_count) {
             unsigned char state = row->state;
-            if (state == 1 || state == 2) {
+            if (state == VOICE_STARTING || state == VOICE_PLAYING) {
                 return 1;
             }
         }
     }
     return 0;
 }
-
-typedef struct {
-    s32 off;
-    s32 size;
-} WadChunk;
-
-/* level_root: where the files are that stay in memory. */
-typedef struct {
-    char pad0[32];
-    WadChunk chunk[6];
-} WadHeader;
 
 /* A sound of the title screen, from frame start to frame end of the flight. The list ends with start -1. */
 typedef struct {
@@ -1070,11 +1044,18 @@ typedef struct {
 /* EE timer 0 counts the lines of the picture here. */
 #define TIMER0_COUNT (*(volatile u32 *)0x10000000)
 #define TIMER0_MODE (*(volatile u32 *)0x10000010)
+#define TIMER_COUNTS_LINES 131 /* 128: on */
+#define LINES_PER_FRAME 265 /* about: 262.5 at 60 Hz and 312.5 at 50 Hz */
+
+#define COMMON_ARCHIVE_HEAD 96
+#define LOGO_FRAMES 180
+#define MENU_WAIT_FRAMES 1500
+#define START_MOVIES 3
 
 extern s32 g_current_level_index MACRO_ADDR;
 extern s32 playback_mode MACRO_ADDR;
-extern WadHeader *volatile vu1_chain_buffer_2[];
-extern WadHeader *level_root MACRO_ADDR;
+extern CommonArchive *volatile vu1_chain_buffer_2[];
+extern CommonArchive *level_root MACRO_ADDR;
 extern s32 space_load_pending MACRO_ADDR;
 extern s32 space_load_in_progress MACRO_ADDR;
 extern s32 title_language __asm__("D_0015EE88") MACRO_ADDR; /* KEPT: the function above reads it in another way */
@@ -1084,14 +1065,16 @@ extern SceneSoundCue transition_sound_cues[];
 extern u8 requested_video_mode_byte __asm__("D_0016044C") MACRO_ADDR; /* KEPT: only its first byte is read */
 extern s32 game_frame_counter MACRO_ADDR;
 
-/* The title screen: loads it and the files that stay in memory, shows the logos for at least 180 frames, and runs until
-   the menu starts a game. After 1500 frames without the menu it plays a demo of level 1, 2 or 3.
+/* The title screen: loads it and the files that stay in memory, shows the logos for at least LOGO_FRAMES, and runs
+   until the menu starts a game. After MENU_WAIT_FRAMES without the menu (25 seconds) it plays one of three films in
+   turn (play_title_movie) and then begins the flight again. It also carries out a change between 50 and 60 Hz that was
+   made in the menu.
    Adapted from Lombyte's project (GPL-3.0): src/gameplay/state/transition_do_transition.c, transition_do_transition. */
 void transition_do_transition(void) {
-    WadHeader *hdr;
+    CommonArchive *hdr;
     u8 *p;
     s32 n;
-    s32 level;
+    s32 movie;
     s32 wait;
     s32 i;
     s32 old;
@@ -1101,54 +1084,57 @@ void transition_do_transition(void) {
     DiscTable *disc;
 
     g_current_level_index = 0;
-    TIMER0_MODE = 131;
+    TIMER0_MODE = TIMER_COUNTS_LINES;
     TIMER0_COUNT = 0;
+    /* A new game, from the empty save on the disc; the options for the sound stay. */
     saved = playback_mode;
-    load_and_initialize_level_chunk();
+    memcard_restore_new_game();
     playback_mode = saved;
     transition_load_wad();
     disc = &disc_table;
+    /* The packed files of the HUD go into the second draw list (this is level_resource_buffers.draw_lists[1]). Nothing
+       is drawn before the loop below, and LoadHudBanks has then copied them to where they stay. */
     p = (u8 *)vu1_chain_buffer_2[0];
-    hdr = (WadHeader *)p;
-    p = (u8 *)hdr + 96;
+    hdr = (CommonArchive *)p;
+    p = (u8 *)hdr + COMMON_ARCHIVE_HEAD;
     level_root = hdr;
     first_size = Load(p, disc->wad_chunks[1].sector, disc->wad_chunks[1].size);
-    hdr->chunk[1].size = first_size;
-    hdr->chunk[1].off = p - (u8 *)hdr;
+    hdr->hud_banks[0].size = first_size;
+    hdr->hud_banks[0].offset = p - (u8 *)hdr;
     p += ((u32)first_size + 15) & alignment_mask;
-    hdr->chunk[2].size = Load(p, disc->wad_chunks[2].sector, disc->wad_chunks[2].size);
-    hdr->chunk[2].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[2].size + 15) & alignment_mask;
-    hdr->chunk[3].size = Load(p, disc->wad_chunks[3].sector, disc->wad_chunks[3].size);
-    hdr->chunk[3].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[3].size + 15) & alignment_mask;
-    hdr->chunk[4].size = Load(p, disc->wad_chunks[4].sector, disc->wad_chunks[4].size);
-    hdr->chunk[4].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[4].size + 15) & alignment_mask;
-    hdr->chunk[5].size = Load(p, disc->wad_chunks[5].sector, disc->wad_chunks[5].size);
-    hdr->chunk[5].off = p - (u8 *)hdr;
-    p += ((u32)hdr->chunk[5].size + 15) & alignment_mask;
-    hdr->chunk[0].size = Load(p, disc->wad_chunks[0].sector, disc->wad_chunks[0].size);
-    hdr->chunk[0].off = p - (u8 *)hdr;
+    hdr->hud_banks[1].size = Load(p, disc->wad_chunks[2].sector, disc->wad_chunks[2].size);
+    hdr->hud_banks[1].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[1].size + 15) & alignment_mask;
+    hdr->hud_banks[2].size = Load(p, disc->wad_chunks[3].sector, disc->wad_chunks[3].size);
+    hdr->hud_banks[2].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[2].size + 15) & alignment_mask;
+    hdr->hud_banks[3].size = Load(p, disc->wad_chunks[4].sector, disc->wad_chunks[4].size);
+    hdr->hud_banks[3].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[3].size + 15) & alignment_mask;
+    hdr->hud_banks[4].size = Load(p, disc->wad_chunks[5].sector, disc->wad_chunks[5].size);
+    hdr->hud_banks[4].offset = p - (u8 *)hdr;
+    p += ((u32)hdr->hud_banks[4].size + 15) & alignment_mask;
+    hdr->hud.size = Load(p, disc->wad_chunks[0].sector, disc->wad_chunks[0].size);
+    hdr->hud.offset = p - (u8 *)hdr;
     Hud_HeapReset();
     initialize_sif_rpc();
     init_stash();
     init_hud();
     LoadHudBanks();
-    for (n = TIMER0_COUNT / 265; n < scale_game_frame_count(180); n++) {
+    for (n = TIMER0_COUNT / LINES_PER_FRAME; n < scale_game_frame_count(LOGO_FRAMES); n++) {
         sce_gs_sync_v(0);
     }
-    snd_reset_state_and_flush_commands();
+    snd_release_command_batches();
     while (snd_FlushSoundCommands() != 0) {
     }
-    snd_reenable_command_flush();
-    level = 1;
+    snd_hold_command_batches();
+    movie = 1;
     wait = 0;
     while (space_load_pending == 0) {
         VU1_sendChain();
         VU1_swapChain();
         PutDrawBufferSmall();
-        append_palette_transfer_packet();
+        make_small_picture();
         PutDrawBufferLarge();
         memcard_update_state();
         Menu_RunStateHandler();
@@ -1182,12 +1168,12 @@ void transition_do_transition(void) {
         Transition_DefaultDraw();
         if (g_game_mode != GAME_MODE_PLAY) {
             wait = 0;
-        } else if (++wait >= scale_game_frame_count(1500)) {
-            start_level(level);
+        } else if (++wait >= scale_game_frame_count(MENU_WAIT_FRAMES)) {
+            play_title_movie(movie);
             wait = 0;
-            level = (level + 1) % 4;
-            if (level == 0) {
-                level++;
+            movie = (movie + 1) % (START_MOVIES + 1);
+            if (movie == 0) {
+                movie++;
             }
             gFade = 1.0f;
             render_sequence.frame = 0;
@@ -1202,23 +1188,22 @@ void transition_do_transition(void) {
         if (requested_video_mode_byte != pal_mode) {
             pal_mode = pal_mode == 0;
             FadeToBlack(4);
-            reset_vif1_gif();
-            sceGsResetGraph(0, 1, pal_mode != 0 ? 3 : 2, 0);
+            sceGsResetPath();
+            sceGsResetGraph(GS_RESET_ALL, 1, pal_mode != 0 ? GS_MODE_PAL : GS_MODE_NTSC, 0);
             old = g_gs_texture_allocation_start;
             gFade = 1.0f;
             SetPalMode();
             g_gs_texture_allocation_start = old;
         }
-        VU1_syncChain(1);
+        VU1_syncChain(CHAIN_END);
         sce_gs_sync_v(0);
         game_frame_counter++;
     }
     if (pal_mode == 0) {
-        texture_memory_start = 0x280000;
+        texture_memory_start = 0x280000; /* at 60 Hz the pictures of the screen are smaller (assumed) */
     }
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = texture_memory_start;
 }
 
-/* Not a standalone function: single `addiu $sp,$sp,0x30`, no `jr $31` --
-   fallthrough fragment, same category as func_00113AD8 in core_text. */
+/* Not a function: one instruction that the linker left here. */
 LINKER_REMNANT("asm/remnants/text", func_001EC030);

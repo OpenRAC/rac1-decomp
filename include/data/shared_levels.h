@@ -7,12 +7,12 @@
 
 extern short active_homing_missiles[];
 extern char cheat_scale_manipulator[];
-extern char D_L00_0017C4C0[];
+extern char cheat_scale_manipulator_giant_clank[];
 extern char clank_cheat_scale_manipulator[];
 extern char coll_hit_moby_record[];
 extern int dialogue_entry_ids[];
 extern int dialogue_entry_level_starts[];
-extern int D_L00_00169990[];
+extern int level_camera_present_flags[];
 extern int glove_of_doom_ring[];
 extern char hero_scale_manipulator[];
 extern int level_item_ids[];

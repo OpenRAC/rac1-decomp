@@ -18,9 +18,9 @@ u32 quartu_camera_pos[6] DATA_SECTION(D_L15_00167440) = {0};
 
 u32 quartu_camera_yaw[10] DATA_SECTION(D_L15_00167458) = {0};
 
-u32 quartu_camera_moby[4] DATA_SECTION(D_L15_00167480) = {0};
+u32 quartu_current_camera[4] DATA_SECTION(D_L15_00167480) = {0};
 
-u32 angular_limit_projection_axis_record[112] DATA_SECTION(D_L15_00167490) = {0};
+u32 l15_camera_follow[112] DATA_SECTION(D_L15_00167490) = {0};
 
 u32 D_L15_00167650[] DATA_SECTION(D_L15_00167650) = {
 #include "data_inc/l15/D_L15_00167650.inc"
@@ -66,7 +66,7 @@ u32 quartu_coll_hit[6] DATA_SECTION(D_L15_001744C0) = {0};
 
 u32 quartu_coll_hit_moby DATA_SECTION(D_L15_001744D8) = 0;
 
-u32 quartu_coll_hit_type DATA_SECTION(D_L15_001744DC) = 0;
+u32 quartu_coll_surface DATA_SECTION(D_L15_001744DC) = 0;
 
 u32 quartu_coll_hit_point[4] DATA_SECTION(D_L15_001744E0) = {0};
 
@@ -86,7 +86,7 @@ u32 l15_hero_idle_fidget_entries[] DATA_SECTION(D_L15_00179F10) = {
 #include "data_inc/l15/D_L15_00179F10.inc"
 };
 
-u32 l15_hero_auxiliary_countdown_records[] DATA_SECTION(D_L15_00179F70) = {
+u32 l15_idle_fidget_wait_timers[] DATA_SECTION(D_L15_00179F70) = {
 #include "data_inc/l15/D_L15_00179F70.inc"
 };
 
@@ -170,7 +170,7 @@ u32 quartu_lights[] DATA_SECTION(D_L15_00180940) = {
 #include "data_inc/l15/D_L15_00180940.inc"
 };
 
-u32 l15_key_gate_open_lui DATA_SECTION(D_L15_00184B28) = 0;
+u32 quartu_big_gate_open DATA_SECTION(D_L15_00184B28) = 0;
 
 u32 quartu_codebot_slot_done[] DATA_SECTION(D_L15_00184B2C) = {
 #include "data_inc/l15/D_L15_00184B2C.inc"

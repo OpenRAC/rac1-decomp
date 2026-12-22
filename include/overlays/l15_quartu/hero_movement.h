@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void Hero_UpdateAimFlags(void);
+extern void l15_apply_hero_ground_effects(void);
 extern int l15_hero_check_damage(int);
 
 #endif /* OVERLAYS_L15_QUARTU_HERO_MOVEMENT_H */

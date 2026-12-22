@@ -1,5 +1,15 @@
+/*
+ * The map screen: the five slots in memory that hold the maps of levels, which map to read or to drop next, moving
+ * and zooming, and drawing the map with its icons.
+ *
+ * A map is a picture of 512 x 512 points, with a second one for the parts that the hero has not seen and a bit for
+ * each point that says which of the two to show. The reading itself is done by DrawMapScreen (pause.c); menu.c has
+ * the rest of the map code. See docs/game/ui.md.
+ *
+ * map.cpp in the original source; text 0x205520-0x2071A8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
-#include "structs/data/game_ui_map.h"
 #include "structs/hero.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -16,109 +26,103 @@
 #include "structs/gs.h"
 #include "structs/gs_packet.h"
 #include "structs/pad.h"
+#include "structs/display.h"
+#include "structs/font_window.h"
 #include "enums/cheat.h"
-
-/*
- * map.cpp in the original source; text 0x205520-0x2071A8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern int pending_texture_upload_count MACRO_ADDR;
 extern TextureUpload pending_texture_uploads[];
-typedef struct {
-    char *clut;          /* 0x00 */
-    char *pix;           /* 0x04 */
-    char pad08[12];
-    int clutSize;        /* 0x14 */
-    char pad18[52];
-    int tw;              /* 0x4C */
-    int th;              /* 0x50 */
-    char pad54[12];
-} TexDesc;
 
-/* Puts a 256-colour texture file in the queue for GS memory and returns its TEX0 value. The file has the width at +8,
-   the height at +0xC, the palette at +0x20 and then the pixels. They take the next free GS memory. */
-long load_texture_file(char *p) {
-    TexDesc t;
-    int w;
-    int cbp;
-    int tbp;
-    int addr;
-    long reg;
+/* The TEX0 value of a texture with 256 colours. */
+#define TEX0_256_COLOURS(image_block, buffer_width, width_log2, height_log2, palette_block)   \
+    ((long)(image_block) | GS_TEX0_BUFFER_WIDTH(buffer_width) | GS_TEX0_PIXELS(GS_PIXELS_8) | \
+     GS_TEX0_WIDTH_LOG2(width_log2) | GS_TEX0_HEIGHT_LOG2(height_log2) | GS_TEX0_HAS_ALPHA |  \
+     GS_TEX0_PALETTE_BLOCK(palette_block) | GS_TEX0_LOAD_PALETTE)
 
-    t.clut = p + 0x20;
-    t.clutSize = 1024;
-    t.tw = log2dim(*(int *)(p + 8));
-    t.th = log2dim(*(int *)(p + 0xC));
-    t.pix = p + 0x20 + t.clutSize;
-    addr = g_gs_texture_allocation_cursor;
-    cbp = addr >> 8;
-    addr += 1024;
-    tbp = addr >> 8;
-    g_gs_texture_allocation_cursor = addr + (1 << (t.tw + t.th));
-    w = t.tw - 6;
-    if (w < 0) {
-        w = 0;
+#define MAP_SIZE_LOG2 9 /* a map has 512 x 512 points */
+
+/* Puts a texture with 256 colours (PictureFile) in the queue for GS memory and returns its TEX0 value. It takes the
+   next free GS memory. */
+long load_texture_file(char *file) {
+    PictureFile *picture = (PictureFile *)file;
+    MipUpload upload;
+    int buffer_width;
+    int palette_block;
+    int image_block;
+    int address;
+    long tex0;
+
+    upload.palette_address = (int)picture->palette;
+    upload.palette_size = GS_PALETTE_SIZE;
+    upload.width_log2 = log2dim(picture->width);
+    upload.height_log2 = log2dim(picture->height);
+    upload.mip_addresses[0] = (int)picture->palette + upload.palette_size;
+    address = g_gs_texture_allocation_cursor;
+    palette_block = address >> 8;
+    address += GS_PALETTE_SIZE;
+    image_block = address >> 8;
+    g_gs_texture_allocation_cursor = address + (1 << (upload.width_log2 + upload.height_log2));
+    buffer_width = upload.width_log2 - 6;
+    if (buffer_width < 0) {
+        buffer_width = 0;
     }
-    w = 1 << w;
-    reg = (long)tbp | ((long)w << 14) | ((long)0x13 << 20) | ((long)t.tw << 26) | ((long)t.th << 30) | ((long)1 << 34) |
-          ((long)cbp << 37) | ((long)4 << 61);
+    buffer_width = 1 << buffer_width;
+    tex0 = TEX0_256_COLOURS(image_block, buffer_width, upload.width_log2, upload.height_log2, palette_block);
     if (pending_texture_upload_count < MAX_TEXTURE_UPLOADS) {
-        pending_texture_uploads[pending_texture_upload_count].clut_data = (int)t.clut;
-        pending_texture_uploads[pending_texture_upload_count].cbp = cbp;
-        pending_texture_uploads[pending_texture_upload_count].unk4 = 0;
-        pending_texture_uploads[pending_texture_upload_count].image_data = (int)t.pix;
-        pending_texture_uploads[pending_texture_upload_count].tw = t.tw;
-        pending_texture_uploads[pending_texture_upload_count].th = t.th;
-        pending_texture_uploads[pending_texture_upload_count].tbp = tbp;
+        pending_texture_uploads[pending_texture_upload_count].clut_data = upload.palette_address;
+        pending_texture_uploads[pending_texture_upload_count].cbp = palette_block;
+        pending_texture_uploads[pending_texture_upload_count].unk_04 = 0;
+        pending_texture_uploads[pending_texture_upload_count].image_data = upload.mip_addresses[0];
+        pending_texture_uploads[pending_texture_upload_count].tw = upload.width_log2;
+        pending_texture_uploads[pending_texture_upload_count].th = upload.height_log2;
+        pending_texture_uploads[pending_texture_upload_count].tbp = image_block;
         pending_texture_upload_count++;
     }
-    return reg;
+    return tex0;
 }
 
-/* Queues an 8-bit texture of 1 << tw by 1 << th for the GS blocks of tex, with its palette for clut, and returns its
-   TEX0 value. clut_data and image_data are where they are now. */
-long register_8bit_texture(int tw, int th, int a2, int a3, int clut, int tex) {
-    int w = tw - 6;
-    long reg;
-    int tbp = tex >> 8;
-    int cbp = clut >> 8;
+/* Queues a texture with 256 colours of 1 << width_log2 by 1 << height_log2 for the GS memory at image_target, with its
+   palette for palette_target, and returns its TEX0 value. palette and image are where they are now. */
+long register_8bit_texture(int width_log2, int height_log2, int palette, int image, int palette_target,
+                           int image_target) {
+    int buffer_width = width_log2 - 6;
+    long tex0;
+    int image_block = image_target >> 8;
+    int palette_block = palette_target >> 8;
 
-    if (w < 0) {
-        w = 0;
+    if (buffer_width < 0) {
+        buffer_width = 0;
     }
-    w = 1 << w;
-    reg = (long)tbp | ((long)w << 14) | ((long)0x13 << 20) | ((long)tw << 26) | ((long)th << 30) | ((long)1 << 34) |
-          ((long)cbp << 37) | ((long)4 << 61);
+    buffer_width = 1 << buffer_width;
+    tex0 = TEX0_256_COLOURS(image_block, buffer_width, width_log2, height_log2, palette_block);
     if (pending_texture_upload_count < MAX_TEXTURE_UPLOADS) {
 
-        pending_texture_uploads[pending_texture_upload_count].clut_data = a2;
-        pending_texture_uploads[pending_texture_upload_count].cbp = cbp;
-        pending_texture_uploads[pending_texture_upload_count].unk4 = 0;
-        pending_texture_uploads[pending_texture_upload_count].image_data = a3;
-        pending_texture_uploads[pending_texture_upload_count].tw = tw;
-        pending_texture_uploads[pending_texture_upload_count].th = th;
-        pending_texture_uploads[pending_texture_upload_count].tbp = tbp;
+        pending_texture_uploads[pending_texture_upload_count].clut_data = palette;
+        pending_texture_uploads[pending_texture_upload_count].cbp = palette_block;
+        pending_texture_uploads[pending_texture_upload_count].unk_04 = 0;
+        pending_texture_uploads[pending_texture_upload_count].image_data = image;
+        pending_texture_uploads[pending_texture_upload_count].tw = width_log2;
+        pending_texture_uploads[pending_texture_upload_count].th = height_log2;
+        pending_texture_uploads[pending_texture_upload_count].tbp = image_block;
         pending_texture_upload_count++;
     }
-    return reg;
+    return tex0;
 }
 __asm__(".section .text\n\tnop\n");
 
 extern int map_slot_table[];
 
-/* Returns a used map slot that holds no map (id -1), searched downward unless arg0 is 0. */
+/* Returns a map slot that has memory but holds no map (id -1), or -1. from_end: starts at the last slot. */
 int find_free_map_slot(int from_end) {
-    int *a = map_slot_table;
-    int *b = map_slot_table + 5;
+    int *slots = map_slot_table;
+    int *ids = map_slot_table + MAP_SLOT_COUNT;
     int i = 0;
     do {
         int idx = MAP_SLOT_COUNT - 1 - i;
         if (from_end == 0)
             idx = i;
-        if (a[idx] != 0 && b[idx] == -1) {
+        if (slots[idx] != 0 && ids[idx] == -1) {
             return idx;
         }
         i++;
@@ -128,11 +132,7 @@ int find_free_map_slot(int from_end) {
 
 extern void move_map_entry_slot(int a, int b);
 
-/* level_map_selection typed as the object it is, so that the two 5/6-entry int
-   arrays at +0x278 and +0x28C are members rather than constants added
-   to an index. See the note on promote_first_available_map_entry -- this is what makes it
-   match. Aliased rather than renamed because the rest of this file
-   still reaches the same symbol as a flat int array. */
+/* The state of the map screen: the chosen level, the slots and the zoom of each map. */
 extern MapState level_map_selection;
 
 /* Frees the first map slot, or finds one that is free already (1 to 4). When all are taken it moves the first map that
@@ -172,7 +172,7 @@ void move_map_entry_slot(int a, int b) {
 }
 
 
-/* Returns the used map slot that holds map arg0, or -1. */
+/* Returns the slot that holds this map, or -1. id: a level, with MAP_WITH_SECRETS for the map of the Map-O-Matic. */
 int find_map_entry_slot(int id) {
     int i;
     for (i = 0; i < MAP_SLOT_COUNT; i++) {
@@ -184,24 +184,24 @@ int find_map_entry_slot(int id) {
 }
 
 extern unsigned char gHaveMapOMatic NOT_SDA;
-/* The MACRO_ADDR view declared further down, needed here already. */
+/* The levels in the order in which the map screen goes through them; 0 ends the list. */
 extern int *menu_level_indices MACRO_ADDR;
 
 /* Picks the map to load ahead: the chosen level if it is not in a slot yet, else the nearest one in the list
    menu_level_indices (1 after, 1 before, 2 after, ... 3 before). Returns -1 when all of these are loaded. */
 int pick_next_map(void) {
     MapState *m = &level_map_selection;
-    int off = gHaveMapOMatic ? MAP_WITH_SECRETS : 0;
+    int kind = gHaveMapOMatic ? MAP_WITH_SECRETS : 0;
     int key;
     int i;
     int step;
 
-    key = m->level + off;
+    key = m->level + kind;
     if (find_map_entry_slot(key) == -1) {
         return key;
     }
     i = 0;
-    if (m->level < 20) {
+    if (m->level < MAP_COUNT) {
         while (menu_level_indices[i] != m->level) {
             i++;
         }
@@ -210,8 +210,8 @@ int pick_next_map(void) {
     do {
         int j = i + step;
         if (j >= 0) {
-            if (j < 20 && menu_level_indices[j] != 0) {
-                key = menu_level_indices[j] + off;
+            if (j < MAP_COUNT && menu_level_indices[j] != 0) {
+                key = menu_level_indices[j] + kind;
                 if (find_map_entry_slot(key) == -1) {
                     return key;
                 }
@@ -223,10 +223,10 @@ int pick_next_map(void) {
 }
 
 /* Returns the place of a level in menu_level_indices, or -1. The list ends at 0. */
-int find_id_in_terminated_table(int id) {
+int find_level_in_map_order(int id) {
     int i;
 
-    for (i = 0; menu_level_indices[i] != 0 && i < 20; i++) {
+    for (i = 0; menu_level_indices[i] != 0 && i < MAP_COUNT; i++) {
         if (menu_level_indices[i] == id) {
             return i;
         }
@@ -237,13 +237,13 @@ int find_id_in_terminated_table(int id) {
 /* Picks the slot for the next map: one that is free, or else the one whose map is furthest from the chosen level in
    the list. The slot of the map that is being read is never taken. Returns 1 when the level is not in the list. */
 int pick_map_slot_to_evict(void) {
-    int best = 0;
-    int bestIdx = -1;
-    int cur;
+    int furthest = 0;
+    int best_slot = -1;
+    int level_place;
 
     if (level_map_selection.level == 0) {
         int i;
-        for (i = 4; i >= 0; i--) {
+        for (i = MAP_SLOT_COUNT - 1; i >= 0; i--) {
             if (level_map_selection.slot[i] != 0 && i != level_map_selection.filling_slot &&
                 level_map_selection.slot_id[i] == -1) {
                 return i;
@@ -252,8 +252,8 @@ int pick_map_slot_to_evict(void) {
     }
     {
         int i;
-        cur = find_id_in_terminated_table(level_map_selection.level);
-        if (cur == -1) {
+        level_place = find_level_in_map_order(level_map_selection.level);
+        if (level_place == -1) {
             return 1;
         }
         for (i = 0; i < MAP_SLOT_COUNT; i++) {
@@ -262,20 +262,19 @@ int pick_map_slot_to_evict(void) {
                 if (level_map_selection.slot_id[i] == -1) {
                     return i;
                 }
-                d = subtract_integer_with_clamp(find_id_in_terminated_table(level_map_selection.slot_id[i] & 0xFF) -
-                                                cur);
-                if (best < d) {
-                    best = d;
-                    bestIdx = i;
+                d = absolute_int(find_level_in_map_order(level_map_selection.slot_id[i] & 0xFF) - level_place);
+                if (furthest < d) {
+                    furthest = d;
+                    best_slot = i;
                 }
             }
         }
     }
-    if (bestIdx == -1) {
-        bestIdx = 0;
+    if (best_slot == -1) {
+        best_slot = 0;
     }
-    level_map_selection.slot_id[bestIdx] = -1;
-    return bestIdx;
+    level_map_selection.slot_id[best_slot] = -1;
+    return best_slot;
 }
 
 /* Puts a 512x512 picture together: points whose bit in mask is set come from a, the others from b. */
@@ -285,7 +284,7 @@ void compose_bitmap_from_mask(unsigned char *dst, unsigned char *a, unsigned cha
     int bit;
     unsigned char *next;
 
-    for (i = 0; i <= 0x7FFF; i++) {
+    for (i = 0; i <= 512 * 512 / 8 - 1; i++) {
         bit = 1;
         next = mask + 1;
         for (j = 7; j >= 0; j--) {
@@ -304,6 +303,9 @@ void compose_bitmap_from_mask(unsigned char *dst, unsigned char *a, unsigned cha
 }
 
 extern PadState g_controller_state;
+
+#define ZOOM_MAX 4.0f
+#define ZOOM_MIN 0.65f
 
 /* Moves and zooms the map with the sticks and keeps it on the screen. Returns 1 when Select or R3 was pressed, to
    leave the map. */
@@ -327,26 +329,26 @@ int update_map_zoom_and_pan(void) {
         return 0;
     }
     zoom = m->zoom;
-    zoom[m->loaded] *= 1.0f - pad->analog[1] * 0.02f;
-    if (zoom[m->loaded] > 4.0f) {
-        zoom[m->loaded] = 4.0f;
+    zoom[m->loaded] *= 1.0f - pad->analog[RIGHT_Y] * 0.02f;
+    if (zoom[m->loaded] > ZOOM_MAX) {
+        zoom[m->loaded] = ZOOM_MAX;
     }
-    if (zoom[m->loaded] < 0.65f) {
-        zoom[m->loaded] = 0.65f;
+    if (zoom[m->loaded] < ZOOM_MIN) {
+        zoom[m->loaded] = ZOOM_MIN;
     }
     xs = m->pan_x;
     ys = m->pan_y;
     {
         float scale = 3000000.0f / zoom[m->loaded];
-        xs[m->loaded] += (int)(pad->analog[2] * scale);
-        ys[m->loaded] += (int)(pad->analog[3] * scale);
+        xs[m->loaded] += (int)(pad->analog[LEFT_X] * scale);
+        ys[m->loaded] += (int)(pad->analog[LEFT_Y] * scale);
     }
     {
         float z = zoom[m->loaded];
         int xlo = (int)(0.0f / z) << 15;
         int ylo = (int)(1280.0f / z) << 15;
-        int xhi = 0x10000000 - xlo;
-        int yhi = 0x10000000 - ylo;
+        int xhi = PAN_WHOLE_MAP - xlo;
+        int yhi = PAN_WHOLE_MAP - ylo;
 
         if (xs[m->loaded] < xlo) {
             xs[m->loaded] = xlo;
@@ -365,26 +367,10 @@ int update_map_zoom_and_pan(void) {
 }
 
 /* Adapted from Lombyte's project (GPL-3.0): src/assembly/textbin/ui/map/draw_map_overlay.c. */
-struct DmaTag {
-    u32 tag, addr, vif0, vif1;
-};
-struct TagPtr {
-    struct DmaTag *p;
-};
 typedef struct {
     s32 flags;
     u8 pad4[12];
 } MapIdFlags;
-
-struct ScreenOffsets {
-    u8 pad0[16];
-    s32 x;
-    s32 y;
-};
-
-typedef struct {
-    s16 s[12];
-} FontWindow;
 
 typedef struct {
     s32 x0;
@@ -393,22 +379,22 @@ typedef struct {
     s32 y1;
 } MapIconBounds;
 
-extern struct TagPtr g_render_packet_cursor MACRO_ADDR;
-extern struct ScreenOffsets g_screen_extent;
+extern union PacketCursor g_render_packet_cursor MACRO_ADDR;
+extern ScreenExtent g_screen_extent;
 extern Hero g_hero;
 extern HudState hud_state;
 extern MapIdFlags map_icon_flags_table[];
 extern u16 occl_cam_param1[];
-extern s32 map_data_0015EE84 __asm__("D_0015EE84") MACRO_ADDR;
-extern s32 map_current_level_205E70 SDATA(D_0015EE84);
+extern s32 map_level __asm__("D_0015EE84") MACRO_ADDR;
+extern s32 map_level_gp SDATA(D_0015EE84);
 extern unsigned char gCheats[] MACRO_ADDR;
-extern s32 map_data_0015FE20 SDATA(D_0015FE20);
-extern f32 map_data_0015FE40 SDATA(D_0015FE40);
-extern f32 map_data_0015FE44 SDATA(D_0015FE44);
-extern f32 map_data_0015FE48 SDATA(D_0015FE48);
-extern f32 map_data_0015FE4C SDATA(D_0015FE4C);
-extern f32 map_data_0015FE50 SDATA(D_0015FE50);
-extern f32 map_data_0015FE54 SDATA(D_0015FE54);
+extern s32 is_other_map SDATA(D_0015FE20);
+extern f32 shape_b_width SDATA(D_0015FE40);
+extern f32 shape_b_height SDATA(D_0015FE44);
+extern f32 shape_a_width SDATA(D_0015FE48);
+extern f32 shape_a_height SDATA(D_0015FE4C);
+extern f32 shape_c_width SDATA(D_0015FE50);
+extern f32 shape_c_height SDATA(D_0015FE54);
 extern u8 no_map_available_text[];
 
 extern void world_to_map_coords_r(f32 *, f32 *, s32, f32, f32) __asm__("func_00208C38");
@@ -500,36 +486,38 @@ void draw_map_overlay(void) {
 
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEST, 0);
-    g_render_packet_cursor.p->tag = DMA_CNT(5);
-    g_render_packet_cursor.p->addr = 0;
-    g_render_packet_cursor.p->vif0 = 0;
-    g_render_packet_cursor.p->vif1 = VIF_DIRECT(5);
-    g_render_packet_cursor.p++;
+    g_render_packet_cursor.tag->tag = DMA_CNT(5);
+    g_render_packet_cursor.tag->addr = 0;
+    g_render_packet_cursor.tag->vif0 = 0;
+    g_render_packet_cursor.tag->vif1 = VIF_DIRECT(5);
+    g_render_packet_cursor.tag++;
     background_tex0 = GetFrameTex(GetIconFrame(HUD_ICON_MAP, level_map_selection.loaded));
-    packet_words = (u64 *)g_render_packet_cursor.p;
+    packet_words = (u64 *)g_render_packet_cursor.tag;
     packet_words[0] = GIF_REGLIST_END(7);
     packet_words[1] = GS_REGS_SPRITE;
     packet_words[2] = background_tex0;
     packet_words[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     packet_words[4] = 0x80808080;
     packet_words[5] = 0;
-    packet_words[6] = GS_XYZ(x0 + g_screen_extent.x - 8, y0 + g_screen_extent.y - 8, level_map_selection.z);
+    packet_words[6] = GS_XYZ(x0 + g_screen_extent.left - 8, y0 + g_screen_extent.top - 8, level_map_selection.z);
     packet_words[7] = u | ((u64)v << 16);
-    packet_words[8] = GS_XYZ(x1 + g_screen_extent.x - 8, y1 + g_screen_extent.y - 8, level_map_selection.z);
+    packet_words[8] = GS_XYZ(x1 + g_screen_extent.left - 8, y1 + g_screen_extent.top - 8, level_map_selection.z);
     packet_words[9] = 0;
-    g_render_packet_cursor.p = (struct DmaTag *)((u8 *)g_render_packet_cursor.p + 80);
+    g_render_packet_cursor.tag = (struct DmaTag *)((u8 *)g_render_packet_cursor.tag + 80);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96));
 
     palette_block = (background_tex0 >> 37) & 0x3FFF;
-    g_render_packet_cursor.p->tag = DMA_CNT(5);
-    g_render_packet_cursor.p->addr = 0;
-    g_render_packet_cursor.p->vif0 = 0;
-    g_render_packet_cursor.p->vif1 = VIF_DIRECT(5);
-    map_tex0 = (u64)((level_map_selection.map_image_vram >> 8) | (8 << 14) | (0x13 << 20) | (9 << 26)) |
-               ((u64)9 << 30) | ((u64)1 << 34) | ((u64)palette_block << 37) | ((long)0x8000000000000000ULL);
-    tag = g_render_packet_cursor.p;
-    g_render_packet_cursor.p = tag + 1;
+    g_render_packet_cursor.tag->tag = DMA_CNT(5);
+    g_render_packet_cursor.tag->addr = 0;
+    g_render_packet_cursor.tag->vif0 = 0;
+    g_render_packet_cursor.tag->vif1 = VIF_DIRECT(5);
+    map_tex0 = (u64)((level_map_selection.map_image_vram >> 8) | (512 / 64 << 14) | (GS_PIXELS_8 << 20) |
+                     (MAP_SIZE_LOG2 << 26)) |
+               GS_TEX0_HEIGHT_LOG2(MAP_SIZE_LOG2) | GS_TEX0_HAS_ALPHA | GS_TEX0_PALETTE_BLOCK(palette_block) |
+               (long)GS_TEX0_LOAD_PALETTE;
+    tag = g_render_packet_cursor.tag;
+    g_render_packet_cursor.tag = tag + 1;
     packet_words = (u64 *)(tag + 1);
     packet_words[0] = GIF_REGLIST_END(7);
     packet_words[1] = GS_REGS_SPRITE;
@@ -537,11 +525,11 @@ void draw_map_overlay(void) {
     packet_words[3] = GS_PRIM_SPRITE | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
     packet_words[4] = 0x80808080;
     packet_words[5] = 0;
-    packet_words[6] = GS_XYZ(rx0 + g_screen_extent.x - 8, ry0 + g_screen_extent.y - 8, level_map_selection.z);
+    packet_words[6] = GS_XYZ(rx0 + g_screen_extent.left - 8, ry0 + g_screen_extent.top - 8, level_map_selection.z);
     packet_words[7] = 0x20002000;
-    packet_words[8] = GS_XYZ(rx1 + g_screen_extent.x - 8, ry1 + g_screen_extent.y - 8, level_map_selection.z);
+    packet_words[8] = GS_XYZ(rx1 + g_screen_extent.left - 8, ry1 + g_screen_extent.top - 8, level_map_selection.z);
     packet_words[9] = 0;
-    g_render_packet_cursor.p = (struct DmaTag *)((u8 *)g_render_packet_cursor.p + 80);
+    g_render_packet_cursor.tag = (struct DmaTag *)((u8 *)g_render_packet_cursor.tag + 80);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR);
 
     if (level_map_selection.show_squares != 0 && level_map_selection.square_points != 0) {
@@ -610,9 +598,8 @@ void draw_map_overlay(void) {
             MapIcon *icon;
             s32 inner_offset;
 
-            /* The flag-4 entry terminates the list. Separate overlapping icon
-               bounds before either icon is drawn, using half of the smallest
-               positive edge distance for each pair. */
+            /* Icons that lie over each other move apart, along the side where they overlap the least, each by
+               half of it. */
             i = 0;
             if (!(level_map_selection.icons[1].flags & MAP_ICON_END))
                 do {
@@ -700,8 +687,8 @@ void draw_map_overlay(void) {
                                 if (level_map_selection.icons[i].flags & MAP_ICON_SHAPE_A) {
                                     angle = FastAddRots(angle, DEG(90));
                                     texture_width = 64;
-                                    sprite_width = s * map_data_0015FE48;
-                                    sprite_height = s * map_data_0015FE4C;
+                                    sprite_width = s * shape_a_width;
+                                    sprite_height = s * shape_a_height;
                                     if (map_icon_flags_table[level_map_selection.icons[i].id].flags & 2) {
                                         sprite_word++;
                                     }
@@ -709,16 +696,16 @@ void draw_map_overlay(void) {
                                 if (level_map_selection.icons[i].flags & MAP_ICON_SHAPE_B) {
                                     angle = FastAddRots(angle, DEG(90));
                                     texture_width = 64;
-                                    sprite_width = s * map_data_0015FE40;
-                                    sprite_height = s * map_data_0015FE44;
+                                    sprite_width = s * shape_b_width;
+                                    sprite_height = s * shape_b_height;
                                     if (map_icon_flags_table[level_map_selection.icons[i].id].flags & 2) {
                                         sprite_word++;
                                     }
                                 }
                                 if (level_map_selection.icons[i].flags & MAP_ICON_SHAPE_C) {
                                     angle = FastAddRots(angle, DEG(90));
-                                    sprite_width = s * map_data_0015FE50;
-                                    sprite_height = s * map_data_0015FE54;
+                                    sprite_width = s * shape_c_width;
+                                    sprite_height = s * shape_c_height;
                                 }
                                 center_x = (f32)(icon_bounds[i].x0 + icon_bounds[i].x1) * 0.5f;
                                 center_y = (f32)(icon_bounds[i].y0 + icon_bounds[i].y1) * 0.5f;
@@ -755,14 +742,14 @@ void draw_map_overlay(void) {
                                 DrawUIFrame(label_y, label_y + label_height, label_x, label_x + label_width, 64);
                                 FormatMenuItemText(i, &label_buffer);
                                 libc_memset(&text_window, 0, sizeof(text_window));
-                                text_window.s[1] = label_y + label_height;
-                                text_window.s[3] = label_x + label_width;
-                                text_window.s[4] = label_x + label_width / 2;
-                                text_window.s[5] = label_y + 4;
-                                text_window.s[8] = 15;
-                                text_window.s[9] = 1;
-                                text_window.s[0] = label_y;
-                                text_window.s[2] = label_x;
+                                text_window.bottom = label_y + label_height;
+                                text_window.right = label_x + label_width;
+                                text_window.x = label_x + label_width / 2;
+                                text_window.y = label_y + 4;
+                                text_window.line_height = 15;
+                                text_window.flags = FONT_WINDOW_CENTER_X;
+                                text_window.top = label_y;
+                                text_window.left = label_x;
                                 font_print_window_small(&text_window, 0x80FFA888, &label_buffer, -1);
                             }
                         }
@@ -776,7 +763,7 @@ void draw_map_overlay(void) {
     {
         MapState *m = &level_map_selection;
 
-        if (map_data_0015EE84 == m->loaded) {
+        if (map_level == m->loaded) {
             s32 image_index;
             f32 s;
             f32 angle;
@@ -789,13 +776,13 @@ void draw_map_overlay(void) {
             if (flip) {
                 angle = FastAddRots(angle, DEG(90));
             }
-            if (map_data_0015FE20 != 0) {
-                world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], map_data_0015EE84 + 100,
+            if (is_other_map != 0) {
+                world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], map_level + OTHER_MAP,
                                       g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
                 angle = FastAddRots(angle, DEG(90));
             } else {
                 world_to_map_coords_xy_205E70(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
-                                              &label_buffer.f[1], map_current_level_205E70);
+                                              &label_buffer.f[1], map_level_gp);
             }
             label_buffer.f[0] = (f32)rx0 + label_buffer.f[0] * (f32)(rx1 - rx0);
             label_buffer.f[1] = (f32)ry0 + label_buffer.f[1] * (f32)(ry1 - ry0);
@@ -822,24 +809,24 @@ void draw_map_overlay(void) {
    its bit. Sixteen rows lie side by side in the output. */
 void decode_map_mask(int *dst, unsigned char *src, short *offs) {
     int row;
-    unsigned char *scr = (unsigned char *)SCRATCHPAD;
+    unsigned char *points = (unsigned char *)SCRATCHPAD;
 
     for (row = 0; row < 256; row++) {
         int *p;
         int j;
 
-        decode_map_rle_row(scr, row, src, offs);
+        decode_map_rle_row(points, row, src, offs);
         {
-            int r = row % 16;
-            int q = row / 16;
-            p = dst + (r + q * 512);
+            int column = row % 16;
+            int square_row = row / 16;
+            p = dst + (column + square_row * 512);
         }
         for (j = 0; j < 32; j++) {
             int bits = 0;
             int k;
 
             for (k = 0; k < 32; k++) {
-                unsigned char b = scr[j * 16 + (k >> 1)];
+                unsigned char b = points[j * 16 + (k >> 1)];
                 int v;
 
                 if (k & 1) {

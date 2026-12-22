@@ -9,7 +9,7 @@ enum DialogNeed {
     DIALOG_NEEDS_NOTHING = 0,
     DIALOG_NEEDS_PRICE = 1, /* the price of a gadget in bolts */
     DIALOG_NEEDS_ITEM = 2,
-    DIALOG_NEEDS_ITEM_NOT_USED = 3, /* has it, but items_acquired is not set (assumed) */
+    DIALOG_NEEDS_ITEM_NOT_USED = 3, /* has it, but items_acquired is not set */
     DIALOG_NEEDS_SPECIAL_ITEM = 4, /* an entry of gSpecialItems */
     DIALOG_NEEDS_GOLD_BOLTS = 5,
     DIALOG_NEEDS_GOLDEN_WEAPON = 6 /* the bolts of a golden weapon, and 4 gold bolts */
@@ -17,8 +17,8 @@ enum DialogNeed {
 
 /* DialogStep.flags */
 #define DIALOG_STARTS_ITSELF 1 /* without the triangle button */
-#define DIALOG_PLAYS_NEXT_SCENE 4 /* the scene of the step starts when the step before it is over */
-#define DIALOG_TAKES_NEED 8 /* the bolts or the item are gone after it */
+#define DIALOG_PLAYS_NEXT_SCENE 4 /* when this step is over, the scene of the next one starts */
+#define DIALOG_TAKES_NEED 8 /* takes the price in bolts, or the entry of gSpecialItems, when it starts */
 
 #define DIALOG_SCENE_IS_MOVIE 0x4000
 
@@ -39,7 +39,7 @@ typedef struct DialogStep {
 typedef struct DialogState {
     u8 pad0[4];
     s16 last_step; /* 0x04 */
-    u8 pad6[2];
+    s16 unk_06; /* 0x06; only the plumber reads it, for Batalia; nothing found sets it */
     u8 starts_itself; /* 0x08; 255: never starts */
     u8 is_set_up; /* 0x09 */
     u8 padA[2];

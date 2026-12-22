@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern void *spawn_jet_trail_particle(void *, int, int);
-extern void *func_L17_00270A28(void *, void *, void *);
+extern void *spawn_beam_glow_particle(void *, void *, void *);
 
 #endif /* OVERLAYS_L17_FLEET_TRAIL_PARTICLES_H */

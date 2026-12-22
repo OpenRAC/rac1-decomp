@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-extern void draw_ribbon_effect(void *);
-extern void register_hero_hit_in_clip_volume(void *);
+extern void draw_rail_electricity(void *);
+extern void kill_hero_in_rail_electricity(void *);
 extern void *spawn_flying_bolt(void *, void *, int, int);
 
 #endif /* OVERLAYS_L14_OLTANIS_WIND_LIGHTNING_AND_TAXI_H */

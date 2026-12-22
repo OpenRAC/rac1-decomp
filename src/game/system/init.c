@@ -1,3 +1,10 @@
+/*
+ * Loads one driver for the IOP, the second processor of the PS2, from the memory of the EE. InitOnce (initonce.c)
+ * calls it for each driver.
+ *
+ * init.cpp in the original source; text 0x201D58-0x201E10. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -5,22 +12,13 @@
 #include "asm_functions/executable.h"
 #include "core/sif/load_module.h"
 
-/*
- * init.cpp in the original source; text 0x201D58-0x201E10.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern int sce_sif_alloc_iop_heap(int);
 
 extern void sce_sif_free_iop_heap();
 
-/* LoadIRXModule(name, args): starts an IOP module load through an RPC
-   helper, hands sce_sif_set_dma a 4-word tagged buffer, polls the returned
-   id until it is ready, then starts the module and reports the result.
-   The nops before the poll loop's branch are the short-loop padding
-   (tools/fix_short_loops.py); the result test comes before the
-   sce_sif_free_iop_heap call, where retail's movz sits in its delay slot. */
+/* Copies a driver of `size` bytes to memory of the IOP and starts it. Returns 0 when it did not start.
+   BUG: when the copy cannot begin (modid 0), it returns 1 all the same and keeps the memory. Nobody reads the
+   result. */
 int LoadIRXModule(void *module, void *size) {
     int buf[4];
     int result;

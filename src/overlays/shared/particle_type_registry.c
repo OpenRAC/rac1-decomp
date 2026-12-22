@@ -189,7 +189,8 @@ extern ParticleClearance particle_clearance MACRO_ADDR;
 extern f32 particle_min_ground MACRO_ADDR;
 
 
-/* Type 0: a drop of rain that falls with the wind until its lower end is in the ground.
+/* Type 0: a drop of rain that falls with the wind until it is in the ground. Its lower end is tested when that comes
+   over another square of the height map, its upper end in every frame.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/rendering/effects/00268900.c, FUN_L00_00268d48. */
 void update_falling_particle(FallingParticle *part) {
@@ -242,9 +243,9 @@ void spawn_ground_splash_particle(char *pos, int alpha) {
         ((float *)pos)[2] = ((float *)pos)[2] + 0.1f;
         qcopy(&part->pos, pos);
         part->color = (alpha << 24) | 0x907070;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 64;
+        part->draw_range = truncate_float_to_s32(2.0f) + 64;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = part_type_textures[PART_TYPE_GROUND_SPLASH][0];
         part->size = 31500.002f;
         part->spin = 160;

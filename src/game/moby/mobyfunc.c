@@ -16,6 +16,8 @@
 #include "game/audio/sound.h"
 #include "game/system/stub.h"
 #include "game/ui/pause.h"
+#include "structs/draw.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
 #include "structs/manipulator.h"
 #include "structs/voice.h"
@@ -28,7 +30,10 @@ extern Moby *moby_instance_perm_end MACRO_ADDR;
 extern u8 *g_moby_vars MACRO_ADDR; /* MOBY_VARS_SIZE bytes for each of them */
 
 #define MOBY_VARS_SIZE 128
+#define MOBY_GONE_FOR_GOOD 253 /* Moby.state */
 #define MOBY_FREE 254
+#define NO_GRID_BOUNDS 0x80807F7F /* the bytes of Moby.grid_bounds of a new moby: in no cell */
+#define MOBY_SHADOW_RANGE 24
 extern int world_update_time MACRO_ADDR;
 extern int num_spawnable_mobys MACRO_ADDR;
 extern char s_tried_to_create_moby[];
@@ -77,16 +82,16 @@ void InitMobyInstance(void *moby, int oClass) {
     slot = resident_class_slot_by_id[oClass];
     m->alpha = 128;
     m->class_slot = slot;
-    m->hit_slot = 255;
+    m->hit_slot = MOBY_NO_HIT;
     m->group = 255;
-    m->unk71 = 255;
-    m->unk72 = 255;
+    m->bounds_frame = 255;
+    m->lod_dist = 255;
     m->oclass = oClass;
     m->spawn_frame = 0x40404000000000L;
     m->occlusion = 0x7F80;
     index = ((char *)m - (char *)resident_object_pool) >> 8;
-    m->unkA8 = index << 16;
-    m->unkAC = index;
+    m->pose_key = index << 16;
+    m->index = index;
     m->anim_trigger_count = 0;
     m->loop_sound = 255;
     m->grid_bounds[0] = 127;
@@ -103,7 +108,7 @@ void InitMobyInstance(void *moby, int oClass) {
         MobyClass *c;
 
         m->pclass = class;
-        m->unk72 = class->unkE;
+        m->lod_dist = class->lod_dist;
         m->flags |= class->flags;
         m->collision = class->collision;
         m->scale = class->scale;
@@ -114,14 +119,14 @@ void InitMobyInstance(void *moby, int oClass) {
             m->glow_color = class->glow_color;
         }
         if (m->pclass->has_shadow != 0) {
-            m->shadow_range = 24;
+            m->shadow_range = MOBY_SHADOW_RANGE;
             m->flags |= MOBY_HAS_SHADOW;
             *(int *)&m->height_min = 0;
             *(int *)&m->height_max = 0;
-            m->unkBD = 0;
+            m->shadow_light = 0;
         }
-        if (m->pclass->unk06 != 0) {
-            m->unk73 = 24;
+        if (m->pclass->metal_part_count != 0) {
+            m->metal_dist = 24;
         }
         if (m->pclass->seqs[0] == 0) {
             return;
@@ -151,20 +156,23 @@ void InitMobyInstance(void *moby, int oClass) {
    (254) from two frames later on. */
 void DeleteMoby(Moby *m) {
     if (m < moby_instance_end) {
-        m->state = 253;
+        m->state = MOBY_GONE_FOR_GOOD;
     } else {
         m->state = MOBY_FREE;
     }
     m->spawn_frame = (long)(world_update_time + 2);
-    update_moby_grids(m, 0x80807F7F); /* as Moby.grid_bounds of a new moby: in no cell */
+    update_moby_grids(m, NO_GRID_BOUNDS);
 }
 
+#define MOBY_POSE_KEPT 255 /* Moby.seq: the pose is row Moby.frame of the kept ones */
+#define NO_SOUND 255 /* Moby.loop_sound and sound_slot */
+
 /* Finds the data of the two frames a moby is between, and the sound and the triggers of its sequence. A kept pose
-   (sequence 255) is in debug_font_buffer, 2048 bytes each.
+   (MOBY_POSE_KEPT) is in debug_font_buffer, 2048 bytes each.
    KEPT: the sequences through `class`, as an array in it. */
 void update_moby_animation_state(Moby *m) {
     MobyClass *class;
-    if (m->seq != 255) {
+    if (m->seq != MOBY_POSE_KEPT) {
         class = m->pclass;
         m->cur_frame_data = class->seqs[m->seq]->frames[m->frame];
         m->anim_trigger_count = class->seqs[m->seq]->trigger_count;
@@ -180,17 +188,17 @@ void update_moby_animation_state(Moby *m) {
 /* Plays the sound that goes with the sequence of a moby: stops the old one when the sequence wants another, and starts
    the new one a frame later. */
 void update_moby_voice(Moby *m) {
-    if (m->sound_slot != 255) {
+    if (m->sound_slot != NO_SOUND) {
         int slot = m->sound_slot;
         VoicePoolRow *voice = (VoicePoolRow *)(voice_pool + slot * sizeof(SoundVoice));
         if (voice->owner != m) {
-            m->sound_slot = 255;
+            m->sound_slot = NO_SOUND;
         } else if (voice->linked_index != m->loop_sound) {
             release_voice_slot(slot);
-            m->sound_slot = 255;
+            m->sound_slot = NO_SOUND;
         }
-    } else if (m->loop_sound != 255) {
-        m->sound_slot = Moby_PlaySound(m->loop_sound, 4, (int)m);
+    } else if (m->loop_sound != NO_SOUND) {
+        m->sound_slot = Moby_PlaySound(m->loop_sound, VOICE_LOOPS, (int)m);
     }
 }
 
@@ -201,7 +209,7 @@ LINKER_REMNANT("asm/remnants/text", func_0020D828);
 float get_moby_anim_frame(Moby *m) {
     AnimFrame *frame;
 
-    if (m->seq != 255) {
+    if (m->seq != MOBY_POSE_KEPT) {
         frame = m->cur_frame_data;
     } else {
         frame = m->next_frame_data;
@@ -238,7 +246,7 @@ void AttachManipulator(Moby *m, int joint, Manip *manip) {
 
     /* The list of the joint says which of the matrices in the scratchpad is its own. */
     list = ((unsigned char **)m->pclass->retarget_table)[manip->joint + 1];
-    manip->matrix = list[*list + 4] * 64 + SCRATCHPAD;
+    manip->matrix = list[*list + 4] * sizeof(float[4][4]) + SCRATCHPAD;
 
     manip->next = m->manips;
     m->manips = manip;
@@ -285,7 +293,7 @@ int find_moby_blend_slot(Moby *m) {
 
 /* Frees the kept poses of mobys that are gone or do not show them any more. */
 void free_moby_blend_slots(void) {
-    int kept_pose = 255;
+    int kept_pose = MOBY_POSE_KEPT;
     Moby **slot = moby_blend_slots;
     int i = MOBY_BLEND_SLOTS - 1;
     do {
@@ -338,33 +346,33 @@ void get_moby_joint_places(Moby *m, int count, void *joints, char *out) {
 
 LINKER_REMNANT("asm/remnants/text", func_0020DC38);
 
-extern int moby_texture_tag_slot MACRO_ADDR;
-extern int g_render_packet_cursor MACRO_ADDR;
+extern union PacketCursor moby_texture_tag_slot MACRO_ADDR;
+extern union PacketCursor g_render_packet_cursor MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 
 /* Puts the upload of the textures of the mobys into the list of what to send to the GS. The list jumps from the place
    that DrawMobysSetup kept free to here, and from the end of the upload back to just after that place. */
 void DmaMobyTextures(void) {
-    int *jump_over = (int *)g_render_packet_cursor;
+    struct DmaTag *jump_over = g_render_packet_cursor.tag;
 
-    g_render_packet_cursor += 16;
-    ((int *)moby_texture_tag_slot)[0] = DMA_NEXT;
-    ((int *)moby_texture_tag_slot)[1] = g_render_packet_cursor;
-    ((int *)moby_texture_tag_slot)[2] = 0;
-    ((int *)moby_texture_tag_slot)[3] = 0;
-    if (draw_config[10] != 0 && draw_config[9] != 0) {
+    g_render_packet_cursor.addr += 16;
+    moby_texture_tag_slot.tag->tag = DMA_NEXT;
+    moby_texture_tag_slot.tag->addr = g_render_packet_cursor.addr;
+    moby_texture_tag_slot.tag->vif0 = 0;
+    moby_texture_tag_slot.tag->vif1 = 0;
+    if (draw_config[DRAW_CONFIG_MOBY_LIGHT] != 0 && draw_config[DRAW_CONFIG_MOBY_TEXTURES] != 0) {
         upload_used_moby_textures(g_gs_texture_allocation_cursor);
         VU1_texFlush();
     }
-    ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
-    ((int *)g_render_packet_cursor)[1] = moby_texture_tag_slot + 16;
-    ((int *)g_render_packet_cursor)[2] = 0;
-    ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 16;
-    jump_over[0] = DMA_NEXT;
-    jump_over[1] = g_render_packet_cursor;
-    jump_over[2] = 0;
-    jump_over[3] = 0;
+    g_render_packet_cursor.tag->tag = DMA_NEXT;
+    g_render_packet_cursor.tag->addr = moby_texture_tag_slot.addr + 16;
+    g_render_packet_cursor.tag->vif0 = 0;
+    g_render_packet_cursor.tag->vif1 = 0;
+    g_render_packet_cursor.addr += 16;
+    jump_over->tag = DMA_NEXT;
+    jump_over->addr = g_render_packet_cursor.addr;
+    jump_over->vif0 = 0;
+    jump_over->vif1 = 0;
 }
 
 extern int moby_class_rectify[]; /* the classes to patch; a negative number ends it */
@@ -375,14 +383,12 @@ typedef struct GifEntry {
     s32 registers; /* 0x0C address of 64 bytes for each texture; the top bit is set for the last packet */
 } GifEntry;
 
-/* Where a texture is in GS memory now, in 256 byte blocks; 0: where it was. */
-typedef struct TextureMove {
-    s16 image;
-    s16 mipmap;
-} TextureMove;
-extern TextureMove moby_gs_loc_stash[];
+extern TexturePlace moby_gs_loc_stash[];
 
-#define GS_BLOCK_MASK 0x3FFF
+/* The registers of a texture in such a packet, as 32-bit words. */
+#define TEX0_WORD 12
+#define MIPTBP1_WORD 16
+#define TEXTURE_WORDS 16
 
 /* Tells the GIF packets of the mobys in moby_class_rectify where their textures are now. */
 void PatchMobyGifs(void) {
@@ -391,7 +397,7 @@ void PatchMobyGifs(void) {
     GifEntry *gif;
     u8 *texture;
     u32 *registers;
-    TextureMove *move;
+    TexturePlace *place;
 
     for (slot = moby_class_rectify; *slot >= 0; slot = next) {
         MobyClass *class;
@@ -404,15 +410,15 @@ void PatchMobyGifs(void) {
             texture = gif->textures;
             if (*texture != 255) {
                 do {
-                    move = &moby_gs_loc_stash[*texture];
-                    if (move->image != 0) {
-                        registers[12] = (registers[12] & ~GS_BLOCK_MASK) | move->image; /* TEX0 */
+                    place = &moby_gs_loc_stash[*texture];
+                    if (place->image != 0) {
+                        registers[TEX0_WORD] = (registers[TEX0_WORD] & ~GS_TEX0_BLOCK_BITS) | place->image;
                     }
-                    if (move->mipmap != 0) {
-                        registers[16] = (registers[16] & ~GS_BLOCK_MASK) | move->mipmap; /* MIPTBP1 */
+                    if (place->mipmap != 0) {
+                        registers[MIPTBP1_WORD] = (registers[MIPTBP1_WORD] & ~GS_TEX0_BLOCK_BITS) | place->mipmap;
                     }
                     texture++;
-                    registers += 16;
+                    registers += TEXTURE_WORDS;
                 } while (*texture != 255);
             }
             if (gif->registers < 0) {
@@ -438,7 +444,7 @@ void update_shadow_direction(void) {
 }
 
 extern int moby_shadows_enabled MACRO_ADDR;
-extern int moby_shadow_tag_slot MACRO_ADDR;
+extern union PacketCursor moby_shadow_tag_slot MACRO_ADDR;
 extern char moby_shadow_callback_label[];
 extern char graphics_setup_command_stream[];
 
@@ -446,46 +452,49 @@ extern char graphics_setup_command_stream[];
    Without shadows the place that was kept free for the jump does nothing.
    KEPT: the cursor goes through `next`. */
 void add_moby_shadows_to_chain(void) {
-    int *jump_over;
+    struct DmaTag *jump_over;
     int next;
 
     if (moby_shadows_enabled == 0) {
-        ((int *)moby_shadow_tag_slot)[0] = DMA_CNT(0);
-        ((int *)moby_shadow_tag_slot)[1] = 0;
-        ((int *)moby_shadow_tag_slot)[2] = 0;
-        ((int *)moby_shadow_tag_slot)[3] = 0;
+        moby_shadow_tag_slot.tag->tag = DMA_CNT(0);
+        moby_shadow_tag_slot.tag->addr = 0;
+        moby_shadow_tag_slot.tag->vif0 = 0;
+        moby_shadow_tag_slot.tag->vif1 = 0;
         return;
     }
-    next = g_render_packet_cursor;
-    jump_over = (int *)next;
+    next = g_render_packet_cursor.addr;
+    jump_over = (struct DmaTag *)next;
     next += 16;
-    g_render_packet_cursor = next;
-    ((int *)moby_shadow_tag_slot)[0] = DMA_NEXT;
-    ((int *)moby_shadow_tag_slot)[1] = g_render_packet_cursor;
-    ((int *)moby_shadow_tag_slot)[2] = 0;
-    ((int *)moby_shadow_tag_slot)[3] = 0;
+    g_render_packet_cursor.addr = next;
+    moby_shadow_tag_slot.tag->tag = DMA_NEXT;
+    moby_shadow_tag_slot.tag->addr = g_render_packet_cursor.addr;
+    moby_shadow_tag_slot.tag->vif0 = 0;
+    moby_shadow_tag_slot.tag->vif1 = 0;
     build_shadow_command_stream();
-    submit_graphics_setup_command_stream(graphics_setup_command_stream);
-    ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
-    ((int *)g_render_packet_cursor)[1] = moby_shadow_tag_slot + 16;
-    ((int *)g_render_packet_cursor)[2] = 0;
-    ((int *)g_render_packet_cursor)[3] = 0;
-    g_render_packet_cursor += 16;
-    jump_over[0] = DMA_NEXT;
-    jump_over[1] = g_render_packet_cursor;
-    jump_over[2] = 0;
-    jump_over[3] = 0;
-    noop_core_callback(moby_shadow_callback_label, 8);
+    draw_shadow_volumes(graphics_setup_command_stream);
+    g_render_packet_cursor.tag->tag = DMA_NEXT;
+    g_render_packet_cursor.tag->addr = moby_shadow_tag_slot.addr + 16;
+    g_render_packet_cursor.tag->vif0 = 0;
+    g_render_packet_cursor.tag->vif1 = 0;
+    g_render_packet_cursor.addr += 16;
+    jump_over->tag = DMA_NEXT;
+    jump_over->addr = g_render_packet_cursor.addr;
+    jump_over->vif0 = 0;
+    jump_over->vif1 = 0;
+    profile_draw_end(moby_shadow_callback_label, 8);
 }
 
 extern char normal_lut[];
 extern int render_packet_end MACRO_ADDR;
 extern int vu1_chain_safe_end MACRO_ADDR;
 
+#define NORMAL_TABLE (SCRATCHPAD + 0x3800)
+#define NORMAL_TABLE_SIZE 2048
+
 /* Works out the skins of the mobys that moby_proc put in the list, with the table of normals in the scratchpad. */
 void ProcessMobyAnimData(void) {
     flush_cache(0);
-    FastMemCopy((void *)(SCRATCHPAD + 0x3800), normal_lut, 2048);
+    FastMemCopy((void *)NORMAL_TABLE, normal_lut, NORMAL_TABLE_SIZE);
     MobyAnimProc(render_packet_end, vu1_chain_safe_end);
 }
 
@@ -512,7 +521,7 @@ void RestoreMobyClassDists(void) {
 
 extern unsigned short moby_vu1_data_qwc NOT_SDA;
 
-extern int font_state MACRO_ADDR;
+extern int loaded_vu1_program MACRO_ADDR;
 extern char moby_draw_vu0_micro_program[];
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern char moby_texture_label[];
@@ -525,16 +534,16 @@ void DrawMobysSetup(void) {
     int cursor;
 
     VU1_addDataRef(moby_vu1_data, moby_vu1_data_qwc);
-    font_state = 6;
+    loaded_vu1_program = VU_PROGRAM_MOBYS;
     VU0_loadMicroProgram(moby_draw_vu0_micro_program);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
-    cursor = g_render_packet_cursor;
-    moby_texture_tag_slot = cursor;
+    cursor = g_render_packet_cursor.addr;
+    moby_texture_tag_slot.addr = cursor;
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
     cursor += 16;
-    g_render_packet_cursor = cursor;
-    noop_core_callback_secondary(moby_texture_label, 1);
-    moby_shadow_tag_slot = 0;
+    g_render_packet_cursor.addr = cursor;
+    profile_draw_begin(moby_texture_label, 1);
+    moby_shadow_tag_slot.addr = 0;
     vu1_chain_limit = vu1_chain_safe_end - 64 * 1024;
     moby_anim_head = render_packet_end;
 }
@@ -559,17 +568,17 @@ extern int moby_word_fill_table_bytes MACRO_ADDR;
 
 /* After the mobys are drawn: their textures, their skins and their shadows. */
 void DrawMobysCleanUp(void) {
-    noop_core_callback_secondary(moby_draw_callback_label, 3);
+    profile_draw_begin(moby_draw_callback_label, 3);
     DmaMobyTextures();
-    noop_core_callback(moby_draw_callback_label, 5);
-    if (draw_config[10] != 0) {
+    profile_draw_end(moby_draw_callback_label, 5);
+    if (draw_config[DRAW_CONFIG_MOBY_LIGHT] != 0) {
         ProcessMobyAnimData();
         if (moby_word_fill_table_bytes != 0) {
             apply_moby_word_fill_table();
         }
     }
-    noop_core_callback(moby_skin_callback_label, 3);
-    if (draw_config[10] != 0 && moby_shadow_tag_slot != 0) {
+    profile_draw_end(moby_skin_callback_label, 3);
+    if (draw_config[DRAW_CONFIG_MOBY_LIGHT] != 0 && moby_shadow_tag_slot.addr != 0) {
         add_moby_shadows_to_chain();
     }
 }
@@ -585,7 +594,7 @@ void DrawMobys(void) {
     if (moby_draw_enabled != 0) {
         InitMobyClassDists();
         moby_anim_head = moby_proc((int)resident_object_pool, moby_anim_head, -1, 1);
-        if (g_render_packet_cursor > vu1_chain_limit) {
+        if (g_render_packet_cursor.addr > vu1_chain_limit) {
             STUB_printf(vu_chain_overflow_message);
         }
     }
@@ -619,6 +628,8 @@ void pack_render_command_fields(u64 *command_words, u64 upper_field, u64 middle_
     }
 }
 
+/* get_moby_light_direction: from where the light falls on a moby. */
 ASM_FUNC("asm/handwritten/text", func_0020E360);
 
+/* advance_moby_animation: before the update of a moby: moves its animation on by a frame. */
 ASM_FUNC("asm/handwritten/text", func_0020E3D0);

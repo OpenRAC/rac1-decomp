@@ -25,9 +25,9 @@ void snagglebeast_update(Moby *m) {
     int i;
     float *health;
 
-    Manipulator_ApplyScale(2.5f, (int)m, 11, &d->scale_manip);
+    apply_big_head_cheat(2.5f, (int)m, 11, &d->scale_manip);
     apply_snagglebeast_big_head_cheat((char *)m);
-    if (umbris_game_mode == 2)
+    if (umbris_game_mode == GAME_MODE_CUTSCENE)
         return;
     if (d->arena_cuboid != -1 && !is_point_in_cuboid(&g_hero.motion.pos, d->arena_cuboid))
         return;
@@ -213,7 +213,7 @@ void snagglebeast_update(Moby *m) {
             }
             d->walk.flags &= ~8;
             m->flags |= MOBY_IS_TARGET;
-            build_symmetric_adjacency_masks(d->wall_paths, 3, d->waypoint_path);
+            find_straight_ways_between_path_points(d->wall_paths, 3, d->waypoint_path);
             d->standing_bridges = 7;
             m->update_dist = 255;
             m->draw_dist = 255;
@@ -665,7 +665,7 @@ void snagglebeast_update(Moby *m) {
                             fast_atan2(l07_cuboids[sel].pos.f[0] - m->pos.x, l07_cuboids[sel].pos.f[1] - m->pos.y);
                     }
                 }
-                level_mobys[d->fall_scenes[k]].command = 1;
+                level_mobys[d->fall_scenes[k]].command = CAMERA_TRIGGER_STARTS;
             }
             break;
         }
@@ -764,8 +764,8 @@ void snagglebeast_update(Moby *m) {
                         }
                     }
                     d->exit_goal = d->exit_waypoints[d->pit];
-                    build_symmetric_adjacency_masks((int *)&va, (int)collect_snagglebeast_navigation_ids(m, d, &va),
-                                                    d->waypoint_path);
+                    find_straight_ways_between_path_points(
+                        (int *)&va, (int)collect_snagglebeast_navigation_ids(m, d, &va), d->waypoint_path);
                     m->state = SNAGGLEBEAST_CLIMBS_OUT;
                 }
             }
@@ -787,7 +787,7 @@ void snagglebeast_update(Moby *m) {
                 qcopy(&m->pos, &d->turn_target);
                 m->rot.z = d->turn_target.f[3];
                 if (d->fall_scenes[d->pit] != -1) {
-                    level_mobys[d->fall_scenes[d->pit]].command = 0;
+                    level_mobys[d->fall_scenes[d->pit]].command = CAMERA_TRIGGER_OFF;
                 }
                 m->anim_speed = 1.5f;
                 m->command += 1;
@@ -820,7 +820,7 @@ void snagglebeast_update(Moby *m) {
                     int item;
                     Hero *g = &g_hero;
                     d->hero_caught = 1;
-                    if (g->state.current != HERO_STATE_CLEAR_VELOCITY) {
+                    if (g->state.current != HERO_STATE_BEAM_HELD) {
                         qcopy(&d->attack_start, &g_hero.motion.pos);
                         qcopy(&d->attack_end, &g_hero.motion.pos);
                         if (m->pos.z < g->motion.pos.f[2]) {
@@ -828,7 +828,7 @@ void snagglebeast_update(Moby *m) {
                         } else {
                             d->attack_end.f[2] = m->pos.z + 2.0f;
                         }
-                        HeroEnterMoveState(HERO_STATE_CLEAR_VELOCITY, 1);
+                        HeroEnterMoveState(HERO_STATE_BEAM_HELD, 1);
                         d->phase = 0;
                         d->ammo_path_distance = 20.0f;
                         d->ammo_per_drop = 0;
@@ -852,7 +852,7 @@ void snagglebeast_update(Moby *m) {
                         stop_snagglebeast_suction_beam((int)m);
                         {
                             Hero *g3 = &g_hero;
-                            if (g3->state.current == HERO_STATE_CLEAR_VELOCITY)
+                            if (g3->state.current == HERO_STATE_BEAM_HELD)
                                 HeroEnterMoveState(HERO_STATE_IDLE, 1);
                         }
                         d->wants_suction = 0;
@@ -919,7 +919,7 @@ void snagglebeast_update(Moby *m) {
                             }
                             Moby_PlaySound(SOUND_AMMO_FALLS, 0, (int)m);
                             {
-                                Moby *obj = spawn_on_path(&vc, item, amount, 0);
+                                Moby *obj = spawn_ammo_pickup(&vc, item, amount, 0);
                                 if (obj != 0) {
                                     qcopy_nc(&((AmmoPickupVars *)obj->pvars)->velocity, &vb);
                                     ((AmmoPickupVars *)obj->pvars)->resting_height = landing_z;
@@ -937,7 +937,7 @@ void snagglebeast_update(Moby *m) {
                 stop_snagglebeast_suction_beam((int)m);
                 {
                     Hero *g3 = &g_hero;
-                    if (g3->state.current == HERO_STATE_CLEAR_VELOCITY)
+                    if (g3->state.current == HERO_STATE_BEAM_HELD)
                         HeroEnterMoveState(HERO_STATE_IDLE, 1);
                 }
                 d->phase_timer = scale_ticks(70);
@@ -960,7 +960,7 @@ void snagglebeast_update(Moby *m) {
                 stop_snagglebeast_suction_beam((int)m);
                 {
                     Hero *g3 = &g_hero;
-                    if (g3->state.current == HERO_STATE_CLEAR_VELOCITY)
+                    if (g3->state.current == HERO_STATE_BEAM_HELD)
                         HeroEnterMoveState(HERO_STATE_IDLE, 1);
                 }
                 if (d->voice != -1) {
@@ -1070,7 +1070,7 @@ void snagglebeast_update(Moby *m) {
                                   -1, 0);
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 if (d->reward_moby != -1)
-                    infobot_appear((char *)&level_mobys[d->reward_moby]);
+                    infobot_appear(&level_mobys[d->reward_moby]);
                 m->state = SNAGGLEBEAST_IS_GONE;
                 m->pos.z = 20.0f;
             }

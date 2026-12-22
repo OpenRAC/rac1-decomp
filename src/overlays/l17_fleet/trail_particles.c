@@ -12,10 +12,19 @@
 extern int truncate_float_to_s32(float);
 extern unsigned char *fleet_trail_texture_ptr[];
 
-/* Type 79: a red light that lives 2 to 6 ticks with a moby, or 4 times as long with none. */
+/* Colours are alpha, blue, green, red */
+#define BEAM_GLOW_COLOR 0x604040FF
+#define TRAIL_FIRE_COLOR 0x60FF3020
+#define TRAIL_LIGHT_COLOR 0x80D0A080
+
+/* How many frames a piece of a trail lives */
+#define TRAIL_FIRE_LIFE 15
+#define TRAIL_LIGHT_LIFE 5
+
+/* A red light of a beam. It stays with the moby and lives 2 to 6 ticks, or 4 times as long with no moby. */
 unsigned char *spawn_beam_glow_particle(Moby *moby, void *pos, float *vel) {
-    int more = random_integer_below(5);
-    unsigned char life = scale_ticks(more + 2);
+    int longer = random_integer_below(5);
+    unsigned char life = scale_ticks(longer + 2);
     unsigned char spin = random_integer_below(255);
     Particle *part = (Particle *)create_part(PART_TYPE_BEAM_GLOW);
     if (part != 0) {
@@ -28,56 +37,57 @@ unsigned char *spawn_beam_glow_particle(Moby *moby, void *pos, float *vel) {
             FastVecSub(data, &part->pos, &moby->pos);
             part->timer = life;
         } else {
-            part->timer = life << 2;
+            part->timer = life * 4;
         }
         data->moby = moby;
-        part->color = 0x604040FF;
-        part->unk_09 = truncate_float_to_s32(1.0f) + 32;
+        part->color = BEAM_GLOW_COLOR;
+        part->draw_range = truncate_float_to_s32(1.0f) + 32;
         part->blend = PART_ADDS;
         part->size = 42000.0f;
         part->spin = spin;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = *fleet_trail_texture_ptr[0];
     }
     return (unsigned char *)part;
 }
 
-/* Type 80: a piece of the trail of a ship, already `step` frames old. It lives for 5 frames when it is light, or 15. */
-unsigned char *spawn_jet_trail_particle(char *pos, int is_light, int step) {
+/* A piece of the trail of a ship or a shot: a light one, or a deep blue one that lives longer. `age` is how many frames
+   old it is already, so that a trail can start with its tail. */
+unsigned char *spawn_jet_trail_particle(char *pos, int is_light, int age) {
     Particle *part;
     int life;
     if (is_light)
-        life = 5 - step;
+        life = TRAIL_LIGHT_LIFE - age;
     else
-        life = 15 - step;
+        life = TRAIL_FIRE_LIFE - age;
     if (life >= 0) {
         part = (Particle *)create_part(PART_TYPE_JET_TRAIL);
         if (part != 0) {
             qcopy(&part->pos, pos);
-            part->unk_09 = truncate_float_to_s32(1.0f) + 112;
+            part->draw_range = truncate_float_to_s32(1.0f) + 112;
             *(int *)part->data = is_light;
             if (is_light == 0) {
-                int left = 15 - step;
-                part->color = 0x60FF3020;
+                int left = TRAIL_FIRE_LIFE - age;
+                part->color = TRAIL_FIRE_COLOR;
                 part->blend = PART_ADDS;
                 part->size = 630000.0f;
                 part->timer = left;
-                if (step != 0) {
+                if (age != 0) {
                     float next = IntToFloat((short)left - 1);
                     part->color = FastTweenColor(JET_FIRE_END, part->color, next / IntToFloat(part->timer));
                 }
             } else {
-                int left = 5 - step;
-                part->color = 0x80D0A080;
+                int left = TRAIL_LIGHT_LIFE - age;
+                part->color = TRAIL_LIGHT_COLOR;
                 part->blend = PART_BLENDS;
                 part->size = 420000.0f;
                 part->timer = left;
-                if (step != 0) {
+                if (age != 0) {
                     float next = IntToFloat((short)left - 1);
                     part->color = FastTweenColor(JET_LIGHT_END, part->color, next / IntToFloat(part->timer));
                 }
             }
-            part->unk_01 = 0;
+            part->shape = 0;
             part->spin = random_integer_below(255);
             part->texture = *fleet_trail_texture_ptr[0];
         }

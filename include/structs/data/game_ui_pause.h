@@ -13,7 +13,7 @@ typedef struct HandGadgetAnimation {
     s32 resource_first;
     s32 resource_count;
     s32 primary_animation;
-    s32 delay_frames;
+    s32 delay_loops; /* so many times it plays before secondary_animation starts; 0: that one never does */
     s32 item_animation;
     s32 secondary_animation;
     s32 attachment0_class;
@@ -29,7 +29,7 @@ typedef struct {
     s32 state; /* PreviewRequestState */
     s32 animation;
     s32 start; /* PreviewRequestStart */
-    s32 delay; /* so many frames after the animation the next one may start */
+    s32 delay; /* so many times it plays before one with START_AFTER_DELAY may start */
     s32 item;
     s32 item_animation;
     s32 attachment0_class; /* -1 none */

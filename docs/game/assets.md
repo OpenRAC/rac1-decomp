@@ -155,7 +155,7 @@ The first section is code. Its records are
 (load address, size, type, entry point) followed by the bytes to copy.
 
 - **Loading:** ParseBin (`func_0012DA38`) copies records until the entry
-  point changes and returns it. The main loop (`func_0012DB18`) then calls
+  point changes and returns it. The main loop (`boot_main`) then calls
   it.
 - **Size:** on every level the records fill the section exactly: 1.65–1.91
   MB, uncompressed, in seven records of types 1, 8, 1, 1, 1, 1, 1.

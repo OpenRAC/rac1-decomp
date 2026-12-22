@@ -25,7 +25,7 @@ MenuPage	structs/menu.h	136	0:i:4,4:i:4,8:i:4,12:i:4,16:i:4,20:i:4,24:i:4,28:i:4
 MenuStreamBuffer	structs/menu.h	8	0:i:4,4:i:4
 NibbleBits	structs/data/game_ui_menu.h	64	0:i:4,4:i:4,8:i:4,12:i:4,16:i:4,20:i:4,24:i:4,28:i:4,32:i:4,36:i:4,40:i:4,44:i:4,48:i:4,52:i:4,56:i:4,60:i:4
 Out0C	structs/data/game_ui_pause.h	12	0:i:2,2:i:2,4:i:4,8:i:2,10:i:2
-PageSlot	structs/data/game_render_draw.h	16	0:i:8,8:i:8
+EffectTexture	structs/gs.h	16	0:i:8,8:i:2,10:i:2,12:i:2,14:i:2
 Pair_2F00	structs/data/game_system_loaders.h	8	0:i:4,4:i:4
 QuadUv	structs/small_records.h	8	0:f:4,4:f:4
 Rec38	structs/data/game_ui_pause.h	56	0:i:4,4:i:4,8:i:4,12:i:4,16:i:4,20:i:4,24:i:4,28:i:4,32:i:4,36:i:4,40:i:4,44:i:4,48:i:4,52:i:4
@@ -34,7 +34,7 @@ StashInfo	structs/misc.h	56	0:i:4,4:i:4,8:i:4,12:i:4,16:i:4,20:i:4,24:i:4,28:i:4
 SuckRecord	structs/suck_record.h	176	0:q:16,0:f:4,4:f:4,8:f:4,12:f:4,0:i:4,4:i:4,8:i:4,12:i:4,16:q:16,16:f:4,20:f:4,24:f:4,28:f:4,16:i:4,20:i:4,24:i:4,28:i:4,32:q:16,32:f:4,36:f:4,40:f:4,44:f:4,32:i:4,36:i:4,40:i:4,44:i:4,48:q:16,48:f:4,52:f:4,56:f:4,60:f:4,48:i:4,52:i:4,56:i:4,60:i:4,64:q:16,64:f:4,68:f:4,72:f:4,76:f:4,64:i:4,68:i:4,72:i:4,76:i:4,80:q:16,80:f:4,84:f:4,88:f:4,92:f:4,80:i:4,84:i:4,88:i:4,92:i:4,96:p:4,100:f:4,104:i:2,106:i:2,108:f:4,112:p:4,116:p:4,120:f:4,124:f:4,128:f:4,132:i:4,136:i:4,140:f:4,144:f:4,148:i:4,152:f:4,156:i:2,158:i:2,160:i:4,164:i:4,168:i:4,172:i:4
 Tbl1088	structs/data/game_render_draw.h	24	0:i:4,4:i:4,8:i:4,12:i:4,16:i:4,20:i:4
 TexChunk	structs/data/game_render_tfragfunc.h	8	0:p:4,4:i:4
-TexSlot	structs/data/game_ui_map.h	16	0:i:4,4:i:2,6:i:2,8:i:4,12:i:1,13:i:1,14:i:2
+TextureUpload	structs/gs.h	16	0:i:4,4:i:2,6:i:2,8:i:4,12:i:1,13:i:1,14:i:2
 TimedText	structs/slideshow.h	16	0:i:4,4:i:2,6:i:2,8:i:2,10:i:2,12:i:2,14:i:2
 UvScrollFactors	structs/small_records.h	16	0:f:4,4:f:4,8:f:4,12:f:4
 Vec3f	structs/vector.h	12	0:f:4,4:f:4,8:f:4

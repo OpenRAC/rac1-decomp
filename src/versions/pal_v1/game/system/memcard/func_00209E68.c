@@ -4,8 +4,8 @@ typedef struct {
     s32 type;
     s32 free;
     s32 format;
-    s32 x14;
-    s32 x18;
+    s32 save_index;
+    s32 slot_being_read;
     s32 result;
     u8 pad_20[140];
     s32 outdated_parts;
@@ -17,9 +17,9 @@ typedef struct {
     McCardV1 card[1];
     s32 cmd;
     s32 result;
-    s32 xC8;
+    s32 chosen_card;
     s32 cur;
-    s32 xD0;
+    s32 level_index;
     s32 busy;
     s32 fd;
     s32 state;
@@ -62,7 +62,7 @@ void memcard_update_state(void) {
 
         case CARD_GOT_INFO:
             if (MC.result != 0) {
-                MC.card[MC.cur].x14 = -3;
+                MC.card[MC.cur].save_index = -3;
                 MC.card[MC.cur].result = MC.result;
                 MC.card[MC.cur].outdated_parts = -1;
             }
@@ -141,22 +141,22 @@ void memcard_update_state(void) {
 
         case CARD_LOOK_FOR_SAVES:
             if (func_E1_001240C0(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name, 0) == 0) {
-                MC.sub = 0;
+                MC.sub = LOOK_STEP_COUNT_FILES;
                 MC.state = CARD_CHECK_SAVES;
             }
             break;
 
         case CARD_CHECK_SAVES:
             switch (MC.sub) {
-                case 0:
+                case LOOK_STEP_COUNT_FILES:
                     if (MC.result == 0) {
-                        if (MC.card[MC.cur].x14 < 0) {
-                            MC.card[MC.cur].x14 = CARD_SLOT_NONE;
+                        if (MC.card[MC.cur].save_index < 0) {
+                            MC.card[MC.cur].save_index = CARD_SLOT_NONE;
                         }
-                        MC.sub = 1;
+                        MC.sub = LOOK_STEP_OPEN;
                         MC.busy = 0;
                     } else {
-                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        MC.card[MC.cur].save_index = CARD_NO_SAVES;
                         if (MC.result == MC_NO_FORMAT) {
                             MC.error = 3;
                             MC.error_card = MC.cur;
@@ -169,18 +169,18 @@ void memcard_update_state(void) {
                         MC.busy = 0;
                     }
                     break;
-                case 1:
+                case LOOK_STEP_OPEN:
                     sprintf(workspace, memcard_slot_path_format, 0);
                     if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
                         MC.sub++;
                     }
                     break;
-                case 2:
+                case LOOK_STEP_OPENED:
                     if (MC.result >= 0) {
                         MC.fd = MC.result;
-                        MC.sub = 3;
+                        MC.sub = LOOK_STEP_READ_SIZES;
                     } else {
-                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        MC.card[MC.cur].save_index = CARD_NO_SAVES;
                         MC.error_card = MC.cur;
                         if (MC.result == MC_DENIED) {
                             MC.error = 10000;
@@ -200,13 +200,13 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
-                case 3:
+                case LOOK_STEP_READ_SIZES:
                     MC.size = 8;
                     if (sce_mc_read(MC.fd, &MC.card[MC.cur].game_data_size, 8) == 0) {
-                        MC.sub = 4;
+                        MC.sub = LOOK_STEP_SIZES_READ;
                     }
                     break;
-                case 4:
+                case LOOK_STEP_SIZES_READ:
                     if (MC.result == MC.size) {
                         MC.card[MC.cur].outdated_parts = 0;
                         if (MC.card[MC.cur].game_data_size != memcard_GetDataSize(mc_gamedata)) {
@@ -216,9 +216,9 @@ void memcard_update_state(void) {
                             MC.card[MC.cur].outdated_parts++;
                         }
                         MC.busy = 0;
-                        MC.sub = 5;
+                        MC.sub = LOOK_STEP_CLOSE;
                     } else {
-                        MC.card[MC.cur].x14 = CARD_NO_SAVES;
+                        MC.card[MC.cur].save_index = CARD_NO_SAVES;
                         MC.error_card = MC.cur;
                         if (MC.result >= 0) {
                             MC.error = 10006;
@@ -245,7 +245,7 @@ void memcard_update_state(void) {
                         MC.busy = 0;
                     }
                     break;
-                case 5:
+                case LOOK_STEP_CLOSE:
                     if (sce_mc_close(MC.fd) == 0) {
                         MC.busy = 0;
                         MC.state = CARD_READ_SLOTS;
@@ -256,14 +256,14 @@ void memcard_update_state(void) {
 
         case CARD_CREATE_SAVE:
             MC.state = CARD_CREATING;
-            MC.sub = 0;
-            MC.card[MC.cur].x14 = 0;
+            MC.sub = CREATE_STEP_CHECK_ROOM;
+            MC.card[MC.cur].save_index = 0;
             /* fall through */
         case CARD_CREATING:
             switch (MC.sub) {
-                case 0:
+                case CREATE_STEP_CHECK_ROOM:
                     if (MC.card[MC.cur].free >= CARD_SAVE_KB) {
-                        MC.sub = 1;
+                        MC.sub = CREATE_STEP_MAKE_FOLDER;
                     } else {
                         MC.error = 7;
                         MC.error_card = MC.cur;
@@ -272,14 +272,14 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
-                case 1:
+                case CREATE_STEP_MAKE_FOLDER:
                     if (sce_mc_mkdir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name) == 0) {
-                        MC.sub = 2;
+                        MC.sub = CREATE_STEP_FOLDER_MADE;
                     }
                     break;
-                case 2:
+                case CREATE_STEP_FOLDER_MADE:
                     if (MC.result == 0 || MC.result == MC_NOT_FOUND) {
-                        MC.sub = 3;
+                        MC.sub = CREATE_STEP_READ_DISC;
                         break;
                     }
                     MC.error_card = MC.cur;
@@ -294,39 +294,39 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 3: {
+                case CREATE_STEP_READ_DISC: {
                     McTemplate *template;
                     s32 size;
 
                     calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
                     start_audio_stream_read_m(template, disc_table_m.memcard_data.sector,
                                               disc_table_m.memcard_data.size);
-                    MC.sub = 4;
+                    MC.sub = CREATE_STEP_WAIT_FOR_DISC;
                     MC.busy = 0;
                     break;
                 }
-                case 4:
+                case CREATE_STEP_WAIT_FOR_DISC:
                     if (cd_read_active[0] == 0) {
-                        MC.sub = 5;
+                        MC.sub = CREATE_STEP_OPEN_ICON_SYS;
                     }
                     MC.busy = 0;
                     break;
-                case 5:
-                case 9:
-                case 13:
-                case 18:
+                case CREATE_STEP_OPEN_ICON_SYS:
+                case CREATE_STEP_OPEN_ICON:
+                case CREATE_STEP_OPEN_SAVE:
+                case CREATE_STEP_OPEN_LAST_FILE:
                     switch (MC.sub) {
-                        case 5:
+                        case CREATE_STEP_OPEN_ICON_SYS:
                             libc_strcpy(workspace, memcard_icon_path_a);
                             break;
-                        case 9:
+                        case CREATE_STEP_OPEN_ICON:
                             libc_strcpy(workspace, memcard_icon_path_b);
                             break;
-                        case 18:
-                            libc_strcpy(workspace, memcard_icon_path_c);
+                        case CREATE_STEP_OPEN_LAST_FILE:
+                            libc_strcpy(workspace, memcard_folder_named_file_path);
                             break;
-                        case 13:
-                            sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                        case CREATE_STEP_OPEN_SAVE:
+                            sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].save_index);
                             break;
                     }
                     if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 515) == 0) {
@@ -334,10 +334,10 @@ void memcard_update_state(void) {
                         MC.sub++;
                     }
                     break;
-                case 6:
-                case 10:
-                case 14:
-                case 19: {
+                case CREATE_STEP_WRITE_ICON_SYS:
+                case CREATE_STEP_WRITE_ICON:
+                case CREATE_STEP_WRITE_SAVE:
+                case CREATE_STEP_WRITE_LAST_FILE: {
                     McTemplate *template;
                     s32 size;
 
@@ -347,15 +347,15 @@ void memcard_update_state(void) {
                         }
                         calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
                         switch (MC.sub) {
-                            case 6:
+                            case CREATE_STEP_WRITE_ICON_SYS:
                                 MC.size = 964;
                                 MC.buf = (u8 *)template + template->icon_sys;
                                 break;
-                            case 10:
+                            case CREATE_STEP_WRITE_ICON:
                                 MC.size = template->icon_size;
                                 MC.buf = (u8 *)template + template->icon;
                                 break;
-                            case 19:
+                            case CREATE_STEP_WRITE_LAST_FILE:
                                 if (pause_action_list_mode != 0) {
                                     MC.size = 0x3C00;
                                 } else {
@@ -363,7 +363,7 @@ void memcard_update_state(void) {
                                 }
                                 MC.buf = &g_current_level_index_s;
                                 break;
-                            case 14: {
+                            case CREATE_STEP_WRITE_SAVE: {
                                 s32 n = memcard_GetDataSize(mc_gamedata);
                                 MC.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
                                 MC.buf = (u8 *)template + template->empty_save;
@@ -382,10 +382,10 @@ void memcard_update_state(void) {
                     }
                     break;
                 }
-                case 7:
-                case 11:
-                case 15:
-                case 20:
+                case CREATE_STEP_CLOSE_ICON_SYS:
+                case CREATE_STEP_CLOSE_ICON:
+                case CREATE_STEP_CLOSE_SAVE:
+                case CREATE_STEP_CLOSE_LAST_FILE:
                     if (MC.result == MC.size) {
                         if (sce_mc_close(MC.fd) == 0) {
                             MC.sub++;
@@ -415,9 +415,9 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 8:
-                case 12:
-                case 16:
+                case CREATE_STEP_ICON_SYS_CLOSED:
+                case CREATE_STEP_ICON_CLOSED:
+                case CREATE_STEP_SAVE_CLOSED:
                     if (MC.result == 0) {
                         MC.sub++;
                     } else {
@@ -428,16 +428,16 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
-                case 17:
-                    if (++MC.card[MC.cur].x14 < 5) {
-                        MC.sub = 13;
+                case CREATE_STEP_NEXT_SAVE:
+                    if (++MC.card[MC.cur].save_index < 5) {
+                        MC.sub = CREATE_STEP_OPEN_SAVE;
                     } else {
                         MC.sub++;
                     }
                     MC.busy = 0;
                     break;
-                case 21:
-                    MC.card[0].x14 = CARD_SLOT_NONE;
+                case CREATE_STEP_DONE:
+                    MC.card[0].save_index = CARD_SLOT_NONE;
                     MC.state = CARD_GET_INFO;
                     MC.cur = 0;
                     MC.card[0].outdated_parts = 0;
@@ -447,27 +447,27 @@ void memcard_update_state(void) {
 
         case CARD_DELETE_SAVE:
             MC.state = CARD_DELETING;
-            MC.sub = 0;
-            MC.card[MC.cur].x14 = CARD_NO_SAVES;
+            MC.sub = DELETE_STEP_FIND_FIRST;
+            MC.card[MC.cur].save_index = CARD_NO_SAVES;
             /* fall through */
         case CARD_DELETING:
             switch (MC.sub) {
-                case 0:
+                case DELETE_STEP_FIND_FIRST:
                     if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 0, 1,
                                        mc_directory) == 0) {
-                        MC.sub = 1;
+                        MC.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
-                case 1:
+                case DELETE_STEP_DELETE_FILE:
                     if (MC.result == 1) {
                         sprintf(workspace, D_E1_0015FE58, memcard_save_dir_name, memcard_save_file_name_buffer);
                         STUB_printf(D_E1_0015FE60, workspace);
                         if (sce_mc_delete(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace) == 0) {
-                            MC.sub = 2;
+                            MC.sub = DELETE_STEP_FIND_NEXT;
                         }
                     } else {
                         if (MC.result == 0) {
-                            MC.sub = 3;
+                            MC.sub = DELETE_STEP_DELETE_FOLDER;
                         } else {
                             MC.error_card = MC.cur;
                             if (MC.result == MC_NO_CARD) {
@@ -485,19 +485,19 @@ void memcard_update_state(void) {
                         MC.busy = 0;
                     }
                     break;
-                case 2:
+                case DELETE_STEP_FIND_NEXT:
                     if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 1, 1,
                                        mc_directory) == 0) {
-                        MC.sub = 1;
+                        MC.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
-                case 3:
+                case DELETE_STEP_DELETE_FOLDER:
                     if (sce_mc_delete(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_save_dir_name) == 0) {
                         STUB_printf(str_memcard_deleting_folder, memcard_save_dir_name);
-                        MC.sub = 4;
+                        MC.sub = DELETE_STEP_FOLDER_DELETED;
                     }
                     break;
-                case 4:
+                case DELETE_STEP_FOLDER_DELETED:
                     if (MC.result != 0) {
                         MC.error_card = MC.cur;
                         if (MC.result == -6) {
@@ -521,14 +521,14 @@ void memcard_update_state(void) {
 
         case CARD_READ_SLOTS:
             MC.state = CARD_NEXT_SLOT;
-            MC.card[MC.cur].x18 = -1;
-            MC.xD0 = 0;
+            MC.card[MC.cur].slot_being_read = -1;
+            MC.level_index = 0;
             break;
 
         case CARD_NEXT_SLOT:
-            MC.card[MC.cur].x18++;
-            if (MC.card[MC.cur].x18 < SAVE_SLOTS) {
-                MC.sub = 0;
+            MC.card[MC.cur].slot_being_read++;
+            if (MC.card[MC.cur].slot_being_read < MEMORY_CARD_SLOTS) {
+                MC.sub = LOAD_STEP_OPEN;
                 MC.state = CARD_READING_SLOT;
             } else {
                 MC.state = CARD_GET_INFO;
@@ -537,34 +537,34 @@ void memcard_update_state(void) {
             }
             break;
         case CARD_JOB_LOAD:
-            if (MC.card[MC.cur].x14 < 0) {
+            if (MC.card[MC.cur].save_index < 0) {
                 MC.error = 19;
                 MC.state = CARD_GET_INFO;
                 MC.cur = 0;
                 MC.busy = 0;
                 break;
             }
-            MC.xD0 = 0;
-            MC.sub = 0;
+            MC.level_index = 0;
+            MC.sub = LOAD_STEP_OPEN;
             MC.state = CARD_LOADING;
             /* fall through */
         case CARD_LOADING:
         case CARD_READING_SLOT:
             switch (MC.sub) {
-                case 0:
+                case LOAD_STEP_OPEN:
                     if (MC.state == CARD_READING_SLOT) {
-                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x18);
+                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].slot_being_read);
                     } else {
-                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                        sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].save_index);
                     }
                     if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 1) == 0) {
                         MC.sub++;
                     }
                     break;
-                case 1:
+                case LOAD_STEP_OPENED:
                     if (MC.result >= 0) {
                         MC.fd = MC.result;
-                        MC.sub = 2;
+                        MC.sub = LOAD_STEP_READ_SIZES;
                     } else {
                         MC.error_card = MC.cur;
                         if (MC.result == MC_DENIED) {
@@ -585,16 +585,16 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
-                case 2:
+                case LOAD_STEP_READ_SIZES:
                     MC.size = 8;
                     if (sce_mc_read(MC.fd, &MC.card[MC.cur].game_data_size, 8) == 0) {
-                        MC.sub = 3;
+                        MC.sub = LOAD_STEP_SIZES_READ;
                     }
                     break;
-                case 3:
+                case LOAD_STEP_SIZES_READ:
                     if (MC.result == MC.size) {
                         MC.busy = 0;
-                        MC.sub = 4;
+                        MC.sub = LOAD_STEP_READ_GAME;
                         break;
                     }
                     MC.error_card = MC.cur;
@@ -622,24 +622,24 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 4:
+                case LOAD_STEP_READ_GAME:
                     MC.size = MC.card[MC.cur].game_data_size;
                     if (MC.size > 0x1800) {
                         raise_kernel_trap();
                     }
                     if (sce_mc_read(MC.fd, memcard_game_data_buffer, MC.size) == 0) {
-                        MC.sub = 5;
+                        MC.sub = LOAD_STEP_GAME_READ;
                     }
                     break;
-                case 5:
+                case LOAD_STEP_GAME_READ:
                     if (MC.result == MC.size) {
                         if (MC.state == CARD_READING_SLOT) {
-                            memcard_RestoreInfo_m(memcard_game_data_buffer, MC.cur, MC.card[MC.cur].x18);
-                            MC.sub = 8;
+                            memcard_RestoreInfo_m(memcard_game_data_buffer, MC.cur, MC.card[MC.cur].slot_being_read);
+                            MC.sub = LOAD_STEP_CLOSE;
                         } else {
                             MC.card[MC.cur].outdated_parts =
                                 memcard_RestoreData_m(memcard_game_data_buffer, 0, mc_gamedata);
-                            MC.sub = 6;
+                            MC.sub = LOAD_STEP_READ_LEVEL;
                         }
                         MC.busy = 0;
                         break;
@@ -669,23 +669,23 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 6:
+                case LOAD_STEP_READ_LEVEL:
                     MC.size = MC.card[MC.cur].level_data_size;
                     if (MC.size > 0x1000) {
                         raise_kernel_trap();
                     }
                     if (sce_mc_read(MC.fd, (u8 *)D_E1_001506D0, MC.size) == 0) {
-                        MC.sub = 7;
+                        MC.sub = LOAD_STEP_LEVEL_READ;
                     }
                     break;
-                case 7:
+                case LOAD_STEP_LEVEL_READ:
                     if (MC.result == MC.size) {
                         MC.card[MC.cur].outdated_parts +=
-                            memcard_RestoreData_m((u8 *)D_E1_001506D0, MC.xD0, mc_leveldata);
-                        if (++MC.xD0 < 20) {
-                            MC.sub = 6;
+                            memcard_RestoreData_m((u8 *)D_E1_001506D0, MC.level_index, mc_leveldata);
+                        if (++MC.level_index < 20) {
+                            MC.sub = LOAD_STEP_READ_LEVEL;
                         } else {
-                            MC.sub = 8;
+                            MC.sub = LOAD_STEP_CLOSE;
                         }
                         MC.busy = 0;
                         break;
@@ -715,7 +715,7 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 8:
+                case LOAD_STEP_CLOSE:
                     if (sce_mc_close(MC.fd) == 0) {
                         if (MC.state == CARD_READING_SLOT) {
                             MC.busy = 0;
@@ -737,28 +737,28 @@ void memcard_update_state(void) {
                 MC.error = 10007;
                 break;
             }
-            if (MC.card[MC.cur].x14 < 0) {
+            if (MC.card[MC.cur].save_index < 0) {
                 MC.busy = 0;
                 MC.state = CARD_GET_INFO;
                 MC.cur = 0;
                 MC.error = 29;
                 break;
             }
-            MC.sub = 0;
+            MC.sub = SAVE_STEP_OPEN;
             MC.state = CARD_SAVING_GAME;
             /* fall through */
         case CARD_SAVING_GAME:
             switch (MC.sub) {
-                case 0:
-                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                case SAVE_STEP_OPEN:
+                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].save_index);
                     if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
-                        MC.sub = 1;
+                        MC.sub = SAVE_STEP_OPENED;
                     }
                     break;
-                case 1:
+                case SAVE_STEP_OPENED:
                     if (MC.result >= 0) {
                         MC.fd = MC.result;
-                        MC.sub = 2;
+                        MC.sub = SAVE_STEP_SEEK_GAME;
                     } else {
                         MC.error_card = MC.cur;
                         if (MC.result == MC_DENIED) {
@@ -779,28 +779,28 @@ void memcard_update_state(void) {
                     }
                     MC.busy = 0;
                     break;
-                case 2:
+                case SAVE_STEP_SEEK_GAME:
                     if (sce_mc_seek(MC.fd, 8, 0) == 0) {
-                        MC.sub = 3;
+                        MC.sub = SAVE_STEP_AT_GAME;
                     }
                     break;
-                case 3:
+                case SAVE_STEP_AT_GAME:
                     if (MC.result >= 0) {
-                        MC.sub = 4;
+                        MC.sub = SAVE_STEP_WRITE_GAME;
                     } else {
                         MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
                     break;
-                case 4:
+                case SAVE_STEP_WRITE_GAME:
                     if (sce_mc_write_buffer(MC.fd, memcard_game_data_buffer, memcard_GetDataSize(mc_gamedata)) == 0) {
-                        MC.sub = 5;
+                        MC.sub = SAVE_STEP_GAME_WRITTEN;
                     }
                     break;
-                case 5:
+                case SAVE_STEP_GAME_WRITTEN:
                     if (MC.result == memcard_GetDataSize(mc_gamedata)) {
-                        MC.sub = 6;
+                        MC.sub = SAVE_STEP_SEEK_LEVEL;
                         break;
                     }
                     MC.error_card = MC.cur;
@@ -828,32 +828,32 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 6:
-                    if (MC.xD0 == 0) {
-                        MC.sub = 8;
+                case SAVE_STEP_SEEK_LEVEL:
+                    if (MC.level_index == 0) {
+                        MC.sub = SAVE_STEP_WRITE_LEVEL;
                         break;
                     }
-                    if (sce_mc_seek(MC.fd, MC.xD0 * memcard_GetDataSize(mc_leveldata), 1) == 0) {
-                        MC.sub = 7;
+                    if (sce_mc_seek(MC.fd, MC.level_index * memcard_GetDataSize(mc_leveldata), 1) == 0) {
+                        MC.sub = SAVE_STEP_AT_LEVEL;
                     }
                     break;
-                case 7:
+                case SAVE_STEP_AT_LEVEL:
                     if (MC.result >= 0) {
-                        MC.sub = 8;
+                        MC.sub = SAVE_STEP_WRITE_LEVEL;
                     } else {
                         MC.state = CARD_GET_INFO;
                         MC.cur = 0;
                         MC.busy = 0;
                     }
                     break;
-                case 8:
+                case SAVE_STEP_WRITE_LEVEL:
                     if (sce_mc_write_buffer(MC.fd, (u8 *)D_E1_001506D0, memcard_GetDataSize(mc_leveldata)) == 0) {
-                        MC.sub = 9;
+                        MC.sub = SAVE_STEP_LEVEL_WRITTEN;
                     }
                     break;
-                case 9:
+                case SAVE_STEP_LEVEL_WRITTEN:
                     if (MC.result == memcard_GetDataSize(mc_leveldata)) {
-                        MC.sub = 10;
+                        MC.sub = SAVE_STEP_CLOSE;
                         break;
                     }
                     MC.error_card = MC.cur;
@@ -881,7 +881,7 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 10:
+                case SAVE_STEP_CLOSE:
                     if (sce_mc_close(MC.fd) == 0) {
                         MC.state = CARD_GET_INFO;
                         MC.cur = 0;
@@ -896,7 +896,7 @@ void memcard_update_state(void) {
 
             calculate_ring_buffer_bounds_m(disc_table_m.memcard_data.size << SECTOR_LOG2, &template, &size);
             start_audio_stream_read_m(template, disc_table_m.memcard_data.sector, disc_table_m.memcard_data.size);
-            MC.sub = 18;
+            MC.sub = CARD_EMPTY_SAVE_READ;
             MC.busy = 0;
             break;
         }
@@ -907,7 +907,7 @@ void memcard_update_state(void) {
                 s32 size;
 
                 calculate_ring_buffer_bounds_m(memcard_data_size[0] << SECTOR_LOG2, &template, &size);
-                MC.sub = 19;
+                MC.sub = CARD_JOB_SAVE;
                 MC.buf = (u8 *)template + template->empty_save;
             }
             MC.busy = 0;
@@ -921,26 +921,26 @@ void memcard_update_state(void) {
                 MC.error = 10008;
                 break;
             }
-            if (MC.card[MC.cur].x14 < 0) {
+            if (MC.card[MC.cur].save_index < 0) {
                 MC.busy = 0;
                 MC.state = CARD_GET_INFO;
                 MC.cur = 0;
                 MC.error = 39;
                 break;
             }
-            MC.xD0 = 0;
-            MC.sub = 0;
+            MC.level_index = 0;
+            MC.sub = WHOLE_STEP_OPEN;
             MC.state = CARD_SAVING;
             /* fall through */
         case CARD_SAVING:
             switch (MC.sub) {
-                case 0:
-                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].x14);
+                case WHOLE_STEP_OPEN:
+                    sprintf(workspace, memcard_slot_path_format, MC.card[MC.cur].save_index);
                     if (sce_mc_open(MC.card[MC.cur].port, MC.card[MC.cur].slot, workspace, 2) == 0) {
-                        MC.sub = 1;
+                        MC.sub = WHOLE_STEP_WRITE;
                     }
                     break;
-                case 1:
+                case WHOLE_STEP_WRITE:
                     if (MC.result >= 0) {
                         s32 n;
 
@@ -948,7 +948,7 @@ void memcard_update_state(void) {
                         n = memcard_GetDataSize(mc_gamedata);
                         MC.size = n + memcard_GetDataSize(mc_leveldata) * 20 + 8;
                         if (sce_mc_write_buffer(MC.fd, MC.buf, MC.size) == 0) {
-                            MC.sub = 2;
+                            MC.sub = WHOLE_STEP_CLOSE;
                         }
                         break;
                     }
@@ -958,10 +958,10 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 2:
+                case WHOLE_STEP_CLOSE:
                     if (MC.result == MC.size) {
                         if (sce_mc_close(MC.fd) == 0) {
-                            MC.sub = 3;
+                            MC.sub = WHOLE_STEP_CLOSED;
                         }
                         break;
                     }
@@ -988,7 +988,7 @@ void memcard_update_state(void) {
                     MC.cur = 0;
                     MC.busy = 0;
                     break;
-                case 3:
+                case WHOLE_STEP_CLOSED:
                     if (MC.result != 0) {
                         MC.error = 44;
                         MC.error_card = MC.cur;

@@ -1,3 +1,13 @@
+/*
+ * The screens that stop the game with a message or a question: after a hoverboard race, when the player wants to
+ * leave a flight, for the memory card, and for the 60 Hz picture. mode_freeze_info says which one is open.
+ *
+ * mode_freeze_init opens one and sets the game mode to GAME_MODE_MESSAGE; from then on the main loop calls
+ * update_mode_freeze and draw_freeze_message_box instead of the game. See docs/game/gameplay.md.
+ *
+ * freeze.cpp in the original source; text 0x1FBC80-0x1FDF10. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "enums/text_id.h"
 #include "structs/memcard.h"
@@ -26,23 +36,20 @@
 #include "enums/card_menu.h"
 #include "enums/game_mode.h"
 #include "structs/display.h"
+#include "structs/draw.h"
 #include "structs/font_window.h"
 #include "structs/freeze_screen.h"
 #include "structs/menu.h"
 #include "structs/pad.h"
+#include "enums/occlusion.h"
+#include "pvars/hoverboard.h"
 
 /* The colour of the buttons while they come, and of the title of a message. */
 #define MENU_SELECTED_COLOUR_CLEAR 0x20FFFF
 #define MESSAGE_TITLE_COLOUR 0x8000C0C0
-
-/*
- * freeze.cpp in the original source; text 0x1FBC80-0x1FDF10.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- *
- * The screens that stop the game with a message or a question: after a hoverboard race, when the player wants
- * to leave a flight, for the memory card, and for the 60 Hz picture. mode_freeze_info says which one is open.
- */
+#define BOX_ALPHA 80.0f
+#define OPEN_FRAMES 30 /* at 60 Hz: until a box is there, and until its buttons are */
+#define RACE_BOX_STEPS 8 /* frames in which the box of the race grows, and then its text flashes */
 
 extern FreezeScreen mode_freeze_info;
 
@@ -81,7 +88,7 @@ void mode_freeze_init(int reason, int page, int auto_save) {
             screen->step = RACE_BOX_OPENS;
             screen->box_size = 0;
             screen->text_flash = 0;
-            screen->unk28 = 0;
+            screen->unk_28 = 0;
             break;
         }
         case FREEZE_TITLE_ONLY: {
@@ -104,30 +111,30 @@ void mode_freeze_init(int reason, int page, int auto_save) {
         case FREEZE_SAVE_ICON: {
             FreezeScreen *screen = &mode_freeze_info;
             push_help_history(HELP_SAVE_ICON);
-            screen->open_timer = scale_game_frame_count(30);
+            screen->open_timer = scale_game_frame_count(OPEN_FRAMES);
             screen->frames = 0;
-            screen->button_timer = scale_game_frame_count(30);
+            screen->button_timer = scale_game_frame_count(OPEN_FRAMES);
             break;
         }
         case FREEZE_CARD_REMOVED:
         case FREEZE_SAVE_FAILED: {
             FreezeScreen *screen = &mode_freeze_info;
-            screen->open_timer = scale_game_frame_count(30);
+            screen->open_timer = scale_game_frame_count(OPEN_FRAMES);
             screen->frames = -1;
-            screen->button_timer = scale_game_frame_count(30);
+            screen->button_timer = scale_game_frame_count(OPEN_FRAMES);
             break;
         }
         case FREEZE_CARD: {
             FreezeScreen *screen = &mode_freeze_info;
-            screen->open_timer = scale_game_frame_count(30);
+            screen->open_timer = scale_game_frame_count(OPEN_FRAMES);
             screen->frames = -1;
-            screen->button_timer = scale_game_frame_count(30);
+            screen->button_timer = scale_game_frame_count(OPEN_FRAMES);
             memory_card_request = CARD_MENU_START;
             screen->card_timer = scale_game_frame_count(10);
             break;
         }
         case FREEZE_VIDEO_MODE: {
-            int frames = scale_game_frame_count(30);
+            int frames = scale_game_frame_count(OPEN_FRAMES);
             FreezeScreen *screen = &mode_freeze_info;
             screen->open_timer = frames;
             screen->step = VIDEO_BOX_OPENS;
@@ -198,13 +205,14 @@ static __inline__ void draw_message_box(char *text, s32 left, s32 middle, s32 ri
     box.bottom = y + height;
     box.y = y + 4;
     box.top = y;
-    alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(30);
-    DrawUIFrame(box.top, box.bottom, 96, 416, (s32)(alpha * 80.0f));
+    alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(OPEN_FRAMES);
+    DrawUIFrame(box.top, box.bottom, 96, 416, (s32)(alpha * BOX_ALPHA));
     box.flags ^= FONT_WINDOW_MEASURE;
     font_print_window_regular(&box, FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha),
                               text, -1);
-    button_colour = FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR,
-                                   1.0f - (f32)mode_freeze_info.button_timer / (f32)scale_game_frame_count(30));
+    button_colour =
+        FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR,
+                       1.0f - (f32)mode_freeze_info.button_timer / (f32)scale_game_frame_count(OPEN_FRAMES));
     if (left != 0) {
         FontPrintCenter(202, box.bottom - 20, button_colour, msg_string(left), -1);
     }
@@ -227,7 +235,7 @@ static __inline__ s32 box_pulse_colour(void) {
 }
 
 /* Draws the message of mode_freeze_info. The picture behind it gets darker.
-   In the texts of two parts there are bytes 1 between them; the first is for the help text of the game. */
+   A text in two parts has bytes 1 between them; one below 2 ends a part. */
 void draw_freeze_message_box(void) {
     char buf[512];
 
@@ -240,8 +248,8 @@ void draw_freeze_message_box(void) {
         case FREEZE_SAVE_ICON: {
             f32 alpha;
 
-            alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(80, 340, 96, 416, (s32)(alpha * 80.0f));
+            alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(OPEN_FRAMES);
+            DrawUIFrame(80, 340, 96, 416, (s32)(alpha * BOX_ALPHA));
             {
                 FontWindow box = freeze_info_text_region;
                 u8 *p;
@@ -274,9 +282,9 @@ void draw_freeze_message_box(void) {
                 box.flags ^= FONT_WINDOW_MEASURE;
                 box.y = 310 - box.text_height;
                 font_print_window_regular(&box, colour, (char *)p, -1);
-                button_colour =
-                    FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR,
-                                   1.0f - (f32)mode_freeze_info.button_timer / (f32)scale_game_frame_count(30));
+                button_colour = FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR,
+                                               1.0f - (f32)mode_freeze_info.button_timer /
+                                                          (f32)scale_game_frame_count(OPEN_FRAMES));
                 FontPrintCenter(256, 320, button_colour, msg_string(TEXT_CONTINUE_CROSS), -1);
                 middle = (y + box.y) >> 1;
                 VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(4) | GS_DEPTH_ALWAYS);
@@ -461,23 +469,23 @@ void draw_freeze_message_box(void) {
             f32 alpha;
 
             box = freeze_choice_text_region;
-            alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(30);
-            DrawUIFrame(100, 300, 96, 416, (s32)(alpha * 80.0f));
+            alpha = 1.0f - (f32)mode_freeze_info.open_timer / (f32)scale_game_frame_count(OPEN_FRAMES);
+            DrawUIFrame(100, 300, 96, 416, (s32)(alpha * BOX_ALPHA));
             text_colour = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
             button_colour = FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR, alpha);
             switch (mode_freeze_info.step) {
-                case 0:
-                case 1:
+                case VIDEO_BOX_OPENS:
+                case VIDEO_ASKS_TO_TRY:
                     FontPrintCenter(202, 280, button_colour, msg_string(TEXT_YES_CROSS), -1);
                     FontPrintCenter(309, 280, button_colour, msg_string(TEXT_NO_TRIANGLE), -1);
                     id = TEXT_60HZ_WARNING;
                     break;
-                case 2:
+                case VIDEO_ASKS_TO_KEEP:
                     FontPrintCenter(202, 280, button_colour, msg_string(TEXT_YES_CROSS), -1);
                     FontPrintCenter(309, 280, button_colour, msg_string(TEXT_NO_TRIANGLE), -1);
                     id = TEXT_60HZ_KEEP;
                     break;
-                case 3:
+                case VIDEO_IS_BACK:
                     FontPrintCenter(256, 280, button_colour, msg_string(TEXT_CONTINUE_CROSS), -1);
                     id = TEXT_50HZ_RESTORED;
                     break;
@@ -487,7 +495,7 @@ void draw_freeze_message_box(void) {
             }
             if (id != 0) {
                 ((void (*)(FontWindow *, long, char *, s32, s32, u8 *))FontPrintWindow)(
-                    &box, text_colour, msg_string(id), -1, GetEffectTex(1), normal_font_metrics);
+                    &box, text_colour, msg_string(id), -1, GetEffectTex(EFFECT_TEXTURE_FONT), normal_font_metrics);
             }
             break;
         }
@@ -510,7 +518,7 @@ void draw_freeze_message_box(void) {
             f32 flash;
 
             pulse = box_pulse_colour();
-            scale = (f32)mode_freeze_info.box_size * 0.125f;
+            scale = (f32)mode_freeze_info.box_size * (1.0f / RACE_BOX_STEPS);
             if (scale > 1.0f) {
                 scale = 1.0f;
             } else if (scale < 0.1f) {
@@ -520,7 +528,7 @@ void draw_freeze_message_box(void) {
             record_colour = freeze_box_record_color;
             no_record_colour = freeze_box_no_record_color;
             if (mode_freeze_info.text_flash != 0) {
-                flash = (f32)mode_freeze_info.text_flash * 0.125f;
+                flash = (f32)mode_freeze_info.text_flash * (1.0f / RACE_BOX_STEPS);
                 if (flash > 1.0f) {
                     flash = 1.0f;
                 } else if (flash < 0.0f) {
@@ -530,7 +538,7 @@ void draw_freeze_message_box(void) {
                 record_colour = FastTweenColor(freeze_box_record_color, freeze_box_record_flash_color, flash);
                 no_record_colour = FastTweenColor(freeze_box_no_record_color, freeze_box_no_record_flash_color, flash);
             }
-            if (g_hero.race_lap < 3) {
+            if (g_hero.race_lap < RACE_LAPS) {
                 draw_outlined_rect(
                     freeze_short_box_center_y - truncate_float_to_s32((f32)freeze_short_box_half_height * scale),
                     freeze_short_box_center_y + truncate_float_to_s32((f32)freeze_short_box_half_height * scale),
@@ -557,7 +565,7 @@ void draw_freeze_message_box(void) {
                 }
                 best_time = race_best_times[(g_current_level_index ^ LEVEL_KALEBO3) ? 0 : 1];
                 if (best_time == g_hero.race_time_frames) {
-                    minute = pal_mode ? 3000 : 3600;
+                    minute = pal_mode ? 60 * 50 : 60 * 60;
                     second = minute / 60;
                     minutes = best_time / minute;
                     rest = best_time - minutes * minute;
@@ -623,7 +631,7 @@ extern short screen_globals_base[];
 extern unsigned char requested_video_mode[4] MACRO_ADDR;
 extern MemoryCardState memory_card_state;
 extern PadState g_controller_state;
-extern u8 D_00141150[];
+extern u8 race_quit_noop_vectors[];
 
 extern void Profile_Mark_v(void) __asm__("func_001E9768");
 
@@ -697,27 +705,27 @@ void update_mode_freeze(void) {
             break;
         case FREEZE_SAVE_FAILED:
             mode_freeze_info.frames++;
-            frames = scale_game_frame_count(30);
+            frames = scale_game_frame_count(OPEN_FRAMES);
             if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
                 mode_freeze_info.button_timer--;
             }
             if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
                 mode_freeze_flags &= ~CARD_FLAG_MESSAGE;
                 memory_card_state_field_fc = 0;
-                load_level_zero_preserving_progress(-1);
+                start_challenge_mode(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
             }
             break;
         case FREEZE_CARD_REMOVED:
             mode_freeze_info.frames++;
-            frames = scale_game_frame_count(30);
+            frames = scale_game_frame_count(OPEN_FRAMES);
             if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
                 mode_freeze_info.button_timer--;
             }
             if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
                 memory_card_state_field_fc = 0;
-                load_level_zero_preserving_progress(-1);
+                start_challenge_mode(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
             }
@@ -729,7 +737,7 @@ void update_mode_freeze(void) {
                 Moby *moby = hero->moby;
                 moby->visible = 0;
                 moby->collision = 0;
-                moby->flags |= 1;
+                moby->flags |= MOBY_HIDDEN;
                 Profile_Mark_v();
                 noop_callback_k(hero->saved_pos_rot, hero->saved_pos_rot + 16, 0, 1);
                 g_game_mode = GAME_MODE_PLAY;
@@ -787,10 +795,10 @@ void update_mode_freeze(void) {
             break;
         case FREEZE_LEAVE_FLIGHT: {
             int pressed = pad0_pressed;
-            occl_fallback_mode = 2;
+            occl_fallback_mode = OCCL_FALLBACK_OCTANT;
             if (pressed & PAD_TRIANGLE) {
                 g_game_mode = GAME_MODE_PLAY;
-                g_hero.ship_flags |= 1;
+                g_hero.ship_flags |= SHIP_IS_LEFT;
             } else if (pressed & PAD_CROSS) {
                 g_game_mode = GAME_MODE_PLAY;
             }
@@ -798,7 +806,7 @@ void update_mode_freeze(void) {
         }
         case FREEZE_TITLE_ONLY: {
             int pressed = pad0_pressed;
-            occl_fallback_mode = 2;
+            occl_fallback_mode = OCCL_FALLBACK_OCTANT;
             if (pressed & PAD_CROSS) {
                 g_game_mode = GAME_MODE_PLAY;
             }
@@ -807,9 +815,9 @@ void update_mode_freeze(void) {
         case FREEZE_RACE:
             switch (mode_freeze_info.step) {
                 case RACE_BOX_OPENS:
-                    if (mode_freeze_info.box_size < 8) {
+                    if (mode_freeze_info.box_size < RACE_BOX_STEPS) {
                         mode_freeze_info.box_size++;
-                    } else if (mode_freeze_info.text_flash < 8) {
+                    } else if (mode_freeze_info.text_flash < RACE_BOX_STEPS) {
                         mode_freeze_info.text_flash++;
                     } else {
                         mode_freeze_info.step = RACE_BOX_WAITS;
@@ -853,26 +861,26 @@ void update_mode_freeze(void) {
                         }
                         g_game_mode = GAME_MODE_PLAY;
                         Music_QueueTrack(0, 8);
-                        noop_callback_k(D_00141150, D_00141150 + 16, 0, 1);
+                        noop_callback_k(race_quit_noop_vectors, race_quit_noop_vectors + 16, 0, 1);
                         break;
                     }
                     g_game_mode = GAME_MODE_PLAY;
                     {
                         Hero *hero = &g_hero;
-                        if (hero->race_lap >= 3) {
+                        if (hero->race_lap >= RACE_LAPS) {
                             hero->race_lap--;
-                            hero->race_prize_giver->command = 3;
+                            hero->race_prize_giver->command = RACE_AGAIN;
                         }
                     }
                     break;
             }
             break;
         case FREEZE_CARD:
-            if (memory_card_state.card[0].request == 1) {
+            if (memory_card_state.card[0].request == CARD_REQUEST_CHECK) {
                 break;
             }
             mode_freeze_info.frames++;
-            frames = scale_game_frame_count(30);
+            frames = scale_game_frame_count(OPEN_FRAMES);
             if (frames < mode_freeze_info.frames && mode_freeze_info.button_timer != 0) {
                 mode_freeze_info.button_timer--;
             }
@@ -950,7 +958,7 @@ void update_mode_freeze(void) {
                         }
                         pressed = pad0_pressed;
                         if (pressed & PAD_CROSS) {
-                            load_and_initialize_level_chunk();
+                            memcard_restore_new_game();
                             forget_and_refuse();
                             request_space_load(0);
                             screen_globals_base[0] = 1;
@@ -979,7 +987,7 @@ void update_mode_freeze(void) {
                     }
                     pressed = pad0_pressed;
                     if (pressed & PAD_CROSS) {
-                        load_and_initialize_level_chunk();
+                        memcard_restore_new_game();
                         forget_and_refuse();
                         request_space_load(0);
                         screen_globals_base[0] = 1;
@@ -1001,7 +1009,7 @@ void update_mode_freeze(void) {
                             }
                             pad = &g_controller_state;
                             if (pad->pressed & PAD_CROSS) {
-                                load_and_initialize_level_chunk();
+                                memcard_restore_new_game();
                                 forget_card_request();
                                 request_space_load(0);
                                 screen_globals_base[0] = 1;
@@ -1027,7 +1035,7 @@ void update_mode_freeze(void) {
                             refuse_card_question();
                         }
                         if (pressed & PAD_CIRCLE) {
-                            load_level_zero_preserving_progress(-1);
+                            start_challenge_mode(-1);
                             request_space_load(0);
                             screen_globals_base[0] = 1;
                         }

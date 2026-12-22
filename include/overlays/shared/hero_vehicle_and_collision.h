@@ -19,7 +19,7 @@ extern int try_start_hero_weapon_fire_state(void);
 extern int try_transition_hero_water_state(void);
 extern void update_hero_animation_for_movement_speed(void);
 extern void update_hero_motion_and_collision_probes(void);
-extern void update_hero_planar_distance_spring_motion(void);
+extern void push_hero_off_wall(void);
 extern void update_hero_timers_and_reach_state(void);
 extern void update_hero_water_height_and_bobbing(void);
 

@@ -4,6 +4,7 @@
    mobyutil.cpp in the original source; text 0x213A78-0x2161E0. Name and boundary from the NTSC split of this game,
    mapped to PAL by matching function sizes -- see docs/history/decomp-progress.md. */
 
+#include "enums/ground_type.h"
 #include "common.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
@@ -126,11 +127,14 @@ void MobySetAnimation(Moby *m, int seq, int frame) {
     m->anim_flags &= ~MOBY_ANIM_LOOPED;
 }
 
-extern VecQuad moby_blend_slot_poses[]; /* what Moby.unkF0 was when the pose was kept */
+extern VecQuad moby_blend_slot_poses[]; /* what Moby.frame_bsphere was when the pose was kept */
 
 /* The moby is between two frames, or something works on single joints of it. */
 #define ANIM_NOT_SETTLED(m) ((m)->anim_time > 0.025f || (m)->anim_slots != 0 || (m)->manips != 0)
 #define MOBY_POSE_KEPT 255 /* Moby.seq: the pose is row Moby.frame of the kept ones */
+/* With the number of the slot, for capture_moby_blend_pose: see BLEND_WITH_SLOTS and BLEND_WITH_MANIPS. */
+#define KEEP_SLOTS 0x100
+#define KEEP_MANIPS 0x200
 
 /* Goes softly to `frame` of a sequence, in `frames` frames. When the moby is between two frames it keeps its pose now,
    and blends from that. */
@@ -146,8 +150,8 @@ void MobyBlendAnimation(Moby *m, int seq, int frame, int frames) {
     if (ANIM_NOT_SETTLED(m)) {
         slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            capture_moby_blend_pose(m, slot | 0x300);
-            qcopy(&moby_blend_slot_poses[slot], &m->unkF0);
+            capture_moby_blend_pose(m, slot | KEEP_SLOTS | KEEP_MANIPS);
+            qcopy(&moby_blend_slot_poses[slot], &m->frame_bsphere);
             old_seq = m->seq;
             if (old_seq != MOBY_POSE_KEPT) {
                 m->default_anim = old_seq;
@@ -182,9 +186,9 @@ void blend_moby_animation_ex(Moby *m, int seq, int frame, int frames, int flags)
     if (ANIM_NOT_SETTLED(m) || (flags & BLEND_ALWAYS_KEEP)) {
         slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            pose = (flags & BLEND_WITH_SLOTS) ? (slot | 0x100) : slot;
-            capture_moby_blend_pose(m, (flags & BLEND_WITH_MANIPS) ? (pose | 0x200) : pose);
-            qcopy(&moby_blend_slot_poses[slot], &m->unkF0);
+            pose = (flags & BLEND_WITH_SLOTS) ? (slot | KEEP_SLOTS) : slot;
+            capture_moby_blend_pose(m, (flags & BLEND_WITH_MANIPS) ? (pose | KEEP_MANIPS) : pose);
+            qcopy(&moby_blend_slot_poses[slot], &m->frame_bsphere);
             old_seq = m->seq;
             if (old_seq != MOBY_POSE_KEPT) {
                 m->default_anim = old_seq;
@@ -281,7 +285,7 @@ float resolve_camera_surface_height(float *pos, void *normal) {
 
     if (occl_cell_count != 0) {
         height = pos[2];
-        if (sample_surface_height_map(&height, normal, pos[0], pos[1], height) != 0) {
+        if (get_water_height(&height, normal, pos[0], pos[1], height) != 0) {
             return height;
         }
     }
@@ -301,6 +305,8 @@ float resolve_camera_surface_height(float *pos, void *normal) {
 LINKER_REMNANT("asm/remnants/text", func_00214538);
 
 extern CollisionHit coll_output NOT_SDA;
+
+#define COLL_SHADOW (COLL_NO_SHAPES | COLL_SKIPS_GROUND) /* what a shadow falls on */
 
 /* Works out between which heights the shadow of a moby can fall (Moby.height_min and height_max, at most 4 apart): the
    ground on the side of the light, and the ground where the shadow of its top falls. Both 0 when there is no ground. */
@@ -322,7 +328,7 @@ void update_moby_shadow_range(Moby *m) {
     from[1] -= dir[1] * m->bsphere.w * (0.75f / 1024.0f);
     qcopy(to, from);
     to[2] -= 8.0f;
-    if (coll_line_fix(from, to, 0x22, 0, 0) != 0) {
+    if (coll_line_fix(from, to, COLL_SHADOW, 0, 0) != 0) {
         qcopy(from, middle);
         hit = &coll_output;
         ground = hit->point.f[2];
@@ -332,7 +338,7 @@ void update_moby_shadow_range(Moby *m) {
         fast_vec_normalize(dir, dir, (from[2] - ground) / -dir[2]);
         FastVecAdd(to, from, dir);
         far_ground = ground;
-        if (coll_line_fix(from, to, 0x22, 0, 0) != 0) {
+        if (coll_line_fix(from, to, COLL_SHADOW, 0, 0) != 0) {
             far_ground = hit->point.f[2];
         }
         m->height_min = min_float(ground, far_ground) - 0.25f;
@@ -855,7 +861,7 @@ void matrix_to_euler(Mtx44 *matrix, float *rot) {
     rot[0] = x;
 }
 
-/* 12 bytes of post-endlabel nop padding in retail -- see FontPrint. */
+/* Padding: the next function starts at a multiple of 16. */
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
 LINKER_REMNANT("asm/remnants/text", func_00215518);
@@ -1153,6 +1159,7 @@ int force_help_message(int owner, int text) {
     return 3;
 }
 
+#define SAVED_LEVELS 20
 #define GOLD_BOLTS 40
 #define GOLD_BOLTS_PER_LEVEL 4
 #define GOLD_WEAPONS 10
@@ -1174,7 +1181,7 @@ extern unsigned char gold_bolts_collected[];
 int count_gold_bolts(void) {
     int count = 0;
     int level;
-    for (level = 0; level < 20; level++) {
+    for (level = 0; level < SAVED_LEVELS; level++) {
         unsigned char *found = &gold_bolts_collected[level * GOLD_BOLTS_PER_LEVEL];
         int left;
         for (left = GOLD_BOLTS_PER_LEVEL - 1; left >= 0; left--) {
@@ -1189,12 +1196,13 @@ int count_gold_bolts(void) {
 }
 
 extern unsigned char gold_weapon_purchased[];
+#define ITEMS 37
 
 /* How many gold weapons the player bought, 0 to 10. */
 int count_gold_weapons(void) {
     int count = 0;
     int item;
-    for (item = 0; item < 37; item++) {
+    for (item = 0; item < ITEMS; item++) {
         if (gold_weapon_purchased[item] != 0)
             count = count + 1;
     }
@@ -1205,15 +1213,18 @@ int count_gold_weapons(void) {
 
 extern unsigned char gSkillPoints[];
 
+#define SKILL_POINTS 30
+#define SKILL_POINT_FLAGS 32
+
 /* How many skill points the player has, 0 to 30. */
 int count_skill_points(void) {
     int count = 0;
     int i;
-    for (i = 0; i < 32; i++) {
+    for (i = 0; i < SKILL_POINT_FLAGS; i++) {
         if (gSkillPoints[i] != 0)
             count = count + 1;
     }
     if (count < 0)
         count = 0;
-    return (count < 31) ? count : 30;
+    return (count < SKILL_POINTS + 1) ? count : SKILL_POINTS;
 }

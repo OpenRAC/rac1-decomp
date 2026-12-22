@@ -3,6 +3,7 @@
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 #include "core/kernel/threads_deci2.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x119868-0x119D88. Boundaries are retail's linker fill
@@ -12,6 +13,9 @@
  * protocol handler (sceTtyHandler, sceTtyWrite, sceTtyRead, sceTtyInit).
  * Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like the prebuilt
  * libkernl.a.
+ *
+ * Used only by newlib's read and write (libkernl_glue.c): text for the console
+ * of a development kit. A retail console has no host to show it.
  */
 
 /* The TTY input ring: its bytes follow the header. */
@@ -91,13 +95,16 @@ extern char tty_receive_error_message[];
 extern char tty_send_error_format[];
 extern char tty_pending_send_bytes_error_format[];
 
-/* sceTtyHandler: the DECI2 event callback (1/2 read, 3 write, 4 write done). */
+/* What DECI2, the link to the development computer, calls a handler for. */
+enum Deci2Event { DECI2_READ = 1, DECI2_READ_DONE = 2, DECI2_WRITE = 3, DECI2_WRITE_DONE = 4 };
+
+/* sceTtyHandler: the DECI2 event callback. */
 void sceTtyHandler(int event, int param, TtyHandlerState *ti) {
     int n;
 
     switch (event) {
-        case 1:
-        case 2:
+        case DECI2_READ:
+        case DECI2_READ_DONE:
             if (param != 0) {
                 if ((unsigned int)(ti->rlen + param) > 320) {
                     kprintf(tty_packet_size_error_message);
@@ -121,7 +128,7 @@ void sceTtyHandler(int event, int param, TtyHandlerState *ti) {
                 ti->rlen = 0;
             }
             break;
-        case 3: {
+        case DECI2_WRITE: {
             int w = isceDeci2ExSend(ti->sock, ti->wbuf, ti->wlen);
 
             if (w < 0) {
@@ -133,7 +140,7 @@ void sceTtyHandler(int event, int param, TtyHandlerState *ti) {
             }
             break;
         }
-        case 4:
+        case DECI2_WRITE_DONE:
             if (ti->wlen != 0) {
                 kprintf(tty_pending_send_bytes_error_format, ti->wlen);
             }
@@ -145,7 +152,10 @@ void sceTtyHandler(int event, int param, TtyHandlerState *ti) {
 extern TtyHandlerState tty_info;
 extern u8 tty_send_packet[];
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/debug/sce_tty_write.c, sceTtyWrite. */
+/* sceTtyWrite: sends text to the console of the development kit, with a return before each new line, and waits until
+   it is gone. At most 256 bytes at a time. Returns how many characters it took, or -1.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/debug/sce_tty_write.c, sceTtyWrite. */
 s32 sceTtyWrite(s8 *text, s32 text_len) {
     s32 written_count; /* characters consumed -> return value */
     s32 remaining; /* countdown, hits -1 after len+1 tests */
@@ -161,7 +171,7 @@ s32 sceTtyWrite(s8 *text, s32 text_len) {
     if (tty_info.busy == 0) {
         disable_interrupts();
         tty_info.busy = 1;
-        mmio = (struct TtyPacket *)((u32)tty_send_packet | 0x20000000);
+        mmio = (struct TtyPacket *)((u32)tty_send_packet | UNCACHED_SEGMENT);
         tty_info.wbuf = (char *)mmio;
         dst = mmio->data;
         do {
@@ -244,7 +254,7 @@ s32 sceTtyInit(void) {
         return 0;
     }
     state->busy = 0;
-    mask = 0x20000000; /* uncached */
+    mask = UNCACHED_SEGMENT;
     q = (struct TtyPacket *)((u32)tty_receive_packet | mask);
     state->wlen = 0;
     p = (struct TtyPacket *)((u32)tty_send_packet | mask);

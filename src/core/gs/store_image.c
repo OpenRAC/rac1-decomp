@@ -2,6 +2,9 @@
 #include "callees.h"
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
+#include "core/gs/gs_env.h"
+#include "core/gs/gs_regs.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x122AD8-0x123168. Boundaries are retail's linker fill
@@ -9,46 +12,14 @@
  *
  * Sony's libgraph, graph018.o (sceGsExecStoreImage). Built with Sony's
  * 2.9-ee (Makefile.sn, EE29_CORE), like the prebuilt libgraph.a.
+ *
+ * Offers: reading an image back from video memory. Used by the cutscenes and
+ * shared/draw_buffers_and_walker_gait.c.
  */
 
 extern void scePrintf();
 
 typedef int u128_si __attribute__((mode(TI)));
-typedef struct {
-    unsigned long SBP : 14;
-    unsigned long p14 : 2;
-    unsigned long SBW : 6;
-    unsigned long p22 : 2;
-    unsigned long SPSM : 6;
-    unsigned long p30 : 2;
-    unsigned long DBP : 14;
-    unsigned long p46 : 2;
-    unsigned long DBW : 6;
-    unsigned long p54 : 2;
-    unsigned long DPSM : 6;
-    unsigned long p62 : 2;
-} SiBitbltbuf;
-typedef struct {
-    unsigned long RRW : 12;
-    unsigned long p12 : 20;
-    unsigned long RRH : 12;
-    unsigned long p44 : 20;
-} SiTrxreg;
-typedef struct {
-    unsigned int vifcode[4];
-    unsigned long giftag[2];
-    SiBitbltbuf bitbltbuf;
-    long bitbltbufaddr;
-    unsigned long trxpos;
-    long trxposaddr;
-    SiTrxreg trxreg;
-    long trxregaddr;
-    unsigned long finish;
-    long finishaddr;
-    unsigned long trxdir;
-    long trxdiraddr;
-} SiStoreImage __attribute__((aligned(16)));
-
 extern char gs_store_image_dma1_timeout_msg[];
 extern char gs_store_image_gs_timeout_msg[];
 extern char gs_store_image_readback_timeout_msg[];
@@ -56,7 +27,7 @@ extern char gs_store_image_vif1_short_msg[];
 extern u128_si gs_store_image_vif1_restore_qword;
 
 /* sceGsExecStoreImage: reads the image of SP from the GS into DSTADDR, through VIF1 and the FIFO. */
-int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
+int sceGsExecStoreImage(GsStoreImage *sp, u128_si *dstaddr) {
     unsigned int cnt = 0;
     int nfull = 0, nrem = 0, nbyte = 0, nrest = 0;
     int w, h, psm, bytes, i, old, n;
@@ -71,8 +42,8 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
     psm = sp->bitbltbuf.SPSM;
     h2 = 0;
     switch (psm) {
-        case 0x00:
-        case 0x30:
+        case PSM_CT32:
+        case PSM_Z32:
             bytes = w * h * 4;
             nbyte = bytes & 0xF;
             nfull = (bytes >> 4) & ~7u;
@@ -86,8 +57,8 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
                 nrest = (n >> 2) - nfull - nrem - 1;
             }
             break;
-        case 0x01:
-        case 0x31:
+        case PSM_CT24:
+        case PSM_Z24:
             bytes = w * h * 3;
             nbyte = bytes & 0xF;
             nfull = (bytes >> 4) & ~7u;
@@ -102,10 +73,10 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
                 nrest = n - nrem - 1;
             }
             break;
-        case 0x02:
-        case 0x0A:
-        case 0x32:
-        case 0x3A:
+        case PSM_CT16:
+        case PSM_CT16S:
+        case PSM_Z16:
+        case PSM_Z16S:
             bytes = w * h * 2;
             nbyte = bytes & 0xF;
             nrem = (bytes >> 4) & 7;
@@ -119,8 +90,8 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
                 nrest = (n >> 3) - nfull - nrem - 1;
             }
             break;
-        case 0x13:
-        case 0x1B:
+        case PSM_T8:
+        case PSM_T8H:
             bytes = w * h;
             nbyte = bytes & 0xF;
             nrem = (bytes >> 4) & 7;
@@ -134,9 +105,9 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
                 nrest = (n >> 4) - nfull - nrem - 1;
             }
             break;
-        case 0x14:
-        case 0x24:
-        case 0x2C:
+        case PSM_T4:
+        case PSM_T4HL:
+        case PSM_T4HH:
             bytes = (w * h) >> 1;
             nbyte = bytes & 0xF;
             nrem = (bytes >> 4) & 7;
@@ -153,114 +124,114 @@ int sceGsExecStoreImage(SiStoreImage *sp, u128_si *dstaddr) {
     }
 
     if (nbyte) {
-        *(long *)((unsigned int)&sp->trxreg | 0x20000000) = (long)(int)sp->trxreg.RRW | ((long)h2 << 32);
+        *(long *)((unsigned int)&sp->trxreg | UNCACHED_SEGMENT) = (long)(int)sp->trxreg.RRW | ((long)h2 << 32);
     }
 
-    while (*(volatile int *)0x10009000 & 0x100) {
-        if (cnt++ > 0x1000000) {
+    while (HW_REG(DMA_VIF1_CONTROL) & DMA_BUSY) {
+        if (cnt++ > GS_POLL_MAX) {
             scePrintf(gs_store_image_dma1_timeout_msg);
             return -1;
         }
     }
 
     old = gs_put_imr(gs_get_imr() | 0x200);
-    *(volatile long *)0x12001000 = 2;
-    *(volatile int *)0x10009020 = 7;
+    GS_REG64(GS_CSR) = GS_CSR_FINISH;
+    HW_REG(DMA_VIF1_COUNT) = 7;
     if (((unsigned int)sp & 0x70000000) == 0x70000000) {
-        *(volatile int *)0x10009010 = ((unsigned int)sp & 0x0FFFFFFF) | 0x80000000;
+        HW_REG(DMA_VIF1_ADDRESS) = ((unsigned int)sp & PHYSICAL_ADDRESS) | DMA_FROM_SCRATCHPAD;
     } else {
-        *(volatile int *)0x10009010 = (unsigned int)sp & 0x0FFFFFFF;
+        HW_REG(DMA_VIF1_ADDRESS) = (unsigned int)sp & PHYSICAL_ADDRESS;
     }
-    *(volatile int *)0x10009000 = 0x101;
-    while (*(volatile int *)0x10009000 & 0x100) {
-        if (cnt++ > 0x1000000) {
+    HW_REG(DMA_VIF1_CONTROL) = DMA_BUSY | DMA_FROM_MEMORY;
+    while (HW_REG(DMA_VIF1_CONTROL) & DMA_BUSY) {
+        if (cnt++ > GS_POLL_MAX) {
             scePrintf(gs_store_image_dma1_timeout_msg);
             return -1;
         }
     }
 
-    while (!(*(volatile long *)0x12001000 & 2)) {
-        if (cnt++ > 0x1000000) {
+    while (!(GS_REG64(GS_CSR) & GS_CSR_FINISH)) {
+        if (cnt++ > GS_POLL_MAX) {
             scePrintf(gs_store_image_gs_timeout_msg);
-            *(volatile u128_si *)0x10005000 = gs_store_image_vif1_restore_qword;
+            *(volatile u128_si *)VIF1_FIFO = gs_store_image_vif1_restore_qword;
             return -1;
         }
     }
 
-    *(volatile int *)0x10003C00 = 0x800000;
-    *(volatile long *)0x12001040 = 1;
+    HW_REG(VIF1_STATUS) = VIF1_FROM_GS;
+    GS_REG64(GS_BUSDIR) = 1;
 
     if (nfull) {
-        *(volatile int *)0x10009020 = nfull;
+        HW_REG(DMA_VIF1_COUNT) = nfull;
         if (((unsigned int)dstaddr & 0x70000000) == 0x70000000) {
-            *(volatile int *)0x10009010 = ((unsigned int)dstaddr & 0x0FFFFFFF) | 0x80000000;
+            HW_REG(DMA_VIF1_ADDRESS) = ((unsigned int)dstaddr & PHYSICAL_ADDRESS) | DMA_FROM_SCRATCHPAD;
         } else {
-            *(volatile int *)0x10009010 = (unsigned int)dstaddr & 0x0FFFFFFF;
+            HW_REG(DMA_VIF1_ADDRESS) = (unsigned int)dstaddr & PHYSICAL_ADDRESS;
         }
-        *(volatile int *)0x10009000 = 0x100;
-        while (*(volatile int *)0x10009000 & 0x100) {
-            if (cnt++ > 0x1000000) {
+        HW_REG(DMA_VIF1_CONTROL) = DMA_BUSY;
+        while (HW_REG(DMA_VIF1_CONTROL) & DMA_BUSY) {
+            if (cnt++ > GS_POLL_MAX) {
                 scePrintf(gs_store_image_readback_timeout_msg);
-                *(volatile long *)0x12001000 = 0x100;
-                *(volatile long *)0x12001040 = 0;
-                *(volatile int *)0x10003000 = 1;
-                *(volatile int *)0x10003C10 = 1;
+                GS_REG64(GS_CSR) = GS_CSR_FLUSH;
+                GS_REG64(GS_BUSDIR) = 0;
+                HW_REG(GIF_CONTROL) = 1;
+                HW_REG(VIF1_RESET) = 1;
                 return -1;
             }
         }
     }
 
     for (i = 0; i < nrem; i++) {
-        while (!(*(volatile int *)0x10003C00 & 0x1F000000)) {
-            if (cnt++ > 0x1000000) {
+        while (!(HW_REG(VIF1_STATUS) & VIF1_FIFO_COUNT)) {
+            if (cnt++ > GS_POLL_MAX) {
                 scePrintf(gs_store_image_vif1_short_msg);
-                *(volatile long *)0x12001000 = 0x100;
-                *(volatile long *)0x12001040 = 0;
-                *(volatile int *)0x10003000 = 1;
-                *(volatile int *)0x10003C10 = 1;
+                GS_REG64(GS_CSR) = GS_CSR_FLUSH;
+                GS_REG64(GS_BUSDIR) = 0;
+                HW_REG(GIF_CONTROL) = 1;
+                HW_REG(VIF1_RESET) = 1;
                 return -1;
             }
         }
-        dstaddr[nfull + i] = *(volatile u128_si *)0x10005000;
+        dstaddr[nfull + i] = *(volatile u128_si *)VIF1_FIFO;
     }
 
     if (nbyte) {
-        while (!(*(volatile int *)0x10003C00 & 0x1F000000)) {
-            if (cnt++ > 0x1000000) {
+        while (!(HW_REG(VIF1_STATUS) & VIF1_FIFO_COUNT)) {
+            if (cnt++ > GS_POLL_MAX) {
                 scePrintf(gs_store_image_vif1_short_msg);
-                *(volatile long *)0x12001000 = 0x100;
-                *(volatile long *)0x12001040 = 0;
-                *(volatile int *)0x10003000 = 1;
-                *(volatile int *)0x10003C10 = 1;
+                GS_REG64(GS_CSR) = GS_CSR_FLUSH;
+                GS_REG64(GS_BUSDIR) = 0;
+                HW_REG(GIF_CONTROL) = 1;
+                HW_REG(VIF1_RESET) = 1;
                 return -1;
             }
         }
-        buf.q = *(volatile u128_si *)0x10005000;
+        buf.q = *(volatile u128_si *)VIF1_FIFO;
         for (i = 0; i < nbyte; i++) {
             ((unsigned char *)&dstaddr[nfull + nrem])[i] = buf.c[i];
         }
         for (i = 0; i < nrest; i++) {
-            while (!(*(volatile int *)0x10003C00 & 0x1F000000)) {
-                if (cnt++ > 0x1000000) {
+            while (!(HW_REG(VIF1_STATUS) & VIF1_FIFO_COUNT)) {
+                if (cnt++ > GS_POLL_MAX) {
                     scePrintf(gs_store_image_vif1_short_msg);
-                    *(volatile long *)0x12001000 = 0x100;
-                    *(volatile long *)0x12001040 = 0;
-                    *(volatile int *)0x10003000 = 1;
-                    *(volatile int *)0x10003C10 = 1;
+                    GS_REG64(GS_CSR) = GS_CSR_FLUSH;
+                    GS_REG64(GS_BUSDIR) = 0;
+                    HW_REG(GIF_CONTROL) = 1;
+                    HW_REG(VIF1_RESET) = 1;
                     return -1;
                 }
             }
-            buf.q = *(volatile u128_si *)0x10005000;
+            buf.q = *(volatile u128_si *)VIF1_FIFO;
         }
     }
 
-    *(volatile int *)0x10003C00 = 0;
-    *(volatile long *)0x12001040 = 0;
+    HW_REG(VIF1_STATUS) = 0;
+    GS_REG64(GS_BUSDIR) = 0;
     gs_put_imr(old);
     {
         u128_si t = gs_store_image_vif1_restore_qword;
-        *(volatile long *)0x12001000 = 2;
-        *(volatile u128_si *)0x10005000 = t;
+        GS_REG64(GS_CSR) = GS_CSR_FINISH;
+        *(volatile u128_si *)VIF1_FIFO = t;
     }
     return 0;
 }

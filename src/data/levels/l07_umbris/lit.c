@@ -553,7 +553,7 @@ u8 D_L07_00161D29[] DATA_SECTION(D_L07_00161D29) = {
 #include "data_inc/l07/D_L07_00161D29.inc"
 };
 
-u32 umbris_ammo_ratio_item_ids[] DATA_SECTION(D_L07_00161D30) = {
+u32 umbris_arena_ammo_items[] DATA_SECTION(D_L07_00161D30) = {
 #include "data_inc/l07/D_L07_00161D30.inc"
 };
 
@@ -561,10 +561,10 @@ float scene_trail_velocity_length DATA_SECTION(D_L07_00161D68) =
 #include "data_inc/l07/D_L07_00161D68.inc"
     ;
 
-float scene_trail_first_spawn_particle_value DATA_SECTION(D_L07_00161D6C) =
+float scene_trail_outer_spark_size DATA_SECTION(D_L07_00161D6C) =
 #include "data_inc/l07/D_L07_00161D6C.inc"
     ;
 
-u32 scene_trail_second_spawn_particle_value[] DATA_SECTION(D_L07_00161D70) = {
+u32 scene_trail_inner_spark_size[] DATA_SECTION(D_L07_00161D70) = {
 #include "data_inc/l07/D_L07_00161D70.inc"
 };

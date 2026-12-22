@@ -75,6 +75,7 @@ def check():
     shared = c_sources()
     fps = {v.key: {e["name"]: e["fp"] for e in version_map.read(v)} for v in versions.INTEGRATED}
     status = {versions.PRIMARY.key: {n: ("match" if n in primary_finished() else "none") for n in fps["pal"]}}
+    import version_check as vc
     import version_src
     for v in versions.INTEGRATED:
         if v.primary:
@@ -90,6 +91,15 @@ def check():
         for n, src in own.items():
             if n not in m or m[n]["source"] != src:
                 problems.append(f"{v.key}: {src} has no row of its own in config/versions/{v.key}/map.tsv")
+        for folder, keys in versions.COMMON_FOLDERS.items():
+            if v.key != keys[0]:
+                continue
+            others = [version_src.overrides(versions.get(k)) for k in keys[1:]]
+            for n, src in own.items():
+                if src.startswith(f"src/versions/{v.key}/") and all(
+                        n in o and vc.plain(o[n].read_text()) == vc.plain((ROOT / src).read_text()) for o in others):
+                    problems.append(f"{n}: {' and '.join(keys)} have the same definition: keep one, in"
+                                    f" src/versions/{folder}/")
         for n, r in m.items():
             if r["source"].startswith("src/") and r["source"] not in own.values() and n not in shared:
                 problems.append(f"{v.key}: {n}'s row names {r['source']}, which no longer defines it")
@@ -138,24 +148,27 @@ def carry(only=None):
     import version_src
     kept = 0
     entries = {v.key: {e["name"]: e for e in version_map.read(v)} for v in versions.INTEGRATED if not v.primary}
+    own = {v.key: version_src.overrides(v) for v in versions.INTEGRATED if not v.primary}
+    maps = {key: read_map(versions.get(key)) for key in own}
     for src_v in versions.INTEGRATED:
         if src_v.primary:
             continue
-        for n, path in version_src.overrides(src_v).items():
+        for n, path in list(own[src_v.key].items()):
             for dst_v in versions.INTEGRATED:
                 if dst_v.primary or dst_v is src_v or (only and dst_v.key not in only):
                     continue
                 e, f = entries[dst_v.key].get(n), entries[src_v.key].get(n)
-                if not e or not f or e["fp"] != f["fp"] or n in version_src.overrides(dst_v):
+                if not e or not f or e["fp"] != f["fp"] or n in own[dst_v.key]:
                     continue
-                if read_map(dst_v).get(n, {}).get("status") in FINISHED:
+                if maps[dst_v.key].get(n, {}).get("status") in FINISHED:
                     continue
                 verdict = version_src.try_one(dst_v, n, path)
                 print(f"{dst_v.key} {n} from {src_v.key}: {verdict}")
                 if verdict.startswith("EXACT"):
-                    out = ROOT / "src/versions" / dst_v.key / path.relative_to(ROOT / "src/versions" / src_v.key)
+                    out = ROOT / "src/versions" / dst_v.key / version_src.path_in_folder(path)
                     out.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(path, out)
+                    own[dst_v.key][n] = out
                     kept += 1
     print(f"carried {kept} definitions")
     return kept

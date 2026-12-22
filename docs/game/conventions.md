@@ -16,33 +16,30 @@ decide which instructions GCC 2.95 emits for the byte-exact build
 | `D_LNN_<ADDR>` | level data in the replaced `main` range (0x15F000 and up), canonical level `NN` | `D_L17_00162108` |
 
 **The symbol never changes**: the build and tools read address and level from
-it ([overlays.md](../build/overlays.md) "Names"). Declarations, `INCLUDE_ASM`
-lines, `__asm__` labels and `_r` definitions always spell it; definitions
-may spell the readable macro (below), which tools map back through
-`tools/srcnames.py`.
+it ([overlays.md](../build/overlays.md) "Names"). `INCLUDE_ASM` lines, `__asm__`
+labels and the names of `_r` definitions always spell it. All other C uses the readable
+macro (below), which tools map back through `tools/srcnames.py`.
 
 ### Readable names are macros on top
 
 | File | Role |
 |---|---|
 | `config/names.tsv` | the table. Columns: `symbol`, `name`, `tier`, `source`, `evidence`, `alternatives` |
-| `include/names.h` | **generated** by `python3 tools/names.py header`; `#define UpdateAllCameras func_001EC7C8`. Never edit by hand |
-| `config/names_local.tsv` | names this project gives from reading the code (~2900 functions), with evidence; `override` fixes a wrong imported name |
+| `include/names.h` | **generated** by `python3 tools/names.py header`; `#define UpdateAllCameras func_001EC7C8`, in parts under `include/names/`. Never edit by hand |
+| `config/names_local.tsv` | names this project gives from reading the code (functions and data), with evidence; `override` fixes a wrong imported name |
 | `tools/names.py` | `build`, `local` (merge names_local.tsv), `header`, `apply-defs` (definitions use names), `apply` (bodies use names), `check`, lookup (`python3 tools/names.py UpdateAllCameras`) |
 
 Tiers ([names.md](../contributing/names.md#tiers)): `recovered` (original identifier, e.g.
 from mangled NTSC symbols) and `descriptive` (later name with evidence) go
 into `names.h`; `candidate` (weaker) appears only in worker dossiers. Sources
 are RaC1-only (the NTSC decomp, ReRAC, the PAL memory map), mapped to PAL by
-function size alignment or fingerprints. Core/SDK names (`memcpy`,
-`sceGsSync`) stay out of the header so they don't shadow library spellings.
+function size alignment or fingerprints. Functions of the libraries in
+`src/core` have the names of the libraries (`sceGsResetGraph`, `rand`).
 
-Define and call with the readable name (`void UpdateAllCameras(int x) {`,
-`UpdateAllCameras(0);`); declare with the address name
-(`extern void func_001EC7C8(int);`). To add names: a row in
+Define, declare and call with the readable name. To add names: a row in
 `names_local.tsv`, then `names.py local`, `header`, `apply-defs`, `apply`. `common.h` includes `names.h`, so both
-give the same object. Names are hints and can be wrong (see
-[known inconsistencies](README.md#known-inconsistencies)).
+spellings give the same object. Names are hints and can be wrong: trust the
+comment and the code.
 
 ## 2. Declarations that steer codegen
 
@@ -52,20 +49,20 @@ Level files grew one landing at a time. When a later landing needs another C
 type for a symbol, it declares a **suffixed alias** of the same linker symbol:
 
 ```c
-/* src/overlays/shared/hero_idle_and_animation.c */
-extern struct Hero D_0013F450_05278 __asm__("D_0013F450");
-extern f32 func_00214358_05278(Vec4f *, s32, f32) __asm__("func_00214358");
+/* src/overlays/shared/smoke_puff_projectiles.c */
+extern struct Hero g_hero_r __asm__("D_0013F450");
+extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 ```
 
-The suffix is the landing function's tail (`func_L00_00205278`); only the C
-type changes. Also seen:
+The suffix (`_r`, `_r2`, `_v`, ...) only tells the views apart; the symbol is the
+same, and only its C type or the way it is addressed changes. Also seen:
 
 - `_r` definitions: a function defined under another C name with an
   `__asm__` label (`func_L00_00250478_r(...) __asm__("func_L00_00250478")`),
   when the file's existing prototype has another type
   ([levers.md](../agents/levers.md) "Rules"). Tools read `func_X_r` as `func_X`.
-- Function-pointer macros (`#define d_update_visible ((void(*)(void))(func_00213C78))`
-  in `src/overlays/shared/vendor_menu.c`).
+- Macros that call a function with another type
+  (`#define func_001F4868 ((u64 (*)(int))func_001F4868)`).
 
 An alias names one existing symbol, never an expression
 (`"D_0013E633 + 0xF1D"`) or a number ([queue.md](../agents/queue.md) "Rules");
@@ -110,7 +107,7 @@ Macros from `include/include_asm.h`:
 
 | Macro | Meaning |
 |---|---|
-| `INCLUDE_ASM("asm/overlays", func_L00_00205158);` | not yet decompiled: assembles the retail `.s` in place |
+| `INCLUDE_ASM("asm/overlays", func_L00_00205158);` | assembles the retail `.s` in place: a function that is not in C. Those that are left are pieces of a function that the split of the program counts as one of their own |
 | `ASM_FUNC(folder, name)` | original hand-written or VU0 assembly (`config/handwritten_asm.txt`); counts as finished |
 | `LINKER_REMNANT(folder, name)` | dead-strip leftovers (`config/linker_remnants.txt`) |
 | `INCLUDE_RODATA` | retail rodata included verbatim |
@@ -127,53 +124,35 @@ Use these, not private struct copies (fields: [data-structures.md](data-structur
 |---|---|
 | `include/common.h` | `s8`..`u64`, `f32`, `f64`; `NOT_SDA`, `MACRO_ADDR`, `SDATA`; `qcopy`, `qcopy_nc`, `qzero`, `CpuSync`, `CpuSyncP`, `CpuEnableInt`, `CpuDisableInt`; includes `names.h` |
 | `include/structs/moby.h` | `struct Moby` (0x100 bytes; `update` 0x74, `pvars` 0x78, `oclass` 0xA6) and `struct MobyClass` |
-| `include/structs/hero.h` | `struct Hero` (`D_0013F450`) and its records (`HeroMotion`, `HeroState`, `HeroItemSlot`, `HeroManipulator`, `HeroHealth`, `HeroEase`, `HeroRandTimer`, `HeroVelocityKey`, `MobyTrail`) |
-| `include/structs/pad.h` | `struct PadState` (0x350 bytes, `D_0013CA40`) |
+| `include/structs/hero.h` | `struct Hero` (`g_hero`) and its records (`HeroMotion`, `HeroState`, `HeroItemSlot`, `Manip`, `HeroHealth`, `HeroEase`, `HeroRandTimer`, `HeroVelocityKey`, `MobyTrail`) |
+| `include/structs/pad.h` | `struct PadState` (0x350 bytes, `g_controller_state`) |
 | `include/structs/vector.h` | `Vec4f`, `Vec4A` (16-byte aligned), `Vec4` (union moved with one `lq`/`sq`), `VecQuad` (128-bit integer) |
-| `include/structs/disc.h` | `struct DiscTable` (`disc_table`, `D_00137C80`) and `struct DiscFile` |
+| `include/structs/disc.h` | `struct DiscTable` (`disc_table`) and `struct DiscFile` |
 | `include/structs/records.h` | `DispatchRec` (0x14-byte function-pointer entry), `PadSlots`, `AnimSeq` |
 | `include/callees.h` | prototypes of engine functions that three or more files declared the same way |
-| `include/structs/misc.h`, `include/pvars/moby_pvars.h` | older shared structs; `pvars/moby_pvars.h` (class pvars adapted from Wrench) is not included by any source file today |
+| `include/pvars/*.h` | the private data of mobys, by level or object ([pvars.md](pvars.md)); `moby_pvars.h`, adapted from Wrench, is not included by any source file today |
+| `include/enums/*.h` | named numbers: classes, items, levels, hero states, texts |
+| `include/structs/misc.h` | older shared structs |
 
 `structs/moby.h`, `structs/hero.h`, `structs/pad.h` and `structs/vector.h` are adapted from Lombyte's headers
-(MIT; see `THIRD_PARTY_NOTICES.md`). `unkNNN` / `pad_NNN` fields are unknown,
-not unused.
+(MIT; see `THIRD_PARTY_NOTICES.md`). `unk_NN` fields are unknown, and
+their comment says what is known. No C code touches a `pad_NN` field.
 
 ### Cast the value, not the field's address
 
-Write `x = (s32)h->motion.unk10;` / `h->field = (T)(v);`, not
-`*(T *)&D_0013F450.pad_x`. An address cast folds the offset into the symbol (`%hi(D_0013F450+off)`) and
+Write `x = (s32)h->motion.unk_10;` / `h->field = (T)(v);`, not
+`*(T *)&g_hero.pad_x`. An address cast folds the offset into the symbol (`%hi(g_hero+off)`) and
 can change the code; value casts fixed about 60 hero mismatches in the header
 pass. A cast into a `pad_` field means the field should be named in the header
 ([levers.md](../agents/levers.md) lever 15).
 
-### Private views that stay on purpose
+### Private views
 
-| View | File | Why |
-|---|---|---|
-| `Moby_26ff10` | `src/overlays/shared/effect_particle_updates.c` | not a moby: a particle record (passed to `KillPart`, `func_L00_002688A8`) with its own vector and pvar layouts |
-| `Moby_2E8210`, `Moby_2E8AC8` | `src/overlays/shared/follow_camera.c` | camera-side records (`cam` at 0x70 points to a `Cam_2E8210`), not a moby past the header |
-| `HeroPos` | `src/overlays/l10_orxon/toxic_crabs_and_gates.c` | one field at `D_0013E633 + 0xE9D` (= `gHeroPos`, 0x13F4D0) + 0x200C: retail derives it from a register holding that base, which the `Hero` symbol would fold away |
-| `HeroManip4_5FF0` | `src/overlays/shared/hero_idle_and_animation.c` | four more manipulators after `manipulators[7]` at hero+0xEF0, plus a random-delay timer; `struct Hero` lays this out differently |
-| `Pad_2D9F08` | `src/overlays/shared/trespasser_pad_and_background_ships.c` | reads `held` and `pressed` as one doubleword (`b1C0`); `PadState`'s separate `s32` fields would change the load |
-
-These hero views still change bytes or break a version's C when converted to `struct Hero`:
-`LevelObjectState` (`src/game/system/space.c`), `G_pp_t` (`bolts_and_wrench.c`), `G_2CF6A0`
-(`morphoray_chicken_and_drones.c`), `Hero40` (`nanotech_ball_and_suck_cannon.c`) and `G_6570`
-(`heavy_interceptor_and_turrets.c`). So do these camera and pad views: `SceneG` (`draw.c`), `P` and `PadStateWords`
-(`cutscene_and_movie_playback.c`), `Input` (`debug_menu_and_text.c`), `G` (`hero_steering_and_tilt.c`) and `PadD`
-(`vendor_menu.c`, a JP version fragment depends on it). These `disc_table` views stay too: `Tab`
-(`alpha_fade_particle_updates.c`) and `Tab` (`level_gameplay_loading.c`) index from a base pointer, and rewriting
-that as `[28 + i]` changes the code.
-
-Private moby views still left: converting them gives more `*(T *)&m->field` casts than plain fields, so they wait until
-`struct Moby` has the right field types. The largest are in `gates_helicopters_ultramechs.c`, `snow_plow_and_woodcut_bot.c`,
-`pause.c`, `test_dummies_and_conveyors.c`, `elevator_and_birdbot.c`, `turrets_and_fighter_jet.c`, `rocks_and_sandmouse.c`
-and `bolt_thief_and_path_cameras.c`. `tools/tidy/conv.py FILE --target moby --dry` lists them.
-
-*(inferred from the definitions and uses; the pad reason is from the
-header-tidy notes.)* Small `fNN` data views in `help_*.c` (`S141948`,
-`Row13E650` ...) are also still private. Shared hero views are in `include/structs/hero_views.h`.
+Some files still have a struct of their own for a record that a shared header describes, because the shared fields have
+other types there and would change the bytes. Such a view is marked `KEPT` or `FAKEMATCH` where the reason was found.
+Shared views of the hero are in `include/structs/hero_views.h`. `python3 tools/tidy/conv.py FILE --target moby --dry`
+lists what a view would become with the shared struct (also `hero`, `pad`, `camera` and `disc`). `config/ratchets.json`
+counts the local structs that are left (`local_struct_typedefs`; most are vars of mobys, which belong in their file).
 
 ## 4. Comments and provenance
 
@@ -222,18 +201,45 @@ effect on game logic; use host equivalents.
 
 ## 6. Verifying a change
 
-From the repo root, in the toolchain container:
+Every change gets the check, also one that only touches comments or names: a slip of the hand in a comment can break the
+C behind it, and a changed declaration can change code.
 
-| Change | Command |
+### From start to finish
+
+You need the build once ([building.md](../build/building.md)): your own disc files in `baserom/`, the toolchain, and
+`asm/` from `tools/setup_asm.sh`. All commands run from the root of the repository. On Windows leave
+`bash tools/docker/run.sh` away.
+
+1. Make the change in one file. For comments see [refactor.md](../contributing/refactor.md#comments).
+2. Format it: `python3 tools/format.py` (needs `pip install clang-format==22.1.*`).
+3. Check the file, by where it is:
+
+   | You changed | Command | Good when |
+   |---|---|---|
+   | level code, `src/overlays/.../X.c` | `bash tools/docker/run.sh python tools/overlay_file_check.py src/overlays/.../X.c` | it ends with `1 files, 0 problems` |
+   | a shared text, `include/overlays/shared/X.inc` | the same, with each `.c` file that includes it (`git grep -l X.inc -- src`); without file names it only looks at changed `.c` files | `0 problems` |
+   | the executable, `src/game`, `src/core`, `src/libgcc` | `bash tools/docker/run.sh bash tools/build_sn.sh` | it ends with `image matches retail outside the decompiled near-misses (0 bytes differ inside them)` |
+   | a header in `include/` | both: the build, and the check of the level files that include it | as above |
+   | only `docs/` | `python3 tools/check_docs.py` | `every relative link works` |
+
+4. Run the [quick checks](../build/building.md#quick-checks) that need no build.
+5. Before a pull request: `bash tools/check_all.sh`. It builds everything, checks all versions of the game and writes the
+   reports in `progress/` and `config/versions/`. Commit those together with the change. It needs the disc images of all
+   four versions ([building.md](../build/building.md)).
+
+Step 3 says that the bytes are the same: each function is compiled and compared with the retail game. For a change of
+comments alone that is the proof that nothing broke. The other versions of the game are built from the same file, and
+only step 5 checks them.
+
+### More commands
+
+| For | Command |
 |---|---|
-| Level code (`src/overlays/...`) | `bash tools/docker/run.sh python tools/overlay_file_check.py <file> [...]` (no args: files changed since HEAD); exits 1 on a build failure or any non-EXACT function |
-| Executable (`src/game`, `src/core`, `src/libgcc`) | `bash tools/docker/run.sh bash tools/build_sn.sh` (full build, retail-address link, audit) |
+| All level files changed since the last commit | `bash tools/docker/run.sh python tools/overlay_file_check.py` |
 | One candidate function | `bash tools/docker/run.sh python tools/try_func.py func_X cand.c [--diff]` |
+| One function in another version | `bash tools/docker/run.sh python tools/version_src.py try --version jp func_X` |
 | After pulling | `bash tools/docker/run.sh bash tools/setup_asm.sh` (regenerates `asm/`; stale asm causes mass mismatches) |
 | Progress report | `bash tools/docker/run.sh python tools/gen_progress_report.py --no-build`, then `python3 tools/gen_progress_report.py --check` |
-
-Comment- and rename-only edits get the check too: a changed declaration type
-or section can change code.
 
 Several agents in one checkout: `tools/claims.py`
 ([agent-workflow.md](../agents/agent-workflow.md) "Several agents at once").
@@ -247,17 +253,12 @@ python3 tools/claims.py unlock <owner>                    # right after
 
 ## 7. Reading a typical level file
 
-`src/overlays/shared/smoke_puff_projectiles.c`: a generated header ("Shared code
-following vendor", i.e. link position); includes (`common.h`,
-`include_asm.h`, `structs/hero.h`, `structs/moby.h`, often `structs/pad.h`, `callees.h`); then per
-landing its declarations (early ones aliases like `D_0013F450_B0068`, local
-types like `ShotVars_B0068`; later ones often plain names) followed by its
-function; `INCLUDE_ASM` stubs for the rest. A symbol may appear under two C
-names. Functions stay in retail's address order.
+`src/overlays/shared/smoke_puff_projectiles.c` begins with a comment on what is in it, then the includes: `common.h`
+first, then structs, enums and the headers of other files with functions it calls. After that come aliases (`g_hero_r`),
+the structs of its mobys (`BlargShotVars`), and the functions, each with a comment and the declarations that only it
+needs. Functions stay in retail's address order, so things that belong together can be far apart. The file name says
+where the file is in link order or one thing in it, not all that it holds.
 
-`Moby.pvars` (0x78, `u8 *`) is cast to a file-local struct, e.g.
-`ShotVars *v = (ShotVars *)m->pvars;` in `func_L04_002B0290`
-([mobys.md](mobys.md#memory-the-moby-array-and-pvars)). Other spellings
-(`*(T **)&m->pvars`, `m->pvars + 0xC0`) stay as matched.
-[pvars.md](pvars.md) has wrong offsets and level numbers; see
-[known inconsistencies](README.md#known-inconsistencies).
+`Moby.pvars` (0x78, `u8 *`) is cast to the struct of the class, e.g.
+`vars = (BlargShotVars *)m->pvars;` in `spawn_blarg_trooper_projectile`
+([pvars.md](pvars.md)). Other spellings (`*(T **)&m->pvars`, `m->pvars + 0xC0`) stay as matched.

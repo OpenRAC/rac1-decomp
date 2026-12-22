@@ -1,3 +1,11 @@
+/*
+ * The controller. UpdatePad reads it once a frame into g_controller_state (PadState, include/structs/pad.h): the
+ * buttons with what was pressed and let go since the last frame, and the sticks from -1 to 1. Only the first port
+ * is read. The motors stay off.
+ *
+ * pad.cpp in the original source; text 0x217F68-0x218928. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/pad.h"
 #include "callees.h"
@@ -7,12 +15,6 @@
 #include "game/math/fastfunc.h"
 #include "core/mc/memory_card.h"
 #include "core/input/vib_profile.h"
-
-/*
- * pad.cpp in the original source; text 0x217F68-0x218928.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern char g_controller_state[];
 
@@ -131,10 +133,6 @@ void func_002181F0_r(PadState *p, u8 *buf, s32 len) __asm__("func_002181F0");
 #define STICK_MIDDLE 127
 #define STICK_DEAD_ZONE 48
 #define STICK_FULL (76 + STICK_DEAD_ZONE)
-#define PAD_HISTORY 30 /* PadState.hist_... */
-
-/* The analog values of the sticks. */
-enum PadAxis { RIGHT_X = 0, RIGHT_Y = 1, LEFT_X = 2, LEFT_Y = 3 };
 
 /* PadState.mode: what does not count in the next poll. */
 enum PadMode {

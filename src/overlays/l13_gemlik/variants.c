@@ -1,5 +1,4 @@
-/* Functions of level 13 added after the first split; stubs added by tools/overlay_variants.py, replaced by C as
-   functions are matched. */
+/* The sky of Gemlik Base (level 13). */
 #include "common.h"
 #include "include_asm.h"
 #include "game/render/skyfunc.h"
@@ -11,7 +10,8 @@
 extern int g_current_level_index MACRO_ADDR;
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Gemlik sky shells and particles on level 13, then restores the GS draw registers. */
+/* Draws the sky: three shells and particles. The other half of the test is for another level and does not run here
+   (assumed). Then the GS gets its usual tests for alpha and depth back. */
 void draw_paged_sky_shells(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_GEMLIK) {

@@ -661,7 +661,7 @@ u32 challenge_layout_param[] DATA_SECTION(D_L16_00161D34) = {
 #include "data_inc/l16/D_L16_00161D34.inc"
 };
 
-float armed_transport_bounds_scale DATA_SECTION(D_L16_00161E38) =
+float armed_transport_scale DATA_SECTION(D_L16_00161E38) =
 #include "data_inc/l16/D_L16_00161E38.inc"
     ;
 
@@ -685,7 +685,7 @@ float armed_transport_bob_amplitude DATA_SECTION(D_L16_00161E4C) =
 #include "data_inc/l16/D_L16_00161E4C.inc"
     ;
 
-float bolt_thief_path_speed DATA_SECTION(D_L16_00161E50) =
+float minebot_path_speed_l16 DATA_SECTION(D_L16_00161E50) =
 #include "data_inc/l16/D_L16_00161E50.inc"
     ;
 

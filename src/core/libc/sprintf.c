@@ -11,6 +11,8 @@
  * Sony's 2.9-ee (Makefile.sn, EE29_CORE), and the stdio functions after
  * it (001162B8.c) only under the game's 2.95.3 (2.9-ee turns __sclose
  * into a tail call, which retail's is not).
+ *
+ * The game's text formatting: 16 files use it (menus, counters, file names).
  */
 
 extern void *_impure_ptr NOT_SDA; /* _impure_ptr */
@@ -22,7 +24,7 @@ int sprintf(char *str, const char *fmt, ...) {
     va_list ap;
     FILE_nl f;
 
-    f._flags = 0x208; /* __SWR | __SSTR */
+    f._flags = __SWR | __SSTR;
     f._bf._base = f._p = (unsigned char *)str;
     f._bf._size = f._w = 0x7FFFFFFF;
     f._data = _impure_ptr;

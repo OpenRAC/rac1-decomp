@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void start_level(int);
+extern void play_title_movie(int);
 extern void startlevel(void);
 
 #endif /* GAME_SYSTEM_BMAIN_H */

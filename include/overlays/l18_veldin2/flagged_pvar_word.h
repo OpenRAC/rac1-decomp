@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void set_moby_attached_effect_alpha_from_distance(void *, float);
+extern void set_weapon_radius_from_hero_distance(void *, float);
 
 #endif /* OVERLAYS_L18_VELDIN2_FLAGGED_PVAR_WORD_H */

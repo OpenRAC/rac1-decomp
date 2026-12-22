@@ -5,7 +5,7 @@
 
 typedef struct {
     volatile unsigned int count;
-    int unk04[3];
+    int pad_04[3]; /* 0x04 */
     volatile int error;
 } CdSafeState;
 

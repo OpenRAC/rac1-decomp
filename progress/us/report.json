@@ -1,16 +1,16 @@
 {
  "measures": {
-  "fuzzy_match_percent": 95.43674603904927,
+  "fuzzy_match_percent": 97.88912463394699,
   "total_code": "3694820",
-  "matched_code": "3515340",
-  "matched_code_percent": 95.14238853313557,
+  "matched_code": "3542792",
+  "matched_code_percent": 95.88537465965865,
   "total_functions": 5094,
-  "matched_functions": 5003,
-  "matched_functions_percent": 98.21358460934432,
-  "complete_code": "913564",
-  "complete_code_percent": 24.725534667453353,
+  "matched_functions": 5014,
+  "matched_functions_percent": 98.42952493129171,
+  "complete_code": "1043044",
+  "complete_code_percent": 28.229900238712577,
   "total_units": 140,
-  "complete_units": 115
+  "complete_units": 116
  },
  "units": [
   {
@@ -18445,13 +18445,13 @@
   {
    "name": "Shared level code",
    "measures": {
-    "fuzzy_match_percent": 96.599570458032,
+    "fuzzy_match_percent": 98.12539038082234,
     "total_code": "1186380",
-    "matched_code": "1144696",
-    "matched_code_percent": 96.48645459296347,
+    "matched_code": "1161968",
+    "matched_code_percent": 97.94231190680895,
     "total_functions": 1929,
-    "matched_functions": 1899,
-    "matched_functions_percent": 98.4447900466563,
+    "matched_functions": 1906,
+    "matched_functions_percent": 98.80767236910316,
     "complete_code": "0",
     "complete_code_percent": 0.0,
     "total_units": 1,
@@ -19775,7 +19775,7 @@
     {
      "name": "func_L00_00205778",
      "size": "8",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "108376",
      "metadata": {
       "virtual_address": "2117984"
@@ -22637,7 +22637,7 @@
     {
      "name": "func_L05_0023BAA0",
      "size": "60",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "330232",
      "metadata": {
       "virtual_address": "2339840"
@@ -22871,7 +22871,7 @@
     {
      "name": "func_L00_002422D8",
      "size": "9208",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "356152",
      "metadata": {
       "virtual_address": "2365760"
@@ -22898,7 +22898,7 @@
     {
      "name": "func_L00_00244AE0",
      "size": "4260",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "366344",
      "metadata": {
       "virtual_address": "2375952"
@@ -25904,7 +25904,7 @@
     {
      "name": "func_L05_002670A0",
      "size": "848",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 97.88,
      "address": "507144",
      "metadata": {
       "virtual_address": "2516752"
@@ -28253,7 +28253,7 @@
     {
      "name": "func_L00_00299250",
      "size": "2244",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "710000",
      "metadata": {
       "virtual_address": "2719608"
@@ -30953,7 +30953,7 @@
     {
      "name": "func_L00_002CD7B0",
      "size": "676",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "923992",
      "metadata": {
       "virtual_address": "2933600"
@@ -33797,7 +33797,7 @@
     {
      "name": "func_L15_002EE458",
      "size": "816",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "1058400",
      "metadata": {
       "virtual_address": "3068008"
@@ -35958,13 +35958,13 @@
   {
    "name": "Level 01: Novalis",
    "measures": {
-    "fuzzy_match_percent": 79.5761681431301,
+    "fuzzy_match_percent": 98.53924613513983,
     "total_code": "115140",
-    "matched_code": "91624",
-    "matched_code_percent": 79.5761681431301,
+    "matched_code": "94340",
+    "matched_code_percent": 81.93503560882404,
     "total_functions": 71,
-    "matched_functions": 68,
-    "matched_functions_percent": 95.77464788732394,
+    "matched_functions": 69,
+    "matched_functions_percent": 97.1830985915493,
     "complete_code": "0",
     "complete_code_percent": 0.0,
     "total_units": 1,
@@ -36019,7 +36019,7 @@
     {
      "name": "func_L01_00243078",
      "size": "19120",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 99.99,
      "address": "60240",
      "metadata": {
       "virtual_address": "2369840"
@@ -36244,7 +36244,7 @@
     {
      "name": "func_L01_002F8B00",
      "size": "2716",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "801096",
      "metadata": {
       "virtual_address": "3110696"
@@ -37236,7 +37236,7 @@
   {
    "name": "Level 03: Kerwan",
    "measures": {
-    "fuzzy_match_percent": 83.20632895351164,
+    "fuzzy_match_percent": 99.99581904888947,
     "total_code": "119944",
     "matched_code": "99680",
     "matched_code_percent": 83.10544920963116,
@@ -37279,7 +37279,7 @@
     {
      "name": "func_L03_0021CDA8",
      "size": "20140",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 99.99,
      "address": "93752",
      "metadata": {
       "virtual_address": "2213480"
@@ -42537,17 +42537,17 @@
   {
    "name": "Level 11: Pokitaru",
    "measures": {
-    "fuzzy_match_percent": 94.2354031510658,
+    "fuzzy_match_percent": 100.0,
     "total_code": "129480",
-    "matched_code": "122016",
-    "matched_code_percent": 94.2354031510658,
+    "matched_code": "129480",
+    "matched_code_percent": 100.0,
     "total_functions": 101,
-    "matched_functions": 98,
-    "matched_functions_percent": 97.02970297029702,
-    "complete_code": "0",
-    "complete_code_percent": 0.0,
+    "matched_functions": 101,
+    "matched_functions_percent": 100.0,
+    "complete_code": "129480",
+    "complete_code_percent": 100.0,
     "total_units": 1,
-    "complete_units": 0
+    "complete_units": 1
    },
    "functions": [
     {
@@ -42868,7 +42868,7 @@
     {
      "name": "func_L11_0030F4F8",
      "size": "1540",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "858344",
      "metadata": {
       "virtual_address": "3203208"
@@ -43075,7 +43075,7 @@
     {
      "name": "func_L11_00313D00",
      "size": "2648",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "876696",
      "metadata": {
       "virtual_address": "3221560"
@@ -43084,7 +43084,7 @@
     {
      "name": "func_L11_003146E0",
      "size": "3276",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 100.0,
      "address": "879344",
      "metadata": {
       "virtual_address": "3224208"
@@ -43461,7 +43461,7 @@
     }
    ],
    "metadata": {
-    "complete": false,
+    "complete": true,
     "source_path": "src/overlays/l11_pokitaru",
     "progress_categories": [
      "level_code",
@@ -43473,7 +43473,7 @@
   {
    "name": "Level 12: Hoven",
    "measures": {
-    "fuzzy_match_percent": 83.15743183817062,
+    "fuzzy_match_percent": 99.99831574318381,
     "total_code": "127344",
     "matched_code": "105896",
     "matched_code_percent": 83.15743183817062,
@@ -43534,7 +43534,7 @@
     {
      "name": "func_L12_00246938",
      "size": "21448",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 99.99,
      "address": "99264",
      "metadata": {
       "virtual_address": "2384368"
@@ -45174,7 +45174,7 @@
   {
    "name": "Level 14: Oltanis",
    "measures": {
-    "fuzzy_match_percent": 98.91575983194618,
+    "fuzzy_match_percent": 99.99735581141809,
     "total_code": "150428",
     "matched_code": "148676",
     "matched_code_percent": 98.83532321110431,
@@ -46117,7 +46117,7 @@
     {
      "name": "func_L14_00300468",
      "size": "1628",
-     "fuzzy_match_percent": 0.0,
+     "fuzzy_match_percent": 99.94,
      "address": "922288",
      "metadata": {
       "virtual_address": "3141600"
@@ -49540,15 +49540,15 @@
    "id": "level_code",
    "name": "Level code",
    "measures": {
-    "fuzzy_match_percent": 95.55156630962261,
+    "fuzzy_match_percent": 98.35374688426603,
     "total_code": "3233588",
-    "matched_code": "3079444",
-    "matched_code_percent": 95.23303525371816,
+    "matched_code": "3106896",
+    "matched_code_percent": 96.08199931469315,
     "total_functions": 3393,
-    "matched_functions": 3341,
-    "matched_functions_percent": 98.46743295019157,
-    "complete_code": "604808",
-    "complete_code_percent": 18.703928886425853
+    "matched_functions": 3352,
+    "matched_functions_percent": 98.79162982611258,
+    "complete_code": "734288",
+    "complete_code_percent": 22.70814958491929
    }
   },
   {
@@ -49585,13 +49585,13 @@
    "id": "common",
    "name": "Shared level code",
    "measures": {
-    "fuzzy_match_percent": 96.599570458032,
+    "fuzzy_match_percent": 98.12539038082234,
     "total_code": "1186380",
-    "matched_code": "1144696",
-    "matched_code_percent": 96.48645459296347,
+    "matched_code": "1161968",
+    "matched_code_percent": 97.94231190680895,
     "total_functions": 1929,
-    "matched_functions": 1899,
-    "matched_functions_percent": 98.4447900466563,
+    "matched_functions": 1906,
+    "matched_functions_percent": 98.80767236910316,
     "complete_code": "0",
     "complete_code_percent": 0.0
    }
@@ -49600,15 +49600,15 @@
    "id": "levels",
    "name": "Level-specific code",
    "measures": {
-    "fuzzy_match_percent": 94.94423614991736,
+    "fuzzy_match_percent": 98.48608203953873,
     "total_code": "2047208",
-    "matched_code": "1934748",
-    "matched_code_percent": 94.50666468673433,
+    "matched_code": "1944928",
+    "matched_code_percent": 95.00392730001055,
     "total_functions": 1464,
-    "matched_functions": 1442,
-    "matched_functions_percent": 98.49726775956285,
-    "complete_code": "604808",
-    "complete_code_percent": 29.543065482354503
+    "matched_functions": 1446,
+    "matched_functions_percent": 98.77049180327869,
+    "complete_code": "734288",
+    "complete_code_percent": 35.86777699188358
    }
   },
   {
@@ -49630,13 +49630,13 @@
    "id": "level_01",
    "name": "Level 01: Novalis",
    "measures": {
-    "fuzzy_match_percent": 79.5761681431301,
+    "fuzzy_match_percent": 98.53924613513983,
     "total_code": "115140",
-    "matched_code": "91624",
-    "matched_code_percent": 79.5761681431301,
+    "matched_code": "94340",
+    "matched_code_percent": 81.93503560882404,
     "total_functions": 71,
-    "matched_functions": 68,
-    "matched_functions_percent": 95.77464788732394,
+    "matched_functions": 69,
+    "matched_functions_percent": 97.1830985915493,
     "complete_code": "0",
     "complete_code_percent": 0.0
    }
@@ -49660,7 +49660,7 @@
    "id": "level_03",
    "name": "Level 03: Kerwan",
    "measures": {
-    "fuzzy_match_percent": 83.20632895351164,
+    "fuzzy_match_percent": 99.99581904888947,
     "total_code": "119944",
     "matched_code": "99680",
     "matched_code_percent": 83.10544920963116,
@@ -49780,22 +49780,22 @@
    "id": "level_11",
    "name": "Level 11: Pokitaru",
    "measures": {
-    "fuzzy_match_percent": 94.2354031510658,
+    "fuzzy_match_percent": 100.0,
     "total_code": "129480",
-    "matched_code": "122016",
-    "matched_code_percent": 94.2354031510658,
+    "matched_code": "129480",
+    "matched_code_percent": 100.0,
     "total_functions": 101,
-    "matched_functions": 98,
-    "matched_functions_percent": 97.02970297029702,
-    "complete_code": "0",
-    "complete_code_percent": 0.0
+    "matched_functions": 101,
+    "matched_functions_percent": 100.0,
+    "complete_code": "129480",
+    "complete_code_percent": 100.0
    }
   },
   {
    "id": "level_12",
    "name": "Level 12: Hoven",
    "measures": {
-    "fuzzy_match_percent": 83.15743183817062,
+    "fuzzy_match_percent": 99.99831574318381,
     "total_code": "127344",
     "matched_code": "105896",
     "matched_code_percent": 83.15743183817062,
@@ -49825,7 +49825,7 @@
    "id": "level_14",
    "name": "Level 14: Oltanis",
    "measures": {
-    "fuzzy_match_percent": 98.91575983194618,
+    "fuzzy_match_percent": 99.99735581141809,
     "total_code": "150428",
     "matched_code": "148676",
     "matched_code_percent": 98.83532321110431,

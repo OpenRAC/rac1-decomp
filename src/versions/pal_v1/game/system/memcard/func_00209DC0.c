@@ -1,17 +1,17 @@
 /* The PAL v1.00 version. The shared one, in src/game/system/memcard.c, says what it does. */
-void load_and_initialize_level_chunk(void) {
-    int a;
-    int b;
-    int s0;
-    int s1;
+void memcard_restore_new_game(void) {
+    McTemplate *template;
+    int end;
+    int music;
+    int sound;
 
-    calculate_ring_buffer_bounds(disc_table[5] << SECTOR_LOG2, &a, &b);
+    calculate_ring_buffer_bounds(disc_table.memcard_data.size << SECTOR_LOG2, &template, &end);
     update_audio_stream_until_idle(1);
-    Load(a, disc_table[4], disc_table[5]);
-    s1 = sound_volume;
-    s0 = music_volume;
-    memcard_RestoreGame(a + *(int *)(a + 0x10));
-    sound_volume = s1;
-    music_volume = s0;
+    Load((int)template, disc_table.memcard_data.sector, disc_table.memcard_data.size);
+    sound = sound_volume;
+    music = music_volume;
+    memcard_RestoreGame((int)template + template->empty_save);
+    sound_volume = sound;
+    music_volume = music;
     g_current_level_index_m = 0;
 }

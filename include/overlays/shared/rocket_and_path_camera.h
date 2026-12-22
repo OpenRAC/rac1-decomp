@@ -5,10 +5,10 @@
 
 #include "common.h"
 
-extern void activate_descriptor(int);
-extern int check_descriptor_hero_trigger(void *);
-extern void *func_L10_002CD578(void *, float, void *, int, int, int);
-extern void emit_moby_sprite_particles(void *);
-extern void spawn_type_52_particle_near_moby(char *moby);
+extern void start_path_camera(int);
+extern int is_hero_in_path_camera_place(void *);
+extern void *spawn_rocket_with_target(void *, float, void *, int, int, int);
+extern void draw_reward_lights(void *);
+extern void spawn_ground_puff_near_moby(char *moby);
 
 #endif /* OVERLAYS_SHARED_ROCKET_AND_PATH_CAMERA_H */

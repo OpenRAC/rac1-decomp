@@ -1,3 +1,6 @@
+/*
+ * The ring for what comes from the disc, before it is split.
+ */
 #include "common.h"
 #include "structs/misc.h"
 

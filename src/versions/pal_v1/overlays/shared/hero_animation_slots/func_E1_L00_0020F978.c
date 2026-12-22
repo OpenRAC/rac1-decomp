@@ -1,20 +1,21 @@
 extern int get_hero_target_pose_status(void);
-extern int D_E1_0015F5A4 MACRO_ADDR;
-/* Only in PAL v1.00, with the code of src/overlays/shared/hero_animation_slots.c. */
+extern int D_E1_0015F5A4 MACRO_ADDR; /* level_game_mode (assumed) */
+/* Only in PAL v1.00, with the code of src/overlays/shared/hero_animation_slots.c: Hero_CanUseGadget, which there takes
+   any jump. */
 int func_E1_L00_0020F978(void) {
-    unsigned char *h;
-    int x;
-    int y;
+    struct Hero *hero;
+    int busy;
+    int mode;
 
-    x = get_hero_target_pose_status();
-    if (x == 0) {
-        x = D_E1_0015F5A4;
-        if (x == 0) {
-            h = (char *)&g_hero;
-            if (h[0x20A4] == 0) {
-                y = *(int *)(h + 0x208C);
-                if (y < 3u || y == 4) {
-                    return h[0x12E4] == 0;
+    busy = get_hero_target_pose_status();
+    if (busy == 0) {
+        busy = D_E1_0015F5A4;
+        if (busy == 0) {
+            hero = &g_hero;
+            if (hero->vehicle_mode == HERO_AS_RATCHET) {
+                mode = hero->state.control_mode;
+                if (mode < 3u || mode == HERO_MODE_JUMP) {
+                    return hero->in_water == 0;
                 }
             }
         }

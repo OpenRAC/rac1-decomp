@@ -137,32 +137,36 @@ extern volatile int l00_inactive_moby_pool_last_slot MACRO_ADDR;
 extern volatile int l00_inactive_moby_pool_end MACRO_ADDR;
 extern int moby_array_start MACRO_ADDR;
 extern volatile int moby_array_last MACRO_ADDR;
-extern volatile int l00_active_moby_pool_end MACRO_ADDR;
+extern volatile int level_moby_memory_end MACRO_ADDR;
 extern volatile int l00_active_moby_context_selector SDATA(l00_active_moby_context_selector);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/hud/00234fd0.c, FUN_L00_00235668. */
-void select_moby_context(int state) {
-    int oldState = (*(int *)&l00_active_moby_context_selector);
-    if (state != oldState) {
-        int old70, old74, old78, old7C, oldDC, oldE0, oldE8;
-        oldDC = moby_array_start;
-        old70 = l00_inactive_moby_array_start;
-        l00_inactive_moby_array_start = oldDC;
-        oldDC = level_mobys_end;
-        old74 = l00_inactive_loaded_moby_end;
-        l00_inactive_loaded_moby_end = oldDC;
-        oldDC = moby_array_last;
-        old78 = l00_inactive_moby_pool_last_slot;
-        oldE8 = l00_active_moby_pool_end;
-        old7C = l00_inactive_moby_pool_end;
-        l00_active_moby_context_selector = oldState ^ 1;
+/* A level can have two arrays of mobys: the one in use, and another one that waits. This makes array `context` (0 or 1)
+   the one in use, by swapping the four addresses of the two: the start, the end of the mobys of the level, the last
+   one and the end of the memory.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/ui/hud/00234fd0.c, FUN_L00_00235668. */
+void select_moby_context(int context) {
+    int in_use = (*(int *)&l00_active_moby_context_selector);
+    if (context != in_use) {
+        int other_start, other_level_end, other_last, other_end, address, end;
+        address = moby_array_start;
+        other_start = l00_inactive_moby_array_start;
+        l00_inactive_moby_array_start = address;
+        address = level_mobys_end;
+        other_level_end = l00_inactive_loaded_moby_end;
+        l00_inactive_loaded_moby_end = address;
+        address = moby_array_last;
+        other_last = l00_inactive_moby_pool_last_slot;
+        end = level_moby_memory_end;
+        other_end = l00_inactive_moby_pool_end;
+        l00_active_moby_context_selector = in_use ^ 1;
         /* FAKEMATCH: without volatile, only this store moves, from here to near the end. */
-        *(volatile int *)&moby_array_start = old70;
-        level_mobys_end = old74;
-        moby_array_last = old78;
-        l00_inactive_moby_pool_last_slot = oldDC;
-        l00_active_moby_pool_end = old7C;
-        l00_inactive_moby_pool_end = oldE8;
+        *(volatile int *)&moby_array_start = other_start;
+        level_mobys_end = other_level_end;
+        moby_array_last = other_last;
+        l00_inactive_moby_pool_last_slot = address;
+        level_moby_memory_end = other_end;
+        l00_inactive_moby_pool_end = end;
     }
 }
 extern HudElement hud_elements[];
@@ -179,7 +183,8 @@ void empty_hud(void) {
     }
 }
 
-/* Moves x, y from the anchor of the element to its upper left corner. Returns 0. */
+/* Moves x, y from the anchor of the element to its upper left corner. With HUD_ANCHOR_BOTTOM y is already its upper
+   edge. Returns 0. */
 int hud_corner_from_anchor(HudElement *rec, int *x, int *y) {
     int w = rec->w;
     int h = rec->h;
@@ -240,7 +245,7 @@ void apply_hud_slide_offset(HudElement *e, int *x, int *y, int t, int d) {
     *y += dy;
 }
 /* The first number of a counter, at once, and its size: the icon with room for as many digits as max has, under it when
-   the element is at the top or the bottom in the middle, else next to it. */
+   the element is at the left or the right in the middle, else next to it. */
 void init_hud_counter_value_and_size(HudElement *e) {
     int *value = e->value;
     int more_digits;
@@ -272,6 +277,7 @@ void init_hud_counter_value_and_size(HudElement *e) {
         e->w += (more_digits + 1) * 14;
     }
 }
+/* Not a function: the end of the one before it. */
 INCLUDE_ASM("asm/overlays", func_L00_002366DC);
 
 /* init function of a counter element: shows it for 180 ticks and half a second, with the number at once. */
@@ -571,7 +577,7 @@ int draw_air_hud_meter(HudElement *e) {
     air = e->shown;
     if (air * 3 < HUD_METER_FULL + 1) {
         second = scale_ticks(1);
-        on_time = multiply_global_factor(0.75f);
+        on_time = scale_by_frame_scale_sq(0.75f);
         was_lit = (rendered_frame_count - 1) % (int)((float)second * 60.0f) < (int)(on_time * 60.0f);
     } else {
         was_lit = 0;
@@ -579,7 +585,7 @@ int draw_air_hud_meter(HudElement *e) {
     air = e->shown;
     if (air * 3 < HUD_METER_FULL + 1) {
         second = scale_ticks(1);
-        on_time = multiply_global_factor(0.75f);
+        on_time = scale_by_frame_scale_sq(0.75f);
         lit = rendered_frame_count % (int)((float)second * 60.0f) < (int)(on_time * 60.0f);
     } else {
         lit = 0;
@@ -745,7 +751,7 @@ void init_hud_counter_short(HudElement *e) {
 }
 /* update function of an element that only has to show its number. The levels have many more of these small functions
    that only call another one; they all count as this one. */
-void DefaultVtbl_DeleteMoby(HudElement *e) {
+void call_through_wrapper(HudElement *e) {
     Hud_UpdateCounter(e);
 }
 extern int pal_mode MACRO_ADDR;
@@ -778,7 +784,7 @@ int draw_text_hud(HudElement *e) {
         y = hud_text_panel_y + 18;
     }
     open = IntToFloat(*fade);
-    open /= multiply_global_factor(8.0f);
+    open /= scale_by_frame_scale_sq(8.0f);
     if (open < 0.0f)
         open = 0.0f;
     if (open > 1.0f)
@@ -886,8 +892,8 @@ void update_suck_cannon_hud_gauge(HudElement *e) {
         e->timer = 30;
     }
 }
-/* draw function of the Suck Cannon gauge: the tube with a yellow bar in it, cut in pieces, one for each thing in the
-   cannon. All in sixteenths of a pixel. */
+/* draw function of the Suck Cannon gauge: the tube with a blue-green bar in it, cut in pieces, one for each thing in
+   the cannon. All in sixteenths of a pixel. */
 int draw_suck_cannon_hud_gauge(HudElement *e) {
     int pos[2];
     int left, top, right, bottom, a, b, c, step, i;
@@ -1002,7 +1008,7 @@ extern int quick_select_first_up_slot;
 extern int quick_select_first_down_slot;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-/* update function of the weapon ring. While Triangle is held, the right stick or the arrows choose a slot. Once it is
+/* update function of the weapon ring. While Triangle is held, the left stick or the arrows choose a slot. Once it is
    let go the ring fades out, and the hero takes the item of the slot; the Drone Device refills its drones instead.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/ui/text/002377b8.c,
    FUN_L00_00237ba0. */
@@ -1039,7 +1045,7 @@ void update_quick_select(HudElement *e) {
             /* Only when the stick is well out of the old slot. */
             if (old == -1 || FastDiffRots(old_angle, FastSubRots(stick_angle, DEG(90))) > DEG(33.75)) {
                 slot = (int)place % quick_select_slot_count;
-                /* The diagonal slots are harder to hit: near their edges the straight one next to it counts. */
+                /* The straight slots are harder to hit: near their edges the diagonal one next to it counts. */
                 if (((slot ^ 1) & 1)) {
                     float part = place - (float)truncate_float_to_s32(place);
                     if (part > 1.0f - quick_select_snap_margin)
@@ -1875,14 +1881,14 @@ int draw_bolt_hud(HudElement *e) {
     return e->w;
 }
 LINKER_REMNANT("asm/overlays", func_L00_0023AB88);
-/* update function of the "!" panel: fades the panel and then its text in while something to use is near, and out when
-   not. */
+/* update function of the "!" panel: fades the panel and then its text in while the Metal Detector is near something
+   hidden (Hero.metal_detector_near), and out when not. */
 void update_notice_hud(HudElement *e) {
     unsigned char *fade = e->fade;
     int steps;
     int ticks;
 
-    if (g_hero.nearby_moby_close != 0) {
+    if (g_hero.metal_detector_near != 0) {
         ticks = scale_ticks(10);
         steps = hud_panel_fade_steps;
         e->timer = ticks;
@@ -2103,7 +2109,8 @@ int update_hud_animation_frame(HudIconAnim *anim) {
                         frame = icon->first_frame;
                         a = scale_ticks(10);
                         b = random_integer_below(scale_ticks(30));
-                        /* BUG: level_frame_counter is not added, so there is no pause later on (assumed). */
+                        /* BUG: level_frame_counter is not added. Later in a level the start is then so long ago that
+                           this part runs in each frame, and the icon stays at its first frame. */
                         anim->start = icon->count * 2 + a + b;
                     }
                 } else {
@@ -2276,7 +2283,7 @@ void draw_cropped_hud_sprite(int tex, int x, int y, int w, int h, int alpha) {
     p[9] = 0;
     dma_packet_cursor = (int *)((char *)dma_packet_cursor + 80);
 }
-/* Draws HUD picture id as four corners, mirrored and upside down. */
+/* Draws HUD picture id turned a quarter to the left. */
 void draw_rotated_hud_sprite(int id, int x, int y, int draw_width, int draw_height, int alpha) {
     HudState *hud = &hud_state_lvl;
     HudTexture *image = &hud->images[hud->frames[id].image];
@@ -2426,7 +2433,7 @@ void init_vendor_stock(void) {
         if (gHaveHeliPack[ITEM_BOMB_GLOVE - ITEM_HELI_PACK] == 0) {
             grant_inventory_item(ITEM_BOMB_GLOVE, 1);
             vendor_stock[0] = VENDOR_STOCK_AMMO | ITEM_BOMB_GLOVE;
-            *(int *)VIA_BASE(last_weapon_id) = ITEM_BOMB_GLOVE;
+            *(int *)VIA_BASE(chosen_items) = ITEM_BOMB_GLOVE;
         }
         for (i = 0; i < VENDOR_STOCK_SIZE; i++) {
             stock = vendor_stock[i];

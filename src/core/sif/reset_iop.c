@@ -3,16 +3,20 @@
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 #include "core/kernel/libkernl_glue.h"
+#include "core/sif/rpc.h"
 
 /*
  * core_text object 0x11D0D0-0x11D700. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
- * Sony's EE kernel library (libkernl): the IOP reset (sceSifRebootIop,
- * sce_sif_reboot_iop, "rom0:UDNL "), the boot-time kernel patch/poke sequence
- * (InitTLBFunctions) and the TLB setup (InitTLB/init_tlb_32mb,
+ * Sony's EE kernel library (libkernl): the IOP reset (sceSifResetIop,
+ * sceSifRebootIop, "rom0:UDNL "), the kernel patch for the TLB calls
+ * (InitTLBFunctions) and the TLB setup (InitTLB, init_tlb_32mb,
  * "# TLB spad=0 kernel=1:%d ..."). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE).
+ *
+ * InitOnce restarts the IOP with the image of the game's disc, IOPRP243.IMG,
+ * so the sound, pad, card and disc modules find the version they need.
  */
 
 typedef struct {
@@ -52,27 +56,27 @@ s32 sceSifResetIop(const char *arg, s32 mode) {
     s32 arglen;
 
     sce_sif_stop_dma();
-    addr = sce_sif_get_reg_u(0x80000000);
+    addr = sce_sif_get_reg_u(SIF_SYSREG_SUBADDR);
     sif_reset_iop_packet.mode = mode;
     for (arglen = 0; arg[arglen] != 0; arglen++) {
         sif_reset_iop_packet.arg[arglen] = arg[arglen];
     }
     sif_reset_iop_packet.header.dest = 0;
     sif_reset_iop_packet.arglen = arglen;
-    sif_reset_iop_packet.header.cid = 0x80000003;
+    sif_reset_iop_packet.header.cid = SIF_CMD_RESET_CMD;
     sif_reset_iop_packet.header.dsize = 0;
     sif_reset_iop_packet.header.psize = sizeof(SifResetPacket);
     dma.data = (u32)&sif_reset_iop_packet;
     dma.addr = addr;
     dma.size = sizeof(SifResetPacket);
-    dma.mode = 0x44;
+    dma.mode = SIF_DMA_ERT | SIF_DMA_INT_O;
     sceSifWriteBackDCache(&sif_reset_iop_packet, sizeof(SifResetPacket));
-    sce_sif_set_reg(4, 0x40000);
+    sce_sif_set_reg(SIF_REG_SMFLAG, SIF_STAT_BOOTEND);
     if (sce_sif_set_dma(&dma, 1)) {
-        sce_sif_set_reg(4, 0x10000);
-        sce_sif_set_reg(4, 0x20000);
-        sce_sif_set_reg(0x80000002, 0);
-        sce_sif_set_reg(0x80000000, 0);
+        sce_sif_set_reg(SIF_REG_SMFLAG, SIF_STAT_SIFINIT);
+        sce_sif_set_reg(SIF_REG_SMFLAG, SIF_STAT_CMDINIT);
+        sce_sif_set_reg(SIF_SYSREG_RPCINIT, 0);
+        sce_sif_set_reg(SIF_SYSREG_SUBADDR, 0);
         return 1;
     }
     return 0;
@@ -80,7 +84,7 @@ s32 sceSifResetIop(const char *arg, s32 mode) {
 
 /* sceSifSyncIop: 1 when the IOP has finished its reset. */
 int sce_sif_sync_iop(void) {
-    if (sce_sif_get_reg(0x4) & 0x40000) {
+    if (sce_sif_get_reg(SIF_REG_SMFLAG) & SIF_STAT_BOOTEND) {
         tty_reset_init_flag();
         return 1;
     }
@@ -126,15 +130,7 @@ LINKER_REMNANT("asm/remnants/core_text", func_0011D358);
 
 ASM_FUNC("asm/handwritten/core_text", func_0011D360);
 
-/*
- * A word-at-a-time copy of nbytes (rounded down to words); returns 0.
- *
- * Exact under 2.9-ee. Retail leaves the loop branch's delay slot empty,
- * and that is 2.9-ee itself: it pads the short loop with nops in its own
- * output and leaves the bnez unfilled (as in libdma's dma_memclr).
- * Under 2.95.3 reorg fills the slot with the `addiu $4,$4,4` bump, 52
- * bytes against 56, which is what kept this a stub.
- */
+/* kCopy of the TLB module: copies nbytes, rounded down to words, a word at a time; returns 0. */
 int tlbfunc_kcopy(int *dst, int *src, unsigned int nbytes) {
     unsigned int i;
     for (i = 0; i < nbytes >> 2; i++) {
@@ -151,52 +147,39 @@ extern int tlb_syscall_registration_pairs[];
 extern char tlb_init_syscall_payload[];
 extern int saved_syscall_3_handler;
 
-/*
- * Boot-time
- * hardware init: three explicit (addr, value) pokes through
- * set_syscall, a kcopy block copy of tlb_init_syscall_payload (0x330 bytes)
- * to a fixed load address, an interrupt-disable/enable bracket, then a
- * loop over 5 more 8-byte table entries where get_entry_address reads the
- * entry's current value back before set_syscall rewrites it. All
- * three callees are handwritten syscall wrappers (0x74/0x5A/0x5B).
- *
- * The loop counter has to be `unsigned int`, same tell as
- * InitExecPS2 (see that comment): as `int` this compiler reverses
- * the up-count into a down-count-from-5 with `bgezl`, giving retail's
- * `addiu s2,zero,0x1`/`sltiu ...,0x8` only with `unsigned`. What's
- * left is a single instruction's destination register ($v0 vs $v1) on
- * the loop-continuation test -- tried caching `p->a` in a local
- * instead of re-reading it for both calls, which regressed badly
- * (605 words), and reordering the locals, which did nothing; the fix was
- * set_syscall's return type (below).
- */
+/* InitTLBFunctions: puts the library's TLB code in the kernel, as InitAlarm does for alarms. Copies it to kernel memory
+   (0x80075000), writes back the data cache and clears the instruction cache, and installs the system calls of
+   tlb_syscall_registration_pairs. From the fourth pair on, the new get-entry call gives the function for the number.
+   Keeps the function of system call 3 in saved_syscall_3_handler. */
 typedef struct {
-    int a;
-    int b;
-} D_00130138_pair;
+    int number;
+    int handler;
+} SyscallPair;
+
+#define TLB_CODE_IN_KERNEL 0x80075000
+#define TLB_CODE_SIZE 816
 
 extern void set_syscall_v(int, int) __asm__("func_0011D3B8");
 
-/* set_syscall returns nothing: declared int, its result register
-   pushed the loop test to $v1. */
+/* set_syscall is reached through its void declaration here: it returns nothing. */
 int InitTLBFunctions(void) {
-    int *t = tlb_syscall_registration_pairs;
-    D_00130138_pair *p;
+    int *pairs = tlb_syscall_registration_pairs;
+    SyscallPair *p;
     unsigned int i;
     int old;
     int r;
 
-    set_syscall_v(t[0], t[1]);
-    kcopy((void *)0x80075000, tlb_init_syscall_payload, 0x330);
+    set_syscall_v(pairs[0], pairs[1]);
+    kcopy((void *)TLB_CODE_IN_KERNEL, tlb_init_syscall_payload, TLB_CODE_SIZE);
     flush_cache(0);
     flush_cache(2);
-    set_syscall_v(t[2], t[3]);
-    set_syscall_v(t[4], t[5]);
+    set_syscall_v(pairs[2], pairs[3]);
+    set_syscall_v(pairs[4], pairs[5]);
 
-    p = (D_00130138_pair *)(t + 6);
+    p = (SyscallPair *)(pairs + 6);
     for (i = 3; i < 8; i++) {
-        old = get_entry_address(p->a);
-        set_syscall_v(p->a, old);
+        old = get_entry_address(p->number);
+        set_syscall_v(p->number, old);
         p++;
     }
 
@@ -207,11 +190,8 @@ int InitTLBFunctions(void) {
 
 ASM_FUNC("asm/handwritten/core_text", func_0011D490);
 
-/* Set up the TLB for the machine's memory size: the 32 MB layout
-   (init_tlb_32mb) when get_memory_size reports 0x2000000, the kernel's own
-   routine (kernel_init_tlb) otherwise. Returns its callees' values: retail
-   keeps the frame and calls both, and 2.9-ee turns both arms into tail
-   jumps (44 bytes against 64) when it is void. */
+/* InitTLB: sets up the TLB for the size of the memory: this library's layout (init_tlb_32mb) for the 32 MB of a retail
+   console, the kernel's own routine otherwise (development kits have more). */
 int InitTLB(void) {
     if (get_memory_size() == 32 * 1024 * 1024) {
         return init_tlb_32mb();

@@ -1,5 +1,5 @@
-/* Functions of level 10 added after the first split; stubs added by tools/overlay_variants.py, replaced by C as
-   functions are matched. */
+/* The sky of Orxon (level 10). The function was found after the first split of the level, so it has a file of its own.
+   tools/overlay_variants.py added it. */
 #include "common.h"
 #include "include_asm.h"
 #include "game/render/skyfunc.h"
@@ -11,7 +11,8 @@
 extern int g_current_level_index MACRO_ADDR;
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draw the Orxon sky: phase-rotated shells in level 10, static shells otherwise. */
+/* Draws the sky of Orxon: its shells, which turn. For another level number it draws a sky that stands still, which
+   cannot happen here. Then it sets the depth and alpha tests for what comes after the sky. */
 void SkyFrameDraw(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_ORXON) {

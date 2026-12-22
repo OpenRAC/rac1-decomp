@@ -49,6 +49,9 @@
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "game/system/memcard.h"
 #include "game/audio/music.h"
+#include "pvars/blarg.h"
+#include "structs/map.h"
+#include "structs/music.h"
 #include "game/render/partupd.h"
 #include "overlays/shared/music_track_requests.h"
 #include "asm_functions/level_06.h"
@@ -77,6 +80,7 @@
 #include "via_base.h"
 #include "structs/moby_anim.h"
 #include "enums/moby_class.h"
+#include "enums/help_record.h"
 
 extern Hero g_hero;
 extern u8 gSpecialItems[];
@@ -95,6 +99,8 @@ extern void hide_moby_group(int group);
 extern void queue_moby_dialogue_line(Moby *moby, int which);
 extern void shuttle_set_too_late(Moby *shuttle);
 extern void red_button_open_cover(Moby *button);
+/* What get_red_button_sequence_status returns: the button is not pressed, it is pressed, its scene is over */
+enum RedButtonStatus { BUTTON_SEQUENCE_WAITS = 0, BUTTON_SEQUENCE_RUNS = 1, BUTTON_SEQUENCE_IS_OVER = 2 };
 extern s32 get_red_button_sequence_status(const Moby *button);
 extern void emit_red_button_particle_burst(int unused, void *pos);
 extern void activate_listed_spark_emitters(int group);
@@ -129,7 +135,8 @@ extern char dual_mesh50_normals[][16];
 
 /*
  * Draws a mesh of 50 quads twice, with two textures. The first one slides as the camera turns.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd1a0.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd1a0.
  */
 void draw_dual_texture_50_quad_mesh(void) {
     CornerQuad first, second;
@@ -198,8 +205,9 @@ extern char dual_mesh58_centers[][16];
 extern char dual_mesh58_normals[][16];
 
 /*
- * The same for a mesh of 58 quads. Quads that face away from the camera are left out.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd460.
+ * As draw_dual_texture_50_quad_mesh, for a mesh of 58 quads. Quads that face away from the camera are left out.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd460.
  */
 void draw_dual_texture_58_quad_mesh(void) {
     CornerQuad first, second;
@@ -275,8 +283,9 @@ extern char dual_mesh864_centers[][16];
 extern char dual_mesh864_normals[][16];
 
 /*
- * The same for a mesh of 864 quads.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd748.
+ * As draw_dual_texture_50_quad_mesh, for a mesh of 864 quads.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd748.
  */
 void draw_dual_texture_864_quad_mesh(void) {
     CornerQuad first, second;
@@ -402,15 +411,18 @@ void frog_spawner_update(Moby *m) {
     }
 }
 
+/* Moby.state of the commandos in hide_moby_group: they have no code for it */
+#define COMMANDO_IS_HIDDEN 17
+
 /* Hides every living moby of a group and turns off its collision, so nothing can hit or target it. */
 void hide_moby_group(int group) {
     short *p = blarg_moby_groups[group];
     if (p != 0) {
         do {
             Moby *moby = &level_mobys_q[*p & 0x7FFF];
-            if (moby->state < 127) {
+            if (moby->state < MOBY_GONE - 1) {
                 unsigned short flags = moby->flags;
-                moby->state = 17; /* a state without code in the commandos, the only ones it is used for */
+                moby->state = COMMANDO_IS_HIDDEN;
                 flags |= MOBY_HIDDEN;
                 moby->collision = 0;
                 flags &= ~MOBY_IS_TARGET;
@@ -664,7 +676,8 @@ extern float blarg_tube_mesh64_uvs[][2];
 
 /*
  * Draws the glass that is left of a broken tube: 64 quads.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_003003f0.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_003003f0.
  */
 void draw_broken_tube_glass(void) {
     CornerQuad quad;
@@ -706,7 +719,8 @@ extern short blarg_tube_mesh96_corner_indices[][4][2];
 
 /*
  * Draws the glass of a whole tube: 96 quads, without those that face away from the camera.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_00300720.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_00300720.
  */
 void draw_tube_glass(void) {
     CornerQuad quad;
@@ -822,7 +836,7 @@ struct FredVars {
     s32 rail_door; /* 0x160: to the grind rail, the way out that the camera shows */
     s32 dock_door; /* 0x164: to the shuttle */
     s32 talk_cuboid; /* 0x168: he calls the hero from farther away in it */
-    s32 unk_16C; /* 0x16C: -1 */
+    s32 unk_16C; /* 0x16C: -1 in the level; nothing reads it */
     s32 frog_group; /* 0x170: he talks once they are dead */
     s16 start_delay; /* 0x174 */
     s16 stands_back; /* 0x176: 1 until he has talked: he stands 2 units behind his place */
@@ -881,7 +895,7 @@ void fred_update(Moby *moby) {
              * calls here and below, to open or to close, no longer opens when the hero comes near: it stays as it is
              * until the next call.
              */
-            if (fred_place_state == 0) {
+            if (fred_place_state == MAP_POINT_NOTHING_YET) {
                 if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
@@ -918,7 +932,7 @@ void fred_update(Moby *moby) {
                         moby->pos.z = probe_ground_height(&moby->pos, 0, 0.5f);
                         vars->stands_back = 0;
                     }
-                    begin_dialogue_camera_transition(2.2f, moby);
+                    set_hero_in_front_of_moby_after_scene(2.2f, moby);
                 }
             }
             /* Lets out a hero who grinds here. He has no Grindboots yet, so it does not happen in play (assumed). */
@@ -943,7 +957,7 @@ void fred_update(Moby *moby) {
                 if (vars->dialog.last_step == FRED_STEP_SELLS_BOOTS) {
                     grant_inventory_item(ITEM_GRINDBOOTS, 1);
                     memcard_Save(0, -1);
-                    help_request(HELP_GOT_GRINDBOOTS, 44);
+                    help_request(HELP_GOT_GRINDBOOTS, HELP_RECORD_GOT_GRINDBOOTS);
                     blarg_fade_level = 1.0f;
                     vars->camera_blend = 0.0f;
                     {
@@ -1037,9 +1051,9 @@ void fred_update(Moby *moby) {
             }
             if (fast_dec_timer(&vars->idle_look_timer)) {
                 float heading;
-                /* 3 to 5 seconds. multiply_global_factor(x) is x at 60 frames a second, like scale_ticks. */
+                /* 3 to 5 seconds. scale_by_frame_scale_sq(x) is x at 60 frames a second, like scale_ticks. */
                 vars->idle_look_timer =
-                    truncate_float_to_s32(multiply_global_factor(random_float_between(180.0f, 300.0f)));
+                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 BuildSphericalOffset(vars->idle_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
                 FastVecAdd(vars->idle_target, vars->idle_target, &moby->pos);
@@ -1075,8 +1089,8 @@ void fred_update(Moby *moby) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
         vars->head.scale = 2.75f;
-    update_joint_animation(moby, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_animation(moby, &vars->body, 2, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->body, 2, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
 }
 
 /* ---- Escape countdown ---- */
@@ -1159,18 +1173,18 @@ void countdown_sequence_update(Moby *m) {
             if (count_active_moby_group_members(vars->guard_group, -1) != 0)
                 return;
             red_button_open_cover(&level_mobys_q[vars->red_button]);
-            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != 1)
+            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != BUTTON_SEQUENCE_RUNS)
                 return;
             m->state = COUNTDOWN_BUTTON_SCENE;
             queue_moby_dialogue_line(m, COUNTDOWN_LINE_START);
             return;
         case COUNTDOWN_BUTTON_SCENE:
-            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != 2)
+            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != BUTTON_SEQUENCE_IS_OVER)
                 return;
             m->state = COUNTDOWN_SHOWS_THE_WAY;
             vars->path_index = 1;
             request_music_track(6, 9);
-            if (dialogue_playback_phase == 3)
+            if (dialogue_playback_phase == STREAM_READY)
                 continue_audio_stream_if_ready();
             /* The frogs hide until a spawner lets them out (state 15); vents and snappers start; the door opens (3). */
             hide_moby_group(vars->commando_group);
@@ -1215,7 +1229,7 @@ void countdown_sequence_update(Moby *m) {
                 m->state = COUNTDOWN_COUNTS;
                 queue_moby_dialogue_line(m, COUNTDOWN_LINE_RANDOM);
                 vars->timer =
-                    truncate_float_to_s32(multiply_global_factor(l06_linked_sequence_post_path_countdown_duration));
+                    truncate_float_to_s32(scale_by_frame_scale_sq(l06_linked_sequence_post_path_countdown_duration));
                 pose_camera_end(2);
                 HeroL06_TrySetMoveState(HERO_STATE_IDLE, 1);
                 scripted_camera_sequence_active = 0;
@@ -1239,7 +1253,7 @@ void countdown_sequence_update(Moby *m) {
             /* With 30 and with 5 seconds left a speech that waits goes on; with 15 left there is a new one. */
             int v = scale_ticks(1800);
             if (vars->timer == v) {
-                if (dialogue_playback_phase == 3)
+                if (dialogue_playback_phase == STREAM_READY)
                     continue_audio_stream_if_ready();
             } else {
                 v = scale_ticks(900);
@@ -1247,13 +1261,14 @@ void countdown_sequence_update(Moby *m) {
                     queue_moby_dialogue_line(m, COUNTDOWN_LINE_HURRY);
                 } else {
                     v = scale_ticks(300);
-                    if (vars->timer == v && dialogue_playback_phase == 3)
+                    if (vars->timer == v && dialogue_playback_phase == STREAM_READY)
                         continue_audio_stream_if_ready();
                 }
             }
             if (fast_dec_timer(&vars->shake_timer) != 0) {
                 allocate_voice_for_group_entry(0, 0, (int)g_hero.moby);
-                vars->shake_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(480.0f, 600.0f)));
+                vars->shake_timer =
+                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(480.0f, 600.0f)));
                 l06_camera.shake[0].amplitude = 0.4f;
                 l06_camera.shake[0].frames = scale_ticks(60);
             }
@@ -1281,7 +1296,7 @@ void countdown_sequence_update(Moby *m) {
                  * This makes the main loop load the level again. All mobys are new then, so the shuttle, the button and
                  * the countdown start over; the mission is not done yet.
                  */
-                hero_respawn();
+                count_hero_death();
                 linked_sequence_exit_ramp_progress = 0.0f;
                 return;
             }
@@ -1740,7 +1755,7 @@ void update_shuttle_route_selection_and_prompt(Moby *moby) {
     }
     if (help_records_83_count == 0 && vars->offered_route == ROUTE_DOCK_TO_WARSHIP &&
         (*(u8 *)&gHelpDeskText != 0 || *(u8 *)&gHelpDeskVoice != 0)) {
-        help_request(HELP_SHUTTLE_AUTOPILOT, 83);
+        help_request(HELP_SHUTTLE_AUTOPILOT, HELP_RECORD_SHUTTLE_AUTOPILOT);
         vars->offered_route = ROUTE_NONE;
         return;
     }
@@ -1965,13 +1980,13 @@ void spawn_shuttle_explosion_effect(float size, Moby *moby, void *pos, void *dir
                                           l06_shuttle_explosion_spark_second_color_blend_b, q5);
             q7 = random_float_between((float)l06_shuttle_explosion_spark_timing_random_min_frames,
                                       (float)(l06_shuttle_explosion_spark_timing_random_min_frames * 2));
-            in_ticks = truncate_float_to_s32(multiply_global_factor(q7));
+            in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q7));
             q8 = random_float_between((float)l06_shuttle_explosion_spark_timing_base_a_frames,
                                       (float)l06_shuttle_explosion_spark_timing_base_a_frames * 1.2f);
-            mid_ticks = truncate_float_to_s32(multiply_global_factor(q8));
+            mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q8));
             q3 = random_float_between((float)l06_shuttle_explosion_spark_timing_base_b_frames * 0.8f,
                                       (float)l06_shuttle_explosion_spark_timing_base_b_frames);
-            out_ticks = truncate_float_to_s32(multiply_global_factor(q3));
+            out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q3));
             PartType02Spawn(spark_pos, velocity, accel, first_color, second_color, in_ticks, mid_ticks, out_ticks,
                             l06_shuttle_explosion_spark_table_index +
                                 (l06_shuttle_explosion_spark_alternate_mode_flag << 16));
@@ -2006,7 +2021,8 @@ extern void spawn_shuttle_explosion_effect(float, Moby *, void *, void *, int);
 /*
  * Breaks the warship apart: each piece gets a push away from the middle, the small ones a stronger one, a spin and some
  * smoke.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_00303b68.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_00303b68.
  */
 void break_apart_warship(Moby *moby) {
     struct ShuttleVars *vars = (struct ShuttleVars *)moby->pvars;
@@ -2076,22 +2092,22 @@ void break_apart_warship(Moby *moby) {
                                shuttle_breakup_particle_first_color_blend_b_gp, random_float_between(0.0f, 1.0f)),
                 FastTweenColor(shuttle_breakup_particle_second_color_blend_a_gp,
                                shuttle_breakup_particle_second_color_blend_b_gp, random_float_between(0.0f, 1.0f)),
-                truncate_float_to_s32(multiply_global_factor(
+                truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)shuttle_breakup_particle_timing_random_span_frames_gp * random_float_between(0.0f, 1.0f) +
                     1.0f)),
-                truncate_float_to_s32(multiply_global_factor(
+                truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)shuttle_breakup_particle_timing_base_a_frames_gp *
                     (random_float_between(-shuttle_breakup_particle_timing_variation_fraction_gp,
                                           shuttle_breakup_particle_timing_variation_fraction_gp) +
                      1.0f))),
-                truncate_float_to_s32(multiply_global_factor(
+                truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)shuttle_breakup_particle_timing_base_b_frames_gp *
                     (random_float_between(-shuttle_breakup_particle_timing_variation_fraction_gp,
                                           shuttle_breakup_particle_timing_variation_fraction_gp) +
                      1.0f))),
                 shuttle_breakup_particle_table_index_and_flags_gp);
             if (particle != 0) {
-                particle->unk_09 = truncate_float_to_s32(4.0f) - 32;
+                particle->draw_range = truncate_float_to_s32(4.0f) - 32;
             }
         }
     } while (*list++ >= 0);
@@ -2127,8 +2143,8 @@ struct RedButtonVars {
     s32 cover_1; /* 0x38 */
     s32 cover_2; /* 0x3C */
     s32 timer; /* 0x40 */
-    s32 unk_44; /* 0x44: a minute, set at the end */
-    s32 unk_48; /* 0x48: -1 */
+    s32 unk_44; /* 0x44: only set, to a minute, at the end */
+    s32 unk_48; /* 0x48: only set to -1 */
 };
 
 /* Moby.state of the red button. */
@@ -2307,19 +2323,19 @@ void red_button_open_cover(Moby *button) {
 }
 
 /*
- * How far the button is: 0 not pressed, 1 pressed, 2 its scene is over.
+ * How far the button is (RedButtonStatus).
  * Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_003047f8.
  */
 s32 get_red_button_sequence_status(const Moby *button) {
     u32 state = button->state;
 
     if (state == RED_BUTTON_DONE) {
-        return 2;
+        return BUTTON_SEQUENCE_IS_OVER;
     }
     if (state > RED_BUTTON_WAITS) {
-        return 1;
+        return BUTTON_SEQUENCE_RUNS;
     }
-    return 0;
+    return BUTTON_SEQUENCE_WAITS;
 }
 
 extern IntVec6 l06_red_button_particle_second_color_palette;
@@ -2493,7 +2509,7 @@ void electric_fence_update(Moby *moby) {
                 voice = vars->voice;
                 if (voice != -1) {
                     VoicePoolRow *row = VOICE_ROW(voice);
-                    if (row->owner == moby && row->state != 0) {
+                    if (row->owner == moby && row->state != VOICE_FREE) {
                         Sound_StopSlot(voice);
                     }
                 }
@@ -2654,26 +2670,18 @@ extern u8 item_available_taunter[];
 struct HelpHintVars {
     s32 gadgebot[GADGEBOT_COUNT]; /* 0x00: -1 none */
     s32 frog_group; /* 0x18: the Gadgebots are of use once they are dead */
-    s32 unk_1C; /* 0x1C: a door lock that opens for a Gadgebot */
+    s32 bot_lock; /* 0x1C: a door lock that opens for a Gadgebot; not read here */
     s32 bot_hint_cuboid; /* 0x20 */
     s32 glide_hint_cuboid; /* 0x24 */
     s32 commando; /* 0x28: the Taunter hints come once it is dead */
     s32 trespasser_pad; /* 0x2C */
 };
 
-/* Rows of help_records. */
-enum {
-    HINT_BOT_DEVICE = 40,
-    HINT_GADGEBOT_COMMANDS = 41,
-    HINT_GLIDE = 42,
-    HINT_USE_TAUNTER = 46,
-    HINT_BUY_TAUNTER = 47
-};
-#define HINT_NEVER_AGAIN 65535
 
 /*
  * Shows the help messages of the level: gliding, the Gadgebots, their device, and the Taunter.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay/vendor/003083b0.c, FUN_L06_003083b0.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay/vendor/003083b0.c, FUN_L06_003083b0.
  */
 void Level6_UpdateHelpHints(Moby *moby) {
     struct HelpHintVars *vars = (struct HelpHintVars *)moby->pvars;
@@ -2681,27 +2689,29 @@ void Level6_UpdateHelpHints(Moby *moby) {
     int i;
     int j;
     int elapsed;
-    if (help_records[HINT_GLIDE].count == 0 && is_point_in_cuboid(&g_hero.motion.pos, vars->glide_hint_cuboid)) {
-        help_request(HELP_HOLD_JUMP_TO_GLIDE, HINT_GLIDE);
+    if (help_records[HELP_RECORD_HOLD_JUMP_TO_GLIDE].count == 0 &&
+        is_point_in_cuboid(&g_hero.motion.pos, vars->glide_hint_cuboid)) {
+        help_request(HELP_HOLD_JUMP_TO_GLIDE, HELP_RECORD_HOLD_JUMP_TO_GLIDE);
     }
-    if (help_records[HINT_GADGEBOT_COMMANDS].count == 0) {
+    if (help_records[HELP_RECORD_GADGEBOT_COMMANDS].count == 0) {
         for (i = 0; i < GADGEBOT_COUNT; i++) {
             /* KEPT: a sum of bytes, because an index adds in the other order. */
-            if (vars->gadgebot[i] != -1 && ((Moby *)((char *)level_mobys_q + (vars->gadgebot[i] << 8)))->state != 1) {
-                help_request(HELP_GADGEBOT_COMMANDS, HINT_GADGEBOT_COMMANDS);
+            if (vars->gadgebot[i] != -1 &&
+                ((Moby *)((char *)level_mobys_q + (vars->gadgebot[i] << 8)))->state != GADGEBOT_IN_CONTAINER) {
+                help_request(HELP_GADGEBOT_COMMANDS, HELP_RECORD_GADGEBOT_COMMANDS);
             }
         }
     }
-    if (help_records[HINT_USE_TAUNTER].count == 0 || help_records[HINT_BUY_TAUNTER].count == 0) {
+    if (help_records[HELP_RECORD_USE_TAUNTER].count == 0 || help_records[HELP_RECORD_BUY_TAUNTER].count == 0) {
         Moby *commando = &level_mobys_q[vars->commando];
         if (commando == 0 || commando->state == MOBY_FREE || commando->state == MOBY_DELETED) {
             /* item_available[ITEM_TAUNTER]. The hint not shown counts as used, so only one of the two ever comes. */
             if (item_available_taunter[0]) {
-                help_request(HELP_USE_TAUNTER, HINT_USE_TAUNTER);
-                COUNT_USE(help_records[HINT_BUY_TAUNTER])
+                help_request(HELP_USE_TAUNTER, HELP_RECORD_USE_TAUNTER);
+                COUNT_USE(help_records[HELP_RECORD_BUY_TAUNTER])
             } else {
-                help_request(HELP_BUY_TAUNTER, HINT_BUY_TAUNTER);
-                COUNT_USE(help_records[HINT_USE_TAUNTER])
+                help_request(HELP_BUY_TAUNTER, HELP_RECORD_BUY_TAUNTER);
+                COUNT_USE(help_records[HELP_RECORD_USE_TAUNTER])
             }
         }
     }
@@ -2711,26 +2721,29 @@ void Level6_UpdateHelpHints(Moby *moby) {
             /* BUG: for -1 (two of the six in this level) the last test below looks at the moby before the first one. */
             bot = &level_mobys_q[vars->gadgebot[j]];
             if (vars->gadgebot[j] != -1 && bot != 0 && bot->state != MOBY_FREE && bot->state != MOBY_DELETED &&
-                bot->state != 1 /* it waits */) {
+                bot->state != GADGEBOT_IN_CONTAINER) {
                 /*
                  * The first visit is only counted. last_time (in 10 seconds) follows the clock while the hero is here,
                  * so the hint comes when he returns later. last_time is rounded down, so 8 to 18 seconds are enough.
                  */
-                if (help_records[HINT_BOT_DEVICE].count != 0) {
-                    elapsed = scale_ticks(gameplay_event_frame_count) - help_records[HINT_BOT_DEVICE].last_time * 600;
+                if (help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].count != 0) {
+                    elapsed = scale_ticks(gameplay_event_frame_count) -
+                              help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].last_time * USAGE_TIME_UNIT;
                     if ((int)(scale_ticks(18) * 60.0f) < elapsed ||
-                        help_records[HINT_BOT_DEVICE].last_time * 600 == 0) {
-                        help_request(HELP_GADGEBOTS_BOT_DEVICE, HINT_BOT_DEVICE);
-                    } else if (scale_ticks(gameplay_event_frame_count) / 600 >
-                               help_records[HINT_BOT_DEVICE].last_time) {
-                        help_records[HINT_BOT_DEVICE].last_time = scale_ticks(gameplay_event_frame_count) / 600;
+                        help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].last_time * USAGE_TIME_UNIT == 0) {
+                        help_request(HELP_GADGEBOTS_BOT_DEVICE, HELP_RECORD_GADGEBOTS_BOT_DEVICE);
+                    } else if (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT >
+                               help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].last_time) {
+                        help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].last_time =
+                            scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
                     }
                 } else {
-                    COUNT_USE(help_records[HINT_BOT_DEVICE])
+                    COUNT_USE(help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE])
                 }
             }
             if (bot == 0 || bot->state == MOBY_FREE || bot->state == MOBY_DELETED) {
-                help_records[HINT_BOT_DEVICE].count = HINT_NEVER_AGAIN; /* even when others are left */
+                help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].count =
+                    HELP_RECORD_NEVER; /* even when others are left */
             }
         }
     }
@@ -2842,7 +2855,7 @@ void spark_emitter_update(Moby *m) {
             int k;
             if (fast_dec_timer(&vars->burst_timer)) {
                 count = 5;
-                vars->burst_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(60.0f, 120.0f)));
+                vars->burst_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(60.0f, 120.0f)));
             }
             if (random_integer_below(4) != 0 && count < 2) {
                 return;
@@ -2875,13 +2888,13 @@ void spark_emitter_update(Moby *m) {
                                              random_float_between(0.0f, 1.0f));
                 end_color = FastTweenColor(spark_burst_end_color_from, spark_burst_end_color_to,
                                            random_float_between(0.0f, 1.0f));
-                in_ticks = truncate_float_to_s32(multiply_global_factor(
+                in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)spark_burst_emission_random_span * random_float_between(0.0f, 1.0f) + 1.0f));
-                mid_ticks = truncate_float_to_s32(multiply_global_factor(
+                mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)l06_spark_burst_second_frame_count_base *
                     (random_float_between(-spark_burst_emission_scale_variation, spark_burst_emission_scale_variation) +
                      1.0f)));
-                out_ticks = truncate_float_to_s32(multiply_global_factor(
+                out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
                     (float)l06_spark_burst_third_frame_count_base *
                     (random_float_between(-spark_burst_emission_scale_variation, spark_burst_emission_scale_variation) +
                      1.0f)));
@@ -2893,7 +2906,7 @@ void spark_emitter_update(Moby *m) {
             if (fast_dec_timer(&vars->spray_timer)) {
                 int count;
                 int k;
-                vars->spray_timer = truncate_float_to_s32(multiply_global_factor(
+                vars->spray_timer = truncate_float_to_s32(scale_by_frame_scale_sq(
                     random_float_between((float)spark_spray_timer_range_start, (float)spark_spray_timer_range_end)));
                 count = random_integer_below(7) ? 1 : random_integer_below(5) + 5;
                 for (k = 0; k < count; k++) {
@@ -2921,18 +2934,18 @@ void spark_emitter_update(Moby *m) {
                                                  random_float_between(0.0f, 1.0f));
                     end_color = FastTweenColor(spark_spray_end_color_from, spark_spray_end_color_to,
                                                random_float_between(0.0f, 1.0f));
-                    in_ticks = truncate_float_to_s32(multiply_global_factor(
+                    in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
                         (float)spark_spray_emission_random_span * random_float_between(0.0f, 1.0f) + 1.0f));
                     mid_ticks = truncate_float_to_s32(
-                        multiply_global_factor((float)l06_spark_spray_second_frame_count_base *
-                                               (random_float_between(-spark_spray_emission_scale_variation,
-                                                                     spark_spray_emission_scale_variation) +
-                                                1.0f)));
+                        scale_by_frame_scale_sq((float)l06_spark_spray_second_frame_count_base *
+                                                (random_float_between(-spark_spray_emission_scale_variation,
+                                                                      spark_spray_emission_scale_variation) +
+                                                 1.0f)));
                     out_ticks = truncate_float_to_s32(
-                        multiply_global_factor((float)l06_spark_spray_third_frame_count_base *
-                                               (random_float_between(-spark_spray_emission_scale_variation,
-                                                                     spark_spray_emission_scale_variation) +
-                                                1.0f)));
+                        scale_by_frame_scale_sq((float)l06_spark_spray_third_frame_count_base *
+                                                (random_float_between(-spark_spray_emission_scale_variation,
+                                                                      spark_spray_emission_scale_variation) +
+                                                 1.0f)));
                     PartType02Spawn(&m->pos, &velocity, &accel, start_color, end_color, in_ticks, mid_ticks, out_ticks,
                                     spark_spray_lookup_index_and_flags);
                 }
@@ -2961,7 +2974,7 @@ void activate_listed_spark_emitters(int group) {
                     vars = (struct SparkEmitterVars *)m->pvars;
                     m->state = SPARK_EMITTER_STARTS;
                     vars->start_delay =
-                        truncate_float_to_s32(multiply_global_factor(random_float_between(30.0f, 60.0f)));
+                        truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(30.0f, 60.0f)));
                 }
             }
         } while (*p++ >= 0);
@@ -2978,16 +2991,16 @@ extern CutsceneState blarg_cutscene_state;
  */
 void infobot_sparks_update_l06(Moby *moby) {
     switch (moby->state) {
-        case 0:
+        case MOBY_STARTS:
             moby->update_dist = 255;
-            moby->state = 1;
+            moby->state = MOBY_RUNS;
             break;
-        case 1:
+        case MOBY_RUNS:
             if (level_game_mode_q == GAME_MODE_CUTSCENE) {
                 CutsceneState *cutscene = &blarg_cutscene_state;
                 if (cutscene->scene == SCENE_AFTER_MOVIE) {
                     if (scale_ticks(127) >= cutscene->frame) {
-                        spawn_infobot_sparks((int)cutscene->mobys[2]);
+                        spawn_infobot_glow((int)cutscene->mobys[2]);
                     }
                 }
             }
@@ -3010,7 +3023,8 @@ extern float blarg_zero_vec[] MACRO_ADDR;
 
 /*
  * A round orange prop that breaks at one hit: bolts, two shards and a broken copy in its place.
- * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l06/gameplay_vendor_003083b0.c, FUN_L06_00309e08.
+ * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+ * src/overlays/l06/gameplay_vendor_003083b0.c, FUN_L06_00309e08.
  */
 void orange_prop_update(Moby *moby) {
     int was_hit = 0;
@@ -3050,7 +3064,7 @@ void orange_prop_update(Moby *moby) {
     }
 }
 
-/* The same for a blue one. */
+/* As orange_prop_update, for a blue one. */
 void blue_prop_update(Moby *moby) {
     int was_hit = 0;
     struct HitMessage *hit = MobyGetHitMessage(moby, HIT_FROM_MOBY, 0);

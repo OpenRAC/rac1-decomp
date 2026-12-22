@@ -6,6 +6,8 @@
 /*
  * core_text object 0x116D30-0x116FA0. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * newlib's strtol.o (_strtol_r, strtol; the SDK's libc.a). Used only by atoi.
  */
 
 extern void *_impure_ptr NOT_SDA;
@@ -17,10 +19,10 @@ extern void *_impure_ptr NOT_SDA;
 /* newlib's ctype table (_ctype_+1, so it can be indexed by EOF==-1 too):
    bit 0x01 upper, 0x02 lower, 0x04 digit, 0x08 space. */
 extern unsigned char _ctype_plus_1[];
-#define ISSPACE(c) (D_00152301[(int)(c)] & 0x08)
-#define ISDIGIT(c) (D_00152301[(int)(c)] & 0x04)
-#define ISALPHA(c) (D_00152301[(int)(c)] & 0x03)
-#define ISUPPER(c) (D_00152301[(int)(c)] & 0x01)
+#define ISSPACE(c) (_ctype_plus_1[(int)(c)] & 0x08)
+#define ISDIGIT(c) (_ctype_plus_1[(int)(c)] & 0x04)
+#define ISALPHA(c) (_ctype_plus_1[(int)(c)] & 0x03)
+#define ISUPPER(c) (_ctype_plus_1[(int)(c)] & 0x01)
 
 /* newlib's _strtol_r (strtol.c), verbatim modulo `long` being 64-bit on
    this ABI: skip whitespace, an optional sign, an optional 0x/0X hex

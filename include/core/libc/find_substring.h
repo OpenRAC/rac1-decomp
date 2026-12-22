@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void *find_substring(void *, void *);
+extern void *libc_strstr(void *, void *);
 
 #endif /* CORE_LIBC_FIND_SUBSTRING_H */

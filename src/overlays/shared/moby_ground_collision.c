@@ -41,6 +41,8 @@
 #include "enums/hero_state.h"
 #include "enums/ground_type.h"
 #include "structs/spline.h"
+#include "structs/burst_colors.h"
+#include "structs/collision_shape.h"
 extern char gold_weapon_purchased[];
 
 /* A random number from lo to hi, both included. */
@@ -186,8 +188,8 @@ int probe_vertical_ground_collision(AlignedVec *pos, int ignored, int no_mobys, 
     if (bottom.a[2] < 0.0f) {
         bottom.a[2] = 0.0f;
     }
-    found = coll_line(&top, &bottom, 34, ignored, 0);
-    if (coll_hit_result.unk1C < 0) {
+    found = coll_line(&top, &bottom, COLL_NO_SHAPES | COLL_SKIPS_GROUND, ignored, 0);
+    if (coll_hit_result.surface < 0) {
         found = 0;
     }
     if (no_mobys) {
@@ -200,16 +202,16 @@ int probe_vertical_ground_collision(AlignedVec *pos, int ignored, int no_mobys, 
 
 extern Vec4 collision_hit_point;
 extern Vec4 coll_hit_position;
-extern float probe_ground_height_flag20_f(void *) __asm__("func_L00_0025A748");
+extern float probe_ground_height_under_water_f(void *) __asm__("func_L00_0025A748");
 
 extern int coll_line_p(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
 
 extern int coll_sphere_v(void *, float, int, void *) __asm__("func_L00_001F10E0");
 
-/* Moves something from `old` to `pos` over the ground: along walls that are steeper than `slope` (the angle of the
-   normal with the ground) and out of them, and back to `old` where the ground is more than max_step higher or lower
-   (flag 1: only higher). Returns 1 when nothing was in the way. `old` gets the x and y of the new place. Flag 2 goes
-   to the test of the way, and leaves out the pushing out of walls.
+/* Moves something from `old` to `pos` over the ground: along walls that are steeper than `slope` (0 is flat ground,
+   90 degrees a wall) and out of them, and back to `old` where the ground is more than max_step higher or lower
+   (flag 1: only higher). Returns 1 when nothing was in the way. `old` gets the x and y of the new place. Flag 2 is
+   COLL_NO_SHAPES for the test of the way, and leaves out the pushing out of walls.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/math_interpolation_00257ef0.c, FUN_L00_00258490. */
 int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos, int flags, float height, float radius,
                                             float max_step, float slope) {
@@ -231,9 +233,9 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
     CollisionHit *result;
 
     free = 1;
-    line_flag = flags & 2;
+    line_flag = flags & COLL_NO_SHAPES;
     pos->f[2] += height;
-    ground = probe_ground_height_flag20_f(pos);
+    ground = probe_ground_height_under_water_f(pos);
     pos->f[2] -= height;
     if (max_step < absolute_float(ground - old->f[2])) {
         if ((((flags ^ 1) & 1) && ground < old->f[2]) || old->f[2] < ground) {
@@ -247,9 +249,9 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
     up.f[2] = height;
     FastVecAdd(&from, old, &up);
     FastVecAdd(&end, &from, &ahead);
-    if (free && coll_line_p(&from, &end, line_flag | 0x24, ignored, 0)) {
+    if (free && coll_line_p(&from, &end, line_flag | COLL_SOLID, ignored, 0)) {
         hit = &coll_hit_result;
-        if (hit->unk1C > 0) {
+        if (hit->surface > 0) {
             normal = hit->normal.f;
             if (slope <= fast_atan2(hit->normal.f[2], vector_length_xy(normal))) {
                 hit->normal.i[2] = 0;
@@ -287,7 +289,7 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
         } while (tries < 6);
     }
     pos->f[2] += height;
-    ground = probe_ground_height_flag20_f(pos);
+    ground = probe_ground_height_under_water_f(pos);
     pos->f[2] -= height;
     if (max_step < absolute_float(ground - old->f[2])) {
         if ((((flags ^ 1) & 1) && ground < old->f[2]) || old->f[2] < ground) {
@@ -301,7 +303,7 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
 }
 
 /* Moves a moby by a step, as a ball of a radius whose middle is `height` over Moby.pos: out of what it hits, up to 6
-   times, and up onto the ground. Returns 1 it touched something, 2 it stands on ground, 4 that ground is not steep,
+   times, and up onto the ground. WALK_INTO_WATER: it goes into water. Returns MOVE_*,
    added together. `step` becomes what it moved by. */
 int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float radius, float foot_height) {
     AlignedVec old;
@@ -309,7 +311,7 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
     AlignedVec end;
     AlignedVec reach;
     int result = 0;
-    int line_flag = (flags * 2) & 0x20;
+    int line_flag = (flags * 2) & COLL_SKIPS_GROUND /* WALK_INTO_WATER */;
     char *pos = (char *)&m->pos;
     int tries;
     char *place;
@@ -331,7 +333,7 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
     for (tries = 0, place = (char *)&m->pos; tries < 6; tries++) {
         qcopy(&from, place);
         from.a[2] += height;
-        if (coll_sphere_v(&from, radius, line_flag | 4, m)) {
+        if (coll_sphere_v(&from, radius, line_flag | COLL_MOVES, m)) {
             qcopy(place, &coll_hit_position);
             result |= 1;
             m->pos.z -= height;
@@ -344,9 +346,9 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
     qcopy(&end, place);
     from.a[2] += height;
     end.a[2] = radius - 0.05f;
-    if (coll_line(&from, &end, line_flag | 2, (int)m, 0)) {
-        if (coll_hit_result.unk1C > 0) {
-            float height_now;
+    if (coll_line(&from, &end, line_flag | COLL_NO_SHAPES, (int)m, 0)) {
+        if (coll_hit_result.surface > 0) {
+            float height_now; /* first the slope, then the height */
             result |= 2;
             height_now = fast_atan2(coll_hit_result.normal.f[2], vector_length_xy(&coll_hit_result.normal));
             if (height_now > 0.5f) {
@@ -377,9 +379,9 @@ extern s32 probe_vertical_ground_collision_r(void *, void *, s32, f32, f32) __as
 extern s32 move_moby_with_collision_integer_radius_r(void *, void *, f32, s32, f32, s32) __asm__("func_L00_00259B08");
 
 /* Moves a moby one frame on its walk to a place; `pace` (0 to 1) is how much of its speed it may use. It brakes when
-   it is near, falls where it is not on the ground, and does not walk off an edge or up a steep slope. Returns, added
-   together: 1 it touched something, 2 it cannot go on there, 4 it is at the place, 8 an edge (walk flag 8: it may go
-   down there), 32 as 2, at an edge or a slope. `step` gets what it moved by.
+   it is near, falls where it is not on the ground, and does not walk off an edge or up a steep slope. Returns WALK_
+   bits added together. `step` gets what it moved by.
+   BUG: it looks for the ground max_step_down above it and max_step_up below it, so the wrong way round.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/math_interpolation_00257ef0.c, FUN_L00_00258b50. */
 s32 MobySteerToward(Moby *m, MobyWalk *walk, void *goal, Vec4 *step, f32 pace) {
@@ -415,14 +417,14 @@ s32 MobySteerToward(Moby *m, MobyWalk *walk, void *goal, Vec4 *step, f32 pace) {
         walk->speed = max_speed;
     else if (walk->speed < -max_speed)
         walk->speed = -max_speed;
-    if (walk->flags & 4) {
+    if (walk->flags & WALK_BY_YAW) {
         way.f[0] = FastCos(walk->walk_yaw) * walk->speed;
         way.f[1] = FastSin(walk->walk_yaw) * walk->speed;
     } else {
         way.f[0] = FastCos(m->rot.z) * walk->speed;
         way.f[1] = FastSin(m->rot.z) * walk->speed;
     }
-    if (walk->flags & 1) {
+    if (walk->flags & WALK_NO_FALL) {
         way.f[2] = 0.0f;
     } else {
         way.f[2] = walk->fall_speed;
@@ -431,7 +433,8 @@ s32 MobySteerToward(Moby *m, MobyWalk *walk, void *goal, Vec4 *step, f32 pace) {
     max_speed = m->pos.z + 0.04f;
     FastVecAdd(&ahead, &m->pos, &way);
     ahead.f[2] = m->pos.z - walk->pos_height;
-    if (probe_vertical_ground_collision_r(&ahead, m, walk->flags & 0x20, walk->max_step_down, walk->max_step_up)) {
+    if (probe_vertical_ground_collision_r(&ahead, m, walk->flags & WALK_NOT_ON_MOBYS, walk->max_step_down,
+                                          walk->max_step_up)) {
         hit = &coll_hit_result;
         angle = fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal));
         ground = hit->point.f[2];
@@ -440,30 +443,30 @@ s32 MobySteerToward(Moby *m, MobyWalk *walk, void *goal, Vec4 *step, f32 pace) {
                 vec_scale_to_length(&further, &way, 0.57f);
                 FastVecAdd(&further, &further, &m->pos);
                 further.f[2] = m->pos.z - walk->pos_height;
-                if (probe_vertical_ground_collision_r(&further, m, walk->flags & 0x20, walk->max_step_down,
+                if (probe_vertical_ground_collision_r(&further, m, walk->flags & WALK_NOT_ON_MOBYS, walk->max_step_down,
                                                       walk->max_step_up)) {
                     further_ground = hit->point.f[2];
                     if (!(0.5f <= fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal))))
                         goto done;
-                    result = 34;
-                    if (!(walk->flags & 8))
+                    result = WALK_BLOCKED | WALK_AT_EDGE;
+                    if (!(walk->flags & WALK_OVER_EDGES))
                         goto done;
                     if (!(further_ground < max_speed))
                         goto done;
                 } else {
-                    result = 34;
-                    if (!(walk->flags & 8))
+                    result = WALK_BLOCKED | WALK_AT_EDGE;
+                    if (!(walk->flags & WALK_OVER_EDGES))
                         goto done;
                 }
                 if (ground < max_speed)
-                    result = 8;
+                    result = WALK_OFF_EDGE;
             }
         }
     } else {
-        result = (walk->flags & 8) ? 8 : 34;
+        result = (walk->flags & WALK_OVER_EDGES) ? WALK_OFF_EDGE : WALK_BLOCKED | WALK_AT_EDGE;
     }
 done:
-    if (!(result & 2)) {
+    if (!(result & WALK_BLOCKED)) {
         step_length = vector_length_xy(&way);
         FastVecScale(&ahead, &way, 1.0f / step_length);
         touched = move_moby_with_collision_integer_radius_r(m, &way, walk->height, walk->radius, walk->pos_height,
@@ -471,36 +474,35 @@ done:
         if (touched & 2)
             walk->fall_speed = frame_scale * -0.01f;
         if (touched & 1) {
-            result |= 1;
+            result |= WALK_TOUCHES;
             if (way.f[0] * ahead.f[0] + way.f[1] * ahead.f[1] < step_length * 0.2f)
-                result |= 2;
+                result |= WALK_BLOCKED;
             height = probe_ground_height(&m->pos, 0, 0.5f);
             if (walk->max_step_down < old.f[2] - height || walk->max_step_up < height - old.f[2]) {
-                result |= 0x22;
+                result |= WALK_BLOCKED | WALK_AT_EDGE;
                 *(VecQuad *)&m->pos = old.q;
             }
         }
         qcopy(step, &way);
     } else {
-        if ((walk->flags ^ 1) & 1)
+        if ((walk->flags ^ WALK_NO_FALL) & WALK_NO_FALL)
             walk->fall_speed = frame_scale * -0.01f;
     }
     if (distance < walk->arrive_distance)
-        result |= 4;
+        result |= WALK_ARRIVED;
     return result;
 }
 
-/* What the two below return besides the results of MobySteerToward. */
-#define WALK_FACES_AWAY 16
-
 /* Turns a moby to a place and walks it there (MobySteerToward) while it faces the place well enough, or for a few
-   frames more. Returns the results of MobySteerToward, and WALK_FACES_AWAY. */
+   frames more. Returns the results of MobySteerToward, and WALK_FACES_AWAY; but WALK_BLOCKED only when it faces the
+   place within 0.1 (6 degrees).
+   BUG: in the frames more, `pace` is below 0, so it can walk backwards. */
 int ClassifyTargetInCone(Moby *m, MobyWalk *walk, float *goal, char *step) {
     int result = 0;
     float yaw, way_off;
     clear_u64_value(step);
     if (fast_vec_dist(&m->pos, goal) < walk->arrive_distance) {
-        result = 4;
+        result = WALK_ARRIVED;
     }
     yaw = fast_atan2(goal[0] - m->pos.x, goal[1] - m->pos.y);
     MobySpringTurn(m, &walk->turn_velocity, yaw, walk->turn_accel, walk->turn_damping, walk->turn_max);
@@ -537,7 +539,8 @@ extern char *moby_array_start_r __asm__("D_L00_00160098") MACRO_ADDR;
 int get_next_moby_in_group_v(char **, char *) __asm__("func_L00_0025A2F0");
 
 /* Starts to walk through a group: writes its first moby to `out` and returns 0, or -1 when there is none. With `all`
-   also mobys that are gone (Moby.state from 128 on); with only_gone just those. KEPT: reads the moby it stored back
+   also mobys that are gone (Moby.state from 128 on); with only_gone too, just those. only_gone
+   without `all` finds nothing. KEPT: reads the moby it stored back
    for its state.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/math/interpolation/00257ef0.c, FUN_L00_002591d0. */
@@ -573,8 +576,6 @@ int get_first_moby_in_group(char **out, int group, int all, int only_gone) {
 extern unsigned char *moby_group_iter_moby_r2 __asm__("D_L00_001601D4") MACRO_ADDR;
 extern int moby_array_start_r2 __asm__("D_L00_00160098") MACRO_ADDR;
 
-/* Steps the per-class moby iterator past m: finds m in its class list unless it is the current entry, then advances to
-   the next entry the state filter accepts. Returns 0 with *out set, or -1 at the end of the list. */
 int func_L00_0025A2F0_r(int *out, unsigned char *m, int a2, int a3) __asm__("func_L00_0025A2F0");
 /* get_next_moby_in_group: writes the moby after `m` in its group to `out` and returns 0, or -1 at the end. `all` and
    only_gone are as for get_first_moby_in_group. When m is not the one the walk is at, it first looks it up. */
@@ -694,10 +695,10 @@ int solve_quadratic_equation(float *x0, float *x1, float a, float b, float c) {
     return 0.0f < under_root ? 2 : 0;
 }
 
-/* The height of the ground under a place, 0 when there is none; only of the level itself (assumed). KEPT: `void`,
+/* The height of the ground under a place, 0 when there is none; in water, of the ground below it. KEPT: `void`,
    though callers use the height. */
-void probe_ground_height_flag20(void *pos) {
-    probe_ground_height(pos, 32, 0.5f);
+void probe_ground_height_under_water(void *pos) {
+    probe_ground_height(pos, COLL_SKIPS_GROUND, 0.5f);
 }
 
 /* Is a place inside a shape of n points, seen from above? Counts the sides to the left of it. */
@@ -722,7 +723,8 @@ int point_in_path_xy(float *pos, float *points, int n) {
 }
 
 LINKER_REMNANT("asm/overlays", func_L00_0025A848);
-/* Is the third word of the collision data of a moby set? (What that is, is not known.)
+/* Does the collision of a moby have triangles? The third word of its data is their size. Without them it is only
+   balls and other shapes.
    From Lombyte's project (GPL-3.0), FUN_L00_00259830 (PR #66), adapted to PAL. */
 int test_moby_linked_record_word8(Moby *m) {
     char *collision = (char *)m->collision;
@@ -749,7 +751,8 @@ void make_hit_descriptor(HitInfo *hit, Moby *source, int flags, void *push, floa
     qcopy(&hit->push, push);
 }
 
-void func_L00_0025A8C0_5A8E8(char *a, int b, int c, float d, void *q) __asm__("func_L00_0025A8C0");
+/* KEPT: with the damage before the push. */
+void make_hit_descriptor_v(char *a, int b, int c, float d, void *q) __asm__("func_L00_0025A8C0");
 
 extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 
@@ -770,7 +773,7 @@ int MobySphereHitDirectional(Moby *m, void *pos, int flags, float radius, float 
     FastVecScale(push, push, push_speed);
     push[2] = 1.0f;
     push[3] = HIT_PUSH_MARK;
-    func_L00_0025A8C0_5A8E8((char *)&hit, (int)m, flags, damage, push);
+    make_hit_descriptor_v((char *)&hit, (int)m, flags, damage, push);
     hit.kind = kind;
     hit.strength = strength;
     hit.source_class = *(unsigned short *)&m->oclass;
@@ -790,7 +793,6 @@ int hit_mobys_around_moby_point(void *m, int point, int flags, float radius, flo
 /* The hits of the last frames: a ring of 64. A moby has the number of the last one it got in Moby.hit_slot. */
 extern HitMessage moby_hits[];
 #define MOBY_HITS 64
-#define MOBY_NO_HIT 255
 
 /* Gives a moby a hit, as HitInfo describes it, unless it has one that does more damage.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay_entities_00259710.c, FUN_L00_00259a88. */
@@ -818,7 +820,7 @@ void record_moby_hit(Moby *m, HitInfo *info) {
     message->damage = info->damage;
     message->has_push = info->has_push;
     message->target = m;
-    message->unk38 = 0;
+    message->ball = 0;
     m->hit_slot = slot;
     coll_hit_result.next_message = (slot + 1) & (MOBY_HITS - 1);
 }
@@ -838,7 +840,7 @@ void PostHitMessage(Moby *m, float damage, char *source, int flags, void *place,
     message->flags = flags;
     message->damage = damage;
     message->target = m;
-    message->unk38 = 0;
+    message->ball = 0;
     if (FastVecLength(push) > 0.0001f) {
         message->has_push = 1;
     } else {
@@ -860,7 +862,7 @@ void post_hit_message_without_push(unsigned char *m, int source, int flags, void
     PostHitMessage_r(m, source, flags, place, veldin1_zero_vec, damage);
 }
 
-/* Does a line that moves hit anything? It goes from c-d to a-b in n steps. */
+/* Does a line that moves hit anything? It goes from the line old_from-old_to to new_from-new_to, in so many steps. */
 int sweep_line_hits(void *new_from, void *new_to, void *old_from, void *old_to, int ignored, int hit, int steps) {
     float from_way[4];
     float to_way[4];
@@ -951,7 +953,7 @@ void set_ground_height_band(Moby *m) {
     }
     qcopy(top, pos);
     top[2] = top[2] + 0.5f;
-    if (coll_line(top, bottom, 34, 0, 0) != 0) {
+    if (coll_line(top, bottom, COLL_NO_SHAPES | COLL_SKIPS_GROUND, 0, 0) != 0) {
         CollisionHit *hit = &coll_hit_result;
         m->height_min = hit->point.f[2] - 0.2f;
         m->height_max = hit->point.f[2] + 0.2f;
@@ -1257,8 +1259,8 @@ typedef struct {
     float f[4];
 } __attribute__((aligned(16))) HitPush;
 
-/* Gives the direction of a push, and multiplies a speed over the ground and one up by its size, when it is not a
-   plain one (HIT_PUSH_MARK).
+/* Gives the direction of a push, and multiplies a speed over the ground and one up by its size when it is
+   marked with HIT_PUSH_MARK.
    From Lombyte's project (GPL-3.0), FUN_L00_0025ab48 (PR #66), adapted to PAL. */
 void split_hit_push(HitPush *push, float *yaw, float *speed, float *rise_speed) {
     HitPush copy;
@@ -1294,39 +1296,14 @@ extern void f_vscale_BCF8(float, void *, void *) __asm__("func_001F9C30");
 extern void scale_vector_v(float, void *, void *) __asm__("func_001F9C48");
 extern void divide_vector_xyz_v(float, void *, void *) __asm__("func_L00_001FF328");
 
-/* The collision shapes of a moby class: a head of 16 bytes, then these. The sizes are in 1024ths, before Moby.scale. */
-typedef struct CollisionShape {
-    u32 flags; /* 0x00 the type is in the low byte */
-    union {
-        s32 joint; /* 0x04 */
-        s16 ends[2]; /* the joints at both ends of a capsule */
-        f32 height;
-    } at;
-    s32 unk08;
-    f32 radius; /* 0x0C */
-    Vec4 middle; /* 0x10, w is the radius of a shape without a joint */
-} CollisionShape;
-
-typedef struct CollisionShapes {
-    s16 unk00;
-    s16 joints; /* 0x02 how many of them the shapes need */
-    s32 size; /* 0x04 0: it has no shapes */
-    s32 pad08[2];
-    CollisionShape shapes[1]; /* 0x10 */
-} CollisionShapes;
-
-/* Types: 0 and 1 are a ball at a fixed place. */
-#define SHAPE_JOINT_BALL 2
-#define SHAPE_CYLINDER 3 /* it stands */
-#define SHAPE_CAPSULE 4 /* between two joints */
-#define SHAPE_HAS_VOLUME 0x20000 /* points can be in it (assumed) */
 #define JOINT_PLACE(joint) ((void *)(SCRATCHPAD + ((joint) << 4)))
 #define TO_METRES (1.0f / 1024.0f)
 
 extern int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask) __asm__("func_L00_0025BCF8");
 /* get_random_points_in_moby: writes random points inside the collision shapes of a moby to `out`, `density` for each
-   cubic metre but at most `maximum`, and returns how many. Shapes whose bit in `mask` is 0 are left out. Larger
-   shapes get more points. KEPT: variables with the same name in inner blocks.
+   cubic unit but at most `maximum`, and returns how many. Shapes whose bit in `mask` is 0 are left out. Larger shapes
+   get more points. The size is only right for balls: a capsule counts as half of its cylinder, and a cylinder as half
+   of it and a ball. KEPT: variables with the same name in inner blocks.
    Adapted from Lombyte's project (GPL-3.0), FUN_L00_0025aca0; the sphere case transforms its point inside the retry
    loop, where Lombyte's project has a do-while (0). */
 int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask) {
@@ -1346,9 +1323,9 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
         entry = (unsigned char *)m->pclass->collision;
         if (!entry)
             return 0;
-        if (((CollisionShapes *)entry)->joints)
-            moby_joints_to_scratchpad(m, ((CollisionShapes *)entry)->joints, 0);
-        if (((CollisionShapes *)entry)->size <= 0)
+        if (((MobyCollision *)entry)->joint_count)
+            moby_joints_to_scratchpad(m, ((MobyCollision *)entry)->joint_count, 0);
+        if (((MobyCollision *)entry)->size <= 0)
             return 0;
         count = 0;
         index = 0;
@@ -1360,24 +1337,24 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
             do {
                 float radius, size;
                 int type;
-                unsigned int has_volume;
+                unsigned int stops_shots;
                 flags = *(unsigned int *)(list - 4);
                 last = flags >> 31;
                 type = flags & 255;
-                has_volume = flags & SHAPE_HAS_VOLUME;
-                if (!(((mask >> index) ^ 1) & 1) && has_volume) {
+                stops_shots = flags & SHAPE_STOPS_SHOTS;
+                if (!(((mask >> index) ^ 1) & 1) && stops_shots) {
                     shapes[count] = entry;
                     switch (type) {
-                        case 0:
-                        case 1:
-                        case SHAPE_JOINT_BALL: {
-                            if (type < 2) {
-                                qcopy(&middle, &((CollisionShape *)entry)->middle);
+                        case SHAPE_BALL_0:
+                        case SHAPE_BALL_1:
+                        case SHAPE_BALL_AT_JOINT: {
+                            if (type < SHAPE_BALL_AT_JOINT) {
+                                qcopy(&middle, &((CollisionShape *)entry)->place);
                                 scale_vector_v(m->scale * TO_METRES, &middle, &middle);
                                 radius = middle.f[3];
                             } else {
                                 qcopy(&middle, JOINT_PLACE(*(int *)list));
-                                qcopy(&point, &((CollisionShape *)entry)->middle);
+                                qcopy(&point, &((CollisionShape *)entry)->place);
                                 FastVecAdd(&middle, &middle, &point);
                                 f_vscale_BCF8(m->scale * TO_METRES, &middle, &middle);
                                 radius = m->scale;
@@ -1386,9 +1363,9 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                             weights[count] = radius * DEG(240) * radius * radius;
                             break;
                         }
-                        case SHAPE_CYLINDER: {
+                        case SHAPE_COLUMN: {
                             float radius, size;
-                            qcopy(&middle, &((CollisionShape *)entry)->middle);
+                            qcopy(&middle, &((CollisionShape *)entry)->place);
                             f_vscale_BCF8(m->scale, &middle, &middle);
                             radius = middle.f[3] * m->scale;
                             radius *= TO_METRES;
@@ -1396,7 +1373,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                             weights[count] = radius * 4.187743f * radius * radius + radius * DEG(90) * radius * size;
                             break;
                         }
-                        case SHAPE_CAPSULE: {
+                        case SHAPE_BETWEEN_JOINTS: {
                             sceVu0ScaleVector(m->scale * TO_METRES, &middle, JOINT_PLACE(*(short *)list));
                             sceVu0ScaleVector(m->scale * TO_METRES, &point, JOINT_PLACE(*(short *)(list + 2)));
                             FastVecSub(&way, &middle, &point);
@@ -1427,17 +1404,17 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
         }
         entry = shapes[chosen];
         switch (type = *entry) {
-            case 0:
-            case 1:
-            case SHAPE_JOINT_BALL: {
+            case SHAPE_BALL_0:
+            case SHAPE_BALL_1:
+            case SHAPE_BALL_AT_JOINT: {
                 float radius, size;
-                if (type < 2) {
-                    qcopy(&middle, &((CollisionShape *)entry)->middle);
+                if (type < SHAPE_BALL_AT_JOINT) {
+                    qcopy(&middle, &((CollisionShape *)entry)->place);
                     f_vscale_BCF8(m->scale, &middle, &middle);
                     size = middle.f[3] * m->scale;
                 } else {
                     qcopy(&middle, JOINT_PLACE(((CollisionShape *)entry)->at.joint));
-                    qcopy(&point, &((CollisionShape *)entry)->middle);
+                    qcopy(&point, &((CollisionShape *)entry)->place);
                     FastVecAdd(&middle, &middle, &point);
                     f_vscale_BCF8(m->scale, &middle, &middle);
                     size = ((CollisionShape *)entry)->radius * m->scale;
@@ -1457,12 +1434,12 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                 }
                 break;
             }
-            case SHAPE_CYLINDER: {
+            case SHAPE_COLUMN: {
                 float radius, size, weight, random, angle;
-                qcopy(&middle, &((CollisionShape *)entry)->middle);
+                qcopy(&middle, &((CollisionShape *)entry)->place);
                 f_vscale_BCF8(m->scale, &middle, &middle);
                 radius = middle.f[3] * m->scale;
-                size = ((CollisionShape *)entry)->at.height * m->scale;
+                size = ((CollisionShape *)entry)->at.length * m->scale;
                 divide_vector_xyz_v(1024.0f, &middle, &middle);
                 radius *= TO_METRES;
                 size *= TO_METRES;
@@ -1477,7 +1454,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                 FastVecAdd(&out[done], &middle, &point);
                 break;
             }
-            case SHAPE_CAPSULE: {
+            case SHAPE_BETWEEN_JOINTS: {
                 float size, weight;
                 list = entry + 4;
                 sceVu0ScaleVector(m->scale, &middle, JOINT_PLACE(*(short *)list));
@@ -1539,7 +1516,7 @@ int update_arc_motion(Moby *m, char *state) {
             rise_speed = hop->rise_speed - hop->gravity;
             hop->rise_speed = rise_speed;
             if (rise_speed < 0.0f) {
-                frames = multiply_global_factor(hop->land_frames + hop->land_frames + 10.0f);
+                frames = scale_by_frame_scale_sq(hop->land_frames + hop->land_frames + 10.0f);
                 if (moby->pos.z <=
                     hop->target.f[2] - (hop->rise_speed * frames - hop->gravity * 0.5f * frames * frames)) {
                     MobyBlendAnimation(moby, hop->land_anim, 0, 10);
@@ -1572,17 +1549,17 @@ int update_arc_motion(Moby *m, char *state) {
 }
 
 /* From a (t = 0) to b (t = 1). */
-float interpolate_scalar_linear(float a, float b, float t) {
+float lerp_float(float a, float b, float t) {
     return a + (b - a) * t;
 }
 
 extern void func_L00_0025C710_r(Vec4A *, Vec4A, Vec4A, float) __asm__("func_L00_0025C710");
 /* interpolate_vector: from a (t = 0) to b (t = 1), all four parts. */
 void func_L00_0025C710_r(Vec4A *out, Vec4A a, Vec4A b, float t) {
-    out->x = interpolate_scalar_linear(a.x, b.x, t);
-    out->y = interpolate_scalar_linear(a.y, b.y, t);
-    out->z = interpolate_scalar_linear(a.z, b.z, t);
-    out->w = interpolate_scalar_linear(a.w, b.w, t);
+    out->x = lerp_float(a.x, b.x, t);
+    out->y = lerp_float(a.y, b.y, t);
+    out->z = lerp_float(a.z, b.z, t);
+    out->w = lerp_float(a.w, b.w, t);
 }
 
 /* From angle a (t = 0) to angle b (t = 1) the short way round. */
@@ -1775,7 +1752,7 @@ float compute_transformed_delta_component(void *from, void *matrix, void *to, in
 }
 
 /* Takes the part of a vector along an axis away, times `part`: 1 lays it flat on a plane, 2 mirrors it. */
-void subtract_homogeneous_scaled_vector_xyz(void *out, void *vector, void *axis, float part) {
+void remove_vector_along_axis(void *out, void *vector, void *axis, float part) {
     Vec4A along, unit;
     vec_scale_to_length(&unit, axis, 1.0f);
     FastVecScale(&along, &unit, FastVecDot(&unit, vector) * part);
@@ -1799,7 +1776,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0025D3A0);
 extern float g_frame_time MACRO_ADDR;
 
 /* Flames at random places all over a moby that burns: orange, or green with the gold Pyrocitor. */
-void spawn_particles_at_shape_points(void *m, void *velocity, void *shapes) {
+void spawn_burning_moby_flames(void *m, void *velocity, void *shapes) {
     Vec4A places[20];
     float way[4];
     int count, i;
@@ -1820,17 +1797,17 @@ void spawn_particles_at_shape_points(void *m, void *velocity, void *shapes) {
         if (gold[ITEM_PYROCITOR]) {
             life = scale_ticks(random_int_between(20, 35));
             size = random_int_between(40, 60);
-            spawn_growing_spark_particle(&places[i], way, 0x7000FFA0, 65280, life, 30, size, 1);
+            spawn_growing_spark_particle(&places[i], way, 0x7000FFA0, 0xFF00, life, 30, size, 1);
         } else {
             life = scale_ticks(random_int_between(20, 35));
             size = random_int_between(40, 60);
-            spawn_growing_spark_particle(&places[i], way, 0x7000A0FF, 255, life, 30, size, 1);
+            spawn_growing_spark_particle(&places[i], way, 0x7000A0FF, 0xFF, life, 30, size, 1);
         }
     }
 }
 
 /* Starts to throw a moby away in a direction, with its speed, rise_speed and flags set before, and blends to an
-   animation in some frames. A dead one goes through others, and has no collision. */
+   animation in some frames. A dead one has no collision any more: nothing touches or hits it. */
 void InitKnockback(float yaw, Moby *m, Knockback *knock, int seq, int frames, int frame) {
     MobyTargetInfo *info;
 
@@ -1880,7 +1857,7 @@ int step_moby_motion(Moby *m, Knockback *knock) {
     knock->velocity.f[2] = knock->velocity.f[2] - knock->gravity;
     if (knock->burns == 1) {
         if (knock->burn_particles != 0) {
-            spawn_particles_at_shape_points(m, (char *)knock, (void *)(int)knock->burn_particles);
+            spawn_burning_moby_flames(m, (char *)knock, (void *)(int)knock->burn_particles);
         }
     }
 
@@ -1901,11 +1878,11 @@ int step_moby_motion(Moby *m, Knockback *knock) {
             place[2] = ground;
             spawn_burst_moby(place, 3.0f);
         }
-        ground = probe_ground_height_flag20_f(&m->pos);
+        ground = probe_ground_height_under_water_f(&m->pos);
     } else {
         if ((knock->flags & KNOCK_STAYS_ON_LEDGE) || knock->phase == KNOCK_ON_GROUND) {
             FastVecAdd(middle, &m->pos, knock);
-            if (probe_ground_height_flag20_f(middle) < ground - 0.25f) {
+            if (probe_ground_height_under_water_f(middle) < ground - 0.25f) {
                 vec_set_length_xy(&knock->velocity, &knock->velocity, 0.0f);
             }
         }
@@ -1984,7 +1961,7 @@ int step_moby_motion(Moby *m, Knockback *knock) {
     qcopy(middle, &m->pos);
     middle[2] = middle[2] + knock->height;
     FastVecAdd(next, middle, &knock->velocity);
-    n = coll_sphere_mobys(IntToFloat(knock->radius) * (1.1f / 1024.0f), next, 16, m, 0);
+    n = coll_sphere_mobys(IntToFloat(knock->radius) * (1.1f / 1024.0f), next, COLL_BOTH_SIDES, m, 0);
     if (i < n) {
         int **other = coll_sphere_moby_hits;
         int left = n;
@@ -2018,8 +1995,8 @@ int step_moby_motion(Moby *m, Knockback *knock) {
         if (0.707f <= normal[2]) {
             float e = FastVecDot(&knock->velocity, normal);
             if (e < 0.0f) {
-                hit = (CollisionHit *)((char *)pushed - 48);
-                if (hit->moby == 0 || hit->unk1C > 0) {
+                hit = (CollisionHit *)((char *)pushed - 48); /* KEPT: coll_hit_result, from its `pushed` */
+                if (hit->moby == 0 || hit->surface > 0) {
                     result |= KNOCK_HIT_GROUND;
                     knock->phase = KNOCK_ON_GROUND;
                 }
@@ -2059,7 +2036,7 @@ void copy_hero_light(Moby *m, s64 light) {
     m->spawn_frame = light;
 }
 
-/* Cuts the line from `from` to `end` off where it leaves the level at 0 (x, y or z): moves its end there.
+/* Cuts the line from `from` to `end` off where it leaves the level at 0 (x, y or z): moves its end to 0.1.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/math_rotations_0025d238.c, FUN_L00_0025d238. */
 void clip_negative_segment_endpoint_xyz(Vec4 *from, Vec4 *end) {
     Vec4 start, way;
@@ -2082,27 +2059,29 @@ void clip_negative_segment_endpoint_xyz(Vec4 *from, Vec4 *end) {
     }
 }
 
-/* Starts a ColorFade: to the colour of a hit and back to the one the moby has now. When one runs, it goes on from
-   where it is, on its way back (assumed). */
-void StartColorFade(void *m, short *words) {
-    int timer = words[0];
-    if (timer != 0 && words[1] == 0)
+/* Starts a ColorFade: to the colour of a hit and back to the one the moby has now. When one runs, nothing happens while
+   it is on the way to the colour; on its way back it turns round again.
+   BUG: it goes on from the wrong place: from the normal colour when it has just turned back, and from the full colour
+   of the hit when it is nearly over. */
+void StartColorFade(void *m, ColorFade *fade) {
+    int timer = fade->timer;
+    if (timer != 0 && fade->goes_back == 0)
         return;
-    words[0] = scale_ticks(words[6]);
-    words[1] = 0;
+    fade->timer = scale_ticks(fade->in_ticks);
+    fade->goes_back = 0;
     if (timer != 0) {
-        int ticks = scale_ticks(words[6]);
-        float out_ticks = IntToFloat(scale_ticks(words[7]));
+        int ticks = scale_ticks(fade->in_ticks);
+        float out_ticks = IntToFloat(scale_ticks(fade->out_ticks));
         int left = truncate_float_to_s32((float)ticks * ((float)timer / out_ticks));
-        words[0] = left;
-        if (words[0] <= 0)
-            words[0] = 1;
+        fade->timer = left;
+        if (fade->timer <= 0)
+            fade->timer = 1;
     } else {
         int red, green, blue;
         get_moby_color(m, &red, &green, &blue);
-        *((unsigned char *)words + 4) = (unsigned char)red;
-        *((unsigned char *)words + 5) = (unsigned char)green;
-        *((unsigned char *)words + 6) = (unsigned char)blue;
+        fade->normal[0] = red;
+        fade->normal[1] = green;
+        fade->normal[2] = blue;
     }
 }
 
@@ -2177,8 +2156,9 @@ int offset_path_index(int *count, int index, int step, int loops) {
 }
 
 INCLUDE_ASM("asm/overlays", func_L00_0025E828);
-/* Moves a distance along a path from segment *idx at offset *t, changes both, and writes the place to out. Returns 1
-   when it passed an end; `loop` goes on from the other end. */
+/* Moves a distance along a path from segment *idx at offset *t, changes both, and writes the place to out. `loop` goes
+   on from the other end. Returns 1 when it passed an end, and without `loop` also when it is at the last point.
+   BUG: without `loop` it cannot go back from the last point: it jumps to the first one. */
 int sample_path(Spline *path, float *out, int *idx, float *t, int loop, float dist) {
     float way[4];
     int passed_end = 0;
@@ -2361,9 +2341,9 @@ float get_nearest_point_on_path_piece(Quad *out, Quad *pos, Quad *a, Quad *b, fl
 extern f32 DistanceWithHeightTolerance_r(void *, void *, f32) __asm__("func_L00_0025EAC8");
 extern s32 Spline_AdvanceByDistance_r(s32 *, Quad *, s32 *, f32 *, f32, s32) __asm__("func_L00_0025E860");
 
-/* The place on a path that is nearest to `point`, with the number of its piece and how far along that it is. Returns
-   0 when the path is further than `limit`. It first walks the path in steps of `step`, then looks at the pieces
-   around the best place.
+/* The place on a path that is nearest to `point`, with the number of its piece and how far along that it is. Returns 0
+   when the path is empty, or further than `limit` and a step. It first walks the path in steps of `step`, then looks at
+   the pieces around the best place.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/math/rotations/0025d238.c, FUN_L00_0025df68. */
 s32 find_nearest_path_point(s32 *path, Quad *point, Quad *nearest, s32 *segment, f32 *fraction, s32 loops, f32 limit,
@@ -2457,7 +2437,8 @@ s32 find_nearest_path_point(s32 *path, Quad *point, Quad *nearest, s32 *segment,
 
 LINKER_REMNANT("asm/overlays", func_L00_0025F360);
 
-/* An angle between -180 and 180 degrees.
+/* An angle as one between -180 and 180 degrees. BUG: one below -180 is not brought back; -270
+   stays -270.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/math_rotations_0025d238.c, FUN_L00_0025e310. */
 f32 normalize_angle(f32 angle) {
@@ -2517,9 +2498,6 @@ int is_ammo_moby(Moby *m) {
 typedef struct {
     float f[4];
 } PlainVec; /* KEPT: not aligned, though it is copied as 16 bytes */
-typedef struct {
-    int v[6];
-} BurstColors;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float level_draw_frame_load MACRO_ADDR;
 extern float cpu_frame_load MACRO_ADDR;
@@ -2546,8 +2524,13 @@ extern void *SpawnFallingSpark_r(void *, void *, int, int, int) __asm__("func_L0
 
 /* A big explosion at a place (`pos`, or the moby when that is 0): it hits what is within `radius` (0: nothing) with
    `damage`, and makes sparks, pieces that fall and may smoke, fire and smoke, glows, a shake of the camera when it is
-   in view, a sound (-1: none) and a light (0: none, below 0: of normal size). Less of it when it is far away, or when
-   the frames take too long (`simpler`: -1 finds that out, else 1). `gold` swaps its colours. */
+   in view, a sound (-1: none) and a light (0: none, below 0: of normal size). There is less fire when it is near the
+   camera.
+
+   `size` is how fast and large it is, 1 the normal one. `glow_size` is of the three coloured glows (0: none), from gray
+   to yellow; two of them only show from further away than `glow_distance`, and when the load is below 0.95; and
+   `white_glow_size` of a white one. One of the `pieces` flies to the camera, when that is nearer than 14. With
+   `simpler` 1 it is shorter and has no light; -1 does that after a frame that took too long. `gold` swaps colours. */
 void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damage, int sparks, int fires, int smokes,
                      float glow_size, float white_glow_size, float glow_distance, float size, int sound,
                      float light_size, int shakes, int pieces, int simpler, unsigned char gold) {
@@ -2580,7 +2563,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             hit.kind = HIT_KIND_BOMB;
             hit.strength = 1;
             hit.source_class = *(unsigned short *)&m->oclass;
-            coll_sphere_mobys(radius, pos, 16, m, &hit);
+            coll_sphere_mobys(radius, pos, COLL_BOTH_SIDES, m, &hit);
         }
     }
     for (i = 0; i < sparks; i++) {
@@ -2620,12 +2603,15 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
                 SpawnFallingSpark_r(pos, &push, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
             }
             pieces = pieces - 1;
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
+            /* Leaves 10 mobys free. The US and PAL v1.00 versions do not look at that. */
             if (free_moby_slot_count < 11) {
                 pieces = 0;
             } else {
                 if (free_moby_slot_count - 10 < pieces)
                     pieces = free_moby_slot_count - 10;
             }
+#endif
             for (i = 0; i < pieces; i++) {
                 float a;
                 float b;
@@ -2660,8 +2646,8 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             fade_colors = color_swapped_burst_fade_colors_r;
             fire_size = fire_size - near * g_frame_time_r;
             fire_size = fire_size * size;
-            spawn_fire_particle(pos, &up, swap_packed_color_channels_r(colors.v[random_integer_below(6)], gold),
-                                swap_packed_color_channels_r(fade_colors.v[random_integer_below(6)], gold),
+            spawn_fire_particle(pos, &up, swap_packed_color_channels_r(colors.color[random_integer_below(6)], gold),
+                                swap_packed_color_channels_r(fade_colors.color[random_integer_below(6)], gold),
                                 size * 400000.0f, rand_range_r(scale_ticks(15), scale_ticks(20)) - simpler * 3,
                                 rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 0, 0, fire_size);
             spawn_fire_particle(pos, &up, 0x7FFFFFFF, 0xFFFFFF, size * 400000.0f,
@@ -2684,8 +2670,8 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             random.f[2] = random_float_between(-1.0f, 1.0f);
             *(VecQuad *)&velocity = *(VecQuad *)&random;
             vec_scale_to_length(&velocity, &velocity, size * (random_float_between(0.0f, 3.0f) * g_frame_time_r));
-            color = swap_packed_color_channels_r(colors.v[random_integer_below(6)], gold);
-            fade_color = swap_packed_color_channels_r(fade_colors.v[random_integer_below(6)], gold);
+            color = swap_packed_color_channels_r(colors.color[random_integer_below(6)], gold);
+            fade_color = swap_packed_color_channels_r(fade_colors.color[random_integer_below(6)], gold);
             spawn_smoke_particle(pos, &velocity, color, fade_color,
                                  rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 200000.0f);
         }
@@ -2740,9 +2726,9 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
                     beam_explosion_blast_params.radius_start = 15.0f;
                 }
                 if (gold) {
-                    mine_camera_blast(&beam_explosion_alt_color_blast_params, pos, 0, 0);
+                    spawn_flash_light(&beam_explosion_alt_color_blast_params, pos, 0, 0);
                 } else {
-                    mine_camera_blast(&beam_explosion_blast_params, pos, 0, 0);
+                    spawn_flash_light(&beam_explosion_blast_params, pos, 0, 0);
                 }
             }
         }
@@ -2769,8 +2755,9 @@ void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float ligh
         cloud_size = size * 400000.0f;
         colors = color_swapped_burst_colors_r2;
         fade_colors = color_swapped_burst_fade_colors_r2;
-        spawn_fire_particle(pos, &still, colors.v[random_integer_below(6)], fade_colors.v[random_integer_below(6)],
-                            cloud_size, random_int_between(scale_ticks(15), scale_ticks(20)),
+        spawn_fire_particle(pos, &still, colors.color[random_integer_below(6)],
+                            fade_colors.color[random_integer_below(6)], cloud_size,
+                            random_int_between(scale_ticks(15), scale_ticks(20)),
                             random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, fire_size * size);
     }
     if (m != 0) {
@@ -2802,7 +2789,7 @@ void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float ligh
             explosion_flash_descriptor.radius_min = 13.0f;
             explosion_flash_descriptor.radius_start = 13.0f;
         }
-        mine_camera_blast(&explosion_flash_descriptor, pos, 0, 0);
+        spawn_flash_light(&explosion_flash_descriptor, pos, 0, 0);
     }
 }
 
@@ -2823,8 +2810,8 @@ void spawn_small_gold_explosion(char *m, char *pos, float size, float light_size
         cloud_size = size * 500000.0f;
         colors = burst_first_color_palette;
         fade_colors = burst_second_color_palette;
-        spawn_fire_particle(pos, &still, swap_packed_color_channels(colors.v[random_integer_below(6)], 1),
-                            swap_packed_color_channels(fade_colors.v[random_integer_below(6)], 1), cloud_size,
+        spawn_fire_particle(pos, &still, swap_packed_color_channels(colors.color[random_integer_below(6)], 1),
+                            swap_packed_color_channels(fade_colors.color[random_integer_below(6)], 1), cloud_size,
                             random_int_between(scale_ticks(15), scale_ticks(20)),
                             random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, fire_size * size);
     }
@@ -2854,7 +2841,7 @@ void spawn_small_gold_explosion(char *m, char *pos, float size, float light_size
             explosion_flash_descriptor.radius_min = 13.0f;
             explosion_flash_descriptor.radius_start = 13.0f;
         }
-        mine_camera_blast(&explosion_flash_descriptor, pos, 0, 0);
+        spawn_flash_light(&explosion_flash_descriptor, pos, 0, 0);
     }
 }
 
@@ -3056,7 +3043,7 @@ int FindNearestTargetMoby(Moby *m, TargetLock *lock, float nearest) {
 
 
 /* FindNearestTargetMoby for an enemy that stays in a part of the level: nothing in the cuboids of a list of numbers
-   (n - 1 of them) counts, or, without those, nothing outside a shape of points seen from above. */
+   (cuboids_end - 1 of them) counts, or, without those, nothing outside a shape of points seen from above. */
 int FindNearestEligibleMoby(Moby *m, TargetLock *lock, float nearest, int *cuboids, int cuboids_end, float *points,
                             int point_count) {
     Hero *hero = &g_hero;
@@ -3243,7 +3230,7 @@ int pose_from_moby_space(Moby *m, Moby *carrier, float *pos, float *rot, float *
 }
 
 /* The opposite of pose_from_moby_space: a place and a rotation in the level become ones in the space of a moby. KEPT:
-   the matrix of the rotation goes into `local_rot` and on into the stack place after it. */
+   the matrix of the rotation goes into `turn` and on into rest_of_turn. */
 int pose_to_moby_space(int m, char *carrier, float *pos, float *rot, float *local_pos, float *local_rot) {
     float inverse[16];
     float way[4];
@@ -3342,7 +3329,7 @@ void grant_inventory_item(int item, int equip) {
             if (item != 0 && level_item_ids[i] == item) {
                 int j;
                 for (j = 0;; j++) {
-                    unsigned char stocked = vendor_stock[j];
+                    unsigned char stocked = vendor_stock[j]; /* 255 ends the list */
                     if ((stocked & VENDOR_STOCK_ITEM) == item || stocked == 255) {
                         vendor_stock[j] = item | VENDOR_STOCK_AMMO;
                         break;

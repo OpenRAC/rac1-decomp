@@ -1,3 +1,10 @@
+/*
+ * Quads that stand in the level: texts, and glowing pictures that face the camera. Most of it is assembly, as it
+ * cuts them at the edges of the picture.
+ *
+ * drawquad.cpp in the original source; text 0x1F7C60-0x1F9810. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/vector.h"
 #include "callees.h"
@@ -7,15 +14,13 @@
 #include "game/math/fastfunc.h"
 #include "game/render/vuchain.h"
 #include "structs/gs_packet.h"
+#include "structs/camera.h"
+#include "structs/view.h"
 
-/*
- * drawquad.cpp in the original source; text 0x1F7C60-0x1F9810.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
+/* FastIntersectVert: how far along the line between two corners the edge of the picture is. */
 ASM_FUNC("asm/handwritten/text", func_001F7C60);
 
+/* lerp_clip_vertex: the corner at that place: position, texture place and colour. */
 ASM_FUNC("asm/handwritten/text", func_001F7DD8);
 
 /* Store in dst the point on segment a-b closest to c (VU0); return its clamped 0..1 position t. */
@@ -50,51 +55,53 @@ float closest_point_on_segment(float *dst, float *a, float *b, float *c) {
     return t;
 }
 
+/* draw_world_quad_packet: draws a quad that stands in the level. */
 ASM_FUNC("asm/handwritten/text", func_001F7EF8);
 
+/* writeSetupBlock: the registers of the GS for a quad. */
 ASM_FUNC("asm/handwritten/text", func_001F84AC);
 
+/* writeGSHeader: the GIF tag before the corners. */
 ASM_FUNC("asm/handwritten/text", func_001F852C);
 
+/* ScisAndRender: cuts a quad at the edges of the picture and draws what is left. */
 ASM_FUNC("asm/handwritten/text", func_001F856C);
 
+/* draw_font_quad_packets: draws the quads of a text that stands in the level. */
 ASM_FUNC("asm/handwritten/text", func_001F8B6C);
 
+/* prepare_font_quads: works out where the letters of these texts are. */
 ASM_FUNC("asm/handwritten/text", func_001F91B8);
 
+/* A glowing picture that faces the camera. */
 typedef struct {
     Vec4f position;
-    s16 active_count;
+    s16 active_count; /* 0x10 not drawn when it is 0 or less */
     s16 alpha;
     u8 pad14[4];
-    f32 angle;
+    f32 angle; /* 0x18 */
     f32 radius_scale;
 } BillboardRecord;
-typedef struct {
-    u8 pad0[424];
-    f32 depth_offset;
-    u8 pad1AC[100];
-    f32 projection_scale;
-} BillboardViewContext;
-struct DmaTag {
-    u32 tag;
-    u32 addr;
-    u32 vif0;
-    u32 vif1;
-};
-struct TagPtr {
-    struct DmaTag *p;
-};
-extern struct TagPtr g_render_packet_cursor MACRO_ADDR;
+#define BILLBOARDS 16
+#define EFFECT_TEXTURE_GLOW 19
+#define GLOW_SIZE (32 * 16) /* 32 pixels */
+
+extern union PacketCursor g_render_packet_cursor MACRO_ADDR;
 extern char billboard_quad_header[];
-extern u8 camera_position[];
-extern BillboardViewContext view_context;
+extern u8 camera_position[]; /* CameraSystem.pos */
+extern ViewParams view_context;
 extern BillboardRecord billboard_records[];
+
+/* The matrix from the level to the screen, found from the place of the camera. */
+#define CAMERA_VIEW_MATRIX CAMERA_FROM(camera_position, pos, view_matrix)
 
 extern s32 truncate_float_to_s32(f32);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/append_billboard_batch.c, append_billboard_batch. */
-void append_billboard_batch(void) {
+/* Draws the glowing pictures (billboard_records) that always face the camera. They get smaller with the
+   distance, from 2 units to 18, where they have 6/22 of the size. One that leaves the picture is forgotten.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/append_billboard_batch.c, append_billboard_batch. */
+void draw_glow_billboards(void) {
     Vec4f projected_position;
     Vec4f clip_position;
     f32 distance;
@@ -112,7 +119,7 @@ void append_billboard_batch(void) {
     BillboardRecord *records;
 
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_ADD | GS_BLEND_FIXED(128));
-    for (record_idx = 0; record_idx < 16; record_idx++) {
+    for (record_idx = 0; record_idx < BILLBOARDS; record_idx++) {
         records = billboard_records;
         record = records + record_idx;
         if (record->active_count <= 0) {
@@ -122,53 +129,53 @@ void append_billboard_batch(void) {
         projected_position.w = 1.0f;
         distance = FastVecLength(&projected_position);
         FastVecScale(&projected_position, &projected_position, 1024.0f);
-        transform_vector(&projected_position, &projected_position, camera_position - 0x100);
-        multiply_vector_components(&clip_position, &projected_position, (char *)&view_context + 0x180);
+        transform_vector(&projected_position, &projected_position, CAMERA_VIEW_MATRIX);
+        multiply_vector_components(&clip_position, &projected_position, view_context.inverse_scale);
         if (is_vector_outside_clip(&clip_position) != 0) {
-            FastMemSet(record, 0, 32);
+            FastMemSet(record, 0, sizeof(BillboardRecord));
             continue;
         }
-        FastVecScale(&projected_position, &projected_position, view_context.projection_scale / projected_position.w);
+        FastVecScale(&projected_position, &projected_position, view_context.fog_scale / projected_position.w);
         color = (record->alpha << 24) | 0x808080;
-        x = truncate_float_to_s32(projected_position.x * 16.0f) + 0x8000;
-        y = truncate_float_to_s32(projected_position.y * 16.0f) + 0x8000;
-        packed_position =
-            ((s64)truncate_float_to_s32(projected_position.z * 0.9997f + view_context.depth_offset) << 32) |
-            ((s64)y << 16) | x;
+        x = truncate_float_to_s32(projected_position.x * 16.0f) + GS_CENTRE;
+        y = truncate_float_to_s32(projected_position.y * 16.0f) + GS_CENTRE;
+        packed_position = ((s64)truncate_float_to_s32(projected_position.z * 0.9997f + view_context.offset[2]) << 32) |
+                          ((s64)y << 16) | x;
         if (distance > 18.0f) {
             distance = 18.0f;
         } else if (distance < 2.0f) {
             distance = 2.0f;
         }
-        radius = record->radius_scale * (IntToFloat(record->alpha + 16) * 0.015625f) * ((24.0f - distance) * 16.0f);
+        radius =
+            record->radius_scale * (IntToFloat(record->alpha + 16) * (1.0f / 64.0f)) * ((24.0f - distance) * 16.0f);
         sine_offset = truncate_float_to_s32(radius * FastSin(record->angle));
         cosine_offset = truncate_float_to_s32(radius * FastCos(record->angle));
-        g_render_packet_cursor.p->tag = 0x10000009;
-        g_render_packet_cursor.p->addr = 0;
-        g_render_packet_cursor.p->vif0 = 0;
-        g_render_packet_cursor.p->vif1 = 0x50000009;
-        tag = g_render_packet_cursor.p;
-        g_render_packet_cursor.p = tag + 1;
+        g_render_packet_cursor.tag->tag = DMA_CNT(9);
+        g_render_packet_cursor.tag->addr = 0;
+        g_render_packet_cursor.tag->vif0 = 0;
+        g_render_packet_cursor.tag->vif1 = VIF_DIRECT(9);
+        tag = g_render_packet_cursor.tag;
+        g_render_packet_cursor.tag = tag + 1;
         qcopy(tag + 1, billboard_quad_header);
         packet_words = (s64 *)(tag + 2);
-        g_render_packet_cursor.p = tag + 2;
-        packet_words[0] = 5;
-        packet_words[1] = GetEffectTex(19);
-        packet_words[2] = 340;
+        g_render_packet_cursor.tag = tag + 2;
+        packet_words[0] = GS_CLAMP_EDGE;
+        packet_words[1] = GetEffectTex(EFFECT_TEXTURE_GLOW);
+        packet_words[2] = GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURE | GS_PRIM_BLEND | GS_PRIM_UV;
         packet_words[3] = color;
-        packet_words[4] = 0;
+        packet_words[4] = GS_UV(0, 0);
         packet_words[5] = packed_position + (cosine_offset << 16) + sine_offset;
         packet_words[6] = color;
-        packet_words[7] = 0x200;
+        packet_words[7] = GS_UV(GLOW_SIZE, 0);
         packet_words[8] = packed_position + (-sine_offset << 16) + cosine_offset;
         packet_words[9] = color;
-        packet_words[10] = 0x2000000;
+        packet_words[10] = GS_UV(0, GLOW_SIZE);
         packet_words[11] = packed_position + (sine_offset << 16) - cosine_offset;
         packet_words[12] = color;
-        packet_words[13] = 0x2000200;
+        packet_words[13] = GS_UV(GLOW_SIZE, GLOW_SIZE);
         packet_words[14] = packed_position + (-cosine_offset << 16) - sine_offset;
         packet_words[15] = 0;
-        g_render_packet_cursor.p = (struct DmaTag *)((u8 *)g_render_packet_cursor.p + 0x80);
+        g_render_packet_cursor.tag = (struct DmaTag *)(g_render_packet_cursor.bytes + 128);
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
 }

@@ -5,7 +5,9 @@
 
 #include "common.h"
 
-extern void func_L06_002E7578(char *);
-extern void select_hero_or_gadgebot_target(float, void *, void *);
+struct Moby;
+
+extern void infobot_appear(struct Moby *);
+extern void select_hero_or_gadgebot_target(struct Moby *, struct Moby **, f32);
 
 #endif /* OVERLAYS_SHARED_GADGEBOT_CONTAINERS_AND_FROG_H */

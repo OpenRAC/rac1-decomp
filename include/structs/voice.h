@@ -2,6 +2,7 @@
 #define STRUCTS_VOICE_H
 
 #include "common.h"
+#include "structs/cuboid.h"
 #include "structs/vector.h"
 
 struct Moby;
@@ -20,7 +21,7 @@ typedef struct VoicePoolRow {
     s32 volume;
     s32 pitch_bend;
     struct Moby *owner;
-    s32 reserved8C;
+    s32 owner_context; /* a SoundUpdater that plays it (assumed to be 0 for others) */
     Vec4f position;
 } VoicePoolRow;
 
@@ -40,7 +41,7 @@ typedef struct VoiceDefinition {
 
 /* VoiceDefinition.sound_flags */
 enum SoundFlags {
-    SOUND_SQUARE_FALLOFF = 1, /* the volume goes with the square of the distance */
+    SOUND_SQUARE_FALLOFF = 1, /* the volume falls with the square of what is left to `far`, else in a line */
     SOUND_THROUGH_WALLS = 2,
     SOUND_SAME_FROM_WATER = 4, /* not softer above the water when the camera is in it */
     SOUND_SAME_PITCH_IN_WATER = 8
@@ -85,7 +86,7 @@ typedef struct SoundVoice {
     s32 volume; /* 0x10 */
     s32 pitch_bend;
     struct Moby *moby; /* 0x18 */
-    s32 owner_context;
+    s32 owner_context; /* 0x1C the sound box that plays it (SoundUpdater *), else 0 */
     Vec4 position; /* 0x20 */
     Vec4 position_offset; /* 0x30 */
     u32 occlusion_history_position; /* 0x40 */
@@ -95,18 +96,23 @@ typedef struct SoundVoice {
 
 /* SoundVoices.reverb_commands: what sound_update sends next. */
 enum ReverbCommand {
-    REVERB_SET = 0x3, /* the same as REVERB_ON (assumed) */
+    REVERB_NEW_TYPE = 0x1,
+    REVERB_NEW_DELAY = 0x2, /* the delay or the feedback */
+    REVERB_SET = REVERB_NEW_TYPE | REVERB_NEW_DELAY, /* either of the two: all the stored values go out */
     REVERB_AUTO = 0x4, /* goes to the depth by itself */
     REVERB_OFF = 0x8,
     REVERB_ON = 0x10 /* with the stored values */
 };
 
-/* Something that plays sounds by itself. */
+/* A box in the level that has a sound, an echo or a change of the music (src/overlays/shared/music_box_voices.c). */
 typedef struct SoundUpdater {
-    u8 pad00[4];
+    s32 type; /* 0x00 the low half is what it is, the high half its row in sound_box_updates */
     void (*update)(struct SoundUpdater *); /* 0x04 */
-    u8 pad08[136];
+    void *vars; /* 0x08 each kind has its own */
+    f32 reach; /* 0x0C from the middle of the box: how far away one hears it (about: along the diagonal) */
+    LevelCuboid box; /* 0x10 */
 } SoundUpdater;
+typedef char sound_updater_size[(sizeof(SoundUpdater) == 144) ? 1 : -1];
 
 /* The volume groups of the sound driver: index of SoundVoices.group_volume. */
 enum VolumeGroup {
@@ -124,16 +130,17 @@ typedef struct SoundVoices {
     s32 listener_history_position; /* 0x040 */
     s32 bank_loads; /* 0x044 1 while a bank of sounds comes from the disc */
     s32 group_volume[6]; /* 0x048 enum VolumeGroup */
-    s32 pad60;
+    struct SoundUpdater *reverb_owner; /* 0x060 the box that set the reverb */
     s32 reverb_depth; /* 0x064 */
     u8 reverb_type;
     u8 reverb_delay;
     u8 reverb_feedback;
     u8 reverb_commands; /* 0x06B ReverbCommand */
-    s32 pending_commands; /* 0x06C */
+    struct Moby
+        *probe_ignore; /* 0x06C (sound_probe_ignore) this moby does not dampen sounds; sound_update forgets it */
     SoundVoice voices[VOICE_COUNT]; /* 0x070 */
     s32 updater_count; /* 0xD90 */
-    struct SoundUpdater *updaters; /* 0xD94 the ambient sounds of the level (assumed) */
+    struct SoundUpdater *updaters; /* 0xD94 the boxes of the level */
     s32 occlusion_frame; /* 0xD98 when occlusion_samples was made */
     s32 padD9C;
     Vec4f occlusion_samples[6]; /* 0xDA0 places around the camera */

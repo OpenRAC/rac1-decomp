@@ -24,7 +24,7 @@ typedef struct HoverboardVars {
 enum HoverboardState {
     HOVERBOARD_WAITS = 0, /* for the hero to come near */
     HOVERBOARD_RIDDEN = 1,
-    HOVERBOARD_STATE_2 = 2 /* nothing sets it */
+    HOVERBOARD_STATE_2 = 2 /* the board of another racer, who moves it (spawn_racer_hoverboard) */
 };
 
 /* Moby.command of the hoverboard. The hero's movement sets it each frame; the board takes it back to 0. */
@@ -32,6 +32,14 @@ enum HoverboardCommand {
     HOVERBOARD_GLIDES = 0,
     HOVERBOARD_BOOSTS = 1, /* a bigger exhaust */
     HOVERBOARD_CRASHED = 2 /* or fell into water: no exhaust */
+};
+
+/* Moby.command of the moby that gives the prize of a race (HoverboardVars.prize_giver): the race girl of Rilgar and the
+   CEO of Kalebo III */
+enum RaceCommand {
+    RACE_WON = 1, /* and no prize yet (update_hero_hoverboard_race_progress) */
+    RACE_ENDED = 2, /* nothing found sends it */
+    RACE_AGAIN = 3 /* chosen in the box after a race (freeze.c) */
 };
 
 /* Variables of the rings and the boost pads. Their Moby.command counts down the frames until they work again for the
@@ -53,7 +61,7 @@ typedef struct HoverboardRacerBoost {
     s32 boost_cooldown; /* 0x264 frames until a ring or a pad works again for it */
 } HoverboardRacerBoost;
 
-/* Variables of the rocket that the hero fires in a race (class ROCKET_1475, homing_projectile_update). */
+/* Variables of the rocket that the hero fires in a race (class ROCKET_1475, race_rocket_update). */
 typedef struct RaceRocketVars {
     Moby *owner; /* 0x00 the launcher; it cannot hit this moby */
     s16 life; /* 0x04 frames left */

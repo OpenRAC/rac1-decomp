@@ -8,11 +8,12 @@ Check the C in src/ against another version, function by function (docs/build/ve
 
 The C is compiled once, by the primary build (tools/build_sn.sh for the executable's objects in
 build-sn/{core,game,libgcc}, tools/gen_progress_report.py for every file of src/overlays/ in
-build-sn/overlays/report/), with each file's own flags (config/file_cflags.txt): a file builds to
-the same object whatever version it is checked against, so a function matches another version
-only if the code retail has there is what that file's C compiles to. Version-specific C
-(src/versions/<K>/, only where the bytes differ) is compiled the same way by this tool
-(tools/try_func.py's pipeline and the flags of the file it stands in for).
+build-sn/overlays/report/), with each file's own flags (config/file_cflags.txt). A function matches
+another version only if the code retail has there is what that file's C compiles to. Two kinds of
+file have an object for each version (tools/version_src.py build, the same pipeline and flags): one
+that asks for the version (`#if defined(VERSION_JP)`, in it or in a header it includes), and one with
+version-specific C (src/versions/<K>/, only where too much differs). Every function of such a file is
+checked from the version's object.
 
 Each C function is placed where the version has its counterpart (config/versions/<K>/functions.tsv)
 and every relocation in it is resolved and applied as the primary's checkers do
@@ -41,7 +42,8 @@ map.tsv (committed; names, places, verdicts): name, source file, status, place, 
   asm       original assembly (handwritten, linker remnant) of the primary whose counterpart has
             the same bytes: finished here too
   absent    no counterpart in this version
-  copy      version-specific C for a function whose shared C matches here too (the sync check fails)
+  copy      version-specific C for a function whose shared C matches here too, or that has the
+            shared C's text (the sync check fails)
 """
 import argparse
 import bisect
@@ -152,7 +154,7 @@ class Table:
                         self.observe(sp, pa, xa, e["size"])
         for sp in self.funcs:
             self.funcs[sp].sort()
-        self.sorted_obs = {}
+        self.sorted_obs, self.near_obs = {}, {}
         for sp, cnt in self.obs.items():
             best = {}
             for (pa, xa), n in cnt.items():
@@ -160,6 +162,10 @@ class Table:
                     best[pa] = (xa, n)
             keys = sorted(best)
             self.sorted_obs[sp] = (keys, [best[k][0] - k for k in keys])
+            # A pair of main-segment and resident address is right for itself (that code uses something else here),
+            # but its offset says nothing about the addresses around it.
+            near = [k for k in keys if (k >= PAL_MAIN) == (best[k][0] >= self.x_main)]
+            self.near_obs[sp] = (near, [best[k][0] - k for k in near])
 
     def observe(self, sp, pa, xa, size):
         pb = code_bytes(versions.PRIMARY, sp, pa, size)
@@ -258,6 +264,10 @@ class Table:
         k = bisect.bisect_left(keys, addr)
         if k < len(keys) and keys[k] == addr:
             return addr + deltas[k]
+        keys, deltas = self.near_obs[sp]
+        if not keys:
+            return None
+        k = bisect.bisect_left(keys, addr)
         lo = k - 1 if k else None
         hi = k if k < len(keys) else None
         if lo is not None and hi is not None:
@@ -542,33 +552,46 @@ def canonical_place(e):
     return places[0]
 
 
-def check_one(v, table, name, src, entry, show=False):
-    """(status, closeness) of NAME's C against V at ENTRY's place."""
+@functools.lru_cache(None)
+def version_files(key):
+    """The shared files with an object of their own for this version (tools/version_src.py)."""
+    import version_src
+    return frozenset(version_src.version_files(versions.get(key)))
+
+
+def version_object(v, src):
+    return f"build-sn/versions/{v.key}/src/{src[:-2]}/obj.o"
+
+
+def check_one(v, table, name, src, entry, show=False, obj=None):
+    """(status, closeness) of NAME's C against V at ENTRY's place. OBJ: check it from this object."""
+    versioned = src.startswith("src/versions/") or src in version_files(v.key)
     # the first place of this version's in a program where the primary has the function too
     # (an entry can be the executable's here and a level's there)
     mine = sorted(entry["places"], key=lambda p: (-1 if p[0] == "boot" else p[0], p[1]))
     own = name.startswith(f"func_{v.tag}_")     # code only this version has: placed at its own address
-    if src.startswith("src/versions/") and not {p[0] for p in mine} & {p[0] for p in primary_places().get(name, [])}:
-        own = True      # version-specific C of a function this version has only in other programs
+    if versioned and not {p[0] for p in mine} & {p[0] for p in primary_places().get(name, [])}:
+        own = True      # this version's object, and a function this version has only in other programs
     theirs_sp = {p[0] for p in primary_places().get(name, [])}
     sp, xa = next((p for p in mine if p[0] in theirs_sp), mine[0])
     canon = min(primary_places().get(name, [(sp, 0)]), key=lambda p: (-1 if p[0] == "boot" else p[0], p[1]))[0]
-    if sp != canon and not v.primary and not own and not src.startswith("src/versions/"):
-        # the C names its symbols as its canonical place (the executable, or its lowest level) sees
-        # them; this version has the code only elsewhere, its copy there is another function
-        return "differs", 0.0, f"the code differs at the primary's canonical place ({canon})"
+    # The C names its symbols as its canonical place (the executable, or its lowest level) sees them. This version can
+    # have the code only elsewhere; where the C does not build it there, it is another function, not a tool problem.
+    elsewhere = sp != canon and not v.primary and not own and not src.startswith("src/versions/")
     pp = [(sp, xa)] if own else [p for p in primary_places().get(name, []) if p[0] == sp]
     if not pp:
         # the counterpart is not at the same kind of place (an executable function in a level)
-        return "nomatch", 0.0, "no place of the primary's in the same program"
+        return "differs" if elsewhere else "nomatch", 0.0, "no place of the primary's in the same program"
     pal_addr = sorted(a for _, a in pp)[0]
     idx = object_index()
     real = linked_real_names().get(name, name)
     cands = idx.get(real, []) or idx.get(name, [])
-    if name in EXTRA_OBJECTS:
-        cands = [(EXTRA_OBJECTS[name], 0, 0)]
+    if obj or name in EXTRA_OBJECTS:
+        cands = [(obj or EXTRA_OBJECTS[name], 0, 0)]
     elif src.startswith("src/versions/"):
         cands = [c for c in cands if c[0].startswith(f"build-sn/versions/{v.key}/src/")]
+    elif versioned:
+        cands = [c for c in cands if c[0] == version_object(v, src)]
     else:
         cands = [c for c in cands if not c[0].startswith("build-sn/versions/")]
     if real != name:
@@ -576,9 +599,9 @@ def check_one(v, table, name, src, entry, show=False):
     if not cands:
         return "nomatch", 0.0, "no object defines it"
     best = None
-    for obj, _val, size in cands:
+    for path, _val, size in cands:
         try:
-            ours, masked, size, unresolved = relocate(obj, real, sp, pal_addr, table, table.x_gp,
+            ours, masked, size, unresolved = relocate(path, real, sp, pal_addr, table, table.x_gp,
                                                       code_bytes(v, sp, xa, entry["size"] + 64),
                                                       x_base=xa if own else None)
         except Exception as ex:          # noqa: BLE001  (an object this tool cannot place)
@@ -609,7 +632,30 @@ def check_one(v, table, name, src, entry, show=False):
                         print(f"  +{i:4x}  ours {da:40s} {v.key} {db}")
         if best is None or (r[0] == "refs", r[1]) > (best[0] == "refs", best[1]):
             best = r
+    if elsewhere:
+        return "differs", 0.0, f"the code differs at the primary's canonical place ({canon})"
     return best
+
+
+def plain(text):
+    """C without its comments and white space."""
+    return re.sub(r"\s+", "", re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S))
+
+
+def is_copy(v, table, name, own, shared, entry):
+    """Whether the shared C builds NAME for this version, so that its OWN definition is not needed."""
+    import try_func
+    import version_src
+    if shared in version_files(v.key) and version_src.asks_version(shared):
+        # The shared text can fail to compile without the version's other definitions. The same text is a copy anyway.
+        _, _, first, last = try_func.find_stub(name)
+        lines = Path(shared).read_text(errors="replace").splitlines()[first:last + 1]
+        if plain("\n".join(lines)) == plain(Path(own).read_text(errors="replace")):
+            return True
+        obj = version_src.shared_dir(v).relative_to(ROOT) / shared[:-2] / "obj.o"
+        return obj.exists() and check_one(v, table, name, shared, entry, obj=str(obj))[0] == "match"
+    built = [c[0] for c in object_index().get(name, []) if not c[0].startswith("build-sn/versions/")]
+    return any(check_one(v, table, name, shared, entry, obj=o)[0] == "match" for o in built)
 
 
 def joined_size(v, name, entry, csize):
@@ -643,14 +689,15 @@ def run(v, only=None, show=False):
             status, close, note = "absent", 0.0, ""
         elif name in asm and name not in names and name not in overrides:
             status, close, note = ("asm", 100.0, "") if e["same"] or name in remnants else ("differs", 0.0, "")
-        elif not e["same"] and name not in overrides:
+        elif not e["same"] and name not in overrides and src not in version_files(v.key):
             status, close, note = "differs", 0.0, ""
         else:
             status, close, note = check_one(v, table, name, src, e, show)
+            if name not in overrides and not e["same"] and status == "nomatch":
+                status, close = "differs", 0.0      # not the shared code, as in a file every version shares
             if name in overrides and name in names:
                 # version-specific C only where the shared C cannot build this version's bytes
-                shared = check_one(v, table, name, names[name], e)
-                if shared[0] == "match":
+                if is_copy(v, table, name, src, names[name], e):
                     status, note = "copy", "the shared C in %s matches here too" % names[name]
         if only:
             print(f"{name}: {status} {note} ({src})")
@@ -662,11 +709,12 @@ def run(v, only=None, show=False):
         st = next((r[2] for r in rows if r[0] == owner), None)
         if st is None:
             continue
+        built = owner in overrides or names.get(owner) in version_files(v.key)
         have = {r[0] for r in rows}
         for p in pieces:
             if p in ents and p not in have:
-                # version-specific C of the owner was compared over the pieces too
-                piece = "joined" if st in ("match", "asm") and (ents[p]["same"] or owner in overrides) else ("differs" if st != "absent" else st)
+                # this version's own object of the owner was compared over the pieces too
+                piece = "joined" if st in ("match", "asm") and (ents[p]["same"] or built) else ("differs" if st != "absent" else st)
                 rows.append((p, "-", piece, fmt_place(canonical_place(ents[p])), ents[p]["size"],
                              100.0 if piece == "joined" else 0.0))
                 counts[piece] += 1

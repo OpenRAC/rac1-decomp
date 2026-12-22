@@ -5,17 +5,17 @@
 
 #include "common.h"
 
-extern void PauseAllSounds(int);
+extern void open_pause_menu(int);
 extern int acquire_menu_stream_buffer(int);
-extern void clear_scene_state_buffers(void);
+extern void clear_level_moby_states(void);
 extern void *create_menu_preview_moby(int);
 extern int delete_moby(int);
-extern void enter_main_menu(void);
-extern void load_level_zero_preserving_progress(int);
-extern void render_level_effects_and_screen_sprites(void);
+extern void open_title_menu(void);
+extern void start_challenge_mode(int);
+extern void draw_title_menu_pages(void);
 extern void reset_active_camera_position_and_basis(void);
-extern void submit_graphics_setup_command_stream(u8 *);
-extern void tick_space_transition(void);
-extern void update_menu_system(void);
+extern void draw_shadow_volumes(u8 *);
+extern void count_play_time(void);
+extern void update_title_menu(void);
 
 #endif /* GAME_UI_PAUSE_H */

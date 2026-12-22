@@ -1,13 +1,13 @@
+/*
+ * Reads a film from the disc.
+ *
+ * movie/strfile.cpp in the original source; text 0x23CE18-0x23CEC8. Name and boundary from the NTSC split of this
+ * game, mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/misc.h"
 #include "core/cdvd/callbacks.h"
 #include "core/cdvd/read.h"
-
-/*
- * movie/strfile.cpp in the original source; text 0x23CE18-0x23CEC8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 #include "structs/movie.h"
 #include "structs/disc.h"
@@ -39,7 +39,7 @@ int read_cd_stream_sectors(void *file, int dest, int bytes, int no_wait) {
     sce_cd_read(((StrFile *)file)->sector, sectors, dest, &mode);
     if (no_wait == 0) {
         ((StrFile *)file)->sector = ((StrFile *)file)->sector + sectors;
-        sce_cd_sync_s(0);
+        sce_cd_sync(0);
         done = bytes;
     }
     return done;

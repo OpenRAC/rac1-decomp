@@ -11,6 +11,9 @@
  * among them; the linker dead-stripped what the game does not call).
  * Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like the prebuilt
  * libvu0.a.
+ *
+ * Used by the hero's animation code, the vendor's menu, space.c and the level
+ * transitions. Most of the game has its own VU0 code instead.
  */
 
 LINKER_REMNANT("asm/remnants/core_text", func_001252A0);

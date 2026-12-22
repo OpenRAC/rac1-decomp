@@ -1,3 +1,10 @@
+/*
+ * What the program does once, before anything else: InitOnce starts the hardware, the drivers and the libraries,
+ * and InitMemSlots divides the memory behind the program. startlevel (bmain.c) calls it.
+ *
+ * initonce.cpp in the original source; text 0x201E10-0x202260. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "ee_timer.h"
 #include "callees.h"
@@ -8,6 +15,7 @@
 #include "core/gs/dma_and_sync_v.h"
 #include "core/startup/permcb.h"
 #include "structs/disc.h"
+#include "structs/gs_packet.h"
 #include "structs/level_memory.h"
 #include "game/render/draw.h"
 #include "game/render/vuchain.h"
@@ -22,20 +30,15 @@
 #include "core/mpeg/ipu.h"
 #include "core/sif/reset_iop.h"
 #include "core/storage/wad.h"
+#include "core/cdvd/commands.h"
+#include "core/gs/gparam.h"
 #include "game/system/init.h"
 #include "game/system/bloaders.h"
-
-/*
- * initonce.cpp in the original source; text 0x201E10-0x202260.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern char image_end_round_16k[];
 extern int current_vu_chain MACRO_ADDR;
 extern LevelMemory level_resource_buffers;
 
-#define MEMORY_START(end_of_program) ((int)(end_of_program) & 0xFFFFC000) /* a multiple of 16384 */
 #define HUD_MEMORY 0x64000
 #define CLASS_BUFFERS_SIZE 0x30000
 #define DEBUG_MEMORY 0x7000000 /* what only the machines of the developers had */
@@ -80,27 +83,12 @@ extern char loaded_irx_modules_message[]; /* "loaded irx modules\n" */
 extern int g_game_language MACRO_ADDR;
 extern char unsupported_lang_message[]; /* "Unsupported language %d\n" */
 
-/* A part of a file. */
-typedef struct FilePart {
-    int offset;
-    int size;
-} FilePart;
-
-/* The drivers for the IOP, in one file. */
-typedef struct IopModules {
-    char pad00[112];
-    FilePart modules[9]; /* 0x70 */
-} IopModules;
-
 #define LOAD_IOP_MODULE(n) \
-    LoadIRXModule((void *)(files->modules[n].offset + (int)files), (void *)(int)files->modules[n].size)
+    LoadIRXModule((void *)(files->iop_modules[n].offset + (int)files), (void *)(int)files->iop_modules[n].size)
 
 #define MEMORY_END D_1FF8000
 #define VOLUME_SECTOR 289
 #define VOLUME_REGION 51 /* a letter in that sector: 'N' for a disc for NTSC (assumed) */
-#define GS_MODE_NTSC 2
-#define GS_MODE_PAL 3
-#define CHAIN_SIZE 0x160000 /* select_level_vu_chain sets it for each level later */
 
 /* What sce_scf_get_language returns. */
 enum SystemLanguage {
@@ -127,13 +115,13 @@ void InitOnce(void) {
     unsigned char buf[2048];
     char *packed;
     int base;
-    IopModules *files;
+    BootArchive *files;
     int is_pal;
     int language;
 
-    reset_vif1_gif();
+    sceGsResetPath();
     sceDmaReset(1);
-    sce_cd_init(0);
+    sce_cd_init(CDVD_INIT);
     sce_cd_disk_ready(0);
     do {
     } while (sce_sif_reboot_iop(iop_reboot_image_path) == 0);
@@ -145,7 +133,7 @@ void InitOnce(void) {
     disable_interrupts();
     sce_sif_init_iop_heap();
     enable_interrupts();
-    sce_cd_init(0);
+    sce_cd_init(CDVD_INIT);
     sce_cd_disk_ready(0);
     sce_cd_mmode(2);
     sce_fs_reset();
@@ -156,19 +144,21 @@ void InitOnce(void) {
     pause_action_list_mode = pal_mode = is_pal;
     memcard_get_name(buf);
 
-    sceGsResetGraph(0, 1, (pal_mode != 0) ? GS_MODE_PAL : GS_MODE_NTSC, 0);
+    sceGsResetGraph(GS_RESET_ALL, 1, (pal_mode != 0) ? GS_MODE_PAL : GS_MODE_NTSC, 0);
     InitDma();
     SetPalMode();
     VU0_loadMicroProgram(&vu0_micro_program);
-    load_disc_sectors_into_global_buffer();
+    load_disc_table();
 
+    /* The packed file goes to the end of the memory, and unpacks to where the levels come later. */
     base = MEMORY_START(image_end_round_16k);
-    files = (IopModules *)(base + 2 * CHAIN_SIZE);
-    packed = MEMORY_END - (disc_table.iop_modules.size << 11);
+    files = (BootArchive *)(base + BOOT_ARCHIVE_OFFSET);
+    packed = MEMORY_END - (disc_table.iop_modules.size << SECTOR_LOG2);
     wad_GetSectors_FiiPv(disc_table.iop_modules.sector, disc_table.iop_modules.size, packed);
     flush_cache(0);
     fast_decompress(packed, files);
     flush_cache(0);
+    /* Number 5 is asked for twice, and 6 comes last; why is not known. */
     LOAD_IOP_MODULE(0);
     LOAD_IOP_MODULE(1);
     LOAD_IOP_MODULE(2);
@@ -184,7 +174,7 @@ void InitOnce(void) {
     sce_cd_disk_ready(0);
     init_pads();
     sceGsSyncVCallback(vsync_callback);
-    current_vu_chain = CHAIN_SIZE;
+    current_vu_chain = BOOT_CHAIN_SIZE;
     InitMemSlots();
     sce_cd_disk_ready(0);
     memcard_Init();

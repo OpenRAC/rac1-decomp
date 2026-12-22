@@ -1,3 +1,6 @@
+/* The first PAL version, where the numbers for hits and jumps are at other places. It has no quick drops of
+   the bolts near height 248 and keeps all birds of a crowd, and side_timer has 32 bits. The shared one, in
+   src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
 extern void InitKnockback(void *, void *, float, int, int, int);
 extern float D_E1_L13_00161314 SDATA(D_E1_L13_00161314);
 extern float D_E1_L13_00161310 SDATA(D_E1_L13_00161310);
@@ -5,789 +8,698 @@ extern float D_E1_L13_00161318 SDATA(D_E1_L13_00161318);
 extern float D_E1_L13_0016131C SDATA(D_E1_L13_0016131C);
 extern short D_E1_L13_00161320;
 extern int D_E1_L13_00161330[] MACRO_ADDR;
-/* The PAL v1.00 version. The shared one, in src/overlays/l13_gemlik/turrets_and_fighter_jet.c, says what it does. */
-void robosquawker_update(Moby *m) {
-    RsVars *v;
-    RsVec old;
-    RsTarget tgt;
-    RsVec va;
-    RsVec vb;
-    RsVec vc;
-    int hits;
-    float dmg;
-    float ang;
-    float h;
-    float out;
-    RsHit *hit;
-    RsTargetMoby *tm;
+void robosquawker_update(Moby *moby) {
+    RobosquawkerVars *vars;
+    PlainVec old_pos;
+    TargetLock target;
+    PlainVec way; /* also the push of a hit */
+    PlainVec place; /* where it goes */
+    PlainVec from_home; /* from its home to the target */
+    int result;
+    float damage;
+    float yaw;
+    float speed;
+    float time;
+    HitMessage *hit;
+    Moby *target_moby;
 
-    v = (RsVars *)m->pvars;
-    Manipulator_ApplyScale(2.5f, (int)m, 0, v->x230);
-    if (m->visible != 0) {
-        if (fast_vec_dist(&m->pos, gemlik_camera_pos) < 28.0f) {
-            set_ground_height_band(m);
-            m->shadow_range = 22;
+    vars = (RobosquawkerVars *)moby->pvars;
+    apply_big_head_cheat(2.5f, (int)moby, 0, &vars->size);
+    if (moby->visible != 0) {
+        if (fast_vec_dist(&moby->pos, gemlik_camera_pos) < 28.0f) {
+            set_ground_height_band(moby);
+            moby->shadow_range = 22;
         }
     }
-    if (gemlik_game_mode == 2) {
-        m->collision = 0;
-        m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
+    if (gemlik_game_mode == GAME_MODE_CUTSCENE) {
+        moby->collision = 0;
+        moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         return;
     }
-    m->collision = *(int *)(((char *)m->pclass) + 16);
-    m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
-    FindNearestTargetMoby(m, &tgt, v->f1FC + 4.0f);
-    tm = tgt.moby;
-    if (tm == 0 || (v->h214 == 0 && v->w22C != -1 && is_point_in_cuboid(&tgt, v->w22C) == 0)) {
-        tgt.moby = 0;
-        tm = 0;
-        qzero(&tgt);
+    moby->collision = moby->pclass->collision;
+    moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
+    FindNearestTargetMoby(moby, &target, vars->range + 4.0f);
+    target_moby = target.moby;
+    if (target_moby == 0 ||
+        (vars->alert_timer == 0 && vars->target_area != -1 && is_point_in_cuboid(&target, vars->target_area) == 0)) {
+        target.moby = 0;
+        target_moby = 0;
+        qzero(&target);
     }
-    qcopy(&old, &m->pos);
-    if (v->w38 != 0) {
-        v->h214 = scale_ticks(240);
+    qcopy(&old_pos, &moby->pos);
+    if (vars->info.taunter != 0) {
+        vars->alert_timer = scale_ticks(240);
     }
-    v->w38 = 0;
-    FastDecTimer(&v->h208);
-    if (m->state != 0) {
-        if (FastDecTimer(&v->h214) != 0) {
-            v->f1FC = v->v1D0.f[3];
+    vars->info.taunter = 0;
+    FastDecTimer(&vars->unk_208);
+    if (moby->state != SQUAWKER_STARTS) {
+        if (FastDecTimer(&vars->alert_timer) != 0) {
+            vars->range = vars->home.f[3];
         } else {
-            v->f1FC = v->f200;
+            vars->range = vars->alert_range;
         }
     }
-    dmg = 0.0f;
-    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
-    ComputeHitResponse(m, hit, &v->f20, 0, &hits, &dmg, 0, 4);
-    FastDecTimer(&v->h26);
-    if (v->h26 < scale_ticks(45) && hit != 0 && m->state != 99) {
-        if ((*(unsigned short *)&hit->src->oclass) >= 176 && (*(unsigned short *)&hit->src->oclass) <= 177 &&
-            v->h26 != 0) {
-            hit->f2C = 0.0f;
+    damage = 0.0f;
+    hit = MobyGetHitMessage(moby, HIT_HURTS_ENEMIES, 0);
+    ComputeHitResponse(moby, hit, &vars->info.health, 0, &result, &damage, 0, HIT_WEIGHT_OF_TARGET);
+    FastDecTimer(&vars->info.hurt_timer);
+    /* after a hit it cannot be hurt for the first quarter of a second */
+    if (vars->info.hurt_timer < scale_ticks(45) && hit != 0 && moby->state != SQUAWKER_DIES) {
+        if (((Moby *)hit->source)->oclass >= MOBY_CLASS_PYROCITOR &&
+            ((Moby *)hit->source)->oclass <= MOBY_CLASS_TESLA_CLAW && vars->info.hurt_timer != 0) {
+            /* these two go on hitting: only the first one counts */
+            hit->damage = 0.0f;
         }
-        if (m->group != 255) {
-            alert_group_e81e0(m->group, 1);
-        }
-        if (hit->f2C != 0.0f) {
-            ang = fast_atan2(m->pos.x - tgt.pos.f[0], m->pos.y - tgt.pos.f[1]);
-            v->f148 = 0.5f;
-            v->w140 = 514;
-            v->f20 -= hit->f2C;
-            v->f130 = 0.0055f;
-            v->f134 = 0.0011f;
-            v->f138 = D_E1_L13_00161314 * g_frame_time;
-            v->f13C = D_E1_L13_00161310 * g_frame_time;
-            v->w144 = 9;
-            v->b15D = 0;
-            if (v->f20 <= 0.0f) {
-                m->flags &= ~MOBY_IS_TARGET;
-                v->f138 = g_frame_time * 10.0f;
-                v->f13C = g_frame_time * 5.5f;
-                va = hit->pos;
-                split_hit_push(&va, &ang, &v->f138, &v->f13C);
-                InitKnockback(m, v->x120, ang, (rand() & 1) + 9, 1, 0);
-                v->f170 = 11.0f;
-                v->f174 = 18.0f;
-                m->state = 99;
-                release_robosquawker_particle((Level13VendorMoby *)v);
-                v->x110[7] = 120;
-                StartColorFade(m, (short *)v->x110);
-                SetDeathBits(m, 0, -1);
+        ALERT_GROUP(SQUAWKER_ATTACK);
+        if (hit->damage != 0.0f) {
+            yaw = fast_atan2(moby->pos.x - target.pos.f[0], moby->pos.y - target.pos.f[1]);
+            vars->knock.height = 0.5f;
+            vars->knock.radius = 514;
+            vars->info.health -= hit->damage;
+            vars->knock.gravity = 0.0055f;
+            vars->knock.drag = 0.0011f;
+            vars->knock.speed = D_E1_L13_00161314 * g_frame_time;
+            vars->knock.rise_speed = D_E1_L13_00161310 * g_frame_time;
+            vars->knock.flags = 9;
+            vars->knock.unk_3D = 0;
+            if (vars->info.health <= 0.0f) {
+                moby->flags &= ~MOBY_IS_TARGET;
+                vars->knock.speed = g_frame_time * 10.0f;
+                vars->knock.rise_speed = g_frame_time * 5.5f;
+                way = *(PlainVec *)&hit->push;
+                split_hit_push(&way, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                InitKnockback(moby, &vars->knock, yaw, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                vars->knock.top_anim_time = 11.0f;
+                vars->knock.land_anim_time = 18.0f;
+                moby->state = SQUAWKER_DIES;
+                release_robosquawker_beam(vars);
+                vars->fade.color[0] = 120;
+                StartColorFade(moby, &vars->fade);
+                SetDeathBits(moby, 0, -1);
             } else {
-                va = hit->pos;
-                split_hit_push(&va, &ang, &v->f138, &v->f13C);
-                InitKnockback(m, v->x120, ang, (rand() & 1) + 9, 1, 0);
-                v->f170 = 5.0f;
-                v->f174 = 10.0f;
-                m->state = 6;
-                release_robosquawker_particle((Level13VendorMoby *)v);
-                *(unsigned char *)&v->x110[7] = 250;
-                v->h26 = scale_ticks(60);
-                StartColorFade(m, (short *)v->x110);
+                way = *(PlainVec *)&hit->push;
+                split_hit_push(&way, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                InitKnockback(moby, &vars->knock, yaw, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                vars->knock.top_anim_time = 5.0f;
+                vars->knock.land_anim_time = 10.0f;
+                moby->state = SQUAWKER_IS_THROWN;
+                release_robosquawker_beam(vars);
+                vars->fade.color[0] = 250;
+                vars->info.hurt_timer = scale_ticks(60);
+                StartColorFade(moby, &vars->fade);
             }
         }
     }
-    m->hit_slot = 255;
-    switch (m->state) {
-        case 0:
-            qcopy(&v->v1D0, &m->pos);
-            v->v1D0.f[3] = v->f1FC;
-            if (v->h20A != 0) {
-                m->state = 1;
-                if (m->next_seq != 3) {
-                    MobyBlendAnimation(m, 3, 0, 0);
-                }
+    moby->hit_slot = MOBY_NO_HIT;
+    switch (moby->state) {
+        case SQUAWKER_STARTS:
+            qcopy(&vars->home, &moby->pos);
+            vars->home.f[3] = vars->range;
+            if (vars->kind != SQUAWKER_KIND_FLIES) {
+                moby->state = SQUAWKER_STANDS;
+                PLAY_ANIM(SQUAWKER_ANIM_STAND, 0, 0);
             } else {
-                m->state = 14;
-                m->pos.z += 6.0f;
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, 0);
-                }
+                moby->state = SQUAWKER_HOVERS;
+                moby->pos.z += 6.0f;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, 0);
             }
-            v->h214 = 0;
-            v->h208 = 0;
-            v->b29 = 0;
-            v->f20 = 1.0f;
-            v->h24 = 1;
-            v->b58 = 8;
-            v->b5A = 4;
-            MoveCtl_Init((char *)&v->w180);
-            v->w180 = 909;
-            v->f18C = 2.0f;
-            v->f188 = 2.0f;
-            v->f1A4 = v->f204 * g_frame_time;
-            v->w1B8 |= 0x30;
+            vars->alert_timer = 0;
+            vars->unk_208 = 0;
+            vars->info.wrench_sound = 0;
+            vars->info.health = 1.0f;
+            vars->info.max_health = 1;
+            vars->info.look_range = 8;
+            vars->info.look_height = 4;
+            MoveCtl_Init(&vars->walk);
+            vars->walk.radius = 909;
+            vars->walk.max_step_up = 2.0f;
+            vars->walk.max_step_down = 2.0f;
+            vars->walk.max_speed = vars->speed * g_frame_time;
+            vars->walk.flags |= WALK_NOT_ON_MOBYS | WALK_INTO_WATER;
             if (rand() & 1) {
-                m->flags |= 0x8000;
+                moby->flags |= MOBY_MIRRORED;
             }
-            v->pD0 = &D_E1_L13_00161320;
-            if (v->w220 != -1) {
-                v->w224 = select_point_index_by_distance(&m->pos, walker_paths[v->w220], 0.0f);
+            vars->suck.anims = (u8 *)&D_E1_L13_00161320;
+            if (vars->fly_path != -1) {
+                vars->fly_point = select_point_index_by_distance(&moby->pos, gemlik_paths[vars->fly_path], 0.0f);
             }
             break;
-        case 14: {
-            float d;
+        case SQUAWKER_HOVERS: {
+            float ground;
 
-            update_robosquawker_particle((unsigned char *)m, (char *)v);
-            FastVecSub(&va, &tgt, &m->pos);
-            d = probe_ground_height(&m->pos, 288, 0.5f);
-            if (d > 1.0f && vector_length_xy(&va) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f &&
-                random_integer_below(19) == 0) {
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 17;
-                release_robosquawker_particle((Level13VendorMoby *)v);
-            } else if (d > 1.0f && m->command == 1 && random_integer_below(4) == 0) {
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                release_robosquawker_particle((Level13VendorMoby *)v);
-                m->state = 17;
-                clear_u64_value(&v->v40);
-                m->command = 0;
-            } else if (v->w220 != -1) {
-                char *path;
+            update_robosquawker_beam(moby, vars);
+            FastVecSub(&way, &target, &moby->pos);
+            ground = probe_ground_height(&moby->pos, 288, 0.5f);
+            /* 1 or less: there is no ground below */
+            if (ground > 1.0f && vector_length_xy(&way) < vars->range + 4.0f &&
+                absolute_float(moby->pos.z - target.pos.f[2]) < 10.0f && random_integer_below(19) == 0) {
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_DROPS;
+                release_robosquawker_beam(vars);
+            } else if (ground > 1.0f && moby->command == SQUAWKER_ATTACK && random_integer_below(4) == 0) {
+                PICK_SIDE();
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                release_robosquawker_beam(vars);
+                moby->state = SQUAWKER_DROPS;
+                clear_u64_value(&vars->info.velocity);
+                moby->command = SQUAWKER_NO_COMMAND;
+            } else if (vars->fly_path != -1) {
+                LevelPath *path;
 
-                path = walker_paths[v->w220];
-                if (fast_vec_dist(&m->pos, path + (v->w224 * 16 + 16)) < 0.25f) {
-                    v->w224 += 1;
-                    if (v->w224 >= *(int *)path) {
-                        v->w224 = 0;
+                path = (LevelPath *)gemlik_paths[vars->fly_path];
+                if (fast_vec_dist(&moby->pos, &path->points[vars->fly_point]) < 0.25f) {
+                    vars->fly_point += 1;
+                    if (vars->fly_point >= path->count) {
+                        vars->fly_point = 0;
                     }
                 }
-                qcopy(&v->v1E0, path + v->w224 * 16 + 16);
-                m->state = 18;
-            } else if (fast_dec_timer(&v->w20C) != 0) {
+                qcopy(&vars->goal, &path->points[vars->fly_point]);
+                moby->state = SQUAWKER_FLIES_PATH;
+            } else if (fast_dec_timer(&vars->wait_timer) != 0) {
                 int i;
 
-                v->w20C = scale_ticks(random_int_between(40, 120));
+                vars->wait_timer = scale_ticks(random_int_between(40, 120));
+                /* a place 5 to 7 m above its home and up to 4 m beside it, with ground below */
                 for (i = 0; i < 10; i++) {
-                    float r;
-                    float a;
+                    float dist;
+                    float angle;
 
-                    r = random_float_between(0.0f, 4.0f);
-                    a = random_angle_radians();
-                    vb.f[0] = FastCos(a) * r;
-                    vb.f[1] = FastSin(a) * r;
-                    vb.f[2] = 0.0f;
-                    vb.f[2] = random_float_between(5.0f, 7.0f);
-                    FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
+                    dist = random_float_between(0.0f, 4.0f);
+                    angle = random_angle_radians();
+                    place.f[0] = FastCos(angle) * dist;
+                    place.f[1] = FastSin(angle) * dist;
+                    place.f[2] = 0.0f;
+                    place.f[2] = random_float_between(5.0f, 7.0f);
+                    FastVecAdd(&vars->goal, &place, &vars->home);
+                    if (probe_ground_height(&vars->goal, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 15;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_FLIES;
             }
             break;
         }
-        case 15: {
-            float a;
+        case SQUAWKER_FLIES: {
+            float yaw_to_place;
 
-            a = fast_atan2(v->v1E0.f[0] - m->pos.x, v->v1E0.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.03f, 0.6f, 0.09f);
-            h = FastVecLength(&v->v40);
-            m->anim_speed = h * 20.0f + 1.0f;
-            FastVecSub(&v->v40, &v->v1E0, &m->pos);
-            if (FastVecLength(&v->v40) > 1.0f) {
-                ApproachValue(&h, g_frame_time * 4.0f, g_frame_time_v[1] * 6.0f);
+            yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.03f, 0.6f, 0.09f);
+            speed = FastVecLength(&vars->info.velocity);
+            moby->anim_speed = speed * 20.0f + 1.0f;
+            FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
+            if (FastVecLength(&vars->info.velocity) > 1.0f) {
+                ApproachValue(&speed, g_frame_time * 4.0f, g_frame_time_v[1] * 6.0f);
             } else {
-                ApproachValue(&h, g_frame_time, g_frame_time_v[1] * 8.0f);
+                ApproachValue(&speed, g_frame_time, g_frame_time_v[1] * 8.0f);
             }
-            ClampVectorLength(&v->v40, h);
-            FastVecAdd(&va, &v->v40, &m->pos);
-            if (coll_sphere(1.2f, &va, 0, m) != 0) {
-                clear_u64_value(&v->v40);
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 14;
+            ClampVectorLength(&vars->info.velocity, speed);
+            FastVecAdd(&way, &vars->info.velocity, &moby->pos);
+            /* it stops at a wall, and looks for another place */
+            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+                clear_u64_value(&vars->info.velocity);
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_HOVERS;
             } else {
-                qcopy(&m->pos, &va);
+                qcopy(&moby->pos, &way);
             }
-            if (fast_vec_dist(&m->pos, &v->v1E0) < h || h == 0.0f) {
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 14;
+            if (fast_vec_dist(&moby->pos, &vars->goal) < speed || speed == 0.0f) {
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_HOVERS;
             }
-            update_robosquawker_particle((unsigned char *)m, (char *)v);
+            update_robosquawker_beam(moby, vars);
             break;
         }
-        case 18: {
-            char *path;
-            float a;
-            float d;
+        case SQUAWKER_FLIES_PATH: {
+            LevelPath *path;
+            float yaw_to_place;
+            float left;
 
-            path = walker_paths[v->w220];
-            a = fast_atan2(v->v1E0.f[0] - m->pos.x, v->v1E0.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.018f, 0.8f, 0.09f);
-            FastVecSub(&v->v40, &v->v1E0, &m->pos);
-            ClampVectorLength(&v->v40, g_frame_time * 4.0f);
-            FastVecAdd(&va, &v->v40, &m->pos);
-            m->anim_speed = FastVecLength(&v->v40) * 20.0f + 1.0f;
-            if (coll_sphere(1.2f, &va, 0, m) != 0) {
+            path = (LevelPath *)gemlik_paths[vars->fly_path];
+            yaw_to_place = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.018f, 0.8f, 0.09f);
+            FastVecSub(&vars->info.velocity, &vars->goal, &moby->pos);
+            ClampVectorLength(&vars->info.velocity, g_frame_time * 4.0f);
+            FastVecAdd(&way, &vars->info.velocity, &moby->pos);
+            moby->anim_speed = FastVecLength(&vars->info.velocity) * 20.0f + 1.0f;
+            if (coll_sphere(1.2f, &way, 0, moby) != 0) {
+                /* something is in the way: a place near its home, as in SQUAWKER_HOVERS */
                 int i;
 
-                v->w20C = scale_ticks(120);
+                vars->wait_timer = scale_ticks(120);
                 for (i = 0; i < 10; i++) {
-                    float r;
-                    float an;
+                    float dist;
+                    float angle;
 
-                    r = random_float_between(0.0f, 3.0f);
-                    an = random_angle_radians();
-                    vb.f[0] = FastCos(an) * r;
-                    vb.f[1] = FastSin(an) * r;
-                    vb.f[2] = 0.0f;
-                    vb.f[2] = random_float_between(5.0f, 7.0f);
-                    FastVecAdd(&v->v1E0, &vb, &v->v1D0);
-                    if (probe_ground_height(&v->v1E0, 288, 0.5f) > 1.0f) {
+                    dist = random_float_between(0.0f, 3.0f);
+                    angle = random_angle_radians();
+                    place.f[0] = FastCos(angle) * dist;
+                    place.f[1] = FastSin(angle) * dist;
+                    place.f[2] = 0.0f;
+                    place.f[2] = random_float_between(5.0f, 7.0f);
+                    FastVecAdd(&vars->goal, &place, &vars->home);
+                    if (probe_ground_height(&vars->goal, 288, 0.5f) > 1.0f) {
                         break;
                     }
                 }
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 15;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_FLIES;
             } else {
-                qcopy(&m->pos, &va);
+                qcopy(&moby->pos, &way);
             }
-            d = fast_vec_dist(&m->pos, &v->v1E0);
-            if (d < FastVecLength(&v->v40)) {
-                float g;
+            left = fast_vec_dist(&moby->pos, &vars->goal);
+            if (left < FastVecLength(&vars->info.velocity)) {
+                float ground;
 
-                v->w224 += 1;
-                if (v->w224 >= *(int *)path) {
-                    v->w224 = 0;
+                vars->fly_point += 1;
+                if (vars->fly_point >= path->count) {
+                    vars->fly_point = 0;
                 }
-                qcopy(&v->v1E0, path + v->w224 * 16 + 16);
-                v->v1E0.f[2] = v->v1E0.f[2] + random_float_between(-0.2f, 0.2f);
-                g = probe_ground_height(&m->pos, 288, 0.5f);
-                if (g > 1.0f && vector_length_xy(&vb) < v->f1FC + 4.0f &&
-                    absolute_float(m->pos.z - tgt.pos.f[2]) < 10.0f && random_integer_below(19) == 0) {
-                    if (m->next_seq != 0) {
-                        MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                    }
-                    qzero(&v->v40);
-                    m->state = 17;
-                    release_robosquawker_particle((Level13VendorMoby *)v);
-                } else if (g > 1.0f && m->command == 1 && random_integer_below(4) == 0) {
-                    if (random_integer_below(0x100) & 1) {
-                        v->f1F8 = -v->f1F8;
-                    }
-                    v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                    *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                    if (m->next_seq != 0) {
-                        MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                    }
-                    release_robosquawker_particle((Level13VendorMoby *)v);
-                    qzero(&v->v40);
-                    m->state = 17;
-                    clear_u64_value(&v->v40);
-                    m->command = 0;
+                qcopy(&vars->goal, &path->points[vars->fly_point]);
+                vars->goal.f[2] = vars->goal.f[2] + random_float_between(-0.2f, 0.2f);
+                ground = probe_ground_height(&moby->pos, 288, 0.5f);
+                /* BUG: `place` is not the way to the target here. It was never set, unless it
+                   hit something in this frame. */
+                if (ground > 1.0f && vector_length_xy(&place) < vars->range + 4.0f &&
+                    absolute_float(moby->pos.z - target.pos.f[2]) < 10.0f && random_integer_below(19) == 0) {
+                    PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                    qzero(&vars->info.velocity);
+                    moby->state = SQUAWKER_DROPS;
+                    release_robosquawker_beam(vars);
+                } else if (ground > 1.0f && moby->command == SQUAWKER_ATTACK && random_integer_below(4) == 0) {
+                    PICK_SIDE();
+                    PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                    release_robosquawker_beam(vars);
+                    qzero(&vars->info.velocity);
+                    moby->state = SQUAWKER_DROPS;
+                    clear_u64_value(&vars->info.velocity);
+                    moby->command = SQUAWKER_NO_COMMAND;
                 }
             }
-            update_robosquawker_particle((unsigned char *)m, (char *)v);
+            update_robosquawker_beam(moby, vars);
             break;
         }
-        case 17: {
-            float g;
+        case SQUAWKER_DROPS: {
+            float ground;
 
-            g = probe_ground_height(&m->pos, 288, 0.5f);
-            ApproachValue(&v->v40.f[2], -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
-            move_4318_v(m, &v->v40, 0.6f, 0.5f, 0.0f, 0);
-            if (m->next_seq != 2 && m->pos.z - g <= g_frame_time * 8.0f * multiply_global_factor(45.0f) &&
-                m->next_seq != 2) {
-                MobyBlendAnimation(m, 2, 0, scale_ticks(5));
+            ground = probe_ground_height(&moby->pos, 288, 0.5f);
+            ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
+            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            /* the animation starts 45 frames before it lands */
+            if (moby->next_seq != SQUAWKER_ANIM_LAND &&
+                moby->pos.z - ground <= g_frame_time * 8.0f * scale_by_frame_scale_sq(45.0f) &&
+                moby->next_seq != SQUAWKER_ANIM_LAND) {
+                MobyBlendAnimation(moby, SQUAWKER_ANIM_LAND, 0, scale_ticks(5));
             }
-            if (m->pos.z <= g) {
-                m->pos.z = g;
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                m->state = 3;
-                clear_u64_value(&v->v40);
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
+            if (moby->pos.z <= ground) {
+                moby->pos.z = ground;
+                PICK_SIDE();
+                moby->state = SQUAWKER_CHASES;
+                clear_u64_value(&vars->info.velocity);
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
             break;
         }
-        case 16: {
-            float g;
+        case SQUAWKER_TAKES_OFF: {
+            float ground;
 
-            g = probe_ground_height(&m->pos, 288, 0.5f);
-            if (m->pos.z - g < 3.0f) {
-                ApproachValue(&v->v40.f[2], g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
+            ground = probe_ground_height(&moby->pos, 288, 0.5f);
+            if (moby->pos.z - ground < 3.0f) {
+                ApproachValue(&vars->info.velocity.z, g_frame_time * 8.0f, g_frame_time_v[1] * 10.8f);
             } else {
-                ApproachValue(&v->v40.f[2], g_frame_time, g_frame_time_v[1] * 10.8f);
+                ApproachValue(&vars->info.velocity.z, g_frame_time, g_frame_time_v[1] * 10.8f);
             }
-            move_4318_v(m, &v->v40, 0.6f, 0.5f, 0.0f, 0);
-            m->anim_speed = 6.0f - (m->pos.z - g) / 6.0f * 5.0f;
-            if (g + 6.0f <= m->pos.z) {
-                m->pos.z = g + 6.0f;
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
-                m->state = 14;
-                clear_u64_value(&v->v40);
+            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            moby->anim_speed = 6.0f - (moby->pos.z - ground) / 6.0f * 5.0f;
+            if (ground + 6.0f <= moby->pos.z) {
+                moby->pos.z = ground + 6.0f;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
+                moby->state = SQUAWKER_HOVERS;
+                clear_u64_value(&vars->info.velocity);
             }
-            update_robosquawker_particle((unsigned char *)m, (char *)v);
+            update_robosquawker_beam(moby, vars);
             break;
         }
-        case 1:
-            FastVecSub(&va, &tgt, &m->pos);
-            if (FastVecLength(&va) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f &&
+        case SQUAWKER_STANDS:
+            FastVecSub(&way, &target, &moby->pos);
+            if (FastVecLength(&way) < vars->range + 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
-                m->state = 2;
-                if (m->next_seq != 4) {
-                    MobyBlendAnimation(m, 4, 0, scale_ticks(3));
-                }
-            } else if (m->command == 1 && random_integer_below(19) == 0) {
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
-                m->command = 0;
-            } else if (FastVecLength(&va) > v->f1FC + 6.0f && v->h20A == 0) {
-                qzero(&v->v40);
-                m->state = 16;
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                }
+                moby->state = SQUAWKER_IS_STARTLED;
+                PLAY_ANIM(SQUAWKER_ANIM_LOOK, 0, scale_ticks(3));
+            } else if (moby->command == SQUAWKER_ATTACK && random_integer_below(19) == 0) {
+                PICK_SIDE();
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
+                moby->command = SQUAWKER_NO_COMMAND;
+            } else if (FastVecLength(&way) > vars->range + 6.0f && vars->kind == SQUAWKER_KIND_FLIES) {
+                qzero(&vars->info.velocity);
+                moby->state = SQUAWKER_TAKES_OFF;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
             }
-            update_robosquawker_ground_height((char *)m, (char *)v);
+            update_robosquawker_ground_height(moby, vars);
             break;
-        case 8:
-            FastVecSub(&va, &tgt, &m->pos);
-            if (FastVecLength(&va) < v->f1FC - 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f &&
+        case SQUAWKER_STATE_8:
+            FastVecSub(&way, &target, &moby->pos);
+            if (FastVecLength(&way) < vars->range - 4.0f && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
-                m->state = 2;
-                m->pos.z += 1.0f;
-                if (m->next_seq != 4) {
-                    MobyBlendAnimation(m, 4, 0, scale_ticks(3));
-                }
+                moby->state = SQUAWKER_IS_STARTLED;
+                moby->pos.z += 1.0f;
+                PLAY_ANIM(SQUAWKER_ANIM_LOOK, 0, scale_ticks(3));
             }
             break;
-        case 10: {
-            float a;
+        case SQUAWKER_WAITS_TO_JUMP: {
+            float yaw_to_place;
 
-            a = fast_atan2(v->v1D0.f[0] - m->pos.x, v->v1D0.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
-            FastVecSub(&va, &tgt, &v->v1D0);
-            if ((FastVecLength(&va) < v->f1FC && absolute_float(v->v1D0.f[2] - tgt.pos.f[2]) < 8.0f) ||
-                m->command == 2) {
-                if (m->group != 255) {
-                    alert_group_e81e0(m->group, 2);
-                }
-                if (m->next_seq != (rand() & 1) + 9) {
-                    MobyBlendAnimation(m, (rand() & 1) + 9, 0, scale_ticks(3));
-                }
-                v->f134 = 0.0f;
-                v->f130 = D_E1_L13_0016131C;
-                v->f138 = D_E1_L13_00161318 * g_frame_time;
-                v->f13C =
-                    get_jump_rise_speed(&m->pos, &v->v1D0, &out, D_E1_L13_00161318 * g_frame_time, -D_E1_L13_0016131C);
-                v->w144 = 13;
-                v->b15D = 0;
-                InitKnockback(m, v->x120, m->rot.z, (rand() & 1) + 9, 1, 0);
-                v->f170 = 5.0f;
-                v->f174 = 10.0f;
-                update_robosquawker_particle((unsigned char *)m, (char *)v);
-                m->state = 11;
+            yaw_to_place = fast_atan2(vars->home.f[0] - moby->pos.x, vars->home.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            FastVecSub(&way, &target, &vars->home);
+            if ((FastVecLength(&way) < vars->range && absolute_float(vars->home.f[2] - target.pos.f[2]) < 8.0f) ||
+                moby->command == SQUAWKER_JUMP) {
+                ALERT_GROUP(SQUAWKER_JUMP);
+                PLAY_ANIM((rand() & 1) + SQUAWKER_ANIM_THROWN, 0, scale_ticks(3));
+                vars->knock.drag = 0.0f;
+                vars->knock.gravity = D_E1_L13_0016131C;
+                vars->knock.speed = D_E1_L13_00161318 * g_frame_time;
+                vars->knock.rise_speed = get_jump_rise_speed(&moby->pos, &vars->home, &time,
+                                                             D_E1_L13_00161318 * g_frame_time, -D_E1_L13_0016131C);
+                vars->knock.flags = KNOCK_NO_TURN | 8 | 1; /* what 8 and 1 do is not known */
+                vars->knock.unk_3D = 0;
+                InitKnockback(moby, &vars->knock, moby->rot.z, (rand() & 1) + SQUAWKER_ANIM_THROWN, 1, 0);
+                vars->knock.top_anim_time = 5.0f;
+                vars->knock.land_anim_time = 10.0f;
+                update_robosquawker_beam(moby, vars);
+                moby->state = SQUAWKER_JUMPS;
             }
             break;
         }
-        case 11:
-            if (step_moby_motion(m, v->x120) & 1) {
-                release_robosquawker_particle((Level13VendorMoby *)v);
-                qzero(v->x120);
-                m->state = 3;
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 8, scale_ticks(3));
-                }
+        case SQUAWKER_JUMPS:
+            if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
+                release_robosquawker_beam(vars);
+                qzero(&vars->knock);
+                moby->state = SQUAWKER_CHASES;
+                PICK_SIDE();
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 8, scale_ticks(3));
                 return;
-            } else if (m->pos.z < 5.0f) {
-                SetDeathBits(m, 0, -1);
-                DeleteMoby(m);
+            } else if (moby->pos.z < 5.0f) {
+                SetDeathBits(moby, 0, -1);
+                DeleteMoby(moby);
                 return;
             }
             break;
-        case 2: {
-            float a;
+        case SQUAWKER_IS_STARTLED: {
+            float yaw_away;
 
-            a = fast_atan2(m->pos.x - tgt.pos.f[0], m->pos.y - tgt.pos.f[1]);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.02f, 0.3f, 0.1f);
-            FastVecSub(&va, &tgt, &m->pos);
-            if (FastVecLength(&va) < v->f1FC && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f &&
+            yaw_away = fast_atan2(moby->pos.x - target.pos.f[0], moby->pos.y - target.pos.f[1]);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_away, 0.02f, 0.3f, 0.1f);
+            FastVecSub(&way, &target, &moby->pos);
+            if (FastVecLength(&way) < vars->range && absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f &&
                 random_integer_below(19) == 0) {
-                if (m->group != 255) {
-                    alert_group_e81e0(m->group, 1);
-                }
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
-                m->command = 0;
-            } else if (m->command == 1 && random_integer_below(19) == 0) {
-                if (random_integer_below(0x100) & 1) {
-                    v->f1F8 = -v->f1F8;
-                }
-                v->f1F4 = v->f1F8 * DEG_TO_RAD;
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
-                m->command = 0;
+                ALERT_GROUP(SQUAWKER_ATTACK);
+                PICK_SIDE();
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
+                moby->command = SQUAWKER_NO_COMMAND;
+            } else if (moby->command == SQUAWKER_ATTACK && random_integer_below(19) == 0) {
+                PICK_SIDE();
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
+                moby->command = SQUAWKER_NO_COMMAND;
             }
-            if (m->next_seq == 4 && (m->anim_flags & MOBY_ANIM_LOOPED)) {
-                MobyBlendAnimation(m, 3, 0, scale_ticks(3));
+            if (moby->next_seq == SQUAWKER_ANIM_LOOK && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
+                MobyBlendAnimation(moby, SQUAWKER_ANIM_STAND, 0, scale_ticks(3));
             }
-            update_robosquawker_ground_height((char *)m, (char *)v);
+            update_robosquawker_ground_height(moby, vars);
             break;
         }
-        case 3: {
-            float r;
-            int res;
-            float a;
-            float d;
+        case SQUAWKER_CHASES: {
+            float steepness;
+            int walked;
+            float yaw_to_place;
+            float dist;
 
-            r = absolute_float(m->pos.z - tgt.pos.f[2]);
-            r = r / vec_distance_xy(&m->pos, &tgt);
-            if (v->w21C != -1) {
-                select_list_point_toward_target(m, walker_paths[v->w21C], &tgt, &vb);
+            steepness = absolute_float(moby->pos.z - target.pos.f[2]);
+            steepness = steepness / vec_distance_xy(&moby->pos, &target);
+            if (vars->area_path != -1) {
+                select_list_point_toward_target(moby, gemlik_paths[vars->area_path], &target, &place);
             } else {
-                qcopy(&vb, &tgt);
+                qcopy(&place, &target);
             }
-            a = fast_atan2(vb.f[0] - m->pos.x, vb.f[1] - m->pos.y) + v->f1F4;
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
-            va.f[0] = FastCos(m->rot.z) * 2.0f;
-            va.f[1] = FastSin(m->rot.z) * 2.0f;
-            va.f[2] = 0.0f;
-            res = MobySteerToward(m, &v->w180, &va, &vb, 1.0f);
-            if (fast_dec_timer((int *)&v->h210) != 0) {
-                *(int *)&v->h210 = scale_ticks((int)random_float_between(30.0f, 90.0f));
-                v->f1F4 = -v->f1F4;
+            yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y) + vars->side_angle;
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            way.f[0] = FastCos(moby->rot.z) * 2.0f;
+            way.f[1] = FastSin(moby->rot.z) * 2.0f;
+            way.f[2] = 0.0f;
+            walked = MobySteerToward(moby, &vars->walk, &way, &place, 1.0f);
+            if (fast_dec_timer(&vars->side_timer) != 0) {
+                vars->side_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
+                vars->side_angle = -vars->side_angle;
             }
-            FastVecSub(&vc, &tgt, &v->v1D0);
-            d = vec_distance_xy(&m->pos, &tgt);
-            if ((d < 1.5f || (tgt.moby != 0 && tgt.moby->hA6 == 270 && tgt.moby->state != 254 &&
-                              tgt.moby->state != 253 && d < 2.3f)) &&
-                !(res & 2)) {
-                m->state = 4;
-                if (m->next_seq != 6) {
-                    MobyBlendAnimation(m, 6, 0, scale_ticks(3));
-                }
+            FastVecSub(&from_home, &target, &vars->home);
+            dist = vec_distance_xy(&moby->pos, &target);
+            if ((dist < 1.5f || (TARGET_IS_CHICKEN && dist < 2.3f)) && !(walked & WALK_BLOCKED)) {
+                moby->state = SQUAWKER_PECKS;
+                PLAY_ANIM(SQUAWKER_ANIM_PECK, 0, scale_ticks(3));
             } else {
-                if (r > 1.0f || (res & 2)) {
-                    m->pos.x = old.f[0];
-                    m->pos.y = old.f[1];
+                /* it does not go up or down to a target that is more above it than away */
+                if (steepness > 1.0f || (walked & WALK_BLOCKED)) {
+                    moby->pos.x = old_pos.f[0];
+                    moby->pos.y = old_pos.f[1];
                 }
-                if (FastVecLength(&vc) < v->f1FC + 4.0f && absolute_float(m->pos.z - tgt.pos.f[2]) < 8.0f) {
-                    if (m->group != 255) {
-                        alert_group_e81e0(m->group, 1);
-                    }
-                } else if (m->command != 1) {
-                    m->state = 5;
+                if (FastVecLength(&from_home) < vars->range + 4.0f &&
+                    absolute_float(moby->pos.z - target.pos.f[2]) < 8.0f) {
+                    ALERT_GROUP(SQUAWKER_ATTACK);
+                } else if (moby->command != SQUAWKER_ATTACK) {
+                    moby->state = SQUAWKER_GOES_HOME;
                 }
             }
-            m->command = 0;
-            update_robosquawker_ground_height((char *)m, (char *)v);
+            moby->command = SQUAWKER_NO_COMMAND;
+            update_robosquawker_ground_height(moby, vars);
             break;
         }
-        case 4: {
-            float a;
-            int same;
-            float hh;
-            float dz;
-            float d;
-            float da;
-            float g;
+        case SQUAWKER_PECKS: {
+            float yaw_to_target;
+            int pecking;
+            float frame;
+            float height_off;
+            float dist;
+            float off;
+            float ground;
 
-            a = fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
-            same = m->seq == m->next_seq;
-            hh = get_moby_anim_frame(m);
-            dz = absolute_float(m->pos.z - tgt.pos.f[2]);
-            d = vec_distance_xy(&m->pos, &tgt);
-            da = FastDiffRots(fast_atan2(tgt.pos.f[0] - m->pos.x, tgt.pos.f[1] - m->pos.y), m->rot.z);
-            if (same && absolute_float(hh - 13.0f) < 0.2f && dz < 1.5f &&
-                (d < 2.0f || (tgt.moby != 0 && tgt.moby->hA6 == 270 && tgt.moby->state != 254 &&
-                              tgt.moby->state != 253 && d < 2.6f)) &&
-                da < DEG(15)) {
-                va.f[0] = FastCos(m->rot.z) * 0.2f;
-                va.f[1] = FastSin(m->rot.z) * 0.2f;
-                va.f[2] = 0.0f;
-                qcopy(&vb, &tgt);
-                vb.f[2] += 0.75f;
-                if (tm != 0) {
-                    PostHitMessage(tm, (int)m, 1, &vb, &va, 1.0f);
+            yaw_to_target = fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_target, 0.05f, 0.3f, 0.2f);
+            pecking = moby->seq == moby->next_seq;
+            frame = get_moby_anim_frame(moby);
+            height_off = absolute_float(moby->pos.z - target.pos.f[2]);
+            dist = vec_distance_xy(&moby->pos, &target);
+            off = FastDiffRots(fast_atan2(target.pos.f[0] - moby->pos.x, target.pos.f[1] - moby->pos.y), moby->rot.z);
+            /* its beak comes down in frame 13 */
+            if (pecking && absolute_float(frame - 13.0f) < 0.2f && height_off < 1.5f &&
+                (dist < 2.0f || (TARGET_IS_CHICKEN && dist < 2.6f)) && off < DEG(15)) {
+                way.f[0] = FastCos(moby->rot.z) * 0.2f;
+                way.f[1] = FastSin(moby->rot.z) * 0.2f;
+                way.f[2] = 0.0f;
+                qcopy(&place, &target);
+                place.f[2] += 0.75f;
+                if (target_moby != 0) {
+                    PostHitMessage(target_moby, (int)moby, 1, &place, &way, 1.0f);
                 }
             }
-            if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &tgt) > 1.5f) {
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
+            if ((moby->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&moby->pos, &target) > 1.5f) {
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
-            g = probe_ground_height(&m->pos, 288, 0.5f);
-            v->f198 -= g_frame_time_v[1] * 9.8f;
-            m->pos.z += v->f198;
-            if (m->pos.z < g) {
-                v->f198 = 0.0f;
-                m->pos.z = g;
+            ground = probe_ground_height(&moby->pos, 288, 0.5f);
+            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            moby->pos.z += vars->walk.fall_speed;
+            if (moby->pos.z < ground) {
+                vars->walk.fall_speed = 0.0f;
+                moby->pos.z = ground;
             }
-            update_robosquawker_ground_height((char *)m, (char *)v);
+            update_robosquawker_ground_height(moby, vars);
             break;
         }
-        case 5: {
-            int res;
-            float a;
+        case SQUAWKER_GOES_HOME: {
+            int walked;
+            float yaw_to_place;
 
-            if (v->w21C != -1) {
-                select_list_point_toward_target(m, walker_paths[v->w21C], &v->v1D0, &vb);
+            if (vars->area_path != -1) {
+                select_list_point_toward_target(moby, gemlik_paths[vars->area_path], &vars->home, &place);
             } else {
-                qcopy(&vb, &v->v1D0);
+                qcopy(&place, &vars->home);
             }
-            a = fast_atan2(vb.f[0] - m->pos.x, vb.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.02f, 0.3f, 0.1f);
-            va.f[0] = FastCos(m->rot.z) * 2.0f;
-            va.f[1] = FastSin(m->rot.z) * 2.0f;
-            va.f[2] = 0.0f;
-            res = MobySteerToward(m, &v->w180, &va, &vb, 1.0f);
-            if (vec_distance_xy(&m->pos, &v->v1D0) < 2.0f) {
-                m->state = 1;
-                if (m->next_seq != 3) {
-                    MobyBlendAnimation(m, 3, 0, scale_ticks(3));
-                }
+            yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.02f, 0.3f, 0.1f);
+            way.f[0] = FastCos(moby->rot.z) * 2.0f;
+            way.f[1] = FastSin(moby->rot.z) * 2.0f;
+            way.f[2] = 0.0f;
+            walked = MobySteerToward(moby, &vars->walk, &way, &place, 1.0f);
+            if (vec_distance_xy(&moby->pos, &vars->home) < 2.0f) {
+                moby->state = SQUAWKER_STANDS;
+                PLAY_ANIM(SQUAWKER_ANIM_STAND, 0, scale_ticks(3));
             }
-            FastVecSub(&vc, &tgt, &v->v1D0);
-            if (FastVecLength(&vc) < v->f1FC) {
-                if (m->group != 255) {
-                    alert_group_e81e0(m->group, 1);
-                }
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
-            } else if (m->command == 1) {
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
-            } else if (res & 2) {
-                m->pos.x = old.f[0];
-                m->pos.y = old.f[1];
-                m->state = 12;
-                if (m->next_seq != 4) {
-                    MobyBlendAnimation(m, 4, 0, scale_ticks(3));
-                }
+            FastVecSub(&from_home, &target, &vars->home);
+            if (FastVecLength(&from_home) < vars->range) {
+                ALERT_GROUP(SQUAWKER_ATTACK);
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
+            } else if (moby->command == SQUAWKER_ATTACK) {
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
+            } else if (walked & WALK_BLOCKED) {
+                moby->pos.x = old_pos.f[0];
+                moby->pos.y = old_pos.f[1];
+                moby->state = SQUAWKER_IS_STUCK;
+                PLAY_ANIM(SQUAWKER_ANIM_LOOK, 0, scale_ticks(3));
             }
-            update_robosquawker_ground_height((char *)m, (char *)v);
-            m->command = 0;
+            update_robosquawker_ground_height(moby, vars);
+            moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
-        case 6:
-            if (step_moby_motion(m, v->x120) & 1) {
-                qzero(v->x120);
-                m->state = 3;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
+        case SQUAWKER_IS_THROWN:
+            if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
+                qzero(&vars->knock);
+                moby->state = SQUAWKER_CHASES;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
                 return;
-            } else if (m->pos.z < 5.0f) {
-                SetDeathBits(m, 0, -1);
-                DeleteMoby(m);
+            } else if (moby->pos.z < 5.0f) {
+                SetDeathBits(moby, 0, -1);
+                DeleteMoby(moby);
                 return;
             }
             break;
-        case 7:
-            release_robosquawker_particle((Level13VendorMoby *)v);
-            if (CarriedMobyUpdate(m, v->x120) != 0) {
-                m->state = 14;
-                if (m->next_seq != 0) {
-                    MobyBlendAnimation(m, 0, 0, 0);
-                }
-                v->hC8 = 0;
+        case SQUAWKER_IS_CARRIED:
+            release_robosquawker_beam(vars);
+            if (CarriedMobyUpdate(moby, &vars->knock) != 0) {
+                moby->state = SQUAWKER_HOVERS;
+                PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, 0);
+                vars->suck.state = SUCK_FREE;
             }
             break;
-        case 99: {
-            int t;
+        case SQUAWKER_DIES: {
+            int ticks;
 
-            m->flags &= ~MOBY_IS_TARGET;
-            if (step_moby_motion(m, v->x120) & 0x140) {
-                clear_u64_value(&va);
-                t = (int)((float)scale_ticks(1) * 60.0f);
-                if (reserve_expired_frame_slot(D_E1_L13_00161330, 3, t) >= 0) {
-                    spawn_small_explosion(m, &m->pos, 4, 0.5f, 13.0f);
+            moby->flags &= ~MOBY_IS_TARGET;
+            if (step_moby_motion(moby, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED)) {
+                clear_u64_value(&way);
+                ticks = (int)((float)scale_ticks(1) * 60.0f);
+                /* no more than three explosions in a second */
+                if (reserve_expired_frame_slot(D_E1_L13_00161330, 3, ticks) >= 0) {
+                    spawn_small_explosion(moby, &moby->pos, 4, 0.5f, 13.0f);
                 }
-                DeleteMoby(m);
+                DeleteMoby(moby);
                 return;
-            } else if (m->pos.z < 0.0f) {
-                DeleteMoby(m);
+            } else if (moby->pos.z < 0.0f) {
+                DeleteMoby(moby);
                 return;
             }
             break;
         }
-        case 12: {
-            float r;
-            int res;
-            float a;
+        case SQUAWKER_IS_STUCK: {
+            float steepness;
+            int walked;
+            float yaw_to_place;
 
-            r = absolute_float(m->pos.z - tgt.pos.f[2]);
-            r = r / vec_distance_xy(&m->pos, &tgt);
-            if (v->w21C != -1) {
-                select_list_point_toward_target(m, walker_paths[v->w21C], &v->v1D0, &vb);
+            steepness = absolute_float(moby->pos.z - target.pos.f[2]);
+            steepness = steepness / vec_distance_xy(&moby->pos, &target);
+            if (vars->area_path != -1) {
+                select_list_point_toward_target(moby, gemlik_paths[vars->area_path], &vars->home, &place);
             } else {
-                qcopy(&vb, &v->v1D0);
+                qcopy(&place, &vars->home);
             }
-            a = fast_atan2(vb.f[0] - m->pos.x, vb.f[1] - m->pos.y);
-            MobySpringTurn((char *)m, &v->f1F0, a, 0.05f, 0.3f, 0.2f);
-            va.f[0] = FastCos(m->rot.z) * 2.0f;
-            va.f[1] = FastSin(m->rot.z) * 2.0f;
-            va.f[2] = 0.0f;
-            res = MobySteerToward(m, &v->w180, &va, &vb, 1.0f);
-            FastVecSub(&vc, &tgt, &v->v1D0);
-            if (vec_distance_xy(&m->pos, &tgt) < 1.5f && r <= 1.0f) {
-                m->state = 4;
-                if (m->next_seq != 6) {
-                    MobyBlendAnimation(m, 6, 0, scale_ticks(3));
-                }
-            } else if (r <= 1.0f && !(res & 2)) {
-                m->state = 5;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
+            yaw_to_place = fast_atan2(place.f[0] - moby->pos.x, place.f[1] - moby->pos.y);
+            MobySpringTurn(moby, &vars->turn_velocity, yaw_to_place, 0.05f, 0.3f, 0.2f);
+            way.f[0] = FastCos(moby->rot.z) * 2.0f;
+            way.f[1] = FastSin(moby->rot.z) * 2.0f;
+            way.f[2] = 0.0f;
+            walked = MobySteerToward(moby, &vars->walk, &way, &place, 1.0f);
+            FastVecSub(&from_home, &target, &vars->home);
+            if (vec_distance_xy(&moby->pos, &target) < 1.5f && steepness <= 1.0f) {
+                moby->state = SQUAWKER_PECKS;
+                PLAY_ANIM(SQUAWKER_ANIM_PECK, 0, scale_ticks(3));
+            } else if (steepness <= 1.0f && !(walked & WALK_BLOCKED)) {
+                moby->state = SQUAWKER_GOES_HOME;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             } else {
-                if (m->anim_flags & MOBY_ANIM_LOOPED) {
+                if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                     int anim;
 
-                    anim = 4;
+                    anim = SQUAWKER_ANIM_LOOK;
                     random_integer_below(4);
                     if (random_integer_below(4) != 0) {
-                        anim = 3;
+                        anim = SQUAWKER_ANIM_STAND;
                     }
-                    MobyBlendAnimation(m, anim, 0, scale_ticks(3));
+                    MobyBlendAnimation(moby, anim, 0, scale_ticks(3));
                 }
                 if (random_integer_below(99) == 0) {
-                    qzero(&v->v40);
-                    m->state = 16;
-                    if (m->next_seq != 0) {
-                        MobyBlendAnimation(m, 0, 0, scale_ticks(3));
-                    }
+                    qzero(&vars->info.velocity);
+                    moby->state = SQUAWKER_TAKES_OFF;
+                    PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 }
             }
-            m->command = 0;
+            moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
-        case 13: {
-            RsOther *o;
-            float g;
+        case SQUAWKER_FOLLOWS: {
+            Moby *other;
+            float ground;
 
-            if (m->seq != 5 && m->next_seq != 5) {
-                MobyBlendAnimation(m, 5, 0, scale_ticks(3));
+            if (moby->seq != SQUAWKER_ANIM_RUN && moby->next_seq != SQUAWKER_ANIM_RUN) {
+                MobyBlendAnimation(moby, SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
-            va.f[0] = FastCos(m->rot.z) * (v->f204 * g_frame_time);
-            va.f[1] = FastSin(m->rot.z) * (v->f204 * g_frame_time);
-            va.f[2] = 0.0f;
-            FastVecAdd(&vb, &m->pos, &va);
-            for (o = (RsOther *)level13_moby_list_head; o != 0; o = o->next) {
-                if (o == (RsOther *)m) {
+            way.f[0] = FastCos(moby->rot.z) * (vars->speed * g_frame_time);
+            way.f[1] = FastSin(moby->rot.z) * (vars->speed * g_frame_time);
+            way.f[2] = 0.0f;
+            FastVecAdd(&place, &moby->pos, &way);
+            for (other = level13_moby_list_head; other != 0; other = other->next) {
+                if (other == moby) {
                     continue;
                 }
-                if (o->state < 0) {
+                if (*(s8 *)&other->state < 0) {
                     continue;
                 }
-                if (o->hA6 != 0 && o->hA6 != 63) {
+                if (other->oclass != MOBY_CLASS_RATCHET && other->oclass != MOBY_CLASS_ROBOSQUAWKER) {
                     continue;
                 }
-                if (vec_distance_xy(&vb, &o->pos) < 2.0f) {
+                if (vec_distance_xy(&place, &other->pos) < 2.0f) {
+                    /* it keeps 2 m away from the hero and the others */
                     float z;
-                    float a;
-                    float d;
+                    float side;
+                    float turn;
 
-                    z = m->pos.z;
-                    a = fast_atan2(o->pos.f[0] - m->pos.x, o->pos.f[1] - m->pos.y);
-                    a = FastSubRots(m->rot.z, a);
-                    d = g_frame_time * DEG(90);
-                    if (!(a > 0.0f)) {
-                        d = -d;
+                    z = moby->pos.z;
+                    side = fast_atan2(other->pos.x - moby->pos.x, other->pos.y - moby->pos.y);
+                    side = FastSubRots(moby->rot.z, side);
+                    turn = g_frame_time * DEG(90);
+                    if (!(side > 0.0f)) {
+                        turn = -turn;
                     }
-                    m->rot.z = FastAddRots(m->rot.z, d);
-                    FastVecSub(&vb, &m->pos, &o->pos);
-                    vec_scale_to_length(&vb, &vb, 2.0f);
-                    FastVecAdd(&vb, &vb, &o->pos);
-                    vb.f[2] = z;
+                    moby->rot.z = FastAddRots(moby->rot.z, turn);
+                    FastVecSub(&place, &moby->pos, &other->pos);
+                    vec_scale_to_length(&place, &place, 2.0f);
+                    FastVecAdd(&place, &place, &other->pos);
+                    place.f[2] = z;
                 }
             }
-            qcopy(&m->pos, &vb);
-            g = probe_ground_height(&m->pos, 288, 0.5f);
-            v->f198 -= g_frame_time_v[1] * 9.8f;
-            m->pos.z += v->f198;
-            if (m->pos.z < g) {
-                v->f198 = 0.0f;
-                m->pos.z = g;
+            qcopy(&moby->pos, &place);
+            ground = probe_ground_height(&moby->pos, 288, 0.5f);
+            vars->walk.fall_speed -= g_frame_time_v[1] * 9.8f;
+            moby->pos.z += vars->walk.fall_speed;
+            if (moby->pos.z < ground) {
+                vars->walk.fall_speed = 0.0f;
+                moby->pos.z = ground;
             }
-            if (v->p218 == 0 || vec_distance_xy(&m->pos, v->p218 + 16) > IntToFloat(v->h216)) {
-                m->state = 5;
-                if (m->next_seq != 5) {
-                    MobyBlendAnimation(m, 5, 0, scale_ticks(3));
-                }
+            if (vars->leader == 0 || vec_distance_xy(&moby->pos, &vars->leader->pos) > IntToFloat(vars->follow_range)) {
+                moby->state = SQUAWKER_GOES_HOME;
+                PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
-            m->command = 0;
+            moby->command = SQUAWKER_NO_COMMAND;
             break;
         }
     }
-    StepColorFade(m, v->x110);
-    if (m->pos.x < 2.0f || m->pos.x > 1021.0f || m->pos.y < 2.0f || m->pos.y > 1021.0f || m->pos.z < 2.0f ||
-        m->pos.z > 1021.0f) {
-        DeleteMoby(m);
+    StepColorFade(moby, &vars->fade);
+    if (moby->pos.x < 2.0f || moby->pos.x > 1021.0f || moby->pos.y < 2.0f || moby->pos.y > 1021.0f ||
+        moby->pos.z < 2.0f || moby->pos.z > 1021.0f) {
+        DeleteMoby(moby);
         return;
     }
 }

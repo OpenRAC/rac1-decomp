@@ -41,4 +41,4 @@ int D_00189C50[] DATA_SECTION(D_00189C50) = {
 #include "data_inc/D_00189C50.inc"
 };
 
-int text_screen_active[120] DATA_SECTION(D_001E6700) = {0};
+int vendor_is_portable[120] DATA_SECTION(D_001E6700) = {0};

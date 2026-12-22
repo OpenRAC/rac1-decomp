@@ -1,3 +1,13 @@
+/*
+ * Makes data from the disc ready for use. Files hold offsets instead of addresses, and small numbers instead of
+ * texture registers; the functions here turn both into what the game and the GS need, once for each class of mobys,
+ * ties and shrubs, and for the ground, the sky, the particles and the parts of a scene. service_level_archive_load
+ * reads the files of the next level during the flight. LoadHudBanks and select_world_object_resource_tables unpack
+ * what is not in memory all the time.
+ *
+ * loaders.cpp in the original source; text 0x202AA8-0x205520. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/data/game_system_loaders.h"
 #include "structs/disc.h"
@@ -30,12 +40,6 @@
 #include "structs/sky.h"
 #include "structs/space_flight.h"
 
-/*
- * loaders.cpp in the original source; text 0x202AA8-0x205520.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 /* A picture with smaller copies of itself: the palette comes first, then the copies. */
 typedef struct MipTexture {
     u8 pad00[8];
@@ -43,36 +47,21 @@ typedef struct MipTexture {
     s32 height;
     s32 pixels; /* 0x10 GS_PIXELS_... */
     s32 palette_pixels;
-    s32 unk18;
+    s32 unk_18; /* 0x18 from the disc; nothing reads it */
     s32 mip_count;
     u8 data[4];
 } MipTexture;
 
-typedef struct {
-    s32 palette_address;
-    s32 mip_addresses[4];
-    s32 palette_size;
-    s32 mip_sizes[4];
-    s32 palette_block;
-    s32 blocks[4];
-    s32 buffer_widths[4];
-    s32 width_log2;
-    s32 height_log2;
-} MipUpload;
+extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 
-/* The packet of sceGsSetDefLoadImage. */
-typedef struct {
-    u64 q[12];
-} LoadImage __attribute__((aligned(16)));
-
-extern int g_gs_texture_allocation_cursor MACRO_ADDR; /* gs texture allocation cursor */
+#define PICTURE_TEX1 0xFFA0000000E0ULL /* TEX1 without the number of levels: smooth, and K is -6 */
 
 /* Sends a texture, its palette and its smaller copies to the memory of the GS, and works out the values for TEX0,
    TEX1 and MIPTBP1 (regs). For the pictures of the planets and the names of the areas.
    Adapted from Lombyte's project (GPL-3.0): src/assembly/textbin/fun_00202270.c (US 0x00202270, the same function). */
 s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
     MipUpload upload;
-    LoadImage load_image;
+    GsLoadImage load_image;
     s32 i;
     s32 bytes;
     u64 tex0;
@@ -159,15 +148,15 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
         g_gs_texture_allocation_cursor += bytes;
     }
     tex0 = (u64)upload.blocks[0];
-    tex0 |= (u64)upload.buffer_widths[0] << 14;
-    tex0 |= (u64)tex->pixels << 20;
-    tex0 |= (u64)upload.width_log2 << 26;
-    tex0 |= (u64)upload.height_log2 << 30;
-    palette_bits = (u64)upload.palette_block << 37;
+    tex0 |= GS_TEX0_BUFFER_WIDTH(upload.buffer_widths[0]);
+    tex0 |= GS_TEX0_PIXELS(tex->pixels);
+    tex0 |= GS_TEX0_WIDTH_LOG2(upload.width_log2);
+    tex0 |= GS_TEX0_HEIGHT_LOG2(upload.height_log2);
+    palette_bits = GS_TEX0_PALETTE_BLOCK(upload.palette_block);
     palette_bits |= GS_TEX0_HAS_ALPHA;
     tex0 |= palette_bits;
-    tex0 |= (u64)tex->palette_pixels << 51;
-    tex0 |= (u64)1 << 63;
+    tex0 |= GS_TEX0_PALETTE_PIXELS(tex->palette_pixels);
+    tex0 |= GS_TEX0_LOAD_PALETTE;
     regs[0] = tex0;
     miptbp1 = (u64)upload.blocks[1];
     miptbp1 |= (u64)upload.buffer_widths[1] << 14;
@@ -176,7 +165,7 @@ s32 upload_mip_texture(MipTexture *tex, u64 *regs) {
     level_bits = (u64)(tex->mip_count - 1) << 2;
     miptbp1 |= (u64)upload.blocks[3] << 40;
     miptbp1 |= (u64)upload.buffer_widths[3] << 54;
-    regs[1] = level_bits | 0xFFA0000000E0ULL;
+    regs[1] = level_bits | PICTURE_TEX1;
     regs[2] = miptbp1;
     return -1;
 }
@@ -191,7 +180,7 @@ extern Pair_2F00 resident_particle_texture_ranges[];
 /* The start of the textures of the particles: where each frame of each texture is. */
 typedef struct ParticleTextures {
     int count;
-    int unk04;
+    int unk_04; /* 0x04 from the disc; nothing reads it */
     int data; /* 0x08 */
     int size;
     int frames[1]; /* 0x10 */
@@ -265,8 +254,8 @@ void relocate_sky_definition(Sky *sky) {
     level_sky_effect_data = sky;
     sky->is_new = 1;
     sky->textures = (EffectTexture *)((char *)sky->textures + (int)sky);
-    sky->unk14 = sky->unk14 + (int)sky;
-    sky->unk18 = sky->unk18 + (int)sky;
+    sky->texture_data = sky->texture_data + (int)sky;
+    sky->used_textures = sky->used_textures + (int)sky;
     if (sky->stars != 0) {
         sky->stars = (SkyStar *)((char *)sky->stars + (int)sky);
     }
@@ -304,20 +293,6 @@ void relocate_sky_definition(Sky *sky) {
     }
 }
 
-/* A part of a file. */
-typedef struct FilePart {
-    int offset;
-    int size;
-} FilePart;
-
-/* The start of the file that all levels have. */
-typedef struct CommonArchive {
-    char pad00[8];
-    int sound_bank; /* 0x08 */
-    char pad0C[20];
-    FilePart hud; /* 0x20 the list of the pictures */
-    FilePart hud_banks[5]; /* 0x28 */
-} CommonArchive;
 extern CommonArchive *level_root_src __asm__("D_0015EF4C") MACRO_ADDR;
 extern HudState hud_state;
 
@@ -332,6 +307,7 @@ extern char hud_bank4_stash_comment[];
 extern char hud_bank5_stash_comment[];
 
 #define ALIGN64(x) (((x) + 63) & ~63U)
+#define HUD_BANK0_OFFSET 0x60000 /* bank 0 is unpacked in the second draw list, which is not in use yet */
 
 /* Loads the pictures of the HUD. Bank 0 goes to the memory of the GS, 1 stays in the main memory, and 2, 3 and 4 are
    kept packed until something needs them.
@@ -371,7 +347,7 @@ void LoadHudBanks(void) {
 
     hud_state.header = header;
     hud_state.icons = (HudIcon *)((char *)header + header->icons_offset);
-    bank0 = buffers->draw_lists[1] + 393216;
+    bank0 = buffers->draw_lists[1] + HUD_BANK0_OFFSET;
     hud_state.frames = (HudFrame *)((char *)header + header->frames_offset);
     hud_state.palettes = (HudTexture *)((char *)header + header->palettes_offset);
     hud_state.images = (HudTexture *)((char *)header + header->images_offset);
@@ -412,7 +388,7 @@ void LoadHudBanks(void) {
 }
 
 extern int *level_root MACRO_ADDR;
-extern char *hud_bank_table_ptr;
+extern char *hud_bank_table_ptr; /* HudFileHeader */
 
 /* Unpacks a bank of the HUD to `dest`. KEPT: the offsets have a variable each, for the order of the sums. */
 void LoadCompressedHudBank(int bank, int dest) {
@@ -427,14 +403,15 @@ void LoadCompressedHudBank(int bank, int dest) {
     }
 }
 
-/* A texture of the level. The places are blocks in the memory of the GS, from the start of the textures. */
+/* LevelTextureRow. KEPT: here the width and the height are signed; with the shared type five functions change. The
+   places are blocks in the memory of the GS, from the start of the textures. */
 typedef struct LevelTexture {
-    s32 unk00;
+    s32 pixels; /* 0x00 from LevelIndex.texture_data on */
     s16 width; /* 0x04 */
     s16 height;
     s16 level_count; /* 0x08 itself and its smaller copies */
     s16 palette_block;
-    s16 level_blocks[2]; /* 0x0C of the first two copies */
+    s16 level_blocks[2]; /* 0x0C of the second and third copy; the first is only in the main memory */
 } LevelTexture;
 
 /* A texture in a list for VU1: four registers of the GS. Until the class is registered there is only what differs from
@@ -556,7 +533,8 @@ extern long alternate_special_material_template[];
 #define GS_TEX1_LEVELS 0x1C /* TEX1: how many smaller copies there are */
 #define DUMMY_TEX0 0x80000004CC007FFBL /* 8 by 8 pixels at the end of the memory */
 
-/* The same for a texture that has its registers ready (resident_material_templates): only the filter of TEX1 changes.
+/* As build_indexed_resident_render_packet, for a texture that has its registers ready (resident_material_templates):
+   only the filter of TEX1 changes.
    KEPT: the templates are read before the test of the number. */
 void SetUpVisGifViewer(long *packet, int lod_constant, int filter, int clamp_x, int clamp_y, int texture) {
     long tex0 = resident_material_templates[texture * 3];
@@ -611,14 +589,14 @@ extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 typedef struct LevelImage {
     int pixels; /* 0x00 GS_PIXELS_8, or 16 or 32 for a palette */
     int size; /* 0x04 the width, and the height in the high half */
-    int unk08;
+    int address; /* 0x08 its place in the memory of the GS (tools/extract/level.py); not read here */
     int data; /* 0x0C */
 } LevelImage;
 
 /* Sends pictures to the memory of the GS from the start of the textures on. The textures that come and go in each
    frame start behind them. */
 void upload_texture_images(int data, int count, LevelImage *list) {
-    LoadImage load;
+    GsLoadImage load;
     int i;
 
     g_gs_texture_allocation_start = g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
@@ -681,7 +659,8 @@ typedef struct MeshPart {
     s32 packet; /* 0x00 for VU1 */
     s32 packet_size; /* 0x04 in units of 16 bytes; in the high half how much of its end is textures */
     s32 data; /* 0x08 */
-    s32 unk0C;
+    u8 vertex_counts
+        [4]; /* 0x0C size of the data and how many points of each sort (tools/extract/moby_class.py); not read here */
 } MeshPart;
 
 /* A list of textures of a class that can change. It goes on until the last one, which has the top bit of `target`. */
@@ -707,7 +686,7 @@ typedef struct MobyClassFile {
     u8 pad0D[3];
     s32 collision; /* 0x10 */
     s32 joints; /* 0x14 (assumed) */
-    s32 unk18;
+    s32 joint_places; /* 0x18 16 bytes for each joint: from the one it hangs on (tools/extract/moby_anim.py) */
     s32 *retarget_table; /* 0x1C how many, then their offsets */
     s32 gifs; /* 0x20 TextureRun */
     u8 pad24[4];
@@ -737,7 +716,8 @@ extern void SetUpVisGifViewer_r(TexturePacket *packet, s32 draw_high, s32 draw_s
 extern void func_00203B70_r(MobyClassFile *header, u8 *textures, u8 *material_map,
                             s32 class_id) __asm__("func_00203B70");
 /* Makes the class of a moby ready: its offsets become addresses, and its textures become registers of the GS.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/prepare_resident_class_render_data.c, prepare_resident_class_render_data. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/prepare_resident_class_render_data.c, prepare_resident_class_render_data. */
 void func_00203B70_r(MobyClassFile *pclass, u8 *textures, u8 *class_textures, s32 class_id) {
     s32 part_count;
     s32 class_slot;
@@ -781,8 +761,8 @@ void func_00203B70_r(MobyClassFile *pclass, u8 *textures, u8 *class_textures, s3
     if (pclass->joints != 0) {
         pclass->joints = (s32)pclass + pclass->joints;
     }
-    if (pclass->unk18 != 0) {
-        pclass->unk18 = (s32)pclass + pclass->unk18;
+    if (pclass->joint_places != 0) {
+        pclass->joint_places = (s32)pclass + pclass->joint_places;
     }
     if (pclass->retarget_table != 0) {
         pclass->retarget_table = (s32 *)((u8 *)pclass + (s32)pclass->retarget_table);
@@ -902,7 +882,7 @@ void register_object_render_class(ObjectRenderClass *self, LevelTexture *texture
     int threshold;
     int k;
     int j;
-    int unk0C;
+    int normals;
     char *packets;
     char *packet;
     char *map;
@@ -947,9 +927,9 @@ void register_object_render_class(ObjectRenderClass *self, LevelTexture *texture
         }
     }
 
-    unk0C = self->unk0C + (int)self;
+    normals = self->normals + (int)self;
     packets = (char *)(self->packets_offset + (int)self);
-    self->unk0C = unk0C;
+    self->normals = normals;
     self->packets_offset = (int)packets;
 
     map = (char *)object_render_class_material_maps + (object_render_class_slot_by_id[class_id] << 4);
@@ -1046,38 +1026,7 @@ typedef struct FlatPicturePacket {
     u64 miptbp1_register;
 } FlatPicturePacket;
 
-/* A part of the model of a shrub: texture_count TexturePackets stand behind the first `size` rows. */
-typedef struct ShrubPartHeader {
-    s32 texture_count;
-    s32 size; /* in units of 16 bytes */
-} ShrubPartHeader;
-typedef struct ShrubPart {
-    u8 pad00[16];
-    ShrubPartHeader header;
-} ShrubPart;
-typedef struct ShrubPartReference {
-    ShrubPart *part;
-    s32 unk4;
-} ShrubPartReference;
-
-/* ShrubClass with the parts that only the loader needs. */
-typedef struct ShrubClassFile {
-    u8 pad00[16];
-    f32 scale; /* 0x10 */
-    u8 pad14[2];
-    u16 instance_count; /* 0x16 */
-    void *first_instance;
-    FlatPicturePacket *flat_picture; /* 0x1C */
-    u8 pad20[6];
-    u16 class_slot; /* 0x26 */
-    s16 part_count; /* 0x28 */
-    u8 pad2A[2];
-    s32 unk2C;
-    u8 pad30[16];
-    ShrubPartReference parts[1]; /* 0x40 */
-} ShrubClassFile;
-
-extern ShrubClassFile *shrub_render_classes[64];
+extern ShrubClass *shrub_render_classes[64];
 extern s16 shrub_render_class_ids[64];
 extern u8 shrub_render_class_slot_by_id[1024];
 extern s32 shrub_render_class_fixed_thresholds[64];
@@ -1093,8 +1042,8 @@ extern s32 truncate_float_to_s32(f32);
    (US 0x203B08).
    Adapted from Lombyte's project (GPL-3.0): src/rendering/register_shrub_render_class.c, register_shrub_render_class
    (US 0x203B08). */
-void register_shrub_render_class(ShrubClassFile *shrub, LevelTexture *textures, MapQuad *class_textures,
-                                 FlatPicture *flat, s32 class_id) {
+void register_shrub_render_class(ShrubClass *shrub, LevelTexture *textures, MapQuad *class_textures, FlatPicture *flat,
+                                 s32 class_id) {
     s32 part_index;
     s32 index;
     s32 fixed_threshold;
@@ -1113,20 +1062,20 @@ void register_shrub_render_class(ShrubClassFile *shrub, LevelTexture *textures, 
     registered_shrub_render_class_count++;
     shrub->first_instance = 0;
     shrub->instance_count = 0;
-    if (shrub->unk2C != 0) {
-        shrub->unk2C += (s32)shrub;
+    if (shrub->normals != 0) {
+        shrub->normals += (s32)shrub;
     }
     for (part_index = 0; part_index < shrub->part_count; part_index++) {
         shrub->parts[part_index].part = (ShrubPart *)(((s32)shrub->parts[part_index].part) + ((s32)shrub));
     }
 
-    packed_flat = shrub->flat_picture;
+    packed_flat = (FlatPicturePacket *)shrub->flat_picture;
     if (packed_flat != 0) {
         s32 clamp_x;
         s32 clamp_y;
 
         flat_packet = (FlatPicturePacket *)((s32)packed_flat + (s32)shrub);
-        shrub->flat_picture = flat_packet;
+        shrub->flat_picture = (f32 *)flat_packet;
         clamp_x = flat_packet->tex1.parts[0];
         clamp_y = flat_packet->tex1.parts[1];
         if (flat != 0) {
@@ -1411,13 +1360,15 @@ extern DiscTable disc_table;
 extern char D_1FF7FF0[];
 extern int submit_audio_stream_io_request(int, int, int);
 
+#define LEVEL_CHUNK_OFFSET 96 /* where the file starts behind level_root; the first word says so */
+
 /* Starts to read a file that is needed while a level loads, to the end of the memory. */
 int load_level_chunk_from_disc(void) {
     DiscTable *files = &disc_table;
-    int size = ((files->level_chunk.size << SECTOR_LOG2) + 4183) & ~4095U;
+    int size = ((files->level_chunk.size << SECTOR_LOG2) + LEVEL_CHUNK_OFFSET + 4087) & ~4095U;
 
     level_root = (int *)(((int)D_1FF7FF0 - size) & ~15);
-    *level_root = 96;
+    *level_root = LEVEL_CHUNK_OFFSET;
     submit_audio_stream_io_request((int)level_root + *level_root, files->level_chunk.sector, files->level_chunk.size);
     return 1;
 }
@@ -1426,39 +1377,21 @@ extern s16 ship_index[];
 extern s32 cd_read_spindle_speed MACRO_ADDR;
 extern u32 sound_bank_handle MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
-enum LevelLoadStage {
-    LEVEL_LOAD_COMMON = 0, /* what all levels have */
-    LEVEL_LOAD_LEVEL = 1,
-    LEVEL_LOAD_SOUND = 2,
-    LEVEL_LOAD_STOP_SOUNDS = 3,
-    LEVEL_LOAD_FREE_BANK = 4,
-    LEVEL_LOAD_LINK_SOUNDS = 5,
-    LEVEL_LOAD_SEND_BANK = 6,
-    LEVEL_LOAD_WAIT_FOR_BANK = 7
-};
-
-/* What is loaded for a level. KEPT: one object, for how its parts are addressed. */
-struct LevelArchiveLoad {
-    u16 stage; /* level_archive_load_state */
-    s16 busy; /* level_archive_load_busy */
-    CommonArchive *shared; /* level_root */
-    u8 *sound; /* sound_archive_base */
-    u8 *level; /* level_archive_base */
-};
 extern struct LevelArchiveLoad level_archive_load_state MACRO_ADDR;
 extern s32 cd_read_wait_frames MACRO_ADDR;
 extern s32 cd_read_slowdown_applied MACRO_ADDR;
 extern u8 memory_end[] __asm__("D_1FF8000");
-extern void store_sound_bank_handle_callback();
+extern void store_handle_callback();
 
 extern void snd_StopAllSounds();
 extern s32 Stream_SubmitRead_r(void *, u32, u32) __asm__("func_002175C8");
 
 extern s32 sce_cd_get_error_r() __asm__("func_00121930");
 
-/* One step of the load of a level; returns 1 when all is there. After an error, or when the disc does not answer for
-   12 seconds, the disc turns slower and the last file is read again. The sounds of the new level take the place of
-   the old ones.
+/* One step of the load of a level (enum LevelLoadStage); returns 1 when all is there. It never waits, so that the
+   flight goes on. After an error, or when the disc does not answer for 12 seconds, the disc turns slower and the
+   last file is read again. The files go to the end of the memory, and the program of the new level unpacks them.
+   The sounds of the new level take the place of the old ones.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load. */
 s32 service_level_archive_load(void) {
@@ -1476,7 +1409,7 @@ s32 service_level_archive_load(void) {
     CommonArchive *common;
 
     level_index = ship_index[0] + 1;
-    if (sce_cd_sync_s(1) != 0) {
+    if (sce_cd_sync(1) != 0) {
         cd_read_wait_frames = cd_read_wait_frames + 1;
         if (cd_read_spindle_speed == 1) {
             if (cd_read_wait_frames > DISC_STALL_FRAMES) {
@@ -1572,7 +1505,7 @@ s32 service_level_archive_load(void) {
             }
             common = level_archive_load_state.shared;
             sound_bank_handle = NO_SOUND_BANK;
-            snd_BankLoadFromEE_CB(common->sound_bank + (s32)common, (s32)store_sound_bank_handle_callback,
+            snd_BankLoadFromEE_CB(common->sound_bank + (s32)common, (s32)store_handle_callback,
                                   (u32)&sound_bank_handle);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
@@ -1605,7 +1538,7 @@ typedef struct SceneChunkFile {
 /* An actor: its class, its places (three for each half frame), and an animation. */
 typedef struct SceneActor {
     int oclass; /* 0x00 */
-    int unk04[2];
+    int unk_04[2]; /* 0x04 from the disc; nothing reads them */
     int places; /* 0x0C */
     /* 0x10 AnimSeq */
 } SceneActor;
@@ -1614,6 +1547,8 @@ extern SpaceFlight level_render_state;
 extern struct Hero g_hero;
 extern int g_game_mode MACRO_ADDR;
 extern int cutscene_moby_ids_by_content_variant[];
+
+#define SCENE_NO_SUBTITLES 1024 /* a smaller offset stands for none */
 
 /* Makes the next part of a scene ready: unpacks it, and gives each actor its animation and its places. Actors that are
    not there yet are made. In the flight through space the first one is the ship, which is another class for each ship.
@@ -1643,7 +1578,7 @@ void update_world_object_animation(void *unused) {
     render_sequence_t.sound_start = chunk->sound_start;
     render_sequence_t.moby_count = chunk->moby_count;
     render_sequence_t.camera_path = (CutsceneCameraKey *)((int)chunk + chunk->camera_path);
-    if (subtitles < 1024) {
+    if (subtitles < SCENE_NO_SUBTITLES) {
         render_sequence_t.subtitles = 0;
     } else {
         render_sequence_t.subtitles = (struct Subtitle *)((int)chunk + subtitles);
@@ -1656,7 +1591,7 @@ void update_world_object_animation(void *unused) {
         actor = (int *)((unsigned char *)actor + 12);
         places = (int)chunk + actor[0];
         actor = (int *)((unsigned char *)actor + 4);
-        if (g_game_mode == GAME_MODE_SPACE && i == 0 && oclass == MOBY_CLASS_PURPLE_SHIP_533) {
+        if (g_game_mode == GAME_MODE_SPACE && i == 0 && oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
             oclass = cutscene_moby_ids_by_content_variant[level_render_state.ship_model];
         }
         moby = render_sequence_t.mobys[i];
@@ -1668,22 +1603,22 @@ void update_world_object_animation(void *unused) {
             moby->next_seq = seq;
             moby->draw_dist = 511;
             moby->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
-            moby->unk72 = 255;
+            moby->lod_dist = 255;
             moby->collision = 0;
             if (g_hero.moby == 0) {
                 moby->spawn_frame = 0x38383800000000;
             } else {
                 moby->spawn_frame = g_hero.moby->spawn_frame;
             }
-            if (moby->pclass->unk06) {
-                moby->unk73 = 24;
+            if (moby->pclass->metal_part_count) {
+                moby->metal_dist = 24;
             }
             render_sequence_t.mobys[i] = moby;
         }
         moby->pvars = (u8 *)places;
         moby->pclass->seqs[moby->seq] = (AnimSeq *)actor;
-        for (k = 0; k < ((unsigned char *)actor)[16]; k++) {
-            int *frames = (int *)((unsigned char *)actor + 28);
+        for (k = 0; k < ((AnimSeq *)actor)->nframes; k++) {
+            int *frames = (int *)((AnimSeq *)actor)->frames;
 
             frames[k] = (int)actor + frames[k];
         }
@@ -1736,6 +1671,9 @@ extern ItemDef item_info_table[];
 extern unsigned char gold_weapon_purchased[];
 extern long gold_weapon_texture_state[];
 
+#define CLASS_BUFFER_SIZE (96 * 1024)
+#define CLASS_SOUNDS 16
+
 /* Unpacks a class that is not in the level all the time, such as the weapons in the vendor. There is room for two of
    them: without a number it takes the one that was not used last. A gold weapon gets its own texture. KEPT: the sum
    with item_info_table changes which registers are used. */
@@ -1761,7 +1699,7 @@ void select_world_object_resource_tables(int oclass, int buffer) {
         buffer = active_decode_buffer == 0;
     }
     active_decode_buffer = buffer;
-    pclass = (MobyClassFile *)((char *)level_resource_buffers.class_buffers + buffer * 98304);
+    pclass = (MobyClassFile *)((char *)level_resource_buffers.class_buffers + buffer * CLASS_BUFFER_SIZE);
     flush_cache(0);
     ((void (*)(int, void *))fast_decompress)(compressed_class_resources[active_class_resource_index], pclass);
     flush_cache(0);
@@ -1773,7 +1711,7 @@ void select_world_object_resource_tables(int oclass, int buffer) {
         pclass, resident_indexed_textures, class_material_maps[active_class_resource_index], oclass);
     resource = active_class_resource_index;
     bank = runtime_resource_tag;
-    for (n = 0; n < 16; n++) {
+    for (n = 0; n < CLASS_SOUNDS; n++) {
         short sound = class_runtime_indices[resource][n];
         if (sound >= 0) {
             ((MobyClassFile *)classes[slot])->sound_defs[n].index = sound;

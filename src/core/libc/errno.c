@@ -7,6 +7,8 @@
  *
  * newlib's errno.o (__errno; the SDK's libc.a). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * Nothing in the game reads errno through this function.
  */
 
 

@@ -22,7 +22,7 @@ enum PathFollowerState {
 typedef struct PathFollowerVars {
     u8 pad_00[96];
     PathWalk walk; /* 0x60 */
-    Vec4 unk80;
+    Vec4 pad_80; /* 0x80 */
     Vec4 from_tangent; /* 0x90 */
     Vec4 to_tangent; /* 0xA0 */
     Vec4 from; /* 0xB0 the point it comes from; w is the length of the piece */
@@ -39,7 +39,7 @@ typedef struct PathFollowerVars {
     f32 pitch_velocity; /* 0x10C */
     f32 turn_frames; /* 0x110 the larger, the later it turns with the path */
     f32 bank; /* 0x114 how much it rolls in a turn */
-    f32 roll_back; /* 0x118 how much of the difference it rolls at once */
+    f32 roll_back; /* 0x118 how much of its roll it keeps: below 1 it gets level again */
     s16 start_timer; /* 0x11C */
     s16 sound; /* 0x11E the voice that plays its engine, -1 none */
     u8 flags; /* 0x120 PATH_FOLLOWER_* */
@@ -47,7 +47,7 @@ typedef struct PathFollowerVars {
     s16 yaw_offset; /* 0x122 degrees from the way it moves to the way it looks */
     f32 speed_wave; /* 0x124 its speed goes up and down by this */
     f32 speed_wave_rate; /* 0x128 degrees per frame */
-    f32 speed_wave_angle; /* 0x12C */
+    f32 speed_wave_angle; /* 0x12C in the level data in degrees, -1 a random one */
     f32 side_offset; /* 0x130 how far beside the path it stays; above 500 a random part of a thousandth of it */
     f32 up_offset; /* 0x134 the same above the path */
     s16 horn_timer; /* 0x138 */

@@ -14,6 +14,9 @@
  * linker dead-stripped the rest of the member; func_0011D098 is the seven
  * one-word remnants it left. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like the prebuilt libkernl.a.
+ *
+ * Offers: starting an IOP module that is already in IOP memory. LoadIRXModule
+ * (src/game/system/init.c) sends each module there and starts it with this.
  */
 
 extern int sceSifBindRpc();
@@ -23,16 +26,11 @@ extern struct SifRpcClient lf_rpc_client;
 extern char lf_rpc_buffer[];
 extern char lf_iop_version[];
 
-/* _lf_bind (libkernl.a eeloadfile.o): unless already bound (sif_load_module_bind_status
- * >= 0), bind the IOP loadfile RPC server (sceSifBindRpc, 0x80000006),
- * busy-waiting 0x100000 counts between tries until its server pointer
- * (+0x24) is set; a failed bind returns -1. Then mark it bound, call
- * function 0xFF (sif_call_rpc) for the 4-byte reply at lf_rpc_buffer
- * (-0x10001 if the call fails) and copy it to lf_iop_version.
+/* _lf_bind (eeloadfile.o): connects once to the IOP's module loader (LOAD_FILE_SERVER), trying again until the
+ * server answers, and asks for its version (function 0xFF), which goes in lf_iop_version. -1 when the bind fails,
+ * -0x10001 when the call fails.
  *
- * The success path has its own `return 0`: its $v0 = 0 is scheduled
- * ahead of the inlined memcpy, which moves the copy's registers up by
- * one as in retail. The already-bound test jumps to the shared one. */
+ * The success path has its own `return 0`, as in retail; the already-bound test jumps to the shared one. */
 int lf_bind(void) {
     int i;
 
@@ -42,7 +40,7 @@ int lf_bind(void) {
     for (;;) {
         struct SifRpcClient *slot = &lf_rpc_client;
 
-        if (sceSifBindRpc(slot, 0x80000006, 0) < 0)
+        if (sceSifBindRpc(slot, LOAD_FILE_SERVER, 0) < 0)
             return -1;
 
         if (slot->server != 0) {
@@ -63,7 +61,8 @@ done:
 
 extern int sif_load_module_version_reference;
 
-/* Twin of fs_version_mismatch on a different slot/handle pair. */
+/* _lf_version: 1 when the IOP's module loader is of another version than this library, as fs_version_mismatch does for
+   the file server. */
 int lf_version_mismatch(void) {
     char *buf = sif_lib_version_string;
     char *slot = lf_iop_version;
@@ -77,11 +76,13 @@ int lf_version_mismatch(void) {
 
 /* The start of the load request in lf_rpc_buffer; the IOP's reply comes back in the same words. */
 struct SifLoadCmd {
-    int addr; /* the module in EE memory; reply: the module id */
+    int addr; /* the module in IOP memory; reply: the module id */
     int arg_len; /* bytes of arguments, at +0x104; reply: the module's result */
 };
 #define SIFCMD ((struct SifLoadCmd *)lf_rpc_buffer)
-/* _sceSifLoadModuleBuffer. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+/* _sceSifLoadModuleBuffer: starts a module that is already in the memory of the IOP, with up to 252 bytes of
+   arguments. Returns its id, or less than 0; *out gets what the module returned.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int _sceSifLoadModuleBuffer(int addr, int arg_len, int args, void *out) {
     int *result = out;
     int var_2_18;
@@ -116,7 +117,7 @@ int _sceSifLoadModuleBuffer(int addr, int arg_len, int args, void *out) {
 
 extern int _sceSifLoadModuleBuffer(int, int, int, void *);
 
-/* Loads an IOP module that is in EE memory. */
+/* sceSifLoadModuleBuffer: starts the IOP module at ADDR in IOP memory with ARG_LEN bytes of arguments. */
 int sif_load_iop_module_buffer(int addr, int arg_len, int args) {
     char buf[16];
     return _sceSifLoadModuleBuffer(addr, arg_len, args, buf);

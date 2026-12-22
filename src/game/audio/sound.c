@@ -1,3 +1,12 @@
+/*
+ * The sounds of the game: 30 voices (voice_pool), which sound_update sends to the sound driver once a frame with
+ * the volume, side and pitch for where the camera is. Moby_PlaySound and the two functions after it are the way in.
+ * See docs/game/audio.md.
+ *
+ * sound.cpp in the original source; text 0x22D8C0-0x22F128. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
+#include "enums/ground_type.h"
 #include "common.h"
 #include "structs/vector.h"
 #include "callees.h"
@@ -15,12 +24,6 @@
 #include "game/audio/music.h"
 #include "core/cdvd/callbacks.h"
 
-/*
- * sound.cpp in the original source; text 0x22D8C0-0x22F128.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern SoundVoices voice_pool;
 extern int bank_sound_count MACRO_ADDR;
 
@@ -29,7 +32,7 @@ extern char camera_position[];
 extern char coll_hit_pos[];
 extern int sound_probe_ignore;
 
-#define COLL_SOUND 0x82 /* what stops a sound */
+#define COLL_SOUND (COLL_NO_SHAPES | COLL_SKIPS_OPEN) /* what stops a sound */
 #define EAR_PART 0.75f /* only this far towards what is hit */
 
 /* Puts a point at a random place near the camera, 0.5 to 6 m from it, but never behind a wall. */
@@ -43,8 +46,8 @@ void clamp_voice_position_to_collision(void *point) {
     }
 }
 
-/* Does anything stand between EAR, a point near the camera, and the sound? Sounds further than 64 m are tested only
-   that far. */
+/* Does anything stand between EAR, a point near the camera, and the sound? The test ends EAR_PART of the way from the
+   camera to the sound, and at most 64 m from the camera. */
 int test_voice_occlusion(SoundVoice *voice, void *ear) {
     float end[4];
 
@@ -113,7 +116,7 @@ extern int playback_mode MACRO_ADDR;
 extern int music_volume MACRO_ADDR;
 extern int sound_volume MACRO_ADDR;
 
-#define PLAYBACK_MONO 0 /* playback_mode (assumed) */
+#define PLAYBACK_MONO 0 /* playback_mode */
 #define FIRST_VOICE 24 /* of the 48 of the sound chip */
 #define LAST_VOICE 47
 
@@ -160,7 +163,7 @@ void initialize_gameplay_sound_system(void) {
     snd_SetMasterVolume(VOLUME_GROUP_5, voice_pool.group_volume[VOLUME_GROUP_5]);
 }
 
-extern s32 use_alt_fog[];
+extern s32 camera_is_underwater[];
 extern f32 sound_water_height_threshold[];
 extern char camera_rows[] __asm__("D_00187390");
 extern s32 g_game_mode MACRO_ADDR;
@@ -253,7 +256,7 @@ s32 func_0022DD68_r(void) {
     s32 handle;
     s32 command_flags;
 
-    underwater = use_alt_fog[0];
+    underwater = camera_is_underwater[0];
     water_height = 0.0f;
     if (underwater != 0) {
         water_height = sound_water_height_threshold[0];
@@ -557,10 +560,10 @@ s32 func_0022DD68_r(void) {
     }
 
     music_Update();
-    snd_reset_state_and_flush_commands();
+    snd_release_command_batches();
     snd_FlushSoundCommands();
-    snd_reenable_command_flush();
-    voice_pool.pending_commands = 0;
+    snd_hold_command_batches();
+    voice_pool.probe_ignore = 0;
     return 0;
 }
 
@@ -571,7 +574,7 @@ int load_audio_bank_by_location(void *sector) {
 
     if (pool->bank_loads == 0) {
         pool->bank_loads = 1;
-        sce_cd_sync_s(0);
+        sce_cd_sync(0);
         bank = snd_BankLoadByLoc(sector, 0);
         snd_StreamSafeCheckCDIdle(1);
         snd_StreamSafeCdSync(0);
@@ -581,10 +584,10 @@ int load_audio_bank_by_location(void *sector) {
     return bank;
 }
 
-/* 12 bytes of post-endlabel nop padding in retail -- see FontPrint. */
+/* Padding: the next function starts at a multiple of 16. */
 __asm__(".section .text\n\tnop\n\tnop\n\tnop\n");
 
-/* KEPT: a row of the pool starts 112 bytes before its voice. */
+/* KEPT: a row of the pool starts one SoundVoice before its voice. */
 
 /* Stops the sound of a voice. INDEX may be -1: none. */
 void release_voice_slot(int index) {
@@ -593,7 +596,7 @@ void release_voice_slot(int index) {
         u8 state = row->state;
         if (state == VOICE_NEW) {
             row->owner = 0;
-            row->reserved8C = 0;
+            row->owner_context = 0;
             row->state = VOICE_FREE;
         } else if (state != VOICE_FREE && state != VOICE_STOPPING) {
             row->state = VOICE_STOP;
@@ -603,9 +606,10 @@ void release_voice_slot(int index) {
 
 /* Each selected voice is reached relative to the pool base. */
 typedef struct {
-    u8 header[112];
+    u8 header[sizeof(SoundVoice)]; /* the voices are that far into voice_pool */
     SoundVoice voice;
 } VoicePoolWindow;
+#define POSITION_IN_WINDOW ((int)&((VoicePoolWindow *)0)->voice.position)
 typedef struct {
     Vec4f value;
     u8 pad10[96];
@@ -676,7 +680,7 @@ find_free_slot:
     if (slot_index >= slot_limit) {
         goto allocation_failed;
     }
-    slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * 112);
+    slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * sizeof(SoundVoice));
     slot->voice.definition = definition;
     slot->voice.source_value = (u16)definition->number;
     slot->voice.sound = -1;
@@ -695,7 +699,7 @@ set_position:
         goto copy_explicit_position;
     }
     qcopy(&voice_positions[slot_index].value, &moby->pos);
-    position_slot = (VoicePoolWindow *)((u8 *)voice_positions + slot_index * 112 - 144);
+    position_slot = (VoicePoolWindow *)((u8 *)voice_positions + slot_index * sizeof(SoundVoice) - POSITION_IN_WINDOW);
     position_slot->voice.position.f[2] += 1.0f;
     goto calculate_volume;
 copy_explicit_position:
@@ -708,9 +712,9 @@ calculate_volume:
     if (flags & VOICE_FULL_VOLUME) {
         goto commit_if_audible;
     }
-    volume_offset = slot_index * 112;
+    volume_offset = slot_index * sizeof(SoundVoice);
     result = calculate_voice_volume_r((SoundVoice *)(voices_bytes + volume_offset),
-                                      (Vec4f *)(voices_bytes + volume_offset + 32));
+                                      (Vec4f *)(voices_bytes + volume_offset + (int)&((SoundVoice *)0)->position));
     goto check_calculated_volume;
 commit_if_audible:
     result = volume;
@@ -719,7 +723,7 @@ check_calculated_volume:
         result = -1;
         goto return_result;
     }
-    committed_slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * 112);
+    committed_slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * sizeof(SoundVoice));
     committed_slot->voice.flags = flags;
     committed_slot->voice.state = VOICE_NEW;
     committed_slot->voice.occlusion_history_position = 0;
@@ -730,7 +734,7 @@ check_calculated_volume:
     } else {
         pitch_bend = pitch_bend_max;
     }
-    pitch_slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * 112);
+    pitch_slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * sizeof(SoundVoice));
     pitch_slot->voice.pitch_bend = pitch_bend;
     pitch_slot->voice.handle = VOICE_PENDING;
     goto return_index;
@@ -773,7 +777,7 @@ int Moby_PlaySound(int sound, int flags, Moby *moby) {
 
 extern VoiceDefinition *level_sound_defs MACRO_ADDR;
 
-/* The same with one of the sounds that all levels have. */
+/* As Moby_PlaySound, with one of the sounds that all levels have. */
 int allocate_voice_for_bank_entry(int sound, int flags, Moby *moby) {
     int voice;
 
@@ -791,7 +795,7 @@ int allocate_voice_for_bank_entry(int sound, int flags, Moby *moby) {
 
 extern int level_sound_def_count MACRO_ADDR;
 
-/* The same with one of the sounds of this level, which come after those of all levels. */
+/* As Moby_PlaySound, with one of the sounds of this level, which come after those of all levels. */
 int allocate_voice_for_group_entry(int level_sound, int flags, Moby *moby) {
     int sound;
     int voice;
@@ -818,7 +822,7 @@ static inline SoundVoices *SndSys(void) {
 }
 
 /* Runs what plays sounds by itself in the level. One of them may add more. */
-void enqueue_voice_request(void) {
+void run_sound_updaters(void) {
     s32 i;
 
     for (i = 0; i < SndSys()->updater_count; i++) {
@@ -831,22 +835,23 @@ void enqueue_voice_request(void) {
     }
 }
 
-/* 8 bytes of post-endlabel nop padding in retail -- see FontPrint. */
+/* Padding: the next function starts at a multiple of 16. */
 __asm__(".section .text\n\tnop\n\tnop\n");
 
 extern s32 snd_FlushSoundCommands_r() __asm__("func_0012DDC0");
 extern s32 snd_StopAllSounds();
-extern s32 snd_reset_state_and_flush_commands_r() __asm__("func_0012EC40");
+extern s32 snd_release_command_batches_r() __asm__("func_0012EC40");
 
 /* Stops all sounds and frees their voices. Music and speech go on.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/audio/voices/sound_stop_all_sounds.c, sound_stop_all_sounds. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/audio/voices/sound_stop_all_sounds.c, sound_stop_all_sounds. */
 void sound_StopAllSounds(void) {
     s32 i;
     SoundVoices *pool;
     s32 row;
     s32 end;
 
-    snd_reset_state_and_flush_commands_r();
+    snd_release_command_batches_r();
     snd_FlushSoundCommands_r();
     snd_StopAllSounds();
     while (snd_FlushSoundCommands_r() != 0) {
@@ -870,7 +875,7 @@ void sound_StopAllSounds(void) {
    and 0 if there is none. */
 
 /* Stores the number at ARG. */
-void store_sound_bank_handle_callback(int handle, long arg) {
+void store_handle_callback(int handle, long arg) {
     int *target = (int *)(int)arg;
     if (target != 0) {
         *target = handle;

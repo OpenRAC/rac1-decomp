@@ -17,7 +17,7 @@ class ControlModeTest(unittest.TestCase):
 
     def test_the_global_counts(self):
         self.assertEqual(cm.rewrite("hero_control_mode == 0xF;")[0], "hero_control_mode == HERO_MODE_GRIND;")
-        self.assertEqual(cm.rewrite("hero_control_mode[0] == 0x1A)")[0], "hero_control_mode[0] == HERO_MODE_FOLLOW_PATH)")
+        self.assertEqual(cm.rewrite("hero_control_mode[0] == 0x1A)")[0], "hero_control_mode[0] == HERO_MODE_ZIPLINE)")
 
     def test_a_value_with_no_name_stays(self):
         self.assertEqual(cm.rewrite("a.state.control_mode == 11;"), ("a.state.control_mode == 11;", 0))

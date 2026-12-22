@@ -1,10 +1,10 @@
 extern u8 D_E1_001653B0[];
-extern SoundSlot D_E1_00186080[];
-extern SoundSlot D_E1_00186160[];
+extern VoiceDefinition D_E1_00186080[];
+extern VoiceDefinition D_E1_00186160[];
 /* The PAL v1.00 version. The shared one, in src/game/system/bmain.c, says what it does. */
 void startlevel(void) {
-    LevelHeader *hdr;
-    LevelChunk *tbl;
+    BootArchive *archive;
+    FilePart *pictures;
     s32 n;
     s32 i;
     s32 cur;
@@ -30,24 +30,25 @@ void startlevel(void) {
     g_game_mode_r = 0;
     PutDispBuffer();
     SetBackgroundColor_r(0, 0, 0);
-    hdr = (LevelHeader *)(((u32)image_end_round_16k & 0xFFFFC000) + 0x2C0000);
-    while ((cur = check_memory_card()) != 0 && (frames < 11 || g_controller_state.pressed == 0)) {
+    archive = (BootArchive *)(((u32)image_end_round_16k & 0xFFFFC000) + 0x2C0000);
+    while ((cur = check_memory_card_at_start()) != 0 && (frames < 11 || g_controller_state.pressed == 0)) {
         if (cur != prev) {
             if (cur == 1) {
-                tbl = hdr->intro;
+                pictures = archive->no_card_pictures;
             } else {
-                tbl = hdr->loading;
+                pictures = archive->card_full_pictures;
             }
             flush_cache(0);
-            fast_decompress(tbl[g_game_language].off + (s32)hdr, hdr->code + (s32)hdr);
+            fast_decompress(pictures[g_game_language].offset + (s32)archive,
+                            archive->iop_modules[0].offset + (s32)archive);
             flush_cache(0);
             VU1_initChain();
             SetBackgroundColor_r(0, 0, 0);
             PutDrawBufferLarge();
-            append_gif_transfer_packet();
-            draw_boot_image(hdr->code + (s32)hdr);
+            clear_large_picture();
+            draw_boot_image(archive->iop_modules[0].offset + (s32)archive);
             PutDrawBufferSmall();
-            append_palette_transfer_packet();
+            make_small_picture();
             VU1_sendChain();
             VU1_swapChain();
             VU1_syncChain(1);
@@ -60,39 +61,39 @@ void startlevel(void) {
     if (prev != 0) {
         FadeToBlack(10);
     }
-    decode_mode_r = -1;
-    code = hdr->code + (s32)hdr;
+    decode_mode_r = MOVIE_NO_SKIP;
+    code = archive->iop_modules[0].offset + (s32)archive;
     startlevel_code_addr = code;
     if (pal_mode_r == 0) {
-        Movie_Play_r(intro_movie_disc_entry_ntsc[0], intro_movie_disc_entry_ntsc[1], (code + 0x3F) & ~0x3F,
+        Movie_Play_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, (code + 0x3F) & ~0x3F,
                      (code + 0x2C003F) & ~0x3F, 0);
     } else {
-        Movie_Play_r(intro_movie_disc_entry_pal[0], intro_movie_disc_entry_pal[1], (code + 0x3F) & ~0x3F,
+        Movie_Play_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, (code + 0x3F) & ~0x3F,
                      (code + 0x2C003F) & ~0x3F, 0);
     }
-    decode_mode_r = 0;
+    decode_mode_r = MOVIE_START_BUTTON;
     FadeToBlack(scale_game_frame_count(18));
     flush_cache(0);
     if (pal_mode_r != 0) {
-        fast_decompress(hdr->gfx_alt + (s32)hdr, hdr->code + (s32)hdr);
+        fast_decompress(archive->picture_50hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     } else {
-        fast_decompress(hdr->gfx + (s32)hdr, hdr->code + (s32)hdr);
+        fast_decompress(archive->picture_60hz.offset + (s32)archive, archive->iop_modules[0].offset + (s32)archive);
     }
     flush_cache(0);
     VU1_initChain();
     SetBackgroundColor_r(0, 0, 0);
     PutDrawBufferLarge();
-    append_gif_transfer_packet();
-    draw_boot_image(hdr->code + (s32)hdr);
+    clear_large_picture();
+    draw_boot_image(archive->iop_modules[0].offset + (s32)archive);
     PutDrawBufferSmall();
-    append_palette_transfer_packet();
+    make_small_picture();
     VU1_sendChain();
     VU1_swapChain();
     VU1_syncChain(1);
     sce_gs_sync_v(0);
     game_frame_counter++;
     STUB_printf(str_loading_sound_bank);
-    bank = load_audio_bank_by_location(disc_table_r.sound_bank);
+    bank = load_audio_bank_by_location(disc_table.sound_bank);
     snd_ResolveBankXREFS();
     D_E1_00186080[0].bank = bank;
     D_E1_00186080[1].bank = bank;
@@ -111,14 +112,14 @@ void startlevel(void) {
     transition_do_transition();
     if (pal_mode_r != requested_video_mode[0]) {
         pal_mode_r = requested_video_mode[0];
-        reset_vif1_gif_r();
-        sceGsResetGraph_r(0, 1, pal_mode_r != 0 ? 3 : 2, 0);
+        sceGsResetPath_r();
+        sceGsResetGraph_r(GS_RESET_ALL, 1, pal_mode_r != 0 ? GS_MODE_PAL : GS_MODE_NTSC, 0);
         SetPalMode();
         PutDispBuffer();
     }
     p = level_render_state;
     space_load_level = g_current_level_index;
-    ((SpaceFlight *)p)->unk2A = 1;
+    ((SpaceFlight *)p)->from_title = 1;
     g_current_level_index = -1;
     DoSpaceTransition();
 }

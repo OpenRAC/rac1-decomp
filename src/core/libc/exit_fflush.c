@@ -11,6 +11,8 @@
  * newlib (the SDK's libc.a): exit.o (exit) and fflush.o (fflush), back
  * to back. Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like
  * libc.a; both are newlib's own text.
+ *
+ * Only libmc calls exit, when its version does not fit the IOP module's.
  */
 
 /* newlib's stdio types (sys/reent.h, 1999-2000), under local names. */
@@ -18,8 +20,7 @@
 /* _impure_ptr, typed; the declaration in scope above is `void *`. */
 extern struct _reent_nl *_impure_ptr NOT_SDA;
 
-/* exit, newlib's text: run the atexit handlers (LIFO), the reent's
-   cleanup hook (_cleanup_r), then _exit, as a tail jump. */
+/* exit, newlib's text: runs the functions given to atexit, last one first, then the clean-up of stdio, then _exit. */
 void libc_exit(int code) {
     register struct _atexit_nl *p;
     register int n;
@@ -29,13 +30,12 @@ void libc_exit(int code) {
             (*p->_fns[n])();
     if (_impure_ptr->__cleanup)
         (*_impure_ptr->__cleanup)(_impure_ptr);
-    func_0012DA28(code);
+    crt0_exit(code);
 }
 
 extern int _fwalk(struct _reent_nl *, int (*)(FILE_nl *));
 
-/* fflush, newlib's text: a NULL fp flushes every FILE through _fwalk
-   (_fwalk); CHECK_INIT keeps its `do { } while (0)`. */
+/* fflush, newlib's text: writes out what FP has waiting; every open file when FP is NULL. */
 int libc_fflush(FILE_nl *fp) {
     register unsigned char *p;
     register int n, t;
@@ -51,7 +51,7 @@ int libc_fflush(FILE_nl *fp) {
     } while (0);
 
     t = fp->_flags;
-    if ((t & 0x0008) == 0 || (p = fp->_bf._base) == 0)   /* __SWR */
+    if ((t & __SWR) == 0 || (p = fp->_bf._base) == 0)
         return 0;
     n = fp->_p - p;             /* write this much */
 
@@ -61,12 +61,12 @@ int libc_fflush(FILE_nl *fp) {
      * write function.
      */
     fp->_p = p;
-    fp->_w = t & (0x0001 | 0x0002) ? 0 : fp->_bf._size;  /* __SLBF|__SNBF */
+    fp->_w = t & (__SLBF | __SNBF) ? 0 : fp->_bf._size;
 
     while (n > 0) {
         t = (*fp->_write)(fp->_cookie, (char *)p, n);
         if (t <= 0) {
-            fp->_flags |= 0x0040;   /* __SERR */
+            fp->_flags |= __SERR;
             return -1;              /* EOF */
         }
         p += t;

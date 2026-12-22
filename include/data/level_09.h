@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern char *D_L09_001B0930[];
+extern char *l09_paths[];
 
 #endif /* DATA_LEVEL_09_H */

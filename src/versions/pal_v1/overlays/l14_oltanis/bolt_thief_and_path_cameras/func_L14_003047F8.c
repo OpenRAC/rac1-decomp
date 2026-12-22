@@ -1,14 +1,14 @@
-extern char D_E1_L14_001E9BE0[];
-/* The PAL v1.00 version. The shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c,
-   says what it does. */
-void audio_stream_callback_keeper_update(unsigned char *moby) {
-    switch (moby[32]) {
-        case 0:
-            prepare_scaled_float_table_with_target_byte(D_E1_L14_001E9BE0, 0.6666667f, 64);
-            moby[32] = 1;
-            moby[48] = 255;
+extern char D_E1_L14_001E9BE0[]; /* the table in this version */
+/* The PAL v1.00 version: the shared one, in src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c, with another
+   table. */
+void textured_grid_update_l14(Moby *moby) {
+    switch (moby->state) {
+        case MOBY_STARTS:
+            setup_textured_grid(D_E1_L14_001E9BE0, 0.6666667f, 64);
+            moby->state = MOBY_RUNS;
+            moby->update_dist = 255;
             break;
-        case 1:
+        case MOBY_RUNS:
             AddDrawCallback(register_audio_stream_callback, moby);
             break;
     }

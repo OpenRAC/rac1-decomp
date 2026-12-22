@@ -8,7 +8,7 @@
 extern void DrawTies_1(void);
 extern void DrawTies_2(void);
 extern void PatchTieGifs(void);
-extern void copy_render_buffer_pair(void);
-extern void register_entity_render_resources(void);
+extern void patch_tie_gifs_both_halves(void);
+extern void light_ties_both_halves(void);
 
 #endif /* GAME_RENDER_TIEFUNC_H */

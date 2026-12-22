@@ -19,298 +19,42 @@
 #include "overlays/shared/bolts_and_wrench.h"
 #include "overlays/l18_veldin2/hero_idle_and_items.h"
 #include "enums/ground_type.h"
+#include "enums/game_mode.h"
 #include "structs/hit_message.h"
 
 extern Hero g_hero;
 extern int g_current_level_index MACRO_ADDR;
 
-/* Updates the pickup/aim flags after a state change, and requests a follow-up state when the target is in range. */
-void HeroL18_UpdateStateFlags(void) {
-    struct Hero *g = &g_hero;
-    int c = g->ground_sound_class;
-    int s = g->ground_type;
-    int t;
-    FastMemZero16(&g->ground_type, 16);
-    g->ground_sound_class = c;
-    g->ground_type = GROUND_NONE;
-    g->wading = 0;
-    g->magnet_mode = 0;
-    if (s == GROUND_NONE)
-        return;
-    if (s == GROUND_MAGNET) {
-        if (g->frames_off_ground.s == 0 || g->ground_distance < 0.3f) {
-            g->on_magnet_ground = 1;
-            if (g->vehicle_mode == 0) {
-                struct Moby *m = (struct Moby *)(*(char **)&g->items[1].moby);
-                if (m != 0 && m->oclass == MOBY_CLASS_MAGNEBOOTS) {
-                    g->magnet_mode = 1;
-                }
-            }
-        }
-    }
-    if (s == GROUND_SHALLOW_WATER) {
-        struct Hero *p = &g_hero;
-        p->base_condition = 1;
-        p->water_depth = 0.2f;
-        p->water_surface_z = p->ground_z.f + 0.2f;
-    }
-    if (s == GROUND_WATER) {
-        struct Hero *p = &g_hero;
-        float d = p->water_surface_z - p->ground_z.f;
-        p->water_depth = d;
-        if (d < 0.85f && 0.25f < d) {
-            p->wading = 1;
-        }
-        p = &g_hero;
-        p->base_condition = 1;
-    }
-    if (s == GROUND_QUICKSAND) {
-        struct Hero *p = &g_hero;
-        p->on_quicksand = 1;
-    }
-    if (g_current_level_index == LEVEL_GEMLIK) {
-        struct Hero *p = &g_hero;
-        if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
-            if (coll_sphere(p->capsule_radius + 0.03f, &p->motion.body_center, 2, 0) != 0) {
-                if (CollType() == GROUND_DEADLY) {
-                    l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
-                    return;
-                }
-            }
-        }
-    }
-    if (s == GROUND_DEADLY) {
-        struct Hero *p = &g_hero;
-        p->on_deadly_ground = 1;
-    }
-    if (s == GROUND_MAGNET) {
-        struct Hero *p = &g_hero;
-        p->on_magnet_ground = 1;
-    }
-    if (s == GROUND_SLIDE) {
-        struct Hero *p = &g_hero;
-        p->on_slide_ground = 1;
-    }
-    if (s == GROUND_SLIPPERY) {
-        struct Hero *p = &g_hero;
-        p->on_slip_ground = 1;
-    }
-    if (s == GROUND_NO_LEDGE) {
-        struct Hero *p = &g_hero;
-        p->on_no_ledge_ground = 1;
-    }
-    if (s == GROUND_SLIPPERY_NO_LEDGE) {
-        struct Hero *p = &g_hero;
-        p->on_slip_ground = 1;
-    }
-    {
-        struct Hero *p = &g_hero;
-        if (p->on_slide_ground != 0 && p->grounded_frames != 0) {
-            t = p->state.control_mode;
-            if (t != 16 && t != 20 && t != 7) {
-                l18_HeroEnterMoveState(HERO_STATE_VOICE_SLOT_CLEANUP_IDLE_EXIT, 1);
-                return;
-            }
-        }
-    }
-    {
-        struct Hero *p = &g_hero;
-        if (p->on_quicksand != 0) {
-            t = p->state.current;
-            if (t != 104 && t != 123) {
-                if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
-                    if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
-                        if (p->state.current != HERO_STATE_JUMP_FROM_RESPAWN_WAIT || p->past_jump_apex != 0) {
-                            if (p->motion.displacement.f[2] < 0.0f) {
-                                exit_hero_vehicle_mode_if_mode_three();
-                                if (p->health.hp != 0) {
-                                    l18_HeroEnterMoveState(HERO_STATE_WAIT_FOR_JUMP_OR_RESPAWN, 1);
-                                } else {
-                                    l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
-                                }
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    {
-        struct Hero *p = &g_hero;
-        if (p->on_deadly_ground != 0) {
-            if (p->state.current != HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT) {
-                if (absolute_float(p->sink_surface_z - (p->motion.pos.f[2] + 0.25f)) < 1.0f) {
-                    if (0.0f < p->sink_surface_z - p->motion.pos.f[2]) {
-                        if (p->motion.displacement.f[2] < 0.0f) {
-                            if ((unsigned)(p->vehicle_mode - 1) < 2) {
-                                hero_respawn();
-                            } else {
-                                exit_hero_vehicle_mode_if_mode_three();
-                                l18_HeroEnterMoveState(HERO_STATE_HEIGHT_OR_TIMEOUT_RESPAWN_WAIT, 1);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+/* Acts on the ground under the hero (ground_type): first a flag for it, then the states that it starts. */
+void l18_apply_hero_ground_effects(void) {
+#define HERO_LEVEL 18
+#include "overlays/shared/hero_features.h"
+#define HeroEnterMoveState l18_HeroEnterMoveState
+#include "overlays/shared/hero_ground_effects.inc"
+#undef HERO_LEVEL
+#undef HeroEnterMoveState
 }
-extern s32 veldin2_cinematic_mode MACRO_ADDR;
+
+extern s32 veldin2_game_mode MACRO_ADDR;
 extern struct HitMessage l18_moby_hurt_response_records[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
-extern u8 hero_velocity[];
 s32 truncate_float_to_s32(f32);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/l18/ui_help_00213b40.c, FUN_L18_00218a90. */
+/* Takes the hit that is linked to the hero, if there is one and they can be hurt.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/l18/ui_help_00213b40.c, FUN_L18_00218a90. */
 s32 l18_hero_check_damage(s32 arg) {
-    Moby *m;
-    struct HitMessage *tbl;
-    struct Moby *mob;
-    s32 flag;
-    s32 id;
-    f32 a, b, e;
-    Vec4 v;
-
-    if (g_hero.state.control_mode == HERO_MODE_DYING) {
-        return 0;
-    }
-    if (g_hero.state.control_mode == HERO_MODE_HURT) {
-        return 0;
-    }
-    if (g_hero.state.current == HERO_STATE_RIDE) {
-        return 0;
-    }
-    if (g_hero.invulnerable_frames != 0) {
-        return 0;
-    }
-    if (veldin2_cinematic_mode != 0) {
-        return 0;
-    }
-    g_hero.damage_source_moby = 0;
-    m = g_hero.moby;
-    if (m->hit_slot == 255) {
-        return 0;
-    }
-    tbl = &l18_moby_hurt_response_records[m->hit_slot];
-    if (tbl->target != (char *)m) {
-        return 0;
-    }
-    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
-        if (!(tbl->flags & 2)) {
-            return 0;
-        }
-    } else if ((tbl->flags ^ 1) & 1) {
-        return 0;
-    }
-    level_hero_hit_counts[g_current_level_index]++;
-    g_hero.damage_source_moby = (struct Moby *)tbl->source;
-    hero_hit_count++;
-    if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        g_hero.grind_hit = 1;
-        return 0;
-    }
-    if (g_hero.vehicle_mode == HERO_AS_GIANT_CLANK) {
-        g_hero.vehicle_hp -= truncate_float_to_s32(tbl->damage);
-        if (g_hero.vehicle_hp < 0) {
-            g_hero.vehicle_hp = 0;
-        }
-    }
-    if (arg == 0) {
-        return 1;
-    }
-    release_and_clear_hero_voice_slots();
-    flag = 0;
-    if (tbl->has_push & 1) {
-        qcopy(&v, &tbl->push);
-        if (tbl->push.f[3] == HIT_PUSH_MARK) {
-            flag = 1;
-        }
-    } else if (tbl->source != 0) {
-        FastVecSub(&v, &g_hero.motion.pos, &((Moby *)tbl->source)->pos);
-    } else {
-        v.f[0] = FastCos(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
-        v.f[1] = FastSin(FastAddRots(g_hero.motion.rot.f[2], DEG(180)));
-        v.i[2] = 0;
-    }
-    switch (g_hero.vehicle_mode) {
-        case 0:
-            mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-            if (mob != 0 && (mob->oclass == 1259 || mob->oclass == 1368)) {
-                id = 128;
-            call_ret:
-                l18_HeroEnterMoveState(id, 1);
-                return 1;
-            }
-            if (g_hero.state.control_mode == HERO_MODE_HOVERBOARD) {
-                l18_HeroEnterMoveState(HERO_STATE_HOVERBOARD_CRASH, 1);
-                g_hero.motion.resolved_velocity_z.f[2] = g_frame_time * 7.0f;
-                return 1;
-            }
-            if (g_hero.state.control_mode == HERO_MODE_WATER_SURFACE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
-                    goto call_ret;
-                }
-                l18_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_HURT, 1);
-            } else if (g_hero.state.control_mode == HERO_MODE_SWIM) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0 && mob->oclass == 655) {
-                    id = 130;
-                    goto call_ret;
-                }
-                if (g_current_level_index == LEVEL_QUARTU || g_current_level_index == LEVEL_FLEET) {
-                    mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                    if (mob != 0 && (mob->oclass == 655 || mob->oclass == MOBY_CLASS_SPIDERBOT || mob->oclass == 669)) {
-                        allocate_hero_voice_for_entry(28, 0);
-                    }
-                }
-                l18_HeroEnterMoveState(HERO_STATE_SWIM_HURT, 1);
-            } else if (g_hero.state.control_mode == HERO_MODE_LEDGE) {
-                mob = (struct Moby *)((u8 *)g_hero.damage_source_moby);
-                if (mob != 0) {
-                    id = 130;
-                    if (mob->oclass == 655) {
-                        goto call_ret;
-                    }
-                }
-                l18_HeroEnterMoveState(HERO_STATE_HURT, 1);
-            } else {
-                l18_HeroEnterMoveState(HERO_STATE_HURT, 1);
-            }
-            e = g_frame_time;
-            a = e * 5.7f;
-            b = e * 2.4f;
-            if (g_hero.on_magnet_ground != 0) {
-                a = 0.0f;
-                b = e * 1.7f;
-            }
-            hero_knockback(&v, flag, a, b);
-            if (flag != 0 && tbl->kind == 4) {
-                v.f[2] += v.f[2];
-            }
-            break;
-        case 2:
-            if ((tbl->flags & 4) || g_hero.vehicle_hp <= 0) {
-                l18_HeroEnterMoveState(HERO_STATE_GIANT_CLANK_HURT, 1);
-                remove_giant_clank_charged_blast();
-                if (g_hero.air_frames.s == 0) {
-                    hero_knockback(&v, flag, g_frame_time * 7.0f, g_frame_time * 3.5f);
-                    break;
-                }
-            }
-            clear_u64_value(&v);
-            break;
-        case 3:
-            l18_HeroEnterMoveState(HERO_STATE_HOLOGUISE_HURT, 1);
-            hero_knockback(&v, flag, g_frame_time * 5.0f, g_frame_time * 2.4f);
-            break;
-    }
-    FastVecAdd(hero_velocity, hero_velocity, &v);
-    FastVecAdd(hero_velocity + 32, hero_velocity + 32, &v);
-    return 1;
+#define HERO_LEVEL 18
+#include "overlays/shared/hero_features.h"
+#define HeroEnterMoveState l18_HeroEnterMoveState
+#define level_game_mode veldin2_game_mode
+#define moby_hits l18_moby_hurt_response_records
+#include "overlays/shared/hero_check_damage.inc"
+#undef HERO_LEVEL
+#undef HeroEnterMoveState
+#undef level_game_mode
+#undef moby_hits
 }

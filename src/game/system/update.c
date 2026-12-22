@@ -1,3 +1,10 @@
+/*
+ * Two things that do not belong together: where a box of the level is on the screen, and the shopkeeper robot of
+ * the vendor (its text line, its talking and its idle moves). The robot's screens are in ui/vendor.c.
+ *
+ * update.cpp in the original source; text 0x238D88-0x239628. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/vector.h"
@@ -6,38 +13,27 @@
 #include "structs/moby.h"
 #include "structs/hero.h"
 #include "structs/misc.h"
+#include "structs/camera.h"
+#include "structs/display.h"
+#include "structs/music.h"
+#include "structs/vendor.h"
+#include "structs/view.h"
 #include "asm_functions/executable.h"
 #include "data/executable.h"
 #include "game/moby/mobyutil.h"
 #include "game/moby/mobyfunc.h"
 #include "game/audio/music.h"
 
-/*
- * update.cpp in the original source; text 0x238D88-0x239628.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern char camera_position[];
 
 extern void truncate_float_to_s32(float);
 
-/* Empty debug profiler hook. */
+/* Does nothing. */
 void noop_graphics_callback(void) {
 }
 
-typedef struct {
-    char unk_000[400];
-    float scale[2];
-} ViewCtx;
-typedef struct {
-    int unk_00;
-    int unk_04;
-    int half_w;
-    int half_h;
-} ScreenExt;
-extern ViewCtx view_context;
-extern ScreenExt g_screen_extent;
+extern ViewParams view_context;
+extern ScreenExtent g_screen_extent;
 
 /* Turns two corners of a box in the level into a place (x, y) and a size (w, h) on the screen, in whole pixels. */
 void project_graphics_bounds(Vec4 *a, Vec4 *b, int *w, int *h, int *x, int *y) {
@@ -60,8 +56,8 @@ void project_graphics_bounds(Vec4 *a, Vec4 *b, int *w, int *h, int *x, int *y) {
     FastVecScale(q, q, 1024.0f);
     q->f[3] = 1.0f;
     p.f[3] = 1.0f;
-    transform_vector(&p, &p, cam - 0x40); /* KEPT: screen_matrix of gCamera, through its pos */
-    transform_vector(q, q, cam - 0x40); /* KEPT: the same */
+    transform_vector(&p, &p, CAMERA_FROM(cam, pos, screen_matrix));
+    transform_vector(q, q, CAMERA_FROM(cam, pos, screen_matrix));
     p.f[0] *= 1.0f / p.f[3];
     p.f[1] *= 1.0f / p.f[3];
     q->f[0] *= 1.0f / q->f[3];
@@ -73,13 +69,13 @@ void project_graphics_bounds(Vec4 *a, Vec4 *b, int *w, int *h, int *x, int *y) {
     q->f[0] *= sx;
     q->f[1] *= sy;
     q = (Vec4 *)((char *)&o + (*(unsigned char *)x >> 8));
-    *x = ((int (*)(float))truncate_float_to_s32)(p.f[0] * 0.25f + (float)g_screen_extent.half_w);
-    *y = ((int (*)(float))truncate_float_to_s32)(p.f[1] * 0.25f + (float)g_screen_extent.half_h);
+    *x = ((int (*)(float))truncate_float_to_s32)(p.f[0] * 0.25f + (float)g_screen_extent.half_width);
+    *y = ((int (*)(float))truncate_float_to_s32)(p.f[1] * 0.25f + (float)g_screen_extent.half_height);
     *w = ((int (*)(float))truncate_float_to_s32)((o.f[0] - p.f[0]) * 0.25f);
     *h = ((int (*)(float))truncate_float_to_s32)((q->f[1] - p.f[1]) * 0.25f);
 }
 
-/* The same in parts of a pixel. */
+/* As project_graphics_bounds, in parts of a pixel. */
 void project_graphics_bounds_float(Vec4 *a, Vec4 *b, float *w, float *h, float *x, float *y) {
     Vec4 p;
     Vec4 o;
@@ -100,8 +96,8 @@ void project_graphics_bounds_float(Vec4 *a, Vec4 *b, float *w, float *h, float *
     FastVecScale(q, q, 1024.0f);
     q->f[3] = 1.0f;
     p.f[3] = 1.0f;
-    transform_vector(&p, &p, cam - 0x40); /* KEPT: screen_matrix of gCamera, through its pos */
-    transform_vector(q, q, cam - 0x40); /* KEPT: the same */
+    transform_vector(&p, &p, CAMERA_FROM(cam, pos, screen_matrix));
+    transform_vector(q, q, CAMERA_FROM(cam, pos, screen_matrix));
     p.f[0] *= 1.0f / p.f[3];
     p.f[1] *= 1.0f / p.f[3];
     q->f[0] *= 1.0f / q->f[3];
@@ -113,8 +109,8 @@ void project_graphics_bounds_float(Vec4 *a, Vec4 *b, float *w, float *h, float *
     q->f[0] *= sx;
     q = (Vec4 *)((char *)&o + (*(unsigned char *)x >> 8));
     q->f[1] *= sy;
-    *x = p.f[0] * 0.25f + (float)g_screen_extent.half_w;
-    *y = p.f[1] * 0.25f + (float)g_screen_extent.half_h;
+    *x = p.f[0] * 0.25f + (float)g_screen_extent.half_width;
+    *y = p.f[1] * 0.25f + (float)g_screen_extent.half_height;
     *w = (o.f[0] - p.f[0]) * 0.25f;
     q = (Vec4 *)((char *)q + (*(unsigned char *)x >> 8));
     *h = (q->f[1] - p.f[1]) * 0.25f;
@@ -143,10 +139,13 @@ extern s32 resident_dialogue_started MACRO_ADDR;
 extern s32 resident_stream_pending MACRO_ADDR;
 extern Manip resident_cheat_scale_manip;
 
-/* One frame of the shopkeeper robot in the vendor. It greets (states 10, 4), says something when nothing was picked
-   for ten seconds (12, 5), reacts to the player (11, 6), and stands (0, 2, 3) in between. The talking animation waits
+#define BORED_FRAMES 600
+
+/* One frame of the shopkeeper robot in the vendor. It greets, says something when nothing was picked for ten
+   seconds, reacts to the player, and stands in between. The talking animation waits
    until the voice is loaded, and starts the voice at its own moment. With the cheat its head is big.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/gameplay/vendor/fun_00237ed0.c, FUN_00237ed0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/gameplay/vendor/fun_00237ed0.c, FUN_00237ed0. */
 void update_resident_dialogue_animation_state(Moby *moby) {
     int remark;
     int anim;
@@ -162,40 +161,40 @@ void update_resident_dialogue_animation_state(Moby *moby) {
         DetachManipulator(moby, &resident_cheat_scale_manip);
     }
     switch (moby->state) {
-        case 0:
-            if (vendor_state.idle_timer > scale_game_frame_count(600)) {
+        case SHOPKEEPER_STANDS:
+            if (vendor_state.idle_timer > scale_game_frame_count(BORED_FRAMES)) {
                 remark = random_integer_below(2);
                 vendor_state.remark = remark;
-                queued_dialogue_id = (remark * 3 + 1) * 6 + vendor_state.voice_language + 10000;
+                queued_dialogue_id = SHOPKEEPER_VOICE(remark, SHOPKEEPER_LINE_IS_BORED, vendor_state.voice_language);
                 resident_dialogue_started = 1;
                 resident_stream_pending = 0;
-                if (moby->next_seq != 2) {
-                    MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
+                if (moby->next_seq != SHOPKEEPER_ANIM_STAND_AFTER_TALK) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_STAND_AFTER_TALK, 0, scale_game_frame_count(18));
                 }
-                moby->state = 12;
+                moby->state = SHOPKEEPER_IS_BORED_WAIT;
                 vendor_state.idle_timer = 0;
             }
             vendor_state.idle_timer++;
             break;
-        case 2:
-            if (vendor_state.idle_timer > scale_game_frame_count(600)) {
-                if (moby->next_seq != 3) {
-                    MobyBlendAnimation(moby, 3, 0, scale_game_frame_count(18));
+        case SHOPKEEPER_STANDS_AFTER_TALK:
+            if (vendor_state.idle_timer > scale_game_frame_count(BORED_FRAMES)) {
+                if (moby->next_seq != SHOPKEEPER_ANIM_IDLE_MOVE) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_IDLE_MOVE, 0, scale_game_frame_count(18));
                 }
-                moby->state = 3;
+                moby->state = SHOPKEEPER_IDLE_MOVE;
                 vendor_state.idle_timer = 0;
             }
             vendor_state.idle_timer++;
             break;
-        case 3:
+        case SHOPKEEPER_IDLE_MOVE:
             if (moby->anim_flags & 2) {
-                if (moby->next_seq != 0) {
-                    MobyBlendAnimation(moby, 0, 0, scale_game_frame_count(18));
+                if (moby->next_seq != SHOPKEEPER_ANIM_STAND) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_STAND, 0, scale_game_frame_count(18));
                 }
-                moby->state = 0;
+                moby->state = SHOPKEEPER_STANDS;
             }
             break;
-        case 4:
+        case SHOPKEEPER_GREETS:
             if (moby_anim_passes_frame(
                     moby, (&resident_dialogue_after_completion_wait_thresholds)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
@@ -203,14 +202,14 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->next_seq != 2) {
-                    MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
+                if (moby->next_seq != SHOPKEEPER_ANIM_STAND_AFTER_TALK) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_STAND_AFTER_TALK, 0, scale_game_frame_count(18));
                 }
-                moby->state = 2;
+                moby->state = SHOPKEEPER_STANDS_AFTER_TALK;
                 vendor_state.idle_timer = 0;
             }
             break;
-        case 5:
+        case SHOPKEEPER_IS_BORED:
             if (moby_anim_passes_frame(moby, (&resident_dialogue_after_start_wait_thresholds)[vendor_state.remark]) !=
                     0 &&
                 resident_stream_pending != 0) {
@@ -218,14 +217,14 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->next_seq != 2) {
-                    MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
+                if (moby->next_seq != SHOPKEEPER_ANIM_STAND_AFTER_TALK) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_STAND_AFTER_TALK, 0, scale_game_frame_count(18));
                 }
-                moby->state = 2;
+                moby->state = SHOPKEEPER_STANDS_AFTER_TALK;
                 vendor_state.idle_timer = 0;
             }
             break;
-        case 6:
+        case SHOPKEEPER_REACTS:
             if (moby_anim_passes_frame(
                     moby, (&resident_dialogue_before_timed_idle_restore_thresholds)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
@@ -233,46 +232,46 @@ void update_resident_dialogue_animation_state(Moby *moby) {
                 continue_audio_stream_if_ready();
             }
             if (moby->anim_flags & 2) {
-                if (moby->next_seq != 2) {
-                    MobyBlendAnimation(moby, 2, 0, scale_game_frame_count(18));
+                if (moby->next_seq != SHOPKEEPER_ANIM_STAND_AFTER_TALK) {
+                    MobyBlendAnimation(moby, SHOPKEEPER_ANIM_STAND_AFTER_TALK, 0, scale_game_frame_count(18));
                 }
-                moby->state = 2;
+                moby->state = SHOPKEEPER_STANDS_AFTER_TALK;
                 vendor_state.idle_timer = 0;
             }
             break;
-        case 10:
-            if (dialogue_playback_phase == 3 && resident_dialogue_started != 0) {
+        case SHOPKEEPER_GREETS_WAIT:
+            if (dialogue_playback_phase == STREAM_READY && resident_dialogue_started != 0) {
                 resident_dialogue_started = 0;
                 resident_stream_pending = 1;
             }
             if (moby->anim_flags & 2) {
-                anim = vendor_state.remark * 3 + 4;
+                anim = SHOPKEEPER_ANIM_TALK(vendor_state.remark, SHOPKEEPER_LINE_GREETS);
                 if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(12));
                 }
-                moby->state = 4;
+                moby->state = SHOPKEEPER_GREETS;
             }
             break;
-        case 12:
-            if (dialogue_playback_phase == 3 && resident_dialogue_started != 0) {
+        case SHOPKEEPER_IS_BORED_WAIT:
+            if (dialogue_playback_phase == STREAM_READY && resident_dialogue_started != 0) {
                 resident_stream_pending = 1;
                 resident_dialogue_started = 0;
-                anim = vendor_state.remark * 3 + 5;
+                anim = SHOPKEEPER_ANIM_TALK(vendor_state.remark, SHOPKEEPER_LINE_IS_BORED);
                 if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(18));
                 }
-                moby->state = 5;
+                moby->state = SHOPKEEPER_IS_BORED;
             }
             break;
-        case 11:
-            if (dialogue_playback_phase == 3 && resident_dialogue_started != 0) {
+        case SHOPKEEPER_REACTS_WAIT:
+            if (dialogue_playback_phase == STREAM_READY && resident_dialogue_started != 0) {
                 resident_stream_pending = 1;
                 resident_dialogue_started = 0;
-                anim = vendor_state.remark * 3 + 6;
+                anim = SHOPKEEPER_ANIM_TALK(vendor_state.remark, SHOPKEEPER_LINE_REACTS);
                 if (moby->next_seq != anim) {
                     MobyBlendAnimation(moby, anim, 0, scale_game_frame_count(18));
                 }
-                moby->state = 6;
+                moby->state = SHOPKEEPER_REACTS;
             }
             break;
     }

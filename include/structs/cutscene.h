@@ -7,7 +7,7 @@
 
 struct Moby;
 
-/* Frames in one part of a scene. */
+/* Frames in one part of a scene; 80 in a level at 50 Hz. */
 #define SCENE_CHUNK_FRAMES 96
 
 /* The camera of a cutscene in one frame. */
@@ -27,7 +27,7 @@ typedef struct Subtitle {
 } Subtitle;
 
 /* The cutscene that plays (cutscene_state). In the main program it is a flight through space: the title screen or the
-   way to the next planet (render_sequence). Every part has 96 frames. */
+   way to the next planet (render_sequence). Every part has 96 frames there. */
 typedef struct CutsceneState {
     u8 pad00[16];
     Vec4 hero_pos; /* 0x10 where the hero stands after the scene, with moves_hero */
@@ -35,7 +35,7 @@ typedef struct CutsceneState {
     s32 scene; /* 0x30 number of the scene in this level */
     s32 frame; /* 0x34 frames since its start */
     s32 camera_frame; /* 0x38 index in camera_path */
-    s32 chunk; /* 0x3C the next part of the scene to load */
+    s32 chunk; /* 0x3C the part of the scene that plays; the next one is read ahead */
     s16 length; /* 0x40 in frames */
     u8 pad42[2];
     s16 moby_count; /* 0x44 */

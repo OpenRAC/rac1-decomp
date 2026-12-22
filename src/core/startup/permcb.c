@@ -4,14 +4,11 @@
 #include "structs/misc.h"
 
 /*
- * permcb.cpp (0x12F308-0x12F348). Name from the NTSC split.
+ * permcb.cpp (0x12F308-0x12F348): the game's own V-sync callback. InitOnce and the code that starts a level give it to
+ * sceGsSyncVCallback. Name from the NTSC split.
  */
 
-/*
- * vsync_callback(int). The three counters are 64-bit (`ld`/`sd`) and
- * MACRO_ADDR; the last store lands in the jr delay slot, so it comes
- * out $gp-relative. 0x10000800 is T0_COUNT.
- */
+/* The three counters are 64-bit. EE_TIMER1_COUNT is the count of the EE's timer 1 (0x10000800). */
 extern long frm_clock_time MACRO_ADDR;
 extern long frm_vsync_cnt MACRO_ADDR;
 extern long frm_vsync_time MACRO_ADDR;

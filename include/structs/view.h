@@ -18,9 +18,9 @@ typedef struct ViewParams {
     f32 edge_length_y;
     f32 projection[4][4]; /* 0x0C0 to the screen, w has the fog */
     f32 projection_no_fog[4][4]; /* 0x100 */
-    f32 clip_projection[4][4]; /* 0x140 the picture goes from -1 to 1 */
+    f32 clip_projection[4][4]; /* 0x140 the area that may be drawn, guard_x times the picture, goes from -1 to 1 */
     f32 inverse_scale[4]; /* 0x180 1 / scale */
-    f32 scale[4]; /* 0x190 from the view to a quarter of a pixel */
+    f32 scale[4]; /* 0x190 from what clip_projection gives to pixels */
     f32 offset[4]; /* 0x1A0 */
     f32 inverse_projection[4]; /* 0x1B0 */
     f32 viewport_guard[4]; /* 0x1C0 guard_x and guard_y, then 1 */
@@ -29,9 +29,9 @@ typedef struct ViewParams {
     f32 clip_distances[4]; /* 0x1F0 far, near */
     f32 half_width; /* 0x200 of the picture, in pixels */
     f32 half_height;
-    f32 half_width_4; /* 0x208 the same in quarters of a pixel */
+    f32 half_width_4; /* 0x208 4 times that: half the area that may be drawn */
     f32 half_height_4;
-    f32 fog_scale; /* 0x210 the fog in a vertex is fog_scale / distance + fog_offset */
+    f32 fog_scale; /* 0x210 the fog at a distance is distance / near_clip * fog_scale + fog_offset */
     f32 fog_offset;
     f32 fog_near; /* 0x218 */
     f32 fog_far;

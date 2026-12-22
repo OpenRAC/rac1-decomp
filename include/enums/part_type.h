@@ -1,9 +1,8 @@
 #ifndef ENUMS_PART_TYPE_H
 #define ENUMS_PART_TYPE_H
 
-/* The types of particles: the number create_part takes, the index of part_type_textures and of the table of their
-   update
-   functions. Types with no name here are written as a number. */
+/* The types of particles: the number create_part takes, the index of part_type_textures and of the table of
+   their update functions. */
 enum PartType {
     PART_TYPE_FALLING = 0, /* rain */
     PART_TYPE_GROUND_SPLASH = 1,

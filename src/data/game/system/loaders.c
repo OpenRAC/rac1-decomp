@@ -3,9 +3,9 @@
 
 #include "structs/data/game_system_loaders.h"
 
-u32 sound_archive_base DATA_SECTION(D_0015EF50) = 0;
+u32 gameplay_file DATA_SECTION(D_0015EF50) = 0;
 
-u32 level_archive_base DATA_SECTION(D_0015EF54) = 0;
+u32 ship_file DATA_SECTION(D_0015EF54) = 0;
 
 u32 hud_bank_alloc_file[] DATA_SECTION(D_0015FC70) = {
 #include "data_inc/D_0015FC70.inc"

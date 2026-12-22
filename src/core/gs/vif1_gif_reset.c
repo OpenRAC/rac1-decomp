@@ -1,24 +1,28 @@
 #include "common.h"
 #include "structs/misc.h"
+#include "core/gs/gs_regs.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x1207B8-0x1208E8. It follows libgcc's fp-bit.o, which
  * ends at 0x1207B8 once its dead-stripped functions are accounted for (see
  * tools/strip_dead.py); the end is retail's linker fill (0xCDCDCDCD).
  *
- * Both functions program hardware registers: reset_vif1_gif writes the
- * 0x10003Cxx block (VIF1) and wait_for_graphics_pipeline_idle the 0x10009000 block (DMA
- * channel 1), which suggests one of Sony's EE libraries. Not identified yet.
+ * Library not identified: libgraph's sceGsResetPath and sceGsSyncPath do the
+ * same work (assumed to be these, or copies).
+ *
+ * Users in the game: InitOnce, the main loop, the loaders and the drawing
+ * code, before they change something that may still be in use.
  */
 
 typedef unsigned int u128_t __attribute__((mode(TI)));
 extern u128_t vif1_reset_fifo_qword_0;
 extern u128_t vif1_reset_fifo_qword_1;
 
-/* Resets VIF1 and VU1 (then sets VU1 running again). */
-void reset_vif1_gif(void) {
-    *(volatile int *)0x10003C10 = 1;
-    *(volatile int *)0x10003C20 = 2;
+/* Resets VIF1, VU1 and the GIF. The two quadwords put VIF1's own settings back to their start values (assumed). */
+void sceGsResetPath(void) {
+    HW_REG(VIF1_RESET) = 1;
+    HW_REG(VIF1_ERROR) = 2;
     __asm__ __volatile__("move $4, $0\n\tsync\n\t"
                          "cfc2.ni $4, $vi28\n\tnop\n\tori $4, $4, 0x200\n\tctc2.ni $4, $vi28\n\tsync.p\n"
                          "1:\n\tcfc2.ni $4, $vi29\n\tnop\n\tnop\n\tnop\n\tandi $4, $4, 0x100\n\tbnez $4, 1b\n\t"
@@ -26,9 +30,9 @@ void reset_vif1_gif(void) {
                          :
                          :
                          : "$4");
-    *(volatile u128_t *)0x10005000 = vif1_reset_fifo_qword_0;
-    *(volatile u128_t *)0x10005000 = vif1_reset_fifo_qword_1;
-    *(volatile int *)0x10003000 = 1;
+    *(volatile u128_t *)VIF1_FIFO = vif1_reset_fifo_qword_0;
+    *(volatile u128_t *)VIF1_FIFO = vif1_reset_fifo_qword_1;
+    HW_REG(GIF_CONTROL) = 1;
 }
 
 /* Waits until the DMA channels to VIF1 and the GIF, VIF1, VU1 and the GIF are all idle. */
@@ -38,17 +42,22 @@ int wait_for_graphics_pipeline_idle(void) {
 
     do {
         busy = 0;
-        if (*(volatile int *)0x10009000 & 0x100)
+        if (HW_REG(DMA_VIF1_CONTROL) & DMA_BUSY) {
             busy = 1;
-        if (*(volatile int *)0x1000A000 & 0x100)
+        }
+        if (HW_REG(DMA_GIF_CONTROL) & DMA_BUSY) {
             busy |= 2;
-        if (*(volatile int *)0x10003C00 & 3)
+        }
+        if (HW_REG(VIF1_STATUS) & 3) {
             busy |= 4;
+        }
         __asm__ __volatile__("cfc2.ni %0, $vi29\n\tnop" : "=r"(stat));
-        if (stat & 0x100)
+        if (stat & 0x100) {
             busy |= 8;
-        if (*(volatile int *)0x10003020 & 0xC00)
+        }
+        if (HW_REG(GIF_STATUS) & 0xC00) {
             busy |= 0x10;
+        }
     } while (busy);
     return 0;
 }

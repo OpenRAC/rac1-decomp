@@ -1,7 +1,15 @@
+/*
+ * The packet of a frame: one list of DMA tags that goes to VU1 and the GS, with the functions that add to it and
+ * send it. Its parts are marked, so that the CPU can wait for one of them. See docs/game/render.md.
+ *
+ * vuchain.cpp in the original source; text 0x2347F0-0x2352C8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/display.h"
 #include "structs/level_memory.h"
 #include "structs/gs_packet.h"
+#include "structs/dma_regs.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
@@ -11,30 +19,23 @@
 #include "game/system/stub.h"
 #include "core/gs/dma_and_sync_v.h"
 
-/*
- * vuchain.cpp in the original source; text 0x2347F0-0x2352C8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
 extern void VU1_addGSregister(int, long);
 
 /* The registers of the DMA channel to VU0. */
-#define DMA_VIF0_CONTROL ((volatile unsigned int *)0x10008000)
-#define DMA_VIF0_COUNT ((volatile unsigned int *)0x10008020)
-#define DMA_VIF0_TAG ((volatile unsigned int *)0x10008030)
-#define DMA_BUSY 0x100
+#define DMA_VIF0_CONTROL 0x10008000
+#define DMA_VIF0_COUNT 0x10008020
+#define DMA_VIF0_TAG 0x10008030
 #define DMA_START_CHAIN 0x145 /* from the memory, with tags that go to the VIF too */
 
 /* Sends a program to VU0, and waits until it is there. */
 void VU0_loadMicroProgram(long *program) {
-    while (*DMA_VIF0_CONTROL & DMA_BUSY) {
+    while (HW_REG(DMA_VIF0_CONTROL) & DMA_BUSY) {
         spin_wait(16);
     }
-    *DMA_VIF0_COUNT = 0;
-    *DMA_VIF0_TAG = (unsigned int)program & 0x0FFFFFFF;
-    *DMA_VIF0_CONTROL = DMA_START_CHAIN;
-    while (*DMA_VIF0_CONTROL & DMA_BUSY) {
+    HW_REG(DMA_VIF0_COUNT) = 0;
+    HW_REG(DMA_VIF0_TAG) = (unsigned int)program & PHYSICAL_ADDRESS;
+    HW_REG(DMA_VIF0_CONTROL) = DMA_START_CHAIN;
+    while (HW_REG(DMA_VIF0_CONTROL) & DMA_BUSY) {
         spin_wait(16);
     }
 }
@@ -99,7 +100,6 @@ void VU1_swapChain(void) {
 }
 
 #define CHAIN_ALL_PARTS 0x1F /* all of enum ChainPart */
-#define DMA_END 0x70000000 /* DMA tag: the last one */
 
 extern int vu1_chain_peak_bytes MACRO_ADDR;
 extern volatile int vif_chain_flags SDATA(vif_chain_flags);
@@ -285,8 +285,7 @@ void vu1_gs_regs_font(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_00235008);
 
-#define DMA_STATUS 0x1000E010 /* bit 17: channel 1 may interrupt; writing a 1 changes it */
-#define DMA_VIF1_MAY_INTERRUPT 0x20000
+#define DMA_VIF1_MAY_INTERRUPT 0x20000 /* DMA_STATUS; writing a 1 changes it */
 #define DMA_CHANNEL_VIF1 1
 #define DMA_CHANNEL_BUS_ERROR 15
 
@@ -301,8 +300,7 @@ extern void print_register_values_and_halt(void);
    KEPT: the store is not volatile, unlike the one in DMAC_VIF1_Disable. */
 void DMAC_VIF1_Enable(void) {
     if (vif1_dma_handler_id == 0 && vu1_halt_handler_id == 0) {
-        /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
-        if ((*(volatile int *)DMA_STATUS & DMA_VIF1_MAY_INTERRUPT) == 0) {
+        if ((HW_REG(DMA_STATUS) & DMA_VIF1_MAY_INTERRUPT) == 0) {
             *(int *)DMA_STATUS = DMA_VIF1_MAY_INTERRUPT;
         }
         vif1_dma_handler_id = add_dmac_handler(DMA_CHANNEL_VIF1, (void *)vif1_dma_interrupt_handler, (void *)0);
@@ -312,12 +310,10 @@ void DMAC_VIF1_Enable(void) {
     }
 }
 
-/* Stops them. */
+/* Stops the interrupts of the DMA to VU1 again and removes both handlers. */
 void DMAC_VIF1_Disable(void) {
-    /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
-    if ((*(volatile int *)DMA_STATUS & DMA_VIF1_MAY_INTERRUPT) != 0) {
-        /* FAKEMATCH: volatile on an ordinary variable forces a load or store order. */
-        *(volatile int *)DMA_STATUS = DMA_VIF1_MAY_INTERRUPT;
+    if ((HW_REG(DMA_STATUS) & DMA_VIF1_MAY_INTERRUPT) != 0) {
+        HW_REG(DMA_STATUS) = DMA_VIF1_MAY_INTERRUPT;
     }
     remove_dmac_handler(DMA_CHANNEL_VIF1, vif1_dma_handler_id);
     remove_dmac_handler(DMA_CHANNEL_BUS_ERROR, vu1_halt_handler_id);
@@ -326,7 +322,13 @@ void DMAC_VIF1_Disable(void) {
     vu1_halt_handler_id = 0;
 }
 
+/* vif1_dma_interrupt_handler: the DMA to VU1 stopped at a tag: marks that part of the packet (enum ChainPart) as
+   done. A bus error goes to print_register_values_and_halt. */
 ASM_FUNC("asm/handwritten/text", func_00235118);
+
+/* The registers of the DMA channel to VU1. */
+#define DMA_VIF1_CONTROL 0x10009000
+#define DMA_VIF1_TAG 0x10009030
 
 extern char dmac_bus_error_message[];
 extern char dma1_register_values_format[];
@@ -334,8 +336,8 @@ extern char dma_halt_question_message[];
 
 /* The DMA read from a bad address: prints where, and stops the game. */
 void print_register_values_and_halt(void) {
-    int control = *(volatile int *)0x10009000;
-    int tag_address = *(volatile int *)0x10009030;
+    int control = HW_REG(DMA_VIF1_CONTROL);
+    int tag_address = HW_REG(DMA_VIF1_TAG);
 
     STUB_printf(dmac_bus_error_message);
     STUB_printf(dma1_register_values_format, control, tag_address);
@@ -346,18 +348,15 @@ void print_register_values_and_halt(void) {
 }
 
 /* KEPT: the same cursor again, as rows: a pointer to int gives one instruction less. */
-typedef struct PacketTag {
-    int w[4];
-} PacketTag;
-extern PacketTag *g_render_packet_cursor_q __asm__("D_00161000") MACRO_ADDR;
+extern struct DmaTag *g_render_packet_cursor_q __asm__("D_00161000") MACRO_ADDR;
 
 #define DMA_CNT_INTERRUPT 0x90000000
 
 /* Adds a tag with an interrupt: CHAIN_PART_DONE(part) says which part ends here. */
 void append_dma_tag(int bits) {
-    PacketTag *tag = g_render_packet_cursor_q++;
-    tag->w[0] = bits + DMA_CNT_INTERRUPT;
-    tag->w[1] = 0;
-    tag->w[2] = 0;
-    tag->w[3] = 0;
+    struct DmaTag *tag = g_render_packet_cursor_q++;
+    tag->tag = bits + DMA_CNT_INTERRUPT;
+    tag->addr = 0;
+    tag->vif0 = 0;
+    tag->vif1 = 0;
 }

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void set_requested_state_and_mark_changes(int, int, int, int, int);
+extern void set_reverb(int owner, int type, int depth, int delay, int feedback);
 
 #endif /* OVERLAYS_SHARED_REQUESTED_STATE_CHANGES_H */

@@ -15,6 +15,8 @@
  * newlib (the SDK's libc.a): writer.o (_write_r) and wsetup.o
  * (__swsetup), back to back. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like libc.a.
+ *
+ * Used only inside newlib.
  */
 
 int _write_r(int *errOut, void *a, void *b, void *c) {
@@ -33,15 +35,8 @@ int _write_r(int *errOut, void *a, void *b, void *c) {
 extern struct _reent_nl *_impure_ptr NOT_SDA;
 
 /*
- * __swsetup, newlib's text (stdio/wsetup.c), called before the first
- * write to a FILE; FREEUB and HASUB expanded, _free_r = _free_r,
- * __smakebuf = __smakebuf.
- *
- * Exact under 2.9-ee with newlib's FILE layout. Its -fstrict-aliasing is
- * what keeps _flags in a register across the int/pointer stores to _r
- * and _p, masking it as an int (`and` with -0x25) as retail does; an
- * earlier transcription was 8 bytes short under 2.9-ee and 57/268 under
- * 2.95.3.
+ * __swsetup, newlib's text (stdio/wsetup.c): makes a FILE ready for its
+ * first write. FREEUB and HASUB are written out.
  */
 int libc_swsetup(FILE_nl *fp) {
     /* Make sure stdio is set up. */
@@ -57,12 +52,10 @@ int libc_swsetup(FILE_nl *fp) {
      * If we are not writing, we had better be reading and writing.
      */
 
-    if ((fp->_flags & 0x0008) == 0)         /* __SWR */
-    {
-        if ((fp->_flags & 0x0010) == 0)     /* __SRW */
+    if ((fp->_flags & __SWR) == 0) {
+        if ((fp->_flags & __SRW) == 0)
             return -1;                      /* EOF */
-        if (fp->_flags & 0x0004)            /* __SRD */
-        {
+        if (fp->_flags & __SRD) {
             /* clobber any ungetc data */
             if (((fp)->_ub._base != 0))     /* HASUB */
             {                               /* FREEUB */
@@ -70,11 +63,11 @@ int libc_swsetup(FILE_nl *fp) {
                     _free_r(fp->_data, (char *)(fp)->_ub._base);
                 (fp)->_ub._base = 0;
             }
-            fp->_flags &= ~(0x0004 | 0x0020);   /* __SRD | __SEOF */
+            fp->_flags &= ~(__SRD | __SEOF);
             fp->_r = 0;
             fp->_p = fp->_bf._base;
         }
-        fp->_flags |= 0x0008;
+        fp->_flags |= __SWR;
     }
 
     /*
@@ -83,8 +76,7 @@ int libc_swsetup(FILE_nl *fp) {
     if (fp->_bf._base == 0)
         __smakebuf(fp);
 
-    if (fp->_flags & 0x0001)                /* __SLBF */
-    {
+    if (fp->_flags & __SLBF) {
         /*
          * It is line buffered, so make _lbfsize be -_bufsize
          * for the putc() macro.  We will change _lbfsize back
@@ -93,7 +85,7 @@ int libc_swsetup(FILE_nl *fp) {
         fp->_w = 0;
         fp->_lbfsize = -fp->_bf._size;
     } else
-        fp->_w = fp->_flags & 0x0002 ? 0 : fp->_bf._size;  /* __SNBF */
+        fp->_w = fp->_flags & __SNBF ? 0 : fp->_bf._size;
 
     return 0;
 }

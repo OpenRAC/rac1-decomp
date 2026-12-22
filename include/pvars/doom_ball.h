@@ -10,7 +10,8 @@ enum DoomBallState {
     DOOM_BALL_IN_HAND = 1,
     DOOM_BALL_FLIES = 2,
     DOOM_BALL_OPENS = 3, /* the Doom Bots come out */
-    DOOM_BALL_FADES = 4
+    DOOM_BALL_FADES = 4,
+    DOOM_BALL_STATE_5 = 5 /* starts again; nothing sets it */
 };
 
 /* Doom Bot spawner: the ball that the Glove of Doom throws */

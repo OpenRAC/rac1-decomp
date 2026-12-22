@@ -1,3 +1,10 @@
+/*
+ * The pictures in the memory of the GS: the large one that is drawn, the small one that the TV shows, and pictures
+ * that become textures. The first function is for the map of the save.
+ *
+ * framebuf.cpp in the original source; text 0x1FAA28-0x1FBC80. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -10,18 +17,14 @@
 #include "core/gs/put_draw_env.h"
 #include "core/gs/put_disp_env.h"
 #include "structs/gs_packet.h"
+#include "structs/dma_regs.h"
 #include "structs/fs_aa.h"
 
-/*
- * framebuf.cpp in the original source; text 0x1FAA28-0x1FBC80.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
-extern void append_gif_transfer_packet(void);
+extern void clear_large_picture(void);
 
 extern void PutDrawBufferLarge(void);
 
+/* compress_map_coverage: packs the bits of the map that the player has seen, for the save. -1 when it does not fit. */
 ASM_FUNC("asm/handwritten/text", func_001FAA28);
 
 LINKER_REMNANT("asm/remnants/text", func_001FAB20);
@@ -49,7 +52,7 @@ void SetupFS_AA_buffer(int display_width, int display_height, int storage_width,
     fs_aa_buffer.storage_height = storage_height;
     fs_aa_buffer.display_offset_x = display_offset_x;
     fs_aa_buffer.display_offset_y = display_offset_y;
-    fs_aa_buffer.unk170 = 0;
+    fs_aa_buffer.unk_170 = 0;
     fs_aa_buffer.storage_pixels = 0;
     fs_aa_buffer.draw_pixels = 0;
     fs_aa_buffer.target_pixels = 0;
@@ -221,7 +224,7 @@ extern int *g_render_packet_cursor MACRO_ADDR;
 void PutDrawBufferLarge(void) {
     if (g_render_packet_cursor != 0) {
         g_render_packet_cursor[0] = DMA_REF(9);
-        g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->draw_tag & 0xFFFFFFF;
+        g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->draw_tag & PHYSICAL_ADDRESS;
         g_render_packet_cursor[2] = 0;
         g_render_packet_cursor[3] = VIF_DIRECT(9);
         g_render_packet_cursor += 4;
@@ -231,7 +234,7 @@ void PutDrawBufferLarge(void) {
 }
 
 /* Clears the large picture. */
-void append_gif_transfer_packet(void) {
+void clear_large_picture(void) {
     if (g_render_packet_cursor != 0) {
         g_render_packet_cursor[0] = DMA_REF(21);
         g_render_packet_cursor[1] = (int)fs_aa_clear_packet;
@@ -244,7 +247,7 @@ void append_gif_transfer_packet(void) {
 /* Draws in the small picture from here on. */
 void PutDrawBufferSmall(void) {
     g_render_packet_cursor[0] = DMA_REF(9);
-    g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->storage_tag & 0xFFFFFFF;
+    g_render_packet_cursor[1] = (int)&((DisplayBuffers *)active_fs_aa_buffer)->storage_tag & PHYSICAL_ADDRESS;
     g_render_packet_cursor[2] = 0;
     g_render_packet_cursor[3] = VIF_DIRECT(9);
     g_render_packet_cursor += 4;
@@ -315,7 +318,7 @@ void AA_BlurPass(void) {
 }
 
 /* Makes the small picture from the large one. */
-void append_palette_transfer_packet(void) {
+void make_small_picture(void) {
     g_render_packet_cursor[0] = DMA_REF(41);
     g_render_packet_cursor[1] = (int)fs_aa_transfer_packet;
     g_render_packet_cursor[2] = 0;
@@ -323,8 +326,8 @@ void append_palette_transfer_packet(void) {
     g_render_packet_cursor += 4;
 }
 
-/* Sets the alpha of an area in the middle of the picture to 128; its colours stay (the mix 0x4A takes only what is
-   there). It is drawn in strips of 32 pixels. KEPT: zero and step are variables.
+/* Sets the alpha of an area in the middle of the picture to 128; its colours stay (GS_BLEND_KEEP). It is drawn in
+   strips of 32 pixels. KEPT: zero and step are variables.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740. */
 void draw_centered_capture_background(int width, int height) {
@@ -341,7 +344,7 @@ void draw_centered_capture_background(int width, int height) {
     long bottom;
 
     strips = width / 32;
-    VU1_addGSregister(GS_REG_ALPHA, 0x4A | GS_BLEND_FIXED(128));
+    VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_KEEP | GS_BLEND_FIXED(128));
     g_render_packet_cursor[0] = DMA_CNT(strips + 5);
     g_render_packet_cursor[1] = 0;
     g_render_packet_cursor[2] = 0;

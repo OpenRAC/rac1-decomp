@@ -1,5 +1,6 @@
-/* Two particles that a moby pulls. Their update functions are in effect_particle_updates.c and
-   alpha_fade_particle_updates.c. */
+/* Makes two particles that a moby pulls: streaks for the charged blast of Giant Clank, and the ones of the force field;
+   both are in sentrybot.c. Their update functions are in effect_particle_updates.c and alpha_fade_particle_updates.c.
+   */
 #include "common.h"
 #include "enums/part_type.h"
 #include "structs/particle_data.h"
@@ -35,9 +36,9 @@ void spawn_pulled_streak_particle(int color, void *pos, Moby *moby_at) {
             part->end.q = work.pos;
             part->color = color;
             part->end_color = color & PART_RGB;
-            part->unk_09 = truncate_float_to_s32(4.0f) + 112;
+            part->draw_range = truncate_float_to_s32(4.0f) + 112;
             part->blend = PART_BLENDS;
-            part->unk_01 = 2;
+            part->shape = 2;
             {
                 part->timer = scale_ticks(quartu_owner_target_particle_life);
                 part->moby = moby;
@@ -60,9 +61,9 @@ unsigned char *spawn_three_phase_pulled_particle(void *pos, float *vel, float *e
         data = (PulledData *)part->data;
         packed_end = &((PulledData *)part->data)->vel_end;
         part->color = color_far;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_BLENDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->size = truncate_float_to_s32(vel[3] * PART_SIZE_ONE);
         part->spin = random_integer_below(255);
         part->texture = *(unsigned char *)quartu_part_type71_textures;

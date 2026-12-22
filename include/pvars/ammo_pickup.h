@@ -14,10 +14,10 @@ enum AmmoPickupState {
 
 typedef struct AmmoPickupVars {
     s32 amount; /* 0x00 */
-    u8 pad_04[2];
-    s16 recovery_timer; /* 0x06 */
+    s16 crate_pose_key; /* 0x04 only written: CrateVars.start_pose_key of the crate that it was in */
+    s16 recovery_timer; /* 0x06 only written: 60 ticks when AMMO_NOT_NEEDED begins */
     s32 weapon; /* 0x08 ItemId */
-    f32 unk0C;
+    f32 unk_0C; /* 0x0C an argument of the function that makes it, always 0; not read */
     Vec4f velocity; /* 0x10 per frame */
     s32 timer; /* 0x20 frames until it can be taken */
     f32 rise_speed; /* 0x24 */

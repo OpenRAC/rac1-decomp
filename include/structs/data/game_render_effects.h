@@ -3,8 +3,8 @@
 
 #include "common.h"
 
-/* A box in a level with its own fog. "negative" is the side where the fog begins, "positive" the other one
-   (assumed). */
+/* A box in a level with its own fog. It goes over from "negative", at the end where the own x of the box is
+   -1, to "positive" at the other end (find_camera_environment_region gives the part, 0 to 1). */
 struct CameraEnvironmentRegion {
     u8 pad0[80];
     s32 flags; /* 0x50 */

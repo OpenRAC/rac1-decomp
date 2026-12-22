@@ -10,6 +10,9 @@
  * newlib (the SDK's libc.a): atoi.o (atoi) and callocr.o (_calloc_r),
  * back to back. Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like
  * libc.a.
+ *
+ * Offers: text to number (only libgraph, for the boot ROM's version) and
+ * cleared memory (only newlib itself).
  */
 
 int libc_atoi(int s) {

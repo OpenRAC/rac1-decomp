@@ -13,7 +13,7 @@ enum StreamState {
     STREAM_NONE = 0,
     STREAM_STARTING = 1,
     STREAM_BUFFERING = 2,
-    STREAM_READY = 3, /* waits for continue_audio_stream_if_ready */
+    STREAM_READY = 3, /* loaded and paused: speech waits for continue_audio_stream_if_ready, music for the bridge */
     STREAM_PLAYING = 4,
     STREAM_STOP = 5,
     STREAM_STOPPING = 6,
@@ -30,12 +30,13 @@ enum StreamState {
 
 /* MusicStreamChannel.pause_flags. The state has the same bit while the stream stands still. */
 #define STREAM_PAUSED -0x8000
+#define STREAM_PAUSED_BIT 0x8000 /* to test it */
 #define STREAM_UNPAUSED 4
 
 /* MusicStreamState.crossfade_state: the change from one music track to another. */
 enum CrossfadeState {
     CROSSFADE_NONE = 0,
-    CROSSFADE_BRIDGE_STARTS = 1, /* (assumed) */
+    CROSSFADE_BRIDGE_STARTS = 1, /* set by the answer of the sound driver */
     CROSSFADE_FADE_OUT = 2,
     CROSSFADE_LOAD = 3,
     CROSSFADE_WAIT = 4,
@@ -52,10 +53,10 @@ struct MusicStreamChannel {
     s16 flags; /* 0x08: TRACK_... */
     s16 state; /* 0x0A: enum StreamState */
     s16 pause_flags; /* 0x0C: STREAM_PAUSED or STREAM_UNPAUSED */
-    s16 pause_timer; /* 0x0E: frames until it goes on by itself; 0: never (assumed) */
+    s16 pause_timer; /* 0x0E: frames until it goes on by itself; 0, the only value that is set: never */
     s16 crossfade_enabled; /* 0x10: remaining-time callback starts the crossfade */
     u8 pad_12[2];
-    s32 poll_interval; /* 0x14 */
+    s32 poll_interval; /* 0x14: set to 10; nothing reads it */
     s32 remaining_time; /* 0x18: set by music_remaining_time_callback */
 };
 
@@ -69,7 +70,7 @@ struct MusicCdReadMode {
 
 /* The state of the music streamer (cd_read_state). */
 struct MusicStreamState {
-    s32 unk0; /* 0x00: cleared by reset_music */
+    s32 unk_00; /* 0x00: only cleared, by reset_music */
     u8 pad_4[4];
     s16 read_state; /* 0x08: enum CdReadState */
     u8 break_requested; /* 0x0A: set by request_audio_stream_break */
@@ -78,13 +79,14 @@ struct MusicStreamState {
     s32 read_sector_count; /* 0x10 */
     s32 read_dst; /* 0x14 */
     u8 pad_18[4];
-    s32 queued_secondary_track; /* 0x1C: -1 = none; overlays queue track + 40000 (l13 lines: + 50000) and wait for secondary.state == 3 */
+    s32 queued_secondary_track; /* 0x1C: speech to load, -1 = none; the levels add 40000 to the number of a line (l13:
+                                   50000) and wait until secondary.state is STREAM_READY */
     s16 crossfade_state; /* 0x20: enum CrossfadeState */
     s8 requested_track; /* 0x22: -1 = none */
-    s8 requested_transition_track; /* 0x23 */
-    s32 crossfade_remaining_time; /* 0x24 */
-    s32 crossfade_interval; /* 0x28: remaining time / 4 */
-    s32 retry_timer; /* 0x2C */
+    s8 requested_transition_track; /* 0x23: the bridge to it, -1 = none */
+    s32 crossfade_remaining_time; /* 0x24: of the bridge, when the fade began */
+    s32 crossfade_interval; /* 0x28: how long the old track fades: a quarter of that */
+    s32 retry_timer; /* 0x2C: frames; no other track starts to replace the music before that (7 s) */
     struct MusicCdReadMode cd_mode; /* 0x30: 4th sceCdRead argument */
     struct MusicStreamChannel primary; /* 0x34 */
     struct MusicStreamChannel secondary; /* 0x50 */

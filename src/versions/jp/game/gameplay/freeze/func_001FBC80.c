@@ -22,7 +22,7 @@ void mode_freeze_init(int reason, int page, int auto_save) {
             screen->step = RACE_BOX_OPENS;
             screen->box_size = 0;
             screen->text_flash = 0;
-            screen->unk28 = 0;
+            screen->unk_28 = 0;
             break;
         }
         case FREEZE_TITLE_ONLY: {

@@ -13,6 +13,9 @@
  * unreferenced _s2b, _ulp and _ratio whole, and _b2d and _mprec_log10 down
  * to their last word (func_00115EE0, func_00116068).
  * Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * Big numbers for the conversion of a double to text; used only by _dtoa_r
+ * (close_dtoa.c).
  */
 
 void __malloc_lock(void) {
@@ -22,18 +25,7 @@ void __malloc_lock(void) {
 void __malloc_unlock(void) {
 }
 
-/*
- * mprec.c _Balloc(ptr, k): the freelist at ptr+0x4C (calloc'd 16 pointers
- * on first use); pop freelist[k], or calloc 1 x (0x18 + (x - 1) * 4) with
- * x = 1 << k and set _k/_maxwds; then _sign = _wds = 0 (wds stored
- * first). Exact under both compilers.
- *
- * The one lever: retail carries the freelist pointer across the join in
- * one register (loaded on the entry path, copied after the NULL test on
- * the calloc path). newlib's own text re-reads ptr->_freelist at the join
- * (7/168); an `fl` local assigned in the test and re-read from
- * ptr->_freelist after the calloc NULL test gives retail's order.
- */
+/* _Balloc: FL holds the free list across the first test and is read again after the list is made, as in retail. */
 
 
 /* newlib _Balloc: a Bigint of 1 << K words, from the free list when it has one. */
@@ -65,17 +57,7 @@ void *_Balloc(void *reent, int k) {
     return rv;
 }
 
-/*
- * Close but not exact, same register-allocation-choice category as
- * func_001160D8 above (see its comment) -- identical operations, order,
- * and count as retail, just a different scratch-register assignment
- * among $v0/$v1/$a0 for the three live temporaries (idx, table/bucket,
- * old head). See "Open toolchain questions" in docs/history/decomp-progress.md.
- *
- * Hash-bucket linked-list insertion: pushes arg1 onto the head of the
- * bucket at table[idx], where idx is read from arg1 itself and table is
- * a pointer stored at offset 0x4C of arg0.
- */
+/* newlib _Bfree: puts a Bigint back at the head of the free list for its size. */
 void _Bfree(void *ptr, void *v) {
     if (v != 0) {
         int idx = ((Bigint_1154D0 *)v)->k;
@@ -204,12 +186,7 @@ int __lo0bits(unsigned int *y) {
 
 extern void *_Balloc(void *ptr, int k);
 
-/* newlib mprec.c i2b(): b = Balloc(ptr, 1); b->_x[0] = i; b->_wds = 1;
-   return b. Returning the Bigint is what keeps the call result in $v0 and
-   puts the working copy in $v1 (the void version stores through $v0 and
-   comes out 4 bytes short). Bigint: _wds at +0x10, _x[0] at +0x14. */
-/* newlib's i2b (mprec.c): a one-word Bigint holding i. It returns b;
-   that return is where retail's $v1 copy comes from. */
+/* newlib i2b: a one-word Bigint that holds I. */
 void *__i2b(void *ptr, int i) {
     Bigint_1154D0 *b = _Balloc(ptr, 1);
     b->x[0] = i;
@@ -225,7 +202,7 @@ extern void *_Balloc(void *ptr, int k); /* Balloc */
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
 
-/* newlib multiply: A * B. */
+/* newlib __multiply: the product of two big numbers, as a new one. */
 Bigint_1154D0 *__multiply(void *ptr, Bigint_1154D0 *a, Bigint_1154D0 *b) {
     Bigint_1154D0 *c;
     int k, wa, wb, wc;
@@ -389,16 +366,8 @@ int __mcmp(Bigint_1154D0 *a, Bigint_1154D0 *b) {
     return 0;
 }
 
-/* newlib mprec.c diff(ptr,a,b): __mdiff, the |a-b| used by dtoa/strtod's
- * Bigint arithmetic. cmp(a,b)==0 returns a fresh zero Bigint; otherwise
- * swaps so a is the larger operand (sign records which), subtracts
- * limb-by-limb with borrow, and trims leading zero limbs.
- *
- * Retail reuses the SAME register ($t3/$11) both as the swap's scratch
- * temporary and, right after, as `c` (Balloc's return value) -- their
- * live ranges never overlap. Reusing `c` itself as the swap temp here
- * (instead of a separate `t`) to see whether that steers the allocator
- * onto the same register for both roles the way retail's does. */
+/* newlib diff: a zero Bigint when both are equal. Otherwise the smaller is taken from the larger limb by limb, and
+ * leading zero limbs are dropped. C is also the scratch variable of the swap, as in retail. */
 extern int __mcmp(Bigint_1154D0 *a, Bigint_1154D0 *b);  /* cmp */
 extern void *_Balloc(void *ptr, int k);        /* Balloc */
 

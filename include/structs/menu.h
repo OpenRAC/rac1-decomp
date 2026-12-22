@@ -12,18 +12,28 @@
 
 struct MenuScreen;
 
-/* MenuSystem.state, also in MenuPage.state. Not every value has a name: some pages have a number of their own. */
+/* MenuSystem.state, also in MenuPage.state. Not every value has a name: many pages have a number of their own. */
 enum MenuState {
     MENU_OPEN = 0, /* asked for; the first update sets it up */
     MENU_SWITCHING = 1, /* the panels turn to the next page */
     MENU_MAIN = 2,
+    MENU_STATE_3 = 3, /* which page is not known; the code asks for it only in a place that is never reached */
+    MENU_GOODIES = 9,
     MENU_OPEN_MAP = 10,
     MENU_MAP = 11,
     MENU_OPEN_PLANETS = 14,
-    MENU_PLANETS = 15, /* choose the planet to fly to; 16 too */
+    MENU_PLANETS = 15, /* choose the planet to fly to */
+    MENU_PLANET_CHOSEN = 16, /* the same, one page further: closing the menu from here flies there */
+    MENU_STATE_17 = 17, /* opens the menu like the others that do; nothing sets it (assumed) */
+    MENU_STATE_18 = 18, /* unpacks the pictures as MENU_MAP; no page has this number */
     MENU_CLOSING = 20,
+    MENU_CARD_QUESTION = 26, /* a yes or no about the memory card */
+    MENU_SAVE = 30,
+    MENU_LOAD = 31,
     MENU_OPEN_GAME_WON = 33, /* after the last movie: save the game */
-    MENU_GAME_WON = 34
+    MENU_GAME_WON = 34,
+    MENU_CREDITS = 35, /* the credits, which cannot be left with one button; nothing in the game opens it (assumed) */
+    MENU_OPEN_TITLE = 45 /* the menu of the title screen */
 };
 
 /* MenuSystem.close_request: what comes after the menu. */
@@ -53,6 +63,9 @@ enum MenuStreamBufferFlags {
 #define MENU_BUFFERS 5
 #define STREAMED_PICTURE_SIZE 0x11800
 #define STREAMED_ANIMATION_SIZE 0x4F000
+/* The four of them that are in one piece of memory; the fifth is behind the background. */
+#define STREAM_BUFFERS_SIZE (2 * STREAMED_PICTURE_SIZE + 2 * STREAMED_ANIMATION_SIZE)
+#define MENU_BACKGROUND_SIZE 0xE0000 /* 512 * 448 points of 32 bits */
 
 #define MENU_PANELS 14
 #define MENU_PREVIEW_MOBYS 24
@@ -78,16 +91,16 @@ enum MenuDrawResult {
 struct MenuScreenWords {
     u8 pad_30[4];
     union {
-        s32 unk34; /* 0x34: MAP_SCREEN_... on the map screen */
+        s32 map_flags; /* 0x34: MAP_SCREEN_... on the map screen */
         struct MenuTextItem *entries;
     };
     s32 saved_text_count; /* 0x38: previous help_msg_count */
-    s32 unk3C; /* 0x3C: stream buffer (FUN_00225660) */
+    s32 stream_buffer; /* 0x3C: from acquire_menu_stream_buffer */
     u8 pad_40[4];
     union {
         struct {
             u8 pad_44[12];
-            s32 load_state; /* 0x50: 0, 1 or 3 */
+            s32 load_state; /* 0x50: enum HelpTextLoad in pause.c: waits, loads, ready, failed */
             s32 saved_text_table; /* 0x54: previous help_msgs_m */
             u8 pad_58[8];
         };
@@ -99,7 +112,7 @@ struct MenuScreenWords {
 typedef struct PlanetTexts {
     s32 planet;
     s32 place;
-    s32 unk8;
+    s32 pad_08; /* 0x08: 0 in the data */
 } PlanetTexts;
 
 struct MenuOption {
@@ -176,7 +189,7 @@ struct MenuIconListData {
 };
 
 enum MenuSaveFlags {
-    SAVE_REPEATS = 0x1, /* a button that is held works again and again */
+    SAVE_ONLY_BUTTONS = 0x1, /* the arrow buttons move the choice, the stick does not */
     SAVE_FOR_CHALLENGE = 0x2000 /* after the save the game starts again with all that the player has */
 };
 
@@ -208,11 +221,11 @@ struct MenuCycleData {
 
 struct MenuTextItem {
     s16 text; /* 0x0: help text id; 0 ends the list */
-    s16 action; /* 0x2: confirm action, see above */
+    s16 action; /* 0x2: what Cross does, enum MenuListAction */
     union {
         s32 value; /* page, close value, level or language */
         struct {
-            u16 lo; /* action 6: menu_system.unkE4 */
+            u16 lo; /* action 6: menu_system.action_value */
             s16 hi; /* action 6: menu_action_messages index, 0 = none */
         } half;
     } param; /* 0x4 */
@@ -222,7 +235,7 @@ struct MenuTextItem {
 typedef struct MenuTextItem MenuTextItem;
 
 struct MenuTextListData {
-    s32 flags; /* 0x30: 1 pad repeat, 2 no highlight, 4/8 font, 0x10 fixed step, 0x20 D_001A0314, 0x1000 wrap, 0x8000 scroll once */
+    s32 flags; /* 0x30: enum MenuListFlags */
     struct MenuTextItem *items; /* 0x34: ended by a zero text */
     struct MenuScreen *up; /* 0x38: focus above the first entry */
     struct MenuScreen *down; /* 0x3C: focus below the last entry */
@@ -247,7 +260,7 @@ enum MenuStreamFlags {
     STREAM_PACKED = 0x20, /* read to the end of the buffer, then unpacked to its start */
     STREAM_OF_SAVE = 0x100, /* the level of the selected save */
     STREAM_BIG_BUFFER = 0x200,
-    STREAM_CYCLES = 0x400, /* another one every 5 seconds (assumed) */
+    STREAM_CYCLES = 0x400, /* another one every 5 seconds */
     STREAM_OF_LANGUAGE = 0x1000,
     STREAM_OF_SKILL_POINT = 0x2000, /* picture 30 until the skill point is done */
     STREAM_OF_CHEAT = 0x4000 /* picture 9 for an entry that refuses */
@@ -301,7 +314,7 @@ struct MenuPreviewSceneData {
     struct Moby *map_o_matic; /* 0x70 */
     struct Moby *bolt_grabber; /* 0x74 */
     struct Moby *drones[8]; /* 0x78: of the Drone Device */
-    s32 unk98[3];
+    s32 pad_98[3]; /* 0x98 */
     u8 hidden_frames[MENU_PREVIEW_MOBYS]; /* 0xA4: not drawn for so long */
 };
 
@@ -339,7 +352,7 @@ enum MenuLabelFlags {
 
 /* MenuTextListData.flags */
 enum MenuListFlags {
-    LIST_REPEATS = 0x1, /* a button that is held counts again and again */
+    LIST_ONLY_BUTTONS = 0x1, /* the arrow buttons move the choice, the stick does not */
     LIST_NO_HIGHLIGHT = 0x2,
     LIST_LARGE_FONT = 0x4,
     LIST_SMALL_FONT = 0x8,
@@ -355,13 +368,13 @@ enum MenuListFlags {
     LIST_LEFT_IN_MIDDLE = 0x4000, /* every row starts where the widest one does */
     LIST_SCROLLS_AT_ONCE = 0x8000, /* for one frame: scrolls to the chosen entry without moving there */
     LIST_NEVER_SCROLLS = 0x10000,
-    LIST_SMALL_IF_WIDE = 0x20000 /* takes the small font when a row does not fit */
+    LIST_SMALL_IF_WIDE = 0x20000 /* with LIST_LEFT_IN_MIDDLE: the small font when a row does not fit */
 };
 
 /* MenuTextItem.action: what Cross does on the entry. */
 enum MenuListAction {
     LIST_DOES_NOTHING = 0,
-    LIST_REFUSES = 2, /* only a sound */
+    LIST_REFUSES = 2, /* only a sound; its text is drawn as "???" */
     LIST_OPENS_PAGE = 3,
     LIST_SAVES = 4,
     LIST_LOADS = 5,
@@ -377,11 +390,21 @@ enum MenuListAction {
 enum MenuGridFlags {
     GRID_ONLY_SHOWS = 0x1, /* Cross does nothing */
     GRID_FIXED_ROWS = 0x2,
-    GRID_NEEDS_CLANK = 0x4, /* hidden while Clank is away: what he carries */
-    GRID_HIDDEN_BY_134 = 0x8, /* hidden while MenuSystem.unk134 is set */
+    GRID_NEEDS_CLANK = 0x4, /* what Clank carries: a lock is drawn on it while MenuSystem.clank_is_away is set */
+    GRID_OF_HEAD = 0x8, /* what goes on his head: the same with MenuSystem.head_is_locked */
     GRID_NO_FRAME = 0x20, /* no frame round the items in use */
     GRID_NO_WRAP = 0x8000
 };
+
+/* The sounds of the menu, for Moby_PlaySound with the moby of a panel. */
+enum MenuSound {
+    MENU_SOUND_CHOOSE = 0,
+    MENU_SOUND_MOVE = 1, /* another entry */
+    MENU_SOUND_REFUSE = 2,
+    MENU_SOUND_SAME_PAGE = 3, /* the page turns to itself */
+    MENU_SOUND_PAGE = 4
+};
+#define MENU_SOUND_FLAGS (VOICE_NO_PAN | VOICE_FULL_VOLUME)
 
 /* The buttons that close the menu. */
 #define PAD_MENU_CLOSE (PAD_START | PAD_R3 | PAD_SELECT)
@@ -390,6 +413,8 @@ enum MenuGridFlags {
 #define MENU_TEXT_COLOUR 0x80FFA888
 #define MENU_SELECTED_COLOUR 0x8020FFFF
 #define MENU_SHADOW_COLOUR 0x80000000L
+#define MENU_OFF_COLOUR 0x80303030 /* an entry that does nothing */
+#define MENU_OFF_SELECTED_COLOUR 0x80006060
 
 struct MenuLabelData {
     s32 flags; /* 0x30: see above */
@@ -422,11 +447,8 @@ struct MenuScreen {
     s32 (*draw)(struct MenuScreen *); /* 0x04: per-frame draw callback */
     void (*enter)(struct MenuScreen *, s32); /* 0x08 */
     void (*leave)(struct MenuScreen *, s32); /* 0x0C */
-    union {
-        s32 unk10; /* 0x10: bit 2 set by FUN_0021d1f8 */
-        s32 flags;
-    };
-    s32 moby; /* 0x14: its menu moby D_001D5D90[i]; menu sounds play on it */
+    s32 flags; /* 0x10 */
+    s32 moby; /* 0x14: its menu moby panel_slots[i]; menu sounds play on it */
     s32 x; /* 0x18: left edge */
     s32 y; /* 0x1C: top edge */
     s32 width; /* 0x20 */
@@ -434,21 +456,21 @@ struct MenuScreen {
     u8 pad_28[8];
     union {
         struct MenuScreenWords raw; /* not understood yet */
-        struct MenuPreviewSceneData scene; /* initialize_menu_preview_objects, HelperMobyMenu_Init */
-        struct MenuOptionListData options; /* FUN_00220e28 */
-        struct MenuChoiceListData choices; /* FUN_002212b8 */
-        struct MenuMissionListData missions; /* FUN_0021c4c0 */
+        struct MenuPreviewSceneData scene; /* enter_menu_ratchet, HelperMobyMenu_Init */
+        struct MenuOptionListData options; /* update_menu_option_list */
+        struct MenuChoiceListData choices; /* update_menu_choice_list */
+        struct MenuMissionListData missions; /* update_menu_mission_list */
         struct MenuItemGridData grid; /* draw_menu_item_grid */
-        struct MenuIconListData icons; /* FUN_00219fa0 */
-        struct MenuSaveSlotData save; /* saving_data_menu, saving_data_menu2 */
-        struct MenuItemSlotsData slots; /* FUN_0021c7a0 */
+        struct MenuIconListData icons; /* draw_menu_icon_list */
+        struct MenuSaveSlotData save; /* saving_data_menu, update_menu_save_at_end */
+        struct MenuItemSlotsData slots; /* update_menu_item_slots */
         struct MenuCycleData cycle; /* update_menu_cycle_selection */
         struct MenuTextListData list; /* draw_menu_text_list, fun_0021abf8 */
         struct MenuStreamData stream; /* fun_0021fdc8, fun_0021f990 */
-        struct MenuItemPreviewData preview; /* FUN_0021e110, update_item_preview_moby */
+        struct MenuItemPreviewData preview; /* update_item_preview_moby */
         struct MenuLabelData label; /* fun_0021a328 */
         struct MenuPromptData prompt; /* draw_prompt_box, fun_00221a48 */
-        struct MenuTextBoxData textbox; /* draw_menu_text_box, update_timed_menu_sequence */
+        struct MenuTextBoxData textbox; /* draw_menu_credits, update_menu_credits */
     } data; /* 0x30 */
 };
 
@@ -461,7 +483,7 @@ struct MenuPage {
     struct MenuScreen *focus; /* 0x40: screen with input focus */
     struct MenuScreen *screens[14]; /* 0x44 */
     u8 pad_7C[4];
-    struct MenuScreen *pending_focus; /* 0x80: becomes focus on the next update */
+    struct MenuScreen *pending_focus; /* 0x80: becomes focus at the end of the update */
     s32 confirmed; /* 0x84: confirm page answer, 1 = yes */
 };
 
@@ -476,8 +498,8 @@ enum MenuQuestion {
 };
 
 struct MenuSystem {
-    /* Page switching (update_menu_system) */
-    s32 state; /* 0x000: menu state, from page->state; 0x2D at init */
+    /* Page switching (update_title_menu) */
+    s32 state; /* 0x000: menu state, from page->state; MENU_OPEN_TITLE at init */
     struct MenuPage *current; /* 0x004: active page */
     struct MenuPage *next; /* 0x008: requested page */
     s32 close_request; /* 0x00C: nonzero closes the menu */
@@ -497,52 +519,53 @@ struct MenuSystem {
     s32 binding_count; /* 0x0AC */
     s32 binding_buffer[3]; /* 0x0B0 */
     s32 read_offset; /* 0x0BC: offset of the data in the read buffer */
-    s32 unkC0; /* 0x0C0: -1 at preview init */
+    s32 unk_C0; /* 0x0C0: only set to -1 */
     u8 pad_C4[4];
     u8 loaded_animation[2]; /* 0x0C8: animation held by each buffer, 0xFF none */
-    u8 read_buffer_index; /* 0x0CA: buffer being read */
+    u8 read_buffer_index; /* 0x0CA: buffer that is read now, or that the next read goes to */
     u8 pending_buffer; /* 0x0CB: buffer index + 1 while a read is in flight */
     u32 streamed_animation_base; /* 0x0CC: first animation id read from the stream archive */
 
     struct MenuPage *previous; /* 0x0D0: page left by the last switch */
     s32 question; /* 0x0D4: MenuQuestion */
     s32 has_goodies; /* 0x0D8: the page with the goodies (gold weapons, skill points and so on) is there */
-    s32 unkDC; /* 0x0DC: pause_all_sounds: (mode == 0x23) */
+    s32 credits_only; /* 0x0DC: opened with MENU_CREDITS */
     s32 kept_save; /* 0x0E0: buffer with the game as it was at the start of the last level (assumed) */
     s32 action_value; /* 0x0E4: movie, scene or level of close_request */
     f32 saved_tan_half_fov; /* 0x0E8 */
     s32 scene_moby; /* 0x0EC: address of the moby that is hidden while the scene of close_request plays, 0 none */
     struct MenuPage *return_page; /* 0x0F0: open here the next time, after a movie from the menu; 0 none */
     s32 return_state; /* 0x0F4: its MenuState */
-    s32 unkF8; /* 0x0F8: read by pause_all_sounds */
+    s32 goodies_always; /* 0x0F8: has_goodies is set before the first challenge mode too; nothing sets it (assumed) */
 
-    /* Buffers carved at init (initialize_menu_preview_scene) */
-    s32 unkFC; /* 0x0FC: from D_001940C0[1] */
-    s32 unk100; /* 0x100: from D_001940C0[2] */
-    s32 unk104; /* 0x104: D_001940C0[1] + 0xA0000 */
-    s32 help_text_buffer; /* 0x108: help text read target, D_001940C0[1] + 0xDC000 */
-    s32 unk10C; /* 0x10C: D_001940C0[2] + 0x180000 */
+    /* The memory that the menu takes from the two draw lists (initialize_title_menu) */
+    s32 free_memory; /* 0x0FC: the rest of the first piece; the map takes its buffers from it */
+    s32 free_memory_2; /* 0x100: the rest of the second piece */
+    s32 memory; /* 0x104: the start of the first piece; the second starts with background */
+    s32 help_text_buffer; /* 0x108: for the texts of the help, and the first of the stream buffers */
+    s32 picture_buffer; /* 0x10C: the stream buffer in the second piece */
 
-    s32 update_count; /* 0x110: update_menu_system updates */
+    s32 update_count; /* 0x110: update_title_menu updates */
     u8 pad_114[4];
 
     /* Preview moby resources */
     s32 resource_table_toggle; /* 0x118: alternates per resource table select */
-    s32 unk11C; /* 0x11C: an oclass, -1 none */
-    s32 unk120; /* 0x120: an oclass, -1 none */
+    s32 hand_class; /* 0x11C: class of the item in his hand, -1 none */
+    s32 preview_class; /* 0x120: class that was loaded for the item that turns round, -1 none */
 
     s32 close_locked; /* 0x124: nonzero blocks start/back closing the menu */
     s32 card_op_pending; /* 0x128: card save/load started, waiting for the card */
     s32 card_op_text; /* 0x12C: text shown while pending (0x4FB5 save, 0x4FB6 load) */
     s32 saved_decode_mode; /* 0x130: decode_mode from before a movie of the menu */
-    s32 unk134; /* 0x134: hides the grids with GRID_HIDDEN_BY_134 */
-    s32 clank_is_away; /* 0x138: hides the grids with GRID_NEEDS_CLANK */
+    s32 head_is_locked; /* 0x134: locks the grids with GRID_OF_HEAD. On Gemlik, where he must wear the O2 Mask;
+                            also when the byte help_stats_base is not 0 (what that is, is not known) */
+    s32 clank_is_away; /* 0x138: locks the grids with GRID_NEEDS_CLANK. On the first Veldin and on Oltanis */
     s32 card_icon_hidden; /* 0x13C: set by the page with the card; the level loop draws no turning icon then */
-    s32 unk140; /* 0x140: oclass at the last resource table select */
+    s32 loaded_class; /* 0x140: the last class that the menu loaded */
     s32 last_resource_table_toggle; /* 0x144: resource_table_toggle at the last select */
     s32 select_cooldown; /* 0x148: PAL only, counts down to 0 */
     s32 loading_animation; /* 0x14C: the animation that is read from the disc now */
-    s32 unk150; /* 0x150: PAL only: 0 after action 4, 1 after action 5 */
+    s32 card_loads; /* 0x150: PAL only: the last page of the memory card was 0 to save, 1 to load */
     s32 card_idle_frames; /* 0x154: PAL only, updates since the memory card went idle */
 };
 
@@ -551,14 +574,14 @@ typedef struct MenuSystem MenuSystem;
 struct MenuGridCell {
     u16 icon; /* 0x0: get_icon_frame icon */
     s16 frame; /* 0x2: first frame */
-    s16 kind; /* 0x4: 0 = item (owned D_0013D4C0[id]), else D_0013D388[id] */
+    s16 kind; /* 0x4: 0 = item (owned: item_available[id]), else special item (gSpecialItems[id]) */
     s16 id; /* 0x6: item id */
     s16 stream_entry; /* 0x8: stream entry shown for this cell (fun_0021fdc8) */
 };
 
 typedef struct MenuGridCell MenuGridCell;
 
-/* PVars layout for the 14 panel mobys in panel_slots (D_001D6120). */
+/* PVars layout for the 14 panel mobys in panel_slots. */
 typedef struct PanelMobyPvars {
     Vec4 frame_vectors[4]; /* 0x00..0x40: corner vectors */
     f32 width; /* 0x40 */

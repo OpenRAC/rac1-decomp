@@ -1,8 +1,8 @@
-/* Starts at 0x002E0538 (was ribbons_002E0538.c). */
-/* Level 14 code: animate_ribbon_effect_paths in a file of its own, built with -fno-gcse
- * (config/file_cflags.txt). The functions of vendor_002E0538.c do not build
- * with it (18 of 36 change), so it was another object in retail
- * (docs/build/build-fidelity.md, rule 2). */
+/* Level 14 (Oltanis): how the electricity across the grind rails moves (moby 386, docs/game/oltanis.md).
+   rail_electricity_update (heavy_interceptor_and_turrets.c) calls it in each frame; draw_rail_electricity
+   (wind_lightning_and_taxi.c) draws the two bands.  Starts at 0x002E0538 (was ribbons_002E0538.c). It is in a file of
+   its own because it is built with -fno-gcse (config/file_cflags.txt). The functions of vendor_002E0538.c do not build
+   with it (18 of 36 change), so it was another object in retail (docs/build/build-fidelity.md, rule 2). */
 #include "common.h"
 #include "structs/records.h"
 #include "structs/vector.h"
@@ -13,118 +13,101 @@
 #include "game/render/draw.h"
 #include "game/math/fastfunc.h"
 #include "overlays/l14_oltanis/wind_lightning_and_taxi.h"
+#include "pvars/rail_electricity.h"
 
-struct Moby;
+#define ARC_POINTS RAIL_ELECTRICITY_ARC_POINTS
+#define COIL_MOVING_POINTS (RAIL_ELECTRICITY_COIL_POINTS - 1) /* KEPT: the last of the 20 stays where it is */
 
-typedef struct RibbonPoint {
-    f32 x;                              /* 0x00 */
-    union {
-        f32 f;
-        s32 i;
-    } aux;        /* 0x04: zeroed as an int in the ring; the sweep's cosine */
-    union {
-        f32 f;
-        s32 i;
-    } height;     /* 0x08: ring height; the sweep's height is zeroed as an int first */
-    f32 one;                            /* 0x0C */
-} RibbonPoint;
-
-typedef struct RibbonVars {
-    RibbonPoint pts[29];                /* 0x000: ring points 0..9; sweep points 10..28 (their fields sit at +0xA0) */
-    u8 pad_1D0[16];
-    f32 ripple_phase;                   /* 0x1E0 */
-    f32 sweep_phase_a;                  /* 0x1E4 */
-    f32 sweep_phase_b;                  /* 0x1E8 */
-    u8 pad_1EC[4];
-    f32 ring_step;                      /* 0x1F0 */
-} RibbonVars;
-
-/* Per-frame update for the level 14 moby: refreshes its ring table and hands the table to AddDrawCallback. */
-void animate_ribbon_effect_paths(Moby *moby) {
-    RibbonVars *d = (RibbonVars *)moby->pvars;
-    RibbonPoint *o;
+/* Puts the points of the two bands where they are in this frame, with some chance in it, and lets them be drawn. The
+   wide band (arc) swings up and down by 0.1 m; the points of its second half mirror the first, but its two ends stay at
+   0. The thin one (coil) winds around it: 57 degrees further at each point, and 12 degrees further in how wide it is
+   there. */
+void move_rail_electricity(Moby *moby) {
+    RailElectricityVars *vars = (RailElectricityVars *)moby->pvars;
+    Vec4f *point;
+    RailElectricityVars *at; /* moved on by one point each time, so that at->coil[0] is point i */
     int i;
     int k;
-    int j;
-    int n;
-    float c1;
-    float c16;
+    int mirrored;
+    int half;
+    float arc_height;
+    float arc_start;
     float one;
-    float step;
-    float f20;
-    float f21;
-    float c16b;
-    float one2;
-    float k99;
-    float k20;
-    float k75;
-    float k50;
-    float c39;
-    float one3;
+    float arc_angle;
+    float along;
+    float height;
+    float arc_start_2;
+    float one_2;
+    float coil_angle;
+    float width_angle;
+    float coil_height;
+    float coil_depth;
+    float coil_spacing;
+    float one_3;
 
-    c1 = 0.1f;
-    c16 = 1.6f;
+    arc_height = 0.1f;
+    arc_start = 1.6f;
     one = 1.0f;
-    d->ripple_phase = FastAddRots(d->ripple_phase, DEG(10));
-    d->sweep_phase_a = FastSubRots(d->sweep_phase_a, DEG(46));
-    d->sweep_phase_b = FastAddRots(d->sweep_phase_b, 0.05236f);
-    step = 360.0f / (IntToFloat(10) * 0.5f) * DEG_TO_RAD;
+    vars->arc_phase = FastAddRots(vars->arc_phase, DEG(10));
+    vars->coil_phase = FastSubRots(vars->coil_phase, DEG(46));
+    vars->coil_width_phase = FastAddRots(vars->coil_width_phase, 0.05236f); /* 3 degrees */
+    arc_angle = 360.0f / (IntToFloat(ARC_POINTS) * 0.5f) * DEG_TO_RAD;
 
-    n = 5;
-    o = d->pts;
-    for (i = 0; i < 5; i++) {
+    half = ARC_POINTS / 2;
+    point = vars->arc;
+    for (i = 0; i < ARC_POINTS / 2; i++) {
         IntToFloat(i);
-        IntToFloat(10);
+        IntToFloat(ARC_POINTS);
         if (i == 0) {
-            f20 = 0.0f;
-            f21 = f20;
+            along = 0.0f;
+            height = along;
         } else {
-            float t = (float)i;
-            f21 = FastSin(normalize_angle(d->ripple_phase + t * step)) * c1;
-            f21 = f21 + randf_sym(0.0f, 0.2f);
-            f20 = t;
+            float number = (float)i;
+            height = FastSin(normalize_angle(vars->arc_phase + number * arc_angle)) * arc_height;
+            height = height + randf_sym(0.0f, 0.2f);
+            along = number;
         }
-        o->height.f = f21;
-        o->aux.i = 0;
-        o->x = d->ring_step * f20 + c16;
-        o->one = one;
-        o++;
+        point->z = height;
+        point->y = 0.0f;
+        point->x = vars->arc_spacing * along + arc_start;
+        point->w = one;
+        point++;
     }
 
-    c16b = 1.6f;
-    one2 = 1.0f;
-    k = 5;
-    j = n - 1;
-    for (; k < 10; k++) {
-        d->pts[k].height.f = d->pts[j].height.f;
-        d->pts[k].aux.i = 0;
-        d->pts[k].x = d->ring_step * (float)k + c16b;
-        d->pts[k].one = one2;
-        j--;
+    arc_start_2 = 1.6f;
+    one_2 = 1.0f;
+    k = ARC_POINTS / 2;
+    mirrored = half - 1;
+    for (; k < ARC_POINTS; k++) {
+        vars->arc[k].z = vars->arc[mirrored].z;
+        vars->arc[k].y = 0.0f;
+        vars->arc[k].x = vars->arc_spacing * (float)k + arc_start_2;
+        vars->arc[k].w = one_2;
+        mirrored--;
     }
 
-    k99 = 0.99483764f;
-    k20 = 0.20944f;
-    k75 = 0.75f;
-    k50 = 0.5f;
-    c39 = 0.39f;
-    one3 = 1.0f;
+    coil_angle = 0.99483764f; /* 57 degrees */
+    width_angle = 0.20944f; /* 12 degrees */
+    coil_height = 0.75f;
+    coil_depth = 0.5f;
+    coil_spacing = 0.39f;
+    one_3 = 1.0f;
     i = 0;
-    o = d->pts;
-    for (; i < 19; i++) {
-        float fi = (float)i;
-        float x, b, c, s;
-        o[10].height.i = 0;
-        x = normalize_angle(d->sweep_phase_a + fi * k99);
-        b = normalize_angle(d->sweep_phase_b + fi * k20);
-        c = FastSin(b) * k75;
-        s = FastSin(x);
-        o[10].height.f = o[10].height.f + (c * s + randf_sym(0.0f, 0.2f));
-        o[10].aux.f = FastCos(x) * k50;
-        o[10].one = one3;
-        o[10].x = fi * c39;
-        o++;
+    at = vars;
+    for (; i < COIL_MOVING_POINTS; i++) {
+        float number = (float)i;
+        float angle, width, up;
+        at->coil[0].z = 0.0f;
+        angle = normalize_angle(vars->coil_phase + number * coil_angle);
+        width = normalize_angle(vars->coil_width_phase + number * width_angle);
+        width = FastSin(width) * coil_height;
+        up = FastSin(angle);
+        at->coil[0].z = at->coil[0].z + (width * up + randf_sym(0.0f, 0.2f));
+        at->coil[0].y = FastCos(angle) * coil_depth;
+        at->coil[0].w = one_3;
+        at->coil[0].x = number * coil_spacing;
+        at = (RailElectricityVars *)&at->arc[1];
     }
 
-    AddDrawCallback((void (*)(struct Moby *))draw_ribbon_effect, moby);
+    AddDrawCallback((void (*)(struct Moby *))draw_rail_electricity, moby);
 }

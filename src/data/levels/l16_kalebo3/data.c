@@ -1750,7 +1750,7 @@ float help_desk_hero_reset_pose[] DATA_SECTION(D_L16_001D9990) = {
 #include "data_inc/l16/D_L16_001D9990.inc"
 };
 
-float table_entry_source_vectors[] DATA_SECTION(D_L16_001D99B0) = {
+float taxi_barrier_points_l16[] DATA_SECTION(D_L16_001D99B0) = {
 #include "data_inc/l16/D_L16_001D99B0.inc"
 };
 
@@ -1778,7 +1778,7 @@ float grindrail_barrier_accent_vertex_positions[] DATA_SECTION(D_L16_001D9AD0) =
 #include "data_inc/l16/D_L16_001D9AD0.inc"
 };
 
-float gadgetron_ceo_hero_and_camera_pose[] DATA_SECTION(D_L16_001D9B10) = {
+float race_places[] DATA_SECTION(D_L16_001D9B10) = {
 #include "data_inc/l16/D_L16_001D9B10.inc"
 };
 

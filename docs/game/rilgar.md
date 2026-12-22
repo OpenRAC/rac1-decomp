@@ -1,6 +1,6 @@
 # Rilgar's objects
 
-The objects of three files:
+The objects of three files and two small ones:
 
 - `src/overlays/l05_rilgar/electric_gate.c`: gates and doors, the sewer, the lifts and taxis, the race girl, two sellers,
   the sea and the Helpdesk hints.
@@ -8,6 +8,8 @@ The objects of three files:
   their tanks, the racers and their amoeboids, the water and what floats on it.
 - `src/overlays/shared/trigger_switches_and_hoverboard.c`: triggers, faucets, buttons, lamps, the hoverboard, its rings
   and its camera. Most of them are in other levels too.
+- `src/overlays/l05_rilgar/triggered_rotor.c`: the double doors. `src/overlays/l05_rilgar/velocity_particles.c`: how the
+  particles of the drain covers and the spray pipes are made.
 
 Tags: (seen in game code) is what the matched C does. (measured) was read from the level's own data in the PAL 2.00
 files: class table, placed objects, their vars, and the models. (assumed) has no proof. Nothing was watched in the
@@ -16,7 +18,7 @@ running game.
 Common to all: state 0 sets the object up once. `trigger` is the number of another object of the level, and the object
 starts when that one's `command` is not 0; for all that have one it is a floor button, class 830 (measured). Its
 `command` is 1 when pressed, and 2 from the start when it was pressed before or its mission is done. A mission is done
-when its byte in `saved_mission_state` is 255. Times are frames at 60 per second, scaled by `scale_ticks`.
+when its byte in `saved_mission_state` is 255. Times are in [ticks](README.md#words).
 
 | Class | Object | Update | Placed |
 |---|---|---|---|
@@ -44,6 +46,7 @@ when its byte in `saved_mission_state` is 255. Times are frames at 60 per second
 | 877 | lift | `elevator_with_button_update` | 6 |
 | 879 | sea | `ocean_rilgar_update` | 1 |
 | 893 | latched door leaf | `latched_door_update` | 4 |
+| 895 | wing of a double door | `swing_door_update` | 4 |
 | 918 | hoverboard race girl | `hoverboard_girl_update` | 1 |
 | 919 | Qwark's bouncer | `qwarks_bouncer_update` | 1 |
 | 925 | shady salesman | `shady_salesman_update` | 1 |
@@ -171,7 +174,7 @@ z_velocity 0x20, moves 0x24. Tile 0 sets up and draws all 48.
 
 Four swim round their paths and never attack. They dive when a hero swims within 8 of them. The fifth is the ambusher
 (measured). It is hidden until the hero has swum at the surface of its water for 3 seconds, or 10 inside of path 50.
-Then it comes up under him, takes him, falls back into the water, and he starts again (`hero_respawn`). The camera
+Then it comes up under him, takes him, falls back into the water, and he starts again (`count_hero_death`). The camera
 stays where it is.
 Vars: `MobyBlocks` 0x00, `MobyTargetInfo` 0x20, path 0x60, is_ambusher 0x64, path_point 0x68, timers 0x6C and 0x7C,
 turn_velocity 0x70, water_z 0x74, z_velocity 0x78.
@@ -257,7 +260,7 @@ The hero stands on the middle (0.5) of the lift while its button glows: grey whe
 - It turns on the way from its own angle to that of a cuboid.
 
 States: 0 set up, 1 camera, 2 up, 3 down, 4 waits at the top, 5 waits at the bottom, 6 and 7 arrived with the hero on
-it. `command`: the state after the camera; then 1 = with the hero, 0 = without.
+it. `command`: the state after the camera; then `LIFT_WITH_HERO` 1 or `LIFT_WITHOUT_HERO` 0.
 Vars: `MobyRide` 0x20, top 0x60, bottom 0x64, barrier_path 0x68, top_pose 0x6C, progress 0x70 (0 to 1), sound 0x74,
 fade 0x78, timer 0x7C, glow phase 0x80, base_yaw 0x84, speed 0x88.
 
@@ -352,7 +355,7 @@ floor button.
 
 ## Infobot sparks (1550)
 
-In scenes 10 and 11 it makes glowing particles at the Infobot actor (`spawn_infobot_sparks`).
+In scenes 10 and 11 it makes glowing particles at the Infobot actor (`spawn_infobot_glow`).
 
 ## Spatial trigger (258)
 
@@ -401,6 +404,14 @@ Four records decide it at the start, or are written by the press:
 It opens by itself only a path that is a wall for enemies: every point whose w is `wall_mark` gets w 0. A piece
 between two such points is no wall. Two buttons share path 32 with the marks 1 and 2 (measured).
 Vars: wall_path 0x00, wall_mark 0x04, pressed_by_mission 0x08, glow phase 0x0C.
+
+## Double doors (895)
+
+Two doors with two wings each (measured). A wing stands 90 degrees from its middle angle until its floor button is pressed. Then it turns
+to 40 degrees, with a sound, and stays so. The button's `command` also counts when it was pressed before the level was
+loaded, so the door then opens at the start.
+States (`SWING_DOOR_*`): 0 STARTS, 1 IS_SHUT, 2 OPENS. Vars: is_mirrored 0x00, velocity 0x04, button 0x08, middle angle
+0x0C.
 
 ## Lamps and flying pieces
 
@@ -472,5 +483,5 @@ The table `camera_types` calls them, and
 - Why the fog zone sets the water height to 500.
 - The difference between the salesman's steps 3 and 4.
 - What class 942 is, which a spatial trigger never hides.
-- What sets `unk_E` of the Extermitank to 2, after which it goes away without an explosion.
+- What sets `MobyTargetInfo.morph` of the Extermitank to 2, after which it goes away without an explosion.
 - Why water tile 47 has no collision.

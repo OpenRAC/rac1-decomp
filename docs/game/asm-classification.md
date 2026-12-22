@@ -4,9 +4,10 @@ Some retail code was written as assembly, and some four-byte words are
 leftovers from functions stripped by the linker. Matching those bytes by
 compiling C would misrepresent their origin. The tracked lists are:
 
-- `config/handwritten_asm.txt`: 212 functions marked handwritten by the
-  disassembler (83,520 retail bytes).
-- `config/linker_remnants.txt`: 145 entries of dead-strip remnants (3,260
+- `config/handwritten_asm.txt`: 285 functions written by hand (about 89,800
+  retail bytes). 212 of them are marked as handwritten by the disassembler; the
+  others were added later, for the reasons below.
+- `config/linker_remnants.txt`: 157 entries of dead-strip remnants (3,612
   retail bytes).
 - `config/prebuilt_asm.txt`: 3 functions (4,472 bytes) from Sony's prebuilt `libgcc.a`:
   `__moddi3`, `__udivdi3` and `__umoddi3`. They are compiled code, not hand-written, but they
@@ -48,7 +49,7 @@ requires upstream review.
 ## Level code
 
 Level code has the same leftovers, and `config/overlays/linker_remnants.txt`
-lists them (84 catalogue entries, 1,752 bytes; an entry shared between
+lists them (88 catalogue entries, 1,800 bytes; an entry shared between
 levels is one name with many places). The source marks each with
 `LINKER_REMNANT("asm/overlays", name)` where its `INCLUDE_ASM` stub was, and
 the report counts it as finished, so a file or a level whose functions are
@@ -109,8 +110,8 @@ and the stray `jr $31` follows it inside the function.
 ### Hand-written level functions
 
 Level code also has functions written as assembly. `config/overlays/handwritten_asm.txt`
-lists them (67 entries, covering 94 catalogue entries and 51,748 bytes once joined pieces
-are counted). The source marks each with `ASM_FUNC("asm/overlays", name)` where its
+lists them (86 entries; a joined function counts once). The counts further down are those of
+the day when the list was made, 67 entries; the later additions follow. The source marks each with `ASM_FUNC("asm/overlays", name)` where its
 `INCLUDE_ASM` stub was. As with remnants, the report counts it as finished and checks the
 list against the source. A joined function (`config/overlays/joined.tsv`) is listed under its
 first name, and its later pieces are finished with it, as they are when a joined

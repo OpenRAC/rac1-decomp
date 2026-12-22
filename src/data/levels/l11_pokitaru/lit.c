@@ -41,11 +41,11 @@ float pokitaru_shown_help_message[] DATA_SECTION(D_L11_0015F674) = {
 #include "data_inc/l11/D_L11_0015F674.inc"
 };
 
-u32 pokitaru_cinematic_mode[2] DATA_SECTION(D_L11_0015F6A8) = {0};
+u32 pokitaru_game_mode[2] DATA_SECTION(D_L11_0015F6A8) = {0};
 
 u32 level_frame[14] DATA_SECTION(D_L11_0015F6B0) = {0};
 
-u32 pokitaru_play_mode[12] DATA_SECTION(D_L11_0015F6E8) = {0};
+u32 pokitaru_occl_fallback_mode[12] DATA_SECTION(D_L11_0015F6E8) = {0};
 
 u32 pokitaru_hero_fall_state_height[2] DATA_SECTION(D_L11_0015F718) = {0};
 
@@ -251,7 +251,7 @@ u32 pokitaru_moby_group_count[] DATA_SECTION(D_L11_00160074) = {
 #include "data_inc/l11/D_L11_00160074.inc"
 };
 
-u32 path_points_14b0[] DATA_SECTION(D_L11_0016016C) = {
+u32 pokitaru_cuboids[] DATA_SECTION(D_L11_0016016C) = {
 #include "data_inc/l11/D_L11_0016016C.inc"
 };
 
@@ -675,23 +675,23 @@ float projectile_trail_speed_scale DATA_SECTION(D_L11_00161E60) =
 #include "data_inc/l11/D_L11_00161E60.inc"
     ;
 
-float pokitaru_boat_speed DATA_SECTION(D_L11_00161E64) =
+float boat_top_speed DATA_SECTION(D_L11_00161E64) =
 #include "data_inc/l11/D_L11_00161E64.inc"
     ;
 
-float pokitaru_boat_turn_accel_deg DATA_SECTION(D_L11_00161E68) =
+float boat_turn_acceleration DATA_SECTION(D_L11_00161E68) =
 #include "data_inc/l11/D_L11_00161E68.inc"
     ;
 
-float pokitaru_boat_turn_max_speed_deg[] DATA_SECTION(D_L11_00161E6C) = {
+float boat_turn_speed[] DATA_SECTION(D_L11_00161E6C) = {
 #include "data_inc/l11/D_L11_00161E6C.inc"
 };
 
-float pokitaru_boat_camera_distance_gp DATA_SECTION(D_L11_00161E7C) =
+float boat_camera_distance DATA_SECTION(D_L11_00161E7C) =
 #include "data_inc/l11/D_L11_00161E7C.inc"
     ;
 
-u32 pokitaru_boat_camera_height_gp[] DATA_SECTION(D_L11_00161E80) = {
+u32 boat_camera_height[] DATA_SECTION(D_L11_00161E80) = {
 #include "data_inc/l11/D_L11_00161E80.inc"
 };
 
@@ -889,7 +889,7 @@ char ship_launch_frames[4] DATA_SECTION(D_L11_00162080) =
 #include "data_inc/l11/D_L11_00162080.inc"
     ;
 
-float joint_trail_reference_speed DATA_SECTION(D_L11_00162084) =
+float ship_cruise_speed DATA_SECTION(D_L11_00162084) =
 #include "data_inc/l11/D_L11_00162084.inc"
     ;
 
@@ -1213,7 +1213,7 @@ float puffoid_scale DATA_SECTION(D_L11_0016235C) =
 #include "data_inc/l11/D_L11_0016235C.inc"
     ;
 
-float puffoid_hit_motion_time_squared_scale_gp DATA_SECTION(D_L11_00162360) =
+float puffoid_knock_gravity DATA_SECTION(D_L11_00162360) =
 #include "data_inc/l11/D_L11_00162360.inc"
     ;
 
@@ -1233,7 +1233,7 @@ float puffoid_death_knockback_horizontal_scale_gp DATA_SECTION(D_L11_00162370) =
 #include "data_inc/l11/D_L11_00162370.inc"
     ;
 
-float puffoid_spray_target_distance_metric_threshold_gp DATA_SECTION(D_L11_00162374) =
+float puffoid_attack_range DATA_SECTION(D_L11_00162374) =
 #include "data_inc/l11/D_L11_00162374.inc"
     ;
 

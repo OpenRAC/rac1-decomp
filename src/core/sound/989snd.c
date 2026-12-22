@@ -11,6 +11,7 @@
 /* The commands the EE sends to the 989snd code on the IOP. */
 enum SndIopCommand {
     SND_CMD_START_SOUND_SYSTEM = 0,
+    SND_CMD_LOAD_BANK_BY_LOC = 3, /* snd_BankLoadByLoc */
     SND_CMD_UNLOAD_BANK = 6,
     SND_CMD_RESOLVE_BANK_XREFS = 8,
     SND_CMD_SET_MASTER_VOLUME = 9,
@@ -37,19 +38,30 @@ enum SndIopCommand {
     SND_CMD_CLOSE_MOVIE_SOUND = 60,
     SND_CMD_RESET_MOVIE_SOUND = 61,
     SND_CMD_START_MOVIE_SOUND = 62,
+    SND_CMD_BATCH = 77, /* snd_SendCurrentBatch: more commands inside */
     SND_CMD_SET_GROUP_VOICE_RANGE = 78,
     SND_CMD_VAG_STREAM_BUFFERED = 79,
     SND_CMD_SET_REVERB = 80,
     SND_CMD_PREALLOC_REVERB = 81,
+    SND_CMD_LOAD_BANK_FROM_EE = 87, /* snd_BankLoadFromEE_CB */
     SND_CMD_UPDATE_MOVIE_ADPCM = 90,
     SND_CMD_GET_MOVIE_NAX = 91
 };
 
 
 /*
- * 989snd.c (0x12DB68-0x12F308): 989 Studios' sound library. The
- * "/usr/local/989snd/ee/989snd.c" path string is used from 0x12DBE0 on.
- * Name and extent from the NTSC split, shifted +0x140.
+ * 989snd.c (0x12DB68-0x12F308): 989 Studios' sound library, the EE half.
+ * The path "/usr/local/989snd/ee/989snd.c" is in its messages. Name and
+ * extent from the NTSC split, shifted +0x140.
+ *
+ * The other half runs on the IOP and makes the sound. Commands collect in a
+ * batch that goes there once a frame, and the answers come back to callbacks
+ * (docs/game/sound_driver.md). Offers: sound banks, sounds, volume groups,
+ * reverb, streams from the disc, the sound of movies, and disc reads that
+ * share the drive with the streams (snd_StreamSafeCd...).
+ *
+ * Users in the game: audio/sound.c, audio/music.c, audio/stream.c,
+ * movie/audiodec.c, the loaders, space.c, and the pause and vendor menus.
  */
 
 /* snd_StartSoundSystem. Ported from Lombyte's project (GPL-3.0); exact for the whole
@@ -86,10 +98,15 @@ extern s64 snd_cd_callback_data MACRO_ADDR;
 extern s32 snd_cd_callback_arg_r __asm__("D_0015EE00") MACRO_ADDR;
 extern void sceSifInitRpc(u32);
 extern s32 sceSifBindRpc(struct SifClientDataStartSound *, u32, s32);
-extern s32 func_00116078_2DB68(const char *, ...) __asm__("func_00116078");
+/* KEPT: libc_printf with its real type; its header gives it one argument. */
+extern s32 libc_printf_v(const char *, ...) __asm__("func_00116078");
 extern s32 snd_SendIOPCommandAndWait(s32, s32, void *);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/audio/snd_start_sound_system.c, snd_start_sound_system. */
+/* Starts the 989snd driver: sets up the two halves of the command, return and stream buffers, connects to its two
+   services on the IOP (one for commands, one that streams), and tells it to start. It waits until both answer, and
+   hangs when a connection fails.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/audio/snd_start_sound_system.c, snd_start_sound_system. */
 s32 snd_StartSoundSystem(void) {
     s32 bind_result;
     s32 command_arg;
@@ -107,7 +124,7 @@ s32 snd_StartSoundSystem(void) {
     for (;;) {
         bind_result = sceSifBindRpc(&sound_command_client_r, 0x123456, 0);
         if (bind_result < 0) {
-            func_00116078_2DB68((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x73);
+            libc_printf_v((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x73);
             for (;;) {
             }
         }
@@ -127,7 +144,7 @@ s32 snd_StartSoundSystem(void) {
     do {
         bind_result = sceSifBindRpc(&sound_stream_client_r, 0x123457, 0);
         if (bind_result < 0) {
-            func_00116078_2DB68((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x88);
+            libc_printf_v((const char *)snd_sif_bind_rpc_error_string, snd_989_snd_source_file, 0x88);
             for (;;) {
             }
         }
@@ -177,15 +194,13 @@ extern void snd_SendCurrentBatch(void);
 extern int snd_StreamSafeCdSync(int);
 
 #define SDA_I(x) (*(int *)&(x))
-#define SND_COUNT ((int **)&D_0015EDA0)
-#define SND_CMDS ((struct SndCommand **)&D_0015EDB0)
-#define SND_REPLY ((int **)&D_0015EDB8)
+#define SND_COUNT ((int **)&snd_batch_command_buffers)
+#define SND_CMDS ((struct SndCommand **)&snd_stream_buffers)
+#define SND_REPLY ((int **)&snd_batch_return_buffers)
 
-/* snd_FlushSoundCommands: once the pending RPC completes, run the
-   callbacks queued with the other command buffer (or the abort callback);
-   finish a CD read (FlushCache, then its callback with the reply word);
-   send the next batch when idle; and poll a stop request. Returns
-   whether an RPC or a CD read is still in flight. Adapted from Lombyte's project
+/* snd_FlushSoundCommands: moves everything on. When the answers of the last batch are there, runs its callbacks;
+   finishes a load of a bank; sends the next batch unless they are held back; and looks whether a disc read has ended.
+   Returns whether something is still on its way. Adapted from Lombyte's project
    (GPL-3.0) for PAL. */
 int snd_FlushSoundCommands(void) {
     int i;
@@ -255,12 +270,9 @@ extern char snd_no_return_error_string[];
 extern short snd_current_buffer;
 extern short snd_current_buffer_index;
 
-/* snd_GotReturns: true once the pending IOP reply record's sentinel word
- * and its per-slot echo both read back -1, after taking the returns
- * semaphore (sound_command_client). snd_current_buffer is a pointer to that record, not a
- * plain flag; snd_current_buffer_index is the slot index within it. The slot address
- * is left as one inlined expression (no separate idx/slot locals) --
- * that is what gets retail's addu operand order and epilogue merge. */
+/* snd_GotReturns: have the answers of the last batch arrived? True when none are awaited, or when the call is over and
+ * the buffer starts and ends with -1; the mark at the end comes after snd_current_buffer_index answers. Complains when
+ * the call is over without them. */
 int snd_GotReturns(void) {
     int *p;
 
@@ -273,11 +285,11 @@ int snd_GotReturns(void) {
     }
     p = *(int **)&snd_current_buffer;
     if ((unsigned int)p[0] != 0xFFFFFFFFU) {
-        func_00116078(snd_no_return_error_string);
+        libc_printf(snd_no_return_error_string);
         return 0;
     }
     if ((unsigned int)*(int *)((*(int *)&snd_current_buffer_index) * 4 + (char *)p + 4) != (unsigned int)p[0]) {
-        func_00116078(snd_no_return_error_string);
+        libc_printf(snd_no_return_error_string);
         return 0;
     }
     *(int *)&snd_current_buffer = 0;
@@ -305,29 +317,29 @@ extern char snd_bank_load_by_loc_rpc_error_string[];
 extern char snd_non_idle_error_string[];
 extern int snd_FlushSoundCommands(void);
 
-/* IOP command 3 with two words, waiting for the reply word in
-   snd_cd_callback_arg; 0 (and a message) when a stream is pending, the CD is
-   busy or the RPC fails (error 0x106 in snd_cd_load_error). */
+/* snd_BankLoadByLoc: loads the sound bank at SECTOR and OFFSET of the disc and waits for it. Returns the bank, or 0
+   with a message and error 0x106 when a load or a disc read is running or the call fails. */
 unsigned int snd_BankLoadByLoc(int sector, int offset) {
     *(int *)&snd_cd_load_error = 0;
     if (*(int *)&snd_cd_callback_pending != 0) {
-        func_00116078(snd_bank_load_by_loc_progress_string);
+        libc_printf(snd_bank_load_by_loc_progress_string);
         return 0;
     }
     if (snd_StreamSafeCdSync(1) == 1) {
-        func_00116078(snd_bank_load_by_loc_cd_busy_string);
+        libc_printf(snd_bank_load_by_loc_cd_busy_string);
         return 0;
     }
     snd_cd_bank_load_request_a[1] = offset;
     snd_cd_callback_arg = 0xFFFFFFFF;
     snd_cd_bank_load_request_a[0] = sector;
     while (sce_sif_check_stat_rpc(&sound_stream_client) != 0) {
-        func_00116078(snd_non_idle_error_string);
+        libc_printf(snd_non_idle_error_string);
         snd_FlushSoundCommands();
         flush_cache(0);
     }
-    if (sif_call_rpc(&sound_stream_client, 3, 1, snd_cd_bank_load_request_a, 8, &snd_cd_callback_arg, 4, 0, 0) < 0) {
-        func_00116078(snd_bank_load_by_loc_rpc_error_string);
+    if (sif_call_rpc(&sound_stream_client, SND_CMD_LOAD_BANK_BY_LOC, 1, snd_cd_bank_load_request_a, 8,
+                     &snd_cd_callback_arg, 4, 0, 0) < 0) {
+        libc_printf(snd_bank_load_by_loc_rpc_error_string);
         *(int *)&snd_cd_load_error = 0x106;
         return 0;
     }
@@ -347,17 +359,16 @@ extern int snd_cd_bank_load_request;
 extern char snd_bank_load_from_ee_progress_string[];
 extern char snd_bank_load_from_ee_cd_busy_string[];
 
-/* Start an IOP stream (command 0x57) for arg0, unless one is already
-   pending (snd_cd_callback_pending) or the CD is busy (snd_StreamSafeCdSync); the reply word
-   lands in snd_cd_callback_arg. */
+/* snd_BankLoadFromEE_CB: loads the sound bank at BANK in EE memory; CALLBACK gets the loaded bank and DATA later, from
+   snd_FlushSoundCommands. Does nothing while another load or a disc read is running. */
 void snd_BankLoadFromEE_CB(int bank, int callback, long data) {
     *(int *)&snd_cd_load_error = 0;
     if (*(int *)&snd_cd_callback_pending != 0) {
-        func_00116078(snd_bank_load_from_ee_progress_string);
+        libc_printf(snd_bank_load_from_ee_progress_string);
         return;
     }
     if (snd_StreamSafeCdSync(1) == 1) {
-        func_00116078(snd_bank_load_from_ee_cd_busy_string);
+        libc_printf(snd_bank_load_from_ee_cd_busy_string);
         return;
     }
     snd_cd_bank_load_request = bank;
@@ -365,17 +376,18 @@ void snd_BankLoadFromEE_CB(int bank, int callback, long data) {
     *(int *)&snd_cd_callback_fn = callback;
     snd_cd_callback_data = data;
     while (sce_sif_check_stat_rpc(&sound_stream_client) != 0) {
-        func_00116078(snd_non_idle_error_string);
+        libc_printf(snd_non_idle_error_string);
         snd_FlushSoundCommands();
         flush_cache(0);
     }
     *(int *)&snd_cd_callback_pending = 1;
-    sif_call_rpc(&sound_stream_client, 0x57, 1, &snd_cd_bank_load_request, 4, &snd_cd_callback_arg, 4, 0, 0);
+    sif_call_rpc(&sound_stream_client, SND_CMD_LOAD_BANK_FROM_EE, 1, &snd_cd_bank_load_request, 4, &snd_cd_callback_arg,
+                 4, 0, 0);
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E2D8);
 
-/* Command 8 with no data. */
+/* Connects the sounds of the loaded banks that refer to sounds in other banks. */
 void snd_ResolveBankXREFS(void) {
     snd_SendIOPCommandNoWait(SND_CMD_RESOLVE_BANK_XREFS, 0, 0, 0, 0);
 }
@@ -402,7 +414,8 @@ void snd_SetPlaybackMode(int mode) {
 
 LINKER_REMNANT("asm/remnants/core_text", func_0012E3B0);
 
-/* Sets the mixer mode (assumed: channel mode and reverb mode). */
+/* Sets the mixer mode. The meaning of the two arguments is the one in the public PC port of Jak and Daxter
+   (jak-project, sndshim.h), which uses the same library. */
 void snd_set_mixer_mode(int channel_mode, int reverb_mode) {
     int local[2];
     local[0] = channel_mode;
@@ -488,9 +501,8 @@ extern unsigned char snd_sync_send_buffer[];
 extern int snd_sync_buffer[];
 extern int snd_PrepareReturnBuffer_s(int *, int) __asm__("func_0012E038");
 
-/* snd_SendIOPCommandAndWait: copy the command data into the send buffer,
-   flush pending commands, wait for the RPC server, call command cmd and
-   wait for its reply; the reply's second word is the result. Adapted
+/* snd_SendIOPCommandAndWait: sends one command by itself and waits for its answer, which it returns. Everything queued
+   before it goes first. Adapted
    from Lombyte's project (GPL-3.0) for PAL. */
 int snd_SendIOPCommandAndWait(int cmd, int size, void *arg) {
     unsigned char *data = arg;
@@ -508,7 +520,7 @@ int snd_SendIOPCommandAndWait(int cmd, int size, void *arg) {
     } while (*(int *)&snd_current_buffer != 0);
     snd_PrepareReturnBuffer_s(snd_sync_buffer, 1);
     while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
-        func_00116078(snd_non_idle_error_string);
+        libc_printf(snd_non_idle_error_string);
         snd_FlushSoundCommands();
         flush_cache(0);
     }
@@ -539,13 +551,13 @@ extern short snd_stream_buffers;
 extern char snd_send_iop_command_buffer_full_string[];
 extern char snd_no_wait_continuing_string[];
 extern void snd_PostMessage(void);
-extern int func_00116078_p(const char *, ...) __asm__("func_00116078");
 
 void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) __asm__("func_0012E820");
 
 /* snd_SendIOPCommandNoWait: sends a bare command at once when nothing is queued or pending; otherwise waits
    for room in the current batch, appends the command and its data, and records the callback for its reply.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/rpc/snd_send_iop_command_no_wait.c, snd_send_iop_command_no_wait. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/audio/rpc/snd_send_iop_command_no_wait.c,
+   snd_send_iop_command_no_wait. */
 void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_data) {
     int need;
     int tries;
@@ -558,7 +570,7 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
     if (*(int *)&snd_batches_held == 0 && *(int *)&snd_current_buffer == 0 && size == 0 && cb == 0) {
         snd_PrepareReturnBuffer_s(snd_sync_buffer, 1);
         while (sce_sif_check_stat_rpc(&sound_command_client) != 0) {
-            func_00116078_p(snd_non_idle_error_string);
+            libc_printf_v(snd_non_idle_error_string);
             snd_FlushSoundCommands();
             flush_cache(0);
         }
@@ -578,13 +590,13 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
         }
         snd_FlushSoundCommands();
         if (tries == 1) {
-            func_00116078_p(snd_send_iop_command_buffer_full_string, *(int *)&snd_batch_index,
-                            *((int **)&snd_batch_command_buffers)[*(int *)&snd_batch_index]);
+            libc_printf_v(snd_send_iop_command_buffer_full_string, *(int *)&snd_batch_index,
+                          *((int **)&snd_batch_command_buffers)[*(int *)&snd_batch_index]);
         }
         tries++;
     }
     if (tries != 0) {
-        func_00116078_p(snd_no_wait_continuing_string, tries);
+        libc_printf_v(snd_no_wait_continuing_string, tries);
     }
     if (held != 0) {
         *(int *)&snd_batches_held = 1;
@@ -605,9 +617,6 @@ void func_0012E820_r(int cmd, int size, unsigned char *data, int cb, long cb_dat
     snd_PostMessage();
 }
 
-/* gp-relative, no retail symbol: gp 0x166D00 - 0x7F40 = 0x15EDC0
-   (message-queue index) and gp 0x166D00 - 0x7F60 = 0x15EDA0 (array of
-   pointers to the per-queue message-count int). */
 
 /* Counts one more message in the current batch and sends the batches. */
 void snd_PostMessage(void) {
@@ -632,10 +641,8 @@ extern s32 printf_sb(const char *, ...) __asm__("func_00116078");
 extern s32 sceSifCallRpc_sb(void *, u32, u32, void *, s32, void *, s32, void (*)(void *),
                             void *) __asm__("func_0011B4C8");
 
-/* snd_SendCurrentBatch: store the reply size into the current batch,
-   wait until the sound RPC client is idle (complaining and flushing the
-   cache while it is not), send the batch (command 0x4D) with its return
-   buffer, then flip to the other batch and reset it.
+/* snd_SendCurrentBatch: sends the current batch once the IOP is free, with the buffer for its answers, and
+   goes on with the other, empty batch.
    Adapted from Lombyte's project (GPL-3.0): src/audio/rpc/snd_send_current_batch.c, snd_send_current_batch. */
 void snd_SendCurrentBatch(void) {
     s32 next;
@@ -647,7 +654,7 @@ void snd_SendCurrentBatch(void) {
         printf_sb(snd_non_idle_error_string_sb);
         flush_cache(0);
     }
-    sceSifCallRpc_sb(sound_command_client_sb, 0x4D, 1, snd_batch_command_buffers_sb[snd_batch_index_sb],
+    sceSifCallRpc_sb(sound_command_client_sb, SND_CMD_BATCH, 1, snd_batch_command_buffers_sb[snd_batch_index_sb],
                      0x1000 - snd_batch_free_bytes_sb[snd_batch_index_sb],
                      snd_batch_return_buffers_sb[snd_batch_index_sb],
                      (*snd_batch_command_buffers_sb[snd_batch_index_sb] << 2) + 8, 0, 0);
@@ -657,41 +664,28 @@ void snd_SendCurrentBatch(void) {
     snd_batch_free_bytes_sb[next] = 0xFFC;
 }
 
-/* gp-relative: declared small so -G2 places it in the small-data area,
-   accessed as the word it really is. gp 0x166D00 - 0x7F3C = 0x15EDC4. */
 
-/* Holds the command batches back: snd_FlushSoundCommands does not send them. */
-void snd_reenable_command_flush(void) {
+/* Holds the command batches back until snd_release_command_batches. The game does this at the end of each sound
+   update, so the commands of a frame go together. */
+void snd_hold_command_batches(void) {
     *(int *)&snd_batches_held = 1;
 }
 
-/*
- * Close, not exact (2/32), same size. Retail saves/restores $ra with
- * sq/lq here; v1.36 (correctly for core_text overall) emits sd/ld, so
- * the two spill instructions differ and nothing else does. This is one
- * of the ~14 core_text functions on the sq side of that split -- the
- * still-open half of the sq/lq question, not a source-shape problem.
- */
 /* Lets the command batches go and sends them. */
-void snd_reset_state_and_flush_commands(void) {
+void snd_release_command_batches(void) {
     *(int *)&snd_batches_held = 0;
     snd_FlushSoundCommands();
 }
 
-/* gp-relative, no retail symbol: gp 0x166D00 - 0x7F74 = 0x15ED8C
-   (streaming-enabled flag, same as snd_StreamSafeCdGetError/snd_StreamSafeCdCallback's) and
-   gp 0x166D00 - 0x7F38 = 0x15EDC8 (drain-commands-first flag). */
 extern short snd_cd_stream_active;
 
 extern int snd_StreamSafeCdSync(
     int); /* sceCdSync that also knows about reads the IOP stream code does for us: MODE 1 does not wait. */
 extern int snd_SendIOPCommandAndWait(int, int, void *); /* snd_SendIOPCommandAndWait */
 
-/* snd_InitVAGStreamingEx: no-op (returns 0) if VAG streaming is already
- * enabled; otherwise drains any pending sound commands, syncs the CD
- * stream, and sends the "init streaming" IOP command with the four
- * arguments packed into a header, storing (and returning) its result as
- * the streaming-enabled flag. */
+/* snd_InitVAGStreamingEx: starts the streaming part of the IOP code with STREAMS streams of BUFFER_SIZE bytes each.
+ * From then on the disc belongs to that code. Waits first for everything that is on its way. Returns the answer, 0 also
+ * when streaming is on already. The game passes MODE 0 and FLAGS 1. */
 int snd_InitVAGStreamingEx(int streams, int buffer_size, int mode, int flags) {
     int hdr[4];
     int r;
@@ -763,26 +757,25 @@ void snd_IsVAGStreamBuffered_CB(int stream, int callback, int data) {
 
 extern int snd_SendIOPCommandAndWait(int, int, void *);
 
-/* Waits until the IOP stream code is done with the CD (assumed: BLOCK says whether to wait). */
+/* Asks the IOP's stream code whether the disc is free (assumed: BLOCK says whether to wait). */
 void snd_StreamSafeCheckCDIdle(int block) {
     int local = block;
     snd_SendIOPCommandAndWait(SND_CMD_CHECK_CD_IDLE, 4, &local);
 }
 
-/* gp-relative, no retail symbol: gp 0x166D00 - 0x7F74 = 0x15ED8C
-   (streaming-enabled flag, see snd_StreamSafeCdGetError/snd_StreamSafeCdCallback). */
 extern short snd_cd_sync_pending;
 
 extern CdSafeState sound_read_work;
 
-extern int sce_cd_read_v(int, int, int) __asm__("func_00121750");
+extern int sce_cd_read_v(int, int, int, void *) __asm__("func_00121750");
 
-/* Reads COUNT sectors from SECTOR into BUFFER; through the IOP stream code when it owns the CD. */
-int snd_StreamSafeCdRead(int sector, int count, int buffer) {
+/* Reads COUNT sectors from SECTOR into BUFFER; through the IOP's stream code when it owns the disc. Returns 0 when it
+   cannot start. MODE is that of sceCdRead. */
+int snd_StreamSafeCdRead(int sector, int count, int buffer, void *mode) {
     int local[3];
 
     if (*(int *)&snd_cd_stream_active == 0) {
-        return sce_cd_read_v(sector, count, buffer);
+        return sce_cd_read_v(sector, count, buffer, mode);
     }
 
     if (snd_StreamSafeCdSync(1) == 1) {
@@ -803,7 +796,7 @@ int snd_StreamSafeCdRead(int sector, int count, int buffer) {
 /* sceCdSync that also knows about reads the IOP stream code does for us: MODE 1 does not wait. */
 int snd_StreamSafeCdSync(int mode) {
     if (*(int *)&snd_cd_stream_active == 0) {
-        return sce_cd_sync_s(mode);
+        return sce_cd_sync(mode);
     }
 
     flush_cache(0);
@@ -834,11 +827,8 @@ int snd_StreamSafeCdBreak(void) {
     return 1;
 }
 
-/* snd_StreamSafeCdGetError: returns the last CD error while VAG streaming
- * owns the drive (the cached value at sound_read_work.error), otherwise defers
- * to sceCdGetError. The field access (not a byte-offset cast) plus
- * volatile is what makes retail's separate lui+addiu base and its
- * duplicated epilogue restore come out of this compiler. */
+/* snd_StreamSafeCdGetError: the error of the last read: the one the stream code gave when it owns the disc, else
+ * sceCdGetError. */
 int snd_StreamSafeCdGetError(void) {
     if (*(int *)&snd_cd_stream_active == 0) {
         return sce_cd_get_error();
@@ -846,13 +836,11 @@ int snd_StreamSafeCdGetError(void) {
     return sound_read_work.error;
 }
 
-/* gp-relative, no retail symbol: gp 0x166D00 - 0x7F74 = 0x15ED8C
-   (streaming-enabled flag, same as snd_StreamSafeCdGetError's) and
-   gp 0x166D00 - 0x7F70 = 0x15ED90 (cached callback value). */
 extern short snd_cd_status_callback;
 extern int sce_cd_callback_v(void) __asm__("func_00120978");
 
-/* Sets the CD callback and returns the old one; while streaming, it is only kept here. */
+/* Sets the function that is called at the end of a read and returns the old one. While the stream code owns the disc it
+   is kept here, and snd_FlushSoundCommands calls it; else sceCdCallback gets it, in the register it came in. */
 int snd_StreamSafeCdCallback(int callback) {
     int old;
 
@@ -877,7 +865,7 @@ void snd_set_reverb_ex(int core, int type, int depth, int delay, int feedback) {
     snd_SendIOPCommandNoWait(SND_CMD_SET_REVERB, 20, local, 0, 0);
 }
 
-/* Reserves the reverb work area of CORE for reverb TYPE (assumed). */
+/* Reserves SPU memory for reverb TYPE on CORE (assumed). */
 void snd_PreAllocReverbWorkArea(int core, int type) {
     int local[2];
     local[0] = core;
@@ -942,12 +930,12 @@ int snd_UpdateMovieADPCM(int size, int place) {
     return snd_SendIOPCommandAndWait(SND_CMD_UPDATE_MOVIE_ADPCM, 8, local);
 }
 
-/* Asks the IOP for the movie sound's NAX (assumed: next address). */
+/* Asks the IOP where the movie sound is playing: NAX is the SPU's register for a voice's next address (assumed). */
 void snd_GetMovieNAX(void) {
     snd_SendIOPCommandAndWait(SND_CMD_GET_MOVIE_NAX, 0, 0);
 }
 
-/* The pitch change for a doppler SPEED: SPEED * 1524 / 741. */
+/* The pitch change for a doppler SPEED: SPEED * 1524 / 741. 1524 is 12 semitones of 127 steps, an octave (assumed). */
 int snd_GetDopplerPitchMod(int speed) {
     return (speed * 1524) / 741;
 }

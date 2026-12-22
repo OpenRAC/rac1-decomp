@@ -279,7 +279,7 @@ u32 D_L01_001600EC[] DATA_SECTION(D_L01_001600EC) = {
 #include "data_inc/l01/D_L01_001600EC.inc"
 };
 
-u32 camera_points[] DATA_SECTION(D_L01_0016016C) = {
+u32 novalis_cuboids[] DATA_SECTION(D_L01_0016016C) = {
 #include "data_inc/l01/D_L01_0016016C.inc"
 };
 
@@ -941,15 +941,15 @@ float peckbot_nonfatal_knockback_horizontal_speed_gp DATA_SECTION(D_L01_00161AF4
 #include "data_inc/l01/D_L01_00161AF4.inc"
     ;
 
-float peckbot_home_knockback_speed_gp DATA_SECTION(D_L01_00161AF8) =
+float peckbot_home_jump_speed DATA_SECTION(D_L01_00161AF8) =
 #include "data_inc/l01/D_L01_00161AF8.inc"
     ;
 
-float peckbot_home_knockback_acceleration_gp DATA_SECTION(D_L01_00161AFC) =
+float peckbot_home_jump_gravity DATA_SECTION(D_L01_00161AFC) =
 #include "data_inc/l01/D_L01_00161AFC.inc"
     ;
 
-u32 novalis_peckbot_spawn_d0_record[] DATA_SECTION(D_L01_00161B00) = {
+u32 novalis_peckbot_suck_anims[] DATA_SECTION(D_L01_00161B00) = {
 #include "data_inc/l01/D_L01_00161B00.inc"
 };
 
@@ -959,15 +959,15 @@ u32 novalis_peckbot_explosion_slots[] DATA_SECTION(D_L01_00161B10) = {
 
 u32 area_moby_init_index DATA_SECTION(D_L01_00161B80) = 0;
 
-float novalis_tethered_mine_min_scale DATA_SECTION(D_L01_00161B84) =
+float novalis_fighter_jet_min_scale DATA_SECTION(D_L01_00161B84) =
 #include "data_inc/l01/D_L01_00161B84.inc"
     ;
 
-float novalis_tethered_mine_far_distance DATA_SECTION(D_L01_00161B88) =
+float novalis_fighter_jet_far_distance DATA_SECTION(D_L01_00161B88) =
 #include "data_inc/l01/D_L01_00161B88.inc"
     ;
 
-float novalis_tethered_mine_near_distance DATA_SECTION(D_L01_00161B8C) =
+float novalis_fighter_jet_near_distance DATA_SECTION(D_L01_00161B8C) =
 #include "data_inc/l01/D_L01_00161B8C.inc"
     ;
 
@@ -1025,7 +1025,7 @@ float novalis_bomber_jet_near_distance[] DATA_SECTION(D_L01_00161C68) = {
 #include "data_inc/l01/D_L01_00161C68.inc"
 };
 
-u32 novalis_bomber_jet_quad_template[] DATA_SECTION(D_L01_00161C70) = {
+u32 novalis_bomber_jet_no_targets[] DATA_SECTION(D_L01_00161C70) = {
 #include "data_inc/l01/D_L01_00161C70.inc"
 };
 
@@ -1049,7 +1049,7 @@ u32 water_lily_collision_radius[] DATA_SECTION(D_L01_00161C90) = {
 #include "data_inc/l01/D_L01_00161C90.inc"
 };
 
-u32 novalis_rising_emitter_debris_colors[] DATA_SECTION(D_L01_00161C98) = {
+u32 novalis_falling_emitter_debris_classes[] DATA_SECTION(D_L01_00161C98) = {
 #include "data_inc/l01/D_L01_00161C98.inc"
 };
 
@@ -1075,7 +1075,7 @@ char novalis_falling_rock_cam_blend_speed[8] DATA_SECTION(D_L01_00161CC8) =
 #include "data_inc/l01/D_L01_00161CC8.inc"
     ;
 
-u32 novalis_falling_rock_debris_colors[] DATA_SECTION(D_L01_00161CD0) = {
+u32 novalis_falling_rock_debris_classes[] DATA_SECTION(D_L01_00161CD0) = {
 #include "data_inc/l01/D_L01_00161CD0.inc"
 };
 
@@ -1117,7 +1117,7 @@ float cutscene_big_head_scale_gp[] DATA_SECTION(D_L01_00161DC0) = {
 #include "data_inc/l01/D_L01_00161DC0.inc"
 };
 
-char plumber_level_eight_dialogue_data[16] DATA_SECTION(D_L01_00161DC8) =
+char plumber_name_batalia[16] DATA_SECTION(D_L01_00161DC8) =
 #include "data_inc/l01/D_L01_00161DC8.inc"
     ;
 
@@ -1283,15 +1283,15 @@ u32 D_L01_001620C0[] DATA_SECTION(D_L01_001620C0) = {
 #include "data_inc/l01/D_L01_001620C0.inc"
 };
 
-float explosive_moby_gravity DATA_SECTION(D_L01_001620E8) =
+float burning_piece_gravity DATA_SECTION(D_L01_001620E8) =
 #include "data_inc/l01/D_L01_001620E8.inc"
     ;
 
-float explosive_moby_drag DATA_SECTION(D_L01_001620EC) =
+float burning_piece_drag DATA_SECTION(D_L01_001620EC) =
 #include "data_inc/l01/D_L01_001620EC.inc"
     ;
 
-u32 explosive_moby_drag_min_speed DATA_SECTION(D_L01_001620F0) = 0;
+u32 burning_piece_drag_min_speed DATA_SECTION(D_L01_001620F0) = 0;
 
 float moby_quad_c0_offset_scale_gp[] DATA_SECTION(D_L01_001620F4) = {
 #include "data_inc/l01/D_L01_001620F4.inc"

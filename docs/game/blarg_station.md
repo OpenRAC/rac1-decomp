@@ -91,7 +91,7 @@ In OUTSIDE_VIEW the camera stands outside and rises. A sweep turns through 100 d
 | BUTTON_SCENE | After the button's scene: hides the commandos, wakes frogs and snappers, turns on the vents, opens the split door, changes the music, starts the camera flight. |
 | SHOWS_THE_WAY | The camera flies the way back, one point of the path a frame, and looks at the point 30 before it, so it flies backwards. Spark emitters start as they come into view. |
 | COUNTS | Counts down 45 seconds and draws the timer. The camera shakes every 8 to 10 seconds. A line is spoken with 15 seconds left. |
-| TOO_LATE | Too late: the shuttle stays (`SHUTTLE_TOO_LATE`), the picture fades, then `hero_respawn` makes the main loop load the level again. All mobys are new, so the shuttle, the button and the countdown start over. |
+| TOO_LATE | Too late: the shuttle stays (`SHUTTLE_TOO_LATE`), the picture fades, then `count_hero_death` makes the main loop load the level again. All mobys are new, so the shuttle, the button and the countdown start over. |
 | ESCAPED | The hero got away. |
 
 The voice (`queue_moby_dialogue_line`) has one line for the start, three for the end of the camera flight, of which it takes one that it has not used yet, and one for the last 15 seconds. There are six columns for languages, and the first five are used: English, French, German, Spanish, Italian.
@@ -210,7 +210,7 @@ Two bugs of the game (seen in game code): the first pause takes the seconds as f
 
 ## Iris doors (class 1021)
 
-`iris_door_update` is in gadgebot_containers_and_frog.c. This file has the three calls: `iris_door_open`, `iris_door_close`, and `iris_door_shut_at_once` for a moment when the picture is black. Each of them sets `Moby.command` to 1, which stops the door from opening by itself. A door has seven blades of the same class (0x24) and is itself the eighth. It turns by 60 degrees.
+`iris_door_update` is in gadgebot_containers_and_frog.c. This file has the three calls: `iris_door_open`, `iris_door_close`, and `iris_door_shut_at_once` for a moment when the picture is black. Each of them sets `Moby.command` to `IRIS_DOOR_OBEYS` (1), which stops the door from opening by itself. A door has seven blades of the same class (0x24) and is itself the eighth. It turns by 60 degrees.
 
 ## Force field (class 1035, 5 placed)
 
@@ -218,7 +218,7 @@ Two bugs of the game (seen in game code): the first pause takes the seconds as f
 
 After three touches the player gets a help text. A field that he switched off with spheres ends that; one that a bot switched off does not.
 
-The field is drawn as four strands of 30 points at nine places of the ring. All fields share the strands, so near two of them they move twice as fast (seen in game code).
+The field is drawn as four strands of 30 points at nine places of the ring. All fields share the strands, so near two of them they move twice as fast (seen in game code). `blarg_draw_strand_strip`, in `vu0_quad_transform.c`, draws four strands at once, also for the electric fences: a band 0.1 wide with a texture that runs along it, in one colour for each strand that goes by its timer. It is written by hand for the VU0, like the short function in `vector_zero.c` that sets a point to 0, 0, 0, 1.
 
 States (`FORCE_FIELD_*`): SETUP, ON, BURSTS, GONE. Vars: four sources 0x00 (-1 none), sound 0x10, touches 0x14, time until the next one counts 0x16, brightness 0x18.
 

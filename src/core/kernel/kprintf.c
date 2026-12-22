@@ -6,30 +6,31 @@
 #include "data/executable.h"
 #include "core/kernel/threads_deci2.h"
 #include "core/sif/rpc.h"
+#include "structs/dma_regs.h"
+#include "core/kernel/semaphore.h"
 
 /*
  * core_text object 0x119D88-0x11CCE0. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
  * Sony's EE kernel library (libkernl), several of its modules back to
- * back: the kernel printf (scePrintf, scePrintf, over the print core
- * kprintf_format), sifcmd (the command handler table and sceSifSendCmd),
- * sifrpc (the 0x40-byte packet table, sceSifBindRpc, sceSifCallRpc =
- * sif_call_rpc), the IOP file stubs (sceOpen, sceClose, sceRead, ... over
- * a 32-entry fd table) and the IOP heap stubs. Built with Sony's 2.9-ee
- * like the rest of the SDK (Makefile.sn, EE29_CORE): the sd/ld spills and
- * the frames of scePrintf and fs_new_iob are that compiler's.
+ * back: kprintf.o (kprintf and scePrintf over the print core
+ * kprintf_format), sifcmd.o (the command handler tables and
+ * sceSifSendCmd), sifrpc.o (the RPC packets, sceSifBindRpc,
+ * sceSifCallRpc), the IOP file calls (sceOpen, sceClose, sceRead, ... over
+ * a table of 32 files) and the IOP heap calls. Built with Sony's 2.9-ee
+ * like the rest of the SDK (Makefile.sn, EE29_CORE).
+ *
+ * SIF is the link between the EE and the IOP: a command is a small packet,
+ * and an RPC (remote call) is a command to a server on the IOP plus its
+ * answer. libcdvd, libmc, libpad2, libdbc and 989snd all sit on the RPC
+ * calls. In the game, InitOnce starts the layer, LoadIRXModule uses the IOP
+ * heap, the stash (src/game/system/stash.c) has its own RPC server, and the
+ * debug menu and screenshots use the files of the host PC.
  */
 
-/* kputchar (libkernl.a:kprintf.o): wait until the SIO status port
-   (0x1000F130) has its busy bit (0x8000) clear, write the character to
-   the SIO data port (0x1000F180) and return it.
-
-   Retail's store is not volatile (it fills the return's delay slot, which
-   a volatile access never does) yet its address stays in a register
-   (lui/ori). A plain constant address is folded into the store by the
-   optimizer instead, so the address goes through an empty asm that hides
-   its value. */
+/* kputchar (kprintf.o): waits until the serial port is free (status 0x1000F130, bit 0x8000), writes C to its data port
+   (0x1000F180) and returns it. The store is not volatile and its address goes through an empty asm, as in retail. */
 int kputchar(int c) {
     unsigned char *p;
 
@@ -43,11 +44,8 @@ int kputchar(int c) {
 extern int deci2_buffered_byte_count;
 extern char deci2_output_buffer[];
 
-/* deci2Putchar (libkernl.a:kprintf.o): the kprintf hook used for the
-   deci2 debug console. Buffers characters into deci2_output_buffer (a 0x80-byte
-   line buffer) counted by deci2_buffered_byte_count, flushing (kputs) and
-   resetting the count once it reaches 0x7E; on '\n' it also flushes
-   immediately (appending the '\n' first) instead of just buffering it. */
+/* deci2Putchar (kprintf.o): prints on the DECI2 console. Collects characters in deci2_output_buffer and sends them at
+   the end of a line or when 126 are waiting. */
 void deci2Putchar(int c) {
     int count = deci2_buffered_byte_count;
 
@@ -70,9 +68,7 @@ void deci2Putchar(int c) {
 
 extern int kputchar(int c);
 
-/* serialPutchar (libkernl.a:kprintf.o): the printf hook used when going to
-   the serial port. '\n' is expanded to a CR/LF pair (write '\r' then the
-   original character); anything else is written as-is via kputchar. */
+/* serialPutchar (kprintf.o): prints on the serial port; a line feed becomes a carriage return and a line feed. */
 void serialPutchar(int c) {
     if (c == '\n') {
         kputchar(0xD);
@@ -108,7 +104,7 @@ int kprintf_ftoi(unsigned long bits) {
 }
 
 extern void (*kprintf_putchar_hook)(s32); /* where kprintf sends its characters */
-extern long func_0011E6D8(double);
+extern long double_to_u64(double);
 extern void kprintf(const char *, ...);
 
 /* printfloat (libkernl.a:kprintf.o): the kprintf %f formatter. Prints a
@@ -116,7 +112,7 @@ extern void kprintf(const char *, ...);
    normalises the magnitude into [0.1, 1.0) by repeated *10 (if it
    started below 0.1) or /10 (if at or above 1.0), counting the power of
    ten removed in exp10, scales the mantissa to an integer (*1000000,
-   func_0011E6D8, then ftoi = kprintf_ftoi) and prints it as "0.%d",
+   double_to_u64, then ftoi = kprintf_ftoi) and prints it as "0.%d",
    followed by the exponent as "e+%d" or "e%d" (%d supplies the '-' for
    a negative exponent itself).
 
@@ -145,7 +141,7 @@ void printfloat(double v) {
             exp10++;
         }
     }
-    digits = kprintf_ftoi(func_0011E6D8(v * 1000000.0));
+    digits = kprintf_ftoi(double_to_u64(v * 1000000.0));
     kprintf("0.%d", digits);
     if (exp10 >= 0) {
         kprintf("e+%d", exp10);
@@ -365,18 +361,9 @@ int kprintf_format(const char *fmt, va_list ap) {
     }
 }
 
-/* The print core: walks fmt with the va_list, writing through the hook
-   kprintf_putchar_hook, and returns the count. */
 extern int kprintf_format(const char *, va_list);
 
-/*
- * A real varargs forwarder: va_start, hand fmt and the va_list to
- * kprintf_format, va_end. Its frame is printf's (func_00116078, also
- * 2.9-ee): $ra at 0 and the $5-$11 save area at 0x58, which is where ap
- * points. Exact under 2.9-ee; under the game's 2.95.3 a varargs
- * definition also spills $f12-$f18 (SIZE 72/56), which is why this was
- * once a hand-built `long args[16]` forwarder (13/56).
- */
+/* kprintf: prints through kprintf_putchar_hook, the serial port at the start. */
 void kprintf(const char *fmt, ...) {
     va_list ap;
 
@@ -385,16 +372,9 @@ void kprintf(const char *fmt, ...) {
     va_end(ap);
 }
 
-/*
- * The varargs twin of the function above (likely scePrintf): swap the
- * print hook kprintf_putchar_hook for deci2Putchar (the deci2 console writer),
- * pass fmt and the va_list to kprintf_format, restore the hook. Exact
- * under 2.9-ee; under 2.95.3 the frame comes out 0x90 against retail's
- * 0xB0 (the $f12-$f18 save again, as with sprintf, 00116248.c).
- */
 extern void deci2Putchar();
 
-/* scePrintf: kprintf_format to the DECI2 console. */
+/* scePrintf: as kprintf, but on the DECI2 console: the print hook is deci2Putchar while it runs. */
 int scePrintf(const char *fmt, ...) {
     va_list ap;
     void (*saved)(s32) = kprintf_putchar_hook;
@@ -480,8 +460,8 @@ void sceSifInitCmd(void) {
         return;
     }
     sif_cmd_init_done = 1;
-    t6 = (unsigned)sif_cmd_receive_buffer | 0x20000000;
-    t5 = (unsigned)sif_cmd_send_buffer | 0x20000000;
+    t6 = (unsigned)sif_cmd_receive_buffer | UNCACHED_SEGMENT;
+    t5 = (unsigned)sif_cmd_send_buffer | UNCACHED_SEGMENT;
     sif_cmd_data.pktbuf = (void *)t6;
     sif_cmd_data.cmdbuf = (void *)t5;
     sif_cmd_data.iopbuf = 0;
@@ -503,28 +483,28 @@ void sceSifInitCmd(void) {
     sif_system_handlers[1].arg = &sif_cmd_data;
     enable_interrupts();
     flush_cache(0);
-    if (*(volatile unsigned *)0x1000E010 & 0x20) {
-        *(volatile unsigned *)0x1000E010 = 0x20;
+    if (HW_REG(DMA_STATUS) & DMA_STATUS_FROM_IOP) {
+        HW_REG(DMA_STATUS) = DMA_STATUS_FROM_IOP;
     }
-    if (!(*(volatile unsigned *)0x1000C000 & 0x100)) {
+    if (!(HW_REG(DMA_FROM_IOP_CONTROL) & DMA_BUSY)) {
         sce_sif_set_dchain();
     }
-    sif_cmd_dmac_handler_id = add_dmac_handler(5, sif_cmd_intr_handler, 0);
-    enable_dmac_atomic(5);
-    sif_cmd_data.iopbuf = ((int (*)(unsigned))sce_sif_get_reg)(0x80000000);
+    sif_cmd_dmac_handler_id = add_dmac_handler(DMA_CHANNEL_FROM_IOP, sif_cmd_intr_handler, 0);
+    enable_dmac_atomic(DMA_CHANNEL_FROM_IOP);
+    sif_cmd_data.iopbuf = ((int (*)(unsigned))sce_sif_get_reg)(SIF_SYSREG_SUBADDR);
     if (sif_cmd_data.iopbuf != 0) {
         sif_init_packet.data = sif_cmd_receive_buffer;
-        sceSifSendCmd(0x80000000, (int)&sif_init_packet, 0x14, 0, 0, 0);
+        sceSifSendCmd(SIF_CMD_CHANGE_SADDR, (int)&sif_init_packet, 0x14, 0, 0, 0);
         return;
     }
     do {
-    } while (!(sce_sif_get_reg(4) & 0x20000));
-    sif_cmd_data.iopbuf = sce_sif_get_reg(2);
-    sce_sif_set_reg(0x80000000, sif_cmd_data.iopbuf);
-    sce_sif_set_reg(0x80000001, (int)&sif_cmd_data);
+    } while (!(sce_sif_get_reg(SIF_REG_SMFLAG) & SIF_STAT_CMDINIT));
+    sif_cmd_data.iopbuf = sce_sif_get_reg(SIF_REG_SUBADDR);
+    sce_sif_set_reg(SIF_SYSREG_SUBADDR, sif_cmd_data.iopbuf);
+    sce_sif_set_reg(SIF_SYSREG_MAINADDR, (int)&sif_cmd_data);
     sif_init_packet.data = sif_cmd_receive_buffer;
     sif_init_packet.opt = 0;
-    sceSifSendCmd(0x80000002, (int)&sif_init_packet, 0x14, 0, 0, 0);
+    sceSifSendCmd(SIF_CMD_INIT_CMD, (int)&sif_init_packet, 0x14, 0, 0, 0);
 }
 
 extern int sif_cmd_dmac_handler_id;
@@ -533,8 +513,7 @@ extern int sif_cmd_init_done;
 extern int disable_dmac_atomic(int);
 extern int remove_dmac_handler(int, int);
 
-/* disable_dmac_atomic and remove_dmac_handler both return int; their results decide
-   which registers the globals' addresses get. */
+/* sceSifExitCmd: takes the SIF command interrupt away and marks the layer as not set up. */
 void sceSifExitCmd(void) {
     disable_dmac_atomic(0x5);
     remove_dmac_handler(0x5, sif_cmd_dmac_handler_id);
@@ -588,7 +567,11 @@ extern void sceSifWriteBackDCache(void *addr, s32 size);
 extern s32 sce_sif_set_dma();
 extern s32 i_sce_sif_set_dma();
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/rpc/sce_sif_send_cmd.c, _sceSifSendCmd. */
+/* _sceSifSendCmd: what sceSifSendCmd and isceSifSendCmd do. Sends a command of 16 to 112 bytes to the IOP, after a
+   block of data if dst_size is not 0. mode 1: called in an interrupt; 4: write the block back from the cache first.
+   Returns the DMA id, 0 when the size is wrong.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/rpc/sce_sif_send_cmd.c, _sceSifSendCmd. */
 s32 sif_send_cmd_common(u32 packet, s32 mode, SifCmd *cmd, s32 size, u32 src, u32 dst, s32 dst_size) {
     SifDma tags[2];
     s32 num;
@@ -629,16 +612,7 @@ s32 sif_send_cmd_common(u32 packet, s32 mode, SifCmd *cmd, s32 size, u32 src, u3
     return sce_sif_set_dma(tags, num);
 }
 
-/* sceSifSendCmd and isceSifSendCmd: forward to the common sender
-   sif_send_cmd_common with the mode (0, or 1 from interrupt context) injected
-   as its second argument. EABI passes the first eight integer args in
-   $4-$11, so this forwards seven of them.
-
-   Both return the sender's result (it sets $v0 on every path; the packet
-   id). That is what keeps 2.9-ee from turning the call into a bare tail
-   jump (SIZE 40/60 when void), and its schedule is then retail's: the
-   `addiu $sp,$sp,-0x10` fourth, after three argument moves, which
-   2.95.3 could not produce (11/60). */
+/* sceSifSendCmd: sends command CID to the IOP, with an optional block of data sent ahead of it. Returns the DMA id. */
 
 int sceSifSendCmd(int cid, int packet, int packet_size, int src_extra, int dest_extra, int size_extra) {
     return sif_send_cmd_common(cid, 0, packet, packet_size, src_extra, dest_extra, size_extra);
@@ -654,7 +628,7 @@ ASM_FUNC("asm/handwritten/core_text", func_0011AC48);
 ASM_FUNC("asm/handwritten/core_text", func_0011AD70);
 
 /*
- * The last word of sceSifWriteBackDCache (sceSifWriteBackDCache, hand-written): a bare
+ * The last word of sceSifWriteBackDCache (hand-written): a bare
  * `jr $31` whose delay slot is the next object's first instruction. The SDK's
  * libkernl.a gives the function 176 bytes in sifcmd.o (0x11AD70..0x11AE20),
  * this word included, after its own `last:` label's `jr $31; nop`
@@ -679,7 +653,7 @@ extern void sif_rpc_request_call(void *, void *);
 extern void sif_rpc_request_rdata(void *, void *);
 
 /* sceSifInitRpc: once, set up the RPC tables and command handlers, then
-   tell the IOP (SIF register 0x80000002) and wait for it. Adapted from
+   tell the IOP (SIF_SYSREG_RPCINIT) and wait for it. Adapted from
    Lombyte's project (GPL-3.0) for PAL. */
 void sceSifInitRpc(int mode) {
     int *packet;
@@ -693,30 +667,30 @@ void sceSifInitRpc(int mode) {
     enable_interrupts();
     sceSifInitCmd();
     disable_interrupts();
-    sif_rpc_data_d.pkt_table = (void *)((unsigned int)sif_rpc_request_packets | 0x20000000);
+    sif_rpc_data_d.pkt_table = (void *)((unsigned int)sif_rpc_request_packets | UNCACHED_SEGMENT);
     sif_rpc_data_d.pkt_table_len = 32;
-    sif_rpc_data_d.unk0C = 0;
-    sif_rpc_data_d.unk10 = 0;
-    sif_rpc_data_d.rdata_table = (void *)((unsigned int)sif_rpc_reply_packets | 0x20000000);
+    sif_rpc_data_d.unk_0C = 0;
+    sif_rpc_data_d.unk_10 = 0;
+    sif_rpc_data_d.rdata_table = (void *)((unsigned int)sif_rpc_reply_packets | UNCACHED_SEGMENT);
     sif_rpc_data_d.rdata_table_len = 32;
-    sif_rpc_data_d.client_table = (void *)((unsigned int)sif_rpc_client_table | 0x20000000);
+    sif_rpc_data_d.client_table = (void *)((unsigned int)sif_rpc_client_table | UNCACHED_SEGMENT);
     sif_rpc_data_d.client_table_len = 32;
     sif_rpc_data_d.rdata_table_idx = 0;
     sif_rpc_data_d.pid = 1;
     sceSifAddCmdHandler(SIF_CMD_RPC_END, (int)sif_rpc_request_end, (int)&sif_rpc_data_d);
-    sceSifAddCmdHandler(0x80000009, (int)sif_rpc_request_bind, (int)&sif_rpc_data_d);
-    sceSifAddCmdHandler(0x8000000A, (int)sif_rpc_request_call, (int)&sif_rpc_data_d);
-    sceSifAddCmdHandler(0x8000000C, (int)sif_rpc_request_rdata, (int)&sif_rpc_data_d);
+    sceSifAddCmdHandler(SIF_CMD_RPC_BIND, (int)sif_rpc_request_bind, (int)&sif_rpc_data_d);
+    sceSifAddCmdHandler(SIF_CMD_RPC_CALL, (int)sif_rpc_request_call, (int)&sif_rpc_data_d);
+    sceSifAddCmdHandler(SIF_CMD_RPC_RDATA, (int)sif_rpc_request_rdata, (int)&sif_rpc_data_d);
     enable_interrupts();
-    if (sce_sif_get_reg(0x80000002)) {
+    if (sce_sif_get_reg(SIF_SYSREG_RPCINIT)) {
         return;
     }
     packet = (int *)(sif_rpc_request_packets + 64);
     packet[3] = 1;
-    sceSifSendCmd(0x80000002, (int)packet, 16, 0, 0, 0);
+    sceSifSendCmd(SIF_CMD_INIT_CMD, (int)packet, 16, 0, 0, 0);
     while (sceSifGetSreg(0) == 0) {
     }
-    sce_sif_set_reg(0x80000002, 1);
+    sce_sif_set_reg(SIF_SYSREG_RPCINIT, 1);
 }
 
 extern void sceSifExitCmd(void);
@@ -730,25 +704,9 @@ void sceSifExitRpc(void) {
 extern int disable_interrupts(void);
 extern void enable_interrupts(void);
 
-/* Claim the first free 0x40-byte slot in the table {next_id, base,
-   count} at RPC_DATA, with interrupts held off across the search. A claimed
-   slot records its index and state in +0x10, points +0x14 at itself and
-   takes the next id; id 0 is skipped, so after handing out 1 the
-   counter jumps straight to 2. Returns the slot, or 0 if the table is
-   full.
-
-   Two shapes mattered. `i` must be assigned AFTER the disable_interrupts
-   call: initialised in its declaration it is live across the call, so
-   it lands in a third callee-saved register and drags in a save/restore
-   pair, where retail keeps it in $v1.
-
-   And the id fan-in has to be written as an explicit if/ELSE with a
-   separate assignment in each arm. Retail rematerialises `addiu $v1,$0,1`
-   in the taken arm even though $v1 already holds that value, and no
-   form that computes the value once -- including writing the redundant
-   `id = 1;` after the store -- survives: the compiler folds it away and
-   the function comes out 4 bytes short. Giving the two arms their own
-   assignments to `id` keeps both definitions alive. */
+/* _rpc_get_packet: takes a free packet of the table, with interrupts off, and gives it the next id; id 1 is followed
+   by 2 even when the count wraps past 0. Returns 0 when every packet is in use. I is set after the interrupt call,
+   and ID has an assignment in each arm, as in retail. */
 void *get_available_rpc_packet(void *rpc_data) {
     SifRpcData *a = rpc_data;
     int n;
@@ -792,12 +750,7 @@ void sif_rpc_free_packet(void *packet) {
     self->flags = flags & ~1u;
 }
 
-/* Hand out the next reply packet of the ring (rdata_table): take rdata_table_idx modulo the length, advance it past it,
-   return the slot. The slot address has to be formed BEFORE the store of the new index: that is what gives retail's
-   allocation (remainder in $v0, divisor in $v1) and its tail, `addiu` before `sll` and the `addu` in the jr delay slot.
-   Storing first and indexing in the return is 20/48. */
-/* The slot address is computed into a local before next = i + 1 is
-   stored. */
+/* _rpc_get_fpacket: the next reply packet of the ring. */
 void *sif_rpc_get_fpacket(void *rpc_data) {
     SifRpcData *p = rpc_data;
     int i = p->rdata_table_idx % p->rdata_table_len;
@@ -806,30 +759,11 @@ void *sif_rpc_get_fpacket(void *rpc_data) {
     return s;
 }
 
-/*
- * sifrpc's _request_end: the completion handler for a request block. Two
- * command ids do extra work before the common teardown: 0x8000000A (RPC
- * call) runs the client's end callback, 0x80000009 (RPC bind) copies the
- * server, buff and cbuff back into it. Then, whatever the id was,
- * iSignalSema the client's semaphore if it has one, free its packet
- * (sif_rpc_free_packet) and clear the pointer. Exact under both compilers.
- *
- * Two levers (build-sn/try/sif_rpc_request_end/RESULT.md):
- *  - Retail's dispatch is gcc's case-node decision tree rooted at
- *    0x8000000A, which a two-case switch never builds (at two nodes it
- *    stays a chain). The switch has a third case above 0x8000000A that
- *    shares the default's body: with one shared label the node stays in
- *    the case list, the three-node tree roots at the median, and the
- *    now-redundant test is deleted. Any value above 0x8000000A works;
- *    0x8000000C is ps2sdk's SIF_CMD_RPC_RDATA, a guess.
- *  - `o` is loaded inside each arm and reloaded only after the callback.
- *    (Re-read once after the switch it is also exact under 2.9-ee, whose
- *    -fstrict-aliasing drops the reload after the 0x80000009 stores, but
- *    2.95.3 keeps that reload.)
- */
 extern int i_signal_semaphore(int);
 
-/* SIF command handler: the IOP ended an RPC call or bind. Runs the end callback or wakes the waiting thread. */
+/* _request_end: SIF command handler for the end of a call or a bind. For a call (0x8000000A) runs the client's end
+   callback; for a bind stores the server and its buffers in the client. Then wakes the thread that waits,
+   if any, and frees the packet. The third case shares the default's body, as retail's test order needs. */
 void sif_rpc_request_end(struct SifRpcEndPacket *p) {
     struct SifRpcClient *o;
     int h;
@@ -862,18 +796,8 @@ void sif_rpc_request_end(struct SifRpcEndPacket *p) {
     o->packet = 0;
 }
 
-/* _request_rdata (libkernl.a:sifrpc.o): the sifcmd system handler for
-   SIF_CMD_RPC_RDATA (0x8000000c). Grabs a free response packet
-   (sif_rpc_get_fpacket = _rpc_get_fpacket), copies the requester's pkt_addr
-   and recvbuf pointer (rdata's words 5 and 7) into the response, tags
-   the response SIF_CMD_RPC_RDATA (word 8), then forwards the
-   requester's src/dest/size (words 8/9/10) to the IOP as
-   isceSifSendCmd(SIF_CMD_RPC_END, ...) (isceSifSendCmd). Void: the
-   trailing call is a tail jump. Both copied fields have to be read into
-   their own locals before either store: that is what puts pkt_addr in
-   $a1 and recvbuf in $a0, matching retail (any other shape -- inline
-   reads, one field hoisted, or reversed declaration order -- swaps that
-   allocation or reloads recvbuf late). */
+/* _request_rdata: SIF command handler for a request of the IOP to read EE memory (0x8000000C). Sends the block back
+   together with the end command. */
 void sif_rpc_request_rdata(void *rdata, void *data) {
     int *r = (int *)rdata;
     int *rend = (int *)sif_rpc_get_fpacket(data);
@@ -883,7 +807,7 @@ void sif_rpc_request_rdata(void *rdata, void *data) {
     rend[5] = pkt_addr;
     rend[7] = recvbuf;
     rend[8] = 0x8000000C;
-    isceSifSendCmd(0x80000008, (int)rend, 0x40, r[8], r[9], r[10]);
+    isceSifSendCmd(SIF_CMD_RPC_END, (int)rend, 0x40, r[8], r[9], r[10]);
 }
 
 /* Finds the RPC server with id KEY in the queues of ARG1. */
@@ -902,22 +826,8 @@ void *sif_rpc_search_svdata(int key, void *rpc_data) {
     return 0;
 }
 
-/* _request_bind (libkernl.a:sifrpc.o): the sifcmd system handler for
-   SIF_CMD_RPC_BIND (0x80000009). Grabs a free response packet
-   (sif_rpc_get_fpacket = _rpc_get_fpacket), copies the requester's pkt_addr
-   and cd (bind's words 5 and 7) into it, tags it SIF_CMD_RPC_BIND,
-   looks up the requested service id (bind's word 8, search_svdata =
-   sif_rpc_search_svdata) and fills in the server/buf/cbuf fields (words 9-11)
-   from it if found, zeroing them otherwise, then forwards to the IOP as
-   isceSifSendCmd(SIF_CMD_RPC_END, ...) (isceSifSendCmd). Matches
-   ps2sdk's _request_bind field-for-field (sifrpc.c).
-
-   Two shapes mattered: pkt_addr and cd need their own locals declared
-   in that order (pkt_addr first) even though cd is stored first --
-   reversed, the two loads swap registers (sif_rpc_request_rdata's lever again);
-   and the not-found case has to be the `if` arm, sd-found the `else`
-   (retail branches on `sd == 0` being false, i.e. `bnel`; writing the
-   found case first inverts the branch, as in sif_rpc_request_call). */
+/* _request_bind: SIF command handler for a bind from the IOP. Looks the server up by id and answers with
+   its address and buffers, or zeros when there is none. Same fields as in ps2sdk's _request_bind. */
 void sif_rpc_request_bind(void *bind, void *data) {
     int *b = (int *)bind;
     int *rend = (int *)sif_rpc_get_fpacket(data);
@@ -927,7 +837,7 @@ void sif_rpc_request_bind(void *bind, void *data) {
 
     rend[7] = cd;
     rend[5] = pkt_addr;
-    rend[8] = 0x80000009;
+    rend[8] = SIF_CMD_RPC_BIND;
     sd = (int *)sif_rpc_search_svdata(b[8], data);
     if (sd == 0) {
         rend[9] = 0;
@@ -938,7 +848,7 @@ void sif_rpc_request_bind(void *bind, void *data) {
         rend[10] = sd[2];
         rend[11] = sd[5];
     }
-    isceSifSendCmd(0x80000008, (int)rend, 0x40, 0, 0, 0);
+    isceSifSendCmd(SIF_CMD_RPC_END, (int)rend, 0x40, 0, 0, 0);
 }
 
 extern char sif_rpc_data[];
@@ -946,7 +856,10 @@ extern int create_semaphore(void *); /* CreateSema */
 
 extern int wait_semaphore(int); /* WaitSema */
 
-/* sceSifBindRpc. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+/* sceSifBindRpc: connects a client to the server of that id on the IOP. It waits for the answer, but not with
+   SIF_RPC_M_NOWAIT; client->server is still 0 after it when there is no such server yet. Returns less than 0 when
+   nothing was sent.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int sceSifBindRpc(void *client, int server_id, int mode) {
     struct SifRpcClient *cd = client;
     int sema_param[6];
@@ -999,24 +912,9 @@ no_wait:
 
 extern void iWakeupThread(int thread_id);
 
-/* _request_call (libkernl.a:sifrpc.o): the sifcmd system handler for
-   SIF_CMD_RPC_CALL (0x8000000a). Queues the request's server object
-   (request->sd, word 13) onto its data queue's (sd->base, word 16)
-   linked list of pending calls -- append to the current end if the
-   queue is non-empty (base->start, word 3), else start a new list --
-   then copies the request's fields into the server object (pkt_addr,
-   client/cd, rpc_number, size/send_size, recvbuf, rsize/recv_size,
-   rmode, rid/rec_id), and finally wakes the queue's worker thread
-   (iWakeupThread, iWakeupThread) unless it is already running or has
-   none. Matches ps2sdk's _request_call field-for-field (sifrpc.c).
-
-   Three shapes mattered: the empty-queue arm has to come first (retail
-   tests and branches on it, not on the append case); and the first two
-   copied fields (pkt_addr, client) need their own locals, both declared
-   right there (not hoisted to the top, which pulls their loads into the
-   queue-splice code) and both declared before either store -- the same
-   allocator lever as sif_rpc_request_rdata -- or the pair's load/store order
-   swaps or its two registers trade places. */
+/* _request_call: SIF command handler for a call from the IOP (0x8000000A). Puts the request at the end of its server's
+   queue, fills in the server's fields (client, call number, buffers and sizes) and wakes the thread that serves the
+   queue, unless it is at work already. Same fields as in ps2sdk's _request_call. */
 void sif_rpc_request_call(void *request, void *data) {
     int *req = (int *)request;
     int *sd = (int *)req[13];
@@ -1050,7 +948,8 @@ extern s32 create_semaphore();
 extern s32 wait_semaphore();
 extern s32 sceSifSendCmd();
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/rpc/sce_sif_call_rpc.c, sceSifCallRpc. */
+/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/rpc/sce_sif_call_rpc.c, sceSifCallRpc. */
 extern s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 send_buf, s32 send_size,
                            s32 recv_buf, s32 recv_size, s32 end_func, s32 end_data) __asm__("func_0011B4C8");
 /* sceSifCallRpc: sends call RPC_NUMBER to the server of CLIENT; waits for the answer unless MODE asks not to. */
@@ -1126,13 +1025,8 @@ s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 s
     }
 }
 
-/* Is the call of client arg0 still running: its packet is set, the
-   packet's request_id still matches the client's, and the packet is in
-   use. Written as one inverted guard that returns 0, then `return 1`:
-   that keeps retail's two exits (shared `return 0` block the tests fall
-   into, a separate `return 1`), and gcc leaves all three branch slots to
-   the assembler, which fills them with nops as retail has them. The &&
-   form returning 1 merges the exits; early returns give bnel. */
+/* sceSifCheckStatRpc: 1 while the client's last call is still running: its packet is in use and still has the id of
+   that call. */
 int sce_sif_check_stat_rpc(void *client) {
     struct SifRpcClient *p = client;
     struct SifRpcPacket *q = (struct SifRpcPacket *)p->packet;
@@ -1149,17 +1043,7 @@ extern int create_semaphore(void *);
 extern int fio_iob_sema;
 extern int fio_async_table_sema;
 
-/*
- * One-shot init: if fio_iob_sema is still -1, fill a semaphore descriptor
- * (the kernel's SemaParam: initCount [2] = 1, maxCount [1] = 1, option
- * [5] = 0) and create two semaphores from it via create_semaphore
- * (CreateSema), storing them into fio_iob_sema and fio_async_table_sema.
- *
- * Under 2.9-ee the store order decides which store lands in the first
- * call's delay slot: written initCount, maxCount, option it is exact
- * (retail puts buf[2] in the slot). Under the game's 2.95.3 no order was
- * exact (8/92 at best), which is what kept this one open.
- */
+/* Makes the two semaphores of the file layer once: for the table of open files and for the calls that do not wait. */
 void fs_iob_sema_make(void) {
     int buf[8];
     if (fio_iob_sema == -1) {
@@ -1180,19 +1064,7 @@ struct SifFileSlot {
 };
 extern struct SifFileSlot fio_iob[32];
 
-/*
- * Claim the first free slot of the 32-entry table fio_iob
- * -- the table fs_get_iob below indexes -- under the
- * wait_semaphore/signal_semaphore lock (WaitSema/SignalSema). A slot is free
- * when its flags are zero; claiming it writes 0x10000000 there and
- * returns the slot, and a full table returns 0. Both exits drop the lock
- * first.
- *
- * Exact under 2.9-ee with the C that 2.95.3 compiled one instruction
- * short: retail spends a third callee-saved register ($17 holds
- * %hi(fio_iob_sema) for the whole function), which is 2.9-ee's allocation;
- * 2.95.3 parked the %hi in $4 instead.
- */
+/* new_iob: takes the first free entry of the table of 32 open files, under its semaphore. 0 when all are in use. */
 struct SifFileSlot *fs_new_iob(void) {
     struct SifFileSlot *p;
 
@@ -1209,10 +1081,7 @@ struct SifFileSlot *fs_new_iob(void) {
     return 0;
 }
 
-/* The out-of-range guard comes first and returns 0: 2.9-ee then branches
-   to the in-range block on the true side of the sltiu, as retail does
-   (bnez). The in-range-first if/else that matched under 2.95.3 is laid
-   out the other way round by 2.9-ee. */
+/* get_iob: the entry of open file FD, 0 when FD is out of range. */
 struct SifFileSlot *fs_get_iob(unsigned int fd) {
     struct SifFileSlot *ret;
     fs_iob_sema_make();
@@ -1294,7 +1163,7 @@ void fs_receive_handler(s32 *arg) {
     base = fs_receive_buffers;
     addr = (u32)base;
     addr += (u32)idx * 0x440;
-    pkt = (u8 *)(addr | 0x20000000);
+    pkt = (u8 *)(addr | UNCACHED_SEGMENT);
     src = (FsRcvHead *)pkt;
     h.ret = src->ret;
     h.func = src->func;
@@ -1304,7 +1173,7 @@ void fs_receive_handler(s32 *arg) {
         libc_memcpy((void *)h.dest.v, pkt + 0x10, h.size.v);
     }
     switch (h.func.v) {
-        case 2:
+        case FIO_READ:
             r = (FsRcvRead *)(pkt + 0x14);
             if (r->n1 > 0) {
                 d = r->d1;
@@ -1319,17 +1188,17 @@ void fs_receive_handler(s32 *arg) {
                 }
             }
             break;
-        case 11:
+        case FIO_DREAD:
             u.p = *(FsRcvPtr *)(pkt + 0x14);
             *(FsDirent *)u.p.dest = *(FsDirent *)(pkt + 0x18);
             break;
-        case 12:
+        case FIO_GETSTAT:
             u.p = *(FsRcvPtr *)(pkt + 0x14);
             *(FsStat *)u.p.dest = *(FsStat *)(pkt + 0x18);
             break;
-        case 23:
-        case 25:
-        case 26:
+        case FIO_DEVCTL:
+        case FIO_READLINK:
+        case FIO_IOCTL2:
             bs = (FsRcvBuf *)(pkt + 0x14);
             u.b.dest = bs->dest;
             u.b.size = bs->size;
@@ -1380,19 +1249,14 @@ int fs_call_sema_wait(void) {
     return 0;
 }
 
-/* A tail jump with the argument load in its delay slot (`lui / j /
-   lw`), as 2.9-ee, which builds this SDK object, emits it. */
+/* Gives the semaphore of the file calls back. */
 void fs_call_sema_signal(void) {
     signal_semaphore(fio_wait_sema);
 }
 
 ASM_FUNC("asm/handwritten/core_text", func_0011BC80);
 
-/* CD/DVD init step: install the two RPC-side handlers, bind the RPC server
- * at 0x80000001 (retrying until it has an address), clear the 32-slot table
- * fio_iob, then send command 0xFF and copy back the reply word and the
- * flag that says whether the reply was 2. Returns 0 on success, -1 when the
- * bind failed, 0xFFFEFFFF when the RPC failed. */
+/* A callback of the file layer and its argument. */
 struct RpcCb {
     void (*cb)(void *);
     void *data;
@@ -1410,7 +1274,9 @@ extern void fs_user_callback_handler();
 struct W4 {
     char b[4];
 };
-/* sceFsInit: binds the file server on the IOP and sets up the receive handler. */
+/* sceFsInit: connects to the IOP's file server (FILE_SERVER) once: installs the two command handlers, clears
+   the table of open files and asks for the server's version (function 0xFF), where 2 means that it uses two buffers.
+   Returns 0, -1 when the bind failed and -0x10001 when the call failed. */
 s32 sceFsInit(void) {
     s32 r, i;
     struct SifFileSlot *p;
@@ -1428,7 +1294,7 @@ s32 sceFsInit(void) {
         enable_interrupts();
     }
     for (;;) {
-        r = sceSifBindRpc(&fio_rpc_client, 0x80000001, 0);
+        r = sceSifBindRpc(&fio_rpc_client, FILE_SERVER, 0);
         if (r < 0) {
             return -1;
         }
@@ -1446,12 +1312,12 @@ s32 sceFsInit(void) {
     signal_semaphore(fio_iob_sema);
     fs_init_completion_buffer_addresses[0] = fs_receive_buffers;
     fs_init_completion_buffer_addresses[1] = fs_receive_buffers + 0x440;
-    r = sif_call_rpc(&fio_rpc_client, 0xFF, 0, fs_init_completion_buffer_addresses, 8, fio_rpc_result, 8, 0, 0);
+    r = sif_call_rpc(&fio_rpc_client, FIO_INIT, 0, fs_init_completion_buffer_addresses, 8, fio_rpc_result, 8, 0, 0);
     if (r < 0) {
         return (s32)0xFFFEFFFF;
     }
-    *(struct W4 *)FsResetBuffer = *(struct W4 *)((u32)fio_rpc_result | 0x20000000);
-    w = *(struct W4 *)((u32)(fio_rpc_result + 4) | 0x20000000);
+    *(struct W4 *)FsResetBuffer = *(struct W4 *)((u32)fio_rpc_result | UNCACHED_SEGMENT);
+    w = *(struct W4 *)((u32)(fio_rpc_result + 4) | UNCACHED_SEGMENT);
     fs_double_buffered[0] = (*(s32 *)&w == 2);
     FsResetState = 1;
     return 0;
@@ -1460,15 +1326,8 @@ s32 sceFsInit(void) {
 extern char FsResetBuffer[];
 extern int server_version_record_address;
 
-/* Three-way compare-and-confirm: the slot FsResetBuffer has to agree with
-   the scratch buffer sif_lib_version_string, then with the handle server_version_record_address, and
-   finally the two of those with each other. Only the last comparison's
-   result is reported, as a 0/1.
-
-   The two globals are bound to locals, buffer first, purely to fix the
-   order the compiler materialises their %hi halves in: used directly,
-   the slot's lui comes first and the function is 4/140. Declaration
-   order of the locals decides it. */
+/* 1 when the file server's version (FsResetBuffer) is neither this library's nor the one in its version record, and
+   those two differ as well. Four characters are compared. */
 int fs_version_mismatch(void) {
     char *buf = sif_lib_version_string;
     char *slot = FsResetBuffer;
@@ -1500,21 +1359,13 @@ struct FsOpenRequest {
     char path[1024];
     s32 slot;
 };
-struct SemaphoreParameters {
-    s32 count;
-    s32 max_count;
-    s32 init_count;
-    s32 wait_threads;
-    s32 attr;
-    s32 option;
-};
 extern s32 FsResetState_r[] __asm__("D_0012FD94");
 extern s32 fs_iob_sema_r[] __asm__("D_0012FDA0");
 extern struct FsOpenRequest fs_rpc_send_buffer_r __asm__("D_00156980");
 extern u8 fs_rpc_receive_buffer_r[] __asm__("D_001575C0");
 extern struct SifFileSlot fs_iob_table_r[] __asm__("D_00157E80");
 extern u8 fs_rpc_client_r[] __asm__("D_00158080");
-extern s32 create_semaphore_r(struct SemaphoreParameters *) __asm__("func_00118C70");
+extern s32 create_semaphore_r(SemaParam *) __asm__("func_00118C70");
 extern s32 delete_semaphore_r2(s32) __asm__("func_00118C80");
 extern s32 fs_call_sema_signal_r(void) __asm__("func_0011BC70");
 extern s32 signal_semaphore(s32);
@@ -1524,9 +1375,10 @@ extern s32 fs_version_mismatch(void);
 extern s32 sceFsInit(void);
 extern s32 sif_call_rpc(void *, s32, s32, void *, s32, void *, s32, void *, void *);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/sceopen.c, sceOpen. */
+/* sceOpen: opens a file on the IOP and waits for it. Returns a descriptor, or less than 0 for an error.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/sceopen.c, sceOpen. */
 s32 sceOpen(const u8 *path, s32 flags, ...) {
-    struct SemaphoreParameters semaphore_parameters;
+    SemaParam semaphore_parameters;
     va_list_1BF80 arguments;
     s32 result;
     s32 path_index;
@@ -1574,12 +1426,13 @@ s32 sceOpen(const u8 *path, s32 flags, ...) {
     request->result = &result;
     request->completion_semaphore = completion_semaphore;
     request->result_size = 4;
-    if (sif_call_rpc(fs_rpc_client_r, 0, 0, &fs_rpc_send_buffer_r, 0x418, fs_rpc_receive_buffer_r, 4, 0, 0) < 0) {
+    if (sif_call_rpc(fs_rpc_client_r, FIO_OPEN, 0, &fs_rpc_send_buffer_r, 0x418, fs_rpc_receive_buffer_r, 4, 0, 0) <
+        0) {
         delete_semaphore_r2(completion_semaphore);
         fs_call_sema_signal_r();
         return -0xB;
     }
-    return_value = *(u32 *)((u32)fs_rpc_receive_buffer_r | 0x20000000);
+    return_value = *(u32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r();
     if (return_value == 0) {
         delete_semaphore_r2(completion_semaphore);
@@ -1611,15 +1464,6 @@ typedef struct {
     int slot;
 } CloseState;
 
-typedef struct {
-    int count;
-    int maxCount;
-    int initialCount;
-    int waitThreads;
-    int attr;
-    int option;
-} CloseSema;
-
 extern CloseState fs_rpc_send_buffer;
 extern char fio_rpc_result[];
 extern int wait_semaphore(int);
@@ -1628,7 +1472,7 @@ extern int fs_call_sema_wait_arg(int) __asm__("func_0011BC40");
 
 /* sceClose: close a SIF file handle, adapted from Lombyte's project (GPL-3.0) for PAL. */
 int sceClose(unsigned int fd) {
-    CloseSema sema;
+    SemaParam sema;
     int result;
     int sid;
     int rpcResult;
@@ -1646,22 +1490,22 @@ int sceClose(unsigned int fd) {
         return -9;
     }
     state->handle = iob->fd;
-    sema.maxCount = 1;
+    sema.max_count = 1;
     state->slot = iob - fio_iob;
-    sema.initialCount = 0;
+    sema.init_count = 0;
     sema.option = 0;
     sid = create_semaphore(&sema);
     state->sema = sid;
     state->result = (int)&result;
     state->size = 4;
-    rpcResult = sif_call_rpc(&fio_rpc_client, 1, 0, state, 0x14, fio_rpc_result, 4, 0, 0);
+    rpcResult = sif_call_rpc(&fio_rpc_client, FIO_CLOSE, 0, state, 0x14, fio_rpc_result, 4, 0, 0);
     if (rpcResult < 0) {
         delete_semaphore(sid);
         fs_call_sema_signal();
         return -11;
     }
     iob->flags = 0;
-    rpcResult = *(int *)((unsigned int)fio_rpc_result | 0x20000000);
+    rpcResult = *(int *)((unsigned int)fio_rpc_result | UNCACHED_SEGMENT);
     fs_call_sema_signal();
     if (rpcResult == 0) {
         delete_semaphore(sid);
@@ -1684,14 +1528,6 @@ struct FsSeekRequest {
     s32 origin;
     s32 slot;
 };
-struct SemaphoreParameters2 {
-    s32 count;
-    s32 max_count;
-    s32 init_count;
-    s32 wait_threads;
-    u32 attr;
-    u32 option;
-};
 extern struct FsSeekRequest fs_rpc_send_buffer_r2 __asm__("D_00156980");
 extern volatile s32 fio_async_semas[];
 extern s32 fs_iob_sema_2_r[] __asm__("D_0012FDA4");
@@ -1701,14 +1537,17 @@ struct SifClient {
 extern struct SifClient fs_rpc_client_r2 __asm__("D_00158080");
 extern s32 fs_call_sema_wait_r2(s32) __asm__("func_0011BC40");
 extern s32 fs_call_sema_signal_r2(void) __asm__("func_0011BC70");
-extern s32 create_semaphore_r2(struct SemaphoreParameters2 *) __asm__("func_00118C70");
+extern s32 create_semaphore_r2(SemaParam *) __asm__("func_00118C70");
 extern s32 delete_semaphore_r3(s32) __asm__("func_00118C80");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/sce_lseek.c, sceLseek. */
+/* sceLseek: moves the position in an open file, and waits for it. Returns the answer of the IOP, or 0 at once if the
+   file was opened not to wait (flag 0x8000).
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/library/sce_lseek.c, sceLseek. */
 s32 sceLseek(s32 fd, s32 offset, s32 origin) {
     struct FsSeekRequest *request;
     struct SifFileSlot *file_slot;
-    struct SemaphoreParameters2 semaphore_parameters;
+    SemaParam semaphore_parameters;
     s32 result;
     s32 flags;
     s32 completion_semaphore;
@@ -1752,12 +1591,13 @@ s32 sceLseek(s32 fd, s32 offset, s32 origin) {
         }
         signal_semaphore(fs_iob_sema_2_r[0]);
     }
-    if (sif_call_rpc(&fs_rpc_client_r2, 4, 0, &fs_rpc_send_buffer_r2, 0x1C, fs_rpc_receive_buffer_r, 4, 0, 0) < 0) {
+    if (sif_call_rpc(&fs_rpc_client_r2, FIO_LSEEK, 0, &fs_rpc_send_buffer_r2, 0x1C, fs_rpc_receive_buffer_r, 4, 0, 0) <
+        0) {
         delete_semaphore_r3(completion_semaphore);
         fs_call_sema_signal_r2();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | 0x20000000);
+    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r2();
     if (rpc_result == 0) {
         delete_semaphore_r3(completion_semaphore);
@@ -1785,15 +1625,17 @@ struct FsReadRequest {
 extern struct FsReadRequest fs_rpc_send_buffer_r3 __asm__("D_00156980");
 extern s32 fs_call_sema_wait_r3(s32) __asm__("func_0011BC40");
 extern s32 fs_call_sema_signal_r3(void) __asm__("func_0011BC70");
-extern s32 create_semaphore_r3(struct SemaphoreParameters2 *) __asm__("func_00118C70");
+extern s32 create_semaphore_r3(SemaParam *) __asm__("func_00118C70");
 extern s32 delete_semaphore_r4(s32) __asm__("func_00118C80");
 extern void sceSifWriteBackDCache(void *, s32);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/sceRead.c, sceRead. */
+/* sceRead: reads from an open file, and waits for it. Returns the answer of the IOP, or 0 at once if the file was
+   opened not to wait (flag 0x8000).
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/sceRead.c, sceRead. */
 s32 sceRead(s32 fd, void *buffer, s32 length) {
     struct FsReadRequest *request;
     struct SifFileSlot *file_slot;
-    struct SemaphoreParameters2 semaphore_parameters;
+    SemaParam semaphore_parameters;
     s32 result;
     s32 flags;
     s32 completion_semaphore;
@@ -1841,12 +1683,13 @@ s32 sceRead(s32 fd, void *buffer, s32 length) {
         sceSifWriteBackDCache(buffer, length);
     }
     sceSifWriteBackDCache(request, 0x20);
-    if (sif_call_rpc(&fs_rpc_client_r2, 2, 0, &fs_rpc_send_buffer_r3, 0x20, fs_rpc_receive_buffer_r, 4, 0, 0) < 0) {
+    if (sif_call_rpc(&fs_rpc_client_r2, FIO_READ, 0, &fs_rpc_send_buffer_r3, 0x20, fs_rpc_receive_buffer_r, 4, 0, 0) <
+        0) {
         delete_semaphore_r4(completion_semaphore);
         fs_call_sema_signal_r3();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | 0x20000000);
+    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r3();
     if (rpc_result == 0) {
         delete_semaphore_r4(completion_semaphore);
@@ -1875,17 +1718,19 @@ struct FsWriteRequest {
 extern struct FsWriteRequest fs_rpc_send_buffer_r4 __asm__("D_00156980");
 extern s32 fs_call_sema_wait_r4(s32) __asm__("func_0011BC40");
 extern s32 fs_call_sema_signal_r4(void) __asm__("func_0011BC70");
-extern s32 create_semaphore_r4(struct SemaphoreParameters2 *) __asm__("func_00118C70");
+extern s32 create_semaphore_r4(SemaParam *) __asm__("func_00118C70");
 extern s32 delete_semaphore_r5(s32) __asm__("func_00118C80");
 extern s32 wait_semaphore(s32);
 extern void sceSifWriteBackDCache(void *, s32);
 extern s32 sif_call_rpc(void *, s32, s32, void *, s32, void *, s32, void *, void *);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/scewrite.c, sceWrite. */
+/* sceWrite: writes to an open file, and waits for it. Returns the answer of the IOP, or 0 at once if the file was
+   opened not to wait (flag 0x8000).
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/sdk/library/scewrite.c, sceWrite. */
 s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
     struct FsWriteRequest *request;
     struct SifFileSlot *file_slot;
-    struct SemaphoreParameters2 semaphore_parameters;
+    SemaParam semaphore_parameters;
     s32 result;
     s32 flags;
     s32 completion_semaphore;
@@ -1944,17 +1789,18 @@ s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
     if (!(flags & 0x20000000)) {
         sceSifWriteBackDCache(buffer, length);
     }
-    buffer = (u8 *)((u32)buffer | 0x20000000);
+    buffer = (u8 *)((u32)buffer | UNCACHED_SEGMENT);
     request->prefix_length = prefix_length;
     for (prefix_index = 0; prefix_index < prefix_length; prefix_index++) {
         request->prefix[prefix_index] = buffer[prefix_index];
     }
-    if (sif_call_rpc(&fs_rpc_client_r2, 3, 0, &fs_rpc_send_buffer_r4, 0x30, fs_rpc_receive_buffer_r, 4, 0, 0) < 0) {
+    if (sif_call_rpc(&fs_rpc_client_r2, FIO_WRITE, 0, &fs_rpc_send_buffer_r4, 0x30, fs_rpc_receive_buffer_r, 4, 0, 0) <
+        0) {
         delete_semaphore_r5(completion_semaphore);
         fs_call_sema_signal_r4();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | 0x20000000);
+    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r4();
     if (rpc_result == 0) {
         delete_semaphore_r5(completion_semaphore);
@@ -1975,17 +1821,15 @@ extern int sceSifBindRpc(void *, int, int);
 extern struct SifRpcClient iop_heap_rpc_client;
 extern int iop_heap_bind_state;
 
-/* sceSifInitIopHeap: bind the RPC client iop_heap_rpc_client to IOP server
-   0x80000003, busy-waiting until the server answers; -1 if binding fails.
-   Built with -fno-schedule-insns (config/func_cflags.txt), the flag
-/* sce_sif_init_iop_heap: matched only with -fno-schedule-insns, which the rest of its object does not build with
-   (docs/build/build-fidelity.md, "Removed"). */
+/* sceSifInitIopHeap: connects to the IOP's memory server (IOP_HEAP_SERVER), trying again until it answers. -1
+   when the bind fails. Built with -fno-schedule-insns, which the rest of its object is not (config/func_cflags.txt;
+   docs/build/build-fidelity.md, "Removed"). */
 int sce_sif_init_iop_heap(void) {
     int k;
     int r;
 
     for (;;) {
-        r = sceSifBindRpc(&iop_heap_rpc_client, 0x80000003, 0);
+        r = sceSifBindRpc(&iop_heap_rpc_client, IOP_HEAP_SERVER, 0);
         if (r < 0) {
             return -1;
         }
@@ -2002,9 +1846,7 @@ int sce_sif_init_iop_heap(void) {
 extern int iop_heap_rpc_reply;
 extern int iop_heap_rpc_arg;
 
-/* Another sif_call_rpc RPC (see sce_dbc_get_mod_version), guarded on the handle
-   iop_heap_bind_state being valid. Both failure exits share the single `return 0`
-   that the early guard branches to. */
+/* sceSifAllocIopHeap: takes SIZE bytes of IOP memory; returns the IOP address, 0 when it fails. */
 int sce_sif_alloc_iop_heap(int size) {
     if (iop_heap_bind_state < 0) {
         return 0;
@@ -2017,15 +1859,10 @@ int sce_sif_alloc_iop_heap(int size) {
     }
 }
 
-/* Sibling of sce_sif_alloc_iop_heap with command id 2 and -1 as the RPC failure
-   result, so the two failure exits cannot share a return.
-
-   Defined old-style ON PURPOSE. sce_sif_free_iop_heap just below calls this with
-   NO argument at all -- retail's call has a bare nop in its delay slot --
-   which a prototype would reject. A K&R definition creates no prototype,
-   so both functions compile as retail's source evidently did. */
+/* sceSifFreeIopHeap (the common part): gives IOP memory back; -1 when the call fails. Defined in the old style on
+   purpose: sce_sif_free_iop_heap calls it without an argument, and the one it got itself is still in place. */
 /* clang-format off */
-int func_0011CC38(address)
+int free_sif_system_memory(address)
 int address;
 {
     /* clang-format on */
@@ -2040,8 +1877,7 @@ int address;
     }
 }
 
-/* Returns its callee's value: retail keeps the frame and calls, and
-   2.9-ee would tail-call it (a bare `j`) if it were void. */
+/* sceSifFreeIopHeap: gives back the IOP memory at its argument, which it hands on unseen. */
 int sce_sif_free_iop_heap(void) {
     return free_sif_system_memory();
 }

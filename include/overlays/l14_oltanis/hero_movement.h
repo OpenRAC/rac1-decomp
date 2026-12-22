@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int process_hero_hit_reaction(int);
+extern int l14_hero_check_damage(int);
 
 #endif /* OVERLAYS_L14_OLTANIS_HERO_MOVEMENT_H */

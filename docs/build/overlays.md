@@ -4,8 +4,9 @@ Each level carries its own build of the game program, which replaces the
 executable's `main` segment (literals, bss, data, three vtables, text) when
 the level loads (docs/game/assets.md, "Code overlays"). The executable's game
 code is a subset of every level's program; all distinct game code is about
-3.5 MB. This page is the plan for decompiling it, and the contract between
-the tools involved.
+3.5 MB. All of it is matched now. This page says how the tools name and cut it and
+what they expect of each other. The sections "Plan" and "Status" are from the time
+when the work began, and are kept for the reasons that they give.
 
 ## Layers
 
@@ -104,7 +105,7 @@ resident and is shared by every level.
    (spimdisasm in the build container, two passes per level; about 50
    minutes). `tools/setup_asm.sh` runs it last when `baserom/overlays/`
    exists. Each level is disassembled whole, split exactly at the
-   catalogue's places, and all 3,307 functions are written:
+   catalogue's places, and one file is written for each function:
    - **Jump tables** come from the level's `data` record (not `lit`) and
      are emitted after the function as `dlabel jtbl_LNN_...` in `.rodata`.
    - **Resident names**: the executable's core symbols are given to

@@ -192,18 +192,18 @@ void draw_freeze_message_box(void) {
             text_colour = FastTweenColor(freeze_text_fade_color_start, freeze_text_fade_color_end, alpha);
             button_colour = FastTweenColor(MENU_SELECTED_COLOUR_CLEAR, MENU_SELECTED_COLOUR, alpha);
             switch (mode_freeze_info.step) {
-                case 0:
-                case 1:
+                case VIDEO_BOX_OPENS:
+                case VIDEO_ASKS_TO_TRY:
                     FontPrintCenter(202, 280, button_colour, msg_string(TEXT_YES_CROSS), -1);
                     FontPrintCenter(309, 280, button_colour, msg_string(TEXT_NO_TRIANGLE), -1);
                     id = TEXT_60HZ_WARNING;
                     break;
-                case 2:
+                case VIDEO_ASKS_TO_KEEP:
                     FontPrintCenter(202, 280, button_colour, msg_string(TEXT_YES_CROSS), -1);
                     FontPrintCenter(309, 280, button_colour, msg_string(TEXT_NO_TRIANGLE), -1);
                     id = TEXT_60HZ_KEEP;
                     break;
-                case 3:
+                case VIDEO_IS_BACK:
                     FontPrintCenter(256, 280, button_colour, msg_string(TEXT_CONTINUE_CROSS), -1);
                     id = TEXT_50HZ_RESTORED;
                     break;

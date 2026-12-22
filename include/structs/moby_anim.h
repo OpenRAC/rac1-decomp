@@ -9,7 +9,7 @@ struct MobyClass;
    six of them, in moby_animation_slots. A moby has them in a list that starts at Moby 0x60. */
 typedef struct MobyAnimSlot {
     s16 joints;               /* 0x00 which joints: a row of the class's joint lists */
-    s16 unk02;                /* 0x02 */
+    s16 joint_count; /* 0x02 rows of `pose`, 48 bytes each */
     u8 used;                  /* 0x04 */
     u8 events;                /* 0x05 MOBY_ANIM_* of this frame */
     u8 has_pose[2]; /* 0x06 1 when that frame is built into pose_buffers, 0 when it is read from the class */
@@ -17,7 +17,7 @@ typedef struct MobyAnimSlot {
     void *joint_list; /* 0x0C */
     void *pose; /* 0x10 */
     struct MobyClass *pclass; /* 0x14 */
-    void *class_header; /* 0x18 class whose sequences it plays instead (assumed) */
+    void *class_header; /* 0x18 class whose sequences it plays while has_pose is set */
     struct MobyAnimSlot *next; /* 0x1C */
     u8 frame; /* 0x20 blends from this frame of seq */
     u8 next_frame; /* 0x21 to this frame of next_seq */

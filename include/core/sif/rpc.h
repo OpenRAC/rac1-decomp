@@ -18,10 +18,52 @@ struct SifRpcClient {
 };
 
 /* SIF commands of the RPC layer */
+/* The numbers of the SIF: names as in the public ps2sdk. */
+
+/* Registers of sceSifSetReg and sceSifGetReg */
+#define SIF_REG_SUBADDR 2
+#define SIF_REG_SMFLAG 4 /* what the IOP is ready for: SIF_STAT_... */
+#define SIF_SYSREG_SUBADDR 0x80000000 /* where the IOP takes commands */
+#define SIF_SYSREG_MAINADDR 0x80000001 /* where the EE takes them */
+#define SIF_SYSREG_RPCINIT 0x80000002
+
+/* SIF_REG_SMFLAG */
+#define SIF_STAT_SIFINIT 0x10000
+#define SIF_STAT_CMDINIT 0x20000
+#define SIF_STAT_BOOTEND 0x40000 /* the IOP is done with its reset */
+
+/* SifDmaData.mode: an interrupt on the other side, and the end of its chain */
+#define SIF_DMA_INT_O 0x04
+#define SIF_DMA_ERT 0x40
+
+/* Commands */
+#define SIF_CMD_CHANGE_SADDR 0x80000000
+#define SIF_CMD_INIT_CMD 0x80000002
+#define SIF_CMD_RESET_CMD 0x80000003
 #define SIF_CMD_RPC_END 0x80000008
 #define SIF_CMD_RPC_BIND 0x80000009
 #define SIF_CMD_RPC_CALL 0x8000000A
 #define SIF_CMD_RPC_RDATA 0x8000000C
+
+/* RPC servers of the kernel library (libcdvd's are in core/cdvd/commands.h) */
+#define FILE_SERVER 0x80000001
+
+/* Its functions. The numbers up to 12 are the same as in the public ps2sdk. */
+enum FileServerFunction {
+    FIO_OPEN = 0,
+    FIO_CLOSE = 1,
+    FIO_READ = 2,
+    FIO_WRITE = 3,
+    FIO_LSEEK = 4,
+    FIO_DREAD = 11, /* the next entry of a folder */
+    FIO_GETSTAT = 12,
+    FIO_DEVCTL = 23, /* the names of this one and the next two are assumed; all three give back a buffer */
+    FIO_READLINK = 25,
+    FIO_IOCTL2 = 26,
+    FIO_INIT = 0xFF /* tells it where its answers go (sceFsInit) */
+};
+#define IOP_HEAP_SERVER 0x80000003
+#define LOAD_FILE_SERVER 0x80000006
 
 /* The mode of sceSifBindRpc and sceSifCallRpc. */
 #define SIF_RPC_M_NOWAIT 1 /* do not wait for the end */
@@ -62,8 +104,8 @@ struct SifServeData {
 
 /* A queue of servers (sceSifQueueData). */
 struct SifQueueData {
-    s32 key; /* 0x00 */
-    s32 active; /* 0x04 */
+    s32 key; /* 0x00: the thread that serves it, below 0 none */
+    s32 active; /* 0x04: not 0: that thread is at work already */
     struct SifServeData *link; /* 0x08: its first server */
     void *start; /* 0x0C */
     void *end; /* 0x10 */
@@ -75,8 +117,8 @@ typedef struct {
     int pid; /* 0x00: the last request id */
     struct SifRpcPacket *pkt_table; /* 0x04 */
     int pkt_table_len; /* 0x08 */
-    int unk0C;
-    int unk10;
+    int unk_0C; /* 0x0C: only set to 0, as the next one */
+    int unk_10; /* 0x10 */
     struct SifRpcPacket *rdata_table; /* 0x14: the reply packets, used as a ring */
     int rdata_table_len; /* 0x18 */
     void *client_table; /* 0x1C */

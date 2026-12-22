@@ -1,5 +1,9 @@
-/* Shared code following vendor: the mine and the bomb once they are thrown, the sparks, pieces and glow of explosions,
-   and the missile of the Devastator. Starts at 0x002AB910 (was vendor_002AB910.c). */
+/* What three weapons send out, and what explosions leave behind: the mine (class MINE_74), the bomb (BOMB_121), the
+   missile of the Devastator (GOLD_DEVASTATOR_MISSILE, for the normal one too) with the smoke of its shot, burning
+   pieces (FALLING_SPARK), balls of light (GLOW_PARTICLE) and the pieces of crates.
+
+   The gloves in trespasser_and_throwing_gloves.c make and throw the mine and the bomb; the Devastator in
+   visibomb_and_pyrocitor.c fires the missile. docs/game/weapons.md tells it all together. Starts at 0x002AB910. */
 #include "common.h"
 #include "structs/hit_message.h"
 #include "callees.h"
@@ -33,6 +37,7 @@
 #include "structs/pad.h"
 #include "enums/ground_type.h"
 #include "enums/item_id.h"
+#include "enums/game_mode.h"
 #include "pvars/bomb.h"
 #include "pvars/mine.h"
 #include "pvars/missile.h"
@@ -44,6 +49,8 @@
 #include "structs/water_pool.h"
 #include "structs/world_quad.h"
 #include "structs/moby_anim.h"
+#include "structs/hit_response.h"
+#include "structs/particle.h"
 
 extern Hero g_hero;
 extern CameraSystem gCameraLvl;
@@ -86,23 +93,21 @@ extern int truncate_float_to_s32(float);
 #define HIT_MOBY ((Moby *)coll_hit_result.moby)
 
 /* KEPT: both, with the test for 0 inside: the compiler makes other code of !IS_GONE, or of that test outside. */
-#define IS_THERE(moby) ((moby) != 0 && (moby)->state != 254 && (moby)->state != 253)
-#define IS_GONE(moby) ((moby) == 0 || (moby)->state == 254 || (moby)->state == 253)
-
-/* MobyInfo of the things that a hit is sent with. */
+#define IS_THERE(moby) ((moby) != 0 && (moby)->state != MOBY_FREE && (moby)->state != MOBY_DELETED)
+#define IS_GONE(moby) ((moby) == 0 || (moby)->state == MOBY_FREE || (moby)->state == MOBY_DELETED)
 
 /* The camera shakes less, the further away the blast is; from 20 on it stays the same. */
 #define BLAST_SHAKE(distance, far) ((distance) < 20.0f ? 0.4f - (distance) * 0.0175f : (far))
 
 /* Stops the sound of the chase. */
-#define STOP_MINE_VOICE                                           \
-    voice = vars->voice;                                          \
-    if (voice != -1) {                                            \
-        char *pool = voice_pool;                                  \
-        VoicePoolRow *row = (VoicePoolRow *)(pool + voice * 112); \
-        if (row->owner == m && row->state != 0) {                 \
-            Sound_StopSlot(voice);                                \
-        }                                                         \
+#define STOP_MINE_VOICE                                                          \
+    voice = vars->voice;                                                         \
+    if (voice != -1) {                                                           \
+        char *pool = voice_pool;                                                 \
+        VoicePoolRow *row = (VoicePoolRow *)(pool + voice * sizeof(SoundVoice)); \
+        if (row->owner == m && row->state != 0) {                                \
+            Sound_StopSlot(voice);                                               \
+        }                                                                        \
     }
 
 /* A way in any direction: each part from -1 to 1. */
@@ -114,11 +119,13 @@ extern int truncate_float_to_s32(float);
 
 typedef float V[4] __attribute__((aligned(16)));
 
-/* Mine: one frame.
-   In the hand it hangs on the glove and shows where it would come down. Thrown, it flies and bounces; a hard fall, or
-   something that can be hit, sets it off. In water it sinks slowly. Once it lies still it stays there, also on ground
-   that moves, and after a while it is armed: then it goes after the nearest target within 4 (8 for the gold one, three
-   times that when a Taunter calls it), and goes off when it touches it, when it is near the hero, or after ten seconds.
+/* ---- Mine ---- */
+
+/* Mine: one frame. In the hand it hangs on the glove and shows where it would come down. Thrown, it flies and bounces;
+   a hard fall, or something that can be hit, sets it off. In water it sinks slowly. It is armed when it lies still on
+   ground that does not move, or 120 ticks after the throw; one that is still in the air then goes off. Armed, it goes
+   off when any active moby is within 1.5, also a crate, and goes after the nearest target within 4 (8 for the gold one,
+   three times that when a Taunter calls it). While it chases, it also goes off near the hero, and after ten seconds.
    The blast depends on where it is: splashes in water, a ball of fire in the air, else dirt and smoke. */
 void mine_update(Moby *m) {
     FlashLight flash = l00_mine_camera_blast_parameters;
@@ -133,10 +140,12 @@ void mine_update(Moby *m) {
     link = 0;
     old.q = 0;
     up.q = 0;
+    /* For thrown_back: 2 a second upwards. */
     old.f[2] = g_frame_time + g_frame_time;
     up.f[2] = 1.0f;
     thrown_back.q = old.q;
     vars = (MineVars *)m->pvars;
+    /* In the hand (state 0) it hides with the hero, and goes with the glove. */
     if ((g_hero.hide_hero != 0 || g_hero.hide_item != 0) && m->state == 0) {
         m->flags |= MOBY_NO_ANIM | MOBY_HIDDEN;
     } else {
@@ -152,6 +161,7 @@ void mine_update(Moby *m) {
     }
     if (IS_THERE(vars->owner) && vars->owner->oclass == MOBY_CLASS_MINE_GLOVE && vars->released == 0 &&
         0.0f < FastVecLength(&vars->velocity)) {
+        /* On ground that moves, first try a landing on it; else show the mark on ground that stands still. */
         if (g_hero.ground_moby == 0 || get_moby_ride(g_hero.ground_moby) == 0) {
             predict_mine_impact(vars, m, PREDICT_ANY);
         } else if (predict_mine_impact(vars, m, PREDICT_MOVING_GROUND) == 0) {
@@ -165,6 +175,7 @@ void mine_update(Moby *m) {
             float hand[4][4];
             Vec4 rot;
             {
+                /* It takes the turn of the hand, upside down. */
                 rot.q = 0;
                 rot.f[0] = DEG(180);
                 euler_to_matrix(turn, &rot);
@@ -186,8 +197,9 @@ void mine_update(Moby *m) {
             float distance;
             float ground_z;
 
-            m->flags &= ~0x100;
+            m->flags &= ~MOBY_OWN_MATRIX;
             qcopy(&old, &m->pos);
+            /* Its fall; ten times slower under water, with a bubble now and then. */
             if (!(state & MINE_RESTS)) {
                 FastVecAdd(&m->pos, &m->pos, &vars->velocity);
                 if (vars->under_water == 0) {
@@ -198,32 +210,35 @@ void mine_update(Moby *m) {
                         float water_z = resolve_camera_surface_height((float *)&m->pos, &hit);
 
                         FastVecScale(&hit, &vars->velocity, 0.25f);
-                        spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
+                        spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * PART_SIZE_ONE,
+                                              water_z);
                     }
                 }
             }
+            /* What it falls on gets 3 damage. */
             hit.flags = HIT_FROM_HERO;
             hit.damage = 3.0f;
             hit.source = m;
             hit.has_push = 1;
             qcopy(&hit, &vars->velocity);
             vec_set_length_xy(&hit, &hit, 1.0f);
-            hit.kind = 2;
+            hit.kind = HIT_KIND_BOMB;
             hit.push.f[3] = HIT_PUSH_MARK;
             hit.strength = 1;
             hit.source_class = m->oclass;
+            /* Moby.pos is 0.4 above the place that the tests need. */
             m->pos.z -= 0.4f;
             hit.push.f[2] = 1.0f;
             /* The height of the bobbing is not part of the place that the tests below work with. */
             bob = IntToFloat(level_frame_counter - vars->bob_start);
-            bob = bob / multiply_global_factor(mine_bounce_ramp_duration);
+            bob = bob / scale_by_frame_scale_sq(mine_bounce_ramp_duration);
             if (1.0f < bob) {
                 bob = 1.0f;
             } else if (bob < 0.0f) {
                 bob = 0.0f;
             }
             m->pos.z -= vars->bob_height * FastSin(vars->bob_phase) * bob;
-            if (!(m->state & MINE_RESTS) && coll_line(&old, &m->pos, 16, (int)m, (int)&hit) != 0) {
+            if (!(m->state & MINE_RESTS) && coll_line(&old, &m->pos, COLL_BOTH_SIDES, (int)m, (int)&hit) != 0) {
                 if (vars->under_water == 0 && CollType() == GROUND_WATER && vars->velocity.f[2] < 0.0f) {
                     V t;
                     V n;
@@ -231,6 +246,7 @@ void mine_update(Moby *m) {
                         int i;
                         Moby *splash;
 
+                        /* Into the water: waves, a splash and drops. */
                         pool_splash(water_patches, water_patch_count, 1, m->pos.x, m->pos.y, 0.5f, -0.35f);
                         vars->under_water = 1;
                         clear_u64_value(&vars->velocity);
@@ -260,19 +276,21 @@ void mine_update(Moby *m) {
                     V r;
                     V old_velocity;
                     {
+                        /* Something that can be hit: it goes off. */
                         if (HIT_MOBY != 0 &&
                             (is_crate_moby(coll_hit_result.moby) != 0 ||
-                             (HIT_MOBY->flags & (MOBY_IS_TARGET | 0x4000))) &&
+                             (HIT_MOBY->flags & (MOBY_IS_TARGET | MOBY_TAKES_HITS))) &&
                             HIT_MOBY->oclass != m->oclass && HIT_MOBY != g_hero.moby && HIT_MOBY != vars->owner) {
-                            m->command = 1;
+                            m->command = MINE_GOES_OFF;
                             if (m->state != MINE_THROWN) {
                                 qcopy(&m->pos, &coll_hit_result.point);
                                 m->pos.z = probe_ground_height(&m->pos, 0, 0.5f);
                             }
                         } else if (HIT_MOBY != 0 && HIT_MOBY->oclass == m->oclass) {
+                            /* On another mine: it bounces off, or goes off when it falls faster than 9.8 a second. */
                             FastVecSub(&coll_hit_result.normal, &m->pos, &HIT_MOBY->pos);
                             if (vars->velocity.f[2] < g_frame_time * -9.8f) {
-                                m->command = 1;
+                                m->command = MINE_GOES_OFF;
                                 qcopy(&m->pos, &coll_hit_result.point);
                                 reflect_vector(&thrown_back, &vars->velocity, &coll_hit_result.normal);
                                 vec_scale_to_length(&thrown_back, &thrown_back, g_frame_time + g_frame_time);
@@ -289,10 +307,11 @@ void mine_update(Moby *m) {
                                 goto orient;
                             }
                         } else if ((HIT_MOBY != 0 && HIT_MOBY != g_hero.moby && HIT_MOBY != vars->owner) ||
-                                   coll_hit_result.unk1C > 0) {
+                                   coll_hit_result.surface > 0) {
+                            /* On the ground: a hard fall sets it off, and any touch under water. */
                             if (vars->under_water != 0 || CollType() == GROUND_WATER ||
                                 vars->velocity.f[2] < g_frame_time * -9.8f) {
-                                m->command = 1;
+                                m->command = MINE_GOES_OFF;
                                 qcopy(&m->pos, &coll_hit_result.point);
                                 reflect_vector(&thrown_back, &vars->velocity, &coll_hit_result.normal);
                                 vec_scale_to_length(&thrown_back, &thrown_back, g_frame_time + g_frame_time);
@@ -321,6 +340,8 @@ void mine_update(Moby *m) {
                                     vars->bob_start = level_frame_counter;
                                 }
                                 vec_scale_to_length(t, &coll_hit_result.normal, 1.0f);
+                                /* Ground flatter than 45 degrees. When it is nearly still, or on moving ground, it
+                                   rests. */
                                 if (0.707f < FastVecDot(t, &up) && old_velocity[2] < 0.0f) {
                                     float ground = probe_ground_height(&m->pos, 0, 0.5f);
 
@@ -339,6 +360,7 @@ void mine_update(Moby *m) {
                                 }
                                 qcopy(n, &coll_hit_result.normal);
                             orient: {
+                                /* It leans with the slope, 3 degrees a frame. */
                                 r[0] = n[0] * FastCos(m->rot.z) + n[1] * FastSin(m->rot.z);
                                 r[1] = n[1] * FastCos(m->rot.z) - n[0] * FastSin(m->rot.z);
                                 r[2] = n[2];
@@ -354,8 +376,9 @@ void mine_update(Moby *m) {
                 float ground = probe_ground_height(&m->pos, 0, 0.5f);
 
                 if (vars->carrier != 0) {
+                    /* On moving ground: goes and turns with it, goes off when the ground is gone. */
                     if (!IS_THERE(vars->carrier)) {
-                        m->command = 1;
+                        m->command = MINE_GOES_OFF;
                         vars->carrier = 0;
                     } else if (g_coll_hit_moby != 0) {
                         link = (Moby *)get_moby_ride(g_coll_hit_moby);
@@ -366,6 +389,7 @@ void mine_update(Moby *m) {
                     if (link == 0) {
                         int voice;
 
+                        /* It falls again, and is armed again two seconds later. */
                         m->state = MINE_THROWN;
                         STOP_MINE_VOICE
                         vars->velocity.f[2] = 0.0f;
@@ -374,6 +398,7 @@ void mine_update(Moby *m) {
                         vars->carrier = 0;
                     }
                 } else if (!(m->state & MINE_CHASES)) {
+                    /* Nothing carries it: is the ground still there? */
                     if (m->pos.z - ground < g_frame_time_sq * 40.0f) {
                         m->pos.z = ground;
                         vars->arm_timer = 0;
@@ -390,6 +415,7 @@ void mine_update(Moby *m) {
                         vars->arm_timer = scale_ticks(120);
                     }
                 }
+                /* The target is gone: it stops. */
                 if ((IS_GONE(vars->target) || !(vars->target->flags & MOBY_IS_TARGET)) && (m->state & MINE_CHASES)) {
                     int voice;
 
@@ -415,6 +441,7 @@ void mine_update(Moby *m) {
                         int hop;
 
                         *(Vec4 *)n = *(Vec4 *)&m->pos;
+                        /* The chase: up to 4 a second, with a hop at the start. */
                         if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == 1 && m->next_seq != 2) {
                             MobyBlendAnimation(m, 2, 0, 10);
                         }
@@ -444,28 +471,30 @@ void mine_update(Moby *m) {
                         vec_scale_to_length(t, t, vars->chase_speed);
                         FastVecAdd(&m->pos, &m->pos, t);
                         /* It goes off on any moby but a few: other mines, and ones of no known name. */
-                        InitDirectionalHitQuery_v(&chase_hit, m, 0x10000, t, 1.0f);
+                        InitDirectionalHitQuery_v(&chase_hit, m, HIT_FROM_MOBY, t, 1.0f);
                         qcopy(&probe, &m->pos);
                         probe.f[2] += 0.35f;
-                        if (coll_sphere_mobys_v(&probe, 16, m, &chase_hit, 0.35f) != 0 && g_coll_hit_moby != 0 &&
-                            g_coll_hit_moby->oclass != 867 && g_coll_hit_moby->oclass != MOBY_CLASS_MINE_74 &&
+                        if (coll_sphere_mobys_v(&probe, COLL_BOTH_SIDES, m, &chase_hit, 0.35f) != 0 &&
+                            g_coll_hit_moby != 0 && g_coll_hit_moby->oclass != 867 &&
+                            g_coll_hit_moby->oclass != MOBY_CLASS_MINE_74 &&
                             g_coll_hit_moby->oclass != MOBY_CLASS_MINE_1112 && g_coll_hit_moby->oclass != 869 &&
                             g_coll_hit_moby->oclass != MOBY_CLASS_MINE_GROUP) {
-                            m->command = 1;
+                            m->command = MINE_GOES_OFF;
                         }
                         qcopy(&probe, &m->pos);
                         probe.f[2] += 0.25f;
+                        /* Out of walls. */
                         if (coll_sphere(0.25f, &probe, 0, m) != 0) {
                             FastVecSub(&d, coll_hit_position, &probe);
                             FastVecAdd(&m->pos, &m->pos, &d);
                         }
                         if (fast_dec_timer(&vars->chase_frames) != 0) {
-                            m->command = 1;
+                            m->command = MINE_GOES_OFF;
                         }
                     }
                 }
-                update_moby_rotation_oscillation(m, &vars->sway_phase_a, &vars->sway_phase_b, DEG(30),
-                                                 g_frame_time * DEG(30), g_frame_time * DEG(17));
+                wobble_moby(m, &vars->sway_phase_a, &vars->sway_phase_b, DEG(30), g_frame_time * DEG(30),
+                            g_frame_time * DEG(17));
                 if (m->state & MINE_RESTS) {
                     V t;
                     {
@@ -480,23 +509,26 @@ void mine_update(Moby *m) {
                 vars->target = 0;
             }
             {
+                /* A hit sets it off, from anything but another mine. */
                 HitMessage *message = (HitMessage *)MobyGetHitMessage(m, HIT_FROM_HERO, 0);
 
                 if (message != 0 && (Moby *)message->source != 0 && ((Moby *)message->source)->oclass != m->oclass) {
-                    m->command = 1;
+                    m->command = MINE_GOES_OFF;
                 }
             }
-            m->hit_slot = 255;
+            m->hit_slot = MOBY_NO_HIT;
             if (m->state & MINE_ARMED) {
+                /* Armed: in the air it goes off, and near the hero when it chases. */
                 if (!(m->state & MINE_RESTS) ||
                     (vec_distance_xy(&g_hero.moby->pos, &m->pos) < 0.75f &&
                      absolute_float(m->pos.z - g_hero.motion.pos.f[2]) < 0.25f && (m->state & MINE_CHASES))) {
-                    m->command = 1;
+                    m->command = MINE_GOES_OFF;
                 } else if (fast_vec_dist(&g_hero.moby->pos, &m->pos) < 0.75f) {
                     V t;
                     V n;
                     V r;
                     {
+                        /* The hero pushes it away, so that it stays 0.75 from them. */
                         FastVecSub(r, &m->pos, &g_hero.moby->pos);
                         *(Vec4 *)t = *(Vec4 *)r;
                         vec_scale_to_length(t, t, 0.75f);
@@ -505,6 +537,7 @@ void mine_update(Moby *m) {
                         MoveKeepingOverGround_v(m, &m->pos, n, 0.4f, 0.25f, 0.25f, DEG(30), 0);
                     }
                 } else {
+                    /* Look for the nearest target. Any active moby within 1.5, also a crate, sets it off. */
                     Moby *best = 0;
                     float range = (IntToFloat(gold_weapon_purchased[ITEM_MINE_GLOVE]) + 1.0f) * 4.0f;
                     int i;
@@ -523,12 +556,13 @@ void mine_update(Moby *m) {
                             goto next;
                         }
                         if (fast_vec_dist(&m->pos, &other->pos) < 1.5f) {
-                            m->command = 1;
+                            m->command = MINE_GOES_OFF;
                             break;
                         }
                         if (is_crate_moby((int)other) != 0) {
                             goto next;
                         }
+                        /* In range, counted from its edge, and less than 2 higher or lower. */
                         reach = range;
                         info = get_moby_target_info_lvl(other);
                         if (info != 0) {
@@ -550,6 +584,7 @@ void mine_update(Moby *m) {
                                 goto next;
                             }
                         }
+                        /* After this one, for ten seconds at most. */
                         m->state |= MINE_CHASES;
                         best = other;
                         MobyBlendAnimation(m, 1, 0, scale_ticks(3));
@@ -577,6 +612,7 @@ void mine_update(Moby *m) {
             {
                 float height = vars->bob_height;
 
+                /* It bobs less and less. */
                 if (0.05f < height) {
                     float lower = frame_scale * -0.012000024f * height + height;
 
@@ -587,7 +623,7 @@ void mine_update(Moby *m) {
                 }
             }
             bob = IntToFloat(level_frame_counter - vars->bob_start);
-            bob = bob / multiply_global_factor(mine_bounce_ramp_duration);
+            bob = bob / scale_by_frame_scale_sq(mine_bounce_ramp_duration);
             if (1.0f < bob) {
                 bob = 1.0f;
             } else if (bob < 0.0f) {
@@ -596,19 +632,21 @@ void mine_update(Moby *m) {
             vars->bob_phase = FastAddRots(vars->bob_phase, g_frame_time * DEG(360));
             m->pos.z = m->pos.z + vars->bob_height * FastSin(vars->bob_phase) * bob + 0.4f;
             if (m->command != 0) {
+                /* The blast (kind 4): 3 damage within 2, within 3 for the gold one. Under water there is
+                   none; only what the mine touches is hurt. */
                 distance = vec_distance_xy(&m->pos, g_debug_camera);
                 if (vars->under_water == 0) {
                     V t;
                     {
                         float s = IntToFloat(gold_weapon_purchased[ITEM_MINE_GLOVE]) * 0.5f + 1.0f;
-                        int hit = coll_sphere_mobys_v(&m->pos, 16, m, 0, s + s);
+                        int hit = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, s + s);
 
                         *(Vec4 *)t = *(Vec4 *)&m->pos;
                         SendRadialMessageToMobys(m, t, coll_sphere_moby_hits, hit, 0, HIT_FROM_BLAST, 4, 1, 3.0f, 0.25f,
                                                  1.5f);
                     }
                 }
-                ground_z = probe_ground_height_flag20(&m->pos);
+                ground_z = probe_ground_height_under_water(&m->pos);
                 if (vars->under_water != 0) {
                     V t;
                     V n;
@@ -623,6 +661,7 @@ void mine_update(Moby *m) {
                         int red;
 
                         *(Vec4 *)t = *(Vec4 *)&m->pos;
+                        /* Under water: 150 bubbles, 150 drops above the water, and 20 clouds of spray. */
                         t[2] += 3.5f;
                         water_z = probe_ground_height(t, 0, 0.5f);
                         for (i = 0; i < 150; i++) {
@@ -632,7 +671,8 @@ void mine_update(Moby *m) {
                             r[2] = random_float_between(-0.5f, -2.0f);
                             *(Vec4 *)n = *(Vec4 *)r;
                             vec_scale_to_length(n, n, random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                            spawn_bubble_particle(&m->pos, n, random_float_between(0.05f, 0.1f) * 210000.0f, water_z);
+                            spawn_bubble_particle(&m->pos, n, random_float_between(0.05f, 0.1f) * PART_SIZE_ONE,
+                                                  water_z);
                         }
                         red = 96;
                         green = 96;
@@ -684,6 +724,7 @@ void mine_update(Moby *m) {
                 } else if (ground_z + 2.0f < m->pos.z) {
                     V t;
                     {
+                        /* More than 2 above the ground: the common ball of fire. */
                         clear_u64_value(t);
                         spawn_explosion(m, t, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, 2, 7.0f, 0, 1, -1,
                                         gold_weapon_purchased[ITEM_MINE_GLOVE]);
@@ -695,6 +736,7 @@ void mine_update(Moby *m) {
 
                     for (i = 0; i < count; i++) {
                         int kind = random_integer_below(4);
+                        /* On the ground: dirt that flies up. More pieces, the further away the camera is. */
                         float fastest_up[4] = {g_frame_time * 14.0f, g_frame_time * 22.0f, g_frame_time * 12.0f, 0.0f};
                         V n;
                         V r;
@@ -716,6 +758,7 @@ void mine_update(Moby *m) {
                             r[2] -= radius * FastCos(0.785398f);
                             n[2] -= radius * g_frame_time * 8.0f;
                             switch (kind) {
+                                /* Smoke that stays. */
                                 case 0: {
                                     int color =
                                         swap_packed_color_channels(0x1F101820, gold_weapon_purchased[ITEM_MINE_GLOVE]);
@@ -725,6 +768,7 @@ void mine_update(Moby *m) {
                                     spawn_debris_particle(r, n, color, 0x101010, size, life, 0);
                                     break;
                                 }
+                                /* A wider ring of low smoke. */
                                 case 1: {
                                     int color =
                                         swap_packed_color_channels(0x3F081020, gold_weapon_purchased[ITEM_MINE_GLOVE]);
@@ -735,6 +779,7 @@ void mine_update(Moby *m) {
                                     spawn_debris_particle(r, n, color, color_end, size, scale_ticks(180), 1);
                                     break;
                                 }
+                                /* Short bright pieces. */
                                 case 2: {
                                     int color = swap_packed_color_channels(random_integer_below(100) < 40 ? 0x5FF8F8F8
                                                                                                           : 0x2F486078,
@@ -750,6 +795,7 @@ void mine_update(Moby *m) {
                                     spawn_debris_particle(r, n, color, color_end, size, life, 2);
                                     break;
                                 }
+                                /* A slow cloud. */
                                 case 3: {
                                     int color = blend_color(0x7F000000, 0x7F182030, random_float_between(0.25f, 1.0f));
                                     int color_end = blend_color(0, 0x5F5F5F, random_float_between(0.5f, 1.0f));
@@ -771,6 +817,7 @@ void mine_update(Moby *m) {
                     }
                 }
                 m->command = 0;
+                /* Its sound, the shake of the camera and the flash. */
                 if (gold_weapon_purchased[ITEM_MINE_GLOVE] != 0) {
                     Moby_PlaySound(3, 0, (int)m);
                 } else {
@@ -780,9 +827,9 @@ void mine_update(Moby *m) {
                 gCameraLvl.shake[0].frames = scale_ticks(25);
                 fast_vec_dist(&m->pos, g_hero.motion.pos.f);
                 if (gold_weapon_purchased[ITEM_MINE_GLOVE] != 0) {
-                    mine_camera_blast(&gold_flash, &m->pos, 0, 0);
+                    spawn_flash_light(&gold_flash, &m->pos, 0, 0);
                 } else {
-                    mine_camera_blast(&flash, &m->pos, 0, 0);
+                    spawn_flash_light(&flash, &m->pos, 0, 0);
                 }
                 moby_index_list_remove(m, thrown_mine_list);
                 DeleteMoby(m);
@@ -792,6 +839,8 @@ void mine_update(Moby *m) {
         }
     }
 }
+
+/* ---- Ball of light ---- */
 
 /* GlowParticle: the ball of light of an explosion */
 typedef struct GlowParticleVars {
@@ -830,6 +879,7 @@ char *spawn_glow_particle(void *owner, void *pos, void *vel, float scale, int li
         qcopy(&vars->velocity, vel);
         qcopy(&m->rot, &rot);
         vars->life = life;
+        /* It starts as if it were four ticks old. */
         timer = *(unsigned short *)&vars->life - scale_ticks(4);
         vars->timer = timer;
         m->scale = IntToFloat(vars->life - (short)timer) * vars->full_scale / IntToFloat(vars->life);
@@ -861,84 +911,16 @@ void glow_particle_update(Moby *m) {
     }
 }
 
-extern int cinematic_mode MACRO_ADDR;
+/* ---- Bomb ---- */
+
+extern int level_game_mode MACRO_ADDR;
 
 /* Draws the mark on the ground where the bomb in the hand would come down: two pictures that turn in opposite ways, one
    turn in three seconds. */
 void draw_bomb_landing_marker(Moby *moby) {
-    WorldQuad quad;
-    float ground[4][4];
-    float spin[4][4];
-    float slope[4];
-    float turn[4];
-    BombVars *vars = (BombVars *)moby->pvars;
-    s32 i;
-
-    if (cinematic_mode == 2)
-        return;
-    for (i = 0; i < 2; i++) {
-        s32 second = i & 1;
-        f32 angle;
-        f32 frames;
-        f32 turned;
-        s32 texture;
-        f32 x = vars->landing_normal.f[0];
-        f32 z = vars->landing_normal.f[2];
-        slope[0] = FastAddRots(-fast_atan2(square_root(x * x + z * z), vars->landing_normal.f[1]), DEG(90));
-        slope[1] = fast_atan2(vars->landing_normal.f[2], vars->landing_normal.f[0]);
-        slope[2] = 0;
-        slope[3] = 0;
-        turn[0] = 0;
-        angle = IntToFloat(level_frame_counter % scale_ticks(180));
-        frames = multiply_global_factor(180.0f);
-        angle *= DEG(360);
-        turned = FastNormalizeAngle(angle / frames);
-        if (second)
-            turned = -turned;
-        turn[1] = turned;
-        turn[2] = 0;
-        turn[3] = 0;
-        euler_to_matrix(spin, turn);
-        euler_to_matrix(ground, slope);
-        multiply_matrix(ground, ground, spin);
-        qcopy(ground[3], &vars->landing);
-        texture = 17;
-        if (second)
-            texture = 18;
-        quad.color[0] = 0x80808080;
-        quad.color[1] = 0x80808080;
-        quad.color[2] = 0x80808080;
-        quad.color[3] = 0x80808080;
-        quad.tex0 = GetEffectTex(texture);
-        quad.tex1 = GS_TEX1_SMOOTH;
-        quad.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
-        quad.clamp = GS_CLAMP_REPEAT;
-        quad.corner[0][0] = -1.0f;
-        quad.corner[0][1] = 0;
-        quad.corner[0][2] = 1.0f;
-        quad.corner[0][3] = 1.0f;
-        quad.corner[1][0] = 1.0f;
-        quad.corner[1][1] = 0;
-        quad.corner[1][2] = 1.0f;
-        quad.corner[1][3] = 1.0f;
-        quad.corner[2][0] = -1.0f;
-        quad.corner[2][1] = 0;
-        quad.corner[2][2] = -1.0f;
-        quad.corner[2][3] = 1.0f;
-        quad.corner[3][0] = 1.0f;
-        quad.corner[3][1] = 0;
-        quad.corner[3][2] = -1.0f;
-        quad.corner[3][3] = 1.0f;
-        quad.uv[0][0] = 0;
-        quad.uv[0][1] = 1.0f;
-        quad.uv[1][0] = 1.0f;
-        quad.uv[1][1] = 1.0f;
-        quad.uv[2][0] = 0;
-        quad.uv[2][1] = 0;
-        quad.uv[3][0] = 1.0f;
-        quad.uv[3][1] = 0;
-        draw_world_quad(&quad, ground, 1);
-    }
+#define LANDING_VARS BombVars
+#include "overlays/shared/landing_marker.inc"
+#undef LANDING_VARS
 }
 
 /* Makes the bomb that the glove holds.
@@ -1013,10 +995,13 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
     } else if (hero->ground_moby != 0 && get_moby_ride(hero->ground_moby) != 0) {
         FastVecAdd(&vars->velocity, &vars->velocity, &hero->motion.displacement);
     } else if (vars->target != 0) {
+        /* Two big ones (1390 and the robot of Drek): only their speed is added. */
         short oclass = vars->target->oclass;
         if (oclass == 1390 || oclass == MOBY_CLASS_DREK_FINAL_BOSS_ROBOT) {
             FastVecAdd(&vars->velocity, &vars->velocity, &vars->target_velocity);
         } else if (vars->target_frames != 0) {
+            /* `away` points from the target to the hero, so away_speed is how fast the target comes closer. How long
+               will it fly? Where will the target be then? Two ways to work that out. */
             speed = vector_length_xy(velocity);
             FastVecSub(away, &g_hero.motion.pos, &vars->target->pos);
             vec_scale_to_length(away, away, 1.0f);
@@ -1038,6 +1023,7 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
                 float goal_yaw = fast_atan2(goal[0] - hero2->motion.pos.f[0], goal[1] - hero2->motion.pos.f[1]);
                 angle = FastDiffRots(yaw, goal_yaw);
             }
+            /* That place is behind the hero: take one in front of them, half as far. */
             if (angle > DEG(90)) {
                 work[0] = FastCos(fast_atan2(hero2->facing_x, hero2->facing_y)) *
                           vec_distance_xy(&hero2->motion.pos, goal) * 0.5f;
@@ -1047,6 +1033,7 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
                 FastVecAdd(in_front, work, &hero2->motion.pos);
                 *(Vec4 *)goal = *(Vec4 *)in_front;
             }
+            /* A throw to that place, and 0.65 of it with 0.35 of the old one. */
             total = g_frame_time_sq * BOMB_GRAVITY;
             out = lead;
             if (pad_held & (PAD_L2 | PAD_L1)) {
@@ -1066,10 +1053,11 @@ void launch_bomb(float *pos, Moby *m, float *velocity) {
     vars->fuse = scale_ticks(300);
     qcopy(bomb_pos, pos);
     hero3 = &g_hero;
+    /* A wall between the hero and the hand. */
     *(Vec4 *)away = *(Vec4 *)&hero3->moby->pos;
     away[2] = pos[2];
     if (coll_line(away, pos, 0, (int)hero3->moby, 0) != 0) {
-        m->command = 1;
+        m->command = BOMB_GOES_OFF;
         qcopy(bomb_pos, collision_hit_point);
     }
     gold2 = gold_weapon_purchased;
@@ -1100,7 +1088,7 @@ extern void draw_bomb_landing_marker(Moby *moby);
         }                                                                     \
     }
 
-/* Works out where the bomb comes down, ten steps per frame that it will fly, lets the mark there be drawn and finds
+/* Works out where the bomb comes down, ten frames of flight at a time, lets the mark there be drawn and finds
    what it would hit. Still in the hand it starts next to the hero, else where it is. Returns 1 if it found the
    place. */
 int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
@@ -1113,10 +1101,11 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
 
     if (hero->state.current == HERO_STATE_STAND_STILL)
         return 0;
-    if (cinematic_mode != 0)
+    if (level_game_mode != 0)
         return 0;
     qcopy(&last_pos, &bomb->pos);
     if (bomb->state == BOMB_IN_HAND) {
+        /* In the hand: from where the glove will let go. */
         pos.f[0] = FastCos(FastAddRots(-0.36196801f, fast_atan2(hero->facing_x, hero->facing_y))) * 0.85903901f;
         pos.f[1] = FastSin(FastAddRots(-0.36196801f, fast_atan2(hero->facing_x, hero->facing_y))) * 0.85903901f;
         pos.f[2] = 0.0f;
@@ -1129,11 +1118,12 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
             FastVecAdd(&velocity, &velocity, &hero->motion.displacement);
         timer = scale_ticks(300);
     } else {
+        /* On its way: with what is left of its fuse. */
         char *owner_vars = (char *)vars->owner->pvars;
         int released;
         qcopy(&pos, &bomb->pos);
         qcopy(&velocity, &vars->velocity);
-        released = *(int *)(owner_vars + 80);
+        released = *(int *)(owner_vars + 80); /* GloveVars.held */
         timer = vars->fuse;
         if (released)
             vars->released = 1;
@@ -1142,8 +1132,9 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
     hero_moby = hero2->moby;
     start = *(Vec4 *)&hero_moby->pos;
     start.f[2] = pos.f[2];
-    if (coll_line(&start, &pos, 16, (int)hero_moby, 0) && (CollType() || 0.0f < velocity.f[2])) {
-        if (HIT_MOBY != 0 && coll_hit_result.unk1C <= 0) {
+    /* A wall between the hero and the hand: the mark goes there. */
+    if (coll_line(&start, &pos, COLL_BOTH_SIDES, (int)hero_moby, 0) && (CollType() || 0.0f < velocity.f[2])) {
+        if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if ((HIT_MOBY != hero2->moby && HIT_MOBY != vars->owner) || timer < scale_ticks(300) - scale_ticks(10)) {
                 probe = (Vec4){{0.0f, 0.0f, 0.0f, 0.0f}};
                 probe.f[2] = 0.5f;
@@ -1154,7 +1145,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
                 FastVecAdd(&probe, &probe, &vars->landing);
                 probe_ground_height(&probe, 0, 0.5f);
             }
-        } else if (coll_hit_result.unk1C > 0) {
+        } else if (coll_hit_result.surface > 0) {
             qcopy(&vars->landing, &coll_hit_result.point);
             found = 1;
         }
@@ -1168,17 +1159,19 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
         }
     }
     start = pos;
+    /* The flight: ten frames for each turn of the loop. The hero and the glove are no obstacle in the first ten
+       turns. */
     while (!fast_dec_timer(&timer) && !found) {
         qcopy(&last_pos, &pos);
         for (i = 9; i >= 0; i--) {
             FastVecAdd(&pos, &pos, &velocity);
             velocity.f[2] -= g_frame_time_sq * BOMB_GRAVITY;
         }
-        if (!coll_line(&last_pos, &pos, 16, (int)bomb, 0))
+        if (!coll_line(&last_pos, &pos, COLL_BOTH_SIDES, (int)bomb, 0))
             continue;
         if (!CollType() && 0.0f < velocity.f[2])
             continue;
-        if (HIT_MOBY != 0 && coll_hit_result.unk1C <= 0) {
+        if (HIT_MOBY != 0 && coll_hit_result.surface <= 0) {
             if (!(pos.f[2] - start.f[2] < 2.0f))
                 goto check_surface;
             {
@@ -1196,7 +1189,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
             break;
         }
     check_surface:
-        if (coll_hit_result.unk1C > 0) {
+        if (coll_hit_result.surface > 0) {
             qcopy(&vars->landing, &coll_hit_result.point);
             break;
         }
@@ -1205,11 +1198,11 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
         if (mode != PREDICT_HIDE_ON_MOVING_GROUND || !g_coll_hit_moby || !get_moby_ride(g_coll_hit_moby))
             AddDrawCallback((void *)draw_bomb_landing_marker, bomb);
         if (!hits_moby && vars->target) {
-            /* The old target counts for half a second more, if it is still there. */
+            /* The old target stays if it is still there and was aimed at for no more than half a second (assumed). */
             last = vars->target;
-            if (last->state == 254) {
+            if (last->state == MOBY_FREE) {
                 vars->target_frames = 0;
-            } else if (last->state == 253) {
+            } else if (last->state == MOBY_DELETED) {
                 vars->target_frames = 0;
             } else if (!(last->flags & MOBY_IS_TARGET)) {
                 vars->target_frames = 0;
@@ -1231,6 +1224,7 @@ int predict_throw_landing(BombVars *vars, Moby *bomb, int mode) {
     return 0;
 }
 
+/* KEPT: the colours of a fire as a struct: the code copies all of them to the stack each time. */
 typedef struct BlastColors {
     int color[6];
 } BlastColors;
@@ -1260,7 +1254,7 @@ extern int bomb_trail_spark_texture SDATA(bomb_trail_spark_texture);
 /* Bomb: one frame. In the hand it hangs on the glove, glows slowly and shows where it would come down. Thrown, it spins
    and turns red, and leaves sparks behind. It goes off on what it hits, or after five seconds; in water it sinks first.
    The blast throws burning pieces, fire and light, or splashes if it is under water, and hurts what is round it for
-   another 15 frames in a ring that grows to 2.5 (5.5 for the gold one). */
+   another 15 ticks in a ball that grows to 2.5 (5.5 for the gold one). */
 void bomb_update(Moby *m) {
     FlashLight flash = bomb_blast_fx;
     Vec4 delta;
@@ -1270,12 +1264,14 @@ void bomb_update(Moby *m) {
     Vec4 part;
     BombVars *vars;
 
+    /* The way of the blast: up, or later off the wall that it hits. */
     away.q = 0;
     away.f[2] = g_frame_time * 2.0f;
     blast_velocity.q = away.q;
     away.q = 0;
     away.f[2] = 1.0f;
     vars = (BombVars *)m->pvars;
+    /* In the hand it goes with the glove, and hides with the hero. */
     if ((g_hero.items[0].moby == 0 || g_hero.items[0].moby->oclass != MOBY_CLASS_BOMB_GLOVE) &&
         m->state == BOMB_IN_HAND) {
         DeleteMoby(m);
@@ -1291,6 +1287,7 @@ void bomb_update(Moby *m) {
         m->flags &= ~(MOBY_NO_ANIM | MOBY_HIDDEN);
     }
     if (vars->owner->oclass == MOBY_CLASS_BOMB_GLOVE && vars->released == 0 && FastVecLength(&vars->velocity) > 0.0f) {
+        /* On ground that moves, first try a landing on it; else show the mark on ground that stands still. */
         if (g_hero.ground_moby == 0 || get_moby_ride(g_hero.ground_moby) == 0) {
             predict_throw_landing(vars, m, PREDICT_ANY);
         } else if (predict_throw_landing(vars, m, PREDICT_MOVING_GROUND) == 0) {
@@ -1304,6 +1301,7 @@ void bomb_update(Moby *m) {
         int green;
         int blue;
 
+        /* In half a second it turns from grey to red. */
         pale.q = 0;
         pale.f[0] = 128.0f;
         pale.f[1] = 128.0f;
@@ -1319,6 +1317,7 @@ void bomb_update(Moby *m) {
             if ((level_frame_counter & 7) == 0) {
                 int i;
 
+                /* Every eighth frame, sparks behind it. */
                 for (i = 0; i < bomb_trail_spark_count; i++) {
                     Vec4 velocity;
                     Vec4 velocity2;
@@ -1340,12 +1339,12 @@ void bomb_update(Moby *m) {
                                            random_float_between(0.0f, 1.0f));
                     color_end = FastTweenColor(bomb_trail_spark_upper_color_a, bomb_trail_spark_upper_color_b,
                                                random_float_between(0.0f, 1.0f));
-                    frames_a = truncate_float_to_s32(multiply_global_factor(
+                    frames_a = truncate_float_to_s32(scale_by_frame_scale_sq(
                         (float)bomb_trail_spark_ticks1 * random_float_between(0.0f, 1.0f) + 1.0f));
-                    frames_b = truncate_float_to_s32(multiply_global_factor(
+                    frames_b = truncate_float_to_s32(scale_by_frame_scale_sq(
                         (float)bomb_trail_spark_ticks2 *
                         (random_float_between(-bomb_trail_spark_time_jitter, bomb_trail_spark_time_jitter) + 1.0f)));
-                    frames_c = truncate_float_to_s32(multiply_global_factor(
+                    frames_c = truncate_float_to_s32(scale_by_frame_scale_sq(
                         (float)bomb_trail_spark_ticks3 *
                         (random_float_between(-bomb_trail_spark_time_jitter, bomb_trail_spark_time_jitter) + 1.0f)));
                     velocity2.f[2] -= bomb_trail_spark_gravity * g_frame_time_sq * (float)frames_b;
@@ -1361,6 +1360,7 @@ void bomb_update(Moby *m) {
             m->rot.y = FastAddRots(m->rot.y, g_frame_time * DEG(450));
             qcopy_nc(&last_pos, &m->pos);
             FastVecAdd(&m->pos, &m->pos, &vars->velocity);
+            /* Its fall; ten times slower under water, with a bubble now and then. */
             if (vars->water_frames == 0) {
                 vars->velocity.f[2] -= g_frame_time_sq * BOMB_GRAVITY;
             } else {
@@ -1369,7 +1369,7 @@ void bomb_update(Moby *m) {
                     float surface = resolve_camera_surface_height((float *)&m->pos, &hit);
 
                     FastVecScale(&hit, &vars->velocity, 0.25f);
-                    spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                    spawn_bubble_particle(&m->pos, &hit, random_float_between(0.05f, 0.1f) * PART_SIZE_ONE, surface);
                 }
             }
             hit.source = m;
@@ -1379,24 +1379,26 @@ void bomb_update(Moby *m) {
                 hit.flags |= 1;
             }
             hit.has_push = 1;
+            /* A direct hit does 2 damage. */
             hit.damage = 2.0f;
             qcopy(&hit, &vars->velocity);
             vec_set_length_xy(&hit, &hit, 1.0f);
             hit.push.f[2] = 1.0f;
             hit.push.f[3] = HIT_PUSH_MARK;
-            hit.kind = 2;
+            hit.kind = HIT_KIND_BOMB;
             hit.source_class = m->oclass;
             hit.strength = 1;
             if (vars->water_frames != 0) {
                 vars->water_frames++;
             }
-            if (coll_line(&last_pos, &m->pos, 16, (int)m, (int)&hit)) {
+            if (coll_line(&last_pos, &m->pos, COLL_BOTH_SIDES, (int)m, (int)&hit)) {
                 if (vars->water_frames == 0 && CollType() == GROUND_WATER && vars->velocity.f[2] < 0.0f) {
                     Vec4 p;
                     Vec4 vel;
                     Moby *splash;
                     int i;
 
+                    /* Into the water: waves, a splash and drops. */
                     pool_splash(water_patches, water_patch_count, 1, m->pos.x, m->pos.y, 0.5f, -0.35f);
                     vars->water_frames = 1;
                     clear_u64_value(vars->velocity.f);
@@ -1421,23 +1423,24 @@ void bomb_update(Moby *m) {
                     }
                 } else if (vars->water_frames != 0 || CollType() != GROUND_WATER) {
                     if (HIT_MOBY != 0) {
+                        /* A moby, but not the hero or the glove in the first ten ticks: it goes off. */
                         if ((HIT_MOBY != g_hero.moby && HIT_MOBY != vars->owner) ||
                             vars->fuse < scale_ticks(300) - scale_ticks(10)) {
                             if ((int)HIT_MOBY->update != bomb_hit_skip_update_fn ||
                                 HIT_MOBY->oclass == MOBY_CLASS_METROPOLIS_TRAIN_LOCOMOTIVE) {
                                 CollisionHit *found = &coll_hit_result;
 
-                                m->command = 1;
+                                m->command = BOMB_GOES_OFF;
                                 qcopy(&m->pos, &found->point);
                                 reflect_vector(&blast_velocity, &vars->velocity, &found->normal);
                                 vec_scale_to_length(&blast_velocity, &blast_velocity, g_frame_time * 2.0f);
                                 vec_scale_to_length(&away, &found->normal, 1.0f);
                             }
                         }
-                    } else if (coll_hit_result.unk1C > 0) {
+                    } else if (coll_hit_result.surface > 0) {
                         CollisionHit *found = &coll_hit_result;
 
-                        m->command = 1;
+                        m->command = BOMB_GOES_OFF;
                         qcopy(&m->pos, &found->point);
                         reflect_vector(&blast_velocity, &vars->velocity, &found->normal);
                         vec_scale_to_length(&blast_velocity, &blast_velocity, g_frame_time * 2.0f);
@@ -1445,10 +1448,11 @@ void bomb_update(Moby *m) {
                     }
                 }
             } else if (FastDecTimer(&vars->fuse)) {
-                m->command = 1;
+                m->command = BOMB_GOES_OFF;
                 FastVecAdd(&blast_velocity, &blast_velocity, &vars->velocity);
             }
             if (m->command != 0) {
+                /* The blast. Under water for less than 20 ticks it still counts as in the air. */
                 float scale = IntToFloat(gold_weapon_purchased[ITEM_BOMB_GLOVE]) + 1.0f;
                 float distance;
                 Vec4 way;
@@ -1457,20 +1461,27 @@ void bomb_update(Moby *m) {
                 FastVecScale(&blast_velocity, &blast_velocity, scale);
                 FastVecSub(&delta, g_debug_camera, &m->pos);
                 distance = FastVecLength(&delta);
+                /* 2 damage at once within 0.5, 1 for the gold one; BOMB_BLAST does the rest. */
                 if (vars->water_frames < scale_ticks(20)) {
                     int n;
 
-                    n = coll_sphere_mobys_v(&m->pos, 16, m, 0, scale * 0.5f);
+                    n = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, scale * 0.5f);
                     way = *(Vec4 *)&m->pos;
-                    SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, 2, 1, 2.0f, 1.0f,
-                                             1.0f);
+                    SendRadialMessageToMobys(m, &way, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, HIT_KIND_BOMB, 1,
+                                             2.0f, 1.0f, 1.0f);
                     m->state = BOMB_BLAST;
                 }
-                if (free_moby_slot_count > 50) {
-                    for (i = 0; i < 10; i++) {
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* there it always throws all of them */
+                if (free_moby_slot_count > 50)
+#endif
+                {
+                    int k;
+
+                    for (k = 0; k < 10; k++) {
                         Vec4 t;
                         float along;
 
+                        /* Pieces that fly along the wall and off it. */
                         t.q = 0;
                         t.f[0] = random_float_between(-1.0f, 1.0f);
                         t.f[1] = random_float_between(-1.0f, 1.0f);
@@ -1495,8 +1506,13 @@ void bomb_update(Moby *m) {
                     int blue;
                     int count;
 
-                    if (free_moby_slot_count > 20) {
-                        for (i = 0; i < 4; i++) {
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
+                    if (free_moby_slot_count > 20)
+#endif
+                    {
+                        int k;
+
+                        for (k = 0; k < 4; k++) {
                             float along;
 
                             t.q = 0;
@@ -1520,6 +1536,7 @@ void bomb_update(Moby *m) {
                     t.f[1] = random_float_between(-1.0f, 1.0f);
                     t.f[2] = random_float_between(-1.0f, 1.0f);
                     way.q = t.q;
+                    /* One piece that flies past the camera. */
                     delta.f[2] += distance * 0.5f;
                     vec_scale_to_length(&way, &way, distance / 5.0f * g_frame_time);
                     vec_scale_to_length(&delta, &delta, distance * 2.0f * g_frame_time);
@@ -1528,6 +1545,7 @@ void bomb_update(Moby *m) {
                     SpawnFallingSpark((char *)&m->pos, (char *)&way,
                                       random_int_between(scale_ticks(60), scale_ticks(90)), 1,
                                       gold_weapon_purchased[ITEM_BOMB_GLOVE]);
+                    /* Fire: less of it and slower close to the camera. */
                     if (distance < 6.0f) {
                         count = truncate_float_to_s32(distance) + 1;
                     } else {
@@ -1550,6 +1568,7 @@ void bomb_update(Moby *m) {
                                             scale * 400000.0f, random_int_between(scale_ticks(15), scale_ticks(20)),
                                             random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, speed);
                     }
+                    /* Balls of light in five shades, two of them only far away. */
                     if (distance > 9.0f) {
                         int r;
                         int green;
@@ -1582,6 +1601,7 @@ void bomb_update(Moby *m) {
                 if (vars->water_frames >= scale_ticks(20)) {
                     float surface;
 
+                    /* Deep under water: 150 bubbles. */
                     m->pos.z += 1.0f;
                     surface = resolve_camera_surface_height((float *)&m->pos, &way);
                     m->pos.z -= 1.0f;
@@ -1599,7 +1619,8 @@ void bomb_update(Moby *m) {
                             u.q = t.q;
                             vec_scale_to_length(&u, &u,
                                                 scale * random_float_between(g_frame_time * 4.0f, g_frame_time * 8.0f));
-                            spawn_bubble_particle(&m->pos, &u, random_float_between(0.05f, 0.1f) * 210000.0f, surface);
+                            spawn_bubble_particle(&m->pos, &u, random_float_between(0.05f, 0.1f) * PART_SIZE_ONE,
+                                                  surface);
                         }
                     }
                 }
@@ -1615,7 +1636,7 @@ void bomb_update(Moby *m) {
                 if (vars->water_frames != 0) {
                     float water_z;
                     float ground_z;
-                    /* Water colour, and the tick count spawn_ember_particle stores in each droplet. */
+                    /* The colour of water. */
                     int red = 96;
                     int green = 96;
                     int blue = 127;
@@ -1627,7 +1648,8 @@ void bomb_update(Moby *m) {
                     way = *(Vec4 *)&m->pos;
                     way.f[2] += 3.5f;
                     water_z = probe_ground_height(&way, 0, 0.5f);
-                    ground_z = probe_ground_height_flag20(&way);
+                    ground_z = probe_ground_height_under_water(&way);
+                    /* In shallow water: 100 drops and 20 clouds of spray above it. */
                     if (water_z != ground_z && water_z - ground_z < 1.2f) {
                         Vec4 velocity2;
                         Vec4 w;
@@ -1681,7 +1703,7 @@ void bomb_update(Moby *m) {
                 gCameraLvl.shake[0].amplitude = BLAST_SHAKE(distance, 0.4f - 20.0f * 0.0175f);
                 gCameraLvl.shake[0].frames = scale_ticks(25);
                 fast_vec_dist(&m->pos, g_hero.motion.pos.f);
-                mine_camera_blast(&flash, &m->pos, 0, 0);
+                spawn_flash_light(&flash, &m->pos, 0, 0);
                 if (m->state != BOMB_BLAST) {
                     DeleteMoby(m);
                     return;
@@ -1691,6 +1713,7 @@ void bomb_update(Moby *m) {
     } else if (m->state != BOMB_BLAST) {
         int light;
 
+        /* In the hand its light goes up and down. */
         vars->glow_timer++;
         light = truncate_float_to_s32(FastSin(normalize_angle((float)vars->glow_timer * 0.068f)) * 96.0f) + 159;
         m->glow_color = (light << 16) | (0xFF << 24) | (light << 8) | light;
@@ -1701,16 +1724,20 @@ void bomb_update(Moby *m) {
         int n;
 
         m->flags |= MOBY_NO_ANIM | MOBY_HIDDEN;
-        r = interpolate_scalar_linear(0.5f, (IntToFloat(gold_weapon_purchased[ITEM_BOMB_GLOVE]) + 1.0f) * 3.0f - 0.5f,
-                                      IntToFloat(m->command) / (float)scale_ticks(15));
-        n = coll_sphere_mobys_v(&m->pos, 16, m, 0, r);
+        /* The ball gets wider for 15 ticks, which Moby.command counts. All in it get a hit each frame;
+           MobyTargetInfo.hit_timer lets only one of them count. */
+        r = lerp_float(0.5f, (IntToFloat(gold_weapon_purchased[ITEM_BOMB_GLOVE]) + 1.0f) * 3.0f - 0.5f,
+                       IntToFloat(m->command) / (float)scale_ticks(15));
+        n = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, r);
         p = *(Vec4 *)&m->pos;
-        SendRadialMessageToMobys(m, &p, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, 2, 1, 2.0f, 1.0f, 1.0f);
+        SendRadialMessageToMobys(m, &p, coll_sphere_moby_hits, n, 0, HIT_FROM_HERO, HIT_KIND_BOMB, 1, 2.0f, 1.0f, 1.0f);
         if (++m->command > scale_ticks(15)) {
             DeleteMoby(m);
         }
     }
 }
+
+/* ---- Pieces of explosions and crates ---- */
 
 /* FallingSpark: a burning piece of an explosion */
 typedef struct FallingSparkVars {
@@ -1753,6 +1780,7 @@ char *SpawnFallingSpark(char *pos, char *velocity, int life, int has_trail, int 
     return (char *)m;
 }
 
+/* KEPT: as BlastColors. */
 typedef struct SparkColors {
     int color[4];
 } SparkColors;
@@ -1880,11 +1908,11 @@ void nanotech_crate_fragment_update(Moby *m) {
     m->rot.y = FastAddRots(m->rot.y, vars->u.spin[1]);
     m->rot.z = FastAddRots(m->rot.z, vars->u.spin[2]);
     switch (m->state) {
-        case 0:
+        case MOBY_STARTS:
             if (m->pos.z < vars->start_z - 3.0f) {
-                m->state = 1;
+                m->state = MOBY_RUNS;
             } else if (FastDecTimer(&vars->timer) != 0 && vars->bounces != 0) {
-                if (coll_sphere(vars->radius, pos, 2, 0) != 0) {
+                if (coll_sphere(vars->radius, pos, COLL_NO_SHAPES, 0) != 0) {
                     char *normal = coll_hit_normal;
                     float zero;
                     if (FastVecDot(velocity, normal) < (zero = 0.0f)) {
@@ -1903,7 +1931,7 @@ void nanotech_crate_fragment_update(Moby *m) {
                 }
             }
             break;
-        case 1: {
+        case MOBY_RUNS: {
             int alpha;
             m->scale = m->scale * crate_fragment_shrink_factor_gp;
             alpha = m->alpha;
@@ -1916,6 +1944,8 @@ void nanotech_crate_fragment_update(Moby *m) {
         }
     }
 }
+
+/* ---- Missile of the Devastator ---- */
 
 /* The Devastator fires a missile at `target`, or straight ahead if that is 0: first the way that `yaw` and `pitch` say,
    later towards aim_yaw and aim_pitch. A target that asks for a fast missile also gets one that flies twice as far. If
@@ -1953,6 +1983,7 @@ unsigned char *spawn_devastator_missile(Moby *owner, Vec4 *pos, Moby *target, fl
         if (target != 0) {
             info = get_moby_target_info_lvl(target);
             if (info != 0) {
+                /* The target can see it coming. */
                 info->flags |= MOBY_INFO_MISSILE_COMES;
                 if (info->no_aim_ahead) {
                     vars->aims_ahead = 0;
@@ -1973,11 +2004,13 @@ unsigned char *spawn_devastator_missile(Moby *owner, Vec4 *pos, Moby *target, fl
             vars->aim_height = aim_height;
             vars->aim_pos.z += aim_height;
         }
+        /* On ground that moves it goes along with the hero for a second, else for 15 ticks. */
         ground_speed = FastVecLength(&g_hero.motion.platform_carry);
         frames = scale_ticks(g_frame_time * 0.1f < ground_speed ? 60 : 15);
         vars->carry_frames = frames;
         vars->carry_timer = frames;
-        if (owner != 0 && owner->state != 254 && owner->state != 253) {
+        /* A wall between the weapon and the start. */
+        if (owner != 0 && owner->state != MOBY_FREE && owner->state != MOBY_DELETED) {
             from.q = ((Vec4 *)&owner->pos)->q;
         } else {
             qcopy(&from, &g_hero.motion.pos);
@@ -1985,7 +2018,7 @@ unsigned char *spawn_devastator_missile(Moby *owner, Vec4 *pos, Moby *target, fl
         }
         from.f[2] = pos->f[2];
         if (coll_line(&from, pos, 0, (int)g_hero.moby, 0)) {
-            m->command = 1;
+            m->command = MISSILE_HIT_WALL;
             qcopy(&m->pos, collision_hit_point);
         }
         moby_build_matrix(m);
@@ -1996,7 +2029,7 @@ unsigned char *spawn_devastator_missile(Moby *owner, Vec4 *pos, Moby *target, fl
 }
 extern float g_frame_scale_sq MACRO_ADDR;
 
-/* How far a missile of the Devastator gets in its first n frames. */
+/* How far something gets in n frames that eases from rest to the speed of the Devastator missile. */
 float calculate_eased_step_sum(int n) {
     float way = 0.0f;
     float speed = 0.0f;
@@ -2009,9 +2042,11 @@ float calculate_eased_step_sum(int n) {
 }
 
 
-/* After it bounced, the gold missile looks for another target: the nearest creature within 40 that it can see, apart
-   from `skip`, the one it just hit. One that stands right in front of the hero ends the search.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002aa670.c, FUN_L00_002affa8. */
+/* After it bounced, the gold missile looks for another target: the nearest creature within 40 with no wall between
+   it and the camera, apart from `skip`, the one it just hit. One within 2.5 of the missile that is in front of the hero
+   ends the search without a target.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002aa670.c, FUN_L00_002affa8. */
 void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Moby *skip) {
     Vec4 pos;
     Vec4 ahead;
@@ -2068,6 +2103,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
         other_yaw = fast_atan2(pos.f[0] - missile->pos.x, pos.f[1] - missile->pos.y);
         other_pitch = fast_atan2(vec_distance_xy(missile_pos, &pos), pos.f[2] - missile->pos.z);
         distance = fast_vec_dist(missile_pos, &pos);
+        /* A creature close to the missile and in front of the hero ends the search. */
         if (distance < 2.5f) {
             Moby *hero_moby = hero->moby;
             if (FastDiffRots(hero_moby->rot.z, fast_atan2(other->pos.x - hero->motion.pos.f[0],
@@ -2089,7 +2125,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
             FastArcSin(angle / distance);
         }
         aims_ahead = 1;
-        if (coll_line(g_debug_camera, &pos, 6, missile, 0) != 0) {
+        if (coll_line(g_debug_camera, &pos, COLL_NO_SHAPES | COLL_MOVES, missile, 0) != 0) {
             Moby *hit = HIT_MOBY;
             if (hit == 0 || hit != other)
                 aims_ahead = 0;
@@ -2097,6 +2133,7 @@ void select_gold_devastator_missile_target(Moby *missile, MissileVars *vars, Mob
             nearest = distance;
             pitch = -other_pitch;
             yaw = other_yaw;
+            /* Each target gets only one missile. */
             if (find_homing_missile_by_target(other) != 0)
                 goto next;
             z = 0.5f;
@@ -2144,13 +2181,13 @@ extern int coll_line_v(void *, void *, int, void *, void *) __asm__("func_L00_00
 
 extern void debris_r(void *, void *, int, int, float, int) __asm__("func_L00_0026B368");
 
-/* Missile of the Devastator: one frame.
-   It speeds up and turns towards its target, or towards the point where the two will meet if the target allows that. In
-   the first moments it also moves along with the hero, if their ground moves. It bursts on what it hits, or when it is
-   too old or too far away (then the normal one just goes). The gold one bursts twice as big, bounces off and looks for
-   another target, twice. When the console is busy there is less of everything.
-   KEPT: the three early ends are written out in full; with one shared end the code is different. */
-void gold_devastator_missile_update(Moby *m) {
+/* Missile of the Devastator: one frame. It speeds up and turns towards its target, or towards the point where the two
+   will meet if the target allows that. For 15 ticks it also moves along with the hero, for 60 if their ground moves. It
+   bursts on what it hits, or when it is too old or too far away (then the normal one just goes). The gold one bursts
+   twice as big, bounces off and looks for another target, until its third burst within 90 ticks. When the console is
+   busy there is less of everything. KEPT: the three early ends are written out in full; with one shared end the code is
+   different. */
+void devastator_missile_update(Moby *m) {
     FlashLight effect = l00_devastator_missile_camera_blast_parameters;
     FlashLight gold_effect = l00_gold_devastator_missile_camera_blast_parameters;
     Vec4 camera_delta;
@@ -2180,6 +2217,7 @@ void gold_devastator_missile_update(Moby *m) {
     normal.f[2] = 1.0f;
     vars = (MissileVars *)m->pvars;
     target = vars->target;
+    /* The console is busy: fewer pictures. */
     if (cpu_frame_load > 0.9f || level_draw_frame_load > 0.9f)
         reduced = 1;
     vars->speed = vars->speed + (vars->full_speed - vars->speed) / 10.0f * g_frame_scale_sq;
@@ -2195,6 +2233,7 @@ void gold_devastator_missile_update(Moby *m) {
     size = IntToFloat(gold_weapon_purchased[ITEM_DEVASTATOR]) + 1.0f;
     if (target && vars->life < scale_ticks(300) - scale_ticks(5) && (signed char)target->state >= 0) {
         float time = 0.0f;
+        /* Where to turn: not in the first 5 ticks. Then to the target, or to where the two will meet. */
         qcopy(&phase.vectors.target, &target->pos);
         phase.vectors.target.f[2] += vars->aim_height;
         FastVecSub(&phase.hit.push, &phase.vectors.target, &m->pos);
@@ -2239,6 +2278,7 @@ void gold_devastator_missile_update(Moby *m) {
             pitch = -fast_atan2(vector_length_xy(&phase.hit.push), phase.hit.push.f[2]);
         }
     } else {
+        /* No target: the way that the weapon gave. */
         if (vars->life < scale_ticks(300) - scale_ticks(5)) {
             yaw = vars->yaw;
             pitch = vars->pitch;
@@ -2258,9 +2298,11 @@ void gold_devastator_missile_update(Moby *m) {
         m->rot.y = SpringTurn(&vars->pitch_velocity, m->rot.y, pitch, g_frame_time_sq * DEG(360),
                               g_frame_time_sq * DEG(180), g_frame_time * DEG(270));
     }
+    /* coll_hit_result.normal: what it bounces off when it hits nothing. */
     BuildSphericalOffset(&motion, vars->speed, m->rot.z, -m->rot.y);
     vec_scale_to_length(&coll_hit_result.normal, &motion, 1.0f);
     FastVecScale(&coll_hit_result.normal, &coll_hit_result.normal, -1.0f);
+    /* A cloud, a flame and a spark behind it. */
     if (!reduced || !(level_frame_counter & 1)) {
         unsigned char *p;
         phase.vectors.relative.q = 0;
@@ -2277,7 +2319,7 @@ void gold_devastator_missile_update(Moby *m) {
                     -0.0002f, 0.0f);
         if (p) {
             unsigned char texture = *part_type23_textures;
-            p[3] = 68;
+            p[3] = PART_BLENDS;
             p[2] = texture;
         }
         smoke_r(&m->pos, &phase.hit.push, scale_ticks(7), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
@@ -2300,6 +2342,7 @@ void gold_devastator_missile_update(Moby *m) {
         DeleteMoby(m);
         return;
     }
+    /* A direct hit does 3 damage. */
     phase.hit.source = m;
     phase.hit.flags = HIT_FROM_HERO;
     phase.hit.damage = 3.0f;
@@ -2308,17 +2351,18 @@ void gold_devastator_missile_update(Moby *m) {
     vec_set_length_xy(&phase.hit.push, &phase.hit.push, 1.0f);
     phase.hit.push.f[2] = 1.0f;
     phase.hit.push.f[3] = HIT_PUSH_MARK;
-    phase.hit.kind = 3;
+    phase.hit.kind = HIT_KIND_BLAST;
     phase.hit.source_class = m->oclass;
     phase.hit.strength = 1;
     if (coll_line_v(&previous, &m->pos, 0, g_hero.moby, &phase.hit)) {
         CollisionHit *hit = &coll_hit_result;
         Vec4 *hit_normal;
         if (hit->moby) {
+            /* A moby: not the hero, nor the one that it bounced off. */
             if ((Moby *)hit->moby != g_hero.moby && (Moby *)hit->moby != vars->owner) {
-                m->command = 2;
+                m->command = MISSILE_HIT_MOBY;
                 qcopy(&m->pos, &hit->point);
-                FastVecSub(&surface_motion, &hit->velocity_end, &hit->velocity_start);
+                FastVecSub(&surface_motion, &hit->corner_0, &hit->corner_1);
                 hit_normal = &hit->normal;
                 skip = m;
                 vec_scale_to_length(&surface_motion, &surface_motion, 1.0f);
@@ -2326,10 +2370,10 @@ void gold_devastator_missile_update(Moby *m) {
                 vec_scale_to_length(&blast_velocity, &blast_velocity, g_frame_time + g_frame_time);
                 vec_scale_to_length(&normal, hit_normal, 1.0f);
             }
-        } else if (hit->unk1C > 0) {
-            m->command = 1;
+        } else if (hit->surface > 0) {
+            m->command = MISSILE_HIT_WALL;
             qcopy(&m->pos, &hit->point);
-            FastVecSub(&surface_motion, &hit->velocity_end, &hit->velocity_start);
+            FastVecSub(&surface_motion, &hit->corner_0, &hit->corner_1);
             hit_normal = &hit->normal;
             vec_scale_to_length(&surface_motion, &surface_motion, 1.0f);
             reflect_vector(&blast_velocity, &motion, hit_normal);
@@ -2346,15 +2390,16 @@ void gold_devastator_missile_update(Moby *m) {
             DeleteMoby(m);
             return;
         }
-        m->command = 1;
+        m->command = MISSILE_HIT_WALL;
         FastVecAdd(&blast_velocity, &blast_velocity, &motion);
     }
-    if (m->command) {
+    if (m->command != MISSILE_FLIES) {
         float distance, near_adjust;
         int particles;
         int particle_reduction;
         int i, j;
-        int hit = coll_sphere_mobys_v(&m->pos, 16, m, 0, (size + size));
+        /* The blast: 3 damage within 2, 4 for the gold one; not for the missile itself (`skip`). */
+        int hit = coll_sphere_mobys_v(&m->pos, COLL_BOTH_SIDES, m, 0, (size + size));
         particles = 10;
         predicted = *(Vec4 *)&m->pos;
         SendRadialMessageToMobys(m, &predicted, coll_sphere_moby_hits, hit, (int)skip, HIT_FROM_HERO, 3, 1, 3.0f, 1.0f,
@@ -2384,8 +2429,9 @@ void gold_devastator_missile_update(Moby *m) {
         }
         {
             int remaining;
+            /* Sparks: a ring along the wall, or all round after a moby. */
             for (remaining = 0; remaining < particles; remaining++) {
-                if (m->command == 1) {
+                if (m->command == MISSILE_HIT_WALL) {
                     float a = random_angle_radians();
                     matrix4_scale(rotation_part, basis_squared, 1.0f - FastCos(a));
                     matrix4_scale(diagonal, basis, FastSin(a));
@@ -2425,6 +2471,7 @@ void gold_devastator_missile_update(Moby *m) {
         }
         FastVecSub(&camera_delta, g_debug_camera, &m->pos);
         distance = FastVecLength(&camera_delta);
+        /* One piece that flies past the camera. */
         camera_delta.f[2] += distance * 0.5f;
         vec_scale_to_length(&predicted, &predicted, distance / 5.0f * g_frame_time * size);
         vec_scale_to_length(&camera_delta, &camera_delta, (distance + distance) * g_frame_time);
@@ -2432,6 +2479,7 @@ void gold_devastator_missile_update(Moby *m) {
         clamp_vec_length(&predicted, &predicted, g_frame_time * 10.0f);
         SpawnFallingSpark((char *)&m->pos, (char *)&predicted, random_int_between(scale_ticks(60), scale_ticks(90)), 0,
                           0);
+        /* Fire: less of it and slower close to the camera. */
         if (distance < 6.0f)
             j = truncate_float_to_s32(distance) / 2;
         else
@@ -2476,10 +2524,12 @@ void gold_devastator_missile_update(Moby *m) {
             c = swap_packed_color_channels(color.color[random_integer_below(6)],
                                            gold_weapon_purchased[ITEM_DEVASTATOR]);
             f = swap_packed_color_channels(fade.color[random_integer_below(6)], gold_weapon_purchased[ITEM_DEVASTATOR]);
+            /* Dots of fire around it. */
             debris_scale = size * 200000.0f;
             life = random_int_between(scale_ticks(20), scale_ticks(35)) - particle_reduction * 10;
             debris_r(&m->pos, &v, c, f, debris_scale, life);
         }
+        /* Balls of light, two of them only far away. */
         if (cpu_frame_load < 0.95f && distance > 9.0f) {
             int c = 127, f = 127;
             if (gold_weapon_purchased[ITEM_DEVASTATOR]) {
@@ -2507,10 +2557,12 @@ void gold_devastator_missile_update(Moby *m) {
         Moby_PlaySound(0, 0, (int)m);
         if (!reduced) {
             if (gold_weapon_purchased[ITEM_DEVASTATOR])
-                mine_camera_blast(&gold_effect, &m->pos, 0, 0);
+                spawn_flash_light(&gold_effect, &m->pos, 0, 0);
             else
-                mine_camera_blast(&effect, &m->pos, 0, 0);
+                spawn_flash_light(&effect, &m->pos, 0, 0);
         }
+        /* The normal one is over. The gold one bursts three times; the count starts again 90 ticks after
+           the first burst. */
         vars->bounce_count++;
         if (!gold_weapon_purchased[ITEM_DEVASTATOR] || vars->bounce_count == 3) {
             moby_index_list_remove(m, active_homing_missiles);
@@ -2519,6 +2571,7 @@ void gold_devastator_missile_update(Moby *m) {
         }
         {
             Vec4 bounce[2];
+            /* It bounces, from just off the wall, and looks for the next target. */
             vars->target = 0;
             m->command = 0;
             vec_scale_to_length(&coll_hit_result.normal, &coll_hit_result.normal, 1.0f);
@@ -2541,9 +2594,9 @@ void gold_devastator_missile_update(Moby *m) {
         vars->bounce_count = 0;
 }
 
-/* Counts a byte down: 0 it still runs, 2 it got to 0 just now, 1 it was 0 already. The shared name of this function
-   says something else. */
+/* ---- Smoke of the Devastator ---- */
 
+/* Adds `share` of how the hero moves to `way`: by itself, and with the ground that it stands on. */
 #define SMOKE_WITH_MOTION(way, share)                           \
     FastVecScale(&ahead, &g_hero.motion.displacement, share);   \
     ahead.f[2] = 0.0f;                                          \
@@ -2554,14 +2607,14 @@ void gold_devastator_missile_update(Moby *m) {
 
 /* For a moment after a shot (Moby.command frames) smoke and sparks come out of the Devastator, along with the hero.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002aa670.c, FUN_L00_002b1af0. */
-void emit_object_offset_particles(Moby *m) {
+void emit_devastator_smoke(Moby *m) {
     Vec4 ahead;
     Vec4 offset;
     Vec4 pos;
     Vec4 velocity;
     int i, j;
     int frame;
-    if (m->command == 0)
+    if (m->command == MISSILE_FLIES)
         return;
     offset.q = 0;
     ahead.q = 0;
@@ -2598,8 +2651,9 @@ extern Vec4 l00_object_offset_burst_reference_direction; /* g_hero.basis[2] */
 #define HERO_ON_MOVING_GROUND (*(int *)((char *)&l00_object_offset_burst_reference_direction - 864)) /* (assumed) */
 
 /* The flash at the back of the Devastator as it fires: 24 clouds of smoke in a ring and 6 sparks. It also starts the
-   smoke of emit_object_offset_particles, for five frames.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002aa670.c, FUN_L00_002b1de0. */
+   smoke of emit_devastator_smoke, for five frames.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002aa670.c, FUN_L00_002b1de0. */
 void emit_object_offset_particle_burst(Moby *m) {
     Vec4 velocity;
     Vec4 offset;

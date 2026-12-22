@@ -11,4 +11,11 @@ typedef struct {
     int vsync_handler_id; /* 0x0C */
 } GsGParam;
 
+/* sceGsResetGraph: what it does */
+enum GsResetMode {
+    GS_RESET_ALL = 0,
+    GS_RESET_FIFO = 1, /* only empties the FIFO */
+    GS_RESET_OUTPUT = 5 /* only sets the output */
+};
+
 #endif /* CORE_GS_GPARAM_H */

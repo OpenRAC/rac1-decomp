@@ -10,11 +10,4 @@ typedef struct {
     float f[4];
 } FogPreset;
 
-typedef struct {
-    float v[4][4];
-    int rgba[4];
-    float uv[4][2];
-    long gs[4];
-} QuadPkt;
-
 #endif /* STRUCTS_LEVEL_RECORDS_H */

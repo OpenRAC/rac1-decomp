@@ -3,7 +3,7 @@
 void func_E1_L00_00234718(char *obj) {
     float f20 = hero_scale;
     Manip *s0;
-    if (cinematic_mode == 6) {
+    if (level_game_mode == GAME_MODE_SPACE) {
         if (1.33f < f20)
             f20 = 1.33f;
     }

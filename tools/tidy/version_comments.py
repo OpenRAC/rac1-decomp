@@ -19,7 +19,7 @@ import version_src  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = pe.ROOT
-LABEL = {"pal_v1": "PAL v1.00", "us": "US", "jp": "JP"}
+LABEL = {"pal_v1": "PAL v1.00", "us": "US", "jp": "JP", "us_pal_v1": "US and PAL v1.00"}
 
 
 def comment(key, shared, own):
@@ -32,7 +32,7 @@ def comment(key, shared, own):
 
 def main():
     write, total = "--write" in sys.argv, 0
-    for key in LABEL:
+    for key in ("pal_v1", "us", "jp"):
         v = versions.get(key)
         for name, path in version_src.overrides(v).items():
             text = path.read_text()
@@ -44,7 +44,8 @@ def main():
                         if line[:1].isalpha() and "(" in line and not line.startswith(("extern", "typedef", "struct {"))
                         and ";" not in line and ratchets.uncommented_functions("\n".join(lines[i:])) == 1
                         and ratchets.uncommented_functions("\n".join(lines[i + 1:])) == 0)
-            note = comment(key, version_src.shared_file(v, path).as_posix(), name.startswith(f"func_{v.tag}_"))
+            folder = path.relative_to(ROOT / "src/versions").parts[0]
+            note = comment(folder, version_src.shared_file(v, path).as_posix(), name.startswith(f"func_{v.tag}_"))
             lines[head:head] = note.rstrip("\n").split("\n")
             total += 1
             if write:

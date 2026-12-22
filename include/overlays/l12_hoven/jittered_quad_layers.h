@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void draw_hoven_jittered_quad_layers(void);
+extern void draw_electric_barrier(void);
 
 #endif /* OVERLAYS_L12_HOVEN_JITTERED_QUAD_LAYERS_H */

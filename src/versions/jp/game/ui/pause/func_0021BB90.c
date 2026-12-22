@@ -18,8 +18,8 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
             }
         } else {
             fade_timer = menu->data.list.items[entry_index].fade_timer;
-            if (scale_game_frame_count(D_001602B4_1BB90) < fade_timer) {
-                menu->data.list.items[entry_index].fade_timer = scale_game_frame_count(D_001602B4_1BB90);
+            if (scale_game_frame_count(menu_fade_duration) < fade_timer) {
+                menu->data.list.items[entry_index].fade_timer = scale_game_frame_count(menu_fade_duration);
             }
             menu->data.list.items[entry_index].fade_timer = menu->data.list.items[entry_index].fade_timer > 0
                                                                 ? menu->data.list.items[entry_index].fade_timer - 1
@@ -56,7 +56,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 break;
             case LIST_SAVES:
                 Moby_PlaySound(0, 17, menu->moby);
-                menu_system.unk150 = 0;
+                menu_system.card_loads = 0;
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_SAVE) & ~CARD_FLAG_LOAD;
                 mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
                 break;
@@ -64,7 +64,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
                 Moby_PlaySound(0, 17, menu->moby);
                 mode_freeze_flags = (mode_freeze_flags | CARD_FLAG_LOAD) & ~CARD_FLAG_SAVE;
                 mode_freeze_init(FREEZE_CARD, menu->data.list.items[menu->data.list.selected].param.value, 0);
-                menu_system.unk150 = 1;
+                menu_system.card_loads = 1;
                 break;
             case LIST_PLAYS_SCENE:
                 message_index = menu->data.list.items[menu->data.list.selected].param.half.hi;
@@ -116,7 +116,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
     }
     previous_selection = menu->data.list.selected;
     flags = menu->data.list.flags;
-    if (flags & LIST_REPEATS) {
+    if (flags & LIST_ONLY_BUTTONS) {
         buttons = g_controller_state.raw_pressed;
     } else {
         buttons = g_controller_state.pressed_unmasked;
@@ -143,7 +143,7 @@ s32 update_menu_entry_actions(MenuScreen *menu) {
     if (menu->data.list.selected != previous_selection || menu_system.current->pending_focus != 0) {
         Moby_PlaySound(1, 17, menu->moby);
         if (menu->data.list.flags & LIST_CHOOSES_PLANET) {
-            selected_level_index = D_001602E0_1BB90[menu->data.list.selected];
+            selected_level_index = menu_level_indices[menu->data.list.selected];
         }
     }
     return 0;

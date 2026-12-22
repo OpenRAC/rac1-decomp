@@ -1,18 +1,24 @@
+/*
+ * Music and speech, played as streams from the disc. There are three channels (cd_read_state): the music, the
+ * speech, and the piece that leads from one music track to another.
+ *
+ * The sound driver answers later, by calling a function of stream.c. Until then the number of a channel is
+ * STREAM_PENDING, and nothing more is asked of it. music_Update steps all of this once a frame. See
+ * docs/game/audio.md.
+ *
+ * music.cpp in the original source; text 0x2161E0-0x217588. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
 #include "structs/misc.h"
+#include "structs/help.h"
 #include "structs/music.h"
 #include "structs/disc.h"
 #include "core/sound/989snd.h"
 #include "asm_functions/executable.h"
 #include "structs/level_records.h"
-
-/*
- * music.cpp in the original source; text 0x2161E0-0x217588.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern struct MusicStreamState cd_read_state;
 extern struct DiscTable disc_table;
@@ -55,7 +61,7 @@ void reset_music(void) {
     struct MusicStreamState *music = &cd_read_state;
 
     music->cd_mode.trycount = 32;
-    music->unk0 = 0;
+    music->unk_00 = 0;
     music->cd_mode.spindlctrl = 0;
     music->cd_mode.datapattern = 0;
     music->cd_mode.pad = 0;
@@ -164,7 +170,7 @@ void music_start_track_40000(int track, int flags, int volume) {
 }
 
 /* The voice of the help desk, 30000 and up. It plays without sound when the player turned the voice off. */
-void music_start_track_30000(int track, int flags, int volume) {
+void music_start_help_voice(int track, int flags, int volume) {
     int *stream = (int *)((char *)dialogue_track_table_by_lang + (track * 4 + g_game_language * 600));
     struct MusicStreamState *music;
 
@@ -262,8 +268,8 @@ void music_start_track_by_id(int track, int flags, int volume) {
         music_start_track_40000(track, flags, volume);
         return;
     }
-    if (track >= 30000) {
-        music_start_track_30000(track, flags, volume);
+    if (track >= HELP_VOICE_FIRST_TRACK) {
+        music_start_help_voice(track, flags, volume);
         return;
     }
     if (track >= 20000) {
@@ -401,7 +407,7 @@ void music_StartTrackBody(int track, int flags, int volume) {
                                 music_primary_replace_callback, (long)(unsigned int)&music->primary);
 }
 
-/* Retail carries 4 bytes of inter-function padding after this endlabel. */
+/* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
 
 /* Plays stream BRIDGE, the piece that leads from the music of now to music TRACK, in the third channel. Returns 0
@@ -548,19 +554,19 @@ void music_UpdateStream(struct MusicStreamChannel *channel) {
         if (channel->handle == 0) {
             return;
         }
-        if (channel->pause_flags & 0x8000) {
-            if (!(channel->state & 0x8000)) {
+        if (channel->pause_flags & STREAM_PAUSED_BIT) {
+            if (!(channel->state & STREAM_PAUSED_BIT)) {
                 snd_PauseVAGStream(channel->handle);
-                channel->state |= 0x8000;
+                channel->state |= STREAM_PAUSED_BIT;
             }
             if (FastDecTimer(&channel->pause_timer) == 2) {
                 channel->pause_flags = STREAM_UNPAUSED;
             }
-        } else if (channel->state & 0x8000) {
+        } else if (channel->state & STREAM_PAUSED_BIT) {
             snd_ContinueVAGStream(channel->handle);
-            channel->state ^= 0x8000;
+            channel->state ^= STREAM_PAUSED_BIT;
         }
-        if (channel->state & 0x8000) {
+        if (channel->state & STREAM_PAUSED_BIT) {
             return;
         }
         if (channel->state == STREAM_STARTING || channel->state == STREAM_IN_START ||
@@ -589,7 +595,8 @@ void music_UpdateStream(struct MusicStreamChannel *channel) {
    A change of music: the bridge plays in the third channel while the old track fades out, the new track loads, and
    starts when the bridge is nearly over.
 
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/textbin/audio/music/music_update.c, music_update. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/audio/music/music_update.c, music_update. */
 void music_Update(void) {
     s8 requested_track;
     s32 fade_volume;
@@ -599,7 +606,8 @@ void music_Update(void) {
     if (cd_read_state.updates_suspended != 0) {
         return;
     }
-    if (!(cd_read_state.primary.pause_flags & 0x8000) && !(cd_read_state.primary.state & 0x8000)) {
+    if (!(cd_read_state.primary.pause_flags & STREAM_PAUSED_BIT) &&
+        !(cd_read_state.primary.state & STREAM_PAUSED_BIT)) {
         if (cd_read_state.primary.handle == 0 && (cd_read_state.primary.flags & TRACK_REPEATS) &&
             cd_read_state.requested_track == -1) {
             music_StartTrack(cd_read_state.primary.track, (s16)cd_read_state.primary.flags,
@@ -627,7 +635,7 @@ void music_Update(void) {
     }
     if (cd_read_state.queued_secondary_track >= 0) {
         if (cd_read_state.secondary.handle != 0) {
-            if ((u16)cd_read_state.secondary.state - 6 >= 2U) {
+            if ((u16)cd_read_state.secondary.state - STREAM_STOPPING >= 2U) {
                 cd_read_state.secondary.state = STREAM_STOP;
             }
         } else {
@@ -636,8 +644,10 @@ void music_Update(void) {
         }
     }
     if (cd_read_state.primary.state != STREAM_TO_BODY && cd_read_state.primary.handle != STREAM_PENDING &&
-        !(cd_read_state.primary.pause_flags & 0x8000) && !(cd_read_state.primary.state & 0x8000) &&
-        !(cd_read_state.transition.pause_flags & 0x8000) && !(cd_read_state.transition.state & 0x8000)) {
+        !(cd_read_state.primary.pause_flags & STREAM_PAUSED_BIT) &&
+        !(cd_read_state.primary.state & STREAM_PAUSED_BIT) &&
+        !(cd_read_state.transition.pause_flags & STREAM_PAUSED_BIT) &&
+        !(cd_read_state.transition.state & STREAM_PAUSED_BIT)) {
         switch (cd_read_state.crossfade_state) {
             case CROSSFADE_FADE_OUT:
                 fade_volume = cd_read_state.primary.volume *

@@ -15,6 +15,10 @@
  * initsys.o (supplement_crt0, kCopy, kFindAddress, FindAddress,
  * InitSystemCallTableAddress, _InitSys). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like the prebuilt libkernl.a.
+ *
+ * Offers: interrupts off and on, and the start of the kernel library. crt0
+ * runs _InitSys before main. In the game, InitOnce and the movie player's
+ * buffers (src/game/movie/) turn interrupts off and on.
  */
 
 ASM_FUNC("asm/handwritten/core_text", func_0011D960);
@@ -36,16 +40,9 @@ void supplement_crt0(void) {
     SecondSemaphore = create_semaphore(b);
 }
 
-/*
- * initsys.o's kCopy: a word-at-a-time copy of n bytes (rounded down to
- * words); returns 0. The same function is tlbfunc_kcopy (alarm.o), and
- * osd_kCopy/alarm_kCopy in the other kernel modules.
- *
- * Exact under 2.9-ee: the empty delay slot of the loop branch is
- * 2.9-ee's own short-loop padding (it pads the loop and leaves the bnez
- * unfilled). Under 2.95.3 reorg sinks `dst++` into the slot, 52 bytes
- * against 56, which is what kept this a stub.
- */
+/* kCopy: copies nbytes, rounded down to words, a word at a time; returns 0. Every kernel module has its own copy of
+   this helper: tlbfunc_kcopy (reset_iop.c), osd_kCopy (exec_patch.c), alarm_kCopy (alarm.c) and, by bytes,
+   exit_kCopy (exit.c). */
 int kCopy(int *dst, int *src, unsigned int nbytes) {
     unsigned int i;
     for (i = 0; i < nbytes >> 2; i++) {
@@ -72,16 +69,11 @@ LINKER_REMNANT("asm/remnants/core_text", func_0011DA90);
 extern int syscall_table_address_init_bindings[];
 extern int initsys_kernel_scan_address;
 
-/* InitSystemCallTableAddress (libkernl.a:initsys.o): patches two kernel
-   entry points found by scanning for known function bodies
-   (FindAddress = find_address, matching kCopy = kCopy and a
-   second reference routine, kFindAddress) into the two descriptors of
-   syscall_table_address_init_bindings (kFindAddress/initsys_set_syscall, called once per descriptor),
-   then records where the two scans converge (they start from the same
-   base and offset by different constants, and are each advanced by 4
-   bytes -- whichever trails -- until they land on the same address) in
-   initsys_kernel_scan_address. `a`/`b` have to be unsigned: retail's convergence test is
-   `sltu`. */
+/* InitSystemCallTableAddress (initsys.o): finds the kernel's table of system calls. It installs kFindAddress and
+   kCopy as system calls 0x83 and 0x5A (the pairs in syscall_table_address_init_bindings) and then looks for their
+   addresses in the kernel's memory. A table entry is a word, so taking off 4 x the call's number gives where the table
+   would start. When both give the same start it is the table, and goes in initsys_kernel_scan_address; until then the
+   one that is behind looks further. The compare has to be unsigned. */
 void InitSystemCallTableAddress(void) {
     unsigned int a, b;
     int p1, p2;
@@ -110,10 +102,8 @@ ASM_FUNC("asm/handwritten/core_text", func_0011DB98);
 extern void supplement_crt0(void);
 extern void InitSystemCallTableAddress(void);
 
-/* _InitSys (libkernl.a:initsys.o): the kernel's one-shot startup sequence,
-   run once from the crt0 supplement. Chains six sub-system initialisers;
-   the last (InitTLBFunctions, InitTLBFunctions) is a tail call since this is
-   void and it is the final statement. */
+/* _InitSys (initsys.o): the start of the kernel library, run once by crt0: the semaphores, the system call table, and
+   the kernel patches for alarms, threads, ExecPS2 and the TLB. */
 void _InitSys(void) {
     supplement_crt0();
     InitSystemCallTableAddress();

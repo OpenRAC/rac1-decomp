@@ -1,12 +1,16 @@
+/*
+ * Functions of the original that are empty in the disc build. The game still calls them: STUB_printf where the
+ * authors printed a message, Profile_Mark between the parts of a frame (assumed: a time measurement), and the
+ * others where only the levels do something. In the level programs most of these places have real code (space.c,
+ * camera.c and draw.c call them).
+ *
+ * stub.cpp in the original source; text 0x1E9730-0x1E9808. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "structs/misc.h"
 
-/*
- * stub.cpp in the original source; text 0x1E9730-0x1E9808.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
+/* Prints nothing. `format` is the address of a message, so the calls show what the authors wanted to know. */
 void STUB_printf(int format, ...) {
 }
 
@@ -58,8 +62,7 @@ void noop_callback_j(void) {
 void noop_callback_k(void) {
 }
 
-/* Takes an argument (callers pass one, e.g. Camera_handleCollWithHero) and ignores
-   it -- the unused parameter costs no codegen, still 0/8. */
+/* Does nothing with its argument; returns 0. */
 int noop_callback_l(void *unused) {
     return 0;
 }

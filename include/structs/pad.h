@@ -21,7 +21,7 @@
  *
  * Button masks: process_pad_input ORs left-stick directions into `held`
  * (0x8000/0x2000 x, 0x1000/0x4000 y) and swaps 0x8000/0x2000 when the
- * mirror flag D_0015EDB4 (US) is set. The *_unmasked copies are taken before the
+ * mirror flag gCheatMirroredLevels is set. The *_unmasked copies are taken before the
  * `mode` 1/2 masks and have that swap undone; menus read them.
  */
 /* Button bits of held / pressed (DualShock order). */
@@ -52,26 +52,32 @@
 #define PAD_PRESSURE_CROSS 10
 #define PAD_PRESSURE_SQUARE 11
 
+/* PadState.analog: the sticks, -1 to 1. After them how hard each button is pressed, 0 to 1. */
+enum PadAxis { RIGHT_X = 0, RIGHT_Y = 1, LEFT_X = 2, LEFT_Y = 3 };
+
+#define PAD_HISTORY 30 /* PadState.hist_... */
+
 struct PadState {
     u8 pad_0[256] __attribute__((aligned(16)));
     f32 analog[16];                     /* 0x100: [0..3] stick axes (-1..1), [4..15] pressure (0..1) */
-    f32 analog_prev[16];                /* 0x140: copy of analog */
-    u8 profile[4];                      /* 0x180: button profile block UpdatePad reads (func_00124DF0) */
-    u8 act[4];                          /* 0x184: actuator block UpdatePad reads (func_00125218) */
+    f32 analog_prev[16];                /* 0x140: not the last poll: analog as the player moved the sticks,
+                                           without the swap of mirrored levels and the masks of `mode` */
+    u8 profile[4];                      /* 0x180: button profile block (func_00124DF0) */
+    u8 act[4];                          /* 0x184: actuator block (func_00125218) */
     /* 0x188, 0x189: vibration levels, cleared by every poll. Going Commando's poll sends them with sceVibSetActParam
        (small motor on or off, large motor 0..255); this game never sends them: sceVibSetActParam was dead-stripped
        (src/core/input/vib_profile.c). */
     u8 small_motor; /* 0x188 */
     u8 large_motor; /* 0x189: copied by metal_detector_update on spawn */
     u8 pad_18A[2];
-    s16 ignore_polls; /* 0x18C: counted down by UpdatePad; on pad 0, nonzero suppresses pressed/released (PAL) */
-    s16 hist_idx; /* 0x18E: next slot of the 30-poll history; cleared with hist_count by ResetGlobalStateFields */
+    s16 ignore_polls; /* 0x18C: polls in which pressed and released stay 0 */
+    s16 hist_idx; /* 0x18E: next slot of the 30-poll history; cleared with hist_count by reset_pad_history */
     s32 hist_count; /* 0x190: history entries filled, up to 30 */
     s32 socket; /* 0x194: scePad2CreateSocket(&param, &D_0013C940) result, init_pads */
     s32 profile_state; /* 0x198: 0 query profile, 1 read pad, 2 profile too long */
     s32 device_state; /* 0x19C: scePad2GetState result */
     s32 held; /* 0x1A0: buttons down, plus stick directions */
-    s32 pressed; /* 0x1A4: newly down this frame (~prev_held & held) */
+    s32 pressed; /* 0x1A4: newly down this frame (~prev_held & held), or repeated (rep_rate); PAD_STICK_FLICK */
     s32 released; /* 0x1A8: ~held & prev_held */
     s32 prev_held; /* 0x1AC */
     s32 raw_held; /* 0x1B0: buttons only, no stick directions */
@@ -79,20 +85,20 @@ struct PadState {
     s32 raw_released; /* 0x1B8: ~held & prev_raw_held; weapon swap tests 0x10 */
     s32 prev_raw_held; /* 0x1BC: raw_held of the previous poll */
     u32 held_unmasked; /* 0x1C0 */
-    u32 pressed_unmasked; /* 0x1C4: menu handlers test 0xD00 (accept) and 0x10 each frame */
+    u32 pressed_unmasked; /* 0x1C4: before the flick and the repeats are added; for the menus */
     u32 released_unmasked; /* 0x1C8 */
-    s32 mode; /* 0x1CC: 1 masks off 0x5030 and the left stick, 2 keeps only 0x900; reset to 0 */
+    s32 mode; /* 0x1CC: 1 masks off 0x5030 and the right stick, 2 keeps only 0x900 and no left stick; reset to 0 */
     s32 no_buttons; /* 0x1D0: held == 0 */
     s32 no_direction; /* 0x1D4: (held & 0xF000) == 0 */
     s32 stick_moved; /* 0x1D8: analog[2] or analog[3] nonzero */
     s32 model; /* 0x1DC: PAD_DUALSHOCK2 when all buttons tell how hard they are pressed, else 0 */
-    s32 hist_btn[30]; /* 0x1E0: pressed, per poll, for the stick flick detector */
-    f32 hist_ang[30]; /* 0x258: stick angle, per poll */
-    f32 hist_mag[30]; /* 0x2D0: stick magnitude, per poll */
-    s32 last_held; /* 0x348: held, latched by UpdatePad */
+    s32 hist_btn[PAD_HISTORY]; /* 0x1E0: pressed, per poll, for the stick flick detector */
+    f32 hist_ang[PAD_HISTORY]; /* 0x258: stick angle, per poll */
+    f32 hist_mag[PAD_HISTORY]; /* 0x2D0: stick magnitude, per poll */
+    s32 last_held; /* 0x348: held before the masks of `mode`; prev_held of the next poll */
     u8 pad_34C;
-    u8 rep_delay; /* 0x34D: key repeat: frames before the first repeat */
-    u8 rep_rate; /* 0x34E: frames between repeats */
+    u8 rep_delay; /* 0x34D: key repeat: polls before the first repeat */
+    u8 rep_rate; /* 0x34E: polls between repeats; 0: a held button does not repeat */
     u8 rep_timer; /* 0x34F */
 };
 

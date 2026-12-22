@@ -1,3 +1,7 @@
+/*
+ * Plays a film: makes the rings and the decoders, and moves the data from one to the next until the film ends or is
+ * skipped. See docs/game/movie.md.
+ */
 #include "common.h"
 #include "structs/pad.h"
 #include "callees.h"
@@ -57,10 +61,6 @@ extern int g_current_level_index MACRO_ADDR;
 extern PadState g_controller_state;
 extern SoundVoices voice_pool;
 
-/* decode_mode: whether the player may skip the movie. */
-#define MOVIE_NO_SKIP (-1)
-#define MOVIE_ANY_BUTTON 2
-
 #define VOLUME_MOVIE 5 /* group of snd_SetMasterVolume */
 #define READ_BYTES 65536 /* from the disc at once */
 
@@ -68,8 +68,8 @@ extern void proceedAudio(void);
 
 extern int sce_mpeg_demux_pss_ring_buffer(char *, int, int, char *, int);
 
-/* Plays the movie until it ends or the player skips it with Start: only one that was seen before, or with all four
-   shoulder buttons held. Returns 1 when it was skipped. */
+/* Plays the movie until it ends or the player skips it (decode_mode, enum MovieSkip says how). Returns 1 when it was
+   skipped. */
 int read_mpeg(VideoDec *video, ReadBuf *ring, StrFile *file) {
     int aborted = 0;
     int started = 0;
@@ -262,7 +262,7 @@ extern int movie_thread_gp SDATA(D_00161310);
 
 /* Ends all of that. KEPT: another name of decoder_thread. */
 void termAll(void) {
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     readBufDelete(decoder_state);
     voBufDelete(&decoder_state->output);
     terminate_thread(movie_thread_gp);
@@ -274,7 +274,7 @@ void termAll(void) {
     videoDecDelete(&decoder_state->video);
     audioDecDelete(&decoder_state->audio);
     mpeg_cd_stream_close(&decoder_state->file);
-    sce_cd_sync_s(0);
+    sce_cd_sync(0);
     HW_REG(DMA_CONTROL) &= ~2u;
 }
 

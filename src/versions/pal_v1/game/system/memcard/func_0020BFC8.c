@@ -9,7 +9,7 @@ int memcard_Save(int slot, int flags) {
     save_map_coverage(map_coverage_pages + (g_current_level_index_m << SECTOR_LOG2));
     {
         char *p = memory_card_state;
-        int active = ((struct MemoryCardState *)p)->xC8;
+        int active = ((struct MemoryCardState *)p)->chosen_card;
         int mask;
 
         if (active == -1 || *(int *)(p + active * 0xB8 + 0x14) < 0) {
@@ -29,7 +29,7 @@ int memcard_Save(int slot, int flags) {
         if (((struct MemoryCardState *)p)->job >= 0) {
             goto done;
         }
-        ((struct MemoryCardState *)p)->xD0 = g_current_level_index_m;
+        ((struct MemoryCardState *)p)->level_index = g_current_level_index_m;
         saved = 0;
         if (flags >= 0) {
             g_current_level_index_m = flags;
@@ -49,14 +49,14 @@ int memcard_Save(int slot, int flags) {
         memcpy(names + *(int *)(q + 0x14) * 28, save_clock_time, 8);
         *(int *)(q + *(int *)(q + 0x14) * 0x1C + 0x28) = challenge_mode_count;
         memcard_PrepData(memcard_game_data_buffer, 0, mc_gamedata);
-        memcard_PrepData(D_E1_001506D0, ((struct MemoryCardState *)q)->xD0, mc_leveldata);
+        memcard_PrepData(D_E1_001506D0, ((struct MemoryCardState *)q)->level_index, mc_leveldata);
         if (flags >= 0) {
             level_visit_state[g_current_level_index_m] = saved;
-            g_current_level_index_m = ((struct MemoryCardState *)q)->xD0;
+            g_current_level_index_m = ((struct MemoryCardState *)q)->level_index;
         }
         if (((struct MemoryCardState *)q)->job < 0) {
             ((struct MemoryCardState *)q)->job = 15;
-            ((struct MemoryCardState *)q)->job_card = ((struct MemoryCardState *)q)->xC8;
+            ((struct MemoryCardState *)q)->job_card = ((struct MemoryCardState *)q)->chosen_card;
         }
     }
 done: {

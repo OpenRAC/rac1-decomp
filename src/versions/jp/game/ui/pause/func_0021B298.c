@@ -5,7 +5,7 @@ extern void func_J_001F81F8(void);
                                                                                    glyphs)
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-int render_configured_text_label(MenuScreen *screen) {
+int draw_menu_label(MenuScreen *screen) {
     extern void disable_font_color_codes(void);
     extern void enable_font_color_codes(void);
     char buf[64];

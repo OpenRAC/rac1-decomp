@@ -1,7 +1,7 @@
 extern void func_J_001F6EE8(s32, s32, u64, char *, s32, s64, u8 *);
 
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-s32 DrawEndScreenMenuMaybe(MenuScreen *menu) {
+s32 draw_completion_counts(MenuScreen *menu) {
     char text_buffer[80];
     u8 *glyphs;
     s32 line_spacing;

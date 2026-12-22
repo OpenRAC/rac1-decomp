@@ -1,3 +1,12 @@
+/*
+ * The answers of the sound driver to music.c, and reads from the disc that the music does not stop for.
+ *
+ * Then two things that have nothing to do with sound: the steps of a talk with somebody (show_dialog_step), and
+ * opening the controller ports.
+ *
+ * stream.cpp in the original source; text 0x217588-0x217F68. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -19,13 +28,6 @@
 #include "core/mc/memory_card.h"
 #include "core/libc/find_substring.h"
 
-/*
- * stream.cpp in the original source; text 0x217588-0x217F68.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
-
-extern unsigned char gSpecialItems[];
 
 extern struct MusicStreamState cd_read_state;
 
@@ -89,9 +91,9 @@ int Load(int target, int sector, int sectors) {
         while (state = &cd_read_state, state->read_state != CD_READ_IDLE) {
             sce_gs_sync_v(0);
             music_Update();
-            snd_reset_state_and_flush_commands();
+            snd_release_command_batches();
             snd_FlushSoundCommands();
-            snd_reenable_command_flush();
+            snd_hold_command_batches();
         }
     }
     return bytes;
@@ -105,15 +107,15 @@ short update_audio_stream_until_idle(int wait) {
         while (state = &cd_read_state, state->read_state != CD_READ_IDLE) {
             sce_gs_sync_v(0);
             music_Update();
-            snd_reset_state_and_flush_commands();
+            snd_release_command_batches();
             snd_FlushSoundCommands();
-            snd_reenable_command_flush();
+            snd_hold_command_batches();
         }
     } else {
         music_Update();
-        snd_reset_state_and_flush_commands();
+        snd_release_command_batches();
         snd_FlushSoundCommands();
-        snd_reenable_command_flush();
+        snd_hold_command_batches();
     }
     {
         struct MusicStreamState *state = &cd_read_state;
@@ -180,7 +182,7 @@ void music_primary_preseek_callback(int stream, long arg) {
     }
 }
 
-extern short music_flagged_track_started NOT_SDA; /* a piece that leads to other music plays now */
+extern short music_crossfade_state NOT_SDA; /* cd_read_state.crossfade_state */
 
 /* The piece that leads to the next music track plays. */
 void music_transition_start_callback(int stream, long arg) {
@@ -192,7 +194,7 @@ void music_transition_start_callback(int stream, long arg) {
             if (state == STREAM_STARTING) {
                 channel->state = STREAM_PLAYING;
                 if (channel->crossfade_enabled != 0) {
-                    music_flagged_track_started = state; /* 1 */
+                    music_crossfade_state = state; /* KEPT: CROSSFADE_BRIDGE_STARTS, which has the same number */
                 }
             }
         } else {
@@ -212,7 +214,7 @@ void music_primary_replace_callback(int stream, long arg) {
             if (channel->state == STREAM_TO_BODY) {
                 channel->state = STREAM_PLAYING;
                 if (channel->crossfade_enabled != 0) {
-                    music_flagged_track_started = 1;
+                    music_crossfade_state = CROSSFADE_BRIDGE_STARTS;
                 }
             }
         } else {
@@ -291,7 +293,7 @@ typedef struct {
 extern s32 menu_help_hud_item SDATA(menu_help_hud_item);
 extern s32 world_update_time SDATA(world_update_time);
 extern s32 world_update_time_far __asm__("D_0015F6F0") MACRO_ADDR;
-extern SceneTrigger menu_entry_context;
+extern SceneTrigger resident_active_scene_trigger;
 extern ThousandsSeparators menu_bolt_threshold_thousands_separators;
 extern char help_text_integer_placeholder[];
 extern char bolt_threshold_number_format[];
@@ -306,7 +308,7 @@ extern u8 gSpecialItems[];
 /* Shows the text of the step where the talk with MOBY is, and goes to another step when the hero has (or does not
    have) what this one asks for. With STEP_DONE the step was played: its next one comes, and may play a scene.
    Adapted from Lombyte's project (GPL-3.0): src/ui/menus/fun_00216c48.c. */
-void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
+void show_dialog_step(void *moby, DialogState *dialog, s32 step_done) {
     char line[256];
     ThousandsSeparators separators;
     char number[32];
@@ -333,8 +335,8 @@ void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
             step = &dialog->steps[after];
             dialog->starts_itself = *(u8 *)&step->flags & DIALOG_STARTS_ITSELF;
             if (flags & DIALOG_PLAYS_NEXT_SCENE) {
-                menu_entry_context.moby = moby;
-                menu_entry_context.dialog = dialog;
+                resident_active_scene_trigger.moby = moby;
+                resident_active_scene_trigger.dialog = dialog;
                 if ((u16)step->scene & DIALOG_SCENE_IS_MOVIE) {
                     noop_callback_n((s16)((u16)step->scene ^ DIALOG_SCENE_IS_MOVIE));
                 } else {
@@ -348,13 +350,13 @@ void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
     if (dialog->step == -1) {
         return;
     }
-    menu_entry_context.text = step->text;
+    resident_active_scene_trigger.text = step->text;
     need = step->need;
     if (need == DIALOG_NEEDS_GOLDEN_WEAPON) {
         /* The price goes into the text as a string, with the separator of the language. */
         separators = menu_bolt_threshold_thousands_separators;
         libc_strcpy((char *)SCRATCHPAD, msg_string(step->text));
-        placeholder = find_substring((char *)SCRATCHPAD, help_text_integer_placeholder);
+        placeholder = libc_strstr((char *)SCRATCHPAD, help_text_integer_placeholder);
         if (placeholder != 0) {
             placeholder[1] = 's';
         }
@@ -364,7 +366,7 @@ void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
     } else {
         sprintf(line, msg_string(step->text));
     }
-    if (menu_entry_context.text != 0) {
+    if (resident_active_scene_trigger.text != 0) {
         copy_text_to_shared_buffer(line);
     } else if (menu_help_hud_item != -1) {
         remove_hud_item(menu_help_hud_item);
@@ -411,7 +413,7 @@ void process_menu_entry(void *moby, DialogState *dialog, s32 step_done) {
         dialog->step_since = world_update_time_far;
         step = &dialog->steps[next];
         dialog->starts_itself = *(u8 *)&step->flags & DIALOG_STARTS_ITSELF;
-        process_menu_entry(moby, dialog, 0);
+        show_dialog_step(moby, dialog, 0);
     }
 }
 

@@ -1,4 +1,5 @@
-/* A spark of Umbris, and a function for a line and a sphere. */
+/* Two helpers of the Snagglebeast fight (snagglebeast.c): the sparks that its stomp throws up, and how near a line
+   comes to a sphere, for its suction beam and the hero. See docs/game/umbris_snagglebeast.md. */
 #include "common.h"
 #include "enums/part_type.h"
 #include "structs/particle.h"
@@ -12,7 +13,7 @@
 
 extern int truncate_float_to_s32(float);
 
-extern unsigned char *umbris_part_type65_textures[];
+extern unsigned char *umbris_part_type65_textures[]; /* the pictures for PART_TYPE_WHITE_SPARK */
 
 /* Type 65: a white spark that gets red (update_white_spark_particle). */
 void spawn_white_spark_particle(void *pos, void *vel) {
@@ -21,8 +22,8 @@ void spawn_white_spark_particle(void *pos, void *vel) {
         WhiteSparkData *data = (WhiteSparkData *)part->data;
         qcopy(&part->pos, pos);
         part->color = PackColorRGBA(1.0f, 1.0f, 1.0f, 0.6f);
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
-        part->unk_01 = 0;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
+        part->shape = 0;
         part->blend = PART_ADDS;
         part->size = random_float_between(20000.0f, 120000.0f);
         part->spin = 0;

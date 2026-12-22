@@ -9,7 +9,7 @@ extern void compose_bitmap_from_mask(unsigned char *, unsigned char *, unsigned 
 extern void decode_map_mask(int *, unsigned char *, short *);
 extern void decode_map_rle_row(unsigned char *dst, int row, unsigned char *src, short *offs);
 extern void draw_map_overlay(void);
-extern int find_id_in_terminated_table(int);
+extern int find_level_in_map_order(int);
 extern int find_map_entry_slot(int);
 extern long load_texture_file(char *);
 extern void move_map_entry_slot(int, int);

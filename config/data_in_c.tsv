@@ -1076,8 +1076,8 @@ D_0018D0A0	u32	src/data/game/render/draw.c
 D_0018D0B0	u32	src/data/game/render/draw.c
 D_0018D0BC	u32	src/data/game/render/draw.c
 D_0018D0C0	Vec4f	src/data/game/render/draw.c
-D_0018D140	TexSlot	src/data/game/ui/map.c
-D_0018D540	PageSlot	src/data/game/render/draw.c
+D_0018D140	TextureUpload	src/data/game/ui/map.c
+D_0018D540	EffectTexture	src/data/game/render/draw.c
 D_0018DC40	u32	src/data/game/render/draw.c
 D_0018DD40	u32	src/data/game/render/draw.c
 D_0018DE40	u32	src/data/game/render/draw.c

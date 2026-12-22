@@ -11,7 +11,7 @@
 extern int truncate_float_to_s32(float);
 extern unsigned char *batalia_part_type49_textures;
 
-/* Type 73: what falls from the sky: kind 0 is small, 1 is bigger and fainter. `ground`: the height where it lands. */
+/* Type 73: what falls from the sky, of a kind of enum WeatherKind. `ground`: the height where it lands. */
 void spawn_weather_particle(void *pos, int kind, void *vel, float ground) {
     float vel_copy[4];
     Particle *part;
@@ -22,12 +22,12 @@ void spawn_weather_particle(void *pos, int kind, void *vel, float ground) {
         float size = 0.0f;
         int alpha = 0;
         switch (kind) {
-            case 0:
+            case WEATHER_SMALL:
                 alpha = 32;
                 size = 0.12f;
                 random_float_between(0.25f, 0.25f); /* not used */
                 break;
-            case 1:
+            case WEATHER_BIG:
                 alpha = 13;
                 size = 0.5f;
                 random_float_between(1.0f, 1.0f); /* not used */
@@ -35,9 +35,9 @@ void spawn_weather_particle(void *pos, int kind, void *vel, float ground) {
         }
         part->timer = scale_ticks(55);
         part->color = (alpha << 24) | PART_RGB;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 32;
+        part->draw_range = truncate_float_to_s32(4.0f) + 32;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = batalia_part_type49_textures[kind];
         part->size = size * PART_SIZE_ONE;
         part->spin = (int)random_float_between(0.0f, 360.0f);

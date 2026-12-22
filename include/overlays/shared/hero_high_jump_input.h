@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int check_hero_forward_collision_height(void);
+extern int hero_has_ground_ahead(void);
 extern int hero_handle_jump_press(void);
 extern int pick_idle_fidget(int *);
 extern int try_start_hero_item_idle_animation(void);

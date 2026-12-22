@@ -473,7 +473,7 @@ u32 eudora_swarm_initialized[] DATA_SECTION(D_L04_00161450) = {
 #include "data_inc/l04/D_L04_00161450.inc"
 };
 
-u32 l04_circular_saw_suck_cannon_config_header[] DATA_SECTION(D_L04_00161908) = {
+u32 circular_saw_suck_anims[] DATA_SECTION(D_L04_00161908) = {
 #include "data_inc/l04/D_L04_00161908.inc"
 };
 

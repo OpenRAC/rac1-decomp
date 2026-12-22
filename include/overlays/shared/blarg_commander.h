@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern void apply_npc_big_head_cheat(char *);
-extern void *create_blarg_commander_moby_from_source(void *);
+extern void *spawn_blarg_commander(void *);
 extern void draw_level_12_effects(void);
 extern void draw_textured_effect_list(void *, int, int, int);
 extern void start_blarg_commander_knockback(void *, void *);

@@ -1,6 +1,8 @@
-/* Shared code following vendor: the Sentrybot with its rocket and its alarm, the missiles and the charged blast of
-   Giant Clank, the mines that follow the hero, the force field, the Spiderbot and a door under water. Starts at
-   0x00298BB8 (was vendor_00298BB8.c). */
+/* Enemies and machines of Quartu and the fleet: the Sentrybot (MOBY_CLASS_SENTRYBOT) and its alarm, the mines that the
+   alarm sends, the force fields a Sentrybot turns off, the Spiderbot and a door under water. In between: the rocket of
+   the Blarg elite commando, and the missile, the hit and the charged blast of Giant Clank. The start of each part says
+   what it is; the shared types are in pvars/sentrybot.h, missile.h, rocket.h and charged_blast.h. Starts at
+   0x00298BB8. */
 #include "common.h"
 #include "structs/particle_data.h"
 #include "structs/hit_response.h"
@@ -8,6 +10,7 @@
 #include "include_asm.h"
 #include "structs/vector.h"
 #include "structs/moby.h"
+#include "structs/moby_anim.h"
 #include "structs/hero.h"
 #include "game/moby/mobyutil.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
@@ -56,12 +59,14 @@
 #include "structs/screen_tint.h"
 #include "structs/small_records.h"
 #include "structs/world_quad.h"
+#include "structs/burst_colors.h"
+#include "pvars/hit_sphere.h"
 #include "overlays/shared/sentrybot.h"
 
 extern Hero g_hero;
 extern int quartu_game_mode MACRO_ADDR;
 extern float quartu_camera_pos[4];
-extern int quartu_moby_array MACRO_ADDR;
+extern int quartu_mobys MACRO_ADDR;
 extern int *quartu_paths[]; /* the number of points, then from 0x10 on the points */
 extern int l15_moby_group_member_lists[];
 extern int quartu_frame_count MACRO_ADDR;
@@ -75,17 +80,23 @@ extern float quartu_zero_vec[] MACRO_ADDR;
 extern int truncate_float_to_s32(float);
 extern Moby *spawn_sentrybot_projectile_v(Moby *, float *, void *, void *) __asm__("func_L15_002E5970");
 
+/* ---- Sentrybot ---- */
+
 /* Moby number `number` of the level. */
-#define MOBY(number) ((Moby *)(((number) << 8) + quartu_moby_array))
+#define MOBY(number) ((Moby *)(((number) << 8) + quartu_mobys))
 /* The same with the sum the other way around. KEPT: gives other bytes. */
-#define MOBY_AT(number) ((Moby *)(quartu_moby_array + ((number) << 8)))
+#define MOBY_AT(number) ((Moby *)(quartu_mobys + ((number) << 8)))
 
 /* The number in an entry of a group of mobys. The last entry of a group has the top bit set. */
 #define GROUP_MOBY_NUMBER(entry) (*(u16 *)(entry) & 0x7FFF)
 
 #define PATH_POINT(path, point) ((float *)((char *)quartu_paths[path] + ((point) * 16 + 16)))
 
-#define ANIM_ENDED(m) ((m)->anim_flags & 2)
+/* Moby.group, Moby.hit_slot, and Moby.command as the number of a voice */
+#define NO_GROUP 255
+#define NO_VOICE 255
+
+#define ANIM_ENDED(m) ((m)->anim_flags & MOBY_ANIM_LOOPED)
 
 /* Goes over to an animation in so many ticks, if it does not play yet. */
 #define PLAY_SEQ(m, anim, ticks) \
@@ -96,9 +107,14 @@ extern Moby *spawn_sentrybot_projectile_v(Moby *, float *, void *, void *) __asm
     m->state = (new_state);        \
     PLAY_SEQ(m, anim, 10)
 
+/* Moby.command of a Sentrybot; the others of its group read it. */
+#define SENTRYBOT_CALM 0
+#define SENTRYBOT_SAW_HERO 1
+#define SENTRYBOT_WAS_HIT 2
+
 /* It saw the hero: goes to that state, the first time after SENTRYBOT_WAKES. */
 #define WAKE_AND(new_state, anim)            \
-    m->command = 1;                          \
+    m->command = SENTRYBOT_SAW_HERO;         \
     if (vars->woke != 0) {                   \
         SET_STATE(new_state, anim)           \
     } else {                                 \
@@ -112,10 +128,10 @@ extern Moby *spawn_sentrybot_projectile_v(Moby *, float *, void *, void *) __asm
 #define TURN_TO(point, new_state, anim) begin_sentrybot_turn_toward_point(m, vars, point, new_state, anim)
 #define TURN_HOME() begin_sentrybot_turn_toward_heading(m, vars, SENTRYBOT_STANDS, SENTRYBOT_ANIM_STAND, vars->home_yaw)
 
-#define TURN_FORCE_FIELD_OFF(field)                                   \
-    if (vars->field != -1) {                                          \
-        turn_off_force_field(quartu_moby_array + (vars->field << 8)); \
-        vars->field = -1;                                             \
+#define TURN_FORCE_FIELD_OFF(field)                              \
+    if (vars->field != -1) {                                     \
+        turn_off_force_field(quartu_mobys + (vars->field << 8)); \
+        vars->field = -1;                                        \
     }
 
 /* The hero gets to a place by themselves (a scene): no enemy then. */
@@ -224,6 +240,7 @@ void sentrybot_update(Moby *m) {
             is_off &= is_point_in_cuboid(quartu_camera_pos, vars->show_volume[1]) == 0;
         }
     } else if (vars->hide_volume[0] != -1) {
+        /* BUG (assumed): `volume` is show_volume[0], which is -1 here. hide_volume[0] is never looked at. */
         is_off = is_point_in_cuboid(quartu_camera_pos, volume);
         if (vars->hide_volume[1] != -1) {
             is_off |= is_point_in_cuboid(quartu_camera_pos, vars->hide_volume[1]);
@@ -238,7 +255,7 @@ void sentrybot_update(Moby *m) {
     m->flags = (m->flags & (0xFFFF & ~(MOBY_HIDDEN | MOBY_NO_ANIM))) | MOBY_IS_TARGET;
     m->collision = m->pclass->collision;
     target = vars->lock.moby;
-    manipulator_set_scale(&vars->head, 2.5f);
+    set_joint_turn_cheat_scale(&vars->head, 2.5f);
     if (m->visible != 0 && fast_vec_dist(&m->pos, quartu_camera_pos) < 28.0f) {
         set_ground_height_band(m);
         m->shadow_range = 22;
@@ -253,7 +270,7 @@ void sentrybot_update(Moby *m) {
         if (((SentrybotAlarmVars *)alarm->pvars)->on != 0)
             set_sentrybot_alarm_duration(alarm, 180);
     }
-    if (m->command == 0)
+    if (m->command == SENTRYBOT_CALM)
         vars->woke = 0;
     switch (m->state) {
         case SENTRYBOT_STARTS:
@@ -281,11 +298,12 @@ void sentrybot_update(Moby *m) {
                     }
                 }
             }
-            m->command = 0;
+            m->command = SENTRYBOT_CALM;
             break;
         case SENTRYBOT_SLEEPS: {
             int i;
             for (i = 0; i < 4; i++) {
+                /* BUG (assumed): an empty entry, -1, reads the memory before the first moby. */
                 if (MOBY(vars->wake_mobys[i])->state >= 2) {
                     m->state = SENTRYBOT_STANDS;
                     break;
@@ -454,7 +472,7 @@ void sentrybot_update(Moby *m) {
             if (fast_vec_dist(&m->pos, home) > 0.2f) {
                 move_sentrybot_toward_point(m, (float *)home, g_frame_time * 2.0f);
             } else if (vars->patrol_path != -1) {
-                m->command = 0;
+                m->command = SENTRYBOT_CALM;
                 vars->at_point = 0;
                 TURN_TO(PATH_POINT(vars->patrol_path, vars->patrol_point), SENTRYBOT_STANDS, SENTRYBOT_ANIM_STAND);
             } else {
@@ -467,7 +485,7 @@ void sentrybot_update(Moby *m) {
             if (fast_vec_dist(&m->pos, home) > 0.2f) {
                 move_sentrybot_toward_point(m, (float *)home, g_frame_time * 3.0f);
             } else if (vars->alert_timer == 0) {
-                m->command = 0;
+                m->command = SENTRYBOT_CALM;
                 vars->at_point = 0;
                 if (vars->patrol_path != -1) {
                     TURN_TO(PATH_POINT(vars->patrol_path, vars->patrol_point), SENTRYBOT_STANDS, SENTRYBOT_ANIM_STAND);
@@ -618,14 +636,14 @@ void sentrybot_update(Moby *m) {
                 SetDeathBits(m, 0, -1);
                 DeleteMoby(m);
                 return;
-            } else if (result_flags & (KNOCK_LOST | 0x20)) {
+            } else if (result_flags & (KNOCK_LOST | KNOCK_NEVER)) {
                 DeleteMoby(m);
                 return;
             }
             break;
         }
         case SENTRYBOT_DIES:
-            if (step_moby_motion(m, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED | 0x20)) {
+            if (step_moby_motion(m, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED | KNOCK_NEVER)) {
                 TURN_FORCE_FIELD_OFF(force_field_a)
                 TURN_FORCE_FIELD_OFF(force_field_b)
                 Moby_PlaySound(13, 0, (int)m);
@@ -716,7 +734,7 @@ int begin_sentrybot_turn_toward_heading(Moby *m, SentrybotVars *vars, int state,
     return turns;
 }
 
-/* The same, to a point. */
+/* As begin_sentrybot_turn_toward_heading, to a point. */
 void begin_sentrybot_turn_toward_point(Moby *m, SentrybotVars *vars, float *point, int state, int anim) {
     float yaw = fast_atan2(point[0] - m->pos.x, point[1] - m->pos.y);
     begin_sentrybot_turn_toward_heading(m, vars, state, anim, yaw);
@@ -757,7 +775,7 @@ int can_sentrybot_go_to_alarm(Moby *m) {
     alarm = MOBY_AT(number);
     if (((SentrybotAlarmVars *)alarm->pvars)->on != 0)
         return 0;
-    if (m->group == 255)
+    if (m->group == NO_GROUP)
         return 1;
     distance = vec_distance_xy(&m->pos, &alarm->pos);
     entry = (short *)l15_moby_group_member_lists[m->group];
@@ -767,7 +785,7 @@ int can_sentrybot_go_to_alarm(Moby *m) {
         Moby *other = MOBY(GROUP_MOBY_NUMBER(entry));
         if (other->state == SENTRYBOT_RUNS_TO_ALARM)
             return 0;
-        if (other->command == 1) {
+        if (other->command == SENTRYBOT_SAW_HERO) {
             int other_alarm = ((SentrybotVars *)other->pvars)->alarm;
             if (other_alarm != -1) {
                 if (vec_distance_xy(&other->pos, &MOBY_AT(other_alarm)->pos) < distance)
@@ -778,7 +796,7 @@ int can_sentrybot_go_to_alarm(Moby *m) {
     return 1;
 }
 
-#define CLASS_TO_LOOK_AT 635
+#define CLASS_TO_LOOK_AT 635 /* what it is is not known */
 
 /* The moby that a Sentrybot likes to look at: the closest one of its attention group that does something, within 8
    metres and 70 degrees, with nothing in between; 0 when there is none. When one of them is in state 7 or 15 it has to
@@ -811,11 +829,11 @@ Moby *find_sentrybot_attention_target(Moby *m) {
             if (vars->attention_locked != 0 || off < DEG(70)) {
                 qcopy(to, &MOBY(number)->pos);
                 from[2] += 1.0f;
-                if (coll_line(from, to, 2, 0, 0) == 0) {
+                if (coll_line(from, to, COLL_NO_SHAPES, 0, 0) == 0) {
                     float distance = fast_vec_dist(from, to);
                     if (best == 0 || distance < best_distance) {
                         best_distance = distance;
-                        best = quartu_moby_array + (number << 8);
+                        best = quartu_mobys + (number << 8);
                     }
                 }
             }
@@ -833,7 +851,7 @@ Moby *find_sentrybot_attention_target(Moby *m) {
 int can_sentrybot_advance_patrol(Moby *m) {
     u16 *entry;
     SentrybotVars *vars;
-    if (m->group == 255)
+    if (m->group == NO_GROUP)
         return 1;
     entry = (u16 *)l15_moby_group_member_lists[m->group];
     vars = (SentrybotVars *)m->pvars;
@@ -841,8 +859,8 @@ int can_sentrybot_advance_patrol(Moby *m) {
         return 1;
     do {
         Moby *other = MOBY(*entry & 0x7FFF);
-        if (other->oclass == MOBY_CLASS_SENTRYBOT && other != 0 && other->state != 254 && other->state != 253 &&
-            other->command == 0) {
+        if (other->oclass == MOBY_CLASS_SENTRYBOT && other != 0 && other->state != MOBY_FREE &&
+            other->state != MOBY_DELETED && other->command == SENTRYBOT_CALM) {
             SentrybotVars *other_vars = (SentrybotVars *)other->pvars;
             if (other_vars->at_point == 0 && other_vars->patrol_path != -1 &&
                 other_vars->patrol_point >= vars->patrol_point)
@@ -868,7 +886,7 @@ void alert_visible_group_sentrybots(Moby *m) {
         vars->alert_timer = 0;
         return;
     }
-    if (m->group == 255) {
+    if (m->group == NO_GROUP) {
         vars->alert_timer = scale_ticks(180);
         return;
     }
@@ -879,16 +897,16 @@ void alert_visible_group_sentrybots(Moby *m) {
     own_head[2] = own_head[2] + 1.0f;
     do {
         offset = (*entry & 0x7FFF) << 8;
-        other = (Moby *)(offset + quartu_moby_array);
+        other = (Moby *)(offset + quartu_mobys);
         if (*(s8 *)&other->state >= 0 && other->oclass == MOBY_CLASS_SENTRYBOT) {
             qcopy(other_head, &other->pos);
             other_head[2] = other_head[2] + 1.0f;
-            if (coll_line(other_head, own_head, 2, 0, 0) == 0) {
-                SentrybotVars *other_vars = (SentrybotVars *)((Moby *)(offset + quartu_moby_array))->pvars;
+            if (coll_line(other_head, own_head, COLL_NO_SHAPES, 0, 0) == 0) {
+                SentrybotVars *other_vars = (SentrybotVars *)((Moby *)(offset + quartu_mobys))->pvars;
                 time = scale_ticks(300);
                 other_vars->lost_target = 0;
                 other_vars->alert_timer = time;
-                set_sentrybot_attention_target(m, (Moby *)(quartu_moby_array + offset));
+                set_sentrybot_attention_target(m, (Moby *)(quartu_mobys + offset));
             }
         }
     } while (*(short *)entry++ >= 0);
@@ -966,9 +984,9 @@ void update_sentrybot_joint_aim(Moby *m) {
     {
         float scale = g_frame_scale_sq;
         vars->head.pitch = pitch;
-        update_joint_animation(m, &vars->head, 1, accel * scale, damping * scale);
+        update_joint_turn(m, &vars->head, 1, accel * scale, damping * scale);
     }
-    update_joint_animation(m, &vars->body, 0, accel * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 0, accel * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 extern void InitKnockback_v(Moby *, Knockback *, int, int, int, float) __asm__("func_L00_0025D5B0");
@@ -983,15 +1001,6 @@ extern float sentrybot_death_gravity SDATA(sentrybot_death_gravity);
 extern float sentrybot_death_rise_speed SDATA(sentrybot_death_rise_speed);
 extern float sentrybot_death_speed SDATA(sentrybot_death_speed);
 extern float sentrybot_death_drag SDATA(sentrybot_death_drag);
-
-/* What this file uses of a HitMessage. KEPT: push is moved as one. */
-typedef struct SentrybotHit {
-    u8 pad_00[16];
-    VecQuad push; /* 0x10 */
-    Moby *source; /* 0x20 */
-} SentrybotHit;
-
-#define HIT_SENTRYBOT_MASK 0x330000
 
 /* Starts to throw the Sentrybot away from what hit it. `extra` is done between the two blocks. */
 #define SET_KNOCKBACK(gravity_per_s, speed_per_s, rise_per_s, drag_per_s, top, land, extra) \
@@ -1017,23 +1026,23 @@ typedef struct SentrybotHit {
         vars->knock.land_anim_time = land;                                                  \
     }
 
-#define THROW_AWAY(yaw_away, anim)                                                             \
-    {                                                                                          \
-        float away = fast_atan2(m->pos.x - hit->source->pos.x, m->pos.y - hit->source->pos.y); \
-        *(VecQuad *)push = hit->push;                                                          \
-        yaw_away = away;                                                                       \
-    }                                                                                          \
-    split_hit_push(push, &yaw_away, &vars->knock.speed, &vars->knock.rise_speed);              \
+#define THROW_AWAY(yaw_away, anim)                                                                                 \
+    {                                                                                                              \
+        float away = fast_atan2(m->pos.x - ((Moby *)hit->source)->pos.x, m->pos.y - ((Moby *)hit->source)->pos.y); \
+        *(VecQuad *)push = *(VecQuad *)&hit->push;                                                                 \
+        yaw_away = away;                                                                                           \
+    }                                                                                                              \
+    split_hit_push(push, &yaw_away, &vars->knock.speed, &vars->knock.rise_speed);                                  \
     InitKnockback_v(m, &vars->knock, anim, 1, 0, yaw_away);
 
-/* Hits on a Sentrybot, and what it can see. A hit warns the others of its group, unless the hero is Giant Clank or so;
-   the wrench only throws it away; without health it dies. Then: is something between it and the hero, is the hero where
-   it can see them, and are they dressed up as a robot? With `is_off` only the hits. */
+/* Hits on a Sentrybot, and what it can see. A hit warns the others of its group, unless the hero is a vehicle or in
+   disguise (vehicle_mode). The wrench always throws it away. Without health it dies. Then: is something between it and
+   the hero, is the hero where it can see them, and are they dressed up as a robot? With `is_off` only the hits. */
 void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
     SentrybotVars *vars = (SentrybotVars *)m->pvars;
-    SentrybotHit *hit;
+    HitMessage *hit;
     float damage;
-    int kind;
+    int result;
     int response;
     float throw_yaw;
     float death_yaw;
@@ -1048,13 +1057,13 @@ void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
         return;
     m->scale = m->pclass->scale * sentrybot_scale;
     damage = 0.0f;
-    hit = (SentrybotHit *)MobyGetHitMessage(m, HIT_SENTRYBOT_MASK, 0);
-    response = ComputeHitResponse(m, hit, &vars->info, 0, &kind, &damage, 0, 4);
-    if (kind != 1 && m->state != SENTRYBOT_DIES) {
+    hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
+    response = ComputeHitResponse(m, hit, &vars->info, 0, &result, &damage, 0, HIT_WEIGHT_OF_TARGET);
+    if (result != HIT_RESULT_NONE && m->state != SENTRYBOT_DIES) {
         if (g_hero.vehicle_mode == HERO_AS_RATCHET)
             alert_visible_group_sentrybots(m);
         vars->info.health -= damage;
-        if (hit->source->oclass == MOBY_CLASS_WRENCH)
+        if (((Moby *)hit->source)->oclass == MOBY_CLASS_WRENCH)
             response = HIT_THROWS;
         if (vars->info.health <= 0.0f)
             response = HIT_KILLS;
@@ -1084,7 +1093,7 @@ void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
                               ;)
                 THROW_AWAY(throw_yaw, SENTRYBOT_ANIM_KNOCKED)
                 m->state = SENTRYBOT_KNOCKED;
-                m->command = 2;
+                m->command = SENTRYBOT_WAS_HIT;
                 vars->color_fade.color[0] = 120;
                 break;
             case HIT_KILLS:
@@ -1093,13 +1102,13 @@ void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
                               sentrybot_death_drag, 8.0f, 16.0f, m->flags &= 0xFFFF & ~MOBY_IS_TARGET;)
                 THROW_AWAY(death_yaw, SENTRYBOT_ANIM_DIE)
                 m->state = SENTRYBOT_DIES;
-                m->command = 2;
+                m->command = SENTRYBOT_WAS_HIT;
                 vars->color_fade.color[0] = 240;
                 break;
         }
         StartColorFade(m, &vars->color_fade);
     }
-    m->hit_slot = 255;
+    m->hit_slot = MOBY_NO_HIT;
     StepColorFade(m, &vars->color_fade);
     if (is_off != 0)
         return;
@@ -1107,7 +1116,7 @@ void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
         float ticks;
         int frames;
         ticks = random_float_between(180.0f, 240.0f);
-        frames = truncate_float_to_s32(multiply_global_factor(ticks));
+        frames = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
         *(int *)&vars->info.taunter = 0;
         vars->taunt_timer = (float)frames;
     }
@@ -1117,8 +1126,8 @@ void update_sentrybot_hit_response_and_target_visibility(Moby *m, int is_off) {
         qcopy(push, &m->pos);
         push[2] += 1.0f;
         if (vars->force_field_a != -1)
-            field = quartu_moby_array + (vars->force_field_a << 8);
-        vars->can_see = coll_line(push, &g_hero.motion.body_center, 2, field, 0) == 0;
+            field = quartu_mobys + (vars->force_field_a << 8);
+        vars->can_see = coll_line(push, &g_hero.motion.body_center, COLL_NO_SHAPES, field, 0) == 0;
     } else {
         vars->can_see = 0;
     }
@@ -1169,7 +1178,7 @@ void draw_sentrybot_lights(Moby *m) {
     Vec4A *light = ((SentrybotVars *)m->pvars)->lights;
     int i;
     for (i = 2; i >= 0; i--) {
-        draw_offset_textured_effect_quad(light, color, 0.2f, 0.08f);
+        draw_glow_facing_camera(light, color, 0.2f, 0.08f);
         light++;
     }
 }
@@ -1178,11 +1187,14 @@ extern char quartu_camera_pos_r[] __asm__("D_L15_00167440");
 extern u8 hero_vehicle_mode[]; /* g_hero.vehicle_mode */
 extern void spawn_rocket_glow(Moby *);
 
-#define HIT_FROM_ROCKET 0x10003
+/* ---- Rocket of the Blarg elite commando ---- */
+
+#define HIT_FROM_ROCKET (HIT_FROM_MOBY | HIT_HURTS_HERO | 2) /* what 2 means is not known */
 
 /* The rocket of a Blarg elite commando: flies straight on and turns around itself, until it hits something or its time
    is over. Against Giant Clank four of five times it does no damage.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_0029ac30. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_0029ac30. */
 void blarg_elite_commando_rocket_update(Moby *m) {
     RocketVars *vars = (RocketVars *)m->pvars;
     float next[4];
@@ -1206,7 +1218,7 @@ void blarg_elite_commando_rocket_update(Moby *m) {
         damage = 0.0f;
     make_hit_descriptor(&hit, m, HIT_FROM_ROCKET, damage, vars);
     hit.source_class = m->oclass;
-    if (coll_line(back, next, 16, m, &hit) != 0 || fast_dec_timer(&vars->life) != 0) {
+    if (coll_line(back, next, COLL_BOTH_SIDES, m, &hit) != 0 || fast_dec_timer(&vars->life) != 0) {
         if (quartu_coll_hit_moby[0] != (int)vars->owner) {
             Sound_PlayClassSound(8, 0, (int)m, MOBY_CLASS_BLARG_ELITE_COMMANDO);
             spawn_rocket_glow(m);
@@ -1228,7 +1240,7 @@ extern short rocket_trail_speed_a, rocket_trail_speed_b, rocket_trail_texture;
 #define TRAIL_INT(name) (*(int *)&rocket_trail_##name)
 #define TRAIL_TIME(name)   \
     truncate_float_to_s32( \
-        multiply_global_factor(random_float_between(TRAIL_FLOAT(time_##name##_min), TRAIL_FLOAT(time_##name##_max))))
+        scale_by_frame_scale_sq(random_float_between(TRAIL_FLOAT(time_##name##_min), TRAIL_FLOAT(time_##name##_max))))
 
 /* Adds a piece to the trail of a rocket: it changes from one speed, size and colour to another. */
 void spawn_rocket_trail(Moby *m) {
@@ -1273,9 +1285,7 @@ void spawn_rocket_glow(Moby *m) {
                           rocket_glow_blue, rocket_glow_alpha);
 }
 
-typedef struct BurstColors {
-    int color[6];
-} BurstColors;
+/* ---- Missile, hit and charged blast of Giant Clank ---- */
 
 extern FlashLight clank_missile_flash;
 extern BurstColors clank_missile_burst_colors_a; /* the colour of a spark at first */
@@ -1290,13 +1300,6 @@ extern CameraSystem l15_camera;
 
 extern int coll_sphere_mobys_v(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
 extern void PartType11Spawn_v(void *, void *, int, int, float, int, int, float, int, int) __asm__("func_L00_0026B890");
-
-#define HIT_FROM_CLANK_MISSILE 0x830000
-#define HIT_FROM_CLANK_BLAST 0x810000
-
-/* Moby.command of a missile: what it hit. */
-#define MISSILE_HIT_WALL 1
-#define MISSILE_HIT_MOBY 2
 
 /* A random way, each part from -1 to 1. KEPT: goes through `work`. */
 #define RANDOM_WAY(way, work)                    \
@@ -1358,7 +1361,7 @@ void giant_clank_missile_update(Moby *m) {
             float far = fast_vec_dist(quartu_camera_pos, &target->pos) / 50.0f;
             qcopy(delta, &target->pos);
             delta[2] = delta[2] + vars->aim_height;
-            EffectQueue_Add(m, 0xFF0FFFFF, absolute_float(0.5f - far * 0.35f), 0.0f, delta, 13, -1, 90.0f, 4);
+            queue_sprite(m, 0xFF0FFFFF, absolute_float(0.5f - far * 0.35f), 0.0f, delta, 13, -1, 90.0f, 4);
         }
         if (target != 0 && vars->life < scale_ticks(150) - scale_ticks(0) && *(s8 *)&target->state >= 0) {
             float ahead = 0.0f;
@@ -1433,7 +1436,7 @@ void giant_clank_missile_update(Moby *m) {
                                                             40000.0f, 1000.0f, 1.0f, -0.0002f, 0.0f);
             if (smoke != 0) {
                 smoke->texture = *quartu_missile_smoke_texture;
-                smoke->blend = 68;
+                smoke->blend = PART_BLENDS;
             }
             spawn_cloud_particle(&m->pos, delta, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f,
                                  0.0f);
@@ -1455,7 +1458,7 @@ void giant_clank_missile_update(Moby *m) {
     }
     {
         HitInfo hit;
-        hit.flags = HIT_FROM_CLANK_MISSILE;
+        hit.flags = HIT_FROM_HERO;
         hit.damage = 3.0f;
         hit.source = m;
         hit.has_push = 1;
@@ -1463,7 +1466,7 @@ void giant_clank_missile_update(Moby *m) {
         vec_set_length_xy(&hit.push, &hit.push, 1.0f);
         hero = &g_hero;
         hit.push.f[3] = HIT_PUSH_MARK;
-        hit.kind = 3;
+        hit.kind = HIT_KIND_BLAST;
         hit.source_class = m->oclass;
         hit.push.f[2] = 1.0f;
         hit.strength = 1;
@@ -1474,17 +1477,17 @@ void giant_clank_missile_update(Moby *m) {
                 if (touched != hero->moby && touched != vars->owner) {
                     m->command = MISSILE_HIT_MOBY;
                     qcopy(&m->pos, &result->point);
-                    FastVecSub(wall_way, &result->velocity_end, &result->velocity_start);
+                    FastVecSub(wall_way, &result->corner_0, &result->corner_1);
                     owner = m;
                     vec_scale_to_length(wall_way, wall_way, 1.0f);
                     reflect_vector(bounce, velocity, &result->normal);
                     vec_scale_to_length(bounce, bounce, g_frame_time + g_frame_time);
                     vec_scale_to_length(normal, &result->normal, 1.0f);
                 }
-            } else if (result->unk1C > 0) {
+            } else if (result->surface > 0) {
                 m->command = MISSILE_HIT_WALL;
                 qcopy(&m->pos, &result->point);
-                FastVecSub(wall_way, &result->velocity_end, &result->velocity_start);
+                FastVecSub(wall_way, &result->corner_0, &result->corner_1);
                 vec_scale_to_length(wall_way, wall_way, 1.0f);
                 reflect_vector(bounce, velocity, &result->normal);
                 vec_scale_to_length(bounce, bounce, g_frame_time + g_frame_time);
@@ -1500,10 +1503,10 @@ void giant_clank_missile_update(Moby *m) {
             float distance;
             CameraSystem *camera;
             int i, j;
-            int hits = coll_sphere_mobys_v(&m->pos, 2.0f, 16, m, 0);
+            int hits = coll_sphere_mobys_v(&m->pos, 2.0f, COLL_BOTH_SIDES, m, 0);
             *(VecQuad *)way = *(VecQuad *)&m->pos;
-            SendRadialMessageToMobys(m, way, quartu_coll_sphere_moby_hits, hits, (int)owner, HIT_FROM_CLANK_BLAST, 3, 1,
-                                     3.0f, 1.0f, 1.0f);
+            SendRadialMessageToMobys(m, way, quartu_coll_sphere_moby_hits, hits, (int)owner, HIT_FROM_BLAST,
+                                     HIT_KIND_BLAST, 1, 3.0f, 1.0f, 1.0f);
             {
                 float cross[16];
                 float cross_sq[16];
@@ -1630,7 +1633,7 @@ void giant_clank_missile_update(Moby *m) {
                     shaken->shake[0].frames = frames;
                 }
                 Moby_PlaySound(0, 0, (int)m);
-                mine_camera_blast(&flash, &m->pos, 0, 0);
+                spawn_flash_light(&flash, &m->pos, 0, 0);
                 moby_index_list_remove(m, quartu_missile_list);
                 DeleteMoby(m);
             }
@@ -1641,15 +1644,7 @@ void giant_clank_missile_update(Moby *m) {
 extern void MobySphereHitDirectional_v(float, Moby *, void *, float, float, int, int, int,
                                        int) __asm__("func_L00_0025A8E8");
 
-#define HIT_FROM_SPHERE 0x30000
-
-/* The ball of a hit of Giant Clank: it grows, and hits what it touches. */
-typedef struct HitSphereVars {
-    f32 growth; /* 0x00 per frame */
-    u8 pad_04[4];
-    s32 timer; /* 0x08 frames left; it fades in the last 40 ticks */
-    f32 damage; /* 0x0C (assumed) */
-} HitSphereVars;
+#define HIT_FROM_SPHERE (HIT_FROM_MOBY | HIT_BREAKS_METAL)
 
 /* A frame of that ball. */
 void giant_clank_hit_sphere_update(Moby *m) {
@@ -1666,7 +1661,7 @@ void giant_clank_hit_sphere_update(Moby *m) {
     hero = &g_hero;
     pos = &m->pos;
     MobySphereHitDirectional_v(radius, hero->moby, pos, (float)truncate_float_to_s32(vars->damage), 1.0f,
-                               HIT_FROM_SPHERE, 0, 1, 0);
+                               HIT_FROM_SPHERE, HIT_KIND_WRENCH, 1, 0);
     if (fast_dec_timer(&vars->timer))
         DeleteMoby(m);
 }
@@ -1681,12 +1676,13 @@ extern void *charged_blast_moby SDATA(charged_blast_moby);
 /* Moby.state of the charged blast of Giant Clank */
 enum ChargedBlastState { BLAST_CHARGES = 0, BLAST_FLIES = 1 };
 
-#define HIT_FROM_CHARGED_BLAST 0x8B0000
+#define HIT_FROM_CHARGED_BLAST (HIT_FROM_HERO | HIT_FROM_GIANT_CLANK)
 #define BLAST_LIGHT (quartu_lights + vars->light)
 #define RGBA(red, green, blue, alpha) (((alpha) << 24) | ((blue) << 16) | ((green) << 8) | (red))
 
 /* The charged blast of Giant Clank. While he charges it, sparks fly into it, its light gets brighter and the screen
    darker. When he lets go it flies straight on for a second, gets bigger and bigger, and hits what it touches.
+   BUG (assumed): the twelve flames follow FLICKER_AT_PVARS_E0, but its pvars hold nothing there.
    (The three random parts of a colour are for blue, green and red, in this order.) */
 void giant_clank_charged_blast_update(Moby *m) {
     float way[4];
@@ -1705,7 +1701,7 @@ void giant_clank_charged_blast_update(Moby *m) {
                     quartu_screen_overlay.color.rgba = 0xFFFF00;
                 }
                 vars->charge_frames++;
-                charge = IntToFloat(vars->charge_frames) / multiply_global_factor(30.0f);
+                charge = IntToFloat(vars->charge_frames) / scale_by_frame_scale_sq(30.0f);
                 if (charge > 1.0f)
                     charge = 1.0f;
                 charge = charge * charge;
@@ -1751,7 +1747,7 @@ void giant_clank_charged_blast_update(Moby *m) {
                     if (frames < 0)
                         frames = 0;
                     BLAST_LIGHT->pos.w = IntToFloat(frames) * 7.0f / 50.0f;
-                    size = IntToFloat(vars->charge_frames) / multiply_global_factor(30.0f);
+                    size = IntToFloat(vars->charge_frames) / scale_by_frame_scale_sq(30.0f);
                     if (size > 1.0f)
                         size = 1.0f;
                     spawn_flash_particle(&quartu_lights[vars->light].pos, random_int_between(15, 47),
@@ -1789,7 +1785,8 @@ void giant_clank_charged_blast_update(Moby *m) {
                     vars->light = -1;
                 }
             }
-            /* KEPT: the sum is not used here, it is only done when the first two are not so */
+            /* KEPT: add_vectors moves the blast on by its velocity, inside of the test. It adds to its second argument
+               and leaves the first alone. */
             if (scale_ticks(60) < vars->fly_frames || g_hero.vehicle_mode != HERO_AS_GIANT_CLANK ||
                 (add_vectors(place, &m->pos, vars), m->pos.x < 2.0f) || m->pos.x > 1021.0f || m->pos.y < 2.0f ||
                 m->pos.y > 1021.0f || m->pos.z < 2.0f || m->pos.z > 1021.0f) {
@@ -1797,10 +1794,10 @@ void giant_clank_charged_blast_update(Moby *m) {
                 charged_blast_moby = 0;
                 return;
             }
-            hits = coll_sphere_mobys_v(&m->pos, radius, 16, m, 0);
+            hits = coll_sphere_mobys_v(&m->pos, radius, COLL_BOTH_SIDES, m, 0);
             *(VecQuad *)place = *(VecQuad *)&m->pos;
-            SendRadialMessageToMobys(m, place, quartu_coll_sphere_moby_hits, hits, 0, HIT_FROM_CHARGED_BLAST, 2, 1,
-                                     20.0f, 1.0f, 1.0f);
+            SendRadialMessageToMobys(m, place, quartu_coll_sphere_moby_hits, hits, 0, HIT_FROM_CHARGED_BLAST,
+                                     HIT_KIND_BOMB, 1, 20.0f, 1.0f, 1.0f);
             time = scale_ticks(60) - vars->fly_frames < scale_ticks(5) ? scale_ticks(60) - vars->fly_frames
                                                                        : scale_ticks(5);
             spawn_source_attached_fading_effect_particle_v(radius * 0.5f * 210000.0f, m,
@@ -1865,6 +1862,8 @@ extern float seeking_mine_spark_size SDATA(seeking_mine_spark_size);
 extern float seeking_mine_spark_height SDATA(seeking_mine_spark_height);
 extern float seeking_mine_speed SDATA(seeking_mine_speed);
 
+/* ---- Mines of the alarm ---- */
+
 /* Moby.state of a mine that follows the hero */
 enum SeekingMineState {
     SEEKING_MINE_STARTS = 0,
@@ -1883,11 +1882,11 @@ typedef struct SeekingMineVars {
 
 extern void draw_seeking_mine_glows(Moby *);
 
-#define HIT_MINE_MASK 0x330000
-#define HIT_FROM_SEEKING_MINE 0x10001
+#define HIT_FROM_SEEKING_MINE (HIT_FROM_MOBY | HIT_HURTS_HERO)
 
 /* A mine that an alarm sent: it rises for a second, then floats after the hero for four, half a metre above the ground.
-   It explodes when it gets there, when its time is over, or when something hits it. Without an alarm it goes off. */
+   It explodes when it gets there, when its time is over, or when something hits it. Without an alarm it is switched
+   off. */
 void hero_seeking_mine_update(Moby *m) {
     float way[4];
     float spark_pos[4];
@@ -1910,9 +1909,9 @@ void hero_seeking_mine_update(Moby *m) {
     u8 life;
 
     vars = (SeekingMineVars *)m->pvars;
-    if (MobyGetHitMessage(m, HIT_MINE_MASK, 0) != 0) {
+    if (MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0) != 0) {
         m->state = SEEKING_MINE_EXPLODES;
-        m->hit_slot = 255;
+        m->hit_slot = MOBY_NO_HIT;
     }
     if (m->state != SEEKING_MINE_OFF) {
         random_vector(way, 0.0f, g_frame_time + g_frame_time);
@@ -1996,7 +1995,7 @@ seeks:
 
 explodes:
     spawn_small_explosion(m, &m->pos, -1, 0.25f, 13.0f);
-    MobySphereHitDirectional_m(m, &m->pos, HIT_FROM_SEEKING_MINE, 1.0f, 1.0f, 1.0f, 0, 1, 0);
+    MobySphereHitDirectional_m(m, &m->pos, HIT_FROM_SEEKING_MINE, 1.0f, 1.0f, 1.0f, HIT_KIND_WRENCH, 1, 0);
 
 starts:
     m->state = SEEKING_MINE_OFF;
@@ -2036,7 +2035,7 @@ extern QuadUv seeking_mine_glow_uvs[];
 extern float seeking_mine_glow_corners[][4][4]; /* four pictures */
 extern int quartu_moby_groups_m[] __asm__("D_L15_001AC140");
 extern CameraSystem l15_camera_m __asm__("D_L15_00167300");
-extern int quartu_moby_array_m __asm__("D_L15_00160058") MACRO_ADDR;
+extern int quartu_mobys_m __asm__("D_L15_00160058") MACRO_ADDR;
 /* KEPT: a float, then the colours of the four pictures; declared as a short. */
 extern short seeking_mine_spark_height_m __asm__("D_L15_00161544");
 
@@ -2069,7 +2068,7 @@ void draw_seeking_mine_glows(Moby *m) {
     }
     entry = (short *)quartu_moby_groups_m[m->group];
     do {
-        Moby *mine = (Moby *)(quartu_moby_array_m + (GROUP_MOBY_NUMBER(entry) << 8));
+        Moby *mine = (Moby *)(quartu_mobys_m + (GROUP_MOBY_NUMBER(entry) << 8));
         camera = &l15_camera_m;
         if (mine->state != SEEKING_MINE_OFF) {
             Vec4f *pos = &mine->pos;
@@ -2109,6 +2108,8 @@ extern void AddDrawCallback_r(void (*)(void), Moby *) __asm__("func_001F49B0");
 extern void draw_force_field_r(void) __asm__("func_L15_002A4318");
 
 
+/* ---- Force field ---- */
+
 /* Moby.state of a force field */
 enum ForceFieldState { FORCE_FIELD_STARTS = 0, FORCE_FIELD_ON = 1, FORCE_FIELD_FADES = 2, FORCE_FIELD_OFF = 3 };
 
@@ -2124,9 +2125,9 @@ static inline int is_not_saved_as_killed(u16 save_id) {
     return ((level_moby_killed[g_current_level_index_r][(short)save_id >> 5] >> (save_id & 31)) & 1) == 0;
 }
 
-/* A force field: hums and throws sparks while it is on, then fades for a second. It goes off when its linked moby does,
-   or when its mission is over.
-   (BUG, assumed: state 3 is only reached after 61 frames, but the colour fades in 60.) */
+/* A force field: hums and throws sparks while it is on, then fades for a second. It is switched off when its linked
+   moby is, or when its mission is over. (BUG, assumed: state 3 is only reached after 61 frames, but the colour fades in
+   60.) */
 void force_field_update(Moby *m) {
     ForceFieldVars *vars = (ForceFieldVars *)m->pvars;
     float way[4];
@@ -2144,7 +2145,7 @@ void force_field_update(Moby *m) {
             if (quartu_collected_flags_base_r.mobys.killed[(short)save_id] == 0 && is_not_saved_as_killed(save_id)) {
                 m->state = FORCE_FIELD_ON;
             } else {
-                m->command = 255;
+                m->command = NO_VOICE;
                 m->collision = 0;
                 m->state = FORCE_FIELD_OFF;
             }
@@ -2153,7 +2154,7 @@ void force_field_update(Moby *m) {
         case FORCE_FIELD_ON: {
             int linked = vars->linked;
             if ((linked != -1 && quartu_mobys_gp[linked].state == FORCE_FIELD_FADES) ||
-                saved_mission_state_r[g_current_level_index_r][m->mission] == 255) {
+                saved_mission_state_r[g_current_level_index_r][m->mission] == MISSION_DONE) {
                 turn_off_force_field_r(m);
             } else {
                 VoicePoolRow *row = VOICE_ROW(m->command);
@@ -2366,17 +2367,18 @@ extern u8 secondary_kill_record_gate_by_mission[] MACRO_ADDR;
 extern u8 saved_mission_state[][16];
 
 /* Turns a force field off for good (it stays off after the hero dies, when its mission allows that), and its sound too.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_002a35d8. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_002a35d8. */
 void turn_off_force_field(int address) {
     Moby *m = (Moby *)address;
     s32 voice;
     m->collision = 0;
     quartu_moby_state_bytes_base.mobys.killed[(s16)m->save_id] = m->mission + 2;
-    if (m->mission == 255 || (secondary_kill_record_gate_by_mission[m->mission] != 255 &&
-                              saved_mission_state[g_current_level_index][m->mission] == 255)) {
+    if (m->mission == MISSION_NONE || (secondary_kill_record_gate_by_mission[m->mission] != 255 &&
+                                       saved_mission_state[g_current_level_index][m->mission] == MISSION_DONE)) {
         l15_save_state.mobys.killed[(s16)m->save_id] = m->mission + 2;
     }
-    if (m->command != 255) {
+    if (m->command != NO_VOICE) {
         VoicePoolRow *row;
         voice = m->command;
         row = VOICE_ROW(voice);
@@ -2384,7 +2386,7 @@ void turn_off_force_field(int address) {
             Sound_StopSlot(voice);
         }
     }
-    m->command = 255;
+    m->command = NO_VOICE;
     m->state = FORCE_FIELD_FADES;
 }
 
@@ -2393,6 +2395,8 @@ extern float spiderbot_spark_size SDATA(spiderbot_spark_size);
 extern float spiderbot_spark_time SDATA(spiderbot_spark_time);
 extern void draw_spiderbot_beam();
 extern u8 *spawn_fading_glow_particle_r(float *, float *, int, u8, u8, int, float) __asm__("func_L00_00273F80");
+
+/* ---- Spiderbot ---- */
 
 /* Moby.state of a Spiderbot */
 enum SpiderbotState {
@@ -2431,9 +2435,9 @@ typedef struct SpiderbotVars {
     euler_to_matrix(matrix, angles);        \
     copy_matrix3x4(&m->rot_row0, matrix);   \
     normalize_vector_triplet(&m->rot_row0); \
-    m->flags |= 0x100;
+    m->flags |= MOBY_OWN_MATRIX;
 
-#define HIT_FROM_SPIDERBOT 0x10001
+#define HIT_FROM_SPIDERBOT (HIT_FROM_MOBY | HIT_HURTS_HERO)
 
 /* A frame of a Spiderbot: walks on, hits what its beam touches, and adds sparks that fly up or down along the beam. */
 void spiderbot_update(Moby *m) {
@@ -2523,12 +2527,12 @@ void spiderbot_update(Moby *m) {
         hit.source_class = m->oclass;
         hit.push.f[2] = 1.0f;
         hit.push.f[3] = HIT_PUSH_MARK;
-        hit.kind = 1;
+        hit.kind = HIT_KIND_SHOT;
         hit.strength = 1;
         FastVecSub(work, &m->pos, old_pos);
         *(VecQuad *)side = *(VecQuad *)work;
-        coll_line(&m->pos, place, 9, m, &hit);
-        if (coll_line(&m->pos, place, 2, 0, 0)) {
+        coll_line(&m->pos, place, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, m, &hit);
+        if (coll_line(&m->pos, place, COLL_NO_SHAPES, 0, 0)) {
             *(VecQuad *)&vars->beam_end = *(VecQuad *)quartu_coll_hit_point;
         } else {
             *(VecQuad *)&vars->beam_end = *(VecQuad *)place;
@@ -2542,7 +2546,7 @@ void spiderbot_update(Moby *m) {
             if (rand() & 1)
                 direction = 1.0f;
             time = truncate_float_to_s32(
-                multiply_global_factor(random_float_between(spiderbot_spark_time * 0.5f, spiderbot_spark_time)));
+                scale_by_frame_scale_sq(random_float_between(spiderbot_spark_time * 0.5f, spiderbot_spark_time)));
             FastVecSub(work, &vars->beam_end, &m->pos);
             *(VecQuad *)beam = *(VecQuad *)work;
             FastVecScale(beam, beam, direction);
@@ -2566,7 +2570,7 @@ extern QuadUv spiderbot_beam_uvs[];
 
 /* Draws the beam of a Spiderbot: a flat strip that always shows its broad side to the camera. */
 void draw_spiderbot_beam(Moby *m) {
-    float unused_way[4];
+    float forward[4];
     float side[4];
     WorldQuad quad;
     float end_side[4];
@@ -2576,10 +2580,10 @@ void draw_spiderbot_beam(Moby *m) {
     SpiderbotVars *vars = (SpiderbotVars *)m->pvars;
     int i;
     FastVecSub(side, &vars->beam_end, &m->pos);
-    *(VecQuad *)unused_way = *(VecQuad *)side;
-    vec_scale_to_length(unused_way, unused_way, 0.5f);
+    *(VecQuad *)forward = *(VecQuad *)side;
+    vec_scale_to_length(forward, forward, 0.5f);
     *(VecQuad *)from = *(VecQuad *)&m->pos;
-    add_vectors(work, from, unused_way);
+    add_vectors(work, from, forward); /* moves `from`: half a metre along the beam */
     FastVecSub(beam, from, &vars->beam_end);
     FastVecSub(side, from, quartu_camera_pos);
     FastVecSub(end_side, &vars->beam_end, quartu_camera_pos);
@@ -2610,6 +2614,8 @@ void draw_spiderbot_beam(Moby *m) {
     draw_world_quad(&quad, 0, 0);
 }
 
+/* ---- Door under water ---- */
+
 /* Moby.state of this door */
 enum UnderwaterDoorState {
     UNDERWATER_DOOR_STARTS = 0,
@@ -2623,7 +2629,7 @@ enum UnderwaterDoorState {
 
 typedef struct UnderwaterDoorVars {
     Vec4 closed_pos; /* 0x00 */
-    s32 trigger; /* 0x10 the moby that opens it for good, -1: the hero does */
+    s32 trigger; /* 0x10 the moby that opens it for good; 0: the hero does */
     f32 travel; /* 0x14 how far it is open */
     s32 open_volume; /* 0x18 it opens when the hero is in here */
     s32 close_volume; /* 0x1C and closes when they leave this one */
@@ -2643,7 +2649,8 @@ typedef struct UnderwaterDoorVars {
 
 /* One half of a door that slides three metres to the side, in three seconds. The classes DOOR_196 and UNDERWATER_DOOR
    are the half that goes the other way; only that one makes the sound.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_002bddb0. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/00278fd8.c, FUN_L15_002bddb0. */
 void underwater_door_update(Moby *m) {
     UnderwaterDoorVars *vars = (UnderwaterDoorVars *)m->pvars;
     Vec4 offset;
@@ -2663,6 +2670,7 @@ void underwater_door_update(Moby *m) {
     switch (m->state) {
         case UNDERWATER_DOOR_STARTS:
             vars->closed_pos.q = *(VecQuad *)&m->pos;
+            /* BUG (assumed): this should test for -1, as the rest does; so a door with -1 waits for moby -1. */
             if (vars->trigger != 0) {
                 m->state = UNDERWATER_DOOR_WAITS;
                 return;
@@ -2670,7 +2678,7 @@ void underwater_door_update(Moby *m) {
             m->state = UNDERWATER_DOOR_CLOSED;
             return;
         case UNDERWATER_DOOR_WAITS:
-            if (((Moby *)(quartu_moby_array + vars->trigger * 256))->state != 4)
+            if (((Moby *)(quartu_mobys + vars->trigger * 256))->state != 4)
                 return;
             PLAY_DOOR_SOUND
             m->state = UNDERWATER_DOOR_OPENS;
@@ -2750,6 +2758,8 @@ extern void update_sentrybot_alarm_effect(Moby *);
 
 #define ALARM_INTENSITY (*(float *)&quartu_alarm_intensity)
 
+/* ---- Alarm of the Sentrybots ---- */
+
 /* The animations of the alarm */
 enum SentrybotAlarmAnim {
     ALARM_ANIM_FLASH = 0,
@@ -2771,8 +2781,9 @@ enum SentrybotAlarmAnim {
     vars->flash_phase = FastAddRots(vars->flash_phase, g_frame_time * speed);
 
 /* An alarm of the Sentrybots. A Sentrybot turns it on (set_sentrybot_alarm_duration); then it flashes, or opens and
-   sends mines as long as the hero is close and in sight. After its time it closes again. The first one in a frame
-   also does the sound and the red screen. (An alarm that is off does not say that it is on, so the mines go off.) */
+   sends mines as long as the hero is close and in sight. After its time it closes again. The first one in a frame also
+   does the sound and the red screen. (An alarm that is off does not say that it is on, so the mines switch themselves
+   off.) */
 void sentrybot_alarm_update(Moby *m) {
     SentrybotAlarmVars *vars = (void *)m->pvars;
     float wave;
@@ -2867,7 +2878,8 @@ void sentrybot_alarm_update(Moby *m) {
                 qcopy(from, pos);
                 from[2] = from[2] + 1.0f;
                 /* hero_pos + 5 is g_hero.motion.body_center */
-                if (coll_line(from, hero_pos + 5, 2, 0, 0) == 0 && launch_seeking_mine(vars->mine_group, pos))
+                if (coll_line(from, hero_pos + 5, COLL_NO_SHAPES, 0, 0) == 0 &&
+                    launch_seeking_mine(vars->mine_group, pos))
                     vars->mine_timer = vars->mine_time;
             }
             result = fast_dec_timer(&vars->timer);
@@ -2913,7 +2925,7 @@ void set_sentrybot_alarm_duration(Moby *m, int ticks) {
         ticks = 0;
     }
     on = ticks != 0;
-    if (m->group == 255) {
+    if (m->group == NO_GROUP) {
         vars->timer = scale_ticks(ticks);
         vars->on = on;
         return;
@@ -3001,13 +3013,13 @@ void draw_alarm_flash(void) {
     emit_rgba_draw_packet(color & 0xFF, color >= 9, color >= 17, alpha);
 }
 
-/* Is the hero in water, or dying (hero_is_in_special_state)? Also when they hang at a ledge and water comes up to
+/* Is the hero in water, or dying (is_hero_in_water_or_dying)? Also when they hang at a ledge and water comes up to
    them. */
-int hero_is_near_ground(void) {
+int is_hero_in_water_or_at_water_ledge(void) {
     Hero *hero;
     float from[4];
     float height;
-    if (hero_is_in_special_state() != 0)
+    if (is_hero_in_water_or_dying() != 0)
         return 1;
     hero = &g_hero;
     if ((unsigned)(hero->state.current - HERO_STATE_LEDGE_HANG_ENTRY) < 2) {

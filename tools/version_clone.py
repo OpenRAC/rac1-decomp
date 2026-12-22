@@ -175,7 +175,11 @@ def one(key, name):
     first, last, lines = found
     body = "\n".join(lines[first:last + 1])
     # the shared C, relocated for this version, against this version's bytes
-    cands = [c for c in vc.object_index().get(name, []) if not c[0].startswith("build-sn/versions/")]
+    built = vc.object_index().get(name, [])
+    if src in vc.version_files(v.key):
+        cands = [c for c in built if c[0] == vc.version_object(v, src)]
+    else:
+        cands = [c for c in built if not c[0].startswith("build-sn/versions/")]
     if not cands:
         return name, "skipped: no object"
     theirs = vc.code_bytes(v, sp, xa, size)

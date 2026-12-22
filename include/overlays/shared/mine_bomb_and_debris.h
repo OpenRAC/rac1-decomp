@@ -10,7 +10,7 @@ extern char *SpawnFallingSpark(char *, char *, int, int, int);
 extern float calculate_eased_step_sum(int);
 extern void draw_bomb_landing_marker(Moby *);
 extern void emit_object_offset_particle_burst(Moby *);
-extern void emit_object_offset_particles(Moby *);
+extern void emit_devastator_smoke(Moby *);
 extern void launch_bomb(float *, Moby *, float *);
 extern char *spawn_bomb(int, void *);
 extern unsigned char *spawn_crate_debris(Moby *, void *, void *, void *, int, int, float, float);

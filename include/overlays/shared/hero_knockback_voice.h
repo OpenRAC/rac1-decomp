@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int handle_hero_hit(int);
+extern int l08_hero_check_damage(int);
 
 #endif /* OVERLAYS_SHARED_HERO_KNOCKBACK_VOICE_H */

@@ -9,6 +9,10 @@
  * Sony's EE kernel library (libkernl), tlbtrap.o: the TLB/debug
  * exception handlers, hand-written assembly (so no compiler applies).
  * Listed with the 2.9-ee SDK objects for consistency.
+ *
+ * Offers nothing that is called by name: the TLB setup puts the handlers in
+ * place, and a bad memory access then prints its registers (assumed from the
+ * handlers' names in Sony's library).
  */
 
 

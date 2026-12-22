@@ -38,10 +38,10 @@ typedef struct NanotechVars {
 
 /* PartBase.data of a dot */
 typedef struct NanotechDot {
-    s32 unk0;
+    s32 pad_00; /* 0x00 */
     union {
         struct {
-            Moby *ball; /* 0x04 (assumed) */
+            Moby *ball; /* 0x04 written to the dots of the trail: the ball, or in a crate the crate */
             f32 distance; /* 0x08 from the middle of the ball */
             f32 phase; /* 0x0C of that distance */
         } orbit;

@@ -1,11 +1,20 @@
-/* Shared code following vendor: the Devastator, the Visibomb Gun and its missile, the flames of the Thruster-Pack, the
-   Blaster, the Taunter, the Pyrocitor and the Tesla Claw. Starts at 0x002B33E8 (was vendor_002B33E8.c). */
+/* The weapons that the hero holds, part 1: the Devastator (class DEVASTATOR), the Visibomb Gun and its missile, the
+   Blaster, the Taunter, the Pyrocitor and the Tesla Claw; and the flames of the Thruster-Pack.
+
+   Each weapon is a moby in the hand of the hero, made when it is chosen (docs/game/hero_items.md). Its _update function
+   here runs once a frame, reads the fire button (g_hero.items[0].button_mask) and makes the shots. What flies is in
+   other files: the Devastator missile in mine_bomb_and_debris.c, the beam of the Tesla Claw and the flames in
+   walloper_and_beam_effects.c, the Blaster shot in morphoray_chicken_and_drones.c. docs/game/weapons.md tells it all
+   together. Starts at 0x002B33E8. */
 #include "common.h"
 #include "callees.h"
 #include "enums/item_id.h"
 #include "enums/text_id.h"
 #include "include_asm.h"
+#include "pvars/mine.h"
 #include "pvars/tesla_claw.h"
+#include "pvars/trailing_flame.h"
+#include "pvars/missile.h"
 #include "structs/pad.h"
 #include "structs/vector.h"
 #include "structs/hero.h"
@@ -48,7 +57,12 @@
 #include "structs/world_quad.h"
 #include "enums/game_mode.h"
 #include "enums/moby_class.h"
+#include "enums/part_type.h"
 #include "structs/moby_anim.h"
+#include "structs/hit_response.h"
+#include "structs/particle.h"
+#include "enums/ground_type.h"
+#include "enums/help_record.h"
 extern Hero g_hero;
 extern PadState g_controller_state;
 extern unsigned char usage_stats[]; /* MoveUsage, by MoveUsageId */
@@ -61,15 +75,17 @@ extern float collision_hit_z; /* coll_hit_result.point.f[2] */
 extern float weapon_aim_mode1_launch_pitch;
 extern Moby *active_mobies[]; /* ends with 0 */
 extern PointLight level_point_lights[];
-extern int cinematic_mode MACRO_ADDR;
+extern int level_game_mode MACRO_ADDR;
 extern int level_frame_counter MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
 /* KEPT: the next two take their floats in another order than the headers say. */
-extern void EffectQueue_Add(int, int, float, void *, float, int, int, float, int);
+extern void queue_sprite(int, int, float, void *, float, int, int, float, int);
 extern int coll_sphere_mobys_r(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
+
+/* ---- Devastator ---- */
 
 /* Devastator (item) */
 typedef struct DevastatorVars {
@@ -85,8 +101,9 @@ typedef struct DevastatorVars {
 #define DEVASTATOR_LIGHT_RANGE 7.0f
 
 /* Devastator: one frame. In first person it draws the sight and a mark on what it points at. With the button it fires a
-   missile: at what the sight or the lock chose, else at the creature that is nearest and within the angle of view (a
-   wider one for the gold weapon). The flash of a shot lights the surroundings for a moment. */
+   missile. In first person it goes at what the sight points at, else at the nearest creature within the angle of view
+   (a wider one for the gold weapon), which goes before the lock. The flash of a shot lights the surroundings for a
+   moment. */
 void devastator_update(Moby *m) {
     Vec4 rotation[3];
     Vec4 from_view[4];
@@ -105,11 +122,11 @@ void devastator_update(Moby *m) {
     float red, green, blue;
     int i;
 
-    emit_object_offset_particles(m);
+    emit_devastator_smoke(m);
     height = 0.75f;
     nearest = 10000.0f;
-    if ((unsigned char)m->state == 0) {
-        m->state = 1;
+    if ((unsigned char)m->state == MOBY_STARTS) {
+        m->state = MOBY_RUNS;
         vars->light = -1;
         vars->flash_timer = 0;
     }
@@ -119,9 +136,10 @@ void devastator_update(Moby *m) {
     if (fast_dec_timer(&vars->target_timer) || (vars->target && ((unsigned char)vars->target->state & MOBY_GONE)))
         vars->target = 0;
     if (g_hero.state.current == HERO_STATE_LOOK)
-        HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
-    if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN) &&
+        HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
+    if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN) &&
         !g_hero.item_use_locked) {
+        /* First person: what the middle of the screen shows, up to 70 away, is the target for 20 ticks. */
         velocity.q = 0;
         velocity.f[2] = 70.0f;
         transform_vector(&velocity, &velocity, from_view);
@@ -134,32 +152,36 @@ void devastator_update(Moby *m) {
                 vars->target_height = hit->point.f[2] - vars->target->pos.z;
             }
         }
-        EffectQueue_Add((int)m, 0xFF180A65, 1.0f, 0,
-                        FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * 360.0f /
-                                           multiply_global_factor(240.0f) * DEG_TO_RAD),
-                        39, -1, 90.0f, 4);
+        /* The sight turns once in four seconds. The green mark on the target turns the other way, and is smaller far
+           away. */
+        queue_sprite((int)m, 0xFF180A65, 1.0f, 0,
+                     FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * 360.0f /
+                                        scale_by_frame_scale_sq(240.0f) * DEG_TO_RAD),
+                     39, -1, 90.0f, 4);
         if (vars->target && !vars->cooldown && get_ammo(-1)) {
             float far = fast_vec_dist(g_debug_camera, &vars->target->pos) / 100.0f;
             qcopy(&point, &vars->target->pos);
             point.f[2] += vars->target_height;
             size = absolute_float(0.9f - far * 0.57f);
-            EffectQueue_Add((int)m, 0xFF0FFF0F, size, &point,
-                            FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * -360.0f /
-                                               multiply_global_factor(240.0f) * DEG_TO_RAD),
-                            39, -1, 90.0f, 4);
+            queue_sprite((int)m, 0xFF0FFF0F, size, &point,
+                         FastNormalizeAngle(IntToFloat(level_frame_counter % scale_ticks(240)) * -360.0f /
+                                            scale_by_frame_scale_sq(240.0f) * DEG_TO_RAD),
+                         39, -1, 90.0f, 4);
         }
     }
+    /* The lock (strafe button) chose a target. */
     if (g_hero.items[6].locked_on) {
         vars->target = g_hero.items[6].lock_target;
         vars->target_timer = scale_ticks(20);
         vars->target_height = collision_hit_z - vars->target->pos.z;
     }
-    if (cinematic_mode != GAME_MODE_CUTSCENE && !vars->cooldown && !g_hero.item_use_locked && m->seq < 2 &&
+    /* Fire. The weapon must have been in the hand for 22 ticks. */
+    if (level_game_mode != GAME_MODE_CUTSCENE && !vars->cooldown && !g_hero.item_use_locked && m->seq < 2 &&
         (g_controller_state.held & g_hero.items[0].button_mask) && scale_ticks(22) < g_hero.items[0].ready_frames) {
         velocity.q = 0;
         if (m->next_seq == 0)
             MobyBlendAnimation(m, 1, 0, scale_ticks(4));
-        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
+        if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
             velocity.f[2] = g_frame_time * 10.0f;
             transform_vector(&velocity, &velocity, from_view);
         } else {
@@ -175,7 +197,8 @@ void devastator_update(Moby *m) {
             pitch = -fast_atan2(vector_length_xy(&velocity), velocity.f[2]);
             yaw0 = yaw;
             pitch0 = pitch;
-            if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
+            if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
+                /* In first person the missile starts beside the camera. */
                 clear_u64_value(&launch);
                 launch.f[0] += 0.15f;
                 launch.f[2] += 0.75f;
@@ -202,6 +225,7 @@ void devastator_update(Moby *m) {
                             target_yaw = fast_atan2(point.f[0] - launch.f[0], point.f[1] - launch.f[1]);
                             target_pitch = fast_atan2(vec_distance_xy(&launch, &point), point.f[2] - launch.f[2]);
                             distance = fast_vec_dist(&launch, &point);
+                            /* Something right in front of the hero is always the target; the search ends. */
                             if (distance < 2.5f) {
                                 Moby *hero_moby = g_hero.moby;
                                 if (FastDiffRots(hero_moby->rot.z, fast_atan2(other->pos.x - g_hero.motion.pos.f[0],
@@ -216,6 +240,9 @@ void devastator_update(Moby *m) {
                                 }
                             }
                             if (!(nearest < distance)) {
+                                /* The angle between the aim and the way to it, from the points at the same distance on
+                                   both. A far target may be 10 degrees off, 50 with the gold weapon. The size of the
+                                   target counts too. */
                                 spread = IntToFloat(gold_weapon_purchased[ITEM_DEVASTATOR]) * DEG(40);
                                 BuildSphericalOffset(&place, distance, yaw, pitch + g_hero.ground_pitch.f * 0.5f);
                                 FastVecAdd(&place, &place, &launch);
@@ -232,11 +259,13 @@ void devastator_update(Moby *m) {
                                     }
                                 }
                                 if (angle < spread + DEG(10)) {
-                                    if (!coll_line(g_debug_camera, &point, 6, (int)m, 0)) {
+                                    if (!coll_line(g_debug_camera, &point, COLL_NO_SHAPES | COLL_MOVES, (int)m, 0)) {
                                         best = other;
                                         nearest = distance;
                                         pitch = -target_pitch;
                                         yaw = target_yaw;
+                                        /* A target that another missile already follows still gives the direction, but
+                                           this missile does not follow it. */
                                         if (!find_homing_missile_by_target(best)) {
                                             height = 0.5f;
                                             vars->target = best;
@@ -254,11 +283,13 @@ void devastator_update(Moby *m) {
             }
             Moby_PlaySound(0, 0, (int)m);
             vars->flash_timer = scale_ticks(5) + scale_ticks(10);
-            if (g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT)
+            if (g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON)
                 emit_object_offset_particle_burst(m);
             usage = (MoveUsage *)VIA_BASE(item_usage);
             COUNT_USE(usage[ITEM_DEVASTATOR]);
-            if (g_hero.item_near_wall == 1 && g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
+            /* At a wall the weapon points up; right in front of a target there is no room to turn. Then the missile
+               starts in the direction that it has to go. */
+            if (g_hero.item_near_wall == 1 && g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON) {
                 pitch = weapon_aim_mode1_launch_pitch;
                 yaw = m->rot.z;
                 info = get_moby_target_info_lvl(vars->target);
@@ -273,6 +304,7 @@ void devastator_update(Moby *m) {
             } else {
                 if (!vars->target) {
                     if (best) {
+                        /* The missile flies straight ahead at first: aim from where it is after 6 frames. */
                         nearest = calculate_eased_step_sum(6);
                         qcopy(&point, &best->pos);
                         info = get_moby_target_info_lvl(best);
@@ -285,7 +317,7 @@ void devastator_update(Moby *m) {
                         FastVecAdd(&place, &place, &launch);
                         yaw = fast_atan2(point.f[0] - place.f[0], point.f[1] - place.f[1]);
                         pitch = -fast_atan2(vec_distance_xy(&place, &point), point.f[2] - place.f[2]);
-                    } else if (g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
+                    } else if (g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON) {
                         pitch -= g_hero.ground_pitch.f * 0.5f;
                         pitch0 -= g_hero.ground_pitch.f * 0.5f;
                     }
@@ -294,6 +326,7 @@ void devastator_update(Moby *m) {
             }
             if (g_hero.state.control_mode == HERO_MODE_IDLE ||
                 (g_hero.state.current == HERO_STATE_RUN && g_hero.stick_magnitude < 0.7f)) {
+                /* The hero stands: a shot has an animation of its own. */
                 set_hero_animation(54, 1, (float)scale_ticks(10));
             } else {
                 start_equipped_item_animation();
@@ -303,6 +336,7 @@ void devastator_update(Moby *m) {
         }
         vars->cooldown = scale_ticks(35);
     }
+    /* The flash: up in 5 ticks, down in 10, in the colour of fire. Sequence 2 is the weapon being put away. */
     if (m->seq != 2 && vars->flash_timer > 0) {
         if (vars->flash_timer > scale_ticks(10)) {
             red = IntToFloat(scale_ticks(5) + scale_ticks(10) - vars->flash_timer) / (float)scale_ticks(5);
@@ -318,7 +352,8 @@ void devastator_update(Moby *m) {
         velocity.f[1] += FastSin(fast_atan2(g_hero.facing_x, g_hero.facing_y));
         velocity.f[2] += 0.3f;
         if (vars->light == -1) {
-            vars->light = allocate_colored_effect_slot(&velocity, DEVASTATOR_LIGHT_RANGE, 0.0f, red, green, blue);
+            vars->light =
+                allocate_float_color_point_light_slot(&velocity, DEVASTATOR_LIGHT_RANGE, 0.0f, red, green, blue);
         } else {
             PointLight *light = &level_point_lights[vars->light];
             qcopy(&light->pos, &velocity);
@@ -339,6 +374,8 @@ void devastator_update(Moby *m) {
         vars->flash_timer = 0;
     }
 }
+
+/* ---- Visibomb Gun ---- */
 
 extern int spawn_visibomb_missile(Moby *, Vec4 *, float, float);
 
@@ -365,15 +402,20 @@ void visibomb_update(Moby *m) {
     fast_dec_timer(vars);
     hero = &g_hero;
     pad = &g_controller_state;
+    /* One missile at a time, and only from firm ground. */
     if ((pad->pressed & hero->items[0].button_mask) != 0 && vars->cooldown == 0 && vars->missile == 0 &&
         hero->item_use_locked == 0) {
         int mode = hero->state.control_mode;
         if (mode != HERO_MODE_HURT && mode != HERO_MODE_FALL && mode != HERO_MODE_LEDGE && mode != HERO_MODE_JUMP &&
-            mode != HERO_MODE_LAND && mode != HERO_MODE_ATTACK && mode != 16 && mode != HERO_MODE_GRAPPLE_SWING &&
-            mode != HERO_MODE_NO_CONTROL && mode != HERO_MODE_PUSHBACK && mode != 11 && mode < HERO_MODE_GRAPPLE) {
+            mode != HERO_MODE_GLIDE && mode != HERO_MODE_ATTACK && mode != HERO_MODE_SLIDE &&
+            mode != HERO_MODE_GRAPPLE_SWING && mode != HERO_MODE_NO_CONTROL && mode != HERO_MODE_PUSHBACK &&
+            mode != HERO_MODE_THRUSTER_SLAM && mode < HERO_MODE_GRAPPLE) {
             int state = hero->state.current;
-            if (state != HERO_STATE_STAND_STILL && state != HERO_STATE_APPROACH_TARGET_POSE &&
-                state != HERO_STATE_RIDE) {
+            if (state != HERO_STATE_STAND_STILL && state != HERO_STATE_APPROACH_TARGET_POSE
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* they forget the ride */
+                && state != HERO_STATE_RIDE
+#endif
+            ) {
                 Camera *current;
                 camera = &gCameraLvl;
                 current = camera->current;
@@ -397,6 +439,7 @@ void visibomb_update(Moby *m) {
                                 } else {
                                     struct Hero *hero2 = &g_hero;
                                     if (hero2->item_near_wall == 1) {
+                                        /* At a wall the gun points up. */
                                         pitch = fast_atan2(vector_length_xy(&m->rot_row1), m->rot_row1.z);
                                         BuildSphericalOffset(launch, 0.6f, yaw, -pitch);
                                         FastVecAdd(launch, launch, &m->pos);
@@ -432,6 +475,8 @@ extern int moby_array_start MACRO_ADDR;
 extern int linked_moby_selection_delay_gp SDATA(linked_moby_selection_delay_gp);
 extern int owned_record_cooldown_gp SDATA(owned_record_cooldown_gp);
 
+/* ---- Class 166, a spawner that is no weapon ---- */
+
 /* A moby that wakes four others (class 166) */
 typedef struct LinkedMobyVars {
     char pad00[4];
@@ -446,9 +491,9 @@ typedef struct LinkedMobyVars {
 #define LINKED_WAITS 80
 #define LINKED_WAKES 81
 
-/* Class 166: wakes the four mobys that it is linked to, one after the other, each at its own place, until it has taken
-   three hits. */
-void linked_moby_states_update(Moby *m) {
+/* Class 166: wakes the four mobys that it is linked to, one after the other, at the place of this moby, until it has
+   taken three hits. */
+void four_moby_spawner_update(Moby *m) {
     LinkedMobyVars *vars = (LinkedMobyVars *)m->pvars;
     int mobys;
     char *hit;
@@ -457,8 +502,8 @@ void linked_moby_states_update(Moby *m) {
     Moby *woken;
 
     switch (m->state) {
-        case 0:
-            m->state = 1;
+        case MOBY_STARTS:
+            m->state = MOBY_RUNS;
             mobys = moby_array_start;
             vars->timer = linked_moby_selection_delay_gp;
             vars->hits_left = 3;
@@ -467,11 +512,11 @@ void linked_moby_states_update(Moby *m) {
             vars->linked[2] = (Moby *)(mobys + (vars->index[2] << 8));
             vars->linked[3] = (Moby *)(mobys + (vars->index[3] << 8));
             break;
-        case 1:
-            hit = MobyGetHitMessage(m, 0x10000, 0);
+        case MOBY_RUNS:
+            hit = MobyGetHitMessage(m, HIT_FROM_MOBY, 0);
             fast_dec_timer(&vars->hit_cooldown);
             if (hit != 0 && vars->hit_cooldown == 0) {
-                m->hit_slot = 255;
+                m->hit_slot = MOBY_NO_HIT;
                 vars->hit_cooldown = owned_record_cooldown_gp;
                 vars->hits_left = vars->hits_left - 1;
                 if (vars->hits_left <= 0) {
@@ -490,8 +535,9 @@ void linked_moby_states_update(Moby *m) {
                         if (next->state == LINKED_WAITS) {
                             next->state = LINKED_WAKES;
                             woken = linked[i];
+                            /* It appears where this moby is, and an old hit does not count. */
                             qcopy(&woken->pos, &m->pos);
-                            woken->hit_slot = 255;
+                            woken->hit_slot = MOBY_NO_HIT;
                             break;
                         }
                         i++;
@@ -502,6 +548,8 @@ void linked_moby_states_update(Moby *m) {
     }
 }
 
+/* ---- Flames of the Thruster-Pack ---- */
+
 /* The flame of one nozzle of the Thruster-Pack */
 typedef struct ThrusterFlameVars {
     int timer; /* 0x00 frames left of growing or shrinking */
@@ -510,12 +558,12 @@ typedef struct ThrusterFlameVars {
     int has_last_pos; /* 0x0C */
     Vec4 last_pos; /* 0x10 where the last smoke was, to fill the gap when the hero is fast */
     float cone_size; /* 0x20 */
-    float unk24; /* 0x24 grows with the others, but nothing reads it */
-    float unk28;
-    float glow_size; /* 0x2C */
+    float unk_24; /* 0x24 grows with the others, but nothing reads it */
+    float unk_28; /* 0x28 grows with the others too; nothing reads it */
+    float glow_size; /* 0x2C of the two flames across the cone; the red glow keeps its size */
     float cone_step; /* 0x30 how much each of the four grows in a frame */
-    float step24;
-    float step28;
+    float step_24; /* 0x34 of unk_24 */
+    float step_28; /* 0x38 of unk_28 */
     float glow_step; /* 0x3C */
 } ThrusterFlameVars;
 
@@ -546,7 +594,7 @@ extern long GetEffectTex_r(int) __asm__("func_001F4868"); /* KEPT: it gives a wh
 
 /* Draws the flame at its nozzle, whose place and direction come from two joints of the pack: two quads that cross and
    flicker, a red glow that faces the camera, and a cone on which the texture runs down. */
-void draw_joint_aligned_beam_effect(Moby *moby) {
+void draw_thruster_flame(Moby *moby) {
     WorldQuad quad;
     Vec4A matrix[4];
     Vec4A joint_pos[2];
@@ -576,6 +624,7 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
         joints = joint_beam_joint_ids;
         get_moby_joint_places(pack, 2, &joints, joint_pos);
     }
+    /* The matrix of the flame: its third row runs along the nozzle, its last one is the end of the nozzle. */
     ((Vec4 *)&up)->q = 0;
     up.y = 1.0f;
     FastVecSub(&matrix[2], &joint_pos[0], &joint_pos[1]);
@@ -592,6 +641,7 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
     qcopy(&moby->rot_row1, &matrix[1]);
     qcopy(&moby->rot_row2, &matrix[2]);
     qcopy(&moby->pos, &matrix[3]);
+    /* The two quads that cross, a little below the end. */
     set_identity_matrix(shift);
     shift[3].w = 1.0f;
     shift[3].z = -0.075f;
@@ -623,6 +673,7 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
         }
     }
     draw_world_quad(&quad, quad_matrix, 0);
+    /* The red glow; it turns to the camera. */
     quad.tex0 = GetEffectTex_r(11);
     FastVecScale(&glow_pos, &matrix[2], -0.13f);
     FastVecAdd(&glow_pos, &glow_pos, &matrix[3]);
@@ -637,6 +688,7 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
         transform_vector(quad.corner[i], quad.corner[i], &to_camera);
     }
     draw_world_quad(&quad, 0, 0);
+    /* The cone, as two strips; its texture runs down and starts again after 7 pictures. */
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex_r(10));
     VU1_addGSregister(GS_REG_ALPHA, quad.alpha);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
@@ -661,10 +713,12 @@ void draw_joint_aligned_beam_effect(Moby *moby) {
 
 extern u8 *PartType23Spawn_v(Vec4 *, f32, f32, f32, f32, s32, Vec4 *, u32) __asm__("func_L00_0026DEA0");
 
-/* Leaves fire and smoke behind the flame. When the hero moved far since the last frame, more of both fills the way
-   between; a glide and a hover need less.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b3c50. */
-void emit_beam_trail_particles(Moby *moby) {
+/* Leaves sparks and smoke behind the flame. One more
+   spark half way to the last ones and more smoke on the first half of that way fill the gap, however far that is. The
+   hero's state sets how many, and a glide and a hover get less.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b3c50. */
+void emit_thruster_flame_particles(Moby *moby) {
     Vec4 velocity;
     Vec4 place;
     Vec4 back;
@@ -685,6 +739,7 @@ void emit_beam_trail_particles(Moby *moby) {
     velocity.f[2] = -random_float_between(0.01f, 0.03f);
     transform_vector_by_basis(&velocity, &velocity, &moby->rot_row0);
     qcopy(&place, &moby->pos);
+    /* Sparks at the nozzle; a hover has only every third one. */
     if (g_hero.state.current == HERO_STATE_THRUSTER_HOVER) {
         if (level_frame_counter % 3 == 0) {
             spawn_spark_particle(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
@@ -693,6 +748,7 @@ void emit_beam_trail_particles(Moby *moby) {
         spawn_spark_particle(&place, &velocity, 0x4F007FFF, 0x1FFFFFFF, scale_ticks(10), 1, 10000.0f);
     }
     if (vars->has_last_pos) {
+        /* One more half way to where the last ones were. */
         gap = fast_vec_dist(&vars->last_pos, &place) * 0.5f;
         FastVecSub(&back, &vars->last_pos, &place);
         for (i = 1; i < 2; i++) {
@@ -702,6 +758,7 @@ void emit_beam_trail_particles(Moby *moby) {
         }
     }
     vars->timer = random_integer_below(scale_ticks(10));
+    /* Smoke, 0.3 below the nozzle. */
     growth = 1.075f;
     color = 0x808080;
     velocity.f[0] = 0.0f;
@@ -728,8 +785,9 @@ void emit_beam_trail_particles(Moby *moby) {
     }
     smoke = PartType23Spawn_v(&place, 0.05f, 1.01f, growth, 30000.0f, 6, &velocity, color);
     if (smoke)
-        smoke[3] = 68;
+        smoke[3] = PART_BLENDS;
     if (vars->has_last_pos) {
+        /* More smoke between here and the last place. */
         gap = fast_vec_dist(&vars->last_pos, &place) * 0.16667f;
         FastVecSub(&back, &vars->last_pos, &place);
         state = g_hero.state.current;
@@ -743,7 +801,7 @@ void emit_beam_trail_particles(Moby *moby) {
             FastVecAdd(&between, &place, &between);
             smoke = PartType23Spawn_v(&between, 0.05f, 1.01f, growth, 30000.0f, 6, &velocity, color);
             if (smoke)
-                smoke[3] = 68;
+                smoke[3] = PART_BLENDS;
         }
     }
     qcopy(&vars->last_pos, &place);
@@ -752,7 +810,7 @@ void emit_beam_trail_particles(Moby *moby) {
 
 /* Creates the flame of a nozzle (0 or 1) of the Thruster-Pack. It does not show before the pack is used. */
 char *spawn_thruster_pack_flame(int nozzle) {
-    Moby *m = CreateMoby(167);
+    Moby *m = CreateMoby(MOBY_CLASS_THRUSTER_PACK_FLAME);
     if (m != 0) {
         ThrusterFlameVars *vars = (ThrusterFlameVars *)m->pvars;
         vars->nozzle = nozzle;
@@ -769,8 +827,8 @@ char *spawn_thruster_pack_flame(int nozzle) {
 
 enum ThrusterFlameState { FLAME_NEW = 0, FLAME_OFF = 1, FLAME_GROWS = 2, FLAME_ON = 3, FLAME_SHRINKS = 4 };
 
-/* Flame of the Thruster-Pack: one frame. It burns while the hero rises in a high jump, in a part of the long jump, and
-   while they glide or hover. It takes 2 frames (at 60 Hz) to grow and 8 to shrink.
+/* Flame of the Thruster-Pack: one frame. It burns while the hero rises in a high jump, in a part of the long jump and
+   of the power slam, and while they glide or hover. It takes 2 frames (at 60 Hz) to grow and 8 to shrink.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002b2100.c, FUN_L00_002b4198. */
 void thruster_pack_flame_update(Moby *moby) {
     ThrusterFlameVars *vars = (ThrusterFlameVars *)moby->pvars;
@@ -780,6 +838,8 @@ void thruster_pack_flame_update(Moby *moby) {
     if (g_hero.items[3].item_id == ITEM_THRUSTER_PACK) {
         if (moby->state == FLAME_OFF || moby->state == FLAME_ON) {
             state = g_hero.state.current;
+            /* High jumps, until the hero starts to fall. The jump off a ledge burns only in the middle of its
+               animation. */
             if ((u32)(state - HERO_STATE_HIGH_JUMP) < 4 ||
                 (state == HERO_STATE_LEDGE_JUMP && g_hero.moby->seq == g_hero.moby->next_seq &&
                  g_hero.anim_frame >= 6.0f && g_hero.anim_frame <= 16.0f)) {
@@ -791,7 +851,8 @@ void thruster_pack_flame_update(Moby *moby) {
                     burns = 1;
                 }
             }
-            if (g_hero.state.current == HERO_STATE_RISE_THEN_FALL_WITH_AIRBORNE_HIT_QUERY) {
+            /* The power slam: at its start, and again while it goes down. */
+            if (g_hero.state.current == HERO_STATE_THRUSTER_SLAM) {
                 if (g_hero.state_timer < scale_ticks(15) ||
                     (scale_ticks(33) < g_hero.state_timer && g_hero.air_frames.s != 0)) {
                     burns = 1;
@@ -816,44 +877,44 @@ void thruster_pack_flame_update(Moby *moby) {
                 moby->state = FLAME_GROWS;
                 vars->timer = scale_ticks(2);
                 vars->cone_step = FLAME_CONE_SIZE / scale_ticks(2);
-                vars->step24 = FLAME_SIZE_24 / scale_ticks(2);
-                vars->step28 = FLAME_SIZE_28 / scale_ticks(2);
+                vars->step_24 = FLAME_SIZE_24 / scale_ticks(2);
+                vars->step_28 = FLAME_SIZE_28 / scale_ticks(2);
                 vars->glow_step = FLAME_GLOW_SIZE / scale_ticks(2);
                 vars->cone_size = 0.0f;
-                vars->unk24 = 0.0f;
-                vars->unk28 = 0.0f;
+                vars->unk_24 = 0.0f;
+                vars->unk_28 = 0.0f;
                 vars->glow_size = 0.0f;
             }
             break;
         case FLAME_GROWS:
             vars->cone_size += vars->cone_step;
-            vars->unk24 += vars->step24;
-            vars->unk28 += vars->step28;
+            vars->unk_24 += vars->step_24;
+            vars->unk_28 += vars->step_28;
             vars->glow_size += vars->glow_step;
             vars->pack = g_hero.items[3].moby;
-            AddDrawCallback(draw_joint_aligned_beam_effect, moby);
+            AddDrawCallback(draw_thruster_flame, moby);
             if (fast_dec_timer(vars) != 0) {
                 moby->state = FLAME_ON;
                 vars->cone_size = FLAME_CONE_SIZE;
-                vars->unk24 = FLAME_SIZE_24;
-                vars->unk28 = FLAME_SIZE_28;
+                vars->unk_24 = FLAME_SIZE_24;
+                vars->unk_28 = FLAME_SIZE_28;
                 vars->has_last_pos = 0;
                 vars->glow_size = FLAME_GLOW_SIZE;
             }
             break;
         case FLAME_ON:
             vars->pack = g_hero.items[3].moby;
-            AddDrawCallback(draw_joint_aligned_beam_effect, moby);
+            AddDrawCallback(draw_thruster_flame, moby);
             if (burns == 0) {
                 moby->state = FLAME_SHRINKS;
                 vars->timer = scale_ticks(8);
                 vars->cone_step = FLAME_CONE_SIZE / scale_ticks(8);
-                vars->step24 = FLAME_SIZE_24 / scale_ticks(8);
-                vars->step28 = FLAME_SIZE_28 / scale_ticks(8);
+                vars->step_24 = FLAME_SIZE_24 / scale_ticks(8);
+                vars->step_28 = FLAME_SIZE_28 / scale_ticks(8);
                 vars->glow_step = FLAME_GLOW_SIZE / scale_ticks(8);
             } else {
                 vars->cone_size = FLAME_CONE_SIZE;
-                emit_beam_trail_particles(moby);
+                emit_thruster_flame_particles(moby);
             }
             break;
         case FLAME_SHRINKS:
@@ -861,17 +922,20 @@ void thruster_pack_flame_update(Moby *moby) {
                 moby->state = FLAME_OFF;
             } else {
                 vars->cone_size -= vars->cone_step;
-                vars->unk24 -= vars->step24;
-                vars->unk28 -= vars->step28;
+                vars->unk_24 -= vars->step_24;
+                vars->unk_28 -= vars->step_28;
                 vars->glow_size -= vars->glow_step;
                 vars->pack = g_hero.items[3].moby;
-                AddDrawCallback(draw_joint_aligned_beam_effect, moby);
+                AddDrawCallback(draw_thruster_flame, moby);
             }
             break;
     }
 }
 
 LINKER_REMNANT("asm/overlays", func_L00_002B5990);
+
+/* ---- Blaster ---- */
+
 extern Moby *updated_mobys MACRO_ADDR; /* linked by Moby.next */
 
 /* Looks for a target of the Blaster near the way that it points (yaw, pitch): not further than 20, and within 9 degrees
@@ -940,8 +1004,9 @@ Moby *select_blaster_auto_aim_target(Moby *blaster, Vec4 *from, float *yaw, floa
             }
         }
         if (angle < DEG(9)) {
-            if (coll_line(g_debug_camera, &target, 6, (int)blaster, 0) ||
-                coll_line(from, &target, 6, (int)blaster, 0)) {
+            /* Both the camera and the weapon must see it. */
+            if (coll_line(g_debug_camera, &target, COLL_NO_SHAPES | COLL_MOVES, (int)blaster, 0) ||
+                coll_line(from, &target, COLL_NO_SHAPES | COLL_MOVES, (int)blaster, 0)) {
                 return best;
             }
             *pitch = -target_pitch;
@@ -981,7 +1046,7 @@ typedef union BlasterWork {
 extern Moby *g_coll_hit_moby; /* coll_hit_result.moby */
 
 /* Blaster: one frame. In first person it draws the sight; else it looks for a target by itself. While the button is
-   held it fires shots with sparks, up to four frames sooner with the gold weapon (assumed), and hits what is right in
+   held it fires shots with sparks, one tick sooner with the gold weapon, and hits what is right in
    front of the hero at once. The flash of a shot lights the surroundings for a moment. */
 void blaster_update(Moby *m) {
     Vec4 velocity;
@@ -1004,18 +1069,21 @@ void blaster_update(Moby *m) {
     target = 0;
     pitch = 0.0f;
     vars = (BlasterVars *)m->pvars;
-    if (m->state == 0) {
-        m->state = 1;
+    if (m->state == MOBY_STARTS) {
+        m->state = MOBY_RUNS;
         vars->light = -1;
         vars->flash_timer = 0;
     }
     FastDecTimer(&vars->lock);
     fast_dec_timer(&vars->cooldown);
     if (g_hero.state.current == HERO_STATE_LOOK)
-        HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
+        HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
+    /* Not while the weapon is still coming out. */
     if (m->next_seq == 0 && m->next_frame < 3)
         vars->cooldown = scale_ticks(7);
-    if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
+    if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
+        /* First person: the shot starts beside the camera, and the target is what the middle of the screen shows, up to
+           20 away. */
         copy_matrix3x4(w.rotation, &gCameraLvl);
         matrix_from_basis_rows(from_view, w.rotation);
         velocity.f[2] = BLASTER_SHOT_SPEED;
@@ -1026,9 +1094,9 @@ void blaster_update(Moby *m) {
         launch.f[1] += 0.15f;
         transform_vector(&launch, &launch, from_view);
         FastVecAdd(&launch, &launch, &gCameraLvl.pos);
-        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN) &&
+        if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN) &&
             !g_hero.item_use_locked) {
-            EffectQueue_Add((int)m, 0xFF0F0FFF, 1.0f, 0, 0.0f, 38, -1, 90.0f, 4);
+            queue_sprite((int)m, 0xFF0F0FFF, 1.0f, 0, 0.0f, 38, -1, 90.0f, 4);
             vec_scale_to_length(&reach, &velocity, 20.0f);
             FastVecAdd(&end, &reach, &launch);
             reach = end;
@@ -1049,7 +1117,8 @@ void blaster_update(Moby *m) {
     pitch = -fast_atan2(vector_length_xy(&velocity), velocity.f[2]);
     yaw0 = yaw;
     pitch0 = pitch;
-    if (g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
+    if (g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON) {
+        /* At a wall the weapon points up. */
         if (g_hero.item_near_wall == 1) {
             yaw = m->rot.z;
             yaw0 = yaw;
@@ -1060,6 +1129,7 @@ void blaster_update(Moby *m) {
     }
     if (target && vars->lock == 0) {
         if (get_ammo(-1)) {
+            /* The green mark on the target. */
             MobyTargetInfo *info = get_moby_target_info_lvl(target);
             float far = fast_vec_dist(g_debug_camera, &target->pos) / 50.0f;
             float h;
@@ -1068,11 +1138,12 @@ void blaster_update(Moby *m) {
             if (info)
                 h = info->aim_height;
             w.point.f[2] += h;
-            EffectQueue_Add((int)m, 0xFF0FFF0F, absolute_float(0.9f - far * 0.65f), &w.point, 0.0f, 38, -1, 90.0f, 4);
+            queue_sprite((int)m, 0xFF0FFF0F, absolute_float(0.9f - far * 0.65f), &w.point, 0.0f, 38, -1, 90.0f, 4);
         }
     }
+    /* Shots come while the animation of the hero runs; the button only keeps it going. */
     if (g_hero.item_anim_active && g_hero.state.current != HERO_STATE_STAND_STILL &&
-        cinematic_mode != GAME_MODE_CUTSCENE) {
+        level_game_mode != GAME_MODE_CUTSCENE) {
         if (scale_ticks(5 - gold_weapon_purchased[ITEM_BLASTER]) < g_hero.item_anim_frames && vars->cooldown == 0) {
             if (use_ammo(-1, 1) && !g_hero.item_use_locked) {
                 vars->cooldown = scale_ticks(6);
@@ -1086,6 +1157,8 @@ void blaster_update(Moby *m) {
                     else
                         target_point.f[2] += 0.5f;
                     pitch = -fast_atan2(vec_distance_xy(&launch, &target_point), target_point.f[2] - launch.f[2]);
+                    /* The shot leaves the barrel at most 10 degrees above or below the aim, and turns to the target
+                       from there. */
                     pitch0 -= g_hero.ground_pitch.f * 0.5f;
                     if (FastDiffRots(pitch0, pitch) < DEG(10)) {
                         pitch0 = pitch;
@@ -1098,11 +1171,12 @@ void blaster_update(Moby *m) {
                     FastVecAdd(&w.point, &w.point, &launch);
                     yaw = fast_atan2(target_point.f[0] - w.point.f[0], target_point.f[1] - w.point.f[1]);
                     pitch = -fast_atan2(vec_distance_xy(&w.point, &target_point), target_point.f[2] - w.point.f[2]);
-                } else if (g_hero.state.current != HERO_STATE_LOOK_RELEASE_WAIT) {
+                } else if (g_hero.state.current != HERO_STATE_LOOK_WITH_WEAPON) {
                     pitch -= g_hero.ground_pitch.f * 0.5f;
                     pitch0 -= g_hero.ground_pitch.f * 0.5f;
                 }
-                w.hit.flags = 0x10000;
+                /* What is right in front of the hero is hit at once: the shot would start behind it. */
+                w.hit.flags = HIT_FROM_MOBY;
                 w.hit.source = m;
                 w.hit.damage = 0.25f;
                 w.hit.has_push = 1;
@@ -1110,13 +1184,14 @@ void blaster_update(Moby *m) {
                 w.hit.push.f[1] = FastSin(fast_atan2(g_hero.facing_x, g_hero.facing_y));
                 w.hit.push.f[2] = 1.0f;
                 w.hit.push.f[3] = HIT_PUSH_MARK;
-                w.hit.kind = 1;
+                w.hit.kind = HIT_KIND_SHOT;
                 w.hit.strength = 1;
                 w.hit.source_class = (*(unsigned short *)&m->oclass);
                 transform_hero_local_offset_to_world(from_view, 0.7f, -0.15f, 0.5f);
-                coll_sphere_mobys_r(from_view, 0.42f, 5, g_hero.moby, &w.hit);
+                coll_sphere_mobys_r(from_view, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &w.hit);
                 spawn_homing_shot(g_hero.moby, yaw, pitch, yaw0, pitch0, &launch, target);
                 vars->flash_timer = scale_ticks(15);
+                /* Five sparks and a flash at the barrel. */
                 for (i = 0; i < 5; i++) {
                     w.spray.random.q = 0;
                     w.spray.random.f[0] = random_float_between(-1.0f, 1.0f);
@@ -1140,14 +1215,15 @@ void blaster_update(Moby *m) {
             COUNT_USE(usage[ITEM_BLASTER]);
         }
     }
+    /* The button is let go, or there is no ammo: back to rest. */
     if (!(((g_controller_state.held & g_hero.items[0].button_mask) && get_ammo(-1)) ||
           (!(scale_ticks(9) < g_hero.item_anim_frames) && g_hero.item_anim_active)) ||
-        g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
+        g_hero.state.current == HERO_STATE_STAND_STILL || level_game_mode == GAME_MODE_CUTSCENE) {
         if ((m->next_seq != 0 || (m->anim_flags & MOBY_ANIM_LOOPED)) &&
-            g_hero.state.current != HERO_STATE_STAND_STILL && cinematic_mode != GAME_MODE_CUTSCENE) {
+            g_hero.state.current != HERO_STATE_STAND_STILL && level_game_mode != GAME_MODE_CUTSCENE) {
             if (m->next_seq != 1)
                 MobyBlendAnimation(m, 1, 0, scale_ticks(7));
-        } else if (g_hero.state.current == HERO_STATE_STAND_STILL || cinematic_mode == GAME_MODE_CUTSCENE) {
+        } else if (g_hero.state.current == HERO_STATE_STAND_STILL || level_game_mode == GAME_MODE_CUTSCENE) {
             MobySetAnimation(m, 1, 0);
             MobyAnimAdvance(m);
         }
@@ -1155,6 +1231,7 @@ void blaster_update(Moby *m) {
         vars->cooldown = 0;
     }
     if (m->seq != 2 && vars->flash_timer > 0) {
+        /* The light of the shot goes out in its last 9 ticks. */
         red = IntToFloat(vars->flash_timer < scale_ticks(9) ? vars->flash_timer : scale_ticks(9)) * 0.7f /
               (float)scale_ticks(9);
         green = IntToFloat(vars->flash_timer < scale_ticks(9) ? vars->flash_timer : scale_ticks(9)) * 0.7f /
@@ -1165,7 +1242,7 @@ void blaster_update(Moby *m) {
         w.point.f[1] = g_hero.motion.pos.f[1] + FastSin(fast_atan2(g_hero.facing_x, g_hero.facing_y)) * 2.0f;
         w.point.f[2] = g_hero.motion.pos.f[2] + 1.0f;
         if (vars->light == -1) {
-            vars->light = allocate_colored_effect_slot(&w.point, BLASTER_LIGHT_RANGE, 0.0f, red, green, blue);
+            vars->light = allocate_float_color_point_light_slot(&w.point, BLASTER_LIGHT_RANGE, 0.0f, red, green, blue);
         } else {
             PointLight *light = &level_point_lights[vars->light];
             qcopy(&light->pos, &w.point);
@@ -1181,6 +1258,8 @@ void blaster_update(Moby *m) {
         vars->flash_timer = 0;
     }
 }
+
+/* ---- Visibomb missile ---- */
 
 extern int visibomb_render_override_active MACRO_ADDR;
 extern float level_fog_near_distance MACRO_ADDR;
@@ -1205,8 +1284,8 @@ extern int level_draw_globals_live;
 typedef struct VisibombMissileVars {
     Moby *gun; /* 0x00 */
     f32 speed; /* 0x04 distance in a frame */
-    s32 unk08;
-    s32 unk0C;
+    s32 unk_08; /* 0x08 only set to 0 */
+    s32 unk_0C; /* 0x0C only set to 0 */
     s32 timer; /* 0x10 frames that it still flies; below 0 it has exploded */
     s32 camera; /* 0x14 address of the orbit camera behind it */
     f32 turn_x; /* 0x18 the stick, smoothed */
@@ -1226,12 +1305,9 @@ typedef struct VisibombMissileVars {
 #define MISSILE_FRAMES scale_ticks(3000)
 #define MISSILE_END_FRAMES scale_ticks(100) /* the camera stays so long where it exploded */
 
-/* Moby.command of the missile. */
-enum VisibombCommand { MISSILE_FLIES = 0, MISSILE_HIT_WALL = 1, MISSILE_HIT_MOBY = 2 };
-
 /* Sets up the green picture of the missile's camera: puts the fog of the level away in the vars of the missile, and
    draws with a green fog and short distances. */
-void moby_save_globals_state(Moby *missile) {
+void start_visibomb_view(Moby *missile) {
     VisibombMissileVars *vars;
     float near_distance, far_distance, near_intensity, far_intensity;
 
@@ -1266,8 +1342,9 @@ void moby_save_globals_state(Moby *missile) {
 extern unsigned char level_fog_color_blue;
 extern ViewParams render_view_params;
 
-/* Brings back the fog and the background of the level, and also the draw distances if distances_too is set. */
-void moby_restore_globals_state(Moby *missile, int distances_too) {
+/* Brings back the fog and the background of the level, and sets the draw distances to fixed numbers if
+   distances_too is set. */
+void end_visibomb_view(Moby *missile, int distances_too) {
     VisibombMissileVars *vars;
     float near_distance, far_distance, near_intensity, far_intensity;
     ViewParams *view;
@@ -1298,7 +1375,7 @@ void moby_restore_globals_state(Moby *missile, int distances_too) {
 }
 
 extern int visibomb_view_active_flag;
-extern int visibomb_occlusion_skip_flag MACRO_ADDR;
+extern int level_occl_fallback_mode MACRO_ADDR;
 extern float visibomb_missile_default_speed_gp SDATA(visibomb_missile_default_speed_gp);
 extern Vec4 collision_hit_point; /* coll_hit_result.point */
 
@@ -1316,15 +1393,16 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
         m->update_dist = 255;
         m->draw_dist = 255;
         m->visible = 1;
-        m->state = 1;
+        m->state = MOBY_RUNS;
         m->rot.z = yaw;
         m->rot.y = pitch;
         vars->fin[0] = &hero->visibomb_fins[0];
         vars->fin[1] = &hero->visibomb_fins[1];
         vars->gun = gun;
         qcopy(&m->pos, start);
-        vars->unk08 = 0;
-        vars->unk0C = 0;
+        vars->unk_08 = 0;
+        vars->unk_0C = 0;
+        /* On ground that moves the missile starts with the speed of the ground. */
         if (hero->ground_moby && get_moby_ride(hero->ground_moby))
             vars->speed = FastVecLength(&hero->motion.displacement);
         else
@@ -1334,9 +1412,9 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
         *(int *)&vars->turn_y = 0;
         vars->camera = 0;
         vars->ground_height = 0.4f;
-        moby_save_globals_state(m);
+        start_visibomb_view(m);
         moby_build_matrix(m);
-        vars->camera = initialize_mode6_orbit_camera(m);
+        vars->camera = start_orbit_camera(m);
         HeroEnterMoveState(HERO_STATE_VISIBOMB, 1);
         FastMemSet(vars->fin[0], 0, 64);
         FastMemSet(vars->fin[1], 0, 64);
@@ -1350,6 +1428,7 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
         }
         copy_hero_light(m);
         vars->sound = Moby_PlaySound(0, 4, (int)m);
+        /* A wall between the gun and the start: it explodes in its first frame. */
         from.q = ((Vec4 *)&gun->pos)->q;
         from.f[2] = start->f[2];
         if (coll_line(&from, start, 0, ({
@@ -1360,13 +1439,13 @@ int spawn_visibomb_missile(Moby *gun, Vec4 *start, float yaw, float pitch) {
             m->command = MISSILE_HIT_WALL;
             qcopy(&m->pos, &collision_hit_point);
         }
-        visibomb_occlusion_skip_flag = 1;
+        level_occl_fallback_mode = 1;
         force_help_message(6, 0);
     }
     return (int)m;
 }
 
-extern int hero_control_mode_11_flag NOT_SDA; /* gCameraLvl.underwater */
+extern int camera_is_underwater_lvl NOT_SDA; /* gCameraLvl.underwater */
 
 /* The end of a missile: deletes it, and gives the camera and the hero back to the player. */
 void terminate_visibomb_missile(Moby *missile, VisibombMissileVars *vars) {
@@ -1377,36 +1456,30 @@ void terminate_visibomb_missile(Moby *missile, VisibombMissileVars *vars) {
     select_camera_mode_by_hero_alignment_and_distance(vars->camera);
     vars->camera = 0;
     HeroEnterMoveState(HERO_STATE_IDLE, 1);
-    moby_restore_globals_state(missile, 1);
+    end_visibomb_view(missile, 1);
     clear_jet_camera_mode_latch();
     DeleteMoby(missile);
-    hero_control_mode_11_flag = 0;
+    camera_is_underwater_lvl = 0;
 }
 
 extern float frame_scale MACRO_ADDR;
-
-/* The flame of the missile. */
-typedef struct MissileFlameVars {
-    char pad00[12];
-    f32 size; /* 0x0C */
-} MissileFlameVars;
 
 typedef struct Matrix {
     VecQuad row[4];
 } Matrix;
 
-/* Keeps the flame at the back of the missile: it turns on itself, and its size goes to 0.45.
+/* Keeps the flame at the back of the missile, a quarter turn round, and brings its size to 0.45.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_002b2100.c, FUN_L00_002b5ba0. */
-void update_attached_moby_transform(Moby *missile, VisibombMissileVars *vars) {
+void place_visibomb_flame(Moby *missile, VisibombMissileVars *vars) {
     Matrix matrix, flame_matrix, missile_matrix;
     Vec4 offset, turned;
     Moby *flame = vars->flame;
-    MissileFlameVars *flame_vars;
+    TrailingFlameVars *flame_vars;
     if (flame == 0)
         return;
     offset.q = 0;
     offset.f[1] = 0.11f;
-    flame_vars = (MissileFlameVars *)flame->pvars;
+    flame_vars = (TrailingFlameVars *)flame->pvars;
     if (0.45f < flame_vars->size) {
         flame_vars->size = flame_vars->size - frame_scale * 0.05f;
     } else if (flame_vars->size < 0.45f) {
@@ -1433,7 +1506,7 @@ extern float cpu_frame_load MACRO_ADDR;
 
 /* The fire of an explosion at the place of a moby: balls of smoke, and with `sparks` also sparks and flashes. The
    sparks are fewer and slower close to the camera, and some flashes are left out when the game is slow. */
-void spawn_moby_particle_and_glow_burst(Moby *moby, int sparks) {
+void spawn_visibomb_explosion(Moby *moby, int sparks) {
     float place[4];
     float to_camera[4];
     float velocity[4];
@@ -1451,6 +1524,7 @@ void spawn_moby_particle_and_glow_burst(Moby *moby, int sparks) {
     if (sparks != 0) {
         FastVecSub(to_camera, g_debug_camera, &moby->pos);
         clear_u64_value(velocity);
+        /* Close to the camera fewer sparks do. */
         distance = FastVecLength(to_camera);
         if (distance < 8.0f) {
             count = truncate_float_to_s32(distance) + 2;
@@ -1489,20 +1563,19 @@ extern u8 voice_pool[]; /* SoundVoices */
 extern Moby *coll_sphere_moby_hits[];
 extern int visibomb_missile_cam_flag SDATA(visibomb_missile_cam_flag);
 extern float visibomb_missile_pitch_range SDATA(visibomb_missile_pitch_range);
-extern float visibomb_missile_default_speed_gp SDATA(visibomb_missile_default_speed_gp);
 extern float visibomb_missile_boost_speed SDATA(visibomb_missile_boost_speed);
 extern float visibomb_missile_speed_blend SDATA(visibomb_missile_speed_blend);
 extern float visibomb_missile_speed_follow SDATA(visibomb_missile_speed_follow);
 
 
 /* Stops voice `voice` if it still plays a sound of this moby. */
-#define STOP_VOICE_OF(moby, voice)                                        \
-    {                                                                     \
-        VoicePoolRow *row = (VoicePoolRow *)(voice_pool + (voice) * 112); \
-        if (row->owner == (moby)) {                                       \
-            if (row->state != 0)                                          \
-                Sound_StopSlot(voice);                                    \
-        }                                                                 \
+#define STOP_VOICE_OF(moby, voice)                                                       \
+    {                                                                                    \
+        VoicePoolRow *row = (VoicePoolRow *)(voice_pool + (voice) * sizeof(SoundVoice)); \
+        if (row->owner == (moby)) {                                                      \
+            if (row->state != 0)                                                         \
+                Sound_StopSlot(voice);                                                   \
+        }                                                                                \
     }
 
 /* Visibomb Missile: one frame. The player steers it with the stick; Cross makes it faster and Circle blows it up. In
@@ -1524,33 +1597,39 @@ void visibomb_missile_update(Moby *m) {
     bounce.q = up.q;
     up.q = 0;
     up.f[2] = 1.0f;
-    visibomb_occlusion_skip_flag = 1;
+    level_occl_fallback_mode = 1;
     visibomb_missile_cam_flag = 1;
     jet_camera_mode();
     visibomb_view_active_flag = 1;
     force_help_message(6, 0);
     vars->timer--;
+    /* Its time and that of the last picture are over, or the hero was disturbed. */
     if (!(-MISSILE_END_FRAMES < vars->timer) || g_hero.state.current == HERO_STATE_HURT ||
         g_hero.state.current == HERO_STATE_DYING || g_hero.state.current == HERO_STATE_STAND_STILL ||
         g_hero.state.control_mode == HERO_MODE_FALL || g_hero.state.control_mode == HERO_MODE_JUMP ||
         g_hero.state.control_mode == HERO_MODE_LEDGE || g_hero.state.control_mode > HERO_MODE_CROUCH ||
         g_hero.state.control_mode == HERO_MODE_HURT || g_hero.state.control_mode == HERO_MODE_PUSHBACK ||
-        g_hero.state.control_mode == 16 || g_hero.state.control_mode == HERO_MODE_LAND ||
-        g_hero.state.current == HERO_STATE_APPROACH_TARGET_POSE || g_hero.state.current == HERO_STATE_RIDE ||
+        g_hero.state.control_mode == HERO_MODE_SLIDE || g_hero.state.control_mode == HERO_MODE_GLIDE ||
+        g_hero.state.current == HERO_STATE_APPROACH_TARGET_POSE ||
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* they forget the ride */
+        g_hero.state.current == HERO_STATE_RIDE ||
+#endif
         g_hero.grounded_frames == 0 ||
         (((Moby *)g_hero.ground_moby) != 0 && (((Moby *)g_hero.ground_moby)->oclass == MOBY_CLASS_TELEPORTER_318 ||
                                                ((Moby *)g_hero.ground_moby)->oclass == MOBY_CLASS_TELEPORTER_1135))) {
         terminate_visibomb_missile(m, vars);
         return;
     }
+    /* It has exploded: the camera stays. */
     if (vars->timer < 0) {
         if (vars->camera != 0)
             update_orbit_camera_from_target_moby((void *)vars->camera, m);
-        moby_restore_globals_state(m, 0);
-        update_attached_moby_transform(m, vars);
+        end_visibomb_view(m, 0);
+        place_visibomb_flame(m, vars);
         return;
     }
     {
+        /* The speed follows the wanted speed, and that follows Cross: two steps, so it changes softly. */
         float speed = visibomb_missile_default_speed_gp * g_frame_time;
         if (g_controller_state.held & PAD_CROSS)
             speed = visibomb_missile_boost_speed * g_frame_time;
@@ -1559,12 +1638,15 @@ void visibomb_missile_update(Moby *m) {
         if (visibomb_missile_boost_speed * g_frame_time < vars->speed)
             vars->speed = visibomb_missile_boost_speed * g_frame_time;
     }
+    /* The engine sounds higher when it is faster. (BUG, assumed: brackets are missing; the default speed is divided
+       before it is taken off.) */
     Sound_SetPitchBend(vars->sound, truncate_float_to_s32(
                                         (vars->wanted_speed - visibomb_missile_default_speed_gp * g_frame_time /
                                                                   (visibomb_missile_boost_speed * g_frame_time -
                                                                    visibomb_missile_default_speed_gp * g_frame_time)) *
                                         visibomb_missile_pitch_range));
     if (vars->timer > 0) {
+        /* Steer: the stick is smoothed; it rolls into a turn, and cannot fly a loop. */
         if (vars->timer < MISSILE_FRAMES - scale_ticks(5)) {
             float pitch;
             float dx = g_hero.stick_x - vars->turn_x;
@@ -1589,6 +1671,7 @@ void visibomb_missile_update(Moby *m) {
     BuildSphericalOffset(&velocity, vars->speed, m->rot.z, -m->rot.y);
     qcopy(&last_pos, &m->pos);
     FastVecAdd(&m->pos, &m->pos, &velocity);
+    /* First second: it stays above the ground and above creatures; other mobys do not lift it. */
     if (MISSILE_FRAMES - scale_ticks(60) < vars->timer) {
         float lowest = probe_ground_height(&m->pos, 0, 0.5f) + vars->ground_height;
         if (m->pos.z < lowest) {
@@ -1606,8 +1689,9 @@ void visibomb_missile_update(Moby *m) {
         terminate_visibomb_missile(m, vars);
         return;
     }
-    update_attached_moby_transform(m, vars);
+    place_visibomb_flame(m, vars);
     {
+        /* The fins turn with the stick. */
         Moby *ignored = m;
         build_axis_rotation_quaternion(
             &vars->fin[0]->quat, 1,
@@ -1615,13 +1699,14 @@ void visibomb_missile_update(Moby *m) {
         build_axis_rotation_quaternion(
             &vars->fin[1]->quat, 1,
             -(vars->turn_y * 0.5f + absolute_float(vars->turn_x / 3.0f) - (vars->turn_x - m->rot.x) * 1.1f) * 0.7f);
+        /* A direct hit does 6 damage. */
         hit.source = m;
-        hit.flags = 0x830000;
+        hit.flags = HIT_FROM_HERO;
         hit.damage = 6.0f;
         hit.has_push = 1;
         hit.push.q = velocity.q;
         vec_set_length_xy(&hit, &hit, 1.0f);
-        hit.kind = 3;
+        hit.kind = HIT_KIND_BLAST;
         hit.push.f[3] = HIT_PUSH_MARK;
         hit.push.f[2] = 1.0f;
         hit.strength = 2;
@@ -1636,7 +1721,7 @@ void visibomb_missile_update(Moby *m) {
                     hit_hero = 1;
                 m->command = MISSILE_HIT_MOBY;
                 qcopy(&m->pos, &coll_hit_result.point);
-                FastVecSub(&edge, &coll_hit_result.velocity_end, &coll_hit_result.velocity_start);
+                FastVecSub(&edge, &coll_hit_result.corner_0, &coll_hit_result.corner_1);
                 vec_scale_to_length(&edge, &edge, 1.0f);
                 reflect_vector(&bounce, &velocity, &coll_hit_result.normal);
                 vec_scale_to_length(&bounce, &bounce, g_frame_time + g_frame_time);
@@ -1645,10 +1730,10 @@ void visibomb_missile_update(Moby *m) {
                     STOP_VOICE_OF(m, vars->sound)
                 }
                 vars->sound = -1;
-            } else if (coll_hit_result.unk1C > 0) {
+            } else if (coll_hit_result.surface > 0) {
                 m->command = MISSILE_HIT_WALL;
                 qcopy(&m->pos, &coll_hit_result.point);
-                FastVecSub(&edge, &coll_hit_result.velocity_end, &coll_hit_result.velocity_start);
+                FastVecSub(&edge, &coll_hit_result.corner_0, &coll_hit_result.corner_1);
                 vec_scale_to_length(&edge, &edge, 1.0f);
                 reflect_vector(&bounce, &velocity, &coll_hit_result.normal);
                 vec_scale_to_length(&bounce, &bounce, g_frame_time + g_frame_time);
@@ -1663,6 +1748,7 @@ void visibomb_missile_update(Moby *m) {
             return;
         }
     }
+    /* Circle blows it up, but not in the first second. */
     if (vars->timer < MISSILE_FRAMES - scale_ticks(60)) {
         if (g_controller_state.pressed & PAD_CIRCLE) {
             m->command = MISSILE_HIT_WALL;
@@ -1675,13 +1761,16 @@ void visibomb_missile_update(Moby *m) {
     if (m->command != MISSILE_FLIES) {
         int i;
         int count;
+        /* The blast reaches 4 and does 6 damage to all in it; not when it hit the hero itself. */
         if (hit_hero == 0) {
             spawn_explosion(m, &bounce, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1, -1, 0);
-            count = coll_sphere_mobys_r(&m->pos, 4.0f, 16, m, 0);
+            count = coll_sphere_mobys_r(&m->pos, 4.0f, COLL_BOTH_SIDES, m, 0);
             place.q = ((Vec4 *)&m->pos)->q;
-            SendRadialMessageToMobys(m, &place, coll_sphere_moby_hits, count, 0, 0x830000, 3, 2, 6.0f, 1.0f, 1.0f);
+            SendRadialMessageToMobys(m, &place, coll_sphere_moby_hits, count, 0, HIT_FROM_HERO, HIT_KIND_BLAST, 2, 6.0f,
+                                     1.0f, 1.0f);
         }
         m->flags |= MOBY_HIDDEN;
+        /* It stops here. One that hit something in its first half second ends without that picture. */
         vars->speed = frame_scale * 0.0199999996f;
         vars->turn_x = vars->turn_x * 0.00999999978f;
         if (MISSILE_FRAMES - scale_ticks(30) < vars->timer) {
@@ -1690,10 +1779,11 @@ void visibomb_missile_update(Moby *m) {
             vars->timer = -1;
         }
         qcopy(&place, &m->pos);
+        /* Five bursts of fire around the place. */
         for (i = 4; i >= 0; i--) {
             qcopy(&m->pos, &place);
             add_random_offset_to_vector_xyz(&m->pos, 1.5f);
-            spawn_moby_particle_and_glow_burst(m, 1);
+            spawn_visibomb_explosion(m, 1);
             qcopy(&m->pos, &place);
         }
         velocity.f[0] = 0.0f;
@@ -1703,6 +1793,8 @@ void visibomb_missile_update(Moby *m) {
         update_orbit_camera_from_target_moby((void *)vars->camera, m);
 }
 
+/* ---- Taunter ---- */
+
 extern short thrown_mine_list[]; /* [0] is how many there are, then their numbers */
 
 /* Taunter (item) */
@@ -1710,23 +1802,18 @@ typedef struct TaunterVars {
     s32 sound; /* 0x00 number of the taunt that comes next */
     s32 voice; /* 0x04 voice that plays it, -1 none */
     f32 range; /* 0x08 */
-    s32 held_frames; /* 0x0C how long the button has been held after a taunt */
+    s32 held_frames; /* 0x0C how long the button has been held since the taunt began */
     s32 crate_delay; /* 0x10 frames; chosen at random, but nothing here uses it */
     s32 crate_count; /* 0x14 crates that were in front in the last look */
     s32 playing_frames; /* 0x18 */
 } TaunterVars;
 
-/* A mine on the ground. */
-typedef struct ThrownMineVars {
-    u8 pad00[120];
-    char *target; /* 0x78 where it goes */
-} ThrownMineVars;
-
 /* The hero must face what the Taunter reaches, with this much to each side. */
 #define TAUNT_ANGLE DEG(55)
 
-/* Makes the enemies and the mines in front of the hero, within `range`, come to the Taunter, unless another one is
-   nearer. One random crate among those within 12 breaks from the noise. Returns how many followed. */
+/* Makes the enemies and the mines in front of the hero, within `range`, come to the Taunter. An enemy that another
+   Taunter calls stays with the nearer one; a mine always takes the last. One random crate among those within 12 breaks
+   from the noise. Returns how many followed. */
 int apply_taunter_to_nearby_mobies(Moby *m, float range) {
     int count = 0;
     TaunterVars *vars;
@@ -1755,10 +1842,11 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
                     if (FastDiffRots(hero->motion.rot.f[2], fast_atan2(other->pos.x - hero->motion.pos.f[0],
                                                                        other->pos.y - hero->motion.pos.f[1])) <
                         TAUNT_ANGLE) {
+                        /* The number was drawn from how many crates the last call counted. */
                         if (vars->crate_count == chosen) {
                             FastVecSub(&push, &other->pos, &m->pos);
                             vec_scale_to_length(&push, &push, 1.5f);
-                            PostHitMessage(other, (int)m, 0x10000, &hero->motion.pos, &push, 1.0f);
+                            PostHitMessage(other, (int)m, HIT_FROM_MOBY, &hero->motion.pos, &push, 1.0f);
                             vars->crate_delay = scale_ticks(random_int_between(5, 45));
                         }
                         vars->crate_count = vars->crate_count + 1;
@@ -1770,6 +1858,7 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
                 struct Hero *hero = &g_hero;
                 yaw = fast_atan2(other->pos.x - hero->motion.pos.f[0], other->pos.y - hero->motion.pos.f[1]);
                 if (FastDiffRots(hero->motion.rot.f[2], yaw) < TAUNT_ANGLE) {
+                    /* It follows the Taunter that is nearest. */
                     Moby *taunter = info->taunter;
                     if (taunter == 0) {
                         info->taunter = m;
@@ -1782,17 +1871,18 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
             }
         }
     }
+    /* The mines that lie around. */
     for (i = 1; i <= thrown_mine_list[0]; i++) {
         Moby *mine = *(char **)&moby_array_start + (thrown_mine_list[i] << 8);
         if (mine) {
             if ((signed char)mine->state >= 0) {
-                ThrownMineVars *mine_vars = (ThrownMineVars *)mine->pvars;
+                MineVars *mine_vars = (MineVars *)mine->pvars;
                 if (vec_distance_xy(&pos, &mine->pos) < range) {
                     struct Hero *hero = &g_hero;
                     if (FastDiffRots(hero->motion.rot.f[2], fast_atan2(mine->pos.x - hero->motion.pos.f[0],
                                                                        mine->pos.y - hero->motion.pos.f[1])) <
                         TAUNT_ANGLE) {
-                        mine_vars->target = m;
+                        mine_vars->taunter = m;
                         count++;
                     }
                 }
@@ -1801,20 +1891,6 @@ int apply_taunter_to_nearby_mobies(Moby *m, float range) {
     }
     return count;
 }
-
-/* What the class of the Taunter says about each of its sounds (assumed): how far it is heard. */
-typedef struct TauntSound {
-    f32 near_distance;
-    f32 far_distance;
-    u8 pad08[24];
-} TauntSound;
-
-typedef struct TaunterClass {
-    u8 pad00[13];
-    u8 sound_count; /* 0x0D */
-    u8 pad0E[26];
-    TauntSound *sounds; /* 0x28 */
-} TaunterClass;
 
 extern u32 pad_held[]; /* g_controller_state.held */
 extern void update_taunter_effect_slots(Moby *);
@@ -1828,7 +1904,8 @@ enum TaunterState { TAUNTER_NEW = 0, TAUNTER_APPEARS = 1, TAUNTER_READY = 2, TAU
 /* Taunter: one frame. With the button it plays the next of its sounds and calls the enemies; held, it goes on with one
    sound after the other, and calls again every fourth frame. When the button is let go, the sound stops, but not in its
    first half second.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b6f10. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b6f10. */
 void taunter_update(Moby *m) {
     TaunterVars *vars;
     s32 state;
@@ -1871,6 +1948,8 @@ void taunter_update(Moby *m) {
     } else {
         vars->playing_frames = 0;
     }
+    /* No taunt plays: start one on a press, or when the button is held and has been for 17 frames, counted from the
+       start of the last one. */
     if (voice_is_playing(m, vars->voice) == 0) {
         pressed = g_controller_state.pressed & ((u32)g_hero.items[0].button_mask);
         if ((pressed != 0 ||
@@ -1881,22 +1960,23 @@ void taunter_update(Moby *m) {
             }
             if (item_usage[ITEM_TAUNTER].count < 65535)
                 item_usage[ITEM_TAUNTER].count++;
-            time = scale_ticks(gameplay_event_frame_count) / 600;
+            time = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
             if (item_usage[ITEM_TAUNTER].last_time < time) {
-                item_usage[ITEM_TAUNTER].last_time = scale_ticks(gameplay_event_frame_count) / 600;
+                item_usage[ITEM_TAUNTER].last_time = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
             }
             item_usage[ITEM_TAUNTER].level_mask |= 1 << g_current_level_index;
-            item_usage[ITEM_TAUNTER].level_mask |= 0x80000000;
+            item_usage[ITEM_TAUNTER].level_mask |= USAGE_ANYWHERE;
             if (m->next_seq != 3)
                 MobyBlendAnimation(m, 3, 0, scale_ticks(3));
             vars->voice = Moby_PlaySound(vars->sound, 1, (int)m);
+            /* The next taunt. The taunts come first in the sounds of the class, all with a near and a far distance of
+               3. */
             next = vars->sound + 1;
             vars->sound = next;
-            near_distance = truncate_float_to_s32(((TaunterClass *)m->pclass)->sounds[next].near_distance * 10.0f);
-            far_distance = truncate_float_to_s32(((TaunterClass *)m->pclass)->sounds[next].far_distance * 10.0f);
+            near_distance = truncate_float_to_s32(m->pclass->sounds[next].near * 10.0f);
+            far_distance = truncate_float_to_s32(m->pclass->sounds[next].far * 10.0f);
             /* a sound with other distances is not a taunt */
-            if (!(vars->sound < ((TaunterClass *)m->pclass)->sound_count && near_distance == 30 &&
-                  far_distance == near_distance))
+            if (!(vars->sound < m->pclass->sound_count && near_distance == 30 && far_distance == near_distance))
                 vars->sound = 0;
             apply_taunter_to_nearby_mobies(m, vars->range);
             vars->held_frames = 0;
@@ -1915,6 +1995,7 @@ void taunter_update(Moby *m) {
         vars->held_frames++;
         if ((pad_held[0] & ((u32)g_hero.items[0].button_mask)) != 0 || scale_ticks(30) >= vars->playing_frames) {
             if (g_hero.item_use_locked == 0)
+                /* The button is still held, or the taunt is younger than half a second: it goes on. */
                 goto call_again;
         }
     }
@@ -1922,7 +2003,7 @@ void taunter_update(Moby *m) {
         MobyBlendAnimation(m, 1, 0, scale_ticks(5));
     voice = vars->voice;
     if (voice != -1) {
-        row = voice_pool + voice * 112;
+        row = voice_pool + voice * sizeof(SoundVoice);
         if (row->owner == m && row->state != 0)
             Sound_StopSlot(voice);
     }
@@ -1933,7 +2014,7 @@ call_again:
     if (!(level_frame_counter & 3))
         apply_taunter_to_nearby_mobies(m, vars->range);
 end:
-    if ((s32)(((u32)g_hero.items[0].state) ^ 3) != 0)
+    if ((s32)(((u32)g_hero.items[0].state) ^ HERO_ITEM_RELEASED) != 0)
         update_taunter_effect_slots(m);
 }
 
@@ -1968,6 +2049,7 @@ void update_taunter_effect_slots(Moby *taunter) {
 
     int i;
     int lifetime;
+    /* A Taunter that was only now taken out: no rings yet, and work out how long one lives. */
     if (taunter_effect_reset_pending != 0) {
         for (i = TAUNTER_RINGS - 1; i >= 0; i--)
             taunter_effect_slots[i].active = 0;
@@ -1978,6 +2060,7 @@ void update_taunter_effect_slots(Moby *taunter) {
         taunter_effect_lifetime_frames = lifetime;
         taunter_effect_inv_lifetime = 1.0f / IntToFloat(lifetime);
     }
+    /* A new ring in the first free place. */
     if (taunter_effect_emission_disabled == 0) {
         if (fast_dec_timer(&taunter_effect_spawn_timer) != 0) {
             i = 0;
@@ -2012,7 +2095,6 @@ void update_taunter_effect_slots(Moby *taunter) {
 extern float taunter_effect_quad_corners[];
 extern float taunter_effect_quad_final_scale_gp SDATA(taunter_effect_quad_final_scale_gp);
 extern float taunter_effect_quad_initial_scale_gp SDATA(taunter_effect_quad_initial_scale_gp);
-extern int taunter_effect_alpha SDATA(taunter_effect_alpha);
 extern int taunter_effect_quad_rgb_gp SDATA(taunter_effect_quad_rgb_gp);
 
 /* Draws the rings, at right angles to the way they go. They change their size and fade out as they get older. */
@@ -2043,6 +2125,7 @@ void draw_taunter_effect_quads(Moby *taunter) {
             FastVecCross(side, facing, up);
             vec_scale_to_length(side, side, 1.0f);
             FastVecCross(up, side, facing);
+            /* 1 for a new ring, 0 for one at its end. */
             left = IntToFloat(taunter_effect_slots[i].frames_left) * taunter_effect_inv_lifetime;
             if (left > 1.0f)
                 left = 1.0f;
@@ -2063,7 +2146,9 @@ void draw_taunter_effect_quads(Moby *taunter) {
     }
 }
 
-extern float D_L00_001615E0 SDATA(D_L00_001615E0);
+/* ---- Pyrocitor ---- */
+
+extern float pyrocitor_glow_size SDATA(pyrocitor_glow_size);
 extern float pyrocitor_flame_maximum_speed_gp SDATA(pyrocitor_flame_maximum_speed_gp);
 extern int pyrocitor_flame_primary_particle_count_gp SDATA(pyrocitor_flame_primary_particle_count_gp);
 extern int pyrocitor_flame_extra_particle_count_gp SDATA(pyrocitor_flame_extra_particle_count_gp);
@@ -2111,8 +2196,10 @@ enum PyrocitorState {
     PYROCITOR_GONE = 4
 };
 
-/* How far the flame goes: further with the gold weapon. */
 #define PYROCITOR_LIGHT_RANGE 7.5f
+
+/* The flame stops this far in front of a wall. */
+#define FLAME_WALL_GAP 0.75f
 
 /* Pyrocitor: one frame. While the button is held it blows fire, as far as the next wall, and hits what is right in
    front of the hero at once; some of the particles burn what they touch later. It uses ammo at a fixed pace. A light in
@@ -2153,9 +2240,10 @@ void pyrocitor_update(Moby *moby) {
                 vars->glow = spawn_trailing_flame(moby);
                 if (vars->glow != 0) {
                     vars->glow->flags |= MOBY_OWN_MATRIX;
-                    ((MissileFlameVars *)vars->glow->pvars)->size = D_L00_001615E0;
+                    ((TrailingFlameVars *)vars->glow->pvars)->size = pyrocitor_glow_size;
                 }
             }
+            /* The light of the last flame goes out. */
             if (vars->light != -1) {
                 lerp_vector(&level_point_lights[vars->light], &level_point_lights[vars->light], &veldin1_zero_vec,
                             0.1f);
@@ -2178,6 +2266,7 @@ void pyrocitor_update(Moby *moby) {
             if (!voice_is_playing(moby, vars->voice))
                 vars->voice = Moby_PlaySound(1, 4, (int)moby);
             if (vars->light != -1 && moby->state == PYROCITOR_BURNS) {
+                /* The light: above and in front of the hero, its colour goes to and fro in two seconds. */
                 dir.q = 0;
                 dir.f[0] = 2.0f;
                 dir.f[2] = 2.0f;
@@ -2188,6 +2277,9 @@ void pyrocitor_update(Moby *moby) {
                             FastSin(((f32)(level_frame_counter % 120) / 120.0f) * 6.28318f - 3.14159f) * 0.5f + 0.5f);
                 lerp_vector(&level_point_lights[vars->light], &level_point_lights[vars->light], &start, 0.1f);
             }
+            /* KEPT: `speed` is how much further the gold flame goes, and `damping` the top speed of its particles. */
+            /* How far the flame reaches: 4 further with the gold weapon, and to the first wall. Every fourth frame one
+               of its particles burns what it touches. */
             pos_out = vel_out = 0.0f;
             speed = IntToFloat(gold_weapon_purchased[ITEM_PYROCITOR]) * 4.0f;
             if (!(level_frame_counter & 3))
@@ -2197,22 +2289,25 @@ void pyrocitor_update(Moby *moby) {
             if (hero_current_state == HERO_STATE_LOOK && (moby->flags & MOBY_HIDDEN)) {
                 vec_scale_to_length(&start, player_camera_up_axis, -1.0f);
                 FastVecAdd(&start, &start, player_camera_up_axis - 560);
-                vec_scale_to_length(&dir, player_camera_up_axis - 32, pyrocitor_flame_base_range_gp + speed + 0.75f);
+                vec_scale_to_length(&dir, player_camera_up_axis - 32,
+                                    pyrocitor_flame_base_range_gp + speed + FLAME_WALL_GAP);
                 FastVecAdd(&endpoint, &dir, &start);
             } else {
                 qcopy(&start, &pos);
-                vec_scale_to_length(&dir, &g_hero.facing_x, pyrocitor_flame_base_range_gp + speed + 0.75f);
+                vec_scale_to_length(&dir, &g_hero.facing_x, pyrocitor_flame_base_range_gp + speed + FLAME_WALL_GAP);
                 FastVecAdd(&endpoint, &dir, &pos);
             }
-            if (coll_line(&g_hero.motion.body_center, &start, 2, 0, 0)) {
+            /* The muzzle is in a wall. */
+            if (coll_line(&g_hero.motion.body_center, &start, COLL_NO_SHAPES, 0, 0)) {
                 length = 0.0f;
-            } else if (coll_line(&start, &endpoint, 2, 0, 0)) {
-                length = fast_vec_dist(&start, &collision_hit_point) - 0.75f;
+            } else if (coll_line(&start, &endpoint, COLL_NO_SHAPES, 0, 0)) {
+                length = fast_vec_dist(&start, &collision_hit_point) - FLAME_WALL_GAP;
                 if (length < 0.0f)
                     length = 0.0f;
             } else {
                 length = pyrocitor_flame_base_range_gp + speed;
             }
+            /* The particles get slower as they fly: the speed at which they stop at the end. */
             accel = spin_particle_speed_decay * g_frame_time_sq;
             damping = pyrocitor_flame_maximum_speed_gp * g_frame_time;
             ApproachWithVelocity_v(length, 1.0f, accel, damping, &pos_out, &vel_out);
@@ -2221,6 +2316,7 @@ void pyrocitor_update(Moby *moby) {
                 s32 initial_count, extra;
                 initial_count = pyrocitor_flame_primary_particle_count_gp;
                 extra = pyrocitor_flame_extra_particle_count_gp;
+                /* The bright core of the flame has only one particle when it is short or the weapon is hidden. */
                 if (length < 4.0f || (moby->flags & MOBY_HIDDEN))
                     initial_count = 1;
                 for (i = 0; i < extra + initial_count; i++) {
@@ -2242,12 +2338,13 @@ void pyrocitor_update(Moby *moby) {
                         register_pyrocitor_flame_effect(moby, (s32)particle);
                 }
             }
+            /* What is close is hit at once, in two balls just behind the muzzle. */
             particle_pos.q = 0;
             particle_pos.f[0] = -0.3f;
             transform_vector_by_basis(&random_vec, &particle_pos, &g_hero.basis);
             FastVecAdd(&random_vec, &random_vec, &pos);
             hit.source = moby;
-            hit.flags = 0x10000;
+            hit.flags = HIT_FROM_MOBY;
             hit.damage = IntToFloat(gold_weapon_purchased[ITEM_PYROCITOR]) + 1.0f;
             hit.push.q = dir.q;
             hit.has_push = 1;
@@ -2255,14 +2352,15 @@ void pyrocitor_update(Moby *moby) {
             hit.push.f[2] = 1.0f;
             hit.push.f[3] = HIT_PUSH_MARK;
             hit.has_push = 1;
-            hit.kind = 5;
-            coll_sphere_mobys_r(&random_vec, 0.42f, 5, g_hero.moby, &hit);
+            hit.kind = HIT_KIND_FIRE;
+            coll_sphere_mobys_r(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
             particle_pos.f[0] = -0.8f;
             transform_vector_by_basis(&random_vec, &particle_pos, &g_hero.basis);
             FastVecAdd(&random_vec, &random_vec, &pos);
-            coll_sphere_mobys_r(&random_vec, 0.42f, 5, g_hero.moby, &hit);
+            coll_sphere_mobys_r(&random_vec, 0.42f, COLL_NO_LEVEL | COLL_MOVES, g_hero.moby, &hit);
+            /* Now and then a spark. */
             if (FastDecTimer(&vars->spark_timer)) {
-                vars->spark_timer = truncate_float_to_s32(multiply_global_factor(random_float_between(10.0f, 30.0f)));
+                vars->spark_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(10.0f, 30.0f)));
                 random_vector((float *)&random_vec, 0.0f, g_frame_time + g_frame_time);
                 FastVecScale(&particle_pos, &dir, random_float_between(0.5f, 0.1f));
                 FastVecAdd(&particle_pos, &particle_pos, &random_vec);
@@ -2271,6 +2369,7 @@ void pyrocitor_update(Moby *moby) {
             if (level_frame_counter % scale_ticks(pyrocitor_ammo_use_interval_frames_gp) == 0)
                 use_ammo(-1, 1);
             has_ammo = get_ammo(-1);
+            /* It burns for 10 ticks at least, even after a short press. */
             if (FastDecTimer(&vars->timer)) {
                 if ((g_controller_state.held & g_hero.items[0].button_mask) && !g_hero.item_use_locked && has_ammo)
                     break;
@@ -2278,7 +2377,7 @@ void pyrocitor_update(Moby *moby) {
                 cancel_hero_item_animation();
                 voice = vars->voice;
                 if (voice != -1) {
-                    VoicePoolRow *row = (VoicePoolRow *)(voice_pool + voice * 112);
+                    VoicePoolRow *row = (VoicePoolRow *)(voice_pool + voice * sizeof(SoundVoice));
                     if (row->owner == moby && row->state)
                         Sound_StopSlot(voice);
                 }
@@ -2289,6 +2388,7 @@ void pyrocitor_update(Moby *moby) {
             break;
     }
     if (vars->glow) {
+        /* The glow stays at the muzzle. */
         euler_rotation_basis(&vars->glow->rot_row0, &vars->glow->rot);
         multiply_matrix3x3(&vars->glow->rot_row0, &moby->rot_row0, &vars->glow->rot_row0);
         glow = vars->glow;
@@ -2301,7 +2401,8 @@ extern unsigned short pyrocitor_help_shown_count NOT_SDA;
 
 /* Puts the Pyrocitor away when the hero lets go of it. Until the player knows it, it also counts how it is used: after
    three times for less than half a second the game explains that the button can be held.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b8230. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002b2100.c, FUN_L00_002b8230. */
 void update_pyrocitor_usage_and_cleanup(Moby *m) {
     PyrocitorVars *vars = (PyrocitorVars *)m->pvars;
     MoveUsage *usage;
@@ -2317,7 +2418,7 @@ void update_pyrocitor_usage_and_cleanup(Moby *m) {
         }
         voice = vars->voice;
         if (voice != -1) {
-            row = (VoicePoolRow *)(voice_pool + voice * 112);
+            row = (VoicePoolRow *)(voice_pool + voice * sizeof(SoundVoice));
             if (row->owner == m && row->state)
                 Sound_StopSlot(voice);
         }
@@ -2339,17 +2440,17 @@ void update_pyrocitor_usage_and_cleanup(Moby *m) {
     if (scale_ticks(120) < frames) {
         if (usage[USAGE_LONG_FLAME].count <= 65534)
             usage[USAGE_LONG_FLAME].count++;
-        voice = scale_ticks(gameplay_event_frame_count) / 600;
+        voice = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
         if (usage[USAGE_LONG_FLAME].last_time < voice)
-            usage[USAGE_LONG_FLAME].last_time = scale_ticks(gameplay_event_frame_count) / 600;
+            usage[USAGE_LONG_FLAME].last_time = scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT;
         usage[USAGE_LONG_FLAME].level_mask =
-            usage[USAGE_LONG_FLAME].level_mask | (1 << g_current_level_index) | 0x80000000;
+            usage[USAGE_LONG_FLAME].level_mask | (1 << g_current_level_index) | USAGE_ANYWHERE;
     } else if (vars->used_frames < scale_ticks(30)) {
         g_hero.short_flames++;
     }
     vars->used_frames = 0;
     if (g_hero.short_flames >= 3)
-        help_request(HELP_USE_PYROCITOR, 78);
+        help_request(HELP_USE_PYROCITOR, HELP_RECORD_USE_PYROCITOR);
 }
 extern char screen_globals_base[];
 extern int pyrocitor_spark_lookup_index_and_flags_gp SDATA(pyrocitor_spark_lookup_index_and_flags_gp);
@@ -2366,49 +2467,37 @@ extern int pyrocitor_spark_burst_count_gp SDATA(pyrocitor_spark_burst_count_gp);
 
 extern void InitDirectionalHitQuery_v(char *arg, int a, int b, void *src, float scale) __asm__("func_L00_0025A8C0");
 
-/* The particle of a flame, as this file sees it. */
-typedef struct FlameParticle {
-    u8 type; /* 0x00 12 while it is a flame */
-    signed char state; /* 0x01 below 0: gone (assumed) */
-    char pad02[8];
-    short frames_left; /* 0x0A */
-    f32 size; /* 0x0C */
-    Vec4A pos; /* 0x10 */
-    Vec4A velocity; /* 0x20 */
-} FlameParticle;
-
-#define PARTICLE_FLAME 12
-
 /* One frame of the particles that burn what they touch. Each one also throws sparks ten frames before its end. A
    particle that is over, or that became something else, leaves its place in the list. */
 void update_pyrocitor_flame_effect_slots(Moby *m) {
     float push[4];
-    char hit[48];
+    HitInfo hit;
     Vec4 velocity;
     float random[4];
     float place[4];
-    char *flames = ((char *)m->pvars) + 4;
+    char *flames = ((char *)m->pvars) + 4; /* KEPT: PyrocitorVars.flame, as bytes */
     unsigned char *gold = (unsigned char *)VIA_BASE(gold_weapon_purchased);
     int i;
 
     for (i = 0; i < PYROCITOR_FLAMES; i++) {
-        FlameParticle *flame = *(FlameParticle **)(flames - (-(i * 4)));
+        Particle *flame = *(Particle **)(flames - (-(i * 4)));
         if (flame == 0) {
             continue;
         }
-        if (flame->type == PARTICLE_FLAME && flame->state >= 0) {
-            float radius = flame->size / 210000.0f * 0.5f;
-            Vec4A *direction = &flame->velocity;
+        if (flame->type == PART_TYPE_FLAME && (signed char)flame->shape >= 0) {
+            float radius = flame->size / PART_SIZE_ONE * 0.5f;
+            Vec4 *direction = (Vec4 *)flame->data; /* its velocity */
             int frames;
             vec_set_length_xy(push, direction, 1.0f);
             push[2] = 1.0f;
             push[3] = HIT_PUSH_MARK;
-            InitDirectionalHitQuery_v(hit, (int)m, 0x10000, push, IntToFloat(gold[ITEM_PYROCITOR]) + 1.0f);
-            ((HitInfo *)hit)->kind = 5;
-            ((HitInfo *)hit)->strength = 1;
-            ((HitInfo *)hit)->source_class = *(unsigned short *)&m->oclass;
-            coll_sphere_mobys_r(&flame->pos, radius, 0, m, hit);
-            frames = flame->frames_left;
+            InitDirectionalHitQuery_v((char *)&hit, (int)m, HIT_FROM_MOBY, push,
+                                      IntToFloat(gold[ITEM_PYROCITOR]) + 1.0f);
+            hit.kind = HIT_KIND_FIRE;
+            hit.strength = 1;
+            hit.source_class = *(unsigned short *)&m->oclass;
+            coll_sphere_mobys_r(&flame->pos, radius, 0, m, &hit);
+            frames = flame->timer;
             if (frames == 10) {
                 int j;
                 for (j = 0; j < pyrocitor_spark_burst_count_gp; j++) {
@@ -2423,16 +2512,17 @@ void update_pyrocitor_flame_effect_slots(Moby *m) {
                     random[3] = pyrocitor_spark_random_vector_w_gp;
                     color = FastTweenColor(pyrocitor_spark_initial_color_start_gp, pyrocitor_spark_initial_color_end_gp,
                                            random_float_between(0.0f, 1.0f));
+                    /* (BUG, assumed: the swapped colour is not used, so these sparks look the same for both.) */
                     swap_packed_color_channels(color, gold[ITEM_PYROCITOR]);
                     color2 = FastTweenColor(pyrocitor_spark_second_color_start_gp, pyrocitor_spark_second_color_end_gp,
                                             random_float_between(0.0f, 1.0f));
                     swap_packed_color_channels(color2, gold[ITEM_PYROCITOR]);
-                    frames_a = truncate_float_to_s32(
-                        multiply_global_factor(random_float_between((float)pyrocitor_spark_random_frame_count_min_gp,
-                                                                    (float)pyrocitor_spark_random_frame_count_max_gp)));
-                    frames_b = truncate_float_to_s32(
-                        multiply_global_factor(random_float_between((float)pyrocitor_spark_random_frame_count_min_gp,
-                                                                    (float)pyrocitor_spark_random_frame_count_max_gp)));
+                    frames_a = truncate_float_to_s32(scale_by_frame_scale_sq(
+                        random_float_between((float)pyrocitor_spark_random_frame_count_min_gp,
+                                             (float)pyrocitor_spark_random_frame_count_max_gp)));
+                    frames_b = truncate_float_to_s32(scale_by_frame_scale_sq(
+                        random_float_between((float)pyrocitor_spark_random_frame_count_min_gp,
+                                             (float)pyrocitor_spark_random_frame_count_max_gp)));
                     random_vector(place, 0.0f, radius + radius);
                     FastVecAdd(place, place, &flame->pos);
                     PartType02Spawn(place, &velocity, random, color, color2, 10, frames_a, frames_b,
@@ -2448,11 +2538,12 @@ void update_pyrocitor_flame_effect_slots(Moby *m) {
 }
 
 /* Puts a particle in the first free place of the list of flames that burn. When it is full, the particle only shows.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b2100.c, FUN_L00_002b8798. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b2100.c, FUN_L00_002b8798. */
 void register_pyrocitor_flame_effect(Moby *moby, s32 particle) {
     s32 *vars = (s32 *)moby->pvars;
     s32 i = 0;
-    s32 *flames;
+    s32 *flames; /* KEPT: PyrocitorVars.flame, from the start of the vars */
     s32 offset;
 
     while (i < PYROCITOR_FLAMES) {
@@ -2466,6 +2557,9 @@ void register_pyrocitor_flame_effect(Moby *moby, s32 particle) {
     }
 }
 INCLUDE_ASM("asm/overlays", func_L00_002B9AA8);
+
+
+/* ---- Tesla Claw ---- */
 
 /* KEPT: usage_stats up to USAGE_LONG_BEAM, as a struct; with an index the code is different. */
 typedef struct UsageToLongBeam {
@@ -2483,21 +2577,28 @@ extern char player_camera_matrix[]; /* gCameraLvl.matrix */
 extern void initialize_tesla_claw_beam(Moby *);
 
 /* Moby.state of the Tesla Claw. */
-enum TeslaClawState { TESLA_NEW = 0, TESLA_READY = 1, TESLA_FIRES = 3, TESLA_GONE = 4 };
+enum TeslaClawState {
+    TESLA_NEW = 0,
+    TESLA_READY = 1,
+    TESLA_STATE_2 = 2, /* this one and STATE_5 do nothing; nothing sets them */
+    TESLA_FIRES = 3,
+    TESLA_GONE = 4,
+    TESLA_STATE_5 = 5
+};
 
 /* A target that is behind the hero (more than 120 degrees to the side) or further than this is lost. */
 #define TESLA_LOSE_DISTANCE 20.0f
 #define TESLA_LIGHT_RANGE 7.5f
 
-/* Tesla Claw: one frame. While the button is held the beam grows, and uses ammo every 10 frames (at 60 Hz). It lets go
-   of a target after a while, sooner of one of kind 1 (assumed: small ones), and of what is too far, behind the hero or
-   dead. It also counts how the weapon is used: after three times for less than half a second the game explains that the
-   button can be held. The light round the hero comes and goes with the beam. */
+/* Tesla Claw: one frame. While the button is held the beam is on, and uses ammo every 10 frames (at 60 Hz). It loses a
+   target that is too far away or behind the hero. One that died holds the beam for a moment longer. The targets are
+   chosen and hit in update_tesla_beam. It also counts how the weapon is used: after three times for less than half a
+   second the game explains that the button can be held. The light round the hero comes and goes with the beam. */
 void tesla_claw_update(Moby *m) {
     Vec4 offset;
     TeslaClawVars *vars = (TeslaClawVars *)m->pvars;
     int active;
-    int put_away = g_hero.items[0].state == 3;
+    int put_away = g_hero.items[0].state == HERO_ITEM_RELEASED;
     int ammo;
     Hero *hero;
 
@@ -2507,14 +2608,17 @@ void tesla_claw_update(Moby *m) {
     held_weapon_tesla_walloper_factor = 0.9f;
     active = 0;
     ammo = get_ammo(-1);
+    /* Help, only while the hero stands, runs or watches. */
     if (tesla_claw_help_shown_count[0] == 0 && usage_stats_entry26_count[0] == 0 && g_hero.short_beams >= 3) {
-        if ((unsigned int)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_NO_CONTROL)
-            help_request(HELP_USE_TESLA_CLAW, 129);
+        if ((unsigned int)g_hero.state.control_mode <= HERO_MODE_RUN ||
+            g_hero.state.control_mode == HERO_MODE_NO_CONTROL)
+            help_request(HELP_USE_TESLA_CLAW, HELP_RECORD_USE_TESLA_CLAW);
     }
     if ((g_controller_state.held & g_hero.items[0].button_mask) && m->state != TESLA_GONE && m->state != TESLA_NEW &&
         !g_hero.item_use_locked && g_hero.state.current != HERO_STATE_STAND_STILL) {
         if (vars->start_timer == 0) {
             if (ammo > 0) {
+                /* One ammo every 10 ticks; the two waits until the next hit count in these steps. */
                 if (FastDecTimer(&vars->ammo_timer)) {
                     FastDecTimer(&vars->hit_wait);
                     FastDecTimer(&vars->hit_wait2);
@@ -2527,6 +2631,7 @@ void tesla_claw_update(Moby *m) {
                     vars->brightness++;
                 }
                 active = 1;
+                /* Lose a target that is behind the hero, not on the screen, or too far away. */
                 if (vars->target) {
                     if (2.0943f < FastDiffRots(g_hero.motion.rot.f[2],
                                                fast_atan2(vars->target->pos.x - g_hero.motion.pos.f[0],
@@ -2550,16 +2655,18 @@ void tesla_claw_update(Moby *m) {
                 qcopy(&vars->start, &m->pos);
                 vars->start.f[2] += 0.7f;
                 qcopy(&vars->end, &vars->start);
+                /* A target that is dead or no longer a target (may_change) keeps the beam for 50 ticks; one that had
+                   only 1 health for 5. */
                 if (vars->target && vars->may_change) {
-                    int seconds_10 = 50;
+                    int hold_ticks = 50;
                     MobyTargetInfo *info;
                     short frames;
                     vars->hold_frames++;
                     info = get_moby_target_info_lvl(vars->target);
                     if (info && info->max_health == 1)
-                        seconds_10 = 5;
+                        hold_ticks = 5;
                     frames = vars->hold_frames;
-                    if (!(frames < scale_ticks(seconds_10))) {
+                    if (!(frames < scale_ticks(hold_ticks))) {
                         vars->target = 0;
                         vars->may_change = 0;
                     }
@@ -2567,21 +2674,23 @@ void tesla_claw_update(Moby *m) {
                     vars->hold_frames = 0;
                 }
                 if (vars->target2 && vars->may_change2) {
-                    int seconds_10 = 50;
+                    int hold_ticks = 50;
                     MobyTargetInfo *info;
                     short frames;
                     vars->hold_frames2++;
                     info = get_moby_target_info_lvl(vars->target2);
                     if (info && info->max_health == 1)
-                        seconds_10 = 5;
+                        hold_ticks = 5;
                     frames = vars->hold_frames2;
-                    if (!(frames < scale_ticks(seconds_10))) {
+                    if (!(frames < scale_ticks(hold_ticks))) {
                         vars->target2 = 0;
                         vars->may_change2 = 0;
                     }
                 } else {
                     vars->hold_frames2 = 0;
                 }
+                /* Which way the beam goes: as the camera, the weapon at a wall, or the hero points. Only the way
+                   counts: how long it is comes from tesla_beam_length, whatever `reach` is. */
                 vars->reach += (IntToFloat(hero_globals_base[0]) * 6.0f + 12.0f - vars->reach) * (frame_scale * 0.07f);
                 if (g_hero.state.current == HERO_STATE_LOOK) {
                     offset.f[0] = 1.2f;
@@ -2631,7 +2740,7 @@ void tesla_claw_update(Moby *m) {
         if (vars->brightness > 0)
             vars->brightness--;
         if (vars->sound != -1) {
-            VoicePoolRow *row = (VoicePoolRow *)(voice_pool + vars->sound * 112);
+            VoicePoolRow *row = (VoicePoolRow *)(voice_pool + vars->sound * sizeof(SoundVoice));
             if (row->owner == m && row->state)
                 Sound_StopSlot(vars->sound);
         }
@@ -2639,10 +2748,11 @@ void tesla_claw_update(Moby *m) {
     } else if (!voice_is_playing(m, vars->sound)) {
         vars->sound = Moby_PlaySound(4, 4, (int)m);
     }
-    if (!vars->target || vars->target->state == 254 || vars->target->state == 253 ||
+    /* Without a living target the beam may look for a new one. */
+    if (!vars->target || vars->target->state == MOBY_FREE || vars->target->state == MOBY_DELETED ||
         !(vars->target->flags & MOBY_IS_TARGET))
         vars->may_change = 1;
-    if (!vars->target2 || vars->target2->state == 254 || vars->target2->state == 253 ||
+    if (!vars->target2 || vars->target2->state == MOBY_FREE || vars->target2->state == MOBY_DELETED ||
         !(vars->target2->flags & MOBY_IS_TARGET))
         vars->may_change2 = 1;
     switch (m->state) {
@@ -2683,11 +2793,12 @@ void tesla_claw_update(Moby *m) {
                 }
             }
             break;
-        case 2:
+        case TESLA_STATE_2:
             break;
         case TESLA_FIRES:
             if ((g_controller_state.released & g_hero.items[0].button_mask) || !active || g_hero.item_use_locked) {
                 hero = &g_hero;
+                /* More than 70 ticks: the player knows that the button can be held. */
                 if (scale_ticks(70) < hero->item_anim_frames)
                     COUNT_USE(((UsageToLongBeam *)usage_stats)->long_beam);
                 if (g_hero.item_anim_frames < scale_ticks(30))
@@ -2705,11 +2816,12 @@ void tesla_claw_update(Moby *m) {
             break;
         case TESLA_GONE:
             break;
-        case 5:
+        case TESLA_STATE_5:
             break;
     }
     if (vars->light != -1) {
         float bright;
+        /* The light, blue, above and in front of the hero. */
         qzero(&offset);
         offset.f[0] = 2.0f;
         offset.f[2] = 2.0f;
@@ -2757,7 +2869,8 @@ extern int tesla_side_waves[];
 #define TESLA_BEAM_POINTS 20
 
 /* Starts a new beam if the last one is over: puts its points on a line from the claw, and takes the small arcs off it.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b2100.c, FUN_L00_002b9310. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b2100.c, FUN_L00_002b9310. */
 void initialize_tesla_claw_beam(Moby *moby) {
     Vec4 way;
     Vec4 step;
@@ -2782,6 +2895,7 @@ void initialize_tesla_claw_beam(Moby *moby) {
         clear_u64_value(&tesla_side_offsets[i]);
         tesla_side_waves[i] = 0;
     }
+    /* No arcs yet; how long each of the four lives, and for how many frames it is bright. */
     for (j = 0; j < 4; j++) {
         tesla_arc_timers[j] = -1;
     }

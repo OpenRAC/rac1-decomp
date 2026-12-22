@@ -21,7 +21,7 @@ int cd_poweroff_installed DATA_SECTION(D_001313FC) = {
 #include "data_inc/D_001313FC.inc"
 };
 
-int D_00131400 DATA_SECTION(D_00131400) = {
+int cd_unused_rpc_bound DATA_SECTION(D_00131400) = {
 #include "data_inc/D_00131400.inc"
 };
 

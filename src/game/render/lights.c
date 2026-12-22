@@ -1,3 +1,10 @@
+/*
+ * The lights. Two from far away light everything. Up to eight point lights shine on what is near; each object of
+ * the level keeps the numbers of at most four of them.
+ *
+ * lights.cpp in the original source; text 0x202260-0x202AA8. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -7,12 +14,6 @@
 #include "game/system/stub.h"
 #include "structs/level_geometry.h"
 #include "structs/point_light.h"
-
-/*
- * lights.cpp in the original source; text 0x202260-0x202AA8.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 #define POINT_LIGHTS 8
 #define LIGHT_TARGETS 512 /* a light shines on no more than this */
@@ -26,22 +27,6 @@ typedef struct DirLightPair {
 } DirLightPair;
 
 #define DIR_LIGHT_CAMERA 13 /* this one turns with the camera */
-
-/* What a point light shines on: the numbers of the ties, the pieces of the ground and the shrubs. */
-typedef struct PointLightTargets {
-    s16 first_tie; /* 0x00 in `targets` */
-    s16 tie_count;
-    s16 first_shrub;
-    s16 shrub_count;
-    s16 first_tfrag; /* 0x08 */
-    s16 tfrag_count;
-    s16 *targets; /* 0x0C */
-    s32 state; /* 0x10 POINT_LIGHT_... */
-    u8 pad14[12];
-    Vec4A pos; /* 0x20 where it was when the list was made */
-} PointLightTargets;
-
-enum PointLightState { POINT_LIGHT_OFF = 0, POINT_LIGHT_NEW = 1, POINT_LIGHT_ON = 2 };
 
 extern char dir_lights[];
 extern float camera_lighting_reference_angle;

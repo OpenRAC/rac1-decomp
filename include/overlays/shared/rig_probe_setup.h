@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void rig_probe_setup(void *, int, void *, void *, void *, void *);
+extern void get_collision_shape_in_world(void *, int, void *, void *, void *, void *);
 
 #endif /* OVERLAYS_SHARED_RIG_PROBE_SETUP_H */

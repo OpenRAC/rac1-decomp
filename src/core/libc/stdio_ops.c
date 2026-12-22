@@ -13,27 +13,16 @@
  * (__sread, __swrite, __sseek, __sclose, ...), built with the game's
  * 2.95.3. The object starts where sprintf.c (00116248.c) ends; see the
  * note there.
+ *
+ * The string functions in between are used by the game (strcpy, strlen,
+ * strcmp, strchr, strncpy); the stdio ones only by newlib.
  */
 
 extern long __sseek(void *, void *, void *);
 extern int __sclose(void *);
 
-/* Reclaimed from a banked revert. The old note blamed retail's
-   dsll32/dsra32 on a sign-extension this compiler "does not emit for an
-   int-returning callee" -- right observation, wrong conclusion. The pair is
-   not an extension of an int, it is the DImode->SImode narrowing GCC emits
-   when a 64-bit return value is assigned to an int (`long` is 64 bits for
-   this target, though word_mode is still SI -- which is why a 64-bit
-   *compare* is rejected outright with "unsupported wide integer operation").
-   So the callee was prototyped `long` where it is called and defined `int`
-   where it is defined: an inconsistency retail could have, because these two
-   functions lived in different translation units and nothing cross-checks
-   them at link time. We merge the whole segment into one file, so the two
-   views are reconciled with an asm-labelled alias -- reentrant_read keeps its
-   int definition (it stays byte-exact; widening it is impossible anyway,
-   since its own `r == -1` would become an unsupported 64-bit compare) and
-   the call site goes through a declaration that spells the return type the
-   way retail's header did. Emits a plain `jal reentrant_read`. */
+/* newlib's __sread: read for a FILE; moves the offset on, or marks it as unknown after an error. The call goes through
+   a declaration that returns a long, as retail's caller saw it, while the function itself returns an int. */
 
 int __sread(void *file, void *buf, void *n) {
     FILE_nl *s = (FILE_nl *)file;
@@ -46,41 +35,35 @@ int __sread(void *file, void *buf, void *n) {
     return r;
 }
 
-/* newlib's __swrite. Same cross-TU `long` prototype as __sread
-   above -- see that note. Here the narrowing lands on the return value
-   itself: retail's trailing dsll32/dsra32 pair is _write_r's 64-bit
-   result being handed back through this function's int return type. */
+/* newlib's __swrite: write for a FILE; a file opened to append goes to its end first. Calls _write_r through a
+   declaration that returns a long, as __sread does. */
 
 int __swrite(void *file, void *buf, void *n) {
     FILE_nl *s = file;
-    if ((unsigned short)s->_flags & 0x100) { /* __SAPP: append */
+    if ((unsigned short)s->_flags & __SAPP) {
         _lseek_r(s->_data, (void *)(int)s->_file, (void *)0, (void *)2);
     }
     *(unsigned short *)&s->_flags &= 0xEFFF;
     return _write_r(s->_data, (void *)(int)s->_file, buf, n);
 }
 
-/* Third of the family. This one keeps the 64-bit type all the way out --
-   the return is the raw call result, and the only place retail narrows it
-   is the 32-bit store to +0x50. Writing the `== -1` arm first is what puts
-   the mask branch on the fallthrough path, as retail has it. */
-extern long func_00114518_wide(int *errOut, void *a, void *b, void *c) __asm__("func_00114518");
+/* __sseek returns the long itself, and its error arm comes first, as in retail. */
+extern long _lseek_r_long(int *errOut, void *a, void *b, void *c) __asm__("func_00114518");
 
 /* newlib __sseek: lseek for a FILE; keeps the offset when it worked. */
 long __sseek(void *file, void *offset, void *whence) {
     FILE_nl *s = (FILE_nl *)file;
-    long r = func_00114518_wide((int *)s->_data, (void *)(int)s->_file, offset, whence);
+    long r = _lseek_r_long((int *)s->_data, (void *)(int)s->_file, offset, whence);
     if (r == -1) {
         s->_flags = (unsigned short)s->_flags & 0xEFFF;
     } else {
         s->_offset = r;
-        s->_flags = (unsigned short)s->_flags | 0x1000;
+        s->_flags = (unsigned short)s->_flags | __SOFF;
     }
     return r;
 }
 
-/* newlib's __sclose. It returns the close result: 2.9-ee tail-calls a
-   void function that ends in a call, which retail does not have here. */
+/* newlib's __sclose: close for a FILE. */
 int __sclose(void *file) {
     FILE_nl *self = file;
     return _close_r(self->_data, self->_file);

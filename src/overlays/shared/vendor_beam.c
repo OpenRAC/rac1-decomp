@@ -1,8 +1,8 @@
 /*
- * The drawing of the electric beam of Oltanis; the rest of it is in plasmabot.c.
+ * The drawing of the electric beam of Oltanis; the rest of it is in plasmabot.c. It has nothing to do with the vendor.
  *
  * It is a file of its own, built with -fno-sched-spec (config/file_cflags.txt): the functions before it do not build
- * with that (emit_moby_offset_particles changes), so it was another object in retail (docs/build/build-fidelity.md,
+ * with that (spawn_minebot_jet changes), so it was another object in retail (docs/build/build-fidelity.md,
  * rule 2).
  */
 #include "common.h"
@@ -17,6 +17,7 @@
 #include "asm_functions/shared_levels.h"
 #include "overlays/shared/vendor_beam.h"
 
+/* GetEffectTex. KEPT: by a second name, as its result has 64 bits here. */
 u64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
 extern LevelCuboid *l14_cuboids MACRO_ADDR;
@@ -29,6 +30,7 @@ extern int electric_beam_blend_alpha_factor_selector_gp SDATA(electric_beam_blen
 extern int electric_beam_blend_addend_selector_gp SDATA(electric_beam_blend_addend_selector_gp);
 
 #define BEAM_HALF_WIDTH 0.1f
+#define PIECES_PER_PICTURE 4 /* the picture goes over so many pieces of the beam, then it starts again */
 
 /* Puts corner `corner` of the quad beside a point: the first two at one end of the piece, the others at the other
    end. */
@@ -59,6 +61,7 @@ void draw_electric_beam(void *moby) {
     int branch_at;
     int i;
 
+    /* The points of the beam are in the axes of its cuboid, so the camera has to be too. */
     euler_to_matrix(matrix, &l14_cuboids[vars->cuboid].rot);
     matrix_from_basis_rows(to_beam, matrix);
     qcopy_nc(matrix[3], &l14_cuboids[vars->cuboid].pos);
@@ -91,6 +94,8 @@ void draw_electric_beam(void *moby) {
         quads[1].color[i] = color;
         quads[0].color[i] = color;
     }
+    /* The beam. Each piece is a flat picture between two points; its sides are at right angles to the beam and to the
+       way to the camera. Both ends of the beam come to a point. */
     clear_u64_value(end_side);
     {
         int piece;
@@ -109,11 +114,13 @@ void draw_electric_beam(void *moby) {
                     SET_CORNER(&vars->point[piece], start_side)
                 else
                     SET_CORNER(&vars->point[piece + 1], end_side)
-                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] + IntToFloat(piece - piece / 4 * 4) * 0.25f;
+                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] +
+                                         IntToFloat(piece - piece / PIECES_PER_PICTURE * PIECES_PER_PICTURE) * 0.25f;
             }
             draw_world_quad(&quads[0], matrix, 0);
         }
     }
+    /* The branches, in the same way; but they start at their full width. */
     for (branch = 0; branch < BEAM_BRANCHES; branch++) {
         clear_u64_value(end_side);
         branch_at = vars->branch_at[branch];
@@ -138,7 +145,8 @@ void draw_electric_beam(void *moby) {
                     SET_CORNER(&vars->branch[piece][branch], start_side)
                 else
                     SET_CORNER(&vars->branch[piece + 1][branch], end_side)
-                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] + IntToFloat(piece - piece / 4 * 4) * 0.25f;
+                quads[0].uv[corner][0] = electric_beam_base_uv[corner][0] +
+                                         IntToFloat(piece - piece / PIECES_PER_PICTURE * PIECES_PER_PICTURE) * 0.25f;
             }
             draw_world_quad(&quads[0], matrix, 0);
         }

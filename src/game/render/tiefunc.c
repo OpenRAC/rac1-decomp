@@ -1,3 +1,9 @@
+/*
+ * Draws the ties, with the assembly of tieproc.c. At 50 Hz they are drawn in two halves. See docs/game/render.md.
+ *
+ * tiefunc.cpp in the original source; text 0x236958-0x236F00. Name and boundary from the NTSC split of this game,
+ * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
+ */
 #include "common.h"
 #include "callees.h"
 #include "structs/records.h"
@@ -8,13 +14,8 @@
 #include "data/executable.h"
 #include "game/system/stub.h"
 #include "structs/draw.h"
+#include "structs/gs.h"
 #include "structs/gs_packet.h"
-
-/*
- * tiefunc.cpp in the original source; text 0x236958-0x236F00.
- * Name and boundary from the NTSC split of this game, mapped to PAL by matching function
- * sizes -- see docs/history/decomp-progress.md. Compiled as C for now.
- */
 
 extern int g_render_packet_cursor MACRO_ADDR;
 extern int tie_tex_dma_tag_slot MACRO_ADDR;
@@ -22,7 +23,6 @@ extern int max_tie_texture_dma_size MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 extern char tie_texture_overflow_message[];
 
-#define TEXTURE_MEMORY 0x400000 /* what the GS has for all textures */
 
 /* Ends the packet of the ties. Their textures are known only now, but the GS needs them first: the upload comes here,
    and the tag that DrawTies kept free at the start jumps to it and back. */
@@ -60,13 +60,16 @@ extern ObjectRenderClass *object_render_classes[];
 extern char tie_gif_patch_list[];
 extern char tie_tex_remap_table[];
 
-/* Where a texture of the level is now. */
-typedef struct TexturePlace {
-    short block; /* 0 not there */
-    short palette_block;
-} TexturePlace;
+/* The GS registers of a texture of a tie: five pairs of a value and the number of the register. */
+typedef struct TieTextureRegisters {
+    int tex0; /* 0x00 the low half */
+    char pad04[28];
+    int miptbp1; /* 0x20 the low half */
+    char pad24[15];
+    unsigned char texture; /* 0x33 its number, in CLAMP: the GS does not use these bits here */
+    char pad34[28];
+} TieTextureRegisters;
 
-#define GS_TEX0_BLOCK_BITS 0x3FFFU
 #define TIE_CLASSES_LIST 512 /* bytes of tie_gif_patch_list */
 #define TEXTURE_PLACES 1024 /* bytes of tie_tex_remap_table */
 
@@ -75,15 +78,15 @@ void PatchTieGifs(void) {
     int *slot;
     for (slot = (int *)tie_gif_patch_list; *slot >= 0; slot++) {
         ObjectRenderClass *pclass = object_render_classes[*slot];
-        char *packet = (char *)pclass->packets_offset;
+        TieTextureRegisters *registers = (TieTextureRegisters *)pclass->packets_offset;
         int i;
         for (i = 0; i < pclass->packet_count; i++) {
-            short *place = (short *)(tie_tex_remap_table + *(unsigned char *)(packet + 51 /* its number */) * 4);
-            if (place[0] != 0)
-                *(int *)packet = (*(int *)packet & ~GS_TEX0_BLOCK_BITS) | place[0];
-            if (place[1] != 0)
-                *(int *)(packet + 32) = (*(int *)(packet + 32) & ~GS_TEX0_BLOCK_BITS) | place[1];
-            packet += 80;
+            TexturePlace *place = &((TexturePlace *)tie_tex_remap_table)[registers->texture];
+            if (place->image != 0)
+                registers->tex0 = (registers->tex0 & ~GS_TEX0_BLOCK_BITS) | place->image;
+            if (place->mipmap != 0)
+                registers->miptbp1 = (registers->miptbp1 & ~GS_TEX0_BLOCK_BITS) | place->mipmap;
+            registers++;
         }
     }
 }
@@ -94,7 +97,7 @@ extern char tie_tex_remap_table_saved[];
 
 /* Puts the places of the textures in the registers of the first half of the ties, keeps the lists of it for
    DrawTies_2, and puts them in again for the second half. */
-void copy_render_buffer_pair(void) {
+void patch_tie_gifs_both_halves(void) {
     PatchTieGifs();
     FastMemCopy(tie_gif_patch_list, tie_gif_patch_list_saved, TIE_CLASSES_LIST);
     FastMemCopy(tie_tex_remap_table, tie_tex_remap_table_saved, TEXTURE_PLACES);
@@ -105,7 +108,7 @@ extern char tie_light_data[];
 extern char tie_light_data2[];
 
 /* Works out the light on the ties of both halves. */
-void register_entity_render_resources(void) {
+void light_ties_both_halves(void) {
     LightTies(tie_light_data);
     LightTies(tie_light_data2);
 }
@@ -128,23 +131,23 @@ void DrawTies_1(void) {
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_start;
     packet += 16;
     g_render_packet_cursor = packet;
-    noop_core_callback_secondary(str_tie_texs, 1);
+    profile_draw_begin(str_tie_texs, 1);
     if (tie_proc_enabled != 0) {
         flush_cache(0);
         TieProc();
         write_dma_channel(tie_light_data, TIE_PROC_RESULT, TIE_PROC_RESULT_ROWS);
     }
-    noop_core_callback_secondary(str_tie_draw, 5);
+    profile_draw_begin(str_tie_draw, 5);
     DmaTieTextures();
     FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 32);
-    noop_core_callback(str_tie_draw, 5);
+    profile_draw_end(str_tie_draw, 5);
 }
 
 extern int registered_object_render_class_count MACRO_ADDR;
 
 /* draw_config. KEPT: a struct, as the compiler then knows that the stores before do not change it. */
 typedef struct DrawConfigTable {
-    int unk00[6];
+    int others[6]; /* 0x00 enum DrawConfig */
     int tie_light; /* 0x18 DRAW_CONFIG_TIE_LIGHT */
 } DrawConfigTable;
 
@@ -168,7 +171,7 @@ void DrawTies_2(void) {
         packet += 16;
         g_render_packet_cursor = packet;
     }
-    noop_core_callback_secondary(str_tie_texs, 1);
+    profile_draw_begin(str_tie_texs, 1);
     {
         DrawConfigTable *config = (DrawConfigTable *)draw_config;
         if (config->tie_light != 0) {
@@ -207,7 +210,7 @@ void DrawTies_2(void) {
             write_dma_channel(tie_light_data, TIE_PROC_RESULT, TIE_PROC_RESULT_ROWS);
         }
     }
-    noop_core_callback_secondary(str_tie_draw, 5);
+    profile_draw_begin(str_tie_draw, 5);
     DmaTieTextures();
     {
         int i;
@@ -217,5 +220,5 @@ void DrawTies_2(void) {
         }
     }
     FastMemCopy((void *)g_render_packet_cursor, tie_packet_tail_tags, 32);
-    noop_core_callback(str_tie_draw, 5);
+    profile_draw_end(str_tie_draw, 5);
 }

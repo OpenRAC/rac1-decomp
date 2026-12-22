@@ -1,5 +1,5 @@
-/* Three particles of Batalia. Their update functions are in shared/effect_particle_updates.c and
-   shared/alpha_fade_particle_updates.c. */
+/* Batalia (level 8): three particles, a glow on a moby, a cloud and faint smoke. Their update functions are in
+   shared/effect_particle_updates.c and shared/alpha_fade_particle_updates.c. */
 #include "common.h"
 #include "enums/part_type.h"
 #include "structs/particle_data.h"
@@ -19,8 +19,9 @@ extern float moby_offset_effect_offset_length_gp SDATA(moby_offset_effect_offset
 extern int moby_offset_effect_color_gp SDATA(moby_offset_effect_color_gp);
 extern float moby_offset_effect_size_gp SDATA(moby_offset_effect_size_gp);
 
-/* Type 39: an animation of 30 ticks on a moby, a little away from the camera. */
-unsigned char *spawn_animated_particle_on_moby(Moby *moby) {
+/* A cyan glow on a moby, an animation of 30 ticks. The bolts of initialize_bolt_pickup have it. The distance that would
+   push it away from the camera is 0. */
+unsigned char *spawn_bolt_glow_particle(Moby *moby) {
     float away[4];
     Particle *part = (Particle *)create_part(PART_TYPE_ANIMATED_ON_MOBY);
     char *moby_pos;
@@ -32,13 +33,13 @@ unsigned char *spawn_animated_particle_on_moby(Moby *moby) {
         vec_scale_to_length(away, away, moby_offset_effect_offset_length_gp);
         FastVecAdd(&part->pos, moby_pos, away);
         part->color = moby_offset_effect_color_gp;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = *batalia_part_type39_textures;
         part->size = moby_offset_effect_size_gp;
         part->timer = scale_ticks(30);
-        *(float *)&data->unk0 = 255.0f;
+        *(float *)&data->unk_00 = 255.0f;
         data->target = moby;
         data->frame_counter = 0;
     }
@@ -47,7 +48,8 @@ unsigned char *spawn_animated_particle_on_moby(Moby *moby) {
 
 extern unsigned char *batalia_part_type43_textures;
 
-/* Type 43: a cloud that fades in and out and rises. */
+/* A cloud that fades in and out and moves at `vel` a frame, for `ticks`. The fires make their sparks with it. The owner
+   is kept, but nothing reads it. */
 unsigned char *spawn_rising_cloud_particle(int owner, void *pos, void *vel, short ticks, unsigned char red,
                                            unsigned char green, unsigned char blue, unsigned char alpha, float size) {
     Particle *part = (Particle *)create_part(PART_TYPE_RISING_CLOUD);
@@ -61,9 +63,9 @@ unsigned char *spawn_rising_cloud_particle(int owner, void *pos, void *vel, shor
         data->blue = blue;
         data->alpha = alpha;
         part->color = (blue << 16) | (green << 8) | red;
-        part->unk_09 = truncate_float_to_s32(4.0f) + 64;
+        part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->spin = rand();
         part->texture = *batalia_part_type43_textures;
         part->size = size;
@@ -74,9 +76,11 @@ unsigned char *spawn_rising_cloud_particle(int owner, void *pos, void *vel, shor
     return (unsigned char *)part;
 }
 
+#define FAINT_SMOKE_COLOR 0x50504040 /* alpha, blue, green, red */
+
 extern unsigned char *batalia_part_type77_textures;
 
-/* Type 77: smoke that flies at vel and fades out in `ticks`. */
+/* Smoke that moves at `vel` a frame and fades out in `ticks`. The steam vents make it. */
 void spawn_faint_smoke_particle(char *pos, char *vel, int ticks, float size) {
     Particle *part = (Particle *)create_part(PART_TYPE_FAINT_SMOKE);
     float *data_vel;
@@ -84,10 +88,10 @@ void spawn_faint_smoke_particle(char *pos, char *vel, int ticks, float size) {
     if (part != 0) {
         qcopy(&part->pos, pos);
         data_vel = (float *)part->data;
-        part->color = 0x50504040;
-        part->unk_09 = truncate_float_to_s32(2.0f) + 64;
+        part->color = FAINT_SMOKE_COLOR;
+        part->draw_range = truncate_float_to_s32(2.0f) + 64;
         part->blend = PART_ADDS;
-        part->unk_01 = 0;
+        part->shape = 0;
         part->texture = *batalia_part_type77_textures;
         part->spin = 160;
         part->size = size * PART_SIZE_ONE;

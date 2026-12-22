@@ -9,16 +9,20 @@
 /*
  * core_text object 0x12A2F0-0x12AC80. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
+ *
+ * Sony's MPEG library (libmpeg), built with Sony's 2.9-ee (Makefile.sn,
+ * EE29_CORE). First the colour conversion of a decoded picture: the IPU turns
+ * macroblocks of YCbCr into RGB (command CSC), and DMA channel 3, "from
+ * IPU", writes them to memory. Then the bit reader (sysbit_...) that demux.c
+ * takes the PSS stream apart with. Both are used only inside the library.
  */
 
 extern void _Error(void *, void *);
 
 extern void dispatch_mpeg_callback();
 
-/* _doCSC (libmpeg). Stack-size probe #2: a 32-byte local (two 16-byte
-   compiler stack slots) instead of one, since a single int/4-int array
-   both land in one slot here (frame still 0x10 short of retail's 0x70,
-   see c1-c4). */
+/* _doCSC: converts MB_COUNT macroblocks to RGB at ADDRESS in one go; at most 1023 fit in the command. Runs the
+   MPEG_CB_BACKGROUND callback while the IPU works, then waits for the end. */
 void do_csc(void *decoder, unsigned int address, int mb_count) {
     struct MpegDecoder *p = (struct MpegDecoder *)((char *)decoder);
     int r;
@@ -57,8 +61,8 @@ typedef struct {
     int total;         /* 0x10 */
 } CscRec;
 
-/* libmpeg chunked DMA copy: arm the channel-3 callback with a progress record, start the transfer, wait for all
-   chunks. */
+/* _doCSC2: as do_csc for a larger picture: in pieces of 1023 macroblocks. The interrupt handler of the DMA from the IPU
+   starts each next piece and counts in REC; this waits until all are done. */
 void do_csc2(void *decoder, unsigned int address, int mb_count) {
     struct MpegDecoder *p = (struct MpegDecoder *)((char *)decoder);
     int event[8];
@@ -107,7 +111,6 @@ void do_csc2(void *decoder, unsigned int address, int mb_count) {
 ASM_FUNC("asm/handwritten/core_text", func_0012A718);
 
 extern void *dispatch_mpeg_callback_result(void *, int *) __asm__("func_0012BC78");
-/* Transfer the MPEG input through the IPU/SPR DMA channel, splitting large blocks. */
 
 extern void enable_dmac_atomic(int);
 extern void do_csc2(void *, unsigned int, int);
@@ -195,20 +198,14 @@ void sysbit_init(void *bs, int position, int buffer, int size) {
     sysbit_flush(bs, 0);
 }
 
-/* Peek n high bits of the 64-bit accumulator, without consuming them.
- * As a C shift, this requires 1 <= n <= 64. GNU 2.10-ee assembles the
- * final int conversion directly into the return delay slot. */
+/* The next n bits (1 to 64) without taking them. */
 int sysbit_show(void *bs, int n) {
     unsigned long acc = *(unsigned long *)bs;
     return (int)(acc >> (64 - n));
 }
 
-/* Consume n bits, then refill the accumulator a byte at a time from the
-   ring buffer until more than 56 bits are buffered; returns the new
-   total (mpeg2decode's Flush_Buffer shape). The `c` local and the
-   returned total are load-bearing: they bring the function to the 40
-   insns that put GCSE's hash buckets, and so PRE's registers, in
-   retail's order. */
+/* Takes n bits, then fills the accumulator from the ring buffer a byte at a time until more than 56 bits are there.
+   Returns the new total of bits taken. */
 long sysbit_flush(void *bs, int n) {
     BitStream *p = bs;
     p->acc <<= n;
@@ -225,15 +222,14 @@ long sysbit_flush(void *bs, int n) {
     return p->total += n;
 }
 
-/* Get n bits: peek them (sysbit_show), then consume them
-   (sysbit_flush). */
+/* Takes the next n bits and returns them. */
 int sysbit_get(void *bs, int n) {
     int r = sysbit_show(bs, n);
     sysbit_flush(bs, n);
     return r;
 }
 
-/* Get one bit, as sysbit_get. */
+/* Takes one bit: a marker bit. */
 int sysbit_marker(void *bs) {
     int r;
     r = sysbit_show(bs, 1);
@@ -241,9 +237,7 @@ int sysbit_marker(void *bs) {
     return r;
 }
 
-/* _sysbitJump (libmpeg bit.c): skip n bytes, then refill through
-   _sysbitFlush. Clearing acc and bits before the total update is the
-   one statement order that matches. */
+/* _sysbitJump: skips n bytes and fills the accumulator again from there. */
 void sysbit_jump(void *bs, int n) {
     BitStream *p = bs;
     p->acc = 0;

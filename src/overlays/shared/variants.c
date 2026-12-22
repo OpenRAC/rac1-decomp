@@ -1,48 +1,20 @@
-/* Functions of common level code added after the first split; stubs added by tools/overlay_variants.py, replaced by C
-   as functions are matched. */
+/* Quartu's (level 15) own copy of a function of the hero. The other levels' version is in hero_idle_and_animation.c. */
 #include "common.h"
 #include "include_asm.h"
 #include "structs/hero.h"
+#include "structs/item_def.h"
+#include "enums/hero_anim.h"
 #include "overlays/shared/hero_animation_slots.h"
 extern Hero g_hero;
+extern ItemDef quartu_item_defs[];
 
-typedef struct {
-    char pad[36];
-    int v;
-    char pad2[36];
-} Rec4C;
-
-extern Rec4C quartu_item_defs[];
-
-/* Returns 0 or 0x54 in the early-out cases below, otherwise the v field of quartu_item_defs[hero_slot_item_id(0)]. */
-int HelpL15_GetRecordValue(int a) {
-    struct Hero *g = &g_hero;
-    switch (g->vehicle_mode) {
-        case 2:
-            return 0;
-        case 3:
-            return 0;
-    }
-    {
-        struct Hero *g2 = &g_hero;
-        if (g2->health.hp == 1) {
-            return 84;
-        }
-        if (a == 0) {
-            return 0;
-        }
-        if (g2->item_anim_active == 0) {
-            return 0;
-        }
-        if (g2->item_anim_held == 0) {
-            return 0;
-        }
-        if (g2->item_near_wall != 0) {
-            return 0;
-        }
-    }
-    {
-        int i = hero_slot_item_id(0);
-        return quartu_item_defs[i].v;
-    }
+/* hero_idle_sequence: which animation the hero stands with: that of the item in use, if WITH_ITEM is set. Quartu
+   asks for Giant Clank here, who lives in this level. */
+int HelpL15_GetRecordValue(int with_item) {
+#define HERO_LEVEL 15
+#include "overlays/shared/hero_features.h"
+#define item_defs quartu_item_defs
+#include "overlays/shared/hero_idle_sequence.inc"
+#undef item_defs
+#undef HERO_LEVEL
 }

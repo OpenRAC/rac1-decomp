@@ -4,36 +4,30 @@
 #include "structs/misc.h"
 #include "asm_functions/executable.h"
 #include "core/cdvd/read.h"
+#include "core/gs/gs_regs.h"
+#include "structs/dma_regs.h"
 
 /*
  * core_text object 0x123168-0x1236F0. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
  * Two Sony libraries back to back, both built with Sony's 2.9-ee
- * (Makefile.sn, EE29_CORE): libgraph's sceGsSyncVCallback (sceGsSyncVCallback,
- * the last of libgraph's modules, which end 8-byte aligned so no fill
- * separates them) and the start of libdma ("libdma: sync timeout";
- * sceDmaGetChan, sceDmaReset, sceDmaPutEnv, sceDmaPause, ...).
+ * (Makefile.sn, EE29_CORE): the last of libgraph's modules
+ * (sceGsSyncVCallback; it ends 8-byte aligned, so no fill separates the two)
+ * and the start of libdma (sceDmaGetChan, sceDmaReset, sceDmaPutEnv,
+ * sceDmaPause, ..., "libdma: sync timeout").
+ *
+ * Users in the game: InitOnce and the main loop (callback and reset), and
+ * render/vuchain.c, which sends the frame's drawing chain.
  */
 
 extern void scePrintf();
 
-/*
- * libgraph's sceGsSyncVCallback: install (or, called with arg0 == 0,
- * uninstall) the V-sync handler at offset 8/0xC of CoreDataTable
- * (sceGsGetGParam's sceGsGetGParam -- the same global sce_gs_put_disp_env reads
- * the mode flag from), under DisableIntc/EnableIntc (disable_intc_atomic/
- * enable_intc_atomic) of INTC 2 (VBLANK start) around the AddIntcHandler/
- * RemoveIntcHandler syscalls (add_intc_handler/remove_intc_handler). Returns the
- * previous handler.
- *
- * Exact under 2.9-ee as written. Under 2.95.3 it was 8/0xA0: that
- * compiler set up a0 (lvl) before a1 (arg0) for the add_intc_handler call
- * whatever the spelling, where retail (and 2.9-ee) has a1 first.
- */
+/* sceGsSyncVCallback: installs FUNC as the handler of the V-sync start interrupt, or removes it when FUNC is 0. The
+ * handler and its id are kept in libgraph's GParam block, which sceGsSyncV looks at. Returns the previous handler. */
 int sceGsSyncVCallback(void *func) {
     GsGParam *g = sceGsGetGParam();
-    int lvl = 2; /* INTC_VBLANK_S */
+    int lvl = INTC_VBLANK_START;
     int prev = (int)g->vsync_callback;
 
     if (func == 0) {
@@ -56,23 +50,12 @@ int sceGsSyncVCallback(void *func) {
 extern int sceDmaPause(void *);
 extern char dma_sync_timeout_msg[];
 
-/*
- * Wait for a DMA channel: spin while CHCR.STR (bit 8 of *arg0) is set;
- * after 0x1000000 polls report through scePrintf(dma_sync_timeout_msg,
- * "libdma: sync timeout") and sceDmaPause the channel on
- * every further poll.
- *
- * The countdown starts at 0x1000000 and is decremented before the test:
- * retail's `lui 0x100; addiu -1` (splat's "D_FFFFFF") is that first
- * n-- folded into the constant, and reorg copies the loop's n-- into the
- * bnez slot. The old reading (0xFFFFFF, `if (n < 0)` then `n--`) gave
- * `lui 0xff; ori 0xffff` and was 24/112. The channel word is read
- * volatile, as the hardware register it is.
- */
+/* Waits until a DMA channel stops (bit 8 of its CHCR). After GS_POLL_MAX polls it reports "libdma: sync timeout" and
+ * pauses the channel on every further poll. The count goes down before the test. */
 void dma_wait_channel(void *channel) {
-    int n = 0x1000000;
+    int n = GS_POLL_MAX;
 
-    while ((*(volatile int *)channel & 0x100) != 0) {
+    while ((*(volatile int *)channel & DMA_BUSY) != 0) {
         if (--n < 0) {
             scePrintf(dma_sync_timeout_msg);
             sceDmaPause(channel);
@@ -91,15 +74,7 @@ int dma_scratchpad_address(int address) {
     return address;
 }
 
-/* Zero-fill n bytes at dst.
-
-   The plain post-decrement loop: the counter becomes a new pseudo (n - 1
-   in $v0, -1 in $v1) instead of the parameter decremented in place, and
-   the empty delay slot is 2.9-ee itself -- it pads the short loop with
-   nops in its own output and leaves the bne unfilled, so the assembler
-   puts the nop in the slot. That is the "unfilled short-loop slot" seen
-   elsewhere in core_text. Under 2.95.3 the same C gets the registers
-   right but reorg fills the slot (6/52); the old do-while was 2/52. */
+/* Clears n bytes at dst. */
 void dma_memclr(char *dst, int n) {
     while (n-- != 0) {
         *dst++ = 0;
@@ -108,9 +83,7 @@ void dma_memclr(char *dst, int n) {
 
 extern int DmaChannels[];
 
-/* sceDmaGetChan: the channel's register block, 0 for an id past the ten
-   channels. The in-range return comes first under 2.9-ee (the
-   `>= 0xA` guard-first form matched 2.95.3 and is 21/40 here). */
+/* sceDmaGetChan: the registers of DMA channel ID, 0 for an id past the ten channels. */
 int sce_dma_get_chan(unsigned int id) {
     if (id < 0xA) {
         return DmaChannels[id];
@@ -118,56 +91,39 @@ int sce_dma_get_chan(unsigned int id) {
     return 0;
 }
 
-/*
- * sceDmaReset(mode): ret = D_CTRL.DMAE; for each of the ten channels
- * whose flag (DmaChannelsUsed[i]) is set, zero chcr/tadr/madr/as1/as0/sadr of
- * the channel's registers (DmaChannels[i]); D_STAT = 0xFF1F, then
- * D_STAT &= 0xFF1F0000; zero a 0x14-byte sceDmaEnv (dma_memclr) and
- * sceDmaPutEnv it (sceDmaPutEnv); if mode == 1 set DMAE. Exact under
- * both compilers.
- *
- * Levers (build-sn/try/sceDmaReset/RESULT.md):
- *  - an index loop: loop.c strength-reduces it into the two pointers and
- *    the down-counter itself, in retail's init order (the old
- *    hand-written two-pointer loop swapped them);
- *  - the MMIO spelled inline as `*(volatile unsigned int *)0x1000E0x0`
- *    (a pointer local becomes absolute `$at` addressing: the old 228);
- *  - the two D_STAT stores are not volatile, only its read, so the second
- *    store can go into the jal slot as in retail (a volatile store never
- *    does);
- *  - sceDmaPutEnv returns int: the `li 1` after it is in $v1.
- */
 extern int DmaChannelsUsed[];
 extern int sceDmaPutEnv(void *);
 
-/* sceDmaReset: stops and clears all DMA channels; ARG0 turns DMA on again. Returns the old enable state. */
+/* sceDmaReset: clears the registers of the channels marked in DmaChannelsUsed, clears the status and mask bits in
+ * D_STAT, and puts default settings in with sceDmaPutEnv. MODE 1 turns the DMA on again. Returns the old enable bit.
+ * The two stores to D_STAT are not volatile, as in retail. */
 int sceDmaReset(int mode) {
     char buf[20];
     int flag;
     int i;
 
-    flag = *(volatile unsigned int *)0x1000E000 & 1;
+    flag = HW_REG(DMA_CONTROL) & 1;
 
     for (i = 0; i < 10; i++) {
         if (DmaChannelsUsed[i] != 0) {
-            int *p = (int *)DmaChannels[i];
-            p[0] = 0;
-            p[0xC] = 0;
-            p[4] = 0;
-            p[0x14] = 0;
-            p[0x10] = 0;
-            p[0x20] = 0;
+            sceDmaChan *channel = (sceDmaChan *)DmaChannels[i];
+            channel->chcr = 0;
+            channel->tadr = 0;
+            channel->madr = 0;
+            channel->asr1 = 0;
+            channel->asr0 = 0;
+            channel->sadr = 0;
         }
     }
 
-    *(unsigned int *)0x1000E010 = 0xFF1F;
-    *(unsigned int *)0x1000E010 = *(volatile unsigned int *)0x1000E010 & 0xFF1F0000;
+    *(unsigned int *)DMA_STATUS = 0xFF1F;
+    *(unsigned int *)DMA_STATUS = HW_REG(DMA_STATUS) & 0xFF1F0000;
 
     dma_memclr(buf, 0x14);
     sceDmaPutEnv(buf);
 
     if (mode == 1) {
-        *(volatile unsigned int *)0x1000E000 = *(volatile unsigned int *)0x1000E000 | 1;
+        HW_REG(DMA_CONTROL) = HW_REG(DMA_CONTROL) | 1;
     }
     return flag;
 }
@@ -189,7 +145,9 @@ extern unsigned char dma_std_control_encodings[];
 extern unsigned char dma_mfd_control_encodings[];
 extern sceDmaEnv dma_last_applied_environment;
 
-/* sceDmaPutEnv. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+/* sceDmaPutEnv: writes the settings that all DMA channels share to the DMAC, and keeps a copy. Returns -1 to -4 for
+   the first setting that is out of range.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int sceDmaPutEnv(void *env_arg) {
     sceDmaEnv *env = env_arg;
     unsigned int ctrl;
@@ -198,11 +156,11 @@ int sceDmaPutEnv(void *env_arg) {
     unsigned int rbor;
     unsigned int rbsr;
 
-    ctrl = *(volatile unsigned int *)0x1000E000;
-    pcr = *(volatile unsigned int *)0x1000E020;
-    sqwc = *(volatile unsigned int *)0x1000E030;
-    rbor = *(volatile unsigned int *)0x1000E050;
-    rbsr = *(volatile unsigned int *)0x1000E040;
+    ctrl = HW_REG(DMA_CONTROL);
+    pcr = HW_REG(DMA_PRIORITY);
+    sqwc = HW_REG(DMA_SKIP);
+    rbor = HW_REG(DMA_RING_ADDRESS);
+    rbsr = HW_REG(DMA_RING_SIZE);
     if (env->sts >= 10) {
         return -1;
     }
@@ -228,11 +186,11 @@ int sceDmaPutEnv(void *env_arg) {
     sqwc = (env->tqwc << 16) | env->sqwc;
     rbor = (unsigned int)env->rbadr;
     rbsr = env->rbmsk;
-    *(volatile unsigned int *)0x1000E000 = ctrl;
-    *(volatile unsigned int *)0x1000E020 = pcr;
-    *(volatile unsigned int *)0x1000E030 = sqwc;
-    *(volatile unsigned int *)0x1000E050 = rbor;
-    *(volatile unsigned int *)0x1000E040 = rbsr;
+    HW_REG(DMA_CONTROL) = ctrl;
+    HW_REG(DMA_PRIORITY) = pcr;
+    HW_REG(DMA_SKIP) = sqwc;
+    HW_REG(DMA_RING_ADDRESS) = rbor;
+    HW_REG(DMA_RING_SIZE) = rbsr;
     dma_last_applied_environment = *env;
     return 0;
 }
@@ -242,49 +200,41 @@ LINKER_REMNANT("asm/remnants/core_text", func_001235C0);
 extern int dma_scratchpad_address(int);
 extern void dma_wait_channel(void *);
 
-/* Reset the record at p with dma_wait_channel, keep dma_scratchpad_address(arg1) in
-   p[12] unless it holds -1, clear p[8], and set flags 0x105 in p[0] with
-   bits 2-3 cleared. The -1 test is unsigned, as retail builds 0xFFFFFFFF. */
-void sce_dma_send(int *p, int address) {
-    int r = dma_scratchpad_address(address);
+/* sceDmaSend: starts a source chain. Waits for the channel, sets the address of the first tag unless it is -1, clears
+   the count and starts the channel in chain mode. BUG: the test for -1 reads the old address in the channel, not
+   ADDRESS (assumed). */
+void sce_dma_send(sceDmaChan *channel, int address) {
+    int tag = dma_scratchpad_address(address);
 
-    dma_wait_channel(p);
-    if ((unsigned int)p[12] != 0xFFFFFFFFU) {
-        p[12] = r;
+    dma_wait_channel(channel);
+    if ((unsigned int)channel->tadr != 0xFFFFFFFFU) {
+        channel->tadr = tag;
     }
-    p[8] = 0;
-    p[0] = (p[0] & ~0xC) | 0x105;
+    channel->qwc = 0;
+    channel->chcr = (channel->chcr & ~0xC) | DMA_BUSY | DMA_CHAIN_FROM_MEMORY;
 }
 
 LINKER_REMNANT("asm/remnants/core_text", func_00123630);
 
-/*
- * sceDmaPause: DI (disable_interrupts), force D_ENABLEW.CPND (0x10000) if
- * D_ENABLER has it clear, read D_CTRL (a volatile read for its side
- * effect only), clear the channel's CHCR.STR (bit 8), restore
- * D_ENABLEW, EI (enable_interrupts) if DI said interrupts were on, and
- * return the old CHCR.
- *
- * Exact under 2.9-ee. The mask has to be an unsigned constant
- * (`old & 0xFFFFFEFF`; `~0x100` is one addiu, SIZE 148), and the channel
- * word goes through a `volatile unsigned int *`, which keeps its load
- * after the D_CTRL read and gives retail's $4-$7 allocation. Under
- * 2.95.3 the same C differs in the prologue order only (8/152).
- */
+/* sceDmaPause: stops a channel by clearing the start bit of its CHCR, with interrupts off and all DMA held meanwhile
+ * (D_ENABLEW), as the hardware asks for. The read of D_CTRL is there for its delay only (assumed). Returns the old
+ * CHCR. */
 int sceDmaPause(void *channel) {
     volatile unsigned int *d = channel;
     int en;
     unsigned int prev, old;
     en = disable_interrupts();
-    prev = *(volatile unsigned int *)0x1000F520;
-    if ((prev & 0x10000) == 0)
-        *(volatile unsigned int *)0x1000F590 = prev | 0x10000;
-    *(volatile unsigned int *)0x1000E000;
+    prev = HW_REG(DMA_HOLD_READ);
+    if ((prev & DMA_HOLD_ALL) == 0) {
+        HW_REG(DMA_HOLD_WRITE) = prev | DMA_HOLD_ALL;
+    }
+    HW_REG(DMA_CONTROL);
     old = *d;
-    *d = old & 0xFFFFFEFF;
-    *(volatile unsigned int *)0x1000F590 = prev;
-    if (en != 0)
+    *d = old & ~DMA_BUSY;
+    HW_REG(DMA_HOLD_WRITE) = prev;
+    if (en != 0) {
         enable_interrupts();
+    }
     return old;
 }
 

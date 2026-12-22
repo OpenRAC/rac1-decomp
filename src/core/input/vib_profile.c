@@ -9,6 +9,8 @@
  * Sony's libvib, libvib.o (sceVibGetProfile; sceVibSetActParam was
  * dead-stripped). Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE),
  * like the prebuilt libvib.a.
+ *
+ * Used by system/pad.c, to ask which vibration motors a controller has.
  */
 
 typedef struct {
@@ -20,10 +22,8 @@ typedef struct {
 
 extern int sceDbcReceiveData_v(int, Mode125218, int *, int) __asm__("func_00124A70");
 
-/* Builds a mode word from bitfields and runs the sceDbcReceiveData round
-   trip. The fields are 64-bit, so each insert is a doubleword and/or,
-   and the struct is passed by value. `if (r >= 0) return out;` keeps
-   retail's two returns; an `r = out` spelling becomes slt/movz. */
+/* sceVibGetProfile: which vibration motors the controller at PORT has; PROFILE gets the answer from libdbc. The fields
+   of the mode word are 64-bit and the struct is passed by value. */
 int sce_vib_get_profile(int port, int profile) {
     Mode125218 m;
     int out;

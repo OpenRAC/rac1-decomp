@@ -2,6 +2,7 @@
 #include "common.h"
 
 #include "structs/data/game_render_draw.h"
+#include "structs/gs.h"
 #include "structs/vector.h"
 
 u8 first_clear_packet[] DATA_SECTION(D_0013CD90) = {
@@ -200,7 +201,7 @@ u32 D_0018D0BC DATA_SECTION(D_0018D0BC) = 0;
 
 Vec4f view_clip_constants[8] DATA_SECTION(D_0018D0C0) = {0};
 
-PageSlot effect_texture_definitions[112] DATA_SECTION(D_0018D540) = {0};
+EffectTexture effect_texture_definitions[112] DATA_SECTION(D_0018D540) = {0};
 
 u32 draw_callback_funcs[64] DATA_SECTION(D_0018DC40) = {0};
 

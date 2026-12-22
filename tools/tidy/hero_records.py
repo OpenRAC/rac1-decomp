@@ -22,7 +22,7 @@ HS_BODY = "u8 pad0[0x18]; s32 i18; s32 i1C; union { Q q; f32 f[4]; } v20; u8 pad
 T8_BODY = "u8 pad0[0x10]; Q_8 v10; u8 *p20; s32 i24; u8 b28; u8 pad29[3]; f32 f2C; s32 i30; u8 *p34; u8 pad38[8];"
 RECORDS = {
     "HS": ("CollisionHit", "structs/collision.h", HS_BODY,
-           {"i18": "moby", "i1C": "unk1C", "v20": "point", "f40": "normal.f[0]", "f44": "normal.f[1]"}),
+           {"i18": "moby", "i1C": "surface", "v20": "point", "f40": "normal.f[0]", "f44": "normal.f[1]"}),
     "T_8": ("HitMessage", "structs/hit_message.h", T8_BODY,
             {"v10": "unk_10", "p20": "source", "i24": "flags", "b28": "unk_28", "f2C": "damage", "i30": "unk_30",
              "p34": "target"}),

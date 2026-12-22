@@ -6,7 +6,7 @@
 #include "common.h"
 #include "structs/hud.h"
 
-extern int DefaultVtbl_DeleteMoby(float, int, int);
+extern int call_through_wrapper(float, int, int);
 extern void hud_frame(HudElement *, int, int, int, int, int);
 extern void Hud_UpdateCounter(HudElement *);
 extern void unlink_hud_bank(int);

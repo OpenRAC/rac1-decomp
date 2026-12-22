@@ -40,7 +40,7 @@ typedef struct FreezeScreen {
         s32 button_timer; /* 0x24: frames until a button works */
         s32 text_flash; /* FREEZE_RACE: up to 8 */
     };
-    s32 unk28;
+    s32 unk_28; /* 0x28: only set to 0 */
     s32 card_timer; /* 0x2C: frames until the first message of the card shows */
     s32 auto_save; /* 0x30: FREEZE_SAVE_FAILED: the game saved by itself */
 } FreezeScreen;

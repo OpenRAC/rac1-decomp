@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern short *gemlik_moby_groups[];
-extern char *walker_paths[];
+extern char *gemlik_paths[];
 
 #endif /* DATA_LEVEL_13_H */

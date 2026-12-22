@@ -357,9 +357,10 @@ Comment-only and rename-only edits get the check too. A changed type or section 
 | Change | Command |
 |---|---|
 | Level code (`src/overlays/...`) | `bash tools/docker/run.sh python tools/overlay_file_check.py <file>` |
+| Shared text (`include/overlays/shared/*.inc`) | the same, naming each `.c` file that includes it (`git grep -l X.inc -- src`) |
 | Executable (`src/game`, `src/core`, `src/libgcc`) | `bash tools/docker/run.sh bash tools/build_sn.sh` |
 
-More: [game/conventions.md](../game/conventions.md#6-verifying-a-change).
+Step by step: [game/conventions.md](../game/conventions.md#6-verifying-a-change).
 
 ## Sources
 

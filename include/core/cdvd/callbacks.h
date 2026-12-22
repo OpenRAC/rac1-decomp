@@ -13,6 +13,6 @@ extern void *sce_cd_callback(void *);
 extern s32 sce_cd_disk_ready(s32);
 extern int sce_cd_init(int);
 extern int sce_cd_mmode(int);
-extern int sce_cd_sync_s(int);
+extern int sce_cd_sync(int);
 
 #endif /* CORE_CDVD_CALLBACKS_H */

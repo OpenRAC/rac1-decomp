@@ -7,9 +7,10 @@
  * core_text object 0x12CC70-0x12CC90. Boundaries are retail's linker fill
  * (0xCDCDCDCD) between objects; see docs/history/decomp-progress.md.
  *
- * Two libmpeg forwarders into the IPU DMA code of 0012CC90.c, each a bare
- * tail jump. Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), which
- * emits those tail calls itself for a void function that ends in a call.
+ * Two default callbacks of libmpeg, which sceMpegCreate sets: they stop and
+ * restart the DMA to the IPU through libipu (ipu.c), with the registers kept
+ * in the decoder. The game's movie player sets its own. Built with Sony's
+ * 2.9-ee (Makefile.sn, EE29_CORE).
  */
 
 /* The MPEG_CB_STOP_DMA callback of the decoder. */
@@ -17,13 +18,7 @@ void mpeg_stop_ipu_dma(struct sceMpeg *mp) {
     sce_ipu_stop_dma(&mp->sys->ipu_dma_state);
 }
 
-/* The MPEG_CB_RESTART_DMA callback. sce_ipu_restart_dma itself ends in a tail call (to set_d4_chcr): it returns
-   nothing.
-
-   Tail call with argument setup: retail is
-   `lw $4,0x40($4)` / `j sce_ipu_restart_dma` / `addiu $4,$4,0x4C`. Void, so
-   2.9-ee emits the tail jump (a `return` of the callee's value would
-   keep a frame: 32 bytes against 12). */
+/* The MPEG_CB_RESTART_DMA callback of the decoder. */
 void mpeg_restart_ipu_dma(struct sceMpeg *mp) {
     sce_ipu_restart_dma(&mp->sys->ipu_dma_state);
 }

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void jet_group_state(int, int, int, int);
+extern void set_group_updated_drawn_solid(int, int, int, int);
 
 #endif /* OVERLAYS_SHARED_MOBY_GROUP_FLAGS_H */

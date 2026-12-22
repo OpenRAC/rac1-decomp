@@ -22,9 +22,9 @@ typedef struct TieInstance {
     f32 radius;
     struct TieMatrix *matrix; /* 0x10 */
     f32 draw_distance; /* 0x14 */
-    s16 occlusion; /* 0x18 */
+    u16 occlusion; /* 0x18 */
     u8 class_slot; /* 0x1A index in object_render_classes */
-    u8 light_changed; /* 0x1B a point light went out: work out the light again */
+    u8 light_changed; /* 0x1B its last point light went out: work out the light again */
     u16 dir_lights; /* 0x1C */
     u16 point_lights; /* 0x1E */
 } TieInstance;
@@ -68,6 +68,22 @@ typedef struct ShrubMatrix {
     MatrixRow pos; /* 0x30 w: the size of one unit of its corners */
 } ShrubMatrix;
 
+/* A part of the model of a shrub. The registers of its textures (ShrubTextureRegisters) come after `size` rows. */
+typedef struct ShrubPartHeader {
+    s32 texture_count;
+    s32 size;
+} ShrubPartHeader;
+
+typedef struct ShrubPart {
+    u8 pad00[16];
+    ShrubPartHeader header; /* 0x10 */
+} ShrubPart;
+
+typedef struct ShrubPartReference {
+    ShrubPart *part;
+    s32 size; /* 0x04 in bytes; not read */
+} ShrubPartReference;
+
 typedef struct ShrubClass {
     f32 center[3]; /* 0x00 sphere around it */
     f32 radius;
@@ -77,6 +93,13 @@ typedef struct ShrubClass {
     ShrubInstance *first_instance; /* 0x18 */
     f32 *flat_picture; /* 0x1C starts with its distance; 0 none */
     f32 unit; /* 0x20 the size of one unit of its corners */
+    u8 pad24[2];
+    u16 class_slot; /* 0x26 */
+    s16 part_count; /* 0x28 */
+    u8 pad2A[2];
+    s32 normals; /* 0x2C 24 directions of 4 s16, 0x7FFF is 1; an offset until the class is registered */
+    u8 pad30[16];
+    ShrubPartReference parts[1]; /* 0x40 */
 } ShrubClass;
 
 /* A piece of the ground. */
@@ -86,7 +109,9 @@ typedef struct TfragRecord {
     u16 point_lights; /* 0x36 */
     u8 pad38[2];
     s16 occlusion; /* 0x3A */
-    u8 pad3C[4];
+    u8 pad3C;
+    u8 occlusion_id; /* 0x3D its row in the occlusion part of the level must have the same number */
+    u8 pad3E[2];
 } TfragRecord;
 
 /* How the ties and the shrubs are in the file of a level. After the matrix of a tie come its colours and its
@@ -94,7 +119,7 @@ typedef struct TfragRecord {
 typedef struct LevelTieRecord {
     s32 class_id;
     s32 draw_distance;
-    s32 unk08;
+    s32 pad_08; /* 0x08: 0 in the files */
     s32 occlusion;
     f32 matrix[4][4]; /* 0x10 */
 } LevelTieRecord;
@@ -102,7 +127,7 @@ typedef struct LevelTieRecord {
 typedef struct LevelShrubRecord {
     s32 class_id;
     f32 draw_distance;
-    s32 unk08[2];
+    s32 pad_08[2]; /* 0x08: 0 in the files */
     f32 matrix[4][4]; /* 0x10 */
 } LevelShrubRecord;
 

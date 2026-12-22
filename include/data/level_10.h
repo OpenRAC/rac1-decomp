@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern char ground_hit[];
-extern short *D_L10_001ABFC0[];
+extern short *moby_group_member_lists[];
 extern int orxon_moby_killed[];
 extern char orxon_player_camera[];
 

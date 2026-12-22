@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern void jet_group_flag(int, int);
-extern void jet_group_switch(void *, int, int, int);
+extern void set_state_of_class(int a_class, int state);
+extern void switch_base_classes(short *classes, int updates, int shows, int collides);
 
 #endif /* OVERLAYS_L13_GEMLIK_MOBY_GROUP_SWITCHES_H */

@@ -1,5 +1,5 @@
 /* The JP version. The shared one, in src/game/ui/pause.c, says what it does. */
-void update_skill_point_and_gold_weapon_menu_entries(void) {
+void update_goodies_list(void) {
     int some_skill_points = count_skill_points() >= 15;
     int all_skill_points = count_skill_points() >= 30;
     int all_gold_weapons = count_gold_weapons() >= 10;

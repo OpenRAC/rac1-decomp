@@ -126,7 +126,7 @@ u32 l08_swim_speed_animation_samples[] DATA_SECTION(D_L08_0017C840) = {
 #include "data_inc/l08/D_L08_0017C840.inc"
 };
 
-u32 deserter_scale_manipulator[] DATA_SECTION(D_L08_0017CCC0) = {
+u32 scene_big_head_manipulator[] DATA_SECTION(D_L08_0017CCC0) = {
 #include "data_inc/l08/D_L08_0017CCC0.inc"
 };
 

@@ -1,5 +1,9 @@
-/* Shared code following vendor: the beam of the Tesla Claw, the Walloper, the Morph-o-Ray and its beam, and how a
-   Doom Bot finds its way. Starts at 0x002BA7C8 (was vendor_002BA7C8.c). */
+/* The beam of the Tesla Claw, the Walloper (class WALLOPER), the Morph-o-Ray (MORPH_O_RAY) with its beam, the flame
+   that hangs on another moby (TRAILING_FLAME), and how a Doom Bot (DOOM_BOT) chooses its target, its way and its hops.
+
+   The Tesla Claw itself is in visibomb_and_pyrocitor.c, the chickens in
+   morphoray_chicken_and_drones.c, and the update of the Doom Bots in trespasser_and_throwing_gloves.c. All beams are
+   lists of points that light_ribbon.inc draws. docs/game/weapons.md tells it all together. Starts at 0x002BA7C8. */
 #include "common.h"
 #include "enums/hud_icon.h"
 #include "enums/text_id.h"
@@ -36,6 +40,7 @@
 #include "structs/gs_packet.h"
 
 #include "enums/item_id.h"
+#include "pvars/trailing_flame.h"
 #include "pvars/doom_bot.h"
 #include "pvars/morphoray.h"
 #include "pvars/tesla_claw.h"
@@ -47,6 +52,7 @@
 #include "structs/target_info.h"
 #include "structs/usage_stats.h"
 #include "structs/world_quad.h"
+#include "structs/hit_response.h"
 #include "enums/ground_type.h"
 #include "overlays/shared/walloper_and_beam_effects.h"
 
@@ -120,9 +126,11 @@ extern float tesla_spark_speed SDATA(tesla_spark_speed);
 extern void InitDirectionalHitQuery_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
 extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
 
+/* ---- Beam of the Tesla Claw ---- */
+
 #define TESLA_BEAM_POINTS 20
 #define TESLA_ARC_POINTS 5
-#define HIT_FROM_TESLA 0x210000
+#define HIT_FROM_TESLA (HIT_FROM_MOBY | HIT_ELECTRIC) /* HitInfo.flags of the beam */
 
 /* target_delta = the way from the camera to the target, over the ground. */
 #define AWAY_FROM_CAMERA(the_target)                               \
@@ -130,11 +138,12 @@ extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("fun
     target_delta.f[2] = 0.0f;                                      \
     vec_scale_to_length(&target_delta, &target_delta, 1.0f);
 
-/* Hits a target and pushes it along target_delta. Then no new hit for five ticks, one for a boss (assumed). */
+/* Hits a target and pushes it along target_delta. Then no new hit for five steps of
+   ammo, one step if it had only 1 health. */
 #define HIT_TARGET(hit, the_target, wait)                                             \
     target_delta.f[3] = HIT_PUSH_MARK;                                                \
     InitDirectionalHitQuery_v(&(hit), m, HIT_FROM_TESLA, &target_delta, gold + 2.0f); \
-    (hit).kind = 5;                                                                   \
+    (hit).kind = HIT_KIND_FIRE;                                                       \
     (hit).strength = 3;                                                               \
     (hit).source_class = m->oclass;                                                   \
     record_moby_hit(the_target, &(hit));                                              \
@@ -213,6 +222,7 @@ void update_tesla_beam(Moby *m) {
     tesla_wave_phase = FastAddRots(tesla_wave_phase, tesla_wave_speed);
     tesla_side_phase = FastSubRots(tesla_side_phase, tesla_side_speed);
     tesla_side_size_phase = FastAddRots(tesla_side_size_phase, tesla_side_size_speed);
+    /* A target is missing. The second one takes the place of the first; else look at every creature. */
     if (!vars->target || (gold && !vars->target2)) {
         if (vars->target2) {
             vars->target = vars->target2;
@@ -226,12 +236,14 @@ void update_tesla_beam(Moby *m) {
                 if (other == vars->target || other == vars->target2 || !other || !other->pclass ||
                     other->pclass->type != MOBY_TYPE_CREATURE)
                     continue;
-                if (other->state == 254)
+                if (other->state == MOBY_FREE)
                     goto next_candidate;
-                if (other->state == 253)
+                if (other->state == MOBY_DELETED)
                     goto next_candidate;
                 if (!get_moby_target_info_lvl(other))
                     continue;
+                /* In reach, and in front of both the camera and the hero? The score counts the angle and the distance.
+                   */
                 FastVecSub(&target_pos, &other->pos, vars);
                 other_distance = vector_length_xy(&target_pos);
                 if (tesla_beam_length < other_distance)
@@ -260,6 +272,7 @@ void update_tesla_beam(Moby *m) {
             }
         }
     }
+    /* The best one is the first target, or the second when there was a first one already. */
     if (best) {
         if (vars->target)
             second = best;
@@ -269,6 +282,7 @@ void update_tesla_beam(Moby *m) {
             Moby_PlaySound(1, 0, m);
         }
     }
+    /* The beam must be long enough to go by the first one to the second one. */
     if (second && gold) {
         best_distance = fast_vec_dist(vars, &best->pos);
         if (best_distance < tesla_beam_length) {
@@ -297,16 +311,18 @@ void update_tesla_beam(Moby *m) {
         tesla_color = 0x207F20;
     else
         tesla_color = 0x7F2020;
+    /* What is at the claw itself is hit too. */
     clear_u64_value(&camera_direction);
     InitDirectionalHitQuery_v(&hit, m, HIT_FROM_TESLA, &camera_direction, gold + 2.0f);
-    hit.kind = 5;
+    hit.kind = HIT_KIND_FIRE;
     hit.strength = 1;
     hit.source_class = m->oclass;
     vars->point_count = 20;
     player = &g_hero;
-    coll_sphere_mobys_v(vars, 16, player->moby, &hit, 0.3f);
+    coll_sphere_mobys_v(vars, COLL_BOTH_SIDES, player->moby, &hit, 0.3f);
     FastVecSub(&direction, &vars->end, vars);
     vec_scale_to_length(&direction, &direction, 1.0f);
+    /* It starts 10 degrees up, and bends down to the target. */
     if (vars->target || vars->target2) {
         FastVecCross(&way, &direction, &player->gravity_dir);
         rotate_vector_around_axis(&direction, &direction, &way, DEG(10));
@@ -322,6 +338,7 @@ void update_tesla_beam(Moby *m) {
         previous = (char *)&beam[point - 1];
         side = (char *)&beam[point + 20];
         n = (float)point;
+        /* A wave runs along the beam; it is taken off the old place of the point before the point moves. */
         factor = tesla_beam_wave_amplitude_start +
                  (tesla_beam_wave_amplitude_end - tesla_beam_wave_amplitude_start) * (IntToFloat(point) * 0.05f);
         phase = normalize_angle(tesla_wave_phase + n * tesla_beam_wave_phase_step);
@@ -345,6 +362,7 @@ void update_tesla_beam(Moby *m) {
         beam[point].f[2] += wave;
         FastVecSub(&way, &beam[point], (char *)tesla_beam_points - 16 + point * 16);
         if (vars->target) {
+            /* Bend to the target: a tenth at first, half for the last points, which must end on it. */
             if (!gold || !vars->target2) {
                 FastVecSub(&target_delta, &target_pos, &beam[point]);
                 to_target = FastVecLength(&target_delta);
@@ -361,6 +379,7 @@ void update_tesla_beam(Moby *m) {
                     lerp_vector(&step, &step, &target_delta, bend);
                 }
             } else {
+                /* Two targets: points 1 to 9 go to the first one, 10 to 19 on to the second one. */
                 if (point >= 10)
                     FastVecSub(&target_delta, &target2_pos, &beam[point]);
                 else
@@ -383,6 +402,7 @@ void update_tesla_beam(Moby *m) {
                 }
             }
         }
+        /* The thinner beam winds around it. Its second half is the first one, mirrored. */
         if (point < 10) {
             Vec4 *side_offset, *kept_offset;
             side_phase = normalize_angle(tesla_side_phase + (float)point * tesla_beam_side_phase_step);
@@ -410,14 +430,15 @@ void update_tesla_beam(Moby *m) {
             FastVecAdd(side, side, &tesla_side_offsets[mirror]);
             qcopy(&offset, &tesla_side_offsets[point]);
         }
+        /* Is something in the way? First from the hero to the claw, then every two points. */
         if (point == 1) {
             Hero *near_hero = &g_hero;
             FastVecScale(&effects.first.origin, &near_hero->moby->rot_row2, 0.5f);
             FastVecAdd(&target_delta, &near_hero->motion.pos, &effects.first.origin);
-            hit_result = coll_line((Vec4f *)&target_delta, (Vec4f *)vars, 16, near_hero->moby, 0);
+            hit_result = coll_line((Vec4f *)&target_delta, (Vec4f *)vars, COLL_BOTH_SIDES, near_hero->moby, 0);
         } else if (point == 19 || !(point & 1)) {
-            hit_result =
-                coll_line((Vec4f *)((char *)tesla_beam_points - 32 + point * 16), (Vec4f *)&beam[point], 16, m, 0);
+            hit_result = coll_line((Vec4f *)((char *)tesla_beam_points - 32 + point * 16), (Vec4f *)&beam[point],
+                                   COLL_BOTH_SIDES, m, 0);
         } else
             continue;
         FastVecSub(&camera_direction, &beam[point], g_debug_camera);
@@ -427,12 +448,16 @@ void update_tesla_beam(Moby *m) {
             camera_direction.f[2] = 1.0f;
         else
             FastVecScale(&camera_direction, &camera_direction, 1.0f / length);
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* there the push has no way up */
         camera_direction.f[2] = 1.0f;
+#endif
         camera_direction.f[3] = HIT_PUSH_MARK;
         qcopy(&hit.push, &camera_direction);
         if (hit_result) {
             other = (Moby *)BEFORE_HIT_POINT;
             if (other) {
+                /* What is no creature is hit here and stops the beam. A creature lets it through: out of the way until
+                   the end. */
                 if (!get_moby_target_info_lvl(other) || !other->pclass || other->pclass->type != MOBY_TYPE_CREATURE)
                     record_moby_hit(other, &hit);
                 else {
@@ -445,6 +470,7 @@ void update_tesla_beam(Moby *m) {
                 qcopy(&beam[point], &collision_hit_point);
                 vars->point_count = point;
                 qcopy(&vars->end, &collision_hit_point);
+                /* The level, or a moby that counts as such (assumed): the target is lost. */
                 if (!BEFORE_HIT_POINT || test_moby_linked_record_word8(BEFORE_HIT_POINT)) {
                     vars->target = 0;
                     vars->may_change = 0;
@@ -453,20 +479,27 @@ void update_tesla_beam(Moby *m) {
             }
         }
     }
+    /* The creatures can be hit again. */
     for (k = 0; k < collided_count; k++)
         collided[k]->collision = collided[k]->pclass->collision;
     if (!hit_result)
         qcopy(&vars->end, tesla_beam_points + 304);
+    /* The targets themselves, when their wait is over. KEPT: tests may_change and hit_wait together. */
     if (vars->target && !(*(unsigned long *)&vars->may_change & 0xFFFF0000FFFFUL)) {
         AWAY_FROM_CAMERA(vars->target)
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         target_delta.f[2] = 1.0f;
+#endif
         HIT_TARGET(effects.first.hit0, vars->target, vars->hit_wait)
     }
     if (vars->target2 && !(*(unsigned long *)&vars->may_change & 0xFFFF0000FFFF0000UL)) {
         AWAY_FROM_CAMERA(vars->target2)
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
         target_delta.f[2] = 1.0f;
+#endif
         HIT_TARGET(effects.hit1, vars->target2, vars->hit_wait2)
     }
+    /* The small arcs: two at the claw, two at the end of the beam. */
     for (i = 0; i < 4; i++) {
         Vec4 *rows;
         if (i < 2) {
@@ -476,6 +509,7 @@ void update_tesla_beam(Moby *m) {
             qcopy(&effects.first.origin, &vars->end);
             arc_length = 0.5f;
         }
+        /* A new one: a random way, bent to one side and the other in turn. */
         if (FastDecTimer(&tesla_arc_timers[i])) {
             tesla_arc_timers[i] = scale_ticks(tesla_arc_lifetimes[i]);
             ((short *)&tesla_arc_alpha_0)[i] = 0;
@@ -496,6 +530,7 @@ void update_tesla_beam(Moby *m) {
                 FastVecAdd(&TESLA_ARCS[i][corner], &TESLA_ARCS[i][-1] + corner, &target_delta);
             }
         } else {
+            /* An old one: moves with its start and trembles; it is brightest in the middle of its life. */
             int off_peak, timer;
             for (j = 1; j < 5; j++) {
                 FastVecSub(&differences[j], &TESLA_ARCS[i][j], &TESLA_ARCS[i][-1] + j);
@@ -516,6 +551,7 @@ void update_tesla_beam(Moby *m) {
             ((short *)&tesla_arc_alpha_0)[i] = truncate_float_to_s32((1.0f - distance) * 32.0f);
         }
     }
+    /* Sparks at the claw: a coloured one and a smaller white one, up and to the side; then one at the end. */
     angle = randf_sym(DEG(30), DEG(60));
     phase = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&target_delta, &direction, tesla_spark_speed * frame_scale);
@@ -602,123 +638,19 @@ extern int tesla_inner_texture SDATA(tesla_inner_texture);
    and fade at their ends. (The width of the wide one is always tesla_outer_half_width.) */
 void draw_tesla_ribbon(Vec4 *points, int outer_alpha, int inner_alpha, int count, float outer_half_width,
                        float inner_half_width, float inner_overlap) {
-    WorldQuad outer __attribute__((aligned(16)));
-    WorldQuad inner __attribute__((aligned(16)));
-    RibbonVec side, half, to_point, way, from, to, to_from, to_to, to_camera, overlap;
-    int i, outer_color, inner_color;
-    float length, first_length, inner_length, near, far;
-    outer.tex0 = GetEffectTex(tesla_outer_texture);
-    outer_color = tesla_outer_color | (outer_alpha << 24);
-    outer.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
-    outer.tex1 = GS_TEX1_SMOOTH;
-    outer.clamp = GS_CLAMP_REPEAT;
-    outer.color[3] = outer_color;
-    outer.color[2] = outer_color;
-    outer.color[1] = outer_color;
-    outer.color[0] = outer_color;
-    inner.tex0 = GetEffectTex(tesla_inner_texture);
-    inner_color = tesla_color | (inner_alpha << 24);
-    inner.alpha = outer.alpha;
-    inner.tex1 = outer.tex1;
-    inner.clamp = outer.clamp;
-    inner.color[3] = inner_color;
-    inner.color[2] = inner_color;
-    inner.color[1] = inner_color;
-    inner.color[0] = inner_color;
-    inner.uv[0][0] = 0;
-    inner.uv[0][1] = 0;
-    inner.uv[1][0] = 0;
-    inner.uv[1][1] = 1.0f;
-    inner.uv[2][0] = 1.0f;
-    inner.uv[2][1] = 0;
-    inner.uv[3][0] = 1.0f;
-    inner.uv[3][1] = 1.0f;
-    outer.uv[0][0] = inner.uv[0][0] + tesla_scroll;
-    outer.uv[0][1] = inner.uv[0][1];
-    outer.uv[1][0] = inner.uv[1][0] + tesla_scroll;
-    outer.uv[1][1] = inner.uv[1][1];
-    outer.uv[2][0] = inner.uv[2][0] + tesla_scroll;
-    outer.uv[2][1] = inner.uv[2][1];
-    outer.uv[3][0] = inner.uv[3][0] + tesla_scroll;
-    outer.uv[3][1] = inner.uv[3][1];
-    FastVecSub(to_point, points, g_debug_camera);
-    FastVecSub(way, &points[1], points);
-    FastVecCross(side, way, to_point);
-    first_length = FastVecLength(side);
-    if (first_length != 0)
-        first_length = 1.0f / first_length;
-    FastVecScale(side, side, tesla_outer_half_width * first_length);
-    FastVecAdd(outer.corner[0], points, side);
-    FastVecSub(outer.corner[1], points, side);
-    for (i = 1; i < count - 1; i++) {
-        FastVecSub(to_point, &points[i], g_debug_camera);
-        FastVecSub(way, &points[i + 1], &points[i]);
-        FastVecCross(side, way, to_point);
-        length = FastVecLength(side);
-        if (length != 0)
-            length = 1.0f / length;
-        FastVecScale(side, side, tesla_outer_half_width * length);
-        FastVecAdd(outer.corner[2], &points[i], side);
-        FastVecSub(outer.corner[3], &points[i], side);
-        if (i == 1) {
-            outer.color[1] = tesla_outer_color;
-            outer.color[0] = tesla_outer_color;
-        } else if (i == count - 2) {
-            outer.color[3] = tesla_outer_color;
-            outer.color[2] = tesla_outer_color;
-        } else if (i == 2) {
-            outer.color[1] = outer_color;
-            outer.color[0] = outer_color;
-        }
-        draw_world_quad(&outer, 0, 0);
-        qcopy(outer.corner[0], outer.corner[2]);
-        qcopy(outer.corner[1], outer.corner[3]);
-    }
-    for (i = 0; i < count - 1; i++) {
-        FastVecSub(to_from, &points[i], g_debug_camera);
-        FastVecSub(to_to, &points[i + 1], g_debug_camera);
-        near = FastVecLength(to_from);
-        far = FastVecLength(to_to);
-        if (far < near) {
-            if (far == 0)
-                qcopy(to_to, to_from);
-            else
-                FastVecScale(to_to, to_to, near / far);
-        } else {
-            if (near == 0)
-                qcopy(to_from, to_to);
-            else
-                FastVecScale(to_from, to_from, far / near);
-        }
-        FastVecAdd(from, g_debug_camera, to_from);
-        FastVecAdd(to, g_debug_camera, to_to);
-        FastVecSub(way, to, from);
-        FastVecScale(overlap, way, inner_overlap);
-        FastVecSub(from, from, overlap);
-        FastVecAdd(to, to, overlap);
-        FastVecSub(to_camera, g_debug_camera, from);
-        FastVecCross(side, to_camera, way);
-        inner_length = FastVecLength(side);
-        if (inner_length != 0)
-            inner_length = 1.0f / inner_length;
-        FastVecScale(half, side, inner_half_width * inner_length);
-        FastVecAdd(inner.corner[0], from, half);
-        FastVecSub(inner.corner[1], from, half);
-        FastVecAdd(inner.corner[2], to, half);
-        FastVecSub(inner.corner[3], to, half);
-        if (i == 0) {
-            inner.color[1] = tesla_color;
-            inner.color[0] = tesla_color;
-        } else if (i == count - 2) {
-            inner.color[3] = tesla_color;
-            inner.color[2] = tesla_color;
-        } else if (i == 1) {
-            inner.color[1] = inner_color;
-            inner.color[0] = inner_color;
-        }
-        draw_world_quad(&inner, 0, 0);
-    }
-    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+#define RIBBON_OUTER_TEXTURE tesla_outer_texture
+#define RIBBON_OUTER_COLOR tesla_outer_color
+#define RIBBON_OUTER_HALF_WIDTH tesla_outer_half_width
+#define RIBBON_INNER_TEXTURE tesla_inner_texture
+#define RIBBON_INNER_COLOR tesla_color
+#define RIBBON_SCROLL tesla_scroll
+#include "overlays/shared/light_ribbon.inc"
+#undef RIBBON_OUTER_TEXTURE
+#undef RIBBON_OUTER_COLOR
+#undef RIBBON_OUTER_HALF_WIDTH
+#undef RIBBON_INNER_TEXTURE
+#undef RIBBON_INNER_COLOR
+#undef RIBBON_SCROLL
 }
 
 extern Vec4 tesla_glow_corners[];
@@ -779,13 +711,7 @@ void draw_tesla_glow(Moby *m) {
     draw_world_quad(&quad, 0, 0);
 }
 
-/* A flame that hangs on another moby (MOBY_CLASS_TRAILING_FLAME). */
-typedef struct TrailingFlameVars {
-    s32 unk00;
-    s32 scroll; /* 0x04 how far its texture has moved, 0 to 4096 */
-    Moby *parent; /* 0x08 */
-    f32 size; /* 0x0C also how fast it turns */
-} TrailingFlameVars;
+/* ---- A flame on another moby ---- */
 
 /* KEPT: a row of a matrix, moved as one. */
 typedef struct MobyRow {
@@ -835,6 +761,7 @@ void trailing_flame_update(Moby *m) {
     if (hero->items[0].ready_frames < scale_ticks(25)) {
         m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
     }
+    /* The texture moves by 192 of 4096 a frame. */
     scroll = vars->scroll;
     step = -192;
     vars->scroll = scroll - 192;
@@ -850,6 +777,8 @@ void trailing_flame_update(Moby *m) {
     m->rot.y = FastAddRots(m->rot.y, normalize_angle(vars->size));
     refresh_moby_spatial_bounds_from_basis(m);
 }
+
+/* ---- Walloper ---- */
 
 #define WALLOPER_ARCS 10
 #define WALLOPER_ARC_POINTS 5
@@ -897,6 +826,8 @@ void walloper_update(Moby *m) {
     int n;
     int any;
 
+    /* Not in animation 130 of the hero. (What that is, is not known: nothing here starts it. Nor is it known who reads
+       the factor.) */
     if (hero->moby->next_seq != 130) {
         held_weapon_tesla_walloper_factor = 0.1f;
     }
@@ -912,11 +843,12 @@ void walloper_update(Moby *m) {
             walloper_fade_out_timer = scale_ticks(walloper_fade_out_time);
             break;
         case WALLOPER_READY:
-            if (hero->state.current == HERO_STATE_HELD_ITEM_ATTACK) {
+            if (hero->state.current == HERO_STATE_WALLOPER_ATTACK) {
                 float frame = get_moby_anim_frame(m);
                 if (6.0f <= frame) {
                     punching = 1;
                     if (fast_dec_timer(&walloper_fade_in_timer) == 0) {
+                        /* Brighter from frame 6, darker from frame 12. */
                         float left = IntToFloat(walloper_fade_in_timer);
                         left = left / IntToFloat(scale_ticks(walloper_fade_in_time));
                         walloper_brightness = 1.0f - left;
@@ -938,6 +870,7 @@ void walloper_update(Moby *m) {
                 MobyBlendAnimation(m, 1, 0, scale_ticks(12));
             }
     }
+    /* Where the arcs start. */
     FastVecScale(glove, &m->rot_row1, -0.5f);
     FastVecAdd(glove, glove, &m->pos);
     any = 0;
@@ -950,6 +883,7 @@ void walloper_update(Moby *m) {
     if (!punching && !any)
         return;
     for (i = 0; i < WALLOPER_ARCS; i = next) {
+        /* Each arc lives two frames. */
         walloper_arc_timers[i]--;
         if (walloper_arc_timers[i] < 0)
             walloper_arc_timers[i] = 0;
@@ -1026,123 +960,17 @@ extern int walloper_arc_inner_color SDATA(walloper_arc_inner_color);
 /* Draws an arc of the Walloper, as draw_tesla_ribbon does but with a texture that stands still. */
 void draw_walloper_arc(Vec4 *points, int outer_alpha, int inner_alpha, int count, float outer_half_width,
                        float inner_half_width, float inner_overlap) {
-    WorldQuad outer __attribute__((aligned(16)));
-    WorldQuad inner __attribute__((aligned(16)));
-    RibbonVec side, half, to_point, way, from, to, to_from, to_to, to_camera, overlap;
-    int i, outer_color, inner_color;
-    float length, first_length, near, far;
-    outer.tex0 = GetEffectTex(walloper_arc_outer_texture);
-    outer_color = walloper_arc_outer_color | (outer_alpha << 24);
-    outer.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
-    outer.tex1 = GS_TEX1_SMOOTH;
-    outer.clamp = GS_CLAMP_REPEAT;
-    outer.color[3] = outer_color;
-    outer.color[2] = outer_color;
-    outer.color[1] = outer_color;
-    outer.color[0] = outer_color;
-    inner.tex0 = GetEffectTex(walloper_arc_inner_texture);
-    inner_color = walloper_arc_inner_color | (inner_alpha << 24);
-    inner.alpha = outer.alpha;
-    inner.tex1 = outer.tex1;
-    inner.clamp = outer.clamp;
-    inner.color[3] = inner_color;
-    inner.color[2] = inner_color;
-    inner.color[1] = inner_color;
-    inner.color[0] = inner_color;
-    inner.uv[0][0] = 0;
-    inner.uv[0][1] = 0;
-    inner.uv[1][0] = 0;
-    inner.uv[1][1] = 1.0f;
-    inner.uv[2][0] = 1.0f;
-    inner.uv[2][1] = 0;
-    inner.uv[3][0] = 1.0f;
-    inner.uv[3][1] = 1.0f;
-    outer.uv[0][0] = 0;
-    outer.uv[0][1] = 0;
-    outer.uv[1][0] = 0;
-    outer.uv[1][1] = 1.0f;
-    outer.uv[2][0] = 1.0f;
-    outer.uv[2][1] = 0;
-    outer.uv[3][0] = 1.0f;
-    outer.uv[3][1] = 1.0f;
-    FastVecSub(to_point, points, g_debug_camera);
-    FastVecSub(way, &points[1], points);
-    FastVecCross(side, way, to_point);
-    first_length = FastVecLength(side);
-    if (first_length != 0)
-        first_length = 1.0f / first_length;
-    FastVecScale(side, side, outer_half_width * first_length);
-    FastVecAdd(outer.corner[0], points, side);
-    FastVecSub(outer.corner[1], points, side);
-    for (i = 1; i < count - 1; i++) {
-        FastVecSub(to_point, &points[i], g_debug_camera);
-        FastVecSub(way, &points[i + 1], &points[i]);
-        FastVecCross(side, way, to_point);
-        length = FastVecLength(side);
-        if (length != 0)
-            length = 1.0f / length;
-        FastVecScale(side, side, outer_half_width * length);
-        FastVecAdd(outer.corner[2], &points[i], side);
-        FastVecSub(outer.corner[3], &points[i], side);
-        if (i == 1) {
-            outer.color[1] = walloper_arc_outer_color;
-            outer.color[0] = walloper_arc_outer_color;
-        } else if (i == count - 2) {
-            outer.color[3] = walloper_arc_outer_color;
-            outer.color[2] = walloper_arc_outer_color;
-        } else if (i == 2) {
-            outer.color[1] = outer_color;
-            outer.color[0] = outer_color;
-        }
-        draw_world_quad(&outer, 0, 0);
-        qcopy(outer.corner[0], outer.corner[2]);
-        qcopy(outer.corner[1], outer.corner[3]);
-    }
-    for (i = 0; i < count - 1; i++) {
-        FastVecSub(to_from, &points[i], g_debug_camera);
-        FastVecSub(to_to, &points[i + 1], g_debug_camera);
-        near = FastVecLength(to_from);
-        far = FastVecLength(to_to);
-        if (far < near) {
-            if (far == 0)
-                qcopy(to_to, to_from);
-            else
-                FastVecScale(to_to, to_to, near / far);
-        } else {
-            if (near == 0)
-                qcopy(to_from, to_to);
-            else
-                FastVecScale(to_from, to_from, far / near);
-        }
-        FastVecAdd(from, g_debug_camera, to_from);
-        FastVecAdd(to, g_debug_camera, to_to);
-        FastVecSub(way, to, from);
-        FastVecScale(overlap, way, inner_overlap);
-        FastVecSub(from, from, overlap);
-        FastVecAdd(to, to, overlap);
-        FastVecSub(to_camera, g_debug_camera, from);
-        FastVecCross(side, to_camera, way);
-        length = FastVecLength(side);
-        if (length != 0)
-            length = 1.0f / length;
-        FastVecScale(half, side, inner_half_width * length);
-        FastVecAdd(inner.corner[0], from, half);
-        FastVecSub(inner.corner[1], from, half);
-        FastVecAdd(inner.corner[2], to, half);
-        FastVecSub(inner.corner[3], to, half);
-        if (i == 0) {
-            inner.color[1] = walloper_arc_inner_color;
-            inner.color[0] = walloper_arc_inner_color;
-        } else if (i == count - 2) {
-            inner.color[3] = walloper_arc_inner_color;
-            inner.color[2] = walloper_arc_inner_color;
-        } else if (i == 1) {
-            inner.color[1] = inner_color;
-            inner.color[0] = inner_color;
-        }
-        draw_world_quad(&inner, 0, 0);
-    }
-    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+#define RIBBON_OUTER_TEXTURE walloper_arc_outer_texture
+#define RIBBON_OUTER_COLOR walloper_arc_outer_color
+#define RIBBON_OUTER_HALF_WIDTH outer_half_width
+#define RIBBON_INNER_TEXTURE walloper_arc_inner_texture
+#define RIBBON_INNER_COLOR walloper_arc_inner_color
+#include "overlays/shared/light_ribbon.inc"
+#undef RIBBON_OUTER_TEXTURE
+#undef RIBBON_OUTER_COLOR
+#undef RIBBON_OUTER_HALF_WIDTH
+#undef RIBBON_INNER_TEXTURE
+#undef RIBBON_INNER_COLOR
 }
 
 extern float walloper_glow_size SDATA(walloper_glow_size);
@@ -1205,12 +1033,14 @@ void draw_walloper_glow(Moby *m) {
     draw_world_quad(&quad, 0, 0);
 }
 
+/* ---- Morph-o-Ray ---- */
+
 extern float morphoray_range SDATA(morphoray_range);
 extern float morphoray_aim_angle SDATA(morphoray_aim_angle); /* degrees */
 
-/* Looks for the target of the Morph-o-Ray: the creature closest to the beam, which starts at `pos`; one right in front
-   of the hero comes first. Turns `yaw` and `pitch` to it. Returns it, or 0. With a wall between the hero and `pos`
-   there is no target, and `pos` goes back to that wall. */
+/* Looks for the target of the Morph-o-Ray: the nearest creature that is close enough to the beam, which starts at
+   `pos`; one right in front of the hero comes first. Turns `yaw` and `pitch` to it. Returns it, or 0. With a wall
+   between the hero and `pos` there is no target, and `pos` goes back to that wall. */
 Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, float *pitch) {
     float start[4] __attribute__((aligned(16)));
     float end[4] __attribute__((aligned(16)));
@@ -1235,7 +1065,7 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
     *(VecQuad *)end = *(VecQuad *)&blocker->pos;
     pos = start;
     end[2] = pos[2];
-    collision = coll_line(end, pos, 6, blocker, 0);
+    collision = coll_line(end, pos, COLL_NO_SHAPES | COLL_MOVES, blocker, 0);
     best[0] = 0;
     if (collision) {
         qcopy(pos, &collision_hit_point);
@@ -1259,6 +1089,7 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
             elevation = fast_atan2(distance, target[2] - pos[2]);
             yaw_off = FastDiffRots(*yaw, angle);
             distance = fast_vec_dist(pos, target);
+            /* Right in front of the hero, and nothing in between: this one. */
             if (distance < 2.5f) {
                 float toward;
                 Hero *near_hero = &g_hero;
@@ -1266,7 +1097,7 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
                 toward =
                     fast_atan2(other->pos.x - near_hero->motion.pos.f[0], other->pos.y - near_hero->motion.pos.f[1]);
                 if (FastDiffRots(hero_moby->rot.z, toward) < DEG(60) && absolute_float(pos[2] - target[2]) < 2.0f &&
-                    !coll_line(pos, target, 6, near_hero->moby, 0)) {
+                    !coll_line(pos, target, COLL_NO_SHAPES | COLL_MOVES, near_hero->moby, 0)) {
                     best[0] = (int)other;
                     *pitch = -elevation;
                     *yaw = angle;
@@ -1276,6 +1107,7 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
             if (distance > limit)
                 continue;
             {
+                /* The angle between the beam and the way to it; for a big creature from its edge. */
                 Hero *aiming_hero = &g_hero;
                 BuildSphericalOffset(offset, distance, *yaw, *pitch + aiming_hero->ground_pitch.f * 0.5f);
             }
@@ -1295,8 +1127,9 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
                 }
             }
             if (off < morphoray_aim_angle * DEG_TO_RAD) {
+                /* In sight. From here on only nearer ones count. */
                 int valid = 1;
-                if (coll_line(pos, target, 6, m, 0)) {
+                if (coll_line(pos, target, COLL_NO_SHAPES | COLL_MOVES, m, 0)) {
                     if (!coll_hit_result.moby || HIT_MOBY != other)
                         valid = 0;
                 }
@@ -1313,11 +1146,7 @@ done:
     return (Moby *)best[0];
 }
 
-/* KEPT: these two as structs; with an index the code is different. */
-typedef struct UsageTable {
-    MoveUsage item[40]; /* by ItemId */
-} UsageTable;
-
+/* KEPT: a struct, as UsageTable is; with an index the code is different. */
 typedef struct SkillPoints {
     u8 done[32];
 } SkillPoints;
@@ -1340,7 +1169,7 @@ extern void update_morphoray_beam(Moby *);
 enum MorphorayState { MORPHORAY_STARTS = 0, MORPHORAY_READY = 1 };
 
 /* The Morph-o-Ray: while the button is held it sends the beam, takes the health of the target and shows how much is
-   left; a target without any becomes a chicken. The light of the beam fades for a third of a second after it. */
+   gone; a target without any becomes a chicken. The light of the beam fades for a third of a second after it. */
 void morphoray_update(Moby *m) {
     Vec4A way;
     Vec4A v[3];
@@ -1352,7 +1181,7 @@ void morphoray_update(Moby *m) {
     int now;
 
     put_away = 0;
-    if (g_hero.items[0].state == 3) {
+    if (g_hero.items[0].state == HERO_ITEM_RELEASED) {
         put_away = 1;
     }
     vars = (MorphorayVars *)m->pvars;
@@ -1363,12 +1192,13 @@ void morphoray_update(Moby *m) {
         morphoray_light_fade_timer = 0;
     }
     ready = 1;
+    /* Still coming out. */
     if (m->next_seq == 0 && get_moby_anim_frame(m) < 6.0f) {
         ready = 0;
     }
     FastDecTimer(&vars->shot_timer);
-    if ((((unsigned int)g_hero.state.control_mode < 2 || g_hero.state.control_mode == HERO_MODE_CROUCH ||
-          g_hero.state.control_mode == HERO_MODE_JUMP || g_hero.state.control_mode == HERO_MODE_LAND)) &&
+    if ((((unsigned int)g_hero.state.control_mode <= HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_CROUCH ||
+          g_hero.state.control_mode == HERO_MODE_JUMP || g_hero.state.control_mode == HERO_MODE_GLIDE)) &&
         (pad_held[0] & g_hero.items[0].button_mask) != 0 && !put_away && ready) {
         if (g_hero.item_anim_active == 0) {
             start_equipped_item_animation();
@@ -1380,12 +1210,14 @@ void morphoray_update(Moby *m) {
         if (vars->shot_timer == 0) {
             vars->shot_timer = scale_ticks(15);
         }
+        /* Where the beam starts, and where it goes. */
         moby_point_position(m, 0, vars);
+        /* First person: its state for weapons, until L1 and L2 are let go. */
         if (g_hero.state.current == HERO_STATE_LOOK) {
-            HeroEnterMoveState(HERO_STATE_LOOK_RELEASE_WAIT, 1);
+            HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
         }
         *(VecQuad *)&way = 0;
-        if (g_hero.state.current == HERO_STATE_LOOK_RELEASE_WAIT && (g_hero.moby->flags & MOBY_HIDDEN)) {
+        if (g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON && (g_hero.moby->flags & MOBY_HIDDEN)) {
             /* they look through the eyes of the hero */
             copy_matrix3x4(v, &gCameraLvl);
             matrix_from_basis_rows(view, v);
@@ -1403,16 +1235,18 @@ void morphoray_update(Moby *m) {
         target = select_morphoray_target_and_adjust_aim(m, (float *)&v[0], &vars->yaw, &vars->pitch);
         fast_dec_timer(&vars->target_wait);
         if (vars->target != 0) {
-            if (vars->target->state == 254) {
+            /* The old target is gone. */
+            if (vars->target->state == MOBY_FREE) {
                 vars->target = 0;
                 vars->target_wait = 0;
-            } else if (vars->target->state == 253) {
+            } else if (vars->target->state == MOBY_DELETED) {
                 vars->target = 0;
                 vars->target_wait = 0;
             }
         }
         if (target != 0 || vars->target_wait != 0) {
             if (target != 0) {
+                /* A new target, at most two a second. One of health 1 changes at once. */
                 MobyTargetInfo *info = (MobyTargetInfo *)get_moby_target_info_lvl(target);
                 if (target != vars->target && vars->target_wait == 0) {
                     vars->target = target;
@@ -1428,6 +1262,7 @@ void morphoray_update(Moby *m) {
                 }
             }
             {
+                /* Take its health. This is a copy: the target itself keeps its health until it changes. */
                 float strength = IntToFloat(hero_globals_base[2]) * 0.33f + 1.0f; /* the gold one */
                 float left = vars->health_left - morphoray_drain_rate * g_frame_time * strength;
                 vars->health_left = left;
@@ -1439,6 +1274,7 @@ void morphoray_update(Moby *m) {
                 METER_FULL - truncate_float_to_s32(vars->health_left * (float)METER_FULL / vars->full_health);
         }
         if (vars->target != 0 && vars->health_left <= 0.0f) {
+            /* Done: a chicken, and on Rilgar a skill point for a tank. */
             if (g_current_level_index == LEVEL_RILGAR && vars->target->oclass == MOBY_CLASS_EXTERMITANK &&
                 ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] == 0) {
                 ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] = 1;
@@ -1449,6 +1285,7 @@ void morphoray_update(Moby *m) {
             vars->target = 0;
         }
         update_morphoray_beam(m);
+        /* A light at the muzzle. */
         if (morphoray_light_slot == -1) {
             morphoray_light_slot = allocate_packed_color_point_light_slot((float *)&m->pos, 7.5f, 0.0f, 0x207F7F);
         }
@@ -1468,6 +1305,7 @@ void morphoray_update(Moby *m) {
         vars->target = 0;
         vars->counted = 0;
         vars->target_wait = 0;
+        /* The button is up: take away the meter, let the light fade, stop the sound. */
         if (vars->meter != -1) {
             remove_hud_item(vars->meter);
             vars->meter = -1;
@@ -1508,6 +1346,8 @@ void morphoray_update(Moby *m) {
         morphoray_light_slot = -1;
     }
 }
+
+/* ---- Beam of the Morph-o-Ray ---- */
 
 #define RAY_NODES 12 /* the beam: 12 points */
 #define RING_POINTS 20 /* around each of them */
@@ -1599,8 +1439,8 @@ extern void draw_morphoray_beam(Moby *);
                           0.003f);                                                                                 \
     }
 
-/* A frame of the beam of the Morph-o-Ray. Its nodes lag behind, the more the closer they are to the claw, and bend to
-   the target; around each node goes a ring, which makes the tube, and on two sides of it the two rails, which turn.
+/* A frame of the beam of the Morph-o-Ray. Its nodes lag behind, the more the further they are from the weapon, and bend
+   to the target; around each node goes a ring, which makes the tube, and on two sides of it the two rails, which turn.
    Sparks fly from both ends, and now and then a pulse starts that flies along the beam and grows. */
 void update_morphoray_beam(Moby *m) {
     Vec4A aim;
@@ -1630,6 +1470,7 @@ void update_morphoray_beam(Moby *m) {
     reset_morphoray_beam(m);
     morphoray_rail_angle = normalize_angle(morphoray_rail_angle + morphoray_rail_turn_speed);
     BuildSphericalOffset(&aim, morphoray_segment_length, vars->yaw, vars->pitch);
+    /* Where it ends: at the target, or at the end of its range. */
     if (vars->target != 0 && (info = (MobyTargetInfo *)get_moby_target_info_lvl(vars->target)) != 0) {
         qcopy(&end, &vars->target->pos);
         end.z = end.z + info->aim_height;
@@ -1637,9 +1478,10 @@ void update_morphoray_beam(Moby *m) {
         BuildSphericalOffset(&end, morphoray_range, vars->yaw, vars->pitch);
         FastVecAdd(&end, &end, vars);
     }
+    /* How long it is: to the target, or to a wall. */
     reach = morphoray_range;
     if (vars->target == 0) {
-        if (coll_line(vars, &end, 20, g_hero.moby, 0) != 0) {
+        if (coll_line(vars, &end, COLL_MOVES | COLL_BOTH_SIDES, g_hero.moby, 0) != 0) {
             reach = vec_distance_xy(&collision_hit_point, vars);
         }
     } else {
@@ -1655,6 +1497,7 @@ void update_morphoray_beam(Moby *m) {
         for (i = 1; i < RAY_NODES; i++) {
             float length;
 
+            /* A mix of the way that this piece had and the wanted way: 0.9 wanted at the start, 0.4 at the end. */
             FastVecSub(&old, &morphoray_nodes[i], &morphoray_nodes[i - 1]);
             t = IntToFloat(i) * morphoray_segment_ratio;
             a = t * -0.49999997f + 0.9f;
@@ -1671,6 +1514,7 @@ void update_morphoray_beam(Moby *m) {
                 FastVecScale(&tmp, &tmp, morphoray_segment_length / length);
                 FastVecAdd(&morphoray_nodes[i], &morphoray_nodes[i - 1], &tmp);
             }
+            /* The ring around the node, wider and wider. */
             FastVecSub(&way, &morphoray_nodes[i], &morphoray_nodes[i - 1]);
             FastVecCross(&side, &way, &g_hero.gravity_dir);
             vec_scale_to_length(&side, &side,
@@ -1685,6 +1529,7 @@ void update_morphoray_beam(Moby *m) {
                     rotate_vector_around_axis(&ring, &side, &way, (float)j * morphoray_ring_angle_step);
                     FastVecAdd(&morphoray_ring_vertices[i][j], &ring, &morphoray_nodes[i]);
                 }
+                /* The rails, on two sides of it. KEPT: `node` is the last row of `basis` on the stack. */
                 qcopy(&node, &morphoray_nodes[i]);
                 vec_scale_to_length(&basis[0], &way, 1.0f);
                 vec_scale_to_length(&basis[1], &side, 1.0f);
@@ -1711,6 +1556,7 @@ void update_morphoray_beam(Moby *m) {
     RAIL_SPARK(morphoray_rail_b_points, 0x7F20207F)
     FastVecSub(&way, &morphoray_nodes[1], &morphoray_nodes[0]);
     vec_scale_to_length(&way, &way, morphoray_spark_speed * frame_scale);
+    /* A spark at the muzzle, half of the time. It flies along the beam, around the target if there is one. */
     if (random_integer_below(2) == 0) {
         vec_scale_to_length(&side, &m->rot_row1, morphoray_spark_offset);
         FastVecAdd(&tmp, &morphoray_nodes[0], &side);
@@ -1734,6 +1580,7 @@ void update_morphoray_beam(Moby *m) {
                                             size * 0.7f);
         }
     }
+    /* A new pulse, in the first free place. */
     if (fast_dec_timer(&morphoray_pulse_spawn_timer) != 0) {
         morphoray_pulse_spawn_timer = scale_ticks(morphoray_pulse_interval);
         for (k = 0; k < RAY_PULSES; k++) {
@@ -1785,6 +1632,7 @@ void update_morphoray_beam(Moby *m) {
             FastVecAdd(&morphoray_pulse_positions[q], &morphoray_pulse_positions[q], &side);
             continue;
         }
+        /* On the beam: its place between two nodes, and softly the way of that piece. */
         n = truncate_float_to_s32(distance / morphoray_segment_length);
         past = morphoray_pulse_distances[q] - IntToFloat(n) * morphoray_segment_length;
         qcopy(&morphoray_pulse_positions[q], &morphoray_nodes[n]);
@@ -1835,7 +1683,8 @@ void draw_morphoray_glow(Moby *);
 
 /* Draws the beam of the Morph-o-Ray: the two rails, the pulses, the glow, and the tube between the rings of the nodes.
    Only the faces of the tube that look at the camera are drawn, twice: the texture turns around the tube both ways.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b94d0.c, FUN_L00_002bdc50. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b94d0.c, FUN_L00_002bdc50. */
 void draw_morphoray_beam(Moby *m) {
     WorldQuad quad __attribute__((aligned(16)));
     Vec4 edge1, edge2, normal, to_face;
@@ -1890,9 +1739,11 @@ void draw_morphoray_beam(Moby *m) {
                 v_a += morphoray_ring_v_step;
                 v_b += morphoray_ring_v_step;
             } else {
+                /* The last ring has no light. (It always takes the colour of the normal ray.) */
                 if (i == RAY_NODES - 1) {
                     quad.color[0] = quad.color[1] = morphoray_ring_color & 0xFFFFFF;
                 }
+                /* Once with the texture going round one way, once the other way. */
                 quad.uv[2][1] = v_a;
                 quad.uv[0][1] = v_a;
                 quad.uv[1][1] = v_a + morphoray_ring_v_step;
@@ -1927,123 +1778,19 @@ extern int morphoray_rail_inner_texture SDATA(morphoray_rail_inner_texture);
    (The width of the wide one is always morphoray_rail_outer_half_width.) */
 void draw_morphoray_rail(Vec4 *points, int outer_alpha, int inner_alpha, float outer_half_width, float inner_half_width,
                          float inner_overlap, int count, int color) {
-    WorldQuad outer __attribute__((aligned(16)));
-    WorldQuad inner __attribute__((aligned(16)));
-    RibbonVec side, half, to_point, way, from, to, to_from, to_to, to_camera, overlap;
-    int i, outer_color, inner_color;
-    float length, first_length, inner_length, near, far;
-    outer.tex0 = GetEffectTex(morphoray_rail_outer_texture);
-    outer_color = morphoray_rail_outer_color | (outer_alpha << 24);
-    outer.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
-    outer.tex1 = GS_TEX1_SMOOTH;
-    outer.clamp = GS_CLAMP_REPEAT;
-    outer.color[3] = outer_color;
-    outer.color[2] = outer_color;
-    outer.color[1] = outer_color;
-    outer.color[0] = outer_color;
-    inner.tex0 = GetEffectTex(morphoray_rail_inner_texture);
-    inner_color = color | (inner_alpha << 24);
-    inner.alpha = outer.alpha;
-    inner.tex1 = outer.tex1;
-    inner.clamp = outer.clamp;
-    inner.color[3] = inner_color;
-    inner.color[2] = inner_color;
-    inner.color[1] = inner_color;
-    inner.color[0] = inner_color;
-    inner.uv[0][0] = 0;
-    inner.uv[0][1] = 0;
-    inner.uv[1][0] = 0;
-    inner.uv[1][1] = 1.0f;
-    inner.uv[2][0] = 1.0f;
-    inner.uv[2][1] = 0;
-    inner.uv[3][0] = 1.0f;
-    inner.uv[3][1] = 1.0f;
-    outer.uv[0][0] = inner.uv[0][0] + morphoray_rail_scroll;
-    outer.uv[0][1] = inner.uv[0][1];
-    outer.uv[1][0] = inner.uv[1][0] + morphoray_rail_scroll;
-    outer.uv[1][1] = inner.uv[1][1];
-    outer.uv[2][0] = inner.uv[2][0] + morphoray_rail_scroll;
-    outer.uv[2][1] = inner.uv[2][1];
-    outer.uv[3][0] = inner.uv[3][0] + morphoray_rail_scroll;
-    outer.uv[3][1] = inner.uv[3][1];
-    FastVecSub(to_point, points, g_debug_camera);
-    FastVecSub(way, &points[1], points);
-    FastVecCross(side, way, to_point);
-    first_length = FastVecLength(side);
-    if (first_length != 0)
-        first_length = 1.0f / first_length;
-    FastVecScale(side, side, morphoray_rail_outer_half_width * first_length);
-    FastVecAdd(outer.corner[0], points, side);
-    FastVecSub(outer.corner[1], points, side);
-    for (i = 1; i < count - 1; i++) {
-        FastVecSub(to_point, &points[i], g_debug_camera);
-        FastVecSub(way, &points[i + 1], &points[i]);
-        FastVecCross(side, way, to_point);
-        length = FastVecLength(side);
-        if (length != 0)
-            length = 1.0f / length;
-        FastVecScale(side, side, morphoray_rail_outer_half_width * length);
-        FastVecAdd(outer.corner[2], &points[i], side);
-        FastVecSub(outer.corner[3], &points[i], side);
-        if (i == 1) {
-            outer.color[1] = morphoray_rail_outer_color;
-            outer.color[0] = morphoray_rail_outer_color;
-        } else if (i == count - 2) {
-            outer.color[3] = morphoray_rail_outer_color;
-            outer.color[2] = morphoray_rail_outer_color;
-        } else if (i == 2) {
-            outer.color[1] = outer_color;
-            outer.color[0] = outer_color;
-        }
-        draw_world_quad(&outer, 0, 0);
-        qcopy(outer.corner[0], outer.corner[2]);
-        qcopy(outer.corner[1], outer.corner[3]);
-    }
-    for (i = 0; i < count - 1; i++) {
-        FastVecSub(to_from, &points[i], g_debug_camera);
-        FastVecSub(to_to, &points[i + 1], g_debug_camera);
-        near = FastVecLength(to_from);
-        far = FastVecLength(to_to);
-        if (far < near) {
-            if (far == 0)
-                qcopy(to_to, to_from);
-            else
-                FastVecScale(to_to, to_to, near / far);
-        } else {
-            if (near == 0)
-                qcopy(to_from, to_to);
-            else
-                FastVecScale(to_from, to_from, far / near);
-        }
-        FastVecAdd(from, g_debug_camera, to_from);
-        FastVecAdd(to, g_debug_camera, to_to);
-        FastVecSub(way, to, from);
-        FastVecScale(overlap, way, inner_overlap);
-        FastVecSub(from, from, overlap);
-        FastVecAdd(to, to, overlap);
-        FastVecSub(to_camera, g_debug_camera, from);
-        FastVecCross(side, to_camera, way);
-        inner_length = FastVecLength(side);
-        if (inner_length != 0)
-            inner_length = 1.0f / inner_length;
-        FastVecScale(half, side, inner_half_width * inner_length);
-        FastVecAdd(inner.corner[0], from, half);
-        FastVecSub(inner.corner[1], from, half);
-        FastVecAdd(inner.corner[2], to, half);
-        FastVecSub(inner.corner[3], to, half);
-        if (i == 0) {
-            inner.color[1] = color;
-            inner.color[0] = color;
-        } else if (i == count - 2) {
-            inner.color[3] = color;
-            inner.color[2] = color;
-        } else if (i == 1) {
-            inner.color[1] = inner_color;
-            inner.color[0] = inner_color;
-        }
-        draw_world_quad(&inner, 0, 0);
-    }
-    VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
+#define RIBBON_OUTER_TEXTURE morphoray_rail_outer_texture
+#define RIBBON_OUTER_COLOR morphoray_rail_outer_color
+#define RIBBON_OUTER_HALF_WIDTH morphoray_rail_outer_half_width
+#define RIBBON_INNER_TEXTURE morphoray_rail_inner_texture
+#define RIBBON_INNER_COLOR color
+#define RIBBON_SCROLL morphoray_rail_scroll
+#include "overlays/shared/light_ribbon.inc"
+#undef RIBBON_OUTER_TEXTURE
+#undef RIBBON_OUTER_COLOR
+#undef RIBBON_OUTER_HALF_WIDTH
+#undef RIBBON_INNER_TEXTURE
+#undef RIBBON_INNER_COLOR
+#undef RIBBON_SCROLL
 }
 
 extern Vec4A morphoray_quad_corners[];
@@ -2155,6 +1902,8 @@ void draw_morphoray_glow(Moby *m) {
     draw_world_quad(&quad, 0, 0);
 }
 
+/* ---- Doom Bots: the way they go ---- */
+
 /* Is a Doom Bot in something? `pos` is the place to look at, 0 the one where it is. The result, with the place it must
    go to, is in coll_hit_result. The ball for the test is bigger for the bots of the gold glove. */
 int probe_moby_raised_sphere_collision(Moby *m, int flags, Vec4 *pos) {
@@ -2227,7 +1976,7 @@ void store_bot_hop(DoomBotVars *vars) {
     case GROUND_SLIPPERY:          \
     case GROUND_DEADLY:            \
     case GROUND_SLIPPERY_NO_LEDGE: \
-    case GROUND_SINK:
+    case GROUND_ICE_WATER:
 
 #define HIT_MOBY_N ((Moby *)coll_hit_result.moby)
 
@@ -2248,7 +1997,7 @@ float probe_moby_landing_height(void *pos, Moby *m) {
         z = lowest;
     bottom.z = z;
     top.z = z + 6.0f;
-    if (coll_line(&top, &bottom, 6, m, 0) != 0) {
+    if (coll_line(&top, &bottom, COLL_NO_SHAPES | COLL_MOVES, m, 0) != 0) {
         Moby *hit = HIT_MOBY_N;
         if (hit != 0 && hit->pclass != 0 && hit->pclass->type == MOBY_TYPE_CREATURE) {
             return coll_hit_result.point.f[2];
@@ -2265,7 +2014,8 @@ float probe_moby_landing_height(void *pos, Moby *m) {
 /* The best target for a Doom Bot: the closest creature within 40 metres; one that is more than 3 metres higher counts
    as further away, and so does one behind a wall, which is left out without `behind_walls`. 0 when there is none, or
    the hero if they are more than 3 metres away: then the bot follows them.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/gameplay/entities/002b94d0.c, FUN_L00_002bed90. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/gameplay/entities/002b94d0.c, FUN_L00_002bed90. */
 Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int behind_walls) {
     Moby *other;
     Moby *best = 0;
@@ -2293,11 +2043,12 @@ Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int 
         yaw_off *= yaw_off;
         pitch_off = FastDiffRots(rot[1], fast_atan2(distance, target[2] - pos[2]));
         pitch_off *= pitch_off;
+        /* Out of sight: more than 8 higher or lower, or a wall in between. Far away: not drawn. */
         if (test_walls) {
             if (8.0f < absolute_float(other->pos.z - m->pos.z))
                 hidden = 1;
             else
-                hidden = coll_line(pos, target, 6, other, 0) != 0;
+                hidden = coll_line(pos, target, COLL_NO_SHAPES | COLL_MOVES, other, 0) != 0;
         } else {
             hidden = other->visible == 0;
         }
@@ -2355,7 +2106,8 @@ Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int 
    ways in an arc of `arc` around `yaw`: the best is one that is free for `range` metres and has ground at its end, then
    the one that is free the longest. A way to a target is taken at once. Walls next to the way turn it aside, and it
    never turns around by more than 144 degrees at once. `clear` gets how far the way is free, 100 for a target.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/overlays/shared/unclassified_002b94d0.c, FUN_L00_002bf050. */
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/overlays/shared/unclassified_002b94d0.c, FUN_L00_002bf050. */
 /* Exact match: tools/ps2eeas_nops.py keeps the hazard nop after the label the branch lands on. */
 f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc, f32 count, f32 height, f32 range,
                                             f32 *goal, f32 *clear, f32 radius) {
@@ -2391,8 +2143,9 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     FastAddRots(yaw, arc);
     arc = FastSubRots(yaw, arc); /* from here on the way to try */
 
+    /* First the way to the goal. */
     PROBE_LINE(wanted)
-    if (coll_line(&from, &to, 4, m, 0) == 0) {
+    if (coll_line(&from, &to, COLL_MOVES, m, 0) == 0) {
         if (probe_moby_landing_height(&to, m) != 0.0f) {
             best = wanted;
             best_distance = range;
@@ -2411,9 +2164,10 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
         }
     }
 
+    /* Then the ways of the arc. */
     for (i = 0; i < ways; i++) {
         PROBE_LINE(arc)
-        if (coll_line(&from, &to, 4, m, 0) == 0) {
+        if (coll_line(&from, &to, COLL_MOVES, m, 0) == 0) {
             if (probe_moby_landing_height(&to, m) != 0.0f) {
                 off = FastDiffRots(arc, wanted);
                 if (off < best_off || best_distance < range) {
@@ -2453,9 +2207,10 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
         arc = FastAddRots(arc, step);
     }
 
+    /* Then a line on each side: what is near there turns the bot by up to 60 degrees to the other side. */
     yaw = FastSubRots(best, DEG(90));
     PROBE_SIDE_LINE
-    if (coll_line(&from, &to, 4, m, 0) != 0) {
+    if (coll_line(&from, &to, COLL_MOVES, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
             distance = fast_vec_dist(&from, &collision_hit_point);
             best = FastAddRots(best, (range - distance) * DEG(180) / (range * 3.0f));
@@ -2463,7 +2218,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     }
     yaw = FastAddRots(yaw, DEG(180));
     PROBE_SIDE_LINE
-    if (coll_line(&from, &to, 4, m, 0) != 0) {
+    if (coll_line(&from, &to, COLL_MOVES, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
             distance = fast_vec_dist(&from, &collision_hit_point);
             best = FastSubRots(best, (range - distance) * DEG(180) / (range * 3.0f));
@@ -2491,7 +2246,8 @@ void accumulate_local_vector_steps(void *from, void *to, int count) {
 
 
 /* Starts a hop to `goal`. The further away and the less high the goal, the faster it goes, up to max_speed; it goes up
-   by at most 7 metres per second.
+   by at most 7 metres per second. When it would have to go up faster than that, it goes faster over the ground instead,
+   by the same factor, and then also faster than max_speed.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/unclassified_002b94d0.c, FUN_L00_002bf8b0. */
 void initialize_moby_hop_trajectory(Moby *m, MobyHop *hop, void *goal) {
     float distance, speed, rise, max_rise;
@@ -2554,18 +2310,21 @@ int try_start_moby_hop(Moby *m, DoomBotVars *vars, void *goal, int test_line) {
     if (!(0.5f < length)) {
         may_halve = 0;
     }
+    /* Good ground, not more than 3 higher. */
     land[2] = probe_moby_landing_height(land, m);
     way[2] = land[2] - m->pos.z;
     if (land[2] == 0.0f)
         TRY_SHORTER_HOP
     if (BOT_SIZE(3.0f) < way[2])
         TRY_SHORTER_HOP
+    /* Not too steep. */
     qcopy(middle, &coll_hit_normal);
     vec_scale_to_length(middle, middle, 1.0f);
     flat = absolute_float(middle[0]);
     flat = flat + absolute_float(middle[1]);
     if (absolute_float(middle[2]) < flat)
         TRY_SHORTER_HOP
+    /* Room for the bot. */
     land[2] = land[2] + BOT_SIZE(0.025f);
     if (probe_moby_raised_sphere_collision(m, 6, (Vec4 *)land))
         TRY_SHORTER_HOP
@@ -2575,12 +2334,13 @@ int try_start_moby_hop(Moby *m, DoomBotVars *vars, void *goal, int test_line) {
     qcopy_nc(to, land);
     to[2] = to[2] + BOT_SIZE(0.2f);
     if (test_line) {
-        if (coll_line(from, to, 6, m, 0) == 0)
+        if (coll_line(from, to, COLL_NO_SHAPES | COLL_MOVES, m, 0) == 0)
             TRY_SHORTER_HOP
     }
     load_bot_hop(vars);
     initialize_moby_hop_trajectory(m, &g_hero.bot_hop, land);
     store_bot_hop(vars);
+    /* Nothing in the way: to the highest point, and from there down. */
     FastVecScale(middle, way, 0.5f);
     FastVecAdd(middle, middle, &m->pos);
     qzero(velocity);
@@ -2588,11 +2348,11 @@ int try_start_moby_hop(Moby *m, DoomBotVars *vars, void *goal, int test_line) {
     middle[2] = predict_fall_height(&m->pos, velocity, 0, ((Hero *)VIA_BASE(g_hero))->bot_hop.gravity);
     accumulate_local_vector_steps_v(from, middle, 10, 0, 32, 32, 40000.0f, 60);
     accumulate_local_vector_steps_v(to, middle, 10, 0, 32, 32, 40000.0f, 60);
-    if (coll_line(from, middle, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
+    if (coll_line(from, middle, COLL_NO_SHAPES | COLL_MOVES, m, 0) != 0 && g_coll_hit_moby != vars->target)
         TRY_SHORTER_HOP
-    if (coll_line(middle, to, 6, m, 0) != 0 && g_coll_hit_moby != vars->target)
+    if (coll_line(middle, to, COLL_NO_SHAPES | COLL_MOVES, m, 0) != 0 && g_coll_hit_moby != vars->target)
         TRY_SHORTER_HOP
-    m->command = 13;
+    m->command = 13; /* nothing found reads it */
     return 1;
 }
 
@@ -2628,7 +2388,7 @@ int compute_moby_state_from_vertical_probe(Moby *m) {
     qcopy(&top, &m->pos);
     bottom.z -= 0.3f;
     top.z += 1.0f;
-    if (coll_line(&top, &bottom, 6, m, 0) != 0) {
+    if (coll_line(&top, &bottom, COLL_NO_SHAPES | COLL_MOVES, m, 0) != 0) {
         Moby *hit = g_coll_hit_moby;
         if (hit != 0) {
             MobyClass *pclass = hit->pclass;

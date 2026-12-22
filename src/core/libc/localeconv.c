@@ -9,6 +9,8 @@
  * The linker dead-stripped the unreferenced _setlocale_r and setlocale
  * down to their last word each (setlocale_r_stripped_tail, setlocale_stripped_tail). Built
  * with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like libc.a.
+ *
+ * Used only by vfprintf, for the decimal point.
  */
 
 
@@ -18,8 +20,7 @@ LINKER_REMNANT("asm/remnants/core_text", func_001144D0);
 
 extern char lconv[];
 
-/* arg0 unused: retail loads it into $a0 for this call too but the
-   function body never reads it. */
+/* _localeconv_r: the one locale there is, "C". REENT is not used. */
 void *_localeconv_r(void *reent) {
     return lconv;
 }

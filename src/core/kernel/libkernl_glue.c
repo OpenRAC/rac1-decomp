@@ -14,6 +14,12 @@
  * system-call glue: write, read, close, lseek, sbrk, fstat, VSync ...)
  * and cache.o (SyncDCache, InvalidDCache). Built with Sony's 2.9-ee
  * (Makefile.sn, EE29_CORE), like the prebuilt libkernl.a.
+ *
+ * Offers: every system call of the kernel by name (threads, semaphores,
+ * interrupt handlers, alarms, SIF DMA, caches, GS mode), the input and output
+ * that newlib is built on, and the data cache write-back. Users in the game:
+ * the movie player (threads and semaphores), InitOnce, the IOP module loader,
+ * the stash, and flush_cache in 21 files that start DMA.
  */
 
 ASM_FUNC("asm/handwritten/core_text", func_00118A40);
@@ -167,11 +173,8 @@ void tty_reset_init_flag(void) {
     tty_initialized = 0;
 }
 
-/* VSync (glue.o): clear INTC_STAT's VBlank-start bit (guarded by
- * DIntr/EIntr so the read-modify-write can't race the interrupt handler),
- * then poll INTC_STAT until that bit is set again; repeats the
- * clear/guard once more before returning so a caller's own poll starts
- * from a clean flag. */
+/* VSync (glue.o): waits for the start of the next V-blank. Clears its bit in INTC_STAT, waits until the bit is set
+ * again, and clears it once more so the next wait starts clean. The clears run with interrupts off. */
 void wait_vblank_start(void) {
     int old;
 
@@ -192,10 +195,8 @@ void wait_vblank_start(void) {
     }
 }
 
-/* VSync2 (glue.o): like VSync, but also arms an asynchronous flag via
- * SetVSyncFlag before the guarded INTC_STAT clear, and the poll loop
- * exits on either the raw hardware bit or that flag; returns the 64-bit
- * value SetVSyncFlag filled in. */
+/* VSync2 (glue.o): as VSync, but also ends when the kernel sets the flag given to SetVSyncFlag, which happens when an
+ * interrupt handler has already cleared the bit. Returns the GS CSR that the kernel stored with the flag. */
 long wait_vblank_csr(void) {
     volatile unsigned int flag;
     volatile long result;
@@ -222,15 +223,8 @@ long wait_vblank_csr(void) {
     return result;
 }
 
-/* sceTtyInit takes no argument (it sets $a0 itself before its first
-   call); the file's `extern int sceTtyInit(int)` below is wrong. */
 
-/* Deci2 tty write for fd 1/2: open the tty channel on first use
-   (sceTtyInit), then write. Calling the opener with no argument is
-   what leaves retail's `jal; nop`: the `a0 = arg1` in the bnez slot is
-   the write's argument, stolen from the branch target. */
-/* sceTtyInit takes no argument; passing one puts a redundant move in
-   the jal slot and swaps $s0/$s1. */
+/* write for newlib: files 1 and 2 go to the DECI2 console, which is opened on first use; others fail. */
 int libc_glue_write(int fd, int buf, int len) {
     if (fd == 1 || fd == 2) {
         if (tty_initialized == 0) {
@@ -244,7 +238,7 @@ int libc_glue_write(int fd, int buf, int len) {
     return -1;
 }
 
-/* As libc_glue_write: sceTtyInit is called with no argument. */
+/* read for newlib: file 0 reads the DECI2 console, which is opened on first use; others fail. */
 int libc_glue_read(int fd, int buf, int size) {
     if (fd == 0) {
         if (tty_initialized == 0) {
@@ -258,14 +252,12 @@ int libc_glue_read(int fd, int buf, int size) {
     return -1;
 }
 
-/* Takes an argument its callers pass (e.g. _close_r) and ignores
-   it; an unused parameter costs no codegen. */
+/* close for newlib: nothing to close. */
 int libc_glue_close(int fd) {
     return -1;
 }
 
-/* Takes the three arguments its callers pass (e.g. _lseek_r) and
-   ignores them; unused parameters cost no codegen. */
+/* lseek for newlib: a console has no position. */
 int libc_glue_lseek(void *a, void *b, void *c) {
     return -1;
 }

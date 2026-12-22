@@ -6,9 +6,9 @@
 #include "common.h"
 #include "structs/moby.h"
 
-extern int func_L06_002EB140(Moby *moby, void *pos);
+extern int frog_drop_at(Moby *moby, void *pos);
 extern void frogs_wait_for_spawner(int group);
-extern int func_L06_002EB2D0(int group);
+extern int frog_group_is_gone(int group);
 extern void gas_vents_turn_on(int group);
 extern void gas_vents_turn_off(int group);
 extern void iris_door_open(Moby *moby);

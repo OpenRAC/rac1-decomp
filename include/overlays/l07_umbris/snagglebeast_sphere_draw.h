@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void draw_snagglebeast_sphere_quad_strips(void *, int, float, float, float, float, float);
+extern void draw_snagglebeast_shield(void *, int, float, float, float, float, float);
 
 #endif /* OVERLAYS_L07_UMBRIS_SNAGGLEBEAST_SPHERE_DRAW_H */

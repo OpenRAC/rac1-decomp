@@ -1,7 +1,7 @@
 #ifndef ENUMS_GAME_MODE_H
 #define ENUMS_GAME_MODE_H
 
-/* What the game does now: g_game_mode in the main program, cinematic_mode in the levels. */
+/* What the game does now: g_game_mode in the main program, level_game_mode in the levels. */
 enum GameMode {
     GAME_MODE_DEBUG_MENU = -1,
     GAME_MODE_PLAY = 0,

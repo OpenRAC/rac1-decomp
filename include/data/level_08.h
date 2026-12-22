@@ -6,12 +6,12 @@
 #include "common.h"
 
 extern float batalia_camera_yaw;
-extern int D_L08_001E2AE8[];
-extern int D_L08_001DE200[];
-extern int D_L08_001E85D0[];
-extern int D_L08_001E2B18[];
-extern int D_L08_001DE1E0[];
-extern int D_L08_001DB7D8[];
+extern int eleven_entry_batch_colour_tables[];
+extern int eleven_entry_batch_vertex_counts[];
+extern int scrolled_mesh_batch_colour_tables[];
+extern int scrolled_mesh_batch_vertex_counts[];
+extern int pair_offset_batch_colour_tables[];
+extern int pair_offset_batch_vertex_counts[];
 extern int batalia_usage_event_timer SDATA(batalia_usage_event_timer);
 
 #endif /* DATA_LEVEL_08_H */

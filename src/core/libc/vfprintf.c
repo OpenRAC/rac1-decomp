@@ -18,6 +18,8 @@
  * __sbprintf, vfprintf, _vfprintf_r, cvt and exponent. Built with Sony's
  * 2.9-ee (Makefile.sn, EE29_CORE), like libc.a; newlib's own text for
  * each function compiles to retail under it.
+ *
+ * The core of printf and sprintf.
  */
 
 extern void *_impure_ptr NOT_SDA;
@@ -32,8 +34,7 @@ struct __suio {
     int uio_resid;
 };
 
-/* __sprint, newlib's text: flush the uio through __sfvwrite
-   (__sfvwrite) if it holds anything. */
+/* __sprint, newlib's text: writes out the pieces collected in UIO, if there are any. */
 int vfprintf_sprint(FILE_nl *fp, struct __suio *uio) {
     register int err;
 
@@ -47,8 +48,7 @@ int vfprintf_sprint(FILE_nl *fp, struct __suio *uio) {
     return (err);
 }
 
-/* vfprintf and fflush return int; the declarations in scope above say
-   void. */
+/* vfprintf and fflush return int here; the declarations above say void. */
 extern int vfprintf_f(FILE_nl *, const char *, void *) __asm__("func_001170A0");
 extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
@@ -61,7 +61,7 @@ int vfprintf_sbprintf(FILE_nl *fp, const char *fmt, void *ap) {
 
     /* copy the important variables */
     fake._data = fp->_data;
-    fake._flags = fp->_flags & ~0x0002; /* __SNBF */
+    fake._flags = fp->_flags & ~__SNBF;
     fake._file = fp->_file;
     fake._cookie = fp->_cookie;
     fake._write = fp->_write;
@@ -75,24 +75,18 @@ int vfprintf_sbprintf(FILE_nl *fp, const char *fmt, void *ap) {
     ret = vfprintf_f(&fake, fmt, ap);
     if (ret >= 0 && libc_fflush_f(&fake))
         ret = -1;       /* EOF */
-    if (fake._flags & 0x0040)   /* __SERR */
-        fp->_flags |= 0x0040;
+    if (fake._flags & __SERR)
+        fp->_flags |= __SERR;
     return (ret);
 }
 
-extern int func_00117118_i(struct _reent_nl *, FILE_nl *, const char *, void *) __asm__("func_00117118");
+/* KEPT: _vfprintf_r with the types that vfprintf passes. */
+extern int _vfprintf_r_int(struct _reent_nl *, FILE_nl *, const char *, void *) __asm__("func_00117118");
 
 /*
- * vfprintf, newlib's text: CHECK_INIT (fault in the reent from
- * _impure_ptr, _impure_ptr, and run __sinit, __sinit, if it has not
- * been), then return _vfprintf_r's result.
- *
- * CHECK_INIT has to stay the macro's `do { ... } while (0)`: its loop
- * notes are what leave retail's `nop` after the _data store and give the
- * argument registers retail's $17/$18 roles. Without the wrapper 2.9-ee
- * is one instruction short (116/120). (Under 2.95.3 the old field-access
- * spelling was the right size but 20/120, with $17/$18 swapped.) It
- * returns the callee's value, so 2.9-ee keeps the call.
+ * vfprintf, newlib's text: sets up stdio when that has not happened yet
+ * (CHECK_INIT), then _vfprintf_r. CHECK_INIT keeps the macro's
+ * `do { ... } while (0)`.
  */
 int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
     do {
@@ -101,7 +95,7 @@ int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
         if (!(fp)->_data->__sdidinit)
             __sinit((fp)->_data);
     } while (0);
-    return func_00117118_i(fp->_data, fp, fmt0, ap);
+    return _vfprintf_r_int(fp->_data, fp, fmt0, ap);
 }
 
 extern struct _reent_nl *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
@@ -160,9 +154,9 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
     char buf[348];
     char ox[2];
     int state = 0;
-    if (((((fp)->_flags & 8) == 0 || (fp)->_bf._base == 0) && libc_swsetup(fp)))
+    if (((((fp)->_flags & __SWR) == 0 || (fp)->_bf._base == 0) && libc_swsetup(fp)))
         return ((-1));
-    if ((fp->_flags & (2 | 8 | 16)) == (2 | 8) && fp->_file >= 0)
+    if ((fp->_flags & (__SNBF | __SWR | __SRW)) == (__SNBF | __SWR) && fp->_file >= 0)
         return (__sbprintf(fp, fmt0, ap));
     fmt = (char *)fmt0;
     uio.uio_iov = iovp = iov;
@@ -305,7 +299,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
                 } else {
                     _double = (*(double *)((ap += 8) - 8));
                 }
-                if (double_is_not_nan(_double)) {
+                if (libc_isinf(_double)) {
                     if (_double < 0)
                         sign = '-';
                     cp = vfprintf_inf_str;
@@ -917,7 +911,7 @@ done: {
     iovp = iov;
 };
 error:
-    return (((fp)->_flags & 64) ? (-1) : ret);
+    return (((fp)->_flags & __SERR) ? (-1) : ret);
 }
 
 /* newlib's `union double_union` over the little-endian word order:
@@ -928,7 +922,7 @@ union double_union {
 };
 
 /* cvt, newlib's text: convert a double for the %e/%f/%g conversions
-   through _dtoa_r (func_001126D8), padding trailing zeros unless %g
+   through _dtoa_r, padding trailing zeros unless %g
    without the ALT flag. */
 char *vfprintf_cvt(void *data, double value, int ndigits, int flags, char *sign, int *decpt, int ch, int *length) {
     int mode, dsgn;
@@ -954,7 +948,7 @@ char *vfprintf_cvt(void *data, double value, int ndigits, int flags, char *sign,
         *sign = '-';
     } else
         *sign = '\000';
-    digits = func_001126D8(data, value, mode, ndigits, decpt, &dsgn, &rve);
+    digits = _dtoa_r(data, value, mode, ndigits, decpt, &dsgn, &rve);
     if ((ch != 'g' && ch != 'G') || flags & 0x001) { /* ALT */
         bp = digits + ndigits;
         if (ch == 'f') {
