@@ -51,24 +51,25 @@ extern short
 extern HeroVelocityKey oltanis_hero_state_d_jump_velocity_keys[];
 extern unsigned char oltanis_hero_run_jump_anim_ids[];
 extern HeroAttack oltanis_attack_records[];
-extern float level14_hero_animation_blend_curves[][25];
+extern float oltanis_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int Hero_TryMoveStateL14(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l14_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 14
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL14
+#define HeroEnterMoveState l14_HeroEnterMoveState
 #define attack_records oltanis_attack_records
 #define level_game_mode oltanis_game_mode
-#define hero_anim_blend_curves level14_hero_animation_blend_curves
+#define hero_anim_blend_curves oltanis_hero_anim_blend_curves
 #define hero_idle_sequence l12_hero_idle_sequence
 #define hero_run_jump_anim_ids oltanis_hero_run_jump_anim_ids
 #define hero_run_step_start_frames oltanis_hero_run_step_start_frames
 #define hero_state_d_jump_velocity_keys oltanis_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys oltanis_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer oltanis_look_stat_timer
+#define look_stat_timer oltanis_look_stat_timer
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -82,6 +83,6 @@ int Hero_TryMoveStateL14(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
+#undef look_stat_timer
 #undef stick_target_v
 }

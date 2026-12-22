@@ -448,7 +448,7 @@ extern void print_text_with_texture_3(int, int, long, char *, int);
 #define SHADOW_COLOUR 0x80000000L
 
 /* So far above the edge of the screen. KEPT: written so for the same code. */
-static inline int below_bottom(int screen_height, int pal, short *from_bottom) {
+static inline int above_bottom(int screen_height, int pal, short *from_bottom) {
     int distance;
     if (pal) {
         distance = *(int *)&(*from_bottom) + MARGIN_PAL;
@@ -470,8 +470,8 @@ int draw_hud_progress_and_rank(HudElement *e) {
     if (e->slide <= 0)
         return 0;
     pal = pal_mode;
-    frame_y = below_bottom(g_screen_extent[1], pal, &rilgar_progress_frame_bottom);
-    y = below_bottom(g_screen_extent[1], pal, &rilgar_progress_text_bottom);
+    frame_y = above_bottom(g_screen_extent[1], pal, &rilgar_progress_frame_bottom);
+    y = above_bottom(g_screen_extent[1], pal, &rilgar_progress_text_bottom);
     racer = &g_hero;
     shadow_y = y + 1;
     draw_stretchable_ui_frame(*(int *)&(rilgar_progress_frame_x), frame_y, *(int *)&(rilgar_progress_frame_width),
@@ -542,7 +542,7 @@ extern int rilgar_race_timer_frame_alpha SDATA(rilgar_race_timer_frame_alpha);
 extern int rilgar_race_timer_label_color SDATA(rilgar_race_timer_label_color);
 extern int rilgar_race_timer_value_color SDATA(rilgar_race_timer_value_color);
 extern int rilgar_race_timer_center_x SDATA(rilgar_race_timer_center_x);
-extern int rilgar_race_timer_lap_bottom SDATA(rilgar_race_timer_lap_bottom);
+extern int rilgar_race_timer_score_bottom SDATA(rilgar_race_timer_score_bottom);
 extern int rilgar_race_timer_time_bottom SDATA(rilgar_race_timer_time_bottom);
 extern char rilgar_fmt_race_score_width[];
 extern char rilgar_fmt_race_score_value[];
@@ -567,7 +567,7 @@ int draw_hud_timer(HudElement *e) {
     }
     frame_y = -(pal_mode ? rilgar_race_timer_frame_bottom + MARGIN_PAL : rilgar_race_timer_frame_bottom + MARGIN_NTSC) +
               g_screen_extent[1];
-    score_y = -(pal_mode ? rilgar_race_timer_lap_bottom + MARGIN_PAL : rilgar_race_timer_lap_bottom + MARGIN_NTSC) +
+    score_y = -(pal_mode ? rilgar_race_timer_score_bottom + MARGIN_PAL : rilgar_race_timer_score_bottom + MARGIN_NTSC) +
               g_screen_extent[1];
     time_y = -(pal_mode ? rilgar_race_timer_time_bottom + MARGIN_PAL : rilgar_race_timer_time_bottom + MARGIN_NTSC) +
              g_screen_extent[1];

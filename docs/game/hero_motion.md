@@ -15,7 +15,7 @@ level data of PAL v2.00; **(assumed)** a guess that fits. Nothing was tested in 
 - **Mode**: a group of states that move alike, `state.control_mode` (`HERO_MODE_*`).
 - **Units**: Ratchet's collision capsule goes from 0.25 to 1.25 over his feet when he stands. Speeds in the code are per frame:
   `g_frame_time * X` is X units a second, and `g_frame_time_sq * X` is X units a second, each second.
-- **Ticks**: times are in [ticks](README.md#words), `scale_ticks(n)` in the code: 1/60 second at 60 Hz, 1.44 times that at 50 Hz.
+- **Ticks**: times are in [ticks](README.md#words), `scale_ticks(n)` in the code: 1/60 second each.
 
 ## Where things are
 

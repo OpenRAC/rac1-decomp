@@ -36,7 +36,7 @@ int find_nearest_point_index_xy(Moby *moby, Vec4 *points, int count) {
     return nearest;
 }
 
-extern LevelPath *l04_paths[];
+extern LevelPath *eudora_paths[];
 extern CollisionHit eudora_coll_hit; /* what the last collision test found */
 extern Hero g_hero;
 
@@ -70,7 +70,7 @@ void steer_swarm_member(Moby **list, int count, Moby *moby, SwarmMember *member,
     float other_size;
     float ratio;
 
-    clear_u64_value(member);
+    clear_vector(member);
     /* BUG: nothing sets this vector, so the distance is by chance. It was a place to stay close to (assumed). */
     unset_dist = fast_vec_dist(&moby->pos, &unset);
     nearest = 0;
@@ -78,7 +78,7 @@ void steer_swarm_member(Moby **list, int count, Moby *moby, SwarmMember *member,
     is_outside = 0;
     too_close = 0;
     if (member->area_path != -1) {
-        path = l04_paths[member->area_path];
+        path = eudora_paths[member->area_path];
         nearest = find_nearest_point_index_xy(moby, path->points, path->count);
         is_outside = find_closest_polygon_edge_point(&edge, &moby->pos, path->points, path->count);
         if (is_outside == 0) {
@@ -296,7 +296,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 /* Draws the sky. On Eudora its shells turn; the other half of the test is for another level and never runs here.
    Then the GS gets its usual tests for alpha and depth back. */
-void DrawEudoraSky(void) {
+void l04_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_EUDORA) {
         draw_sky_shells_with_fast_and_slow_rotation();

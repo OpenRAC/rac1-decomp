@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroQuartu_TrySetMoveState(int, int);
+extern int l15_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L15_QUARTU_HERO_IDLE_ANIMATION_H */

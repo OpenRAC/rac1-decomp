@@ -95,8 +95,8 @@ normal speed.
 
 **Flying cars (1417).** Eight cars with a target 3 m below, hidden until the hero is in their cuboid. 9.5 or 12 m/s
 (data). One that was shot down or is at the end of its path is back after 500 ticks, hidden until
-the hero is in the cuboid again. A target that the hero has let go of
-cannot be used for 30 ticks.
+the hero is in the cuboid again. For 30 ticks a target that the hero has
+let go of can only be used from within 2 m.
 
 **Platforms (903).** #2 goes between (247, 181, 48) and (235, 198, 40) in 4 seconds and a little, #3 between (118, 342,
 40) and (167, 347, 48) in 6 (data). They go when the hero steps on, or to the end that is nearer to the hero. #3 needs
@@ -130,8 +130,8 @@ time or at a touch. A tank that is destroyed becomes burning pieces (81), which 
 
 **Path mines (643).** Five, 6 m/s. They explode at a touch. Shot, they explode without damage.
 
-**Fighters (908).** Five. One hit by a blast destroys them; they come back after 500 ticks. Three of them shot down give
-skill point 24.
+**Fighters (908).** Five. One hit by a blast or a weapon of the hero destroys them; they come back after 500 ticks.
+Three of them shot down give skill point 24.
 
 **MineBots (923).** #455 and #456 wait hidden for the hero in cuboids 101 and 102, bring a mine at 25 m/s, drop it, and
 leave. Any hit kills one for good. Kalebo III has a copy of the code (moby 1401).
@@ -155,7 +155,7 @@ Both look at the hero who moves in front of them within 8 m, and else around at 
 that of Rilgar's shady salesman.
 
 **Sam (924)** talks as soon as the hero is near (cuboid 120, checkpoint 128). After scene 169 (data) the hero has the
-infobot for Quartu, the game is saved, and Sam is gone. They are not there when Quartu is known already.
+infobot for Quartu, the game is saved, and Sam is gone. Sam is not there when Quartu is known already.
 
 **Qwark (851)**: cuboid 86, checkpoint 127. After the first meeting that mission is done and the lift goes up to him.
 When the hero has bought the PDA, the game is saved and Qwark is gone.

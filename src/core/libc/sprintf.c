@@ -9,10 +9,10 @@
  * leaves no linker fill after it (it ends 8-byte aligned), so the object
  * boundary at 0x1162B8 comes from the code: sprintf matches only under
  * Sony's 2.9-ee (Makefile.sn, EE29_CORE), and the stdio functions after
- * it (001162B8.c) only under the game's 2.95.3 (2.9-ee turns __sclose
+ * it (stdio_ops.c) only under the game's 2.95.3 (2.9-ee turns __sclose
  * into a tail call, which retail's is not).
  *
- * The game's text formatting: 16 files use it (menus, counters, file names).
+ * The game's text formatting: 15 files use it (menus, counters, file names).
  */
 
 extern void *_impure_ptr NOT_SDA; /* _impure_ptr */

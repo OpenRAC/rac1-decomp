@@ -132,12 +132,12 @@ extern VecQuad moby_blend_slot_poses[]; /* what Moby.frame_bsphere was when the 
 /* The moby is between two frames, or something works on single joints of it. */
 #define ANIM_NOT_SETTLED(m) ((m)->anim_time > 0.025f || (m)->anim_slots != 0 || (m)->manips != 0)
 #define MOBY_POSE_KEPT 255 /* Moby.seq: the pose is row Moby.frame of the kept ones */
-/* With the number of the slot, for capture_moby_blend_pose: see BLEND_WITH_SLOTS and BLEND_WITH_MANIPS. */
-#define KEEP_SLOTS 0x100
-#define KEEP_MANIPS 0x200
+/* With the number of the slot, for capture_moby_blend_pose: what is left out of the pose that it keeps. */
+#define POSE_WITHOUT_MANIPS 0x100
+#define POSE_WITHOUT_SLOTS 0x200
 
 /* Goes softly to `frame` of a sequence, in `frames` frames. When the moby is between two frames it keeps its pose now,
-   and blends from that. */
+   without what its anim slots and manipulators do, and blends from that. */
 void MobyBlendAnimation(Moby *m, int seq, int frame, int frames) {
     int nframes = m->pclass->seqs[seq]->nframes;
     int slot;
@@ -150,7 +150,7 @@ void MobyBlendAnimation(Moby *m, int seq, int frame, int frames) {
     if (ANIM_NOT_SETTLED(m)) {
         slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            capture_moby_blend_pose(m, slot | KEEP_SLOTS | KEEP_MANIPS);
+            capture_moby_blend_pose(m, slot | POSE_WITHOUT_MANIPS | POSE_WITHOUT_SLOTS);
             qcopy(&moby_blend_slot_poses[slot], &m->frame_bsphere);
             old_seq = m->seq;
             if (old_seq != MOBY_POSE_KEPT) {
@@ -172,11 +172,11 @@ void MobyBlendAnimation(Moby *m, int seq, int frame, int frames) {
 }
 
 /* blend_moby_animation_ex flags */
-#define BLEND_WITH_SLOTS 1 /* keep what the second animations do to the pose (assumed) */
-#define BLEND_WITH_MANIPS 2 /* and what the manipulators do (assumed) */
+#define BLEND_WITHOUT_MANIPS 1 /* the pose it keeps is without what the manipulators do */
+#define BLEND_WITHOUT_SLOTS 2 /* and without the anim slots; if not, their part of the pose stays in it */
 #define BLEND_ALWAYS_KEEP 4 /* keep the pose even when it is settled */
 
-/* As MobyBlendAnimation, but `frame` is not checked, and BLEND_* flags say what to keep of the pose. */
+/* As MobyBlendAnimation, but `frame` is not checked, and BLEND_* flags say what to leave out of the pose. */
 void blend_moby_animation_ex(Moby *m, int seq, int frame, int frames, int flags) {
     int slot;
     int pose;
@@ -186,8 +186,8 @@ void blend_moby_animation_ex(Moby *m, int seq, int frame, int frames, int flags)
     if (ANIM_NOT_SETTLED(m) || (flags & BLEND_ALWAYS_KEEP)) {
         slot = find_moby_blend_slot((int)m);
         if (slot >= 0) {
-            pose = (flags & BLEND_WITH_SLOTS) ? (slot | KEEP_SLOTS) : slot;
-            capture_moby_blend_pose(m, (flags & BLEND_WITH_MANIPS) ? (pose | KEEP_MANIPS) : pose);
+            pose = (flags & BLEND_WITHOUT_MANIPS) ? (slot | POSE_WITHOUT_MANIPS) : slot;
+            capture_moby_blend_pose(m, (flags & BLEND_WITHOUT_SLOTS) ? (pose | POSE_WITHOUT_SLOTS) : pose);
             qcopy(&moby_blend_slot_poses[slot], &m->frame_bsphere);
             old_seq = m->seq;
             if (old_seq != MOBY_POSE_KEPT) {
@@ -274,7 +274,7 @@ f32 probe_ground_height(Vec4 *pos, s32 flags, f32 above) {
 
 LINKER_REMNANT("asm/remnants/text", func_002143D0);
 
-extern int occl_cell_count MACRO_ADDR;
+extern int water_box_count MACRO_ADDR;
 extern int local_surface_region_enabled MACRO_ADDR;
 extern float local_surface_region_center_x[4] MACRO_ADDR; /* a flat round surface: x, y, height, radius */
 
@@ -283,7 +283,7 @@ extern float local_surface_region_center_x[4] MACRO_ADDR; /* a flat round surfac
 float resolve_camera_surface_height(float *pos, void *normal) {
     float height;
 
-    if (occl_cell_count != 0) {
+    if (water_box_count != 0) {
         height = pos[2];
         if (get_water_height(&height, normal, pos[0], pos[1], height) != 0) {
             return height;
@@ -365,9 +365,10 @@ extern Knockback *get_moby_knockback(Moby *);
 
 /* What a hit does to a moby: returns a HitResponse, and writes a HitResult, the damage and the class of the weapon
    through the last pointers (damage and weapon may be 0). It depends on the kind and strength of the hit and the weight
-   of the moby (or `weight`, when that is not HIT_WEIGHT_OF_TARGET). The same weapon does nothing again until hit_timer
-   has ended, but `flags` (HIT_AGAIN_*) can allow parts of it.
-   The push of the hit is changed too: by weight, and the wrench pushes away from the hero.
+   of the moby. Until hit_timer has ended the same weapon does nothing again, but the damage of a weak shot counts, and
+   `flags` (HIT_AGAIN_*) can allow parts of the others.
+   The push of the hit is changed too: by the weight (or `weight`, when that is not HIT_WEIGHT_OF_TARGET), and the
+   wrench pushes away from the hero.
    BUG: without a moby it writes to `info` even when that is 0. */
 int compute_hit_response(Moby *m, HitMessage *hit, MobyTargetInfo *info, unsigned int flags, int *result, float *damage,
                          int *weapon, int weight) {
@@ -803,8 +804,8 @@ void matrix_to_quaternion(float *quat, float (*matrix)[4]) {
     }
 }
 
-/* Makes a quaternion of the rotation of a matrix, without its scale, and takes the scale out of the matrix too
-   (assumed). */
+/* Makes a quaternion of the rotation of a matrix, which must have no scale. The matrix stays as it is: its rows are
+   copied out and back. */
 void extract_matrix_rotation_quaternion(float *quat, void *matrix) {
     float rotation[4][4];
     copy_matrix_rotation(rotation, matrix);
@@ -838,7 +839,7 @@ void matrix_to_euler(Mtx44 *matrix, float *rot) {
     float z;
 
     m = *matrix;
-    clear_u64_value(m.m[3]);
+    clear_vector(m.m[3]);
     m.m[3][3] = 1.0f;
     z = fast_arc_tan(m.m[0][0], m.m[0][1]);
     angles[0] = 0.0f;
@@ -959,7 +960,7 @@ LINKER_REMNANT("asm/remnants/text", func_002158E0);
 extern int truncate_float_to_s32(float);
 
 /* Packs x, y and z into a byte each (127 is 0), and the scale they share into the fourth: 1 to 255 ten-thousandths, so
-   numbers up to about 1.6 fit. */
+   numbers up to about 3.2 fit. */
 void pack_vector_xyz_with_shared_scale(float *v, int *out) {
     float bytes[4];
     float x = absolute_float(v[0]);
@@ -1003,7 +1004,7 @@ void unpack_vector_xyz_with_shared_scale(float *out, int *packed) {
     FastVecScale(out, v, scale);
 }
 
-/* Rounds a number to some places after the point. */
+/* Rounds a number to some places after the point. Only right for numbers from 0 up. */
 float round_float_to_decimal_places(int places, float value) {
     int power = 1;
     float scale;

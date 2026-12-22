@@ -30,7 +30,7 @@
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/hero_mapped_animations.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
@@ -54,6 +54,7 @@
 #include "enums/hero_anim.h"
 #include "enums/item_id.h"
 #include "overlays/shared/nanotech_ball_and_suck_cannon.h"
+#include "overlays/shared/frame_counts.h"
 #include "pvars/nanotech_ball.h"
 #include "pvars/suck_cannon.h"
 #include "structs/camera.h"
@@ -79,7 +80,7 @@ extern Hero g_hero NOT_SDA;
 extern char hero_pos[]; /* g_hero.motion.pos */
 extern char hero_basis[]; /* g_hero.basis */
 extern CameraSystem gCameraLvl;
-extern char g_debug_camera[] NOT_SDA; /* the place of the camera */
+extern char level_camera_pos[] NOT_SDA; /* the place of the camera */
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
@@ -88,7 +89,7 @@ extern s32 g_current_level_index MACRO_ADDR;
 extern s32 gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CollisionHit coll_hit_result;
-extern float collision_hit_z; /* coll_hit_result.point */
+extern float level_coll_hit_point_z; /* coll_hit_result.point */
 extern int *coll_sphere_moby_hits[];
 extern char voice_pool[];
 extern MoveUsage item_usage[];
@@ -97,7 +98,7 @@ extern PadState g_controller_state;
 extern Moby *updated_mobys MACRO_ADDR; /* all mobys that get an update */
 
 extern int truncate_float_to_s32(float);
-extern void build_look_at_matrix_v(void *, void *, float, void *) __asm__("func_002156E0");
+extern void rotate_vector_around_axis_v(void *, void *, float, void *) __asm__("func_002156E0");
 extern char *spawn_blast_glow_v(float, void *, void *, void *, int, unsigned char, unsigned char, unsigned char,
                                 unsigned char) __asm__("func_L00_002E0CB8");
 extern unsigned char hero_gadget_switch_lock[]; /* g_hero.items[0].switch_lock */
@@ -137,7 +138,7 @@ void morphoray_target_effect_update(Moby *m) {
         return;
     }
     start = morphoray->pvars; /* MorphorayVars.start */
-    clear_u64_value(&m->pos);
+    clear_vector(&m->pos);
     m->pos.y = -vars->distance;
     transform_vector_by_basis(&m->pos, &m->pos, &vars->morphoray->rot_row0);
     FastVecAdd(&m->pos, &m->pos, start);
@@ -191,7 +192,7 @@ void let_nanotech_ball_fall(Moby *m) {
     to.z = to.z - 1.5f;
     if (coll_line(&from, &to, COLL_NO_SHAPES, (int)m, 0)) {
         hit = 1;
-        ground = collision_hit_z;
+        ground = level_coll_hit_point_z;
     } else {
         ground = to.z;
     }
@@ -252,11 +253,11 @@ void spawn_nanotech_sparks(Moby *m) {
     Vec4A along;
     Vec4A way;
     Vec4f *pos = &m->pos;
-    FastVecSub(&to_camera, g_debug_camera, pos);
+    FastVecSub(&to_camera, level_camera_pos, pos);
     FastVecScale(
         &along, &g_hero.gravity_dir,
         random_float_between(nanotech_spark_speed_min * g_frame_time, nanotech_spark_speed_max * g_frame_time));
-    build_look_at_matrix_v(&way, &along, random_angle_radians(), &to_camera);
+    rotate_vector_around_axis_v(&way, &along, random_angle_radians(), &to_camera);
     spawn_fading_glow_particle(pos, &way, nanotech_spark_color_a, nanotech_spark_life, random_integer_below(255) & 0xFF,
                                1, nanotech_spark_size_a);
     spawn_fading_glow_particle(pos, &way, nanotech_spark_color_b, nanotech_spark_life, random_integer_below(255) & 0xFF,
@@ -270,7 +271,7 @@ extern struct {
 extern s32 nanotech_ring_fade_ticks SDATA(nanotech_ring_fade_ticks);
 extern s32 nanotech_ring_color_a SDATA(nanotech_ring_color_a);
 extern s32 nanotech_ring_color_b SDATA(nanotech_ring_color_b);
-extern s32 nanotech_ring_mixes SDATA(nanotech_ring_mixes);
+extern s32 nanotech_ring_blends SDATA(nanotech_ring_blends);
 extern s32 nanotech_ring_texture SDATA(nanotech_ring_texture);
 /* One for each ring. KEPT: not declared as arrays. */
 extern f32 nanotech_ring_spins SDATA(nanotech_ring_spins);
@@ -288,7 +289,7 @@ s32 spawn_nanotech_rings(Moby *m) {
     f32 z, part, angle;
     struct PartBase *ring;
     vars = (NanotechVars *)m->pvars;
-    FastVecSub(&pos, g_debug_camera, &m->pos);
+    FastVecSub(&pos, level_camera_pos, &m->pos);
     is_new = 0;
     /* The rings are a little behind the hero as seen from the camera, each a bit further away. */
     vec_scale_to_length(&pos, &pos, -0.3f);
@@ -305,7 +306,8 @@ s32 spawn_nanotech_rings(Moby *m) {
             vars->ring_angles[i] = angle - 255.0f;
         else if (angle <= 0.0f)
             vars->ring_angles[i] = angle + 255.0f;
-        /* The colour goes from the middle of the two to the first and back; the alpha goes down. */
+        /* The colour goes from near the first one to the middle of the two (a ring starts with 90 ticks,
+           nanotech_ring_fade_ticks, not with 255); the alpha goes down. */
         part = IntToFloat(scale_ticks(255) - vars->ring_timers[i]);
         part = part / (f32)scale_ticks(255);
         color = FastTweenColor(nanotech_ring_color_a, nanotech_ring_color_b, absolute_float(0.5f - part));
@@ -321,7 +323,7 @@ s32 spawn_nanotech_rings(Moby *m) {
             ring->texture = RING_TEXTURE;
         ring = (struct PartBase *)spawn_timed_sprite_particle(
             &pos, faded | 0xFFFFFF, truncate_float_to_s32(vars->ring_angles[i]), nanotech_ring_texture,
-            nanotech_ring_mixes, 2, 1, (&nanotech_ring_sizes)[i] * (part * 0.7f));
+            nanotech_ring_blends, 2, 1, (&nanotech_ring_sizes)[i] * (part * 0.7f));
         if (ring)
             ring->texture = RING_TEXTURE;
         FastVecAdd(&pos, &pos, &step);
@@ -343,7 +345,7 @@ void get_nanotech_dot_pos(Moby *m, float *out, int i) {
     Vec4A offset;
     NanotechVars *vars = (NanotechVars *)m->pvars;
     struct PartBase *dot;
-    build_look_at_matrix_v(&offset, &nanotech_orbit_offsets[i], vars->orbit_turn.w, &vars->orbit_turn);
+    rotate_vector_around_axis_v(&offset, &nanotech_orbit_offsets[i], vars->orbit_turn.w, &vars->orbit_turn);
     dot = vars->dots[i];
     if (dot != 0 && m->state == NANOTECH_WAITS) {
         vec_scale_to_length(&offset, &offset, ((NanotechDot *)dot->data)->u.orbit.distance);
@@ -356,8 +358,8 @@ void get_nanotech_dot_pos(Moby *m, float *out, int i) {
 void turn_nanotech_orbits(void) {
     int i;
     for (i = 0; i < NANOTECH_DOTS; i++) {
-        build_look_at_matrix_v(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], nanotech_orbit_speed,
-                               &nanotech_orbit_axes[i]);
+        rotate_vector_around_axis_v(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], nanotech_orbit_speed,
+                                    &nanotech_orbit_axes[i]);
         vec_scale_to_length(&nanotech_orbit_offsets[i], &nanotech_orbit_offsets[i], nanotech_orbit_radius);
     }
 }
@@ -547,14 +549,14 @@ void nanotech_ball_update(Moby *m) {
                     /* `bend` is at right angles to the way; each dot gets it turned a little more */
                     FastVecCross(&work.wait.side, &work.wait.to_hero, &work.wait.bend);
                     FastVecCross(&work.wait.bend, &work.wait.side, &work.wait.to_hero);
-                    build_look_at_matrix_v(&work.wait.bend, &work.wait.bend, -DEG(90), &work.wait.to_hero);
+                    rotate_vector_around_axis_v(&work.wait.bend, &work.wait.bend, -DEG(90), &work.wait.to_hero);
                     vec_scale_to_length(&work.wait.bend, &work.wait.bend, nanotech_curve_radius);
                     FastVecScale(&work.wait.middle, &work.wait.to_hero, 0.5f);
                     for (i = 0; i < NANOTECH_DOTS; i++) {
                         if (vars->dots[i] != 0) {
                             NanotechDot *dot = DOT_OF(vars->dots[i]);
-                            build_look_at_matrix_v(&work.wait.dot_pos, &work.wait.bend, (float)i * 0.44854963f,
-                                                   &work.wait.to_hero);
+                            rotate_vector_around_axis_v(&work.wait.dot_pos, &work.wait.bend, (float)i * 0.44854963f,
+                                                        &work.wait.to_hero);
                             FastVecAdd(&work.wait.turned, &work.wait.middle, &work.wait.dot_pos);
                             {
                                 Vec3f *curve = &dot->u.curve;
@@ -581,7 +583,7 @@ void nanotech_ball_update(Moby *m) {
                 int i;
                 int time;
                 AddDrawCallback(draw_nanotech_ball, (int)m);
-                if (10.0f < vec_distance_xy(&m->pos, g_debug_camera))
+                if (10.0f < vec_distance_xy(&m->pos, level_camera_pos))
                     time = scale_ticks(5);
                 else
                     time = scale_ticks(40);
@@ -811,7 +813,7 @@ void draw_nanotech_ball(Moby *m) {
     center[2] += vars->bob;
     center[3] = 1.0f;
     FastVecAdd(&center, &center, nanotech_center_offset);
-    FastVecSub(&to_camera, g_debug_camera, &center);
+    FastVecSub(&to_camera, level_camera_pos, &center);
     vec_scale_to_length(forward, &to_camera, 1.0f);
     crate = vars->crate;
     FastVecCross(&side, forward, &crate->rot_row2);
@@ -826,7 +828,7 @@ void draw_nanotech_ball(Moby *m) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_FBA, 0);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     /* The ball. */
     for (j = 0; j < NANOTECH_MESH_VERTICES; j++) {
         transform_vector(&vertex, nanotech_mesh_vertices + j * 16, basis);
@@ -901,7 +903,7 @@ void draw_nanotech_ball(Moby *m) {
             for (j = 3; j >= 0; j--) {
                 transform_vector(corner, nanotech_glass_vertices + (*row++) * 16, basis);
                 /* its texture moves with the camera, like something that mirrors */
-                FastVecSub(view_dir, corner, g_debug_camera);
+                FastVecSub(view_dir, corner, level_camera_pos);
                 corner += 16;
                 view_dir[1] = view_dir[2];
                 vec_set_length_xy(view_dir, view_dir, nanotech_glass_uv_size);
@@ -1347,7 +1349,7 @@ void suckcannon_update(Moby *m) {
             if (g_hero.items[6].locked_on) {
                 vars->target = g_hero.items[6].lock_target;
                 vars->target_timer = scale_ticks(20);
-                vars->target_height = collision_hit_z - vars->target->pos.z;
+                vars->target_height = level_coll_hit_point_z - vars->target->pos.z;
             }
             /* Fire. */
             if (!vars->wait_for_release && g_hero.sucked_moby_count > 0 && !vars->wait && FIRE_BUTTON_HELD &&
@@ -1460,7 +1462,7 @@ void suckcannon_update(Moby *m) {
                                             angle -= half_width;
                                     }
                                     if (angle < DEG(26)) {
-                                        if (coll_line(g_debug_camera, &work.fire.point, COLL_NO_SHAPES | COLL_MOVES,
+                                        if (coll_line(level_camera_pos, &work.fire.point, COLL_NO_SHAPES | COLL_MOVES,
                                                       (int)m, 0))
                                             break;
                                         best_distance = distance;
@@ -1778,7 +1780,7 @@ void explode_sucked_moby(Moby *m, SuckRecord *record) {
     if (GOLD_SUCK_CANNON == 0)
         divisor = 2;
     FastVecScale(rise, rise, scale);
-    FastVecSub(to_camera, g_debug_camera, &m->pos);
+    FastVecSub(to_camera, level_camera_pos, &m->pos);
     distance = FastVecLength(to_camera);
     /* Sparks: ten slow ones and four fast ones, half as many without the gold weapon. */
     for (; i < 10 / divisor; i++) {
@@ -1878,7 +1880,7 @@ void end_sucked_moby_shot(Moby *m, SuckRecord *record, int explodes) {
         DeleteMoby(m);
 }
 
-extern unsigned char gold_suck_cannon[] __asm__("D_0013E629"); /* gold_weapon_purchased[ITEM_SUCK_CANNON] */
+extern unsigned char gGoldSuckCannon_v[] __asm__("D_0013E629"); /* gold_weapon_purchased[ITEM_SUCK_CANNON] */
 extern char suckstate_death_obsolete_msg[];
 
 /* The stack of sucked_moby_update: its cases use the same places for other things. */
@@ -1931,7 +1933,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                     record->state = SUCK_RISES;
                     record->progress = 0.0f;
                 }
-                clear_u64_value(&record->velocity);
+                clear_vector(&record->velocity);
                 break;
             }
             case SUCK_RISES - 1:
@@ -1941,7 +1943,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                     record->progress = 1.0f;
                 m->pos.z += record->progress / 100.0f * frame_scale;
                 extract_matrix_rotation_quaternion(&record->start_turn, &m->rot_row0);
-                clear_u64_value(&record->velocity);
+                clear_vector(&record->velocity);
                 break;
             case SUCK_FLIES_IN - 1: {
                 float one, distance, half;
@@ -2094,7 +2096,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                 hit |= coll_sphere(record->radius, &m->pos, 0, m);
                 if (hit != 0) {
                     qcopy_nc(&m->pos, &coll_hit_result.pushed);
-                    FastVecSub(&record->away_from_wall, &coll_hit_result.point, &m->pos);
+                    FastVecSub(&record->way_to_touched, &coll_hit_result.point, &m->pos);
                 }
                 if (HIT_MOBY != 0 && HIT_MOBY->oclass == MOBY_CLASS_RATCHET)
                     hit = 0;
@@ -2103,16 +2105,16 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                     m->flags &= 0xFFFF & ~MOBY_MIRRORED;
                     m->collision = CLASS_OF(m)->collision;
                     m->flags |= MOBY_NO_BOUNDS;
-                    record->away_from_wall.f[2] = one;
-                    record->away_from_wall.f[0] = 0.0f;
-                    record->away_from_wall.f[1] = 0.0f;
-                    record->away_from_wall.f[3] = 0.01f;
+                    record->way_to_touched.f[2] = one;
+                    record->way_to_touched.f[0] = 0.0f;
+                    record->way_to_touched.f[1] = 0.0f;
+                    record->way_to_touched.f[3] = 0.01f;
                     angle = FastVecLength(&work.v[0]) / record->radius;
                     extract_matrix_rotation_quaternion(&work.v[1], &m->rot_row0);
-                    vec_scale_to_length(&record->away_from_wall, &record->away_from_wall, one);
+                    vec_scale_to_length(&record->way_to_touched, &record->way_to_touched, one);
                     normalize_angle(angle);
                     vec_scale_to_length(&work.v[4], &record->velocity, -1.0f);
-                    FastVecCross(&work.v[3], &work.v[4], &record->away_from_wall);
+                    FastVecCross(&work.v[3], &work.v[4], &record->way_to_touched);
                     vec_scale_to_length(&work.v[3], &work.v[3], one);
                     build_quaternion_from_axis_angle(&work.v[2], &work.v[3], angle);
                     multiply_quaternions(&work.v[5], &work.v[1], &work.v[2]);
@@ -2137,7 +2139,7 @@ int CarriedMobyUpdate(Moby *m, void *knock) {
                         END_SHOT(1)
                     }
                     /* (BUG, assumed: no return as in END_SHOT, so the rest still runs for the ended shot.) */
-                    if (gold_suck_cannon[0] != 0 && hit_type >= MOBY_TYPE_CREATURE) {
+                    if (gGoldSuckCannon_v[0] != 0 && hit_type >= MOBY_TYPE_CREATURE) {
                         PLAY_HIT_SOUND
                         end_sucked_moby_shot(m, record, 1);
                     }
@@ -2229,7 +2231,7 @@ extern float suck_beam_wobble_angle MACRO_ADDR;
 extern int suck_beam_wobble_frames SDATA(suck_beam_wobble_frames);
 extern short suck_beam_wave; /* its rings get wider and narrower. KEPT: a float, declared as a short */
 #define SUCK_BEAM_WAVE (*(float *)&suck_beam_wave)
-extern char collision_hit_point[];
+extern char level_coll_hit_point[];
 
 #define SCROLL(place, speed) \
     place = place + speed;   \
@@ -2273,7 +2275,7 @@ void suck_beam_draw_mesh(void) {
             FastVecSub(edge_a, quad.corner[0], quad.corner[1]);
             FastVecSub(edge_b, quad.corner[2], quad.corner[1]);
             FastVecCross(normal, edge_b, edge_a);
-            FastVecSub(to_quad, quad.corner[1], g_debug_camera);
+            FastVecSub(to_quad, quad.corner[1], level_camera_pos);
             /* Only the sides that face the camera. */
             dot = FastVecDot(normal, to_quad);
             if (0.0f <= dot) {
@@ -2346,9 +2348,9 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
     state = g_hero_plain.state.current;
     if ((state == HERO_STATE_LOOK_WITH_WEAPON || state == HERO_STATE_LOOK) &&
         (g_hero_plain.moby->flags & MOBY_HIDDEN)) {
-        qcopy(&work.way, player_camera_matrix);
-        qcopy(&work.side, player_camera_matrix + 16);
-        qcopy(&work.up, player_camera_matrix + 32);
+        qcopy(&work.way, level_camera_matrix);
+        qcopy(&work.side, level_camera_matrix + 16);
+        qcopy(&work.up, level_camera_matrix + 32);
         up = &work.up;
     } else {
         if (g_hero_plain.item_near_wall == 1) {
@@ -2371,7 +2373,7 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
         FastVecAdd(POINT(i), POINT_BEFORE(i), &work.step);
         suck_beam_segment_alpha[i] = 0;
     }
-    clear_u64_value(suck_beam_wobble_from);
+    clear_vector(suck_beam_wobble_from);
     work.offset.q = 0;
     work.axis.q = 0;
     work.offset.f[2] = 0.1f;
@@ -2380,7 +2382,7 @@ void suck_beam_build(Moby *cannon, char *muzzle) {
     work.axis.f[3] = 1.0f;
     {
         float angle = random_angle_radians();
-        build_look_at_matrix_v(suck_beam_wobble_to, &work.offset, angle, &work.axis);
+        rotate_vector_around_axis_v(suck_beam_wobble_to, &work.offset, angle, &work.axis);
         suck_beam_wobble_angle = angle;
     }
     suck_beam_scroll_speed = 0.006f;
@@ -2419,9 +2421,9 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
     /* Which way the beam goes: as the camera in first person, as the weapon at a wall, else as the hero. */
     if ((g_hero.state.current == HERO_STATE_LOOK_WITH_WEAPON || g_hero.state.current == HERO_STATE_LOOK) &&
         (g_hero.moby->flags & MOBY_HIDDEN)) {
-        qcopy(&look[0], player_camera_matrix);
-        qcopy(&look[1], player_camera_matrix + 16);
-        qcopy(&look[2], player_camera_matrix + 32);
+        qcopy(&look[0], level_camera_matrix);
+        qcopy(&look[1], level_camera_matrix + 16);
+        qcopy(&look[2], level_camera_matrix + 32);
         forward = &look[0];
     } else if (g_hero.item_near_wall == 1) {
         FastVecScale(&look[0], &cannon->rot_row1, -1.0f);
@@ -2445,7 +2447,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
     FastVecAdd(&beam_end, &beam_end, muzzle);
     if (coll_line(muzzle, &beam_end, COLL_MOVES | COLL_BOTH_SIDES, (int)g_hero.moby, 0)) {
         int seen, i, k;
-        seen = truncate_float_to_s32(vec_distance_xy(collision_hit_point, muzzle) / suck_beam_segment_length);
+        seen = truncate_float_to_s32(vec_distance_xy(level_coll_hit_point, muzzle) / suck_beam_segment_length);
         for (i = seen; i < SUCK_BEAM_POINTS; i++) {
             if (suck_beam_segment_alpha[i] > 64)
                 suck_beam_segment_alpha[i] = 64;
@@ -2482,7 +2484,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
         wanted.f[0] = 1.0f;
         wanted.f[3] = 1.0f;
         angle = FastAddRots(suck_beam_wobble_angle, random_float_between(45.0f, 315.0f) * DEG_TO_RAD);
-        build_look_at_matrix_v(&(*(Vec4 *)suck_beam_wobble_to), &before, angle, &wanted);
+        rotate_vector_around_axis_v(&(*(Vec4 *)suck_beam_wobble_to), &before, angle, &wanted);
         suck_beam_wobble_angle = angle;
         suck_beam_wobble_frames = 0;
     }
@@ -2518,7 +2520,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
             }
             if (absolute_float(off) > SUCK_BEAM_MAX_BEND)
                 turn = FastAddRots(turn, FastSubRots(off, SUCK_BEAM_MAX_BEND));
-            build_look_at_matrix_v(&motion, &before, turn, &work);
+            rotate_vector_around_axis_v(&motion, &before, turn, &work);
             vec_scale_to_length(&full_step, &motion, suck_beam_segment_length);
             lerp_vector(&motion, &motion, &full_step, 1.0f);
             {
@@ -2551,7 +2553,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
             vec_scale_to_length(&step, &motion, suck_beam_segment_length);
         }
     }
-    AddDrawCallback(suck_beam_draw_mesh, (int)cannon);
+    add_late_draw_callback(suck_beam_draw_mesh, (int)cannon);
     {
         int new_sparks, flashes;
         new_sparks = 0;
@@ -2584,7 +2586,7 @@ void suck_beam_update(Moby *cannon, void *muzzle) {
                         }
                     }
                     qcopy(&before, POINT(point));
-                    clear_u64_value(&wanted);
+                    clear_vector(&wanted);
                     size = random_float_between(60000.0f, 180000.0f);
                     {
                         struct PartBase *inner =
@@ -2782,7 +2784,7 @@ void draw_red_orbs(Moby *m) {
     }
 }
 
-extern s32 level_frame_counter SDATA(level_frame_counter);
+extern s32 level_frame_count SDATA(level_frame_count);
 
 /* The first orb of a group in a frame has all of them drawn.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -2795,7 +2797,7 @@ void queue_red_orbs(Moby *m) {
     if (group == 255)
         return;
     vars = (RedOrbVars *)m->pvars;
-    frame = level_frame_counter;
+    frame = level_frame_count;
     if (frame == 0)
         return;
     if (frame != *vars->drawn_frame) {
@@ -2861,7 +2863,8 @@ typedef struct VendorOrbVars {
     f32 angle; /* 0x40 of that joint */
 } VendorOrbVars;
 
-/* The orb of the vendor turns, and its inner part twice as fast the other way. */
+/* The orb of the vendor turns, and its inner part as fast the other way: joint 1 turns back twice as fast,
+   on top of the turn of the orb. */
 void vendor_orb_update(Moby *m) {
     VendorOrbVars *vars = (VendorOrbVars *)m->pvars;
     switch (m->state) {
@@ -2959,7 +2962,7 @@ typedef struct HydroPadVars {
 } HydroPadVars;
 
 extern int level_game_mode MACRO_ADDR;
-extern int scripted_camera_move_active MACRO_ADDR;
+extern int level_letterbox_enabled MACRO_ADDR;
 extern char *moby_array_start MACRO_ADDR;
 extern char *level_cuboids MACRO_ADDR;
 extern float gFadeLvl MACRO_ADDR;
@@ -3091,7 +3094,7 @@ void hydrodisplacer_update(Moby *m) {
                 m->command = HYDRO_SCENE_FADES_OUT;
                 m->state = HYDRO_SHOWS_WATER;
                 vars->way = 0.0f;
-                pose_camera_start(g_debug_camera, g_debug_camera + 16, 1, 0, 0);
+                pose_camera_start(level_camera_pos, level_camera_pos + 16, 1, 0, 0);
                 if (g_hero.hydro_tank_full != 0) {
                     vars->from = pad->cuboid_full;
                     vars->to = pad->cuboid_empty;
@@ -3102,7 +3105,7 @@ void hydrodisplacer_update(Moby *m) {
                 break;
             }
             m->state = HYDRO_WAITS;
-            vars->wait = truncate_float_to_s32(scale_by_frame_scale_sq(hydrodisplacer_pad_wait_time));
+            vars->wait = truncate_float_to_s32(scale_frames(hydrodisplacer_pad_wait_time));
             MOVE_WATER(water)
             break;
         }
@@ -3123,7 +3126,7 @@ void hydrodisplacer_update(Moby *m) {
                     m->command = HYDRO_SCENE_CAMERA_MOVES;
                     set_camera_position(CUBOID_POS(vars->from));
                     set_camera_rotation(CUBOID_ROT(vars->from));
-                    scripted_camera_move_active = 1;
+                    level_letterbox_enabled = 1;
                     MOVE_WATER(water)
                     break;
                 }
@@ -3136,7 +3139,7 @@ void hydrodisplacer_update(Moby *m) {
                         ApproachWithVelocity(&vars->way, &vars->way_speed, 1.0f, g_frame_time_sq * 0.666f,
                                              g_frame_time_sq * 0.666f, g_frame_time * 0.5f);
                         lerp_vector(&pos, CUBOID_POS(vars->from), CUBOID_POS(vars->to), vars->way);
-                        clear_u64_value(&rot);
+                        clear_vector(&rot);
                         rot.y = FastSubRots(CUBOIDS[vars->to].rot.f[1], CUBOIDS[vars->from].rot.f[1]) * vars->way;
                         rot.y = FastAddRots(CUBOIDS[vars->from].rot.f[1], rot.y);
                         rot.z = FastSubRots(CUBOIDS[vars->to].rot.f[2], CUBOIDS[vars->from].rot.f[2]) * vars->way;
@@ -3150,7 +3153,7 @@ void hydrodisplacer_update(Moby *m) {
                         return;
                     }
                     m->command = HYDRO_SCENE_ENDS;
-                    scripted_camera_move_active = 0;
+                    level_letterbox_enabled = 0;
                     pose_camera_end(3);
                     return;
                 case HYDRO_SCENE_ENDS:

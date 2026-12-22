@@ -238,7 +238,7 @@ src/overlays/shared/vendor_00299AF0.c	rocket_and_path_camera.c	rockets, descript
 src/overlays/shared/vendor_0029FD68.c	vendor_screen_drawing.c	vendor purchase panel and hologram
 src/overlays/shared/vendor_002A1B58.c	elite_commando_and_armed_transport.c	blarg elite commando, armed transport, grindrail barrier
 src/overlays/shared/vendor_002A5138.c	bolts_and_wrench.c	bolt pickup, wrench update, camera object
-src/overlays/shared/vendor_002A5218.c	trespasser_pad_and_background_ships.c	tresspasser pad puzzle, background ships, trackdrive
+src/overlays/shared/vendor_002A5218.c	trespasser_pad_and_background_ships.c	Trespasser pad puzzle, background ships, trackdrive
 src/overlays/shared/vendor_002AB910.c	mine_bomb_and_debris.c	mine, bomb, debris, gold devastator missile
 src/overlays/shared/vendor_002B0068.c	smoke_puff_projectiles.c	class b8 projectile, moby table puffs
 src/overlays/shared/vendor_002B2A28.c	plasmabot.c	plasmabot module, floating mine

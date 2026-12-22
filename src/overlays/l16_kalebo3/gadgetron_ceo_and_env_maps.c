@@ -51,6 +51,7 @@
 #include "via_base.h"
 #include "enums/help_record.h"
 #include "pvars/hoverboard.h"
+#include "overlays/shared/frame_counts.h"
 extern char hero_pos[];
 extern unsigned char gSkillPoints[];
 extern Hero g_hero;
@@ -61,9 +62,9 @@ extern void set_up_hoverboard_race(Moby *);
 
 extern int truncate_float_to_s32(float);
 
-extern void EaseManipulatorOffsets_v(float, float, void *, void *, int) __asm__("func_L00_00263950");
+extern void update_joint_turn_v(float, float, void *, void *, int) __asm__("func_L00_00263950");
 
-extern unsigned char race_gates_base[], item_available[];
+extern unsigned char items_acquired_from_21[], item_available[];
 #define ITEMS_ACQUIRED_FROM_BASE (-21) /* items_acquired is there */
 
 extern int race_best_records[2] MACRO_ADDR; /* the best score of each hoverboard race: Rilgar, Kalebo III */
@@ -72,7 +73,7 @@ extern Vec4 race_places[]; /* place and angles of the hero at the start of the r
 extern Vec4 gadgetron_ceo_hero_return_pose[]; /* the same beside the CEO; it comes right after the first two */
 extern int kalebo3_game_mode MACRO_ADDR;
 extern int kalebo3_frame_count MACRO_ADDR;
-extern float kalebo3_hero_fall_state_height MACRO_ADDR; /* below this height a fall is a deadly one (assumed) */
+extern float kalebo3_death_height MACRO_ADDR; /* below this height a fall is a deadly one (assumed) */
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -119,7 +120,7 @@ enum CeoState {
 /* Steps of the talk. */
 enum CeoStep { CEO_OFFERS_RACE = 2, CEO_STARTS_RACE = 3, CEO_GIVES_PRIZE = 4 };
 
-/* The row of level_object_states that is 0 until the hero knows of the CEO (assumed). */
+/* The row of global_map_points that is 0 until the hero knows of the CEO (assumed). */
 #define MAP_POINT_CEO 102
 /* From Hero.motion.pos to two other fields. KEPT: the code has only the address of the place there. */
 #define DISPLACEMENT_FROM_POS 128
@@ -152,7 +153,7 @@ void gadgetron_ceo_update(Moby *m) {
     CeoLook look;
     CeoVars *vars = (CeoVars *)m->pvars;
     DialogState *dialog = &vars->dialog;
-    float rate, head_rate;
+    float rate, damping;
     int looks;
     if (m->visible && fast_vec_dist(&m->pos, kalebo3_camera_pos) < 28.0f) {
         set_ground_height_band(m);
@@ -167,16 +168,16 @@ void gadgetron_ceo_update(Moby *m) {
             vars->dialog.range = 3.7f;
             vars->talk_yaw = m->rot.z;
             /* The CEO has their back to the hero until the first visit (assumed). */
-            if (((MapPoint *)VIA_BASE(level_object_states))[MAP_POINT_CEO].state == MAP_POINT_NOTHING_YET) {
+            if (((MapPoint *)VIA_BASE(global_map_points))[MAP_POINT_CEO].state == MAP_POINT_NOTHING_YET) {
                 m->rot.z = FastAddRots(m->rot.z, DEG(180));
             }
             clear_hoverboard_race(m);
             break;
         case CEO_WAITS: {
             if (HERO->state.control_mode != HERO_MODE_GRIND) {
-                kalebo3_hero_fall_state_height = 115.0f;
+                kalebo3_death_height = 115.0f;
             } else {
-                kalebo3_hero_fall_state_height = 100.0f;
+                kalebo3_death_height = 100.0f;
             }
             if (
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
@@ -187,7 +188,8 @@ void gadgetron_ceo_update(Moby *m) {
                 set_hero_in_front_of_moby_after_scene(3.5f, m);
                 m->state = CEO_TALKS;
             }
-            /* Without the Hoverboard: a hint, when the last time that the hero was here is more than 18 seconds ago. */
+            /* Without the Hoverboard: a hint, when the hero was away for 8 to 18 seconds at 60 Hz (last_time counts in
+               tens). */
             if (!item_available[ITEM_HOVERBOARD] && vec_distance_xy(VERSION_HERO_POS, &m->pos) < 3.5f) {
                 int elapsed, period;
                 MoveUsage *records;
@@ -233,7 +235,7 @@ void gadgetron_ceo_update(Moby *m) {
                 m->state = CEO_WAITS;
                 previous = dialog->last_step;
                 if (previous == CEO_GIVES_PRIZE) {
-                    PlayMovieEntryIfIdle(0);
+                    play_extra_movie(0);
                     m->state = previous; /* KEPT: CEO_SHOWS_PRIZE has the same number */
                 }
             }
@@ -253,7 +255,7 @@ void gadgetron_ceo_update(Moby *m) {
                 unsigned char *skill_points = gSkillPoints;
                 if (!skill_points[SKILL_POINT_KALEBO3_RACE]) {
                     skill_points[SKILL_POINT_KALEBO3_RACE] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 /* Only the first score of this size; the race keeps the best ones itself (assumed). */
@@ -270,7 +272,7 @@ void gadgetron_ceo_update(Moby *m) {
                 m->state = command; /* KEPT: CEO_WAITS has the same number */
                 place_hero(&gadgetron_ceo_hero_return_pose[0], &gadgetron_ceo_hero_return_pose[1], HERO_STATE_IDLE, 1);
                 m->command = 0;
-                if (!race_gates_base[ITEMS_ACQUIRED_FROM_BASE + ITEM_HOLOGUISE]) {
+                if (!items_acquired_from_21[ITEMS_ACQUIRED_FROM_BASE + ITEM_HOLOGUISE]) {
                     int now;
                     unsigned short previous;
                     previous = dialog->step;
@@ -299,7 +301,7 @@ void gadgetron_ceo_update(Moby *m) {
     }
     /* Where they look, as all who talk do (NPC_LOOKS_AROUND in src/overlays/l03_kerwan/taxi_and_mine_layer.c). */
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     looks = 0;
     if (m->next_seq == 0) {
         char *at = (char *)&HERO->motion.pos;
@@ -318,7 +320,7 @@ void gadgetron_ceo_update(Moby *m) {
         }
         if (fast_dec_timer(&vars->look_timer)) {
             float heading;
-            vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&vars->look_at, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&vars->look_at, &vars->look_at, &m->pos);
@@ -326,7 +328,7 @@ void gadgetron_ceo_update(Moby *m) {
         if (vars->watch_timer) {
             qcopy(look.target, &HERO->motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(look.target, &vars->look_at);
         }
@@ -356,8 +358,8 @@ void gadgetron_ceo_update(Moby *m) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS]) {
         vars->head.scale = 2.75f;
     }
-    EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, &vars->head, 0);
-    EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, &vars->body, 1);
+    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->head, 0);
+    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->body, 1);
 }
 
 /* For the race: the crates on the track appear, the traffic goes, the hero may fall down to 74, and the music of the
@@ -375,7 +377,7 @@ void set_up_hoverboard_race(Moby *moby) {
         set_group_updated_drawn_solid(*group, 0, 0, 0);
         group++;
     }
-    kalebo3_hero_fall_state_height = 74.0f;
+    kalebo3_death_height = 74.0f;
     challenge_set_layout_param(76.0f);
     request_music_track(2, 6);
 }
@@ -433,7 +435,7 @@ void grindrail_skill_point_update(Moby *moby) {
                 unsigned char *skill_points = gSkillPoints;
                 if (skill_points[SKILL_POINT_GRINDRAIL] == 0) {
                     skill_points[SKILL_POINT_GRINDRAIL] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
@@ -446,20 +448,21 @@ void grindrail_skill_point_update(Moby *moby) {
 
 extern void initialize_flying_car_group(Moby *);
 extern void emit_flying_car_trail(Moby *, void *);
-extern void SamplePathAt_v(void *, float, int, void *, float *, int) __asm__("func_00215CA8");
+extern void sample_camera_path_v(void *, float, int, void *, float *, int) __asm__("func_00215CA8");
 
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 /* The numbers of the traffic. Lengths along the path are counted in its points, about 3 apart. */
-extern float path_walker_gap_range_start SDATA(path_walker_gap_range_start); /* 3 */
-extern float path_walker_gap_range_end SDATA(path_walker_gap_range_end); /* 6 */
-extern float path_walker_speed_range_start SDATA(path_walker_speed_range_start); /* 5 per second */
-extern float path_walker_speed_range_end SDATA(path_walker_speed_range_end); /* 15 per second */
-extern float path_walker_speed_approach_acceleration SDATA(path_walker_speed_approach_acceleration); /* 10 */
-extern float path_walker_height_range_start SDATA(path_walker_height_range_start); /* 4.25 */
-extern float path_walker_height_range_end SDATA(path_walker_height_range_end); /* -4.25 */
-extern float path_walker_reposition_advance_rate SDATA(path_walker_reposition_advance_rate); /* 100 per second */
-extern int path_walker_draw_distance SDATA(path_walker_draw_distance); /* 250 */
+extern float kalebo3_flying_car_gap_min SDATA(kalebo3_flying_car_gap_min); /* 3 */
+extern float kalebo3_flying_car_gap_max SDATA(kalebo3_flying_car_gap_max); /* 6 */
+extern float kalebo3_flying_car_speed_min SDATA(kalebo3_flying_car_speed_min); /* 5 per second */
+extern float kalebo3_flying_car_speed_max SDATA(kalebo3_flying_car_speed_max); /* 15 per second */
+extern float kalebo3_flying_car_acceleration SDATA(kalebo3_flying_car_acceleration); /* 10 */
+extern float kalebo3_flying_car_height_min SDATA(kalebo3_flying_car_height_min); /* 4.25 */
+extern float kalebo3_flying_car_height_max SDATA(kalebo3_flying_car_height_max); /* -4.25 */
+extern float kalebo3_flying_car_reposition_advance_rate
+    SDATA(kalebo3_flying_car_reposition_advance_rate); /* 100 per second */
+extern int kalebo3_flying_car_draw_distance SDATA(kalebo3_flying_car_draw_distance); /* 250 */
 
 /* Vars of a flying car. The level gives only the path. */
 typedef struct FlyingCarVars {
@@ -489,7 +492,7 @@ void flying_car_update_l16(Moby *m) {
     int is_heard = 0;
 
     vars = (FlyingCarVars *)m->pvars;
-    path = kalebo3_path_table[vars->path];
+    path = kalebo3_paths[vars->path];
     if ((((unsigned short)m->oclass ^ 1) & 1) != 0) {
         if (voice_is_playing(m, vars->voice) == 0) {
             vars->voice = Moby_PlaySound(0, 4, (int)m);
@@ -517,8 +520,8 @@ void flying_car_update_l16(Moby *m) {
                folded away and does not do it. */
             char heard = is_heard;
 
-            SamplePathAt_v(path, vars->at, 0, &m->pos, (float *)(&m->rot), 0);
-            acceleration = path_walker_speed_approach_acceleration * g_frame_time_sq;
+            sample_camera_path_v(path, vars->at, 0, &m->pos, (float *)(&m->rot), 0);
+            acceleration = kalebo3_flying_car_acceleration * g_frame_time_sq;
             m->pos.z += vars->height;
             vars->at += vars->speed;
             ApproachValue(&vars->speed, vars->speed_goal, acceleration);
@@ -526,7 +529,7 @@ void flying_car_update_l16(Moby *m) {
             if (gap < 0.0f) {
                 gap += vars->path_length;
             }
-            if (gap < path_walker_gap_range_start && vars->speed_goal > ahead->speed_goal) {
+            if (gap < kalebo3_flying_car_gap_min && vars->speed_goal > ahead->speed_goal) {
                 float mine = vars->speed_goal;
                 float theirs = ahead->speed_goal;
 
@@ -539,23 +542,23 @@ void flying_car_update_l16(Moby *m) {
                 ApproachValue(&ahead->speed, ahead->speed_goal, step);
             }
             if (m->visible == 0 && heard == 0) {
-                if (gap > path_walker_gap_range_end + 1.0f) {
-                    height = random_float_between(path_walker_height_range_start, path_walker_height_range_end);
+                if (gap > kalebo3_flying_car_gap_max + 1.0f) {
+                    height = random_float_between(kalebo3_flying_car_height_min, kalebo3_flying_car_height_max);
                     if (vars->ahead->visible != 0 && vars->jumps != 0) {
-                        next = ahead->at - random_float_between(path_walker_gap_range_start, path_walker_gap_range_end);
+                        next = ahead->at - random_float_between(kalebo3_flying_car_gap_min, kalebo3_flying_car_gap_max);
                         vars->jumps--;
                     } else {
-                        next = vars->at + path_walker_reposition_advance_rate * g_frame_time;
+                        next = vars->at + kalebo3_flying_car_reposition_advance_rate * g_frame_time;
                     }
                     if (next < 0.0f) {
                         next += vars->path_length;
                     }
-                    SamplePathAt_v(path, next, 0, next_pos, rotation, 1);
+                    sample_camera_path_v(path, next, 0, next_pos, rotation, 1);
                     next_pos[2] += height;
                     next_pos[3] = 2.0f;
                     /* Only to where the camera does not see it. */
-                    if (FastBSphereCheck(next_pos, (float)path_walker_draw_distance) == -1) {
-                        float speed = random_float_between(path_walker_speed_range_start, path_walker_speed_range_end);
+                    if (FastBSphereCheck(next_pos, (float)kalebo3_flying_car_draw_distance) == -1) {
+                        float speed = random_float_between(kalebo3_flying_car_speed_min, kalebo3_flying_car_speed_max);
 
                         vars->at = next;
                         vars->height = height;
@@ -576,11 +579,11 @@ void flying_car_update_l16(Moby *m) {
     }
 }
 typedef int u128 __attribute__((mode(TI)));
-extern int l16_path_walker_particle_initial_color SDATA(l16_path_walker_particle_initial_color);
-extern int path_walker_particle_color_end SDATA(path_walker_particle_color_end);
-extern float path_walker_particle_movement_velocity_scale SDATA(path_walker_particle_movement_velocity_scale); /* 0.4 */
-extern float path_walker_particle_random_velocity_scale SDATA(path_walker_particle_random_velocity_scale); /* 1 */
-extern float path_walker_particle_target_scalar_scale SDATA(path_walker_particle_target_scalar_scale); /* 1.5 */
+extern int kalebo3_flying_car_trail_start_color SDATA(kalebo3_flying_car_trail_start_color);
+extern int kalebo3_flying_car_trail_end_color SDATA(kalebo3_flying_car_trail_end_color);
+extern float kalebo3_flying_car_trail_speed_scale SDATA(kalebo3_flying_car_trail_speed_scale); /* 0.4 */
+extern float kalebo3_flying_car_trail_random_speed SDATA(kalebo3_flying_car_trail_random_speed); /* 1 */
+extern float kalebo3_flying_car_trail_size SDATA(kalebo3_flying_car_trail_size); /* 1.5 */
 
 /* The trail of a car: a puff half a unit behind it, every second frame while it is seen within 75. */
 void emit_flying_car_trail(Moby *m, void *old_pos) {
@@ -600,8 +603,8 @@ void emit_flying_car_trail(Moby *m, void *old_pos) {
         return;
     }
     moved = fast_vec_dist(&m->pos, from);
-    FastVecScale(onward, MOBY_FORWARD(m), path_walker_particle_movement_velocity_scale * moved);
-    speed = path_walker_particle_random_velocity_scale;
+    FastVecScale(onward, MOBY_FORWARD(m), kalebo3_flying_car_trail_speed_scale * moved);
+    speed = kalebo3_flying_car_trail_random_speed;
     speed *= g_frame_time;
     vec_scale_to_length(pos, MOBY_FORWARD(m), -0.5f);
     FastVecAdd(pos, pos, &m->pos);
@@ -609,15 +612,15 @@ void emit_flying_car_trail(Moby *m, void *old_pos) {
     pitch = random_angle_radians();
     BuildSphericalOffset(velocity, speed, yaw, pitch);
     FastVecAdd(velocity, velocity, onward);
-    size = path_walker_particle_target_scalar_scale;
+    size = kalebo3_flying_car_trail_size;
     size *= 210000.0f;
-    spawn_growing_particle(pos, velocity, l16_path_walker_particle_initial_color, path_walker_particle_color_end, size,
-                           scale_ticks(35));
+    spawn_growing_particle(pos, velocity, kalebo3_flying_car_trail_start_color, kalebo3_flying_car_trail_end_color,
+                           size, scale_ticks(35));
 }
 
 extern short *kalebo3_moby_groups[];
-extern char *kalebo3_moby_array MACRO_ADDR;
-extern float path_walker_initial_scale_multiplier SDATA(path_walker_initial_scale_multiplier); /* 1.5 */
+extern char *kalebo3_mobys MACRO_ADDR;
+extern float kalebo3_flying_car_scale SDATA(kalebo3_flying_car_scale); /* 1.5 */
 
 /* Sets up all cars of a group: spreads them over the path in random order, and tells each which one is ahead. */
 void initialize_flying_car_group(Moby *m) {
@@ -632,9 +635,9 @@ void initialize_flying_car_group(Moby *m) {
     if (list == 0 || vars->path == -1) {
         return;
     }
-    path_length = (float)((LevelPath *)kalebo3_path_table[vars->path])->count - 1.0f;
+    path_length = (float)((LevelPath *)kalebo3_paths[vars->path])->count - 1.0f;
     do {
-        cars[count] = (Moby *)(kalebo3_moby_array + ((*(unsigned short *)list & 0x7FFF) << 8));
+        cars[count] = (Moby *)(kalebo3_mobys + ((*(unsigned short *)list & 0x7FFF) << 8));
         count++;
     } while (*list++ >= 0);
     previous = cars[count - 1];
@@ -660,9 +663,9 @@ void initialize_flying_car_group(Moby *m) {
                 selected = (selected + 1) % (count - 1);
             }
         }
-        draw_dist = path_walker_draw_distance;
+        draw_dist = kalebo3_flying_car_draw_distance;
         car->update_dist = 255;
-        car->scale *= path_walker_initial_scale_multiplier;
+        car->scale *= kalebo3_flying_car_scale;
         *(int *)&car->collision = 0;
         *(unsigned short *)&car->draw_dist = draw_dist;
         car_vars = (FlyingCarVars *)car->pvars;
@@ -670,9 +673,9 @@ void initialize_flying_car_group(Moby *m) {
         car_vars->ahead = previous;
         car_vars->path_length = path_length;
         previous = car;
-        car_vars->height = random_float_between(path_walker_height_range_start, path_walker_height_range_end);
+        car_vars->height = random_float_between(kalebo3_flying_car_height_min, kalebo3_flying_car_height_max);
         car_vars->speed =
-            random_float_between(path_walker_speed_range_start, path_walker_speed_range_end) * g_frame_time;
+            random_float_between(kalebo3_flying_car_speed_min, kalebo3_flying_car_speed_max) * g_frame_time;
         car_vars->speed_goal = car_vars->speed;
         car->state = FLYING_CAR_FLIES;
         rank--;
@@ -741,10 +744,10 @@ typedef struct RingLiftVars {
 enum RingLiftState { LIFT_STARTS = 0, LIFT_WAITS = 2, LIFT_MOVES = 3 };
 
 /* The middle of the shaft and its height, up and down from there */
-#define SHAFT_Z(vars) (*(float *)(elevator_reference_transform_table + (vars)->cylinder * sizeof(LevelCuboid) + 56))
-#define SHAFT(vars) (elevator_reference_transform_table + ((vars)->cylinder << 7))
+#define SHAFT_Z(vars) (*(float *)(kalebo3_cylinders + (vars)->cylinder * sizeof(LevelCuboid) + 56))
+#define SHAFT(vars) (kalebo3_cylinders + ((vars)->cylinder << 7))
 
-extern char *elevator_reference_transform_table MACRO_ADDR; /* level_cylinders */
+extern char *kalebo3_cylinders MACRO_ADDR; /* level_cylinders */
 extern float elevator_height_offset SDATA(elevator_height_offset); /* 0.5, above the end of the shaft */
 extern float elevator_height_acceleration SDATA(elevator_height_acceleration); /* 12 */
 extern short elevator_max_speed; /* 6 per second */
@@ -784,7 +787,7 @@ void ring_lift_update(Moby *m) {
                     vars->voice = -1;
                 }
                 if (vec_distance_xy(pos, g_hero.motion.pos.f) < 20.0f) {
-                    clear_u64_value(end.v);
+                    clear_vector(end.v);
                     if (m->command) {
                         end.v[2] = -1.0f;
                     } else {
@@ -801,7 +804,7 @@ void ring_lift_update(Moby *m) {
                     }
                 }
                 if (g_hero.ground_moby == m && g_hero.air_frames.s == 0) {
-                    clear_u64_value(end.v);
+                    clear_vector(end.v);
                     if (m->command) {
                         end.v[2] = -1.0f;
                     } else {
@@ -819,7 +822,7 @@ void ring_lift_update(Moby *m) {
                 float moved;
 
                 /* It brakes when it comes down on a hero in the shaft. */
-                if (vec_distance_xy(hero_place, SHAFT(vars) + 48) > 2.25f ||
+                if (vec_distance_xy(hero_place, &((LevelCuboid *)SHAFT(vars))->pos) > 2.25f ||
                     absolute_float(m->pos.z - hero_place[2] - 2.0f) > 1.0f || m->pos.z < vars->goal) {
                     moved = ApproachWithVelocity(
                         &m->pos.z, &vars->speed, vars->goal, elevator_height_acceleration * g_frame_time_sq,
@@ -830,7 +833,7 @@ void ring_lift_update(Moby *m) {
                                                  elevator_height_acceleration * 4.0f * g_frame_time_sq,
                                                  LIFT_FLOAT(elevator_max_speed) * g_frame_time);
                 }
-                clear_u64_value(end.v);
+                clear_vector(end.v);
                 end.v[2] = moved;
                 get_moby_ride_from_poses(&vars->ride, end.v, &m->rot, &m->rot);
                 if (end.v[2] != 0.0f) {
@@ -842,7 +845,7 @@ void ring_lift_update(Moby *m) {
                     vars->voice = -1;
                 }
                 if (m->pos.z == vars->goal && (g_hero.ground_moby != m || g_hero.air_frames.s != 0)) {
-                    clear_u64_value(&vars->ride.step);
+                    clear_vector(&vars->ride.step);
                     m->state = LIFT_WAITS;
                     break;
                 }
@@ -876,7 +879,7 @@ void DrawRingStack(Moby *m) {
     RingMatrix matrix;
     RingLiftVars *vars = (RingLiftVars *)m->pvars;
     int offset = vars->cylinder << 7;
-    LevelCuboid *shaft = (LevelCuboid *)(offset + (int)elevator_reference_transform_table);
+    LevelCuboid *shaft = (LevelCuboid *)(offset + (int)kalebo3_cylinders);
     float above = vars->rings_from;
     float bottom = shaft->pos.f[2];
     float half = shaft->axis[2].f[2];
@@ -1004,7 +1007,7 @@ void chicken_relocator_update(Moby *moby) {
     if (!is_point_in_cuboid(hero_place, vars->volume)) {
         return;
     }
-    teleporter = (Moby *)(kalebo3_moby_array + (vars->teleporter << 8));
+    teleporter = (Moby *)(kalebo3_mobys + (vars->teleporter << 8));
     switch ((unsigned char)moby->state) {
         case CHICKEN_RELEASE_STARTS:
             moby->state = CHICKEN_RELEASE_WAITS;
@@ -1052,7 +1055,7 @@ Moby *find_group_morphoray_chicken_moby_in_state_6(int group) {
         return 0;
     }
     for (;;) {
-        moby = (Moby *)(kalebo3_moby_array + ((*(unsigned short *)list & 0x7FFF) << 8));
+        moby = (Moby *)(kalebo3_mobys + ((*(unsigned short *)list & 0x7FFF) << 8));
         if (moby->oclass == MOBY_CLASS_MORPHORAY_CHICKEN && is_chicken_gone(moby)) {
             return moby;
         }
@@ -1079,13 +1082,13 @@ typedef struct MeshSphere {
 #define SHINE_TEXTURE 41
 #define SHINE_DRAW_DISTANCE 512.0f
 
-/* Texture, mix (a quarter of 256) and filter for all of them. */
+/* Texture, mix (half and half: 64 of 128) and filter for all of them. */
 #define BEGIN_SHINE()                                                         \
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(SHINE_TEXTURE));              \
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(64)); \
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);                         \
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);                           \
-    font_queue_vu_state();
+    queue_strip_vu_state();
 
 /* The place in the picture for each point of a mesh: that of a sphere map, times 2 so that the picture is there twice
    in each direction. `unused` is the table that nothing reads. */
@@ -1185,25 +1188,26 @@ void compute_level16_reflection_map_coordinates(int count, Vec3f *normals, Vec3f
 extern short reflection_mesh_trio_vertex_counts;
 extern short reflection_mesh_trio_position_tables;
 extern int reflection_mesh_trio_unused_pair_tables SDATA(reflection_mesh_trio_unused_pair_tables);
-extern int reflection_mesh_trio_direction_tables SDATA(reflection_mesh_trio_direction_tables);
+extern int reflection_mesh_trio_normal_tables SDATA(reflection_mesh_trio_normal_tables);
 extern int reflection_mesh_trio_colour_tables SDATA(reflection_mesh_trio_colour_tables);
-extern MeshSphere envmap_a_bounding_spheres[];
-extern char envmap_a_uvs[];
+extern MeshSphere reflection_mesh_trio_bounding_spheres[];
+extern char reflection_mesh_trio_uvs[];
 
 /* Draws the three meshes of the shine (1943) that the camera can see. They are under the Gadgetron sign (measured). */
 void env_map_a_draw(void) {
     int *counts = (int *)&reflection_mesh_trio_vertex_counts;
     int *points = (int *)&reflection_mesh_trio_position_tables;
     int *unused = &reflection_mesh_trio_unused_pair_tables;
-    int *normals = &reflection_mesh_trio_direction_tables;
+    int *normals = &reflection_mesh_trio_normal_tables;
     int *colours = &reflection_mesh_trio_colour_tables;
     int i;
 
     BEGIN_SHINE()
     for (i = 0; i < 3; i++) {
-        if (FastBSphereCheck(&envmap_a_bounding_spheres[i], SHINE_DRAW_DISTANCE) != -1) {
-            compute_level16_reflection_map_coordinates(counts[i], normals[i], points[i], unused[i], envmap_a_uvs);
-            draw_env_overlay_mesh(counts[i], points[i], colours[i], envmap_a_uvs, 1);
+        if (FastBSphereCheck(&reflection_mesh_trio_bounding_spheres[i], SHINE_DRAW_DISTANCE) != -1) {
+            compute_level16_reflection_map_coordinates(counts[i], normals[i], points[i], unused[i],
+                                                       reflection_mesh_trio_uvs);
+            draw_env_overlay_mesh(counts[i], points[i], colours[i], reflection_mesh_trio_uvs, 1);
         }
     }
 }
@@ -1220,7 +1224,7 @@ void reflection_mesh_trio_update(Moby *m) {
     switch (m->state) {
         case MOBY_STARTS: {
             MEASURE_MESHES(2, reflection_mesh_trio_vertex_counts, reflection_mesh_trio_position_tables,
-                           envmap_a_bounding_spheres, SPHERE_FROM_BASE)
+                           reflection_mesh_trio_bounding_spheres, SPHERE_FROM_BASE)
             m->state = MOBY_RUNS;
             break;
         }
@@ -1233,17 +1237,17 @@ void reflection_mesh_trio_update(Moby *m) {
 extern int single_reflection_mesh_vertex_counts SDATA(single_reflection_mesh_vertex_counts);
 extern int single_reflection_mesh_position_tables SDATA(single_reflection_mesh_position_tables);
 extern int single_reflection_mesh_unused_pair_tables SDATA(single_reflection_mesh_unused_pair_tables);
-extern int single_reflection_mesh_direction_tables SDATA(single_reflection_mesh_direction_tables);
+extern int single_reflection_mesh_normal_tables SDATA(single_reflection_mesh_normal_tables);
 extern int single_reflection_mesh_colour_tables SDATA(single_reflection_mesh_colour_tables);
 extern MeshSphere l16_single_reflection_mesh_bounds[] MACRO_ADDR;
-extern char envmap_b_uvs[];
+extern char single_reflection_mesh_uvs[];
 
 /* Draws the mesh of the shine (1947) when the camera can see it. */
 void draw_level16_visible_single_reflection_mesh(void) {
     int *counts = &single_reflection_mesh_vertex_counts;
     int *points = &single_reflection_mesh_position_tables;
     int *unused = &single_reflection_mesh_unused_pair_tables;
-    int *normals = &single_reflection_mesh_direction_tables;
+    int *normals = &single_reflection_mesh_normal_tables;
     int *colours = &single_reflection_mesh_colour_tables;
     int i;
     MeshSphere *spheres = l16_single_reflection_mesh_bounds;
@@ -1252,8 +1256,8 @@ void draw_level16_visible_single_reflection_mesh(void) {
     for (i = 0; i < 1; i++) {
         if (FastBSphereCheck(&spheres[i], SHINE_DRAW_DISTANCE) != -1) {
             compute_level16_reflection_map_coordinates(counts[i], normals[i], points[i], unused[i],
-                                                       (float *)envmap_b_uvs);
-            draw_env_overlay_mesh(counts[i], points[i], colours[i], envmap_b_uvs, 1);
+                                                       (float *)single_reflection_mesh_uvs);
+            draw_env_overlay_mesh(counts[i], points[i], colours[i], single_reflection_mesh_uvs, 1);
         }
     }
 }
@@ -1279,12 +1283,12 @@ void reflection_mesh_update(Moby *m) {
     }
 }
 
-extern MeshSphere envmap_c_bounding_spheres[];
-extern char envmap_c_uvs[];
+extern MeshSphere reflection_mesh_pair_bounding_spheres[];
+extern char reflection_mesh_pair_uvs[];
 extern short reflection_mesh_pair_vertex_counts;
 extern short reflection_mesh_pair_position_tables;
 extern int reflection_mesh_pair_unused_pair_tables SDATA(reflection_mesh_pair_unused_pair_tables);
-extern int reflection_mesh_pair_direction_tables SDATA(reflection_mesh_pair_direction_tables);
+extern int reflection_mesh_pair_normal_tables SDATA(reflection_mesh_pair_normal_tables);
 extern int reflection_mesh_pair_colour_tables SDATA(reflection_mesh_pair_colour_tables);
 
 /* Draws the two meshes of the shine (1948) that the camera can see. */
@@ -1292,15 +1296,16 @@ void draw_level16_visible_textured_batches(void) {
     int *counts = (int *)&reflection_mesh_pair_vertex_counts;
     int *points = (int *)&reflection_mesh_pair_position_tables;
     int *unused = &reflection_mesh_pair_unused_pair_tables;
-    int *normals = &reflection_mesh_pair_direction_tables;
+    int *normals = &reflection_mesh_pair_normal_tables;
     int *colours = &reflection_mesh_pair_colour_tables;
     int i;
 
     BEGIN_SHINE()
     for (i = 0; i < 2; i++) {
-        if (FastBSphereCheck(&envmap_c_bounding_spheres[i], SHINE_DRAW_DISTANCE) != -1) {
-            compute_level16_reflection_map_coordinates(counts[i], normals[i], points[i], unused[i], envmap_c_uvs);
-            draw_env_overlay_mesh(counts[i], points[i], colours[i], envmap_c_uvs, 1);
+        if (FastBSphereCheck(&reflection_mesh_pair_bounding_spheres[i], SHINE_DRAW_DISTANCE) != -1) {
+            compute_level16_reflection_map_coordinates(counts[i], normals[i], points[i], unused[i],
+                                                       reflection_mesh_pair_uvs);
+            draw_env_overlay_mesh(counts[i], points[i], colours[i], reflection_mesh_pair_uvs, 1);
         }
     }
 }
@@ -1317,7 +1322,7 @@ void reflection_mesh_pair_update(Moby *m) {
     switch (m->state) {
         case MOBY_STARTS: {
             MEASURE_MESHES(1, reflection_mesh_pair_vertex_counts, reflection_mesh_pair_position_tables,
-                           envmap_c_bounding_spheres, SPHERE_FROM_BASE)
+                           reflection_mesh_pair_bounding_spheres, SPHERE_FROM_BASE)
             m->state = MOBY_RUNS;
             m->update_dist = *(unsigned short *)&m->draw_dist = 255;
             break;
@@ -1331,9 +1336,9 @@ void reflection_mesh_pair_update(Moby *m) {
 extern short reflection_mesh_batch_vertex_counts[1];
 extern short reflection_mesh_batch_position_tables[1];
 extern short reflection_mesh_batch_unused_pair_tables[1];
-extern short reflection_mesh_batch_direction_tables[1];
+extern short reflection_mesh_batch_normal_tables[1];
 extern short reflection_mesh_batch_colour_tables[1];
-extern char level16_reflection_mesh_coordinate_scratch[];
+extern char reflection_mesh_batch_uvs[];
 
 /* Draws the three meshes of the shine (1952), seen or not (draw_only_moby_update in src/overlays/shared/
    elite_commando_and_armed_transport.c asks for it). */
@@ -1342,21 +1347,24 @@ void draw_level16_reflection_mesh_batch(void) {
     BEGIN_SHINE()
     for (i = 0; i < 3; i++) {
         compute_level16_reflection_map_coordinates(
-            ((int *)reflection_mesh_batch_vertex_counts)[i], ((int *)reflection_mesh_batch_direction_tables)[i],
+            ((int *)reflection_mesh_batch_vertex_counts)[i], ((int *)reflection_mesh_batch_normal_tables)[i],
             ((int *)reflection_mesh_batch_position_tables)[i], ((int *)reflection_mesh_batch_unused_pair_tables)[i],
-            level16_reflection_mesh_coordinate_scratch);
-        draw_env_overlay_mesh(
-            ((int *)reflection_mesh_batch_vertex_counts)[i], ((int *)reflection_mesh_batch_position_tables)[i],
-            ((int *)reflection_mesh_batch_colour_tables)[i], level16_reflection_mesh_coordinate_scratch, 1);
+            reflection_mesh_batch_uvs);
+        draw_env_overlay_mesh(((int *)reflection_mesh_batch_vertex_counts)[i],
+                              ((int *)reflection_mesh_batch_position_tables)[i],
+                              ((int *)reflection_mesh_batch_colour_tables)[i], reflection_mesh_batch_uvs, 1);
     }
 }
 
 extern short reflection_mesh_trio_b_vertex_counts;
 extern short reflection_mesh_trio_b_position_tables;
-extern MeshSphere envmap_e_bounding_spheres[];
+extern MeshSphere reflection_mesh_trio_b_bounding_spheres[];
 
-/* The shine of moby 1953, three meshes. BUG (assumed): it measures its own meshes and then draws those of the
-   shine (1943) a second time, so its own are never seen.
+/* Draws the three meshes of the shine (1953) that the camera can see. It is env_map_a_draw with other tables, so the
+   project gives the two one symbol. */
+#define env_map_trio_b_draw env_map_a_draw
+
+/* The shine of moby 1953, three meshes. They have their own draw function.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l16/gameplay_vendor_002e3190.c, FUN_L16_002ea128. */
 void reflection_mesh_trio_b_update(Moby *m) {
@@ -1368,13 +1376,13 @@ void reflection_mesh_trio_b_update(Moby *m) {
     switch (m->state) {
         case MOBY_STARTS: {
             MEASURE_MESHES(2, reflection_mesh_trio_b_vertex_counts, reflection_mesh_trio_b_position_tables,
-                           envmap_e_bounding_spheres, SPHERE_FROM_BASE)
+                           reflection_mesh_trio_b_bounding_spheres, SPHERE_FROM_BASE)
             m->state = MOBY_RUNS;
             m->update_dist = *(unsigned short *)&m->draw_dist = 255;
             break;
         }
         case MOBY_RUNS:
-            AddDrawCallback(env_map_a_draw, m);
+            AddDrawCallback(env_map_trio_b_draw, m);
             break;
     }
 }

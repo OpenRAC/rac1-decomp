@@ -7,7 +7,7 @@ void alien_queen_update(Moby *moby) {
 
     update_alien_queen_hit_response_and_recovery(moby);
     target = vars->lock.moby;
-    scale_joint(moby, alien_queen_scale_manip_flag, 1.9f, &vars->manip);
+    apply_big_head_cheat_v(moby, alien_queen_head_joint, 1.9f, &vars->manip);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 45.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 36;
@@ -60,8 +60,8 @@ void alien_queen_update(Moby *moby) {
             }
             if (vars->fade_timer != 0)
                 return;
-            iris_door_close(&level_mobys_q[vars->entry_door]);
-            iris_door_close(&level_mobys_q[vars->exit_door]);
+            iris_door_close(&blarg_mobys[vars->entry_door]);
+            iris_door_close(&blarg_mobys[vars->exit_door]);
             bridge_panels_pull_away(vars->panel_group);
             vars->fades_out = 0;
             moby->state = QUEEN_FALLS_IN;
@@ -141,9 +141,9 @@ void alien_queen_update(Moby *moby) {
             float distance = vec_distance_xy(&moby->pos, &target->pos);
             float turn =
                 FastDiffRots(moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y));
-            steer_angle_to(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
-                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                           g_frame_time * DEG(180));
+            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
+                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (turn < DEG(45) && alien_queen_attack_range < distance) {
                 ApproachValue(&vars->speed, alien_queen_walk_speed * g_frame_time,
                               alien_queen_movement_acceleration_gp * g_frame_time_sq);
@@ -157,7 +157,7 @@ void alien_queen_update(Moby *moby) {
             step[2] = 0.0f;
             vec_scale_to_length(step, step, vars->speed);
             FastVecAdd(&moby->pos, &moby->pos, step);
-            stay_in_path(vars->path, &moby->pos, &moby->pos, 1.0f);
+            push_point_out_of_path_v(vars->path, &moby->pos, &moby->pos, 1.0f);
             if (vars->lock.result == LOCK_NONE) {
                 moby->state = QUEEN_GOES_HOME;
                 break;
@@ -188,8 +188,8 @@ void alien_queen_update(Moby *moby) {
             return;
         case QUEEN_WINDS_UP:
             fast_dec_timer(&vars->timer);
-            steer_angle_to(&moby->rot.z, moby->rot.z, &vars->turn_velocity, g_frame_time_sq * DEG(360),
-                           g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
+            SteerAngleWithVelocity_v(&moby->rot.z, moby->rot.z, &vars->turn_velocity, g_frame_time_sq * DEG(360),
+                                     g_frame_time_sq * DEG(360), g_frame_time * DEG(180));
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 moby->state = QUEEN_BITES;
                 if (moby->next_seq != QUEEN_ANIM_BITE) {
@@ -214,19 +214,19 @@ void alien_queen_update(Moby *moby) {
                 hit.push.f[1] = FastSin(moby->rot.z);
                 hit.push.f[2] = 0.0f;
                 moby_point_position(moby, 0, joint);
-                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 1, joint);
-                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 2, joint);
-                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 3, joint);
-                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 4, joint);
-                hit_sphere(joint, 0.5f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 0.5f, 0, moby, &hit);
                 moby_point_position(moby, 5, joint);
-                hit_sphere(joint, 1.1f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 1.1f, 0, moby, &hit);
                 moby_point_position(moby, 6, joint);
-                hit_sphere(joint, 1.1f, 0, moby, &hit);
+                coll_sphere_mobys_v(joint, 1.1f, 0, moby, &hit);
                 return;
             }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
@@ -246,15 +246,15 @@ void alien_queen_update(Moby *moby) {
             Vec4f *home = &vars->home;
             float distance = vec_distance_xy(pos, home);
             float turn = FastDiffRots(moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y));
-            steer_angle_to(&moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
-                           &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
-                           g_frame_time * DEG(180));
+            SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(vars->home.x - moby->pos.x, vars->home.y - moby->pos.y),
+                                     &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
+                                     g_frame_time * DEG(180));
             if (turn < DEG(45)) {
                 FastVecSub(step, home, pos);
                 step[2] = 0.0f;
                 vec_scale_to_length(step, step, alien_queen_walk_speed * g_frame_time);
                 FastVecAdd(pos, pos, step);
-                stay_in_path(vars->path, pos, pos, 1.0f);
+                push_point_out_of_path_v(vars->path, pos, pos, 1.0f);
             }
             if (vars->lock.result != LOCK_NONE) {
                 moby->state = QUEEN_STANDS;
@@ -275,7 +275,7 @@ void alien_queen_update(Moby *moby) {
             vars->hud_value = 0;
             moby->update_dist = 255;
             if (vars->info.morph == MORPH_DONE) {
-                iris_door_open(&level_mobys_q[vars->exit_door]);
+                iris_door_open(&blarg_mobys[vars->exit_door]);
                 bridge_panels_put_back(vars->panel_group);
                 moby->flags |= MOBY_HIDDEN;
                 moby->state = QUEEN_DEAD;
@@ -293,7 +293,7 @@ void alien_queen_update(Moby *moby) {
             step[2] = step[2] + 1.0f;
             spawn_small_gold_explosion(moby, step, -1, 2.0f, 20.0f);
             spawn_moby_break_fragments(moby, QUEEN_PIECE_A, 1, QUEEN_PIECES_B, 3, 6, 2);
-            iris_door_open(&level_mobys_q[vars->exit_door]);
+            iris_door_open(&blarg_mobys[vars->exit_door]);
             bridge_panels_put_back(vars->panel_group);
             moby->state = QUEEN_DEAD;
             BLEND_TO_ANIM(moby, QUEEN_ANIM_STAND, 0, scale_ticks(20))
@@ -306,7 +306,7 @@ void alien_queen_update(Moby *moby) {
             if (skill_points[QUEEN_SKILL_POINT] != 0)
                 return;
             skill_points[QUEEN_SKILL_POINT] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             return;
         }
@@ -314,16 +314,16 @@ void alien_queen_update(Moby *moby) {
             int i;
             Camera *camera = 0;
             for (i = 0; i < CAMERA_SLOTS; i++) {
-                if (l06_post_death_scan_record_gates[i] != 0) {
-                    camera = &l06_camera_records[i];
+                if (blarg_camera_present_flags[i] != 0) {
+                    camera = &blarg_cameras[i];
                     if (camera->id == CAMERA_ID_18) {
                         release_moby_camera_control(camera);
                         break;
                     }
                 }
             }
-            if (level_game_mode_q == GAME_MODE_CUTSCENE) {
-                iris_door_open(&level_mobys_q[vars->entry_door]);
+            if (blarg_game_mode == GAME_MODE_CUTSCENE) {
+                iris_door_open(&blarg_mobys[vars->entry_door]);
                 DeleteMoby(moby);
             }
             break;

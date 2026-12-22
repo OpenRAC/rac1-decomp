@@ -88,7 +88,7 @@ Infobot, for Hoven, and to the Nanotech machine. Gate 1421 then joins the two pa
 
 At the start of the level it looks for the O2 Mask (item 6). Without it, the player becomes Clank at one of two cuboids,
 which depends on whether the first mission is done, and other music plays. With it, a player who is still Clank becomes
-Ratchet at cuboid 27, and the object deletes itself. If the player is Ratchet with no mask, a text says for up to five
+Ratchet at cuboid 27, and the object deletes itself. As long as there is no mask, a text says for up to five
 seconds that one is needed.
 
 ## The laboratories
@@ -145,12 +145,13 @@ the crabs of one group wake up. It does not attack. A kill while the hero stands
 "Sniper".
 
 **Darter (1199).** Health 1, in swarms of a group. When one attacks, the others may not for the next 5 frames, so they
-come one after the other. There are two sorts: one flies about near its home and dives at the hero, the other flies at
-the height of a cuboid and comes down from there.
+come one after the other. There are two sorts: one flies about near its home and dives at the hero, the other flies up
+to 1.5 below the middle of a cuboid, and comes to a hero in the cuboid at the height of the middle.
 
 **Blarg saucer (1229).** Health 9. It is hidden until its target enters a cuboid, flies in on one path and then along
 a second one, at whose end it stays. It fires rockets for 5 seconds from two barrels in turn and pauses for 3.5. It aims ahead of
-Clank. At Ratchet it only aims: the pointer that lets it fire is set only for Clank (assumed: not watched). It flies off when the hero gets to the end of its area. A player without a
+Clank. It fires only when the last collision test hit its target: at Ratchet nothing may be in between,
+for Clank the code always says yes. It flies off when the hero gets to the end of its area. A player without a
 Devastator gets a hint.
 
 **Plant (939).** One bomb every 4 to 10 seconds. A bomb bounces until it lies still, turns red for four seconds and
@@ -160,12 +161,12 @@ explodes, 1.5 wide. A hit sends it away, and then it explodes where it lands.
 
 The Bot-Device for ten Gadgebots sets it to state 2. It turns to three targets one after the other and shoots each:
 two saucers and a wall (1047) (measured). Its first turn starts the cutscene of its trigger (737). Then it opens gate
-353, which slides down 3.75 at 1 per second, and behind it is the Infobot. Done once, it stays done: on later visits
+353, which slides 3.75 aside at 1 per second, and behind it is the Infobot. Done once, it stays done: on later visits
 the targets are gone.
 
 ## Blocked caves (1100)
 
-Only a missile of the Visibomb, or of the gold Devastator, that comes from the right side opens one, for good. Five are
+Only a missile of the Visibomb, or of the gold Devastator, that comes from the side of its -x axis opens one, for good. Five are
 placed.
 
 ## Gates between the two parts (1421, 1424)
@@ -188,7 +189,7 @@ exactly 4000 is refused.
 | Premium and Ultra Nanotech | in cuboid 36 |
 | the Magneboots are too small | Clank has them |
 | Bot-Ports | with a Gadgebot, within 15 of both the first port and its pad |
-| Bot-Devices | with a Gadgebot, in cuboid 54 while the first door is shut; not at the first time, only 18 seconds after they were last there |
+| Bot-Devices | with a Gadgebot, in cuboid 54 while the first door is shut; not at the first time, only 8 to 18 seconds (7 to 22 at 50 Hz) after they were last there |
 | the Devastator against saucers | a saucer comes, or the hero is in the cuboid for it, and has none |
 
 The texts have names in `include/enums/text_id.h` (`HELP_TIPTOE` and so on).

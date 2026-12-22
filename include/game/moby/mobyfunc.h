@@ -21,7 +21,7 @@ extern void PatchMobyGifs(void);
 extern void RestoreMobyClassDists(void);
 extern void StashMobyClassDists(void);
 extern int find_moby_blend_slot(int);
-extern void pack_render_command_fields(void *, int, int, int, int);
+extern void set_moby_light(void *moby, int color, int light, int second_light, int second_amount);
 extern void free_moby_blend_slots(void);
 extern void get_moby_joint_places(void *, int, void *, void *);
 extern void update_moby_animation_state(void *);

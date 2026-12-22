@@ -50,23 +50,23 @@ extern char voice_pool[];
 extern char memory_card_state[];
 extern char level_resource_buffers[];
 
-/* Plays a film: the title screen shows films 1 to 3 in turn when nobody presses a button for 25 seconds. The name
-   is wrong, no level starts here. There is a version for 50 Hz and one for 60 Hz. It lets a job on the memory card
-   end first, and the film uses the memory behind the title's own. */
-void play_title_movie(int level) {
+/* Plays a film: the title screen shows films 1 to 3 in turn when its menu was not open for 25 seconds. There is a
+   version for 50 Hz and one for 60 Hz. It lets a job on the memory card end first, and the film uses the memory behind
+   the title's own. */
+void play_title_movie(int movie) {
     int size;
     int sector;
     int memory;
 
-    if (level < 0) {
+    if (movie < 0) {
         return;
     }
     if (pal_mode != 0) {
-        sector = disc_table.start_movies_alt[level].sector;
-        size = disc_table.start_movies_alt[level].size;
+        sector = disc_table.start_movies_alt[movie].sector;
+        size = disc_table.start_movies_alt[movie].size;
     } else {
-        sector = disc_table.start_movies[level].sector;
-        size = disc_table.start_movies[level].size;
+        sector = disc_table.start_movies[movie].sector;
+        size = disc_table.start_movies[movie].size;
     }
     decode_mode = MOVIE_ANY_BUTTON;
     ((SoundVoices *)voice_pool)->reverb_commands |= REVERB_OFF;
@@ -128,7 +128,7 @@ extern u8 level_render_state[];
 
 extern void SetBackgroundColor_r(s32, u64, u64) __asm__("func_001FB448");
 
-extern void Movie_Play_r(s32, s32, s32, s32, s32) __asm__("func_0023B670");
+extern void play_mpeg_movie_r(s32, s32, s32, s32, s32) __asm__("func_0023B670");
 
 extern s32 sceGsResetPath_r(void) __asm__("func_001207B8");
 extern void sceGsResetGraph_r(s16, s16, s16, s16) __asm__("func_00121B78");
@@ -213,11 +213,11 @@ void startlevel(void) {
     memory = archive->iop_modules[0].offset + (s32)archive;
     startlevel_code_addr = memory;
     if (pal_mode_r == 0) {
-        Movie_Play_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, ALIGN64(memory),
-                     ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
+        play_mpeg_movie_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, ALIGN64(memory),
+                          ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
     } else {
-        Movie_Play_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, ALIGN64(memory),
-                     ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
+        play_mpeg_movie_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, ALIGN64(memory),
+                          ALIGN64(memory + MOVIE_PICTURES_SIZE), 0);
     }
     decode_mode_r = MOVIE_START_BUTTON;
     FadeToBlack(scale_game_frame_count(12));

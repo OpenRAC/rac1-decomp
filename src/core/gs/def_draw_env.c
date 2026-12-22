@@ -55,9 +55,8 @@ typedef struct {
 extern short sceGszbufaddr(short psm, short w, short h); /* sceGszbufaddr */
 
 /* sceGsSetDefDrawEnv (libgraph.h): fills in a default drawing
- * environment for a psm/w/h framebuffer. zbuf1's page count reuses
- * sceGszbufaddr (the same page-count helper FRAME's own fbw comes from)
- * on the color psm/w/h, since the Z buffer is laid out right after the
+ * environment for a psm/w/h framebuffer. zbuf1's page count comes
+ * from sceGszbufaddr on the color psm/w/h, since the Z buffer is laid out right after the
  * color buffer; ztest==0 disables Z (mask writes, ZTE/ZTST forced on).
  * prmodecont/colclamp are read-modify-write: only their AC/CLAMP bit is
  * set, whatever else the caller's memory already held is left alone. */

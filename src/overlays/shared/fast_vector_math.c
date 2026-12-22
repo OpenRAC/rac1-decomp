@@ -23,7 +23,7 @@ ASM_FUNC("asm/overlays", func_L00_001FEF78);
 ASM_FUNC("asm/overlays", func_L00_001FEFE0);
 
 /* copy_memory_by_alignment: copies n bytes from b to a: 16 or 4 bytes at a time when both places and n are multiples of
-   that, else byte by byte. */
+   that, else byte by byte. BUG: with n 0 it does not stop. */
 ASM_FUNC("asm/overlays", func_L00_001FF040);
 
 /* Two parts of that function: the loops for 4 and for 16 bytes. */
@@ -55,8 +55,8 @@ ASM_FUNC("asm/overlays", func_L00_001FF328);
 /* lensq_cc2e8: the square of the length. */
 ASM_FUNC("asm/overlays", func_L00_001FF3E0);
 
-/* bsphere_gap_squared: 1 when two balls overlap (w is the radius): the square of the distance is less than that of
-   the sum of the radii. Else 0, from the end of another function (assumed). */
+/* bspheres_overlap: 1 when two balls overlap (w is the radius): the square of the distance is less than that of
+   the sum of the radii. Else 0, from the end of another function. */
 ASM_FUNC("asm/overlays", func_L00_001FF468);
 
 /* vec_scale_to_length: a = b, made x long. A vector without a length stays 0. */
@@ -114,11 +114,12 @@ ASM_FUNC("asm/overlays", func_L00_002001D8);
 /* fast_fmod: x modulo y. */
 ASM_FUNC("asm/overlays", func_L00_00200210);
 
-/* FastBSphereCheck: whether a ball (w is the radius) can be seen: it is on the screen and no further than x. */
+/* FastBSphereCheck: whether a ball (w is the radius) can be seen: -1 when it is off the screen or further than x, 0
+   when it is seen but what is in it may have to be cut off, else 1. */
 ASM_FUNC("asm/overlays", func_L00_00200290);
 
-/* bitmap_run_length_encode: packs a row of bits, in the order that a table gives, as the lengths of its runs. No C code
-   calls it. */
+/* bitmap_run_length_encode: packs a row of bits, in the order that a table gives, as the lengths of its runs. Returns
+   how many bytes that is, or -1 when they do not fit. No C code calls it. */
 ASM_FUNC("asm/overlays", func_L00_002003C8);
 
 /* Turns an angle towards another one, the short way and by no more than STEP. */

@@ -9,7 +9,7 @@ u32 D_L13_0015F000[] DATA_SECTION(D_L13_0015F000) = {
 #include "data_inc/l13/D_L13_0015F000.inc"
 };
 
-u32 l13_camera_defs[] DATA_SECTION(D_L13_0015F050) = {
+u32 gemlik_camera_descriptors[] DATA_SECTION(D_L13_0015F050) = {
 #include "data_inc/l13/D_L13_0015F050.inc"
 };
 
@@ -35,9 +35,9 @@ u32 D_L13_0015F3E8[] DATA_SECTION(D_L13_0015F3E8) = {
 
 u32 gemlik_fade_level[2] DATA_SECTION(D_L13_0015F4FC) = {0};
 
-u32 gemlik_scripted_camera_active[7] DATA_SECTION(D_L13_0015F504) = {0};
+u32 gemlik_letterbox_enabled[7] DATA_SECTION(D_L13_0015F504) = {0};
 
-u32 l13_texture_palette_data_base[] DATA_SECTION(D_L13_0015F520) = {
+u32 gemlik_effect_texture_data_base[] DATA_SECTION(D_L13_0015F520) = {
 #include "data_inc/l13/D_L13_0015F520.inc"
 };
 
@@ -57,7 +57,7 @@ u32 gemlik_occl_fallback_mode[] DATA_SECTION(D_L13_0015F6E8) = {
 #include "data_inc/l13/D_L13_0015F6E8.inc"
 };
 
-u32 gemlik_mission_group_state[] DATA_SECTION(D_L13_0015FD08) = {
+u32 gemlik_mission_state_at_load[] DATA_SECTION(D_L13_0015FD08) = {
 #include "data_inc/l13/D_L13_0015FD08.inc"
 };
 
@@ -221,9 +221,9 @@ u32 D_L13_00160040[6] DATA_SECTION(D_L13_00160040) = {0};
 
 u32 gemlik_mobys[2] DATA_SECTION(D_L13_00160058) = {0};
 
-u32 l13_moby_scan_inclusive_end DATA_SECTION(D_L13_00160060) = 0;
+u32 gemlik_moby_array_last DATA_SECTION(D_L13_00160060) = 0;
 
-u32 level13_moby_list_head[] DATA_SECTION(D_L13_00160064) = {
+u32 gemlik_updated_mobys[] DATA_SECTION(D_L13_00160064) = {
 #include "data_inc/l13/D_L13_00160064.inc"
 };
 
@@ -255,7 +255,7 @@ float starfighter_light_offset[] DATA_SECTION(D_L13_001606E0) = {
 #include "data_inc/l13/D_L13_001606E0.inc"
 };
 
-float gemlik_reference_axis[] DATA_SECTION(D_L13_00160700) = {
+float gemlik_up_axis[] DATA_SECTION(D_L13_00160700) = {
 #include "data_inc/l13/D_L13_00160700.inc"
 };
 
@@ -513,25 +513,25 @@ u32 gemlik_dma_packet_cursor[] DATA_SECTION(D_L13_00161240) = {
 #include "data_inc/l13/D_L13_00161240.inc"
 };
 
-u32 gemlik_pool_draw_cleared_word DATA_SECTION(D_L13_00161288) = 0;
+u32 gemlik_water_fog_near_dist DATA_SECTION(D_L13_00161288) = 0;
 
-float gemlik_pool_draw_fixed_scale DATA_SECTION(D_L13_0016128C) =
+float gemlik_water_fog_far_dist DATA_SECTION(D_L13_0016128C) =
 #include "data_inc/l13/D_L13_0016128C.inc"
     ;
 
-float gemlik_pool_draw_max_255 DATA_SECTION(D_L13_00161290) =
+float gemlik_water_fog_near_intensity DATA_SECTION(D_L13_00161290) =
 #include "data_inc/l13/D_L13_00161290.inc"
     ;
 
-u32 gemlik_pool_draw_param_48[] DATA_SECTION(D_L13_00161294) = {
+u32 gemlik_water_fog_far_intensity[] DATA_SECTION(D_L13_00161294) = {
 #include "data_inc/l13/D_L13_00161294.inc"
 };
 
-u32 l13_gemlik_pool_tiles DATA_SECTION(D_L13_00161350) = 0;
+u32 gemlik_pool_draw_tiles DATA_SECTION(D_L13_00161350) = 0;
 
-u32 l13_gemlik_pool_binding_records DATA_SECTION(D_L13_00161354) = 0;
+u32 gemlik_pool_draw_places DATA_SECTION(D_L13_00161354) = 0;
 
-u32 gemlik_pool_tile_count[] DATA_SECTION(D_L13_00161358) = {
+u32 gemlik_pool_draw_count[] DATA_SECTION(D_L13_00161358) = {
 #include "data_inc/l13/D_L13_00161358.inc"
 };
 
@@ -575,23 +575,23 @@ u32 l13_fighter_jet_offscreen_arrow_vertices[] DATA_SECTION(D_L13_00161458) = {
 #include "data_inc/l13/D_L13_00161458.inc"
 };
 
-u32 l13_fighter_jet_first_spawn_particle_definition[] DATA_SECTION(D_L13_00161468) = {
+u32 gemlik_jet_first_flame[] DATA_SECTION(D_L13_00161468) = {
 #include "data_inc/l13/D_L13_00161468.inc"
 };
 
-u32 l13_fighter_jet_second_spawn_particle_definition[] DATA_SECTION(D_L13_00161478) = {
+u32 gemlik_jet_second_flame[] DATA_SECTION(D_L13_00161478) = {
 #include "data_inc/l13/D_L13_00161478.inc"
 };
 
-u32 l13_fighter_jet_third_spawn_particle_definition[] DATA_SECTION(D_L13_00161488) = {
+u32 gemlik_jet_third_flame[] DATA_SECTION(D_L13_00161488) = {
 #include "data_inc/l13/D_L13_00161488.inc"
 };
 
-u32 l13_fighter_jet_extra_offset_particle_definition[] DATA_SECTION(D_L13_00161498) = {
+u32 gemlik_jet_side_flame[] DATA_SECTION(D_L13_00161498) = {
 #include "data_inc/l13/D_L13_00161498.inc"
 };
 
-u32 l13_fighter_jet_extra_joint_particle_definition[] DATA_SECTION(D_L13_001614A8) = {
+u32 gemlik_jet_last_flame[] DATA_SECTION(D_L13_001614A8) = {
 #include "data_inc/l13/D_L13_001614A8.inc"
 };
 
@@ -611,7 +611,7 @@ u32 hovering_rocket_attacker_launch_vector_speed[] DATA_SECTION(D_L13_0016152C) 
 #include "data_inc/l13/D_L13_0016152C.inc"
 };
 
-u32 l13_starfighter_owner_unavailable_voice_line_index DATA_SECTION(D_L13_001619E0) = 0;
+u32 l13_starfighter_won_voice_line_index DATA_SECTION(D_L13_001619E0) = 0;
 
 u32 l13_starfighter_boss_start_counter DATA_SECTION(D_L13_001619E4) =
 #include "data_inc/l13/D_L13_001619E4.inc"
@@ -677,75 +677,75 @@ float commando_wave_speed DATA_SECTION(D_L13_00161F0C) =
 #include "data_inc/l13/D_L13_00161F0C.inc"
     ;
 
-float gemlik_trail_arc_degrees DATA_SECTION(D_L13_00161F10) =
+float commando_wave_arc_degrees DATA_SECTION(D_L13_00161F10) =
 #include "data_inc/l13/D_L13_00161F10.inc"
     ;
 
-u32 l13_gemlik_trail_lifetime_frames[] DATA_SECTION(D_L13_00161F14) = {
+u32 commando_wave_lifetime_frames[] DATA_SECTION(D_L13_00161F14) = {
 #include "data_inc/l13/D_L13_00161F14.inc"
 };
 
-u32 gemlik_trail_spark_lower DATA_SECTION(D_L13_00161F40) =
+u32 commando_wave_spark_start_color DATA_SECTION(D_L13_00161F40) =
 #include "data_inc/l13/D_L13_00161F40.inc"
     ;
 
-float gemlik_trail_spark_upper DATA_SECTION(D_L13_00161F44) =
+float commando_wave_spark_end_color DATA_SECTION(D_L13_00161F44) =
 #include "data_inc/l13/D_L13_00161F44.inc"
     ;
 
-float point_spark_first_vector_w DATA_SECTION(D_L13_00161F48) =
+float commando_wave_spark_start_size DATA_SECTION(D_L13_00161F48) =
 #include "data_inc/l13/D_L13_00161F48.inc"
     ;
 
-float point_spark_second_vector_w DATA_SECTION(D_L13_00161F4C) =
+float commando_wave_spark_end_size DATA_SECTION(D_L13_00161F4C) =
 #include "data_inc/l13/D_L13_00161F4C.inc"
     ;
 
-float point_spark_frame_count_range_start DATA_SECTION(D_L13_00161F50) =
+float commando_wave_spark_in_ticks_min DATA_SECTION(D_L13_00161F50) =
 #include "data_inc/l13/D_L13_00161F50.inc"
     ;
 
-float point_spark_frame_count_range_end DATA_SECTION(D_L13_00161F54) =
+float commando_wave_spark_in_ticks_max DATA_SECTION(D_L13_00161F54) =
 #include "data_inc/l13/D_L13_00161F54.inc"
     ;
 
-float point_spark_second_frame_count_range_start DATA_SECTION(D_L13_00161F58) =
+float commando_wave_spark_mid_ticks_min DATA_SECTION(D_L13_00161F58) =
 #include "data_inc/l13/D_L13_00161F58.inc"
     ;
 
-float point_spark_second_frame_count_range_end DATA_SECTION(D_L13_00161F5C) =
+float commando_wave_spark_mid_ticks_max DATA_SECTION(D_L13_00161F5C) =
 #include "data_inc/l13/D_L13_00161F5C.inc"
     ;
 
-float point_spark_third_frame_count_range_start DATA_SECTION(D_L13_00161F60) =
+float commando_wave_spark_out_ticks_min DATA_SECTION(D_L13_00161F60) =
 #include "data_inc/l13/D_L13_00161F60.inc"
     ;
 
-float point_spark_third_frame_count_range_end DATA_SECTION(D_L13_00161F64) =
+float commando_wave_spark_out_ticks_max DATA_SECTION(D_L13_00161F64) =
 #include "data_inc/l13/D_L13_00161F64.inc"
     ;
 
-float point_spark_xy_multiplier_range_start DATA_SECTION(D_L13_00161F68) =
+float commando_wave_spark_side_speed_min DATA_SECTION(D_L13_00161F68) =
 #include "data_inc/l13/D_L13_00161F68.inc"
     ;
 
-float point_spark_xy_multiplier_range_end DATA_SECTION(D_L13_00161F6C) =
+float commando_wave_spark_side_speed_max DATA_SECTION(D_L13_00161F6C) =
 #include "data_inc/l13/D_L13_00161F6C.inc"
     ;
 
-float point_spark_z_range_start DATA_SECTION(D_L13_00161F70) =
+float commando_wave_spark_rise_min DATA_SECTION(D_L13_00161F70) =
 #include "data_inc/l13/D_L13_00161F70.inc"
     ;
 
-float point_spark_z_range_end DATA_SECTION(D_L13_00161F74) =
+float commando_wave_spark_rise_max DATA_SECTION(D_L13_00161F74) =
 #include "data_inc/l13/D_L13_00161F74.inc"
     ;
 
-float point_spark_spawn_random_threshold DATA_SECTION(D_L13_00161F78) =
+float commando_wave_spark_chance DATA_SECTION(D_L13_00161F78) =
 #include "data_inc/l13/D_L13_00161F78.inc"
     ;
 
-u32 l13_point_spark_table_index_and_flags DATA_SECTION(D_L13_00161F7C) =
+u32 commando_wave_spark_texture DATA_SECTION(D_L13_00161F7C) =
 #include "data_inc/l13/D_L13_00161F7C.inc"
     ;
 
@@ -753,94 +753,94 @@ u32 gemlik_pool_override_tile_index DATA_SECTION(D_L13_00161F80) =
 #include "data_inc/l13/D_L13_00161F80.inc"
     ;
 
-u32 gemlik_pool_override_tile_visible_subtiles[] DATA_SECTION(D_L13_00161F84) = {
+u32 gemlik_pool_override_blocks[] DATA_SECTION(D_L13_00161F84) = {
 #include "data_inc/l13/D_L13_00161F84.inc"
 };
 
-u32 moby_spark_first_batch_initial_word_gp DATA_SECTION(D_L13_00161F98) =
+u32 vessel_fragment_first_start_color DATA_SECTION(D_L13_00161F98) =
 #include "data_inc/l13/D_L13_00161F98.inc"
     ;
 
-u32 moby_spark_first_batch_second_word_gp DATA_SECTION(D_L13_00161F9C) =
+u32 vessel_fragment_first_end_color DATA_SECTION(D_L13_00161F9C) =
 #include "data_inc/l13/D_L13_00161F9C.inc"
     ;
 
-u32 moby_spark_second_batch_initial_word_gp DATA_SECTION(D_L13_00161FA0) =
+u32 vessel_fragment_second_start_color DATA_SECTION(D_L13_00161FA0) =
 #include "data_inc/l13/D_L13_00161FA0.inc"
     ;
 
-u32 moby_spark_second_batch_second_word_gp DATA_SECTION(D_L13_00161FA4) =
+u32 vessel_fragment_second_end_color DATA_SECTION(D_L13_00161FA4) =
 #include "data_inc/l13/D_L13_00161FA4.inc"
     ;
 
-u32 moby_spark_first_batch_frame_count_base_gp DATA_SECTION(D_L13_00161FA8) = 0;
+u32 vessel_fragment_first_in_ticks DATA_SECTION(D_L13_00161FA8) = 0;
 
-float moby_spark_first_batch_second_frame_count_base_gp DATA_SECTION(D_L13_00161FAC) =
+float vessel_fragment_first_mid_ticks DATA_SECTION(D_L13_00161FAC) =
 #include "data_inc/l13/D_L13_00161FAC.inc"
     ;
 
-float moby_spark_first_batch_third_frame_count_base_gp DATA_SECTION(D_L13_00161FB0) =
+float vessel_fragment_first_out_ticks DATA_SECTION(D_L13_00161FB0) =
 #include "data_inc/l13/D_L13_00161FB0.inc"
     ;
 
-float moby_spark_first_batch_horizontal_acceleration_gp DATA_SECTION(D_L13_00161FB4) =
+float vessel_fragment_first_end_speed DATA_SECTION(D_L13_00161FB4) =
 #include "data_inc/l13/D_L13_00161FB4.inc"
     ;
 
-float moby_spark_first_batch_vertical_acceleration_base_gp[] DATA_SECTION(D_L13_00161FB8) = {
+float vessel_fragment_first_end_rise_speed[] DATA_SECTION(D_L13_00161FB8) = {
 #include "data_inc/l13/D_L13_00161FB8.inc"
 };
 
-float moby_spark_first_batch_vertical_velocity_base_gp DATA_SECTION(D_L13_00161FC0) =
+float vessel_fragment_first_start_rise_speed DATA_SECTION(D_L13_00161FC0) =
 #include "data_inc/l13/D_L13_00161FC0.inc"
     ;
 
-u32 moby_spark_second_batch_frame_count_base_gp DATA_SECTION(D_L13_00161FC4) = 0;
+u32 vessel_fragment_second_in_ticks DATA_SECTION(D_L13_00161FC4) = 0;
 
-float moby_spark_second_batch_second_frame_count_base_gp DATA_SECTION(D_L13_00161FC8) =
+float vessel_fragment_second_mid_ticks DATA_SECTION(D_L13_00161FC8) =
 #include "data_inc/l13/D_L13_00161FC8.inc"
     ;
 
-float moby_spark_second_batch_third_frame_count_base_gp[] DATA_SECTION(D_L13_00161FCC) = {
+float vessel_fragment_second_out_ticks[] DATA_SECTION(D_L13_00161FCC) = {
 #include "data_inc/l13/D_L13_00161FCC.inc"
 };
 
-float moby_spark_second_batch_vertical_velocity_base_gp DATA_SECTION(D_L13_00161FD4) =
+float vessel_fragment_second_start_rise_speed DATA_SECTION(D_L13_00161FD4) =
 #include "data_inc/l13/D_L13_00161FD4.inc"
     ;
 
-float moby_spark_second_batch_horizontal_acceleration_gp DATA_SECTION(D_L13_00161FD8) =
+float vessel_fragment_second_end_speed DATA_SECTION(D_L13_00161FD8) =
 #include "data_inc/l13/D_L13_00161FD8.inc"
     ;
 
-float moby_spark_second_batch_vertical_acceleration_base_gp DATA_SECTION(D_L13_00161FDC) =
+float vessel_fragment_second_end_rise_speed DATA_SECTION(D_L13_00161FDC) =
 #include "data_inc/l13/D_L13_00161FDC.inc"
     ;
 
-float gemlik_spark1_spread_deg DATA_SECTION(D_L13_00161FE0) =
+float vessel_fragment_first_spread_deg DATA_SECTION(D_L13_00161FE0) =
 #include "data_inc/l13/D_L13_00161FE0.inc"
     ;
 
-float gemlik_spark2_spread_deg DATA_SECTION(D_L13_00161FE4) =
+float vessel_fragment_second_spread_deg DATA_SECTION(D_L13_00161FE4) =
 #include "data_inc/l13/D_L13_00161FE4.inc"
     ;
 
-float moby_spark_second_batch_discarded_random_bound_gp DATA_SECTION(D_L13_00161FE8) =
+float vessel_fragment_second_discarded_random_bound DATA_SECTION(D_L13_00161FE8) =
 #include "data_inc/l13/D_L13_00161FE8.inc"
     ;
 
-float moby_spark_first_batch_discarded_velocity_w_initializer_gp DATA_SECTION(D_L13_00161FEC) =
+float vessel_fragment_first_start_size DATA_SECTION(D_L13_00161FEC) =
 #include "data_inc/l13/D_L13_00161FEC.inc"
     ;
 
-float moby_spark_first_batch_acceleration_w_initializer_gp DATA_SECTION(D_L13_00161FF0) =
+float vessel_fragment_first_end_size DATA_SECTION(D_L13_00161FF0) =
 #include "data_inc/l13/D_L13_00161FF0.inc"
     ;
 
-float moby_spark_second_batch_discarded_velocity_w_initializer_gp DATA_SECTION(D_L13_00161FF4) =
+float vessel_fragment_second_start_size DATA_SECTION(D_L13_00161FF4) =
 #include "data_inc/l13/D_L13_00161FF4.inc"
     ;
 
-u32 moby_spark_second_batch_acceleration_w_initializer_gp[] DATA_SECTION(D_L13_00161FF8) = {
+u32 vessel_fragment_second_end_size[] DATA_SECTION(D_L13_00161FF8) = {
 #include "data_inc/l13/D_L13_00161FF8.inc"
 };

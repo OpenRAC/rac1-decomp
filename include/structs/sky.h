@@ -7,8 +7,8 @@
 /* A star, or a spark that flies. */
 typedef struct SkyStar {
     u8 is_spark; /* 0x00 the levels have more kinds: SKY_STAR_* */
-    u8 pad_01; /* 0x01 0 in the files */
-    u8 texture; /* 0x02 in Sky.textures */
+    u8 is_in_view; /* 0x01 1: SkySpriteProc has drawn it; 0 in the files */
+    u8 texture; /* 0x02 in Sky.textures; from 128 on it is not drawn */
     u8 flags; /* 0x03 SKY_STAR_ADDS */
     u32 color; /* 0x04 */
     f32 angle; /* 0x08 */
@@ -34,15 +34,15 @@ enum SkyStarKind {
 /* SkyStar.flags in all code: the number of GS_BLEND_ADD, so it makes brighter what is behind it (assumed). */
 #define SKY_STAR_ADDS 72
 
-/* A part of a shell: what is drawn with one texture. */
+/* A part of a shell, with a sphere around it. */
 typedef struct SkyPart {
     f32 bounds[4] __attribute__((aligned(16))); /* 0x00 sphere around it */
     s32 data; /* 0x10 */
     s16 vertex_count; /* 0x14 */
     s16 face_count; /* 0x16 */
-    s16 vertices; /* 0x18 in data */
-    s16 faces; /* 0x1A in data (assumed) */
-    s16 corners; /* 0x1C in data: the colours, and the places in the texture (assumed) */
+    s16 vertices; /* 0x18 in data: 8 bytes each, a place in s16 and an alpha */
+    s16 colors; /* 0x1A in data: 4 bytes for each vertex: a colour, or its place in the texture */
+    s16 faces; /* 0x1C in data: 4 bytes each: the numbers of three vertices, and the texture */
     s16 size; /* 0x1E of data */
 } SkyPart;
 

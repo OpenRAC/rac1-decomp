@@ -100,7 +100,7 @@ extern int decode_mode MACRO_ADDR;
 extern Vec4 level_moby_lights_14_direction[];
 extern short pause_menu_light_direction;
 extern short pause_menu_light_color;
-extern Vec4 g_debug_camera[];
+extern Vec4 level_camera_pos[];
 extern ViewParams render_view_params;
 extern int rendered_frame_count MACRO_ADDR;
 extern LevelMemory lvl_resource_buffers;
@@ -231,8 +231,8 @@ void initialize_pause_menu(void) {
         qzero(light);
     }
     qzero(&level_moby_lights_14_direction[1]);
-    qcopy(&level_menu_system.saved_camera_pos, &g_debug_camera[0]);
-    qcopy(&level_menu_system.saved_camera_rot, &g_debug_camera[1]);
+    qcopy(&level_menu_system.saved_camera_pos, &level_camera_pos[0]);
+    qcopy(&level_menu_system.saved_camera_rot, &level_camera_pos[1]);
     {
         float fog_far = NO_FOG_DISTANCE;
         float no_fog = 255.0f;
@@ -516,8 +516,8 @@ void update_pause_menu(void) {
         }
         level_vu1_chain_reserved_bytes = LEVEL_CHAIN_RESERVE;
         select_level_vu_chain();
-        qcopy(&g_debug_camera[0], &level_menu_system.saved_camera_pos);
-        qcopy(&g_debug_camera[1], &level_menu_system.saved_camera_rot);
+        qcopy(&level_camera_pos[0], &level_menu_system.saved_camera_pos);
+        qcopy(&level_camera_pos[1], &level_menu_system.saved_camera_rot);
         render_view_tan_half_fov = level_menu_system.saved_tan_half_fov;
         select_moby_context(0);
         if (level_menu_system.loaded_class != 0) {
@@ -685,7 +685,7 @@ update_screens:
     }
 }
 
-extern void draw_menu_flashing_panel(int);
+extern void draw_menu_panel_glass(int);
 
 extern int pause_menu_page_render_enabled[];
 extern long capture_texture_tex0 MACRO_ADDR;
@@ -877,7 +877,7 @@ void draw_pause_menu_pages(int background_only) {
     for (flashing_panel_index = 0; flashing_panel_index < MENU_PANELS; flashing_panel_index++) {
         if (pause_menu_page_render_enabled[flashing_panel_index] != 0 &&
             (flashing_panel_index != MENU_PANEL_GOODIES || level_menu_system.has_goodies != 0)) {
-            draw_menu_flashing_panel((int)pause_menu_panel_mobys[flashing_panel_index]);
+            draw_menu_panel_glass((int)pause_menu_panel_mobys[flashing_panel_index]);
         }
     }
     DoGifPaging();
@@ -956,10 +956,10 @@ int Menu_SkipFilteredEntries(MenuScreen *screen, int focus_only) {
 }
 /* Not a function: the end of the one before it. */
 INCLUDE_ASM("asm/overlays", func_L00_0027A3AC);
-extern int memory_card_state_field_fc;
+extern int memory_card_save_requests;
 extern int map_menu_state_target_level;
 extern int g_current_level_index MACRO_ADDR;
-extern int memcard_last_save_slot MACRO_ADDR;
+extern int memcard_last_save_level MACRO_ADDR;
 extern int level_loop_exit_requested MACRO_ADDR;
 
 /* The answers to a question with yes and no: Circle is yes. In Japan Cross is yes as well. */
@@ -1000,8 +1000,8 @@ int answer_quit_question(MenuScreen *screen) {
 #endif
     }
     if (g_controller_state.pressed_unmasked & PAD_YES) {
-        memory_card_state_field_fc = 0;
-        memcard_last_save_slot = -1;
+        memory_card_save_requests = 0;
+        memcard_last_save_level = -1;
         level_loop_exit_requested = 1;
         skip_frame = 1;
     }
@@ -1136,7 +1136,7 @@ void process_unlock_code_input(void) {
             u8 *done = gSkillPoints + skill_point;
             if (!*done) {
                 *done = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -1342,8 +1342,8 @@ void set_checkpoint(void *pos, void *rot) {
         Moby *moby = hero->moby;
         signed char requested_track = music->requested_track;
 
-        state->hero_light[0] = ((int *)&moby->spawn_frame)[0];
-        state->hero_light[1] = ((int *)&moby->spawn_frame)[1];
+        state->hero_light[0] = ((int *)&moby->light)[0];
+        state->hero_light[1] = ((int *)&moby->light)[1];
         state->hero_ambient_color = moby->ambient_color;
         state->vehicle_mode = hero->vehicle_mode;
         state->hero_moby = (int)moby;
@@ -1369,8 +1369,13 @@ extern void raise_kernel_trap(void);
 
 extern void euler_rotation_basis(void *, void *);
 
+/* Calls restore_moby_state_entries with checkpoint_moby_states. In the list of functions it is one with
+   register_audio_stream_callback of the main program, which has the same bytes but for the addresses. */
+#define restore_checkpoint_mobys register_audio_stream_callback
+
 /* Starts the level at the checkpoint: puts the hero there, with the same light, sound and music, and lets them be Clank
-   or giant Clank again. Without a checkpoint it forgets the state of the mobys. */
+   or giant Clank again. The mobys get back what they keep after a death. Without a checkpoint it forgets the state of
+   the mobys. */
 void restore_or_clear_level_state(void) {
     CheckpointState *state = &checkpoint_level_state;
     Hero *hero;
@@ -1385,8 +1390,8 @@ void restore_or_clear_level_state(void) {
     qcopy(&g_hero.motion.pos, &state->hero_position);
     qcopy(&g_hero.motion.rot, &state->hero_rot);
     hero = &g_hero;
-    ((int *)&hero->moby->spawn_frame)[0] = state->hero_light[0];
-    ((int *)&hero->moby->spawn_frame)[1] = state->hero_light[1];
+    ((int *)&hero->moby->light)[0] = state->hero_light[0];
+    ((int *)&hero->moby->light)[1] = state->hero_light[1];
     hero->moby->ambient_color = state->hero_ambient_color;
     voices = &voice_pool;
     voices->reverb_depth = state->reverb_depth;
@@ -1422,7 +1427,7 @@ done: {
     euler_rotation_basis(&hero->moby->rot_row0, &hero->motion.rot);
 }
     init_camera_system();
-    register_audio_stream_callback();
+    restore_checkpoint_mobys();
 }
 
 /* Gives the moby with this save id, 0 if there is none. The first argument is not used. */

@@ -19,9 +19,9 @@ u32 oltanis_camera_yaw[10] DATA_SECTION(D_L14_001675D8) = {0};
 
 u32 oltanis_current_camera[54] DATA_SECTION(D_L14_00167600) = {0};
 
-u32 oltanis_player_camera_field_258[62] DATA_SECTION(D_L14_001676D8) = {0};
+u32 oltanis_camera_fade_rate[62] DATA_SECTION(D_L14_001676D8) = {0};
 
-u32 path_camera_target_offset_basis[] DATA_SECTION(D_L14_001677D0) = {
+u32 oltanis_camera_matrix[] DATA_SECTION(D_L14_001677D0) = {
 #include "data_inc/l14/D_L14_001677D0.inc"
 };
 
@@ -29,13 +29,13 @@ u32 D_L14_0016A840[] DATA_SECTION(D_L14_0016A840) = {
 #include "data_inc/l14/D_L14_0016A840.inc"
 };
 
-u32 oltanis_look_release_reset_word[] DATA_SECTION(D_L14_0016CF80) = {
+u32 oltanis_render_setup_packet_default[] DATA_SECTION(D_L14_0016CF80) = {
 #include "data_inc/l14/D_L14_0016CF80.inc"
 };
 
 u32 oltanis_cutscene_state[120] DATA_SECTION(D_L14_0016D060) = {0};
 
-u32 l14_camera_projection_state[44] DATA_SECTION(D_L14_0016D240) = {0};
+u32 oltanis_view_params[44] DATA_SECTION(D_L14_0016D240) = {0};
 
 u32 D_L14_0016D2F0[] DATA_SECTION(D_L14_0016D2F0) = {
 #include "data_inc/l14/D_L14_0016D2F0.inc"
@@ -69,19 +69,19 @@ u32 oltanis_coll_hit[6] DATA_SECTION(D_L14_00174640) = {0};
 
 u32 oltanis_coll_hit_moby[2] DATA_SECTION(D_L14_00174658) = {0};
 
-u32 oltanis_collision_hit_point[2] DATA_SECTION(D_L14_00174660) = {0};
+u32 oltanis_coll_hit_point[2] DATA_SECTION(D_L14_00174660) = {0};
 
 u32 oltanis_coll_hit_point_z[6] DATA_SECTION(D_L14_00174668) = {0};
 
-u32 bolt_impact_reflection_normal[4128] DATA_SECTION(D_L14_00174680) = {0};
+u32 oltanis_coll_hit_normal[4128] DATA_SECTION(D_L14_00174680) = {0};
 
-u32 l14_sphere_query_moby_results[128] DATA_SECTION(D_L14_00178700) = {0};
+u32 oltanis_coll_sphere_moby_hits[128] DATA_SECTION(D_L14_00178700) = {0};
 
-u32 l14_moby_hit_records[] DATA_SECTION(D_L14_00178900) = {
+u32 oltanis_moby_hits[] DATA_SECTION(D_L14_00178900) = {
 #include "data_inc/l14/D_L14_00178900.inc"
 };
 
-HeroIdleFidget l14_idle_fidget_entries[] DATA_SECTION(D_L14_0017A090) = {
+HeroIdleFidget oltanis_idle_fidgets[] DATA_SECTION(D_L14_0017A090) = {
 #include "data_inc/l14/D_L14_0017A090.inc"
 };
 
@@ -91,7 +91,7 @@ u32 oltanis_item_defs[] DATA_SECTION(D_L14_0017A2C0) = {
 
 u32 oltanis_hero_joint_eases[24] DATA_SECTION(D_L14_0017AE80) = {0};
 
-u32 oltanis_hero_spline_tilt[] DATA_SECTION(D_L14_0017AEE0) = {
+u32 oltanis_hero_lean_angles[] DATA_SECTION(D_L14_0017AEE0) = {
 #include "data_inc/l14/D_L14_0017AEE0.inc"
 };
 
@@ -107,7 +107,7 @@ u32 oltanis_hero_run_jump_anim_ids[] DATA_SECTION(D_L14_0017C5D8) = {
 #include "data_inc/l14/D_L14_0017C5D8.inc"
 };
 
-float level14_hero_animation_blend_curves[] DATA_SECTION(D_L14_0017C5F0) = {
+float oltanis_hero_anim_blend_curves[] DATA_SECTION(D_L14_0017C5F0) = {
 #include "data_inc/l14/D_L14_0017C5F0.inc"
 };
 
@@ -141,7 +141,7 @@ u16 D_L14_00180022[11] DATA_SECTION(D_L14_00180022) = {0};
 
 u32 D_L14_00180038[674] DATA_SECTION(D_L14_00180038) = {0};
 
-u32 oltanis_lights[] DATA_SECTION(D_L14_00180AC0) = {
+u32 oltanis_point_lights[] DATA_SECTION(D_L14_00180AC0) = {
 #include "data_inc/l14/D_L14_00180AC0.inc"
 };
 
@@ -361,7 +361,7 @@ u32 D_L14_001B0BB0[] DATA_SECTION(D_L14_001B0BB0) = {
 #include "data_inc/l14/D_L14_001B0BB0.inc"
 };
 
-u32 l14_paths[240] DATA_SECTION(D_L14_001B0F30) = {0};
+u32 oltanis_paths[240] DATA_SECTION(D_L14_001B0F30) = {0};
 
 u32 D_L14_001B12F0[] DATA_SECTION(D_L14_001B12F0) = {
 #include "data_inc/l14/D_L14_001B12F0.inc"
@@ -1543,9 +1543,9 @@ u32 D_L14_001BAE10[14] DATA_SECTION(D_L14_001BAE10) = {0};
 
 u32 D_L14_001BAE48[70] DATA_SECTION(D_L14_001BAE48) = {0};
 
-u32 oltanis_moby_killed_bits[856] DATA_SECTION(D_L14_001BAF60) = {0};
+u32 oltanis_moby_killed[856] DATA_SECTION(D_L14_001BAF60) = {0};
 
-u32 oltanis_collected_flags_base[] DATA_SECTION(D_L14_001BBCC0) = {
+u32 oltanis_checkpoint_level_state[] DATA_SECTION(D_L14_001BBCC0) = {
 #include "data_inc/l14/D_L14_001BBCC0.inc"
 };
 
@@ -1649,7 +1649,7 @@ u32 D_L14_001C39B0[] DATA_SECTION(D_L14_001C39B0) = {
 #include "data_inc/l14/D_L14_001C39B0.inc"
 };
 
-u32 l14_ledge_shimmy_speed_by_animation_frame[] DATA_SECTION(D_L14_001C46B0) = {
+u32 oltanis_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L14_001C46B0) = {
 #include "data_inc/l14/D_L14_001C46B0.inc"
 };
 
@@ -1693,7 +1693,7 @@ float oltanis_glow_quad_corners[] DATA_SECTION(D_L14_001D8940) = {
 #include "data_inc/l14/D_L14_001D8940.inc"
 };
 
-u32 group_moby_excluded_uids[] DATA_SECTION(D_L14_001D8980) = {
+u32 interceptor_drawn_save_ids[] DATA_SECTION(D_L14_001D8980) = {
 #include "data_inc/l14/D_L14_001D8980.inc"
 };
 
@@ -1705,7 +1705,7 @@ float plasmabot_glow_quad_vertex_offsets[] DATA_SECTION(D_L14_001D8B90) = {
 #include "data_inc/l14/D_L14_001D8B90.inc"
 };
 
-u32 hovertank_bomb_release_blast_template[] DATA_SECTION(D_L14_001D8BD0) = {
+u32 hovertank_bomb_release_flash[] DATA_SECTION(D_L14_001D8BD0) = {
 #include "data_inc/l14/D_L14_001D8BD0.inc"
 };
 
@@ -1809,7 +1809,7 @@ u32 lightning_main_arc_point_ages[20] DATA_SECTION(D_L14_001E0350) = {0};
 
 u32 lightning_branch_points[192] DATA_SECTION(D_L14_001E03A0) = {0};
 
-u32 lightning_branch_point_timers[24] DATA_SECTION(D_L14_001E06A0) = {0};
+u32 lightning_branch_point_ages[24] DATA_SECTION(D_L14_001E06A0) = {0};
 
 u32 city_lift_rail_points[] DATA_SECTION(D_L14_001E0700) = {
 #include "data_inc/l14/D_L14_001E0700.inc"
@@ -2261,7 +2261,7 @@ u32 D_L14_001FC978[] DATA_SECTION(D_L14_001FC978) = {
 #include "data_inc/l14/D_L14_001FC978.inc"
 };
 
-u32 shuttle_missing_target_error_format[] DATA_SECTION(D_L14_001FCBB0) = {
+u32 swing_shuttle_no_target_msg[] DATA_SECTION(D_L14_001FCBB0) = {
 #include "data_inc/l14/D_L14_001FCBB0.inc"
 };
 
@@ -2277,11 +2277,11 @@ char wind_control_no_fx_act_msg[96] DATA_SECTION(D_L14_001FCDA8) =
 #include "data_inc/l14/D_L14_001FCDA8.inc"
     ;
 
-char mine_missing_path_error_format[64] DATA_SECTION(D_L14_001FCE08) =
+char path_mine_no_path_msg[64] DATA_SECTION(D_L14_001FCE08) =
 #include "data_inc/l14/D_L14_001FCE08.inc"
     ;
 
-u32 mine_empty_path_error_format[] DATA_SECTION(D_L14_001FCE48) = {
+u32 path_mine_empty_path_msg[] DATA_SECTION(D_L14_001FCE48) = {
 #include "data_inc/l14/D_L14_001FCE48.inc"
 };
 

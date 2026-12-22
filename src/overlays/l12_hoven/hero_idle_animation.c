@@ -37,8 +37,8 @@ extern MoveUsage usage_stats[];
 extern int truncate_float_to_s32(float);
 
 extern int hoven_game_mode MACRO_ADDR;
-extern int hoven_water_patches MACRO_ADDR;
-extern int hoven_water_patch_count MACRO_ADDR;
+extern int hoven_pool_draw_tiles MACRO_ADDR;
+extern int hoven_pool_draw_count MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -49,34 +49,35 @@ extern float frame_scale MACRO_ADDR;
 
 extern unsigned char gCheats[] MACRO_ADDR;
 
-extern short hoven_hero_idle_anim_modes;
+extern short hoven_hero_run_step_start_frames;
 extern short
     hoven_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey hoven_hero_state_d_jump_velocity_keys[];
 extern HeroVelocityKey hoven_hero_state_12_jump_velocity_keys[];
-extern unsigned char hoven_hero_run_jump_land_anim_by_frame[];
+extern unsigned char hoven_hero_run_jump_anim_ids[];
 extern HeroAttack hoven_attack_records[];
-extern float level12_hero_animation_blend_curves[][25];
+extern float hoven_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int HeroL12_SetMoveState(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l12_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 12
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL12_SetMoveState
+#define HeroEnterMoveState l12_HeroEnterMoveState
 #define attack_records hoven_attack_records
 #define level_game_mode hoven_game_mode
-#define hero_anim_blend_curves level12_hero_animation_blend_curves
+#define hero_anim_blend_curves hoven_hero_anim_blend_curves
 #define hero_idle_sequence l12_hero_idle_sequence
-#define hero_run_jump_anim_ids hoven_hero_run_jump_land_anim_by_frame
-#define hero_run_step_start_frames hoven_hero_idle_anim_modes
+#define hero_run_jump_anim_ids hoven_hero_run_jump_anim_ids
+#define hero_run_step_start_frames hoven_hero_run_step_start_frames
 #define hero_state_12_jump_velocity_keys hoven_hero_state_12_jump_velocity_keys
 #define hero_state_d_jump_velocity_keys hoven_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys hoven_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer hoven_look_stat_timer
-#define water_patch_count hoven_water_patch_count
-#define water_patches hoven_water_patches
+#define look_stat_timer hoven_look_stat_timer
+#define level_pool_draw_count hoven_pool_draw_count
+#define level_pool_draw_tiles hoven_pool_draw_tiles
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -91,8 +92,8 @@ int HeroL12_SetMoveState(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 #undef stick_target_v
 }

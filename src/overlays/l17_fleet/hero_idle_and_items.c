@@ -41,8 +41,8 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 extern int fleet_game_mode MACRO_ADDR;
-extern int fleet_water_patches MACRO_ADDR;
-extern int fleet_water_patch_count MACRO_ADDR;
+extern int fleet_pool_draw_tiles MACRO_ADDR;
+extern int fleet_pool_draw_count MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -58,29 +58,30 @@ extern short
     fleet_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey fleet_hero_state_d_jump_velocity_keys[];
 extern HeroVelocityKey fleet_hero_state_12_jump_velocity_keys[];
-extern unsigned char fleet_hero_run_jump_land_anim_by_frame[];
+extern unsigned char fleet_hero_run_jump_anim_ids[];
 extern HeroAttack fleet_attack_records[];
-extern float level17_hero_animation_blend_curves[][25];
+extern float fleet_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
 int l17_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 17
 #include "overlays/shared/hero_features.h"
 #define HeroEnterMoveState l17_HeroEnterMoveState
 #define attack_records fleet_attack_records
 #define level_game_mode fleet_game_mode
-#define hero_anim_blend_curves level17_hero_animation_blend_curves
+#define hero_anim_blend_curves fleet_hero_anim_blend_curves
 #define hero_idle_sequence l17_hero_idle_sequence
-#define hero_run_jump_anim_ids fleet_hero_run_jump_land_anim_by_frame
+#define hero_run_jump_anim_ids fleet_hero_run_jump_anim_ids
 #define hero_run_step_start_frames fleet_hero_run_step_start_frames
 #define hero_state_12_jump_velocity_keys fleet_hero_state_12_jump_velocity_keys
 #define hero_state_d_jump_velocity_keys fleet_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys fleet_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l06_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer fleet_look_stat_timer
-#define water_patch_count fleet_water_patch_count
-#define water_patches fleet_water_patches
+#define look_stat_timer fleet_look_stat_timer
+#define level_pool_draw_count fleet_pool_draw_count
+#define level_pool_draw_tiles fleet_pool_draw_tiles
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -94,7 +95,7 @@ int l17_HeroEnterMoveState(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

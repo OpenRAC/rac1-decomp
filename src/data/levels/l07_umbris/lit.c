@@ -201,13 +201,13 @@ char D_L07_00160031[15] DATA_SECTION(D_L07_00160031) =
 
 u32 D_L07_00160040[6] DATA_SECTION(D_L07_00160040) = {0};
 
-u32 level_mobys[3] DATA_SECTION(D_L07_00160058) = {0};
+u32 umbris_mobys[3] DATA_SECTION(D_L07_00160058) = {0};
 
-u32 ring_hit_candidate_list_head[] DATA_SECTION(D_L07_00160064) = {
+u32 umbris_updated_mobys[] DATA_SECTION(D_L07_00160064) = {
 #include "data_inc/l07/D_L07_00160064.inc"
 };
 
-u32 l07_cuboids[] DATA_SECTION(D_L07_0016016C) = {
+u32 umbris_cuboids[] DATA_SECTION(D_L07_0016016C) = {
 #include "data_inc/l07/D_L07_0016016C.inc"
 };
 
@@ -473,23 +473,23 @@ u32 D_L07_00160F28[] DATA_SECTION(D_L07_00160F28) = {
 #include "data_inc/l07/D_L07_00160F28.inc"
 };
 
-u32 umbris_water_ripple_params_0 DATA_SECTION(D_L07_00161288) = 0;
+u32 umbris_water_fog_near_dist DATA_SECTION(D_L07_00161288) = 0;
 
-float umbris_water_ripple_params_1 DATA_SECTION(D_L07_0016128C) =
+float umbris_water_fog_far_dist DATA_SECTION(D_L07_0016128C) =
 #include "data_inc/l07/D_L07_0016128C.inc"
     ;
 
-float umbris_water_ripple_params_2 DATA_SECTION(D_L07_00161290) =
+float umbris_water_fog_near_intensity DATA_SECTION(D_L07_00161290) =
 #include "data_inc/l07/D_L07_00161290.inc"
     ;
 
-u32 umbris_water_ripple_params_3[] DATA_SECTION(D_L07_00161294) = {
+u32 umbris_water_fog_far_intensity[] DATA_SECTION(D_L07_00161294) = {
 #include "data_inc/l07/D_L07_00161294.inc"
 };
 
 u32 umbris_pool_draw_tiles DATA_SECTION(D_L07_00161350) = 0;
 
-u32 l07_water_grid_geometry_descriptor_base DATA_SECTION(D_L07_00161354) = 0;
+u32 umbris_pool_draw_places DATA_SECTION(D_L07_00161354) = 0;
 
 u32 umbris_pool_draw_count[] DATA_SECTION(D_L07_00161358) = {
 #include "data_inc/l07/D_L07_00161358.inc"
@@ -503,11 +503,11 @@ u32 water_grid_override_index DATA_SECTION(D_L07_00161BC0) =
 #include "data_inc/l07/D_L07_00161BC0.inc"
     ;
 
-char l07_water_grid_override_visible_subtiles[4] DATA_SECTION(D_L07_00161BC4) =
+char l07_water_grid_override_blocks[4] DATA_SECTION(D_L07_00161BC4) =
 #include "data_inc/l07/D_L07_00161BC4.inc"
     ;
 
-u32 water_shared_byte_clear_enabled[] DATA_SECTION(D_L07_00161BC8) = {
+u32 umbris_water_takes_two_items[] DATA_SECTION(D_L07_00161BC8) = {
 #include "data_inc/l07/D_L07_00161BC8.inc"
 };
 
@@ -529,11 +529,11 @@ u32 suction_beam_sparks_reset_pending DATA_SECTION(D_L07_00161C00) =
 #include "data_inc/l07/D_L07_00161C00.inc"
     ;
 
-u32 scroll_phase DATA_SECTION(D_L07_00161C04) = 0;
+u32 suction_beam_scroll_phase DATA_SECTION(D_L07_00161C04) = 0;
 
-u32 row_start_phase DATA_SECTION(D_L07_00161C08) = 0;
+u32 suction_beam_row_phase DATA_SECTION(D_L07_00161C08) = 0;
 
-float row_phase_step_gp DATA_SECTION(D_L07_00161C0C) =
+float suction_beam_row_phase_step DATA_SECTION(D_L07_00161C0C) =
 #include "data_inc/l07/D_L07_00161C0C.inc"
     ;
 
@@ -561,10 +561,10 @@ float scene_trail_velocity_length DATA_SECTION(D_L07_00161D68) =
 #include "data_inc/l07/D_L07_00161D68.inc"
     ;
 
-float scene_trail_outer_spark_size DATA_SECTION(D_L07_00161D6C) =
+float umbris_scene_flame_orange_size DATA_SECTION(D_L07_00161D6C) =
 #include "data_inc/l07/D_L07_00161D6C.inc"
     ;
 
-u32 scene_trail_inner_spark_size[] DATA_SECTION(D_L07_00161D70) = {
+u32 umbris_scene_flame_white_size[] DATA_SECTION(D_L07_00161D70) = {
 #include "data_inc/l07/D_L07_00161D70.inc"
 };

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int Hero_TrySetMoveStateL11(int, int);
+extern int l11_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L11_POKITARU_HERO_IDLE_ANIMATION_H */

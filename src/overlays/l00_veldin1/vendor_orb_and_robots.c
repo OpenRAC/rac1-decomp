@@ -11,6 +11,7 @@
 #include "structs/hero.h"
 #include "game/moby/mobyutil.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
+#include "overlays/shared/draw_lists.h"
 #include "overlays/shared/follow_camera.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "asm_functions/shared_levels.h"
@@ -81,8 +82,8 @@ extern char help_stats_base[]; /* KEPT: the s16 13 after it is only reached from
 
 /* Clank, who waits beside the ship. In a cutscene the moby is hidden, as the scene has its own Clank. At the first
    visit the talk starts from anywhere (range 255). After that (gSpecialItems remembers that the level was seen, before
-   any talk) the hero must be within 3 of him, or 16 inside his cuboid. After step 4 of the talk the ship flies to level
-   1, Novalis. */
+   any talk) the hero must be within 6 of him, or 32 inside his cuboid: twice DialogState.range. After step 4 of the
+   talk the ship flies to level 1, Novalis. */
 void clank_cutscene_trigger_update(Moby *moby) {
     unsigned char *items;
     unsigned char *items_again; /* KEPT: the address is worked out twice */
@@ -182,7 +183,7 @@ void help_hints_update_l00(Moby *moby) {
         MoveUsage *records = help_records;
         if (records[HELP_RECORD_COMET_STRIKE].count == 0) {
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->comet_strike_cuboid)) {
-                if (usage_stats[USAGE_CROUCH_SWING].count == 0) {
+                if (usage_stats[USAGE_WRENCH_THROW].count == 0) {
                     help_request(HELP_COMET_STRIKE, HELP_RECORD_COMET_STRIKE);
                 }
             }
@@ -303,7 +304,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern float robot_beam_length SDATA(veldin1_robot_beam_length);
 extern int robot_beam_loops SDATA(veldin1_robot_beam_loops); /* of the animation, then it gives up */
 extern float veldin1_robot_beam_sweep_angle SDATA(veldin1_robot_beam_sweep_angle);
-extern float g_debug_camera[]; /* the place of the camera */
+extern float level_camera_pos[]; /* the place of the camera */
 extern CollisionHit coll_hit_result;
 extern LevelPath *level_paths[];
 extern float veldin1_zero_vec[] MACRO_ADDR;
@@ -344,7 +345,7 @@ void veldin_robot_enemy_update(Moby *moby) {
     if (gCheats[CHEAT_BIG_HEAD_ENEMIES] != 0) {
         update_joint_turn(moby, &vars->head, 2, frame_scale_sq * 0.03f, frame_scale_sq * 0.3f);
     }
-    if (moby->visible != 0 && fast_vec_dist(&moby->pos, g_debug_camera) < 27.0f) {
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, level_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
     }
@@ -670,7 +671,7 @@ void update_veldin_robot_effects(Moby *m) {
             data->mode = FLICKER_AT_PVARS_E0;
         }
     }
-    AddDrawCallback(draw_veldin_robot_effect_quad_r, m);
+    add_late_draw_callback(draw_veldin_robot_effect_quad_r, m);
 }
 extern float l00_veldin_robot_effect_quad_template_corners[][4];
 
@@ -692,7 +693,7 @@ void draw_veldin_robot_effect_quad(Moby *m) {
 
     qcopy(pos, &((VeldinRobotVars *)m->pvars)->flame_pos);
     pos[3] = 1.0f;
-    FastVecSub(forward, g_debug_camera, pos);
+    FastVecSub(forward, level_camera_pos, pos);
     vec_scale_to_length(forward, forward, 1.0f);
     FastVecCross(side, forward, &g_hero.gravity_dir);
     vec_scale_to_length(side, side, -1.0f);
@@ -772,7 +773,7 @@ void beam_slot_controller_update(Moby *moby) {
                 }
             }
             if (beam_count != 0) {
-                AddDrawCallback(draw_active_beam_slots, moby);
+                add_late_draw_callback(draw_active_beam_slots, moby);
             }
             break;
     }

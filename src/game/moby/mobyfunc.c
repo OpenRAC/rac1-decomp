@@ -45,7 +45,7 @@ Moby *CreateMoby(int oClass) {
     Moby *m;
 
     for (m = moby_instance_end; m < moby_instance_perm_end; m++) {
-        if (m->state >= MOBY_FREE && (unsigned int)world_update_time >= m->spawn_frame) {
+        if (m->state >= MOBY_FREE && (unsigned int)world_update_time >= m->free_until) {
             if (m->state == MOBY_LIST_END) {
                 m[1].state = MOBY_LIST_END;
             }
@@ -65,7 +65,7 @@ Moby *CreateMoby(int oClass) {
 extern unsigned char resident_class_slot_by_id[] NOT_SDA;
 
 extern MobyClass *moby_class_resources[];
-extern Moby *resident_object_pool MACRO_ADDR;
+extern Moby *moby_instances MACRO_ADDR;
 extern void update_moby_animation_state(Moby *);
 
 /* Clears a moby and makes it one of a class: the light and the bounds that all mobys start with, and what its class
@@ -87,9 +87,9 @@ void InitMobyInstance(void *moby, int oClass) {
     m->bounds_frame = 255;
     m->lod_dist = 255;
     m->oclass = oClass;
-    m->spawn_frame = 0x40404000000000L;
+    m->light = 0x40404000000000L;
     m->occlusion = 0x7F80;
-    index = ((char *)m - (char *)resident_object_pool) >> 8;
+    index = ((char *)m - (char *)moby_instances) >> 8;
     m->pose_key = index << 16;
     m->index = index;
     m->anim_trigger_count = 0;
@@ -160,7 +160,7 @@ void DeleteMoby(Moby *m) {
     } else {
         m->state = MOBY_FREE;
     }
-    m->spawn_frame = (long)(world_update_time + 2);
+    m->free_until = (long)(world_update_time + 2);
     update_moby_grids(m, NO_GRID_BOUNDS);
 }
 
@@ -186,7 +186,7 @@ void update_moby_animation_state(Moby *m) {
 }
 
 /* Plays the sound that goes with the sequence of a moby: stops the old one when the sequence wants another, and starts
-   the new one a frame later. */
+   the new one at a later call: advance_moby_animation asks for that every fourth frame. */
 void update_moby_voice(Moby *m) {
     if (m->sound_slot != NO_SOUND) {
         int slot = m->sound_slot;
@@ -276,7 +276,7 @@ void DetachManipulator(Moby *m, Manip *manip) {
 #define MOBY_BLEND_SLOTS 16
 extern Moby *moby_blend_slots[MOBY_BLEND_SLOTS]; /* who uses each kept pose */
 
-/* The place where the kept pose of a moby goes: the one it has, or a free one. -1 when all are taken. */
+/* The place where the kept pose of a moby goes: the first one that is free or its own. -1 when all are taken. */
 int find_moby_blend_slot(Moby *m) {
     int i = 0;
     Moby **slot = moby_blend_slots;
@@ -332,7 +332,7 @@ void get_moby_joint_places(Moby *m, int count, void *joints, char *out) {
     float scale;
 
     scale = m->scale * (1.0f / 1024.0f);
-    get_moby_joint_matrices_batch(m, count, joints, out);
+    get_moby_joint_places_in_model(m, count, joints, out);
     if (left > 0) {
         do {
             FastVecScale(place, place, scale);
@@ -446,7 +446,7 @@ void update_shadow_direction(void) {
 extern int moby_shadows_enabled MACRO_ADDR;
 extern union PacketCursor moby_shadow_tag_slot MACRO_ADDR;
 extern char moby_shadow_callback_label[];
-extern char graphics_setup_command_stream[];
+extern char shadow_command_stream[];
 
 /* Puts the shadows of the mobys into the list of what to send to the GS, as DmaMobyTextures does with the textures.
    Without shadows the place that was kept free for the jump does nothing.
@@ -471,7 +471,7 @@ void add_moby_shadows_to_chain(void) {
     moby_shadow_tag_slot.tag->vif0 = 0;
     moby_shadow_tag_slot.tag->vif1 = 0;
     build_shadow_command_stream();
-    draw_shadow_volumes(graphics_setup_command_stream);
+    draw_shadow_volumes(shadow_command_stream);
     g_render_packet_cursor.tag->tag = DMA_NEXT;
     g_render_packet_cursor.tag->addr = moby_shadow_tag_slot.addr + 16;
     g_render_packet_cursor.tag->vif0 = 0;
@@ -564,7 +564,7 @@ extern void ProcessMobyAnimData(void);
 
 extern char moby_draw_callback_label[];
 extern char moby_skin_callback_label[];
-extern int moby_word_fill_table_bytes MACRO_ADDR;
+extern int moby_glow_table_bytes MACRO_ADDR;
 
 /* After the mobys are drawn: their textures, their skins and their shadows. */
 void DrawMobysCleanUp(void) {
@@ -573,8 +573,8 @@ void DrawMobysCleanUp(void) {
     profile_draw_end(moby_draw_callback_label, 5);
     if (draw_config[DRAW_CONFIG_MOBY_LIGHT] != 0) {
         ProcessMobyAnimData();
-        if (moby_word_fill_table_bytes != 0) {
-            apply_moby_word_fill_table();
+        if (moby_glow_table_bytes != 0) {
+            apply_moby_glow_colors();
         }
     }
     profile_draw_end(moby_skin_callback_label, 3);
@@ -593,7 +593,7 @@ void DrawMobys(void) {
     DrawMobysSetup();
     if (moby_draw_enabled != 0) {
         InitMobyClassDists();
-        moby_anim_head = moby_proc((int)resident_object_pool, moby_anim_head, -1, 1);
+        moby_anim_head = moby_proc((int)moby_instances, moby_anim_head, -1, 1);
         if (g_render_packet_cursor.addr > vu1_chain_limit) {
             STUB_printf(vu_chain_overflow_message);
         }
@@ -603,32 +603,31 @@ void DrawMobys(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_0020E330);
 
-/* Puts four fields into one word of a render command: upper at bit 32, tail at 16, low at 8, middle at 0.
+/* Sets the light on a moby (Moby.light): the colour from bit 32 on, a row of the directional lights at bit 0, another
+   one at bit 8, and how much of that one at bit 16.
    KEPT: the same shifts in both branches.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/rendering/commands/pack_render_command_fields.c, PackRenderCommandFields. */
-void pack_render_command_fields(u64 *command_words, u64 upper_field, u64 middle_field, u64 low_field, u64 tail_field) {
-    int word;
-    if (middle_field) {
-        upper_field <<= 32;
-        low_field <<= 8;
-        tail_field <<= 16;
+void set_moby_light(Moby *moby, u64 color, u64 light, u64 second_light, u64 second_amount) {
+    if (light) {
+        color <<= 32;
+        second_light <<= 8;
+        second_amount <<= 16;
     } else {
-        upper_field <<= 32;
-        low_field <<= 8;
-        tail_field <<= 16;
+        color <<= 32;
+        second_light <<= 8;
+        second_amount <<= 16;
     }
     {
         u64 packed;
-        packed = upper_field | middle_field;
-        packed |= low_field;
-        packed |= tail_field;
-        word = 7;
-        command_words[word] = packed;
+        packed = color | light;
+        packed |= second_light;
+        packed |= second_amount;
+        moby->light = packed;
     }
 }
 
-/* get_moby_light_direction: from where the light falls on a moby. */
+/* get_moby_light_direction: which way the light on a moby goes, away from its source. */
 ASM_FUNC("asm/handwritten/text", func_0020E360);
 
 /* advance_moby_animation: before the update of a moby: moves its animation on by a frame. */

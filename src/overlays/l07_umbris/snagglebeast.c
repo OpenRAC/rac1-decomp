@@ -68,6 +68,11 @@
 #include "enums/ground_type.h"
 #include "structs/particle_data.h"
 #include "structs/suction_spark.h"
+
+/* The Snagglebeast has twins of two functions of the Suck Cannon. They work on its own beam (suction_beam_alpha), and
+   the project gives them the symbols of the first ones. */
+#define reset_snagglebeast_suction_beam suck_reset
+#define fade_snagglebeast_suction_beam suck_beam_queue_draw /* and has it drawn while it can be seen */
 extern int weapon_ammo_counts[];
 
 /* ---- Snagglebeast: drawing ---- */
@@ -247,7 +252,7 @@ enum SnagglebeastSound {
     SOUND_SHIELD = 15
 };
 
-extern LevelCuboid *l07_cuboids MACRO_ADDR;
+extern LevelCuboid *umbris_cuboids MACRO_ADDR;
 extern int hero_current_state;
 extern char voice_pool[];
 
@@ -294,16 +299,16 @@ void process_snagglebeast_damage(void *moby_, void *vars, void *info_) {
                     if (moby->next_seq != BEAST_ANIM_HURT) {
                         MobyBlendAnimation(moby, BEAST_ANIM_HURT, 0, random_int_between(10, 13));
                     }
-                    /* the state of a hero that the suction beam holds: lets go of him, here and below */
+                    /* the state of a hero that the suction beam holds: lets go of them, here and below */
                     if (hero_current_state == HERO_STATE_BEAM_HELD) {
                         HeroEnterMoveState(HERO_STATE_IDLE, 1);
                     }
                     if (data->checkpoint_cuboid != -1) {
-                        set_moby_dialogue_record_value(moby, 1);
+                        set_moby_map_point_state(moby, 1);
                         SetDeathBits(moby, 0, -1);
                         mission_set_done(moby->mission);
-                        set_checkpoint(&l07_cuboids[data->checkpoint_cuboid].pos,
-                                       &l07_cuboids[data->checkpoint_cuboid].rot);
+                        set_checkpoint(&umbris_cuboids[data->checkpoint_cuboid].pos,
+                                       &umbris_cuboids[data->checkpoint_cuboid].rot);
                     }
                     moby->state = SNAGGLEBEAST_DIES;
                 } else {
@@ -327,8 +332,8 @@ void process_snagglebeast_damage(void *moby_, void *vars, void *info_) {
                             HeroEnterMoveState(HERO_STATE_IDLE, 1);
                         }
                         if (moby->next_seq != BEAST_ANIM_HURT) {
-                            int a = random_int_between(0, 2);
-                            MobyBlendAnimation(moby, BEAST_ANIM_HURT, a, random_int_between(20, 22));
+                            int frame = random_int_between(0, 2);
+                            MobyBlendAnimation(moby, BEAST_ANIM_HURT, frame, random_int_between(20, 22));
                         }
                         data->shield_size = 0.0f;
                         data->shield_mode = SHIELD_GROWS;
@@ -382,22 +387,23 @@ extern int follow_path_v(void *, void *, int, float, void *, void *, void *) __a
 /* Finds the next point on the way to a place, round the walls and the open pits. If there is no way, it tries one to
    the waypoint near the chase path's point nearest to the place, and then takes the waypoint nearest to itself. */
 void select_snagglebeast_chase_waypoint(Moby *m, SnagglebeastVars *vars, void *goal, void *out) {
-    float v[8];
-    void *r = collect_snagglebeast_navigation_ids(m, vars, v);
-    if (follow_path_v(v, r, vars->waypoint_path, 0.0f, &m->pos, goal, out))
+    float walls[8];
+    void *wall_count = collect_snagglebeast_navigation_ids(m, vars, walls);
+    if (follow_path_v(walls, wall_count, vars->waypoint_path, 0.0f, &m->pos, goal, out))
         return;
     {
         int i = select_point_index_by_distance(goal, umbris_paths[vars->chase_path], 0.0f);
         int j = select_point_index_by_distance(&UMBRIS_PATH(vars->chase_path)->points[i],
                                                umbris_paths[vars->waypoint_path], 0.0f);
-        if (follow_path_v(v, r, vars->waypoint_path, 0.0f, &m->pos, &UMBRIS_PATH(vars->waypoint_path)->points[j], out))
+        if (follow_path_v(walls, wall_count, vars->waypoint_path, 0.0f, &m->pos,
+                          &UMBRIS_PATH(vars->waypoint_path)->points[j], out))
             return;
         i = select_point_index_by_distance(&m->pos, umbris_paths[vars->waypoint_path], 0.0f);
         qcopy(out, &UMBRIS_PATH(vars->waypoint_path)->points[i]);
     }
 }
 extern Hero g_hero NOT_SDA;
-/* Where the suction attack holds the hero, and his yaw there (assumed). Hero has no names for them. */
+/* Where the suction attack holds the hero, and their yaw there (assumed). Hero has no names for them. */
 #define HERO_HELD_POS STRUCT_OFFSET(&g_hero, 0x1D30, Vec4)
 #define HERO_HELD_YAW(hero) STRUCT_OFFSET(hero, 0x1D48, f32)
 extern float g_frame_time_sq MACRO_ADDR;
@@ -409,8 +415,8 @@ extern CollisionHit umbris_coll_hit;
 extern void MobySpringTurn_v(void *moby, float target, float *vel, float k, float d,
                              float max) __asm__("func_L00_002592B0");
 
-/* Walks towards a place and turns to the hero when it is there. A bridge plate below it starts to shake; the middle
-   plate also pulls it to its centre and makes the whole bridge fall. */
+/* Walks towards a place and turns to the hero when it is there. A bridge plate below it tips a little; the middle plate
+   also pulls it to its centre and makes the whole bridge fall. */
 int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *goal, float *next, float near) {
     float v[4];
     char *mp = (char *)&m->pos;
@@ -418,7 +424,7 @@ int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *go
     int r = WALK_ARRIVED;
     LevelPath *path = UMBRIS_PATH(vars->chase_path);
     if (near < d) {
-        r = ClassifyTargetInCone(m, &vars->walk, next, &vars->move);
+        r = walk_moby_to_place(m, &vars->walk, next, &vars->move);
         if (r & WALK_BLOCKED) {
             int i = select_point_index_by_distance(mp, path, 0.0f);
             FastVecSub(v, &path->points[i], mp);
@@ -490,13 +496,13 @@ int start_snagglebeast_turn_toward_target(Moby *m, SnagglebeastVars *vars, float
            animation. SNAGGLEBEAST_TURNS then changes it. */
         if (fast_atan2(goal[0] - m->pos.x, goal[1] - m->pos.y) < 0.0f) {
             if (m->next_seq != BEAST_ANIM_TURNS_RIGHT) {
-                int r = random_int_between(0, 1);
-                MobyBlendAnimation(m, BEAST_ANIM_TURNS_RIGHT, r, random_int_between(15, 20));
+                int frame = random_int_between(0, 1);
+                MobyBlendAnimation(m, BEAST_ANIM_TURNS_RIGHT, frame, random_int_between(15, 20));
             }
         } else {
             if (m->next_seq != BEAST_ANIM_TURNS_LEFT) {
-                int r = random_int_between(0, 1);
-                MobyBlendAnimation(m, BEAST_ANIM_TURNS_LEFT, r, random_int_between(15, 20));
+                int frame = random_int_between(0, 1);
+                MobyBlendAnimation(m, BEAST_ANIM_TURNS_LEFT, frame, random_int_between(15, 20));
             }
         }
         m->state = SNAGGLEBEAST_TURNS;
@@ -564,7 +570,7 @@ extern void configure_timed_point_light_v(void *, void *, int, void *, short, un
 
 extern float update_snagglebeast_suction_beam(void *, void *);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
@@ -572,9 +578,9 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
 extern void draw_and_probe_snagglebeast_pillar_attack();
 
 extern char umbris_camera_pos[];
-extern Moby *level_mobys MACRO_ADDR;
-/* KEPT: level_mobys[n] adds the two the other way round in some places. */
-#define LEVEL_MOBY(n) ((Moby *)((char *)level_mobys + ((n) << 8)))
+extern Moby *umbris_mobys MACRO_ADDR;
+/* KEPT: umbris_mobys[n] adds the two the other way round in some places. */
+#define LEVEL_MOBY(n) ((Moby *)((char *)umbris_mobys + ((n) << 8)))
 extern ItemDef umbris_item_defs[];
 extern int snagglebeast_ammo_items[][4]; /* a row for each weapon that can lose ammo, its item first; -1 ends */
 
@@ -742,7 +748,7 @@ void snagglebeast_update(Moby *m) {
         d->hud_value += 15;
     /* While it does not suck, what is left of the suction beam fades out. */
     if (m->state != SNAGGLEBEAST_SUCKS && m->state != SNAGGLEBEAST_STARTS)
-        suck_beam_queue_draw((int)m);
+        fade_snagglebeast_suction_beam((int)m);
     if (d->shield_mode == SHIELD_GROWS) {
         if (d->voice == -1)
             d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, (int)m);
@@ -818,7 +824,7 @@ void snagglebeast_update(Moby *m) {
             d->exit_goal = -1;
             d->hud_element = -1;
             d->start_waypoint = select_point_index_by_distance(&m->pos, umbris_paths[d->waypoint_path], 0.0f);
-            suck_reset(m);
+            reset_snagglebeast_suction_beam(m);
             m->scale *= 1.75f;
             d->wants_suction = 0;
             d->walk.walk_angle = DEG(100);
@@ -829,9 +835,9 @@ void snagglebeast_update(Moby *m) {
         case SNAGGLEBEAST_WAITS:
             if (m->anim_flags & MOBY_ANIM_LOOPED) {
                 if (m->next_seq != (rand() & 1)) {
-                    int r1 = rand() & 1;
-                    int r2 = random_int_between(0, 15);
-                    MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
+                    int anim = rand() & 1;
+                    int frame = random_int_between(0, 15);
+                    MobyBlendAnimation(m, anim, frame, random_int_between(30, 42));
                 }
             }
             if (fast_dec_timer(&d->phase_timer)) {
@@ -839,8 +845,8 @@ void snagglebeast_update(Moby *m) {
                     d->phase = 0;
                     d->phase_timer = 0;
                     if (m->next_seq != BEAST_ANIM_SWEEPS) {
-                        int r = random_int_between(0, 2);
-                        MobyBlendAnimation(m, BEAST_ANIM_SWEEPS, r, random_int_between(18, 20));
+                        int frame = random_int_between(0, 2);
+                        MobyBlendAnimation(m, BEAST_ANIM_SWEEPS, frame, random_int_between(18, 20));
                     }
                     m->state = SNAGGLEBEAST_SWEEPS;
                 }
@@ -849,8 +855,8 @@ void snagglebeast_update(Moby *m) {
                     if (m->state != SNAGGLEBEAST_CHASES || random_integer_below(4) == 0) {
                         d->phase = 0;
                         if (m->next_seq != BEAST_ANIM_STOMPS) {
-                            int r = random_int_between(0, 9);
-                            MobyBlendAnimation(m, BEAST_ANIM_STOMPS, r, random_int_between(20, 40));
+                            int frame = random_int_between(0, 9);
+                            MobyBlendAnimation(m, BEAST_ANIM_STOMPS, frame, random_int_between(20, 40));
                         }
                         m->state = SNAGGLEBEAST_STOMPS;
                         m->anim_speed = 1.0f;
@@ -858,8 +864,8 @@ void snagglebeast_update(Moby *m) {
                 }
                 if (may_suck) {
                     if (m->next_seq != BEAST_ANIM_SUCKS) {
-                        int r = random_int_between(0, 2);
-                        MobyBlendAnimation(m, BEAST_ANIM_SUCKS, r, random_int_between(15, 25));
+                        int frame = random_int_between(0, 2);
+                        MobyBlendAnimation(m, BEAST_ANIM_SUCKS, frame, random_int_between(15, 25));
                     }
                     d->phase = 0;
                     d->attack_reach = 0.0f;
@@ -870,16 +876,16 @@ void snagglebeast_update(Moby *m) {
                 }
                 if (may_throw) {
                     if (m->next_seq != BEAST_ANIM_THROWS) {
-                        int r = random_int_between(0, 2);
-                        MobyBlendAnimation(m, BEAST_ANIM_THROWS, r, random_int_between(17, 25));
+                        int frame = random_int_between(0, 2);
+                        MobyBlendAnimation(m, BEAST_ANIM_THROWS, frame, random_int_between(17, 25));
                     }
                     m->state = SNAGGLEBEAST_THROWS;
                 }
             }
             if (wants_chase && m->state != SNAGGLEBEAST_SUCKS) {
                 if (m->next_seq != BEAST_ANIM_RUNS) {
-                    int r = random_int_between(0, 4);
-                    MobyBlendAnimation(m, BEAST_ANIM_RUNS, r, random_int_between(20, 30));
+                    int frame = random_int_between(0, 4);
+                    MobyBlendAnimation(m, BEAST_ANIM_RUNS, frame, random_int_between(20, 30));
                 }
                 m->anim_speed = 1.5f;
                 d->chase_frame = 0;
@@ -899,13 +905,13 @@ void snagglebeast_update(Moby *m) {
                              g_frame_time * DEG(120));
             if (FastDiffRots(m->rot.z, rot) > g_frame_time * DEG(10)) {
                 if (m->next_seq != BEAST_ANIM_TURNS_AND_THROWS) {
-                    int r = random_int_between(0, 1);
-                    MobyBlendAnimation(m, BEAST_ANIM_TURNS_AND_THROWS, r, random_int_between(15, 22));
+                    int frame = random_int_between(0, 1);
+                    MobyBlendAnimation(m, BEAST_ANIM_TURNS_AND_THROWS, frame, random_int_between(15, 22));
                 }
             } else {
                 if (m->next_seq != BEAST_ANIM_THROWS) {
-                    int r = random_int_between(0, 1);
-                    MobyBlendAnimation(m, BEAST_ANIM_THROWS, r, random_int_between(15, 22));
+                    int frame = random_int_between(0, 1);
+                    MobyBlendAnimation(m, BEAST_ANIM_THROWS, frame, random_int_between(15, 22));
                 }
             }
             if (m->seq == BEAST_ANIM_THROWS || m->seq == BEAST_ANIM_TURNS_AND_THROWS)
@@ -930,7 +936,7 @@ void snagglebeast_update(Moby *m) {
                 d->phase += 1;
                 qcopy(&va, &m->pos);
                 d->turn_vel = 0.0f;
-                /* The ring hits the hero with a damage of 1 when it passes him, unless he is above it. */
+                /* The ring hits the hero with a damage of 1 when it passes them, unless they are above it. */
                 spawn_shock_wave((int)m, &va, 58, 1.0f, 25.0f, 2.0f, g_frame_time * 8.0f, 1.0f);
                 moby_point_position(m, (d->phase & 1) + 5, &va);
                 configure_timed_point_light_v(m, d, 1, &va, scale_ticks(30), 0x800060FF, 0, 10.0f);
@@ -959,9 +965,9 @@ void snagglebeast_update(Moby *m) {
                 }
                 m->anim_speed = 1.0f;
                 if (m->next_seq != (rand() & 1)) {
-                    int r1 = rand() & 1;
-                    int r2 = random_int_between(0, 15);
-                    MobyBlendAnimation(m, r1, r2, random_int_between(30, 42));
+                    int anim = rand() & 1;
+                    int frame = random_int_between(0, 15);
+                    MobyBlendAnimation(m, anim, frame, random_int_between(30, 42));
                 }
                 m->state = SNAGGLEBEAST_WAITS;
             }
@@ -997,12 +1003,12 @@ void snagglebeast_update(Moby *m) {
                     }
                     FastVecSub(&vc, &vc, &vh);
                     vc.f[2] = 0.0f;
-                    /* ve, the start: 8 from the target towards the boss, and 4 to the side behind him */
+                    /* ve, the start: 8 from the target towards the boss, and 4 to the side behind them */
                     vec_scale_to_length(&ve, &vb, 8.0f);
                     vec_scale_to_length(&vc, &vc, 4.0f);
                     FastVecAdd(&ve, &ve, &va);
                     FastVecSub(&ve, &ve, &vc);
-                    /* vc, the end: 2 from the target away from the boss, and 8 to the side that he faces */
+                    /* vc, the end: 2 from the target away from the boss, and 8 to the side that they face */
                     vec_scale_to_length(&vc, &vc, 8.0f);
                     FastVecAdd(&vc, &vc, &va);
                     vec_scale_to_length(&vb, &vb, 2.0f);
@@ -1082,8 +1088,8 @@ void snagglebeast_update(Moby *m) {
                 d->turn_target_fixed = 1;
                 qcopy(&d->turn_target, &va);
                 if (m->next_seq != BEAST_ANIM_TURNS_RIGHT) {
-                    int r = random_int_between(0, 1);
-                    MobyBlendAnimation(m, BEAST_ANIM_TURNS_RIGHT, r, random_int_between(15, 22));
+                    int frame = random_int_between(0, 1);
+                    MobyBlendAnimation(m, BEAST_ANIM_TURNS_RIGHT, frame, random_int_between(15, 22));
                 }
                 m->state = SNAGGLEBEAST_TURNS;
             } else {
@@ -1121,8 +1127,8 @@ void snagglebeast_update(Moby *m) {
                         d->phase_timer = 0;
                         m->anim_speed = 1.0f;
                         if (m->next_seq != BEAST_ANIM_SWEEPS) {
-                            int r = random_int_between(0, 2);
-                            MobyBlendAnimation(m, BEAST_ANIM_SWEEPS, r, random_int_between(20, 25));
+                            int frame = random_int_between(0, 2);
+                            MobyBlendAnimation(m, BEAST_ANIM_SWEEPS, frame, random_int_between(20, 25));
                         }
                         m->state = SNAGGLEBEAST_SWEEPS;
                     }
@@ -1130,8 +1136,8 @@ void snagglebeast_update(Moby *m) {
                     if (may_stomp) {
                         d->phase = 0;
                         if (m->next_seq != BEAST_ANIM_STOMPS) {
-                            int r = random_int_between(0, 5);
-                            MobyBlendAnimation(m, BEAST_ANIM_STOMPS, r, random_int_between(20, 40));
+                            int frame = random_int_between(0, 5);
+                            MobyBlendAnimation(m, BEAST_ANIM_STOMPS, frame, random_int_between(20, 40));
                         }
                         m->state = SNAGGLEBEAST_STOMPS;
                         m->anim_speed = 1.0f;
@@ -1148,8 +1154,8 @@ void snagglebeast_update(Moby *m) {
                     if (may_suck) {
                         m->anim_speed = 1.0f;
                         if (m->next_seq != BEAST_ANIM_SUCKS) {
-                            int r = random_int_between(0, 2);
-                            MobyBlendAnimation(m, BEAST_ANIM_SUCKS, r, random_int_between(20, 25));
+                            int frame = random_int_between(0, 2);
+                            MobyBlendAnimation(m, BEAST_ANIM_SUCKS, frame, random_int_between(20, 25));
                         }
                         d->phase = 0;
                         d->attack_reach = 0.0f;
@@ -1215,8 +1221,8 @@ void snagglebeast_update(Moby *m) {
                 qzero(&d->move);
                 if (m->next_seq != d->seq_after_turn) {
                     int anim = d->seq_after_turn;
-                    int r = random_int_between(0, 2);
-                    MobyBlendAnimation(m, anim, r, random_int_between(15, 27));
+                    int frame = random_int_between(0, 2);
+                    MobyBlendAnimation(m, anim, frame, random_int_between(15, 27));
                 }
                 m->state = d->state_after_turn;
             }
@@ -1258,19 +1264,19 @@ void snagglebeast_update(Moby *m) {
                     FallSceneVars *scene1 = (FallSceneVars *)LEVEL_MOBY(d->fall_scenes[k])->pvars;
                     FallSceneVars *scene2 = (FallSceneVars *)LEVEL_MOBY(d->fall_scenes[k2])->pvars;
                     if (scene1->hero_point != -1 && scene2->hero_point != -1) {
-                        float d1 = vec_distance_xy(&g_hero.motion.pos, &l07_cuboids[scene1->hero_point].pos);
+                        float d1 = vec_distance_xy(&g_hero.motion.pos, &umbris_cuboids[scene1->hero_point].pos);
                         int sel;
-                        if (vec_distance_xy(&g_hero.motion.pos, &l07_cuboids[scene2->hero_point].pos) < d1) {
+                        if (vec_distance_xy(&g_hero.motion.pos, &umbris_cuboids[scene2->hero_point].pos) < d1) {
                             sel = scene2->hero_point;
                             k = k2;
                         } else {
                             sel = scene1->hero_point;
                         }
-                        m->rot.z =
-                            fast_atan2(l07_cuboids[sel].pos.f[0] - m->pos.x, l07_cuboids[sel].pos.f[1] - m->pos.y);
+                        m->rot.z = fast_atan2(umbris_cuboids[sel].pos.f[0] - m->pos.x,
+                                              umbris_cuboids[sel].pos.f[1] - m->pos.y);
                     }
                 }
-                level_mobys[d->fall_scenes[k]].command = CAMERA_TRIGGER_STARTS;
+                umbris_mobys[d->fall_scenes[k]].command = CAMERA_TRIGGER_STARTS;
             }
             break;
         }
@@ -1332,11 +1338,11 @@ void snagglebeast_update(Moby *m) {
                         if (m->next_seq != BEAST_ANIM_LAST_FALL)
                             MobyBlendAnimation(m, BEAST_ANIM_LAST_FALL, 0, random_int_between(10, 13));
                         if (d->checkpoint_cuboid != -1) {
-                            set_moby_dialogue_record_value(m, 1);
+                            set_moby_map_point_state(m, 1);
                             SetDeathBits(m, 0, -1);
                             mission_set_done(m->mission);
-                            set_checkpoint(&l07_cuboids[d->checkpoint_cuboid].pos,
-                                           &l07_cuboids[d->checkpoint_cuboid].rot);
+                            set_checkpoint(&umbris_cuboids[d->checkpoint_cuboid].pos,
+                                           &umbris_cuboids[d->checkpoint_cuboid].rot);
                         }
                         m->state = SNAGGLEBEAST_DIES;
                     } else {
@@ -1394,7 +1400,7 @@ void snagglebeast_update(Moby *m) {
                 qcopy(&m->pos, &d->turn_target);
                 m->rot.z = d->turn_target.f[3];
                 if (d->fall_scenes[d->pit] != -1) {
-                    level_mobys[d->fall_scenes[d->pit]].command = CAMERA_TRIGGER_OFF;
+                    umbris_mobys[d->fall_scenes[d->pit]].command = CAMERA_TRIGGER_OFF;
                 }
                 m->anim_speed = 1.5f;
                 m->command += 1;
@@ -1428,7 +1434,7 @@ void snagglebeast_update(Moby *m) {
                     Hero *g = &g_hero;
                     d->hero_caught = 1;
                     if (g->state.current != HERO_STATE_BEAM_HELD) {
-                        /* here attack_start is where he is held now, and attack_end where he is lifted to */
+                        /* here attack_start is where they are held now, and attack_end where they are lifted to */
                         qcopy(&d->attack_start, &g_hero.motion.pos);
                         qcopy(&d->attack_end, &g_hero.motion.pos);
                         if (m->pos.z < g->motion.pos.f[2]) {
@@ -1436,7 +1442,7 @@ void snagglebeast_update(Moby *m) {
                         } else {
                             d->attack_end.f[2] = m->pos.z + 2.0f;
                         }
-                        /* the state in which the beam holds him: he has no control and does not move by himself */
+                        /* the state in which the beam holds them: they have no control and do not move by themselves */
                         HeroEnterMoveState(HERO_STATE_BEAM_HELD, 1);
                         d->phase = 0;
                         d->ammo_path_distance = 20.0f;
@@ -1474,7 +1480,7 @@ void snagglebeast_update(Moby *m) {
                         d->voice = -1;
                         m->state = SNAGGLEBEAST_WAITS;
                     } else {
-                        /* The ammo of one weapon after the other flies out of him, a pickup a frame: up to
+                        /* The ammo of one weapon after the other flies out of them, a pickup a frame: up to
                            8 of the same size, and the first also has what is left over. The weapon is empty then. */
                         int amount = umbris_item_defs[item].min_ammo_drop;
                         int rest;
@@ -1513,7 +1519,7 @@ void snagglebeast_update(Moby *m) {
                                 pidx = select_point_index_by_distance(&g_hero.motion.pos, path, 0.0f);
                                 do {
                                     d->ammo_path_distance += 10.0f;
-                                    Spline_AdvanceByDistance_v(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
+                                    sample_path_v(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
                                     d1 = vec_distance_xy(&g_hero.motion.pos, &ve);
                                     d2 = vec_distance_xy(&m->pos, &ve);
                                 } while (d1 < 8.0f || d2 < 12.0f);
@@ -1566,8 +1572,8 @@ void snagglebeast_update(Moby *m) {
             if (may_throw) {
                 d->suction_cooldown = scale_ticks(30);
                 if (m->next_seq != BEAST_ANIM_THROWS) {
-                    int r = random_int_between(0, 2);
-                    MobyBlendAnimation(m, BEAST_ANIM_THROWS, r, random_int_between(16, 25));
+                    int frame = random_int_between(0, 2);
+                    MobyBlendAnimation(m, BEAST_ANIM_THROWS, frame, random_int_between(16, 25));
                 }
                 stop_snagglebeast_suction_beam((int)m);
                 {
@@ -1684,7 +1690,7 @@ void snagglebeast_update(Moby *m) {
                                   -1, 0);
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 if (d->reward_moby != -1)
-                    infobot_appear(&level_mobys[d->reward_moby]);
+                    infobot_appear(&umbris_mobys[d->reward_moby]);
                 m->state = SNAGGLEBEAST_IS_GONE;
                 m->pos.z = 20.0f;
             }
@@ -1724,9 +1730,9 @@ void snagglebeast_update(Moby *m) {
 extern s32 depth_buffer_address MACRO_ADDR;
 typedef float SuctionVec[4] __attribute__((aligned(16)));
 
-extern float scroll_phase SDATA(scroll_phase);
-extern float row_start_phase SDATA(row_start_phase);
-extern float row_phase_step_gp SDATA(row_phase_step_gp);
+extern float suction_beam_scroll_phase SDATA(suction_beam_scroll_phase);
+extern float suction_beam_row_phase SDATA(suction_beam_row_phase);
+extern float suction_beam_row_phase_step SDATA(suction_beam_row_phase_step);
 extern short suction_beam_alpha[];
 
 #define SUCTION_POINTS 10
@@ -1757,20 +1763,20 @@ void draw_snagglebeast_suction_beam(void) {
     packet.tex1 = GS_TEX1_SMOOTH;
     packet.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
     packet.clamp = GS_CLAMP_REPEAT;
-    phase = scroll_phase;
-    scroll_phase += 0.001f;
-    if (scroll_phase > 7.0f)
-        scroll_phase -= 7.0f;
+    phase = suction_beam_scroll_phase;
+    suction_beam_scroll_phase += 0.001f;
+    if (suction_beam_scroll_phase > 7.0f)
+        suction_beam_scroll_phase -= 7.0f;
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(1) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     phase_step = 0.3f;
     phase += phase_step;
     column_step = 0.05f;
     VU1_addGSregister(GS_REG_ZBUF, (depth_buffer_address >> 13) | GS_DEPTH_24_BITS | GS_DEPTH_NOT_WRITTEN);
     for (row = 1; row < SUCTION_POINTS; row++) {
-        row_phase = row_start_phase;
-        row_start_phase += row_phase_step_gp;
-        if (row_start_phase > 7.0f)
-            row_start_phase -= 7.0f;
+        row_phase = suction_beam_row_phase;
+        suction_beam_row_phase += suction_beam_row_phase_step;
+        if (suction_beam_row_phase > 7.0f)
+            suction_beam_row_phase -= 7.0f;
         for (column = 0; column < SUCTION_CORNERS; column++) {
             qcopy(packet.corner[0], suction_beam_rings[row][column]);
             qcopy(packet.corner[1], suction_beam_rings[row][(column + 1) % SUCTION_CORNERS]);
@@ -1856,7 +1862,7 @@ void build_snagglebeast_suction_beam(char *moby, void *anchor) {
         FastVecAdd(suction_beam_points[i], suction_beam_previous_points[i], step);
         suction_beam_alpha[i] = 0;
     }
-    clear_u64_value(suction_beam_sway_from);
+    clear_vector(suction_beam_sway_from);
     c.q = 0;
     d.q = 0;
     c.f[2] = 0.1f;
@@ -1866,7 +1872,7 @@ void build_snagglebeast_suction_beam(char *moby, void *anchor) {
     r = random_angle_radians();
     rotate_vector_around_axis(suction_beam_sway_to, pc, pd, r);
     suction_beam_sway_angle = r;
-    row_phase_step_gp = 0.006f;
+    suction_beam_row_phase_step = 0.006f;
     suction_beam_timer = 0;
     suction_beam_wobble_phase = 0.0f;
     if (suction_beam_sparks_reset_pending != 0) {
@@ -2100,7 +2106,7 @@ float update_snagglebeast_suction_beam(void *moby, void *mouth) {
                         }
                     }
                     qcopy(old_piece, suction_beam_points[j]);
-                    clear_u64_value(wanted);
+                    clear_vector(wanted);
                     q = spawn_drifting_glow_particle(old_piece, 0.0f, 1.0f, 1.0f, 6, wanted,
                                                      random_float_between(60000.0f, 180000.0f), 0x7F404040);
                     suction_beam_sparks[k].part = q;
@@ -2199,7 +2205,7 @@ void stop_snagglebeast_suction_beam(int moby) {
 
     suction_beam_reset_pending = 1;
     suction_beam_sparks_reset_pending = 1;
-    row_phase_step_gp = row_phase_step_gp * 0.5f;
+    suction_beam_row_phase_step = suction_beam_row_phase_step * 0.5f;
     Moby_PlaySound(SOUND_SUCTION_ENDS, 0, moby);
     for (i = 0; i < SUCTION_SPARKS; i++) {
         part = suction_beam_sparks[i].part;
@@ -2217,9 +2223,9 @@ void stop_snagglebeast_suction_beam(int moby) {
             part->timer = 70;
         }
     }
-    suck_beam_queue_draw(moby);
+    fade_snagglebeast_suction_beam(moby);
 }
-extern Vec4 l07_sphere_collision_resolved_center;
+extern Vec4 umbris_coll_resolved_pos;
 extern Moby *umbris_coll_hit_moby NOT_SDA; /* the moby that the last collision test touched, 0 none */
 
 /* ---- Homing mine ---- */
@@ -2278,7 +2284,7 @@ void HomingMineUpdate(void *moby_) {
     if (vars == 0)
         return;
 
-    /* the hero, however far he is, or a Decoy or a Morph-o-Ray chicken that is nearer than 8 */
+    /* the hero, however far they are, or a Decoy or a Morph-o-Ray chicken that is nearer than 8 */
     FindNearestTargetMoby(moby, &target, 8.0f);
     if (moby->visible && fast_vec_dist(&moby->pos, umbris_camera_pos) < 27.0f) {
         set_ground_height_band(moby);
@@ -2289,7 +2295,7 @@ void HomingMineUpdate(void *moby_) {
     ComputeHitResponse(moby, hit, health, 0, &touching, 0, 0, 4);
     if (touching >= HIT_RESULT_HIT && hit != 0 && ((Moby *)hit->source)->oclass != MOBY_CLASS_HOMING_MINE &&
         ((Moby *)hit->source)->oclass != CLASS_869 && ((Moby *)hit->source)->oclass != MOBY_CLASS_MINE_GROUP) {
-        clear_u64_value(dir.f);
+        clear_vector(dir.f);
         spawn_explosion(moby, &dir, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, 2, 7.0f, 0, 1, -1, 0);
         SetDeathBits(moby, 0, -1);
         DeleteMoby(moby);
@@ -2369,7 +2375,7 @@ void HomingMineUpdate(void *moby_) {
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.55f;
             if (coll_sphere(0.55f, &probe, 0, moby)) {
-                FastVecSub(&push, &l07_sphere_collision_resolved_center, &probe);
+                FastVecSub(&push, &umbris_coll_resolved_pos, &probe);
                 FastVecAdd(&moby->pos, &moby->pos, &push);
             }
             if (!fast_dec_timer(&vars->timeout))
@@ -2443,7 +2449,7 @@ void diving_mine_update(struct Moby *moby) {
                 break;
             }
             moby->flags |= MOBY_IS_TARGET;
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
             qcopy(&vars->home, &moby->pos);
             moby->rot.y = 0.0f;
             moby->rot.z = fast_atan2(vars->goal.f[0] - moby->pos.x, vars->goal.f[1] - moby->pos.y);
@@ -2521,7 +2527,7 @@ void diving_mine_update(struct Moby *moby) {
             qcopy(&probe, &moby->pos);
             probe.f[2] += 0.55f;
             if (coll_sphere(0.55f, &probe, 0, moby)) {
-                FastVecSub(&push, &l07_sphere_collision_resolved_center, &probe);
+                FastVecSub(&push, &umbris_coll_resolved_pos, &probe);
                 FastVecAdd(&moby->pos, &moby->pos, &push);
             }
             /* BUG: never true. The time is set to 600 ticks at the dive, but nothing counts it down in a live mine. */
@@ -2672,16 +2678,16 @@ void machinegun_turret_update_l07(Moby *moby) {
     switch (moby->state) {
         case TURRET_STARTS:
             if (data->from_moby != -1) {
-                float a = fast_atan2(level_mobys[data->from_moby].pos.x - moby->pos.x,
-                                     level_mobys[data->from_moby].pos.y - moby->pos.y);
+                float a = fast_atan2(umbris_mobys[data->from_moby].pos.x - moby->pos.x,
+                                     umbris_mobys[data->from_moby].pos.y - moby->pos.y);
                 data->start = a;
                 if (a < 0.0f) {
                     data->start = a + DEG(360);
                 }
             }
             if (data->to_moby != -1) {
-                float b = fast_atan2(level_mobys[data->to_moby].pos.x - moby->pos.x,
-                                     level_mobys[data->to_moby].pos.y - moby->pos.y);
+                float b = fast_atan2(umbris_mobys[data->to_moby].pos.x - moby->pos.x,
+                                     umbris_mobys[data->to_moby].pos.y - moby->pos.y);
                 data->end = b;
                 if (b < 0.0f) {
                     data->end = b + DEG(360);

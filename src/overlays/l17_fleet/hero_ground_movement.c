@@ -36,6 +36,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
 #include "enums/hero_anim.h"
@@ -65,24 +66,24 @@ extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int fleet_frame_count MACRO_ADDR;
 
-extern int l17_look_usage_event_count SDATA(l17_look_usage_event_count);
-extern unsigned char *fleet_water_patches MACRO_ADDR;
-extern int fleet_water_patch_count MACRO_ADDR;
+extern int fleet_look_stat_count SDATA(fleet_look_stat_count);
+extern unsigned char *fleet_pool_draw_tiles MACRO_ADDR;
+extern int fleet_pool_draw_count MACRO_ADDR;
 extern CameraSystem l17_camera;
 
-extern int *nearby_moby_query_results[];
+extern int *fleet_coll_sphere_moby_hits[];
 extern ItemDef fleet_item_defs[];
 extern struct HeroEase fleet_hero_joint_eases[];
 extern float fleet_hero_lean_angles[];
 extern HeroAttack fleet_attack_records[];
 extern HeroSpeedStep fleet_hero_speed_steps[];
-extern float l17_swim_speed_scale_by_animation_frame[];
-extern float ledge_shimmy_planar_speed_by_frame[];
-extern float alt_ledge_shimmy_speed_by_frame[];
+extern float fleet_hero_swim_speed_by_frame[];
+extern float fleet_hero_ledge_shimmy_speeds[];
+extern float fleet_clank_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
 void l17_hero_update_movement(void) {
@@ -91,21 +92,21 @@ void l17_hero_update_movement(void) {
 #define attack_records fleet_attack_records
 #define camera_yaw fleet_camera_yaw
 #define clip_hero_velocity_against_probed_surfaces l06_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits nearby_moby_query_results
+#define coll_sphere_moby_hits fleet_coll_sphere_moby_hits
 #define gCameraLvl l17_camera
 #define hero_idle_sequence l17_hero_idle_sequence
 #define hero_joint_eases fleet_hero_joint_eases
 #define hero_speed_steps fleet_hero_speed_steps
 #define item_defs fleet_item_defs
-#define l00_alt_ledge_shimmy_speed_by_frame alt_ledge_shimmy_speed_by_frame
-#define l00_ledge_shimmy_planar_speed_by_frame ledge_shimmy_planar_speed_by_frame
-#define l00_swim_speed_scale_by_animation_frame l17_swim_speed_scale_by_animation_frame
-#define level_frame_counter fleet_frame_count
-#define look_usage_stat_update_count l17_look_usage_event_count
-#define veldin1_hero_spline_tilt fleet_hero_lean_angles
-#define veldin1_look_stat_timer fleet_look_stat_timer
-#define water_patch_count fleet_water_patch_count
-#define water_patches fleet_water_patches
+#define clank_ledge_shimmy_speeds fleet_clank_ledge_shimmy_speeds
+#define hero_ledge_shimmy_speeds fleet_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame fleet_hero_swim_speed_by_frame
+#define level_frame_count fleet_frame_count
+#define look_stat_count fleet_look_stat_count
+#define hero_lean_angles fleet_hero_lean_angles
+#define look_stat_timer fleet_look_stat_timer
+#define level_pool_draw_count fleet_pool_draw_count
+#define level_pool_draw_tiles fleet_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -117,13 +118,13 @@ void l17_hero_update_movement(void) {
 #undef hero_joint_eases
 #undef hero_speed_steps
 #undef item_defs
-#undef l00_alt_ledge_shimmy_speed_by_frame
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
-#undef veldin1_hero_spline_tilt
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef clank_ledge_shimmy_speeds
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
+#undef hero_lean_angles
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

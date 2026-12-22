@@ -110,7 +110,8 @@ it keeps the path full and drops one more about every 40 frames.
 
 ## Things that break
 
-- **Display (276)**: three hits, each puts the next class in its place (1298, 1299, 1300). It stays broken.
+- **Display (276)**: three hits, each puts the next class in its place (1298, 1299, 1300). What is kept
+  for later visits is by mistake not the number of the display (save id 0), so it is whole again then (assumed).
 - **Barrier (1285)**: four hits, classes 1285 to 1288, then it is gone. Rows 67 to 69 of `gSpecialItems` are set, but
   they are cleared at the start of the level and nothing in it reads them.
 - **Lamp (1849)**: any hit; four to seven bolts, eight pieces (1851) and the broken lamp (1850).
@@ -128,6 +129,7 @@ marked as played.
 ## Oddities
 
 - An asteroid adds its second turn to `rot.x` and stores the sum in `rot.y`, so the two angles stay close together.
-- The splash of an airship part takes the sideways speed of its particles from a vector that nothing cleared.
+- The splash of an airship part takes the sideways speed of its particles from two vectors that nothing cleared
+  (the smoke clears one of them, in one frame of three).
 - The hum of the stations and of the areas that hurt does not come back once its voice was lost: the test for that asks
   for the lost voice and for no voice at the same time.

@@ -13,7 +13,7 @@ void containment_tube_update(Moby *moby) {
             break;
         case TUBE_WAITS:
             /* A tube with a snapper waits for the sphere, an empty one does not. */
-            if ((vars->energy_sphere < 0 || level_mobys_q[vars->energy_sphere].command == 0) && vars->contents != -1) {
+            if ((vars->energy_sphere < 0 || blarg_mobys[vars->energy_sphere].command == 0) && vars->contents != -1) {
                 break;
             }
             if (vec_distance_xy(&moby->pos, VIA_BASE(hero_pos)) < 32.0f) {
@@ -27,8 +27,8 @@ void containment_tube_update(Moby *moby) {
         case TUBE_FADES:
             if (fast_dec_timer(&vars->timer)) {
                 moby->state = TUBE_IS_WATCHED;
-                scripted_camera_sequence_active = 1;
-                scripted_camera_sequence_mode = 18;
+                blarg_letterbox_enabled = 1;
+                blarg_letterbox_bar_height = 18;
                 {
                     int cuboid;
                     int base;
@@ -43,7 +43,7 @@ void containment_tube_update(Moby *moby) {
                 set_camera_position(pos);
                 set_camera_rotation(rot);
                 vars->camera_blend = 0.0f;
-                /* The hero stands with his face to the tube. */
+                /* The hero stands with their face to the tube. */
                 blarg_cuboids[vars->stand_cuboid].rot.f[2] =
                     fast_atan2(moby->pos.x - blarg_cuboids[vars->stand_cuboid].pos.f[0],
                                moby->pos.y - blarg_cuboids[vars->stand_cuboid].pos.f[1]);
@@ -61,9 +61,9 @@ void containment_tube_update(Moby *moby) {
             }
             if (vars->camera_blend >= 0.99999f) {
                 moby->state = TUBE_DONE;
-                HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
+                l06_HeroEnterMoveState(HERO_STATE_IDLE, 0);
                 pose_camera_end(2);
-                scripted_camera_sequence_active = 0;
+                blarg_letterbox_enabled = 0;
             } else {
                 /* This wakes the snapper. */
                 if (vars->camera_blend >= 0.05f && vars->hero_cuboid >= 0) {
@@ -82,7 +82,7 @@ void containment_tube_update(Moby *moby) {
                  * The snapper has moved: it breaks the glass.
                  * BUG: an empty tube gets here too when the hero is near, and then reads the moby before the first one.
                  */
-                if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &level_mobys_q[vars->contents].pos) > 0.1f) {
+                if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &blarg_mobys[vars->contents].pos) > 0.1f) {
                     Moby_PlaySound(0, 0, (int)moby);
                     containment_tube_break_v1(moby);
                 }
@@ -102,7 +102,7 @@ void containment_tube_update(Moby *moby) {
                 qcopy(rot, VIA_BASE(hero_pos));
                 qcopy(hero_rot, VIA_BASE(hero_motion_rotation_for_local_pivot));
                 hero_rot[1] = tube_rot[1];
-                vec_scale_to_length(offset, VIA_BASE(g_hero), -2.0f); /* the first row of his matrix: where he looks */
+                vec_scale_to_length(offset, VIA_BASE(g_hero), -2.0f); /* the first row: where they look */
                 FastVecAdd(rot, rot, offset);
                 rot[2] += 0.85f;
                 lerp_vector(pos, pos, rot, vars->camera_blend);

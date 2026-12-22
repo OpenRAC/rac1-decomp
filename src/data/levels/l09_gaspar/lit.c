@@ -29,9 +29,9 @@ u32 D_L09_0015F3E8[] DATA_SECTION(D_L09_0015F3E8) = {
 #include "data_inc/l09/D_L09_0015F3E8.inc"
 };
 
-u32 texture_vertices[14] DATA_SECTION(D_L09_0015F520) = {0};
+u32 gaspar_effect_texture_data_base[14] DATA_SECTION(D_L09_0015F520) = {0};
 
-u32 textured_grid_view_settings_mode[] DATA_SECTION(D_L09_0015F558) = {
+u32 gaspar_visibomb_missile_cam_flag[] DATA_SECTION(D_L09_0015F558) = {
 #include "data_inc/l09/D_L09_0015F558.inc"
 };
 
@@ -209,7 +209,7 @@ u32 D_L09_00160040[6] DATA_SECTION(D_L09_00160040) = {0};
 
 u32 gaspar_mobys[3] DATA_SECTION(D_L09_00160058) = {0};
 
-u32 gaspar_moby_list[] DATA_SECTION(D_L09_00160064) = {
+u32 gaspar_updated_mobys[] DATA_SECTION(D_L09_00160064) = {
 #include "data_inc/l09/D_L09_00160064.inc"
 };
 
@@ -487,63 +487,63 @@ u32 D_L09_001612F0[] DATA_SECTION(D_L09_001612F0) = {
 #include "data_inc/l09/D_L09_001612F0.inc"
 };
 
-u32 scaled_entries_texture_register_value[2] DATA_SECTION(D_L09_00161370) = {0};
+u32 gaspar_textured_grid_tex0[2] DATA_SECTION(D_L09_00161370) = {0};
 
-u32 saved_textured_grid_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
+u32 gaspar_textured_grid_saved_fog_near_distance DATA_SECTION(D_L09_00161378) = 0;
 
-u32 saved_textured_grid_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
+u32 gaspar_textured_grid_saved_fog_far_distance DATA_SECTION(D_L09_0016137C) = 0;
 
-u32 saved_textured_grid_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
+u32 gaspar_textured_grid_saved_fog_near_intensity DATA_SECTION(D_L09_00161380) = 0;
 
-u32 saved_textured_grid_fog_far_intensity[] DATA_SECTION(D_L09_00161384) = {
+u32 gaspar_textured_grid_saved_fog_far_intensity[] DATA_SECTION(D_L09_00161384) = {
 #include "data_inc/l09/D_L09_00161384.inc"
 };
 
-char airship_part_impact_count[4] DATA_SECTION(D_L09_001613F0) =
+char airship_part_splash_count[4] DATA_SECTION(D_L09_001613F0) =
 #include "data_inc/l09/D_L09_001613F0.inc"
     ;
 
-u32 airship_part_impact_lower DATA_SECTION(D_L09_001613F4) =
+u32 airship_part_splash_start_color DATA_SECTION(D_L09_001613F4) =
 #include "data_inc/l09/D_L09_001613F4.inc"
     ;
 
-float airship_part_impact_upper DATA_SECTION(D_L09_001613F8) =
+float airship_part_splash_end_color DATA_SECTION(D_L09_001613F8) =
 #include "data_inc/l09/D_L09_001613F8.inc"
     ;
 
-float airship_part_impact_start_rise DATA_SECTION(D_L09_001613FC) =
+float airship_part_splash_start_rise DATA_SECTION(D_L09_001613FC) =
 #include "data_inc/l09/D_L09_001613FC.inc"
     ;
 
-float airship_part_impact_end_rise DATA_SECTION(D_L09_00161400) =
+float airship_part_splash_end_rise DATA_SECTION(D_L09_00161400) =
 #include "data_inc/l09/D_L09_00161400.inc"
     ;
 
-float airship_part_impact_start_spread DATA_SECTION(D_L09_00161404) =
+float airship_part_splash_start_spread DATA_SECTION(D_L09_00161404) =
 #include "data_inc/l09/D_L09_00161404.inc"
     ;
 
-float airship_part_impact_end_spread DATA_SECTION(D_L09_00161408) =
+float airship_part_splash_end_spread DATA_SECTION(D_L09_00161408) =
 #include "data_inc/l09/D_L09_00161408.inc"
     ;
 
-u32 airship_part_impact_time_a DATA_SECTION(D_L09_0016140C) =
+u32 airship_part_splash_in_ticks DATA_SECTION(D_L09_0016140C) =
 #include "data_inc/l09/D_L09_0016140C.inc"
     ;
 
-u32 airship_part_impact_time_b DATA_SECTION(D_L09_00161410) =
+u32 airship_part_splash_mid_ticks DATA_SECTION(D_L09_00161410) =
 #include "data_inc/l09/D_L09_00161410.inc"
     ;
 
-u32 airship_part_impact_time_c DATA_SECTION(D_L09_00161414) =
+u32 airship_part_splash_out_ticks DATA_SECTION(D_L09_00161414) =
 #include "data_inc/l09/D_L09_00161414.inc"
     ;
 
-float airship_part_impact_start_w DATA_SECTION(D_L09_00161418) =
+float airship_part_splash_start_size DATA_SECTION(D_L09_00161418) =
 #include "data_inc/l09/D_L09_00161418.inc"
     ;
 
-float airship_part_impact_end_w DATA_SECTION(D_L09_0016141C) =
+float airship_part_splash_end_size DATA_SECTION(D_L09_0016141C) =
 #include "data_inc/l09/D_L09_0016141C.inc"
     ;
 
@@ -629,7 +629,7 @@ float chomper_hit_speed[] DATA_SECTION(D_L09_0016194C) = {
 #include "data_inc/l09/D_L09_0016194C.inc"
 };
 
-u32 ground_melee_enemy_settings[] DATA_SECTION(D_L09_00161958) = {
+u32 gaspar_chomper_suck_anims[] DATA_SECTION(D_L09_00161958) = {
 #include "data_inc/l09/D_L09_00161958.inc"
 };
 
@@ -677,7 +677,7 @@ char turret_camera_z_offset_gp[12] DATA_SECTION(D_L09_00161D34) =
 #include "data_inc/l09/D_L09_00161D34.inc"
     ;
 
-u32 turret_beam_local_offset_gp[] DATA_SECTION(D_L09_00161D40) = {
+u32 turret_lamp_local_offset_gp[] DATA_SECTION(D_L09_00161D40) = {
 #include "data_inc/l09/D_L09_00161D40.inc"
 };
 
@@ -693,27 +693,27 @@ float floating_ship_piece_height_return_rate_gp[] DATA_SECTION(D_L09_00161E4C) =
 #include "data_inc/l09/D_L09_00161E4C.inc"
 };
 
-float floating_ship_piece_loaded_tilt_time_squared_gain_gp DATA_SECTION(D_L09_00161E54) =
+float floating_ship_piece_loaded_tilt_stiffness_gp DATA_SECTION(D_L09_00161E54) =
 #include "data_inc/l09/D_L09_00161E54.inc"
     ;
 
-float floating_ship_piece_loaded_tilt_frame_scale_squared_gain_gp DATA_SECTION(D_L09_00161E58) =
+float floating_ship_piece_loaded_tilt_damping_gp DATA_SECTION(D_L09_00161E58) =
 #include "data_inc/l09/D_L09_00161E58.inc"
     ;
 
-float floating_ship_piece_loaded_tilt_snap_tolerance_scale_gp DATA_SECTION(D_L09_00161E5C) =
+float floating_ship_piece_loaded_tilt_max_speed_gp DATA_SECTION(D_L09_00161E5C) =
 #include "data_inc/l09/D_L09_00161E5C.inc"
     ;
 
-float floating_ship_piece_return_tilt_time_squared_gain_gp DATA_SECTION(D_L09_00161E60) =
+float floating_ship_piece_return_tilt_stiffness_gp DATA_SECTION(D_L09_00161E60) =
 #include "data_inc/l09/D_L09_00161E60.inc"
     ;
 
-float floating_ship_piece_return_tilt_frame_scale_squared_gain_gp DATA_SECTION(D_L09_00161E64) =
+float floating_ship_piece_return_tilt_damping_gp DATA_SECTION(D_L09_00161E64) =
 #include "data_inc/l09/D_L09_00161E64.inc"
     ;
 
-float floating_ship_piece_return_tilt_snap_tolerance_scale_gp[] DATA_SECTION(D_L09_00161E68) = {
+float floating_ship_piece_return_tilt_max_speed_gp[] DATA_SECTION(D_L09_00161E68) = {
 #include "data_inc/l09/D_L09_00161E68.inc"
 };
 

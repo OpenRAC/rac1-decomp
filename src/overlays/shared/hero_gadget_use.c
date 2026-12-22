@@ -47,11 +47,12 @@
 #include "overlays/l05_rilgar/hero_collision.h"
 #include "callees.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/ui/hud.h"
 #include "game/gameplay/freeze.h"
 
 extern unsigned char special_items_base[];
-extern unsigned char menu_item_enabled_115[] NOT_SDA;
+extern unsigned char special_item_veldin2_red_lock_down[] NOT_SDA;
 extern unsigned char hero_globals_base[] NOT_SDA;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -127,7 +128,7 @@ INCLUDE_ASM("asm/overlays", func_L05_0023BAA0);
 /* ---- Changing items, the probes ahead, and going into the water ---- */
 
 extern unsigned char item_available[];
-extern int g_game_language[] MACRO_ADDR;
+extern int quick_swap_item MACRO_ADDR;
 extern int wrench_in_hand MACRO_ADDR;
 
 extern ItemDef rilgar_item_defs[];
@@ -167,13 +168,13 @@ void l05_update_hero_motion_and_collision_probes(void) {
 #define apply_hero_motion_and_resolve_collisions l05_apply_hero_motion_and_resolve_collisions
 #define coll_hit_result rilgar_coll_hit
 #define hero_bob_attach_euler rilgar_hero_bob_attach_euler
-#define level_frame_counter rilgar_frame_count_r
+#define level_frame_count rilgar_frame_count_r
 #include "overlays/shared/hero_move_and_probe.inc"
 #undef HERO_LEVEL
 #undef apply_hero_motion_and_resolve_collisions
 #undef coll_hit_result
 #undef hero_bob_attach_euler
-#undef level_frame_counter
+#undef level_frame_count
 }
 
 extern short rilgar_frame_count;
@@ -273,7 +274,7 @@ int l05_try_enter_hero_water_state(void) {
 done:
     if (enters) {
         l05_HeroEnterMoveState(HERO_STATE_WATER_SURFACE_ENTRY, 1);
-        allocate_hero_voice_for_entry(3, 0);
+        play_hero_sound(3, 0);
     }
     return enters;
 }
@@ -281,14 +282,14 @@ done:
 
 extern int chosen_items_r __asm__("D_00141760");
 extern HeroAttack rilgar_attack_records[];
-extern int hero_item_input_r1_double_press_timer_gp SDATA(hero_item_input_r1_double_press_timer_gp);
+extern int rilgar_hero_hover_start_tap_timer SDATA(rilgar_hero_hover_start_tap_timer);
 
 extern int truncate_float_to_s32(float);
 
 extern unsigned short help_records_131_count[] NOT_SDA;
 extern unsigned short usage_stats_entry27_count[] NOT_SDA;
 
-extern Moby *moby_pool_4f60_r __asm__("D_L05_00160098") MACRO_ADDR;
+extern Moby *rilgar_mobys_r __asm__("D_L05_00160098") MACRO_ADDR;
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 
 /* What the button of the item in hand does: an attack with the Wrench, a swing, a shot, a throw. Each item has its own
@@ -299,14 +300,14 @@ int l05_process_hero_equipped_item_input(void) {
 #include "overlays/shared/hero_features.h"
 #define HeroEnterMoveState l05_HeroEnterMoveState
 #define attack_records rilgar_attack_records
-#define hero_repeat_press_window_frames hero_item_input_r1_double_press_timer_gp
+#define hero_hover_start_tap_timer rilgar_hero_hover_start_tap_timer
 #define chosen_items chosen_items_r
-#define moby_pool moby_pool_4f60_r
+#define moby_pool rilgar_mobys_r
 #include "overlays/shared/hero_item_input.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
-#undef hero_repeat_press_window_frames
+#undef hero_hover_start_tap_timer
 #undef chosen_items
 #undef moby_pool
 }
@@ -402,7 +403,8 @@ extern void l05_hero_switch_item(int);
 #define MAX_RACE_ROCKETS 3
 
 /* What the hero picks up on the track: boosts from the rings and the boost pads, and rockets. Each works again for the
-   hero after its Moby.command ran down: a second for a boost, 5 for a rocket. */
+   hero after its Moby.command ran down: 60 ticks for a boost. (BUG: the 300 ticks of a rocket do not fit in the
+   byte at 60 Hz: 44 frames are left. At 50 Hz they are 250 frames, which fit.) */
 void process_hero_race_object_interactions(void) {
     HoverboardVars *board;
     Moby *ring;
@@ -488,7 +490,7 @@ void process_hero_race_object_interactions(void) {
                     fast_dec_byte_timer(&rocket->command) != 0 &&
                     fast_vec_dist((char *)VIA_BASE(g_hero_body_center), &rocket->pos) < 1.5f) {
                     Hero *hero = HERO;
-                    rocket->command = scale_ticks(300); /* fits the byte at 50 frames a second only */
+                    rocket->command = scale_ticks(300); /* BUG: more than the byte can hold at 60 Hz */
                     if (hero->items[0].item_id != ITEM_DEVASTATOR_36) {
                         hero->pending_item[0] = ITEM_DEVASTATOR_36;
                         hero->item_use_locked = 0;
@@ -560,13 +562,13 @@ void update_hero_hoverboard_trick_score(void) {
         ScoreWeights weights = l05_hoverboard_score_multipliers_by_trick_count;
         HERO->trick_multiplier = weights.value[HERO->trick_count];
         HERO->trick_points =
-            truncate_float_to_s32((float)((HERO->trick_frames * 100) / (int)(scale_by_frame_scale_sq(1.0f) * 60.0f)));
+            truncate_float_to_s32((float)((HERO->trick_frames * 100) / (int)(scale_frames(1.0f) * 60.0f)));
         HERO->trick_points += HERO->trick_count * 25;
         HERO->trick_points = truncate_float_to_s32((float)HERO->trick_points * HERO->trick_multiplier);
         HERO->trick_score = HERO->trick_turn_points + HERO->trick_points;
     }
 }
-extern LevelPath *l05_paths[];
+extern LevelPath *rilgar_paths[];
 
 /* Where the hero comes back after a crash: the nearest point of the respawn path that they have passed already, set
    down on the ground and facing the next point. It looks at every second point. On Kalebo III the point must also be
@@ -585,7 +587,7 @@ void compute_hero_hoverboard_respawn_transform(float *pos, float *rot) {
         qcopy(rot, &g->motion.rot);
         return;
     }
-    path = l05_paths[((HoverboardVars *)board->pvars)->respawn_path];
+    path = rilgar_paths[((HoverboardVars *)board->pvars)->respawn_path];
     distance = 9999999.0f;
     best = 0;
     for (i = 0; i < path->count; i += 2) {
@@ -627,7 +629,7 @@ void compute_hero_hoverboard_respawn_transform(float *pos, float *rot) {
     qcopy(above, pos);
     above[2] += 2.0f;
     pos[2] = probe_ground_height(above, 0, 0.5f);
-    clear_u64_value(rot);
+    clear_vector(rot);
     {
         LevelPath *a = (LevelPath *)((char *)path + best * sizeof(path->points[0]));
         LevelPath *b = (LevelPath *)((char *)path + (best + 1) * sizeof(path->points[0]));
@@ -638,7 +640,7 @@ extern unsigned char gSpecialItems[] NOT_SDA;
 extern unsigned char gSkillPoints_r[] __asm__("D_0013D510") NOT_SDA;
 extern unsigned char gHaveHologuise_r __asm__("D_0013D5E7") NOT_SDA;
 extern LevelPath *rilgar_paths_r2[] __asm__("D_L05_001B0CB0");
-extern Moby *moby_pool_4f60_r2 __asm__("D_L05_00160098") MACRO_ADDR;
+extern Moby *rilgar_mobys_r2 __asm__("D_L05_00160098") MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern int rilgar_hoverboard_races_finished MACRO_ADDR;
 extern int kalebo3_hoverboard_races_finished MACRO_ADDR;
@@ -646,9 +648,9 @@ extern int pal_mode MACRO_ADDR;
 extern int race_best_times[2] MACRO_ADDR;
 extern int gBolts MACRO_ADDR;
 extern int race_best_records[2] MACRO_ADDR;
-extern int race_respawn_request_active SDATA(race_respawn_request_active);
-extern int race_respawn_gate_state SDATA(race_respawn_gate_state);
-extern float rilgar_off_course_reset_rate SDATA(rilgar_off_course_reset_rate);
+extern int rilgar_screen_fade_active SDATA(rilgar_screen_fade_active);
+extern int rilgar_screen_fade_phase SDATA(rilgar_screen_fade_phase);
+extern float rilgar_screen_fade_step SDATA(rilgar_screen_fade_step);
 extern int hoverboard_race_finished SDATA(hoverboard_race_finished);
 
 #define RACE_BOLTS 1000 /* for a new best time, and for a new best score */
@@ -748,14 +750,14 @@ void update_hero_hoverboard_race_progress(void) {
     if (fell_off != 0 || (FastDiffRots(g_hero.motion.rot.f[2], track_yaw) > DEG(90) && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
         if (g_hero.off_course_frames > scale_ticks(180)) {
-            if (race_respawn_request_active == 0) {
-                race_respawn_request_active = 1;
-                race_respawn_gate_state = 0;
-                rilgar_off_course_reset_rate = frame_scale * 0.08f;
+            if (rilgar_screen_fade_active == 0) {
+                rilgar_screen_fade_active = 1;
+                rilgar_screen_fade_phase = 0;
+                rilgar_screen_fade_step = frame_scale * 0.08f;
             }
             g_hero.off_course_reset_pending = 1;
             /* 1: the screen is dark now (assumed). */
-            if (race_respawn_gate_state == 1) {
+            if (rilgar_screen_fade_phase == 1) {
                 g_hero.off_course_reset_pending = 0;
                 compute_hero_hoverboard_respawn_transform(place, place_2);
                 g_hero.off_course_frames = 0;
@@ -782,7 +784,7 @@ void update_hero_hoverboard_race_progress(void) {
         n1 = path->count + 1;
         next = (i + n1) % path->count;
         segment_yaw = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
-        qcopy(place, &moby_pool_4f60_r2[board->racers[j]].pos);
+        qcopy(place, &rilgar_mobys_r2[board->racers[j]].pos);
         if (FastDiffRots(segment_yaw, fast_atan2(place[0] - path->points[i].x, place[1] - path->points[i].y)) <
             DEG(90)) {
             g_hero.racer_path_point[j] = next;
@@ -836,7 +838,7 @@ void update_hero_hoverboard_race_progress(void) {
         if (t >= g_hero.race_time_frames) {
             if (gSkillPoints_r[SKILL_POINT_FAST_RACE] == 0) {
                 gSkillPoints_r[SKILL_POINT_FAST_RACE] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -844,9 +846,9 @@ void update_hero_hoverboard_race_progress(void) {
             return;
         }
         if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
+            rilgar_mobys_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
+            g_hero.race_prize_giver = &rilgar_mobys_r2[board->prize_giver];
             mode_freeze_init(FREEZE_RACE, 0, 0);
         }
         if (race_best_times[RACE_RILGAR] == 0) {
@@ -860,7 +862,7 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records[RACE_RILGAR] = g_hero.race_score;
             gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
+        rilgar_mobys_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
@@ -871,9 +873,9 @@ void update_hero_hoverboard_race_progress(void) {
             return;
         }
         if (gHaveHologuise_r == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
+            rilgar_mobys_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
+            g_hero.race_prize_giver = &rilgar_mobys_r2[board->prize_giver];
             mode_freeze_init(FREEZE_RACE, 0, 0);
         }
         if (race_best_times[RACE_KALEBO3] == 0) {
@@ -887,7 +889,7 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records[RACE_KALEBO3] = g_hero.race_score;
             gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
+        rilgar_mobys_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
@@ -930,10 +932,10 @@ int select_board_boost_anim(int armed) {
 extern short hoverboard_trick_min_frames;
 extern float g_frame_time MACRO_ADDR;
 
-/* The hoverboard crashes or lands: 1 when the hero got a new state. They crash when they hit a steep wall head-on,
-   hit something that took most of their speed, fall off the track, go into the water (Rilgar at 61.4, Kalebo III at
-   76), or land with the board tilted or turned too far, or early in a trick. A landing with all four tricks and 4
-   turns on Rilgar is a skill point. */
+/* The hoverboard crashes or lands: 1 when the hero got a new state. They crash when they hit a steep wall head-on, hit
+   something that took most of their speed, fall off the track, come lower than 61.4 on Rilgar (the water) or 76 on
+   Kalebo III, or land with the board tilted or turned too far, or early in a trick. A landing with all four tricks and
+   4 turns on Rilgar is a skill point. */
 int update_hero_hoverboard_crash(void) {
     Hero *g;
     CollisionHit *wall;
@@ -1055,9 +1057,9 @@ on_track:
     if (m->next_seq != HERO_ANIM_BOARD_AIR && m->next_seq != HERO_ANIM_BOARD_AIR_ARMED)
         goto landing;
     if (m->next_frame < 13) {
-        int r = select_hero_hoverboard_animation_variant();
-        int t = scale_ticks(7);
-        set_hero_animation(r, 14, (float)t);
+        int anim = select_hero_hoverboard_animation_variant();
+        int blend = scale_ticks(7);
+        set_hero_animation(anim, 14, (float)blend);
     }
 
     /* The landing. */
@@ -1098,7 +1100,7 @@ landing:
             unsigned char *skill_points = (unsigned char *)gSkillPoints;
             if (skill_points[SKILL_POINT_ALL_TRICKS] == 0) {
                 skill_points[SKILL_POINT_ALL_TRICKS] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -1109,17 +1111,17 @@ landing:
         l05_HeroEnterMoveState(HERO_STATE_HOVERBOARD, 0);
         level_or_moby = (int)g_hero.moby;
         if (level_or_moby->next_seq != HERO_ANIM_BOARD_AIR && level_or_moby->next_seq != HERO_ANIM_BOARD_AIR_ARMED) {
-            int r = select_hero_hoverboard_animation_variant();
-            int t = scale_ticks(7);
-            set_hero_animation(r, 14, (float)t);
+            int anim = select_hero_hoverboard_animation_variant();
+            int blend = scale_ticks(7);
+            set_hero_animation(anim, 14, (float)blend);
         }
         return 1;
     }
     anim = g_hero.moby->next_seq;
     if (anim != HERO_ANIM_BOARD_AIR && anim != HERO_ANIM_BOARD_AIR_ARMED) {
-        int r = select_hero_hoverboard_animation_variant();
-        int t = scale_ticks(7);
-        set_hero_animation(r, 14, (float)t);
+        int wanted = select_hero_hoverboard_animation_variant();
+        int blend = scale_ticks(7);
+        set_hero_animation(wanted, 14, (float)blend);
     }
     return 0;
 }

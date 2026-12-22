@@ -87,6 +87,8 @@
 #include "pvars/gemlik.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
 extern Hero g_hero;
 extern char level_moby_killed[];
 extern char voice_pool[];
@@ -97,7 +99,7 @@ extern int truncate_float_to_s32(float);
 extern float g_frame_time MACRO_ADDR; /* seconds in a frame */
 extern float g_frame_time_sq MACRO_ADDR;
 extern float frame_scale MACRO_ADDR; /* 1 at 60 frames a second */
-extern Moby *gemlik_mobys MACRO_ADDR; /* level_mobys */
+extern Moby *gemlik_mobys MACRO_ADDR; /* umbris_mobys */
 extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern unsigned char help_stats_base[] NOT_SDA;
@@ -131,7 +133,7 @@ typedef int Quad __attribute__((mode(TI))); /* KEPT: qzero and qcopy are calls; 
 /* ---- Qwark's starfighter ---- */
 
 #define BEAM_JOINT 19 /* of the starfighter, where the tractor beam starts */
-extern char gemlik_reference_axis[] MACRO_ADDR; /* straight up */
+extern char gemlik_up_axis[] MACRO_ADDR; /* straight up */
 
 /* Draws the tractor beam from the starfighter to StarfighterVars.beam_end, as a row of see-through quads that come
    towards the starfighter. The last 10 m fade out.
@@ -189,7 +191,7 @@ void draw_starfighter_tractor_beam(Moby *moby) {
     FastVecSub(pos, pos, offset);
     while (distance < length) {
         width = (distance * 0.0f) / (length + length) + 0.5f; /* always 0.5 */
-        FastVecCross(side, way, gemlik_reference_axis);
+        FastVecCross(side, way, gemlik_up_axis);
         vec_scale_to_length(side, side, width);
         FastVecCross(up, way, side);
         vec_scale_to_length(up, up, width);
@@ -402,9 +404,9 @@ extern char qwarks_starfighter_tractor_offscreen_abort_message[];
 extern char starfighter_target_too_far_msg[];
 extern char gemlik_camera[];
 extern float starfighter_light_offset[] MACRO_ADDR;
-extern PointLight level13_point_light_slots[];
+extern PointLight gemlik_point_lights[];
 extern short dialogue_playback_phase NOT_SDA;
-extern int l13_starfighter_owner_unavailable_voice_line_index SDATA(l13_starfighter_owner_unavailable_voice_line_index);
+extern int l13_starfighter_won_voice_line_index SDATA(l13_starfighter_won_voice_line_index);
 extern int l13_starfighter_boss_start_counter SDATA(l13_starfighter_boss_start_counter);
 
 /* Update of Qwark's starfighter, the boss of the level: STARFIGHTER_* are its states, and Moby.command is the stage
@@ -635,7 +637,8 @@ void qwarks_starfighter_update(Moby *moby) {
                 FastVecSub(ray_start, &vars->beam_end, joint);
                 vec_scale_to_length(ray_start, ray_start, 8.0f);
                 FastVecAdd(ray_start, ray_start, joint);
-                /* It breaks off when it hits the ground or an asteroid, is out of the picture or longer than 100 m. */
+                /* It breaks off when it hits the ground or an asteroid, is out of the picture, or when the jet is more
+                   than 100 m away. */
                 if (coll_line(ray_start, &vars->beam_end, 0, moby, 0) != 0) {
                     if (gemlik_coll_hit_moby == 0 || gemlik_coll_hit_moby->oclass == MOBY_CLASS_ASTEROID_212) {
                         vars->beam_timer = 0;
@@ -725,10 +728,9 @@ void qwarks_starfighter_update(Moby *moby) {
             if (music->secondary.handle == 0) {
                 int line = music->queued_secondary_track;
                 if (line == -1 && (short)vars->lines_said <= 0) {
-                    if (queue_starfighter_voice_line(
-                            moby, vars, l13_starfighter_owner_unavailable_voice_line_index + LINE_WON, 1) != 0) {
-                        l13_starfighter_owner_unavailable_voice_line_index =
-                            (l13_starfighter_owner_unavailable_voice_line_index + 1) % 4;
+                    if (queue_starfighter_voice_line(moby, vars, l13_starfighter_won_voice_line_index + LINE_WON, 1) !=
+                        0) {
+                        l13_starfighter_won_voice_line_index = (l13_starfighter_won_voice_line_index + 1) % 4;
                         vars->lines_said += 1;
                     }
                 }
@@ -975,7 +977,7 @@ void qwarks_starfighter_update(Moby *moby) {
         if (vars->light == -1) {
             vars->light = allocate_float_color_point_light_slot(offset, 50.0f, 0.0f, 3.0f, 0.5f, 0.01f);
         } else {
-            PointLight *light = &level13_point_light_slots[vars->light];
+            PointLight *light = &gemlik_point_lights[vars->light];
             qcopy(&light->pos, offset);
         }
     }
@@ -987,10 +989,8 @@ void qwarks_starfighter_update(Moby *moby) {
             if (jet_moby == 0 || jet_moby->oclass != MOBY_CLASS_FIGHTER_JET_69 || jet_moby->state == MOBY_FREE ||
                 jet_moby->state == MOBY_DELETED || jet_moby->state == JET_WAITS_FOR_RESPAWN) {
                 moby->state = STARFIGHTER_HAS_WON;
-                if (queue_starfighter_voice_line(
-                        moby, vars, l13_starfighter_owner_unavailable_voice_line_index + LINE_WON, 1) != 0) {
-                    l13_starfighter_owner_unavailable_voice_line_index =
-                        (l13_starfighter_owner_unavailable_voice_line_index + 1) % 4;
+                if (queue_starfighter_voice_line(moby, vars, l13_starfighter_won_voice_line_index + LINE_WON, 1) != 0) {
+                    l13_starfighter_won_voice_line_index = (l13_starfighter_won_voice_line_index + 1) % 4;
                     vars->lines_said = 1;
                 } else {
                     vars->lines_said = 0;
@@ -1054,7 +1054,8 @@ Moby *spawn_moby_joint_attachment(Moby *src, int joint, int oclass) {
 }
 
 /* Update of a part of the starfighter and of its weak spot. While it is on,
-   update_moby_joint_attachments moves it; shot off, it flies on until it hits something or is out of sight. */
+   update_moby_joint_attachments moves it; shot off, it flies on until it hits something, or, after
+   600 ticks, is out of sight. */
 void qwarks_starfighter_part_update(Moby *moby) {
     StarfighterPartVars *vars = (StarfighterPartVars *)moby->pvars;
     Moby *owner = vars->owner;
@@ -1072,7 +1073,7 @@ void qwarks_starfighter_part_update(Moby *moby) {
             return;
         case PART_IS_ON:
             moby->scale = moby->pclass->scale * vars->owner->scale / vars->owner->pclass->scale;
-            moby->spawn_frame = vars->owner->spawn_frame; /* the light on it */
+            moby->light = vars->owner->light;
             return;
         case PART_STATE_2:
             return;
@@ -1117,7 +1118,7 @@ void qwarks_starfighter_part_update(Moby *moby) {
 
 /* A force field. It stands upright in the x and z direction of the moby. */
 typedef struct ForcefieldVars {
-    s32 tower; /* 0x00 the moby that keeps it up, in level_mobys; -1 none */
+    s32 tower; /* 0x00 the moby that keeps it up, in umbris_mobys; -1 none */
     f32 strength; /* 0x04 1 solid, 0 gone */
     s16 width; /* 0x08 */
     s16 height; /* 0x0A */
@@ -1134,11 +1135,11 @@ enum ForcefieldState { FORCEFIELD_STARTS = 0, FORCEFIELD_IS_ON = 1, FORCEFIELD_F
 
 /* KEPT: coll_sphere_mobys with its arguments in this order. */
 extern int coll_sphere_mobys_b(void *, float, int, void *, void *) __asm__("func_L00_001F2BE8");
-extern Moby *gemlik_sphere_moby_hits[]; /* what coll_sphere_mobys found */
+extern Moby *gemlik_coll_sphere_moby_hits[]; /* what coll_sphere_mobys found */
 
 /* Hurts what touches the force field: of each moby near it, takes the nearest point of the field, and when the moby is
    at that point too it gets 1 damage. The hit has that point as its place and does not push. */
-void spawn_forcefield_contact_effects(Moby *moby, ForcefieldVars *vars) {
+void hurt_mobys_at_forcefield(Moby *moby, ForcefieldVars *vars) {
     float axes[12];
     float center[4];
     float way[4];
@@ -1164,7 +1165,7 @@ void spawn_forcefield_contact_effects(Moby *moby, ForcefieldVars *vars) {
         return;
     }
     found = __builtin_alloca(((unsigned)count << 5) >> 3);
-    libc_memcpy(found, gemlik_sphere_moby_hits, count * 4);
+    libc_memcpy(found, gemlik_coll_sphere_moby_hits, count * 4);
     for (i = 0; i < count; i++) {
         /* KEPT: found[i], with the sum the other way round */
         other = *(Moby **)((u32)found + (i << 2));
@@ -1186,7 +1187,7 @@ void spawn_forcefield_contact_effects(Moby *moby, ForcefieldVars *vars) {
         height = vars->height;
         half_height = (float)height * 0.5f;
         reach_z = half_height + 1.5f;
-        /* BUG: from here on z goes from -height / 2 to height / 2, but above the sphere is around height / 2, so the
+        /* BUG: from here on z goes from -height / 2 to height / 2, but the sphere above stands on the moby, so the
            field goes from 0 to height. The upper half gives a point that is too low. */
         if (nearest[2] < -reach_z) {
             nearest[2] = (float)-height * 0.5f;
@@ -1198,7 +1199,7 @@ void spawn_forcefield_contact_effects(Moby *moby, ForcefieldVars *vars) {
         FastVecAdd(nearest, nearest, &moby->pos);
         touching = coll_sphere_mobys_b(nearest, HERO_RADIUS, COLL_BOTH_SIDES, moby, 0);
         for (j = 0; j < touching; j++) {
-            if (gemlik_sphere_moby_hits[j] == other) {
+            if (gemlik_coll_sphere_moby_hits[j] == other) {
                 post_hit_message_without_push(1.0f, other, moby, HIT_FROM_MOBY | 1, nearest);
             }
         }
@@ -1236,7 +1237,7 @@ void forcefield_update(Moby *moby) {
                 moby->state = FORCEFIELD_FADES;
                 STUB_printf(forcefield_missing_trigger_format, moby->oclass, (short)moby->save_id);
             }
-            spawn_forcefield_contact_effects(moby, vars);
+            hurt_mobys_at_forcefield(moby, vars);
             break;
         case FORCEFIELD_FADES: /* in 20 frames */
             vars->strength = vars->strength - frame_scale * 0.05f;
@@ -1282,14 +1283,14 @@ void purple_ship_update(Moby *moby) {
 /* The moby that shows the help about the force field towers */
 typedef struct TowerHelpVars {
     s32 help_cuboid; /* 0x00 the hero gets the help in here */
-    s32 tower; /* 0x04 in level_mobys, -1 none */
+    s32 tower; /* 0x04 in umbris_mobys, -1 none */
     s32 air_cuboid; /* 0x08 in here the hero needs no O2 Mask */
 } TowerHelpVars;
 
 
-extern int help_request_state[] NOT_SDA;
+extern int gemlik_help_popup_state[] NOT_SDA;
 extern int gemlik_game_mode MACRO_ADDR;
-extern unsigned char menu_item_enabled_115[] NOT_SDA;
+extern unsigned char special_item_veldin2_red_lock_down[] NOT_SDA;
 
 /* Update of that moby: tells the hero to shoot down the force field towers with the Devastator or the Visibomb, as long
    as the tower stands, or they have neither; when the tower is down and one of the two is there, the help counts as
@@ -1301,7 +1302,7 @@ void tower_help_update(Moby *moby) {
 
     moby->update_dist = 255;
     vars = (TowerHelpVars *)moby->pvars;
-    if (help_request_state[0] == 0 && help_request_state[9] == -1) {
+    if (gemlik_help_popup_state[0] == 0 && gemlik_help_popup_state[9] == -1) {
         unsigned int mode = HERO->state.control_mode;
         if ((mode <= HERO_MODE_RUN || mode == HERO_MODE_NO_CONTROL) ? gemlik_game_mode == GAME_MODE_PLAY : 0) {
             if (vars->tower != -1) {
@@ -1341,10 +1342,10 @@ void tower_help_update(Moby *moby) {
 /* A moby that watches another one and sets the state and the command of a third one and of itself. -1 leaves a value
    as it is. */
 typedef struct StateRelayVars {
-    s32 watched; /* 0x00 in level_mobys */
+    s32 watched; /* 0x00 in umbris_mobys */
     s8 states_a[6]; /* 0x04 the watched moby has one of these: case a */
     s8 states_b[6]; /* 0x0A or one of these: case b */
-    s32 target; /* 0x10 in level_mobys, -1 none */
+    s32 target; /* 0x10 in umbris_mobys, -1 none */
     s8 target_state_a; /* 0x14 */
     s8 target_state_b; /* 0x15 */
     s8 target_command_a; /* 0x16 */
@@ -1443,7 +1444,7 @@ void moby_state_relay_update(Moby *moby) {
 /* A force field that another moby turns on and off. Two of Gemlik are on until the four switches are hit, and two
    while the hero flies the jet. */
 typedef struct LinkedGateVars {
-    s32 watched; /* 0x00 in level_mobys */
+    s32 watched; /* 0x00 in umbris_mobys */
     s8 on_states[6]; /* 0x04 the watched moby has one of these: it comes on */
     s8 off_states[6]; /* 0x0A */
     f32 strength; /* 0x10 1 solid, 0 gone */
@@ -1767,14 +1768,14 @@ still_there:
 /* The explosion of the attached rocket: 1 damage. */
 void spawn_attached_rocket_explosion(Moby *moby) {
     char velocity[16];
-    clear_u64_value(velocity);
+    clear_vector(velocity);
     spawn_explosion(moby, velocity, &moby->pos, 2.0f, 1.0f, 12, 4, 18, 4.0f, 3.0f, 1.0f, 2.0f, 0, 20.0f, 1, 1, -1, 0);
 }
 
 /* As spawn_attached_rocket_explosion, small and without damage. */
 void spawn_attached_rocket_non_damaging_explosion(Moby *moby) {
     char velocity[16];
-    clear_u64_value(velocity);
+    clear_vector(velocity);
     spawn_explosion(moby, velocity, &moby->pos, 0.0f, 0.0f, 5, 1, 5, 0.0f, 0.0f, 0.0f, 1.0f, 0, 0.0f, 0, 1, -1, 0);
 }
 
@@ -1958,8 +1959,8 @@ typedef struct SixColors {
 } __attribute__((packed)) SixColors;
 
 extern char gemlik_camera_pos[];
-extern char l13_poison_vessel_particle_first_color_palette[];
-extern char l13_poison_vessel_particle_second_color_palette[];
+extern char l13_poison_vessel_particle_start_color_palette[];
+extern char l13_poison_vessel_particle_end_color_palette[];
 
 /* What is seen when a poison vessel bursts: 10 small pieces and 4 larger ones with a trail fly to all sides,
    one more flies towards the camera, then fire that rises, and glows: 3, or 5 when it is more than 9 m from the camera.
@@ -2070,9 +2071,9 @@ void spawn_poison_vessel_destruction_effects(Moby *moby, PoisonVesselVars *vars)
         size = scale * 400000.0f;
         rise = scale * speed;
         slower = factor * g_frame_time;
-        *(SixColors *)from_colors = *(SixColors *)l13_poison_vessel_particle_first_color_palette;
+        *(SixColors *)from_colors = *(SixColors *)l13_poison_vessel_particle_start_color_palette;
         rise = rise * g_frame_time;
-        *(SixColors *)to_colors = *(SixColors *)l13_poison_vessel_particle_second_color_palette;
+        *(SixColors *)to_colors = *(SixColors *)l13_poison_vessel_particle_end_color_palette;
         rise = rise - slower;
         from_color = &from_colors[random_integer_below(6)];
         to_color = &to_colors[random_integer_below(6)];
@@ -2189,10 +2190,10 @@ void poison_vessel_1261_update(Moby *moby) {
             whole = IntToFloat(scale_ticks(poison_vessel_blast_ticks));
             radius = lerp_float(poison_vessel_blast_radius_start, poison_vessel_blast_radius_end, elapsed / whole);
             hits = coll_sphere_mobys(radius, pos, COLL_BOTH_SIDES, moby, 0);
-            SendRadialMessageToMobys(moby, pos, gemlik_sphere_moby_hits, hits, 0, HIT_FROM_HERO | HIT_HURTS_HERO,
+            SendRadialMessageToMobys(moby, pos, gemlik_coll_sphere_moby_hits, hits, 0, HIT_FROM_HERO | HIT_HURTS_HERO,
                                      HIT_KIND_BOMB, 1, poison_vessel_blast_damage, one, one);
             frames = (float)vars->timer;
-            if (scale_by_frame_scale_sq((float)poison_vessel_blast_ticks * 0.5f) < frames) {
+            if (scale_frames((float)poison_vessel_blast_ticks * 0.5f) < frames) {
                 moby->flags |= MOBY_NO_ANIM | MOBY_HIDDEN;
                 spawn_ground_puff_near_moby(moby);
             } else {
@@ -2218,7 +2219,7 @@ void poison_vessel_1261_update(Moby *moby) {
 
 /* A shock wave: an arc of points that go away from the commando along the ground */
 typedef struct ShockWave {
-    Vec4A center; /* 0x00 where it started; w counts down the ticks that are left */
+    Vec4A center; /* 0x00 where it started; w counts down the frames that are left */
     Vec4A normal; /* 0x10 of the ground there */
     Vec4A point[WAVE_POINTS]; /* 0x20 w: 1 whole, from 0.98 on down it fades; between two whole ones it hurts */
 } ShockWave;
@@ -2247,7 +2248,7 @@ typedef struct CommandoVars {
     Vec4A claw_pos; /* 0x1E0 in the last frame */
     ShockWave wave; /* 0x1F0 */
     u8 pad_310[240];
-    Manip manip; /* 0x400 makes its head or claw 2.5 times as large (assumed) */
+    Manip manip; /* 0x400 of joint 1, 2.5 times as large with the cheat for big heads */
 } CommandoVars;
 
 enum CommandoState {
@@ -2316,7 +2317,7 @@ extern float blarg_space_commando_dying_horizontal_knockback_speed
 extern float blarg_space_commando_dying_vertical_knockback_speed
     SDATA(blarg_space_commando_dying_vertical_knockback_speed); /* 5.7 */
 extern float commando_wave_speed SDATA(commando_wave_speed); /* 6 m a second, the speed of the wave */
-extern short gemlik_trail_arc_degrees, l13_gemlik_trail_lifetime_frames; /* 45 and 150 */
+extern short commando_wave_arc_degrees, commando_wave_lifetime_frames; /* 45 and 150 */
 
 /* Update of the Blarg space commando. It sends a shock wave over the ground when the target is less than
    15 m away, and strikes with its claw when it is within reach. A Taunter lures it out for some seconds: then it comes
@@ -2589,7 +2590,7 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
     moby->scale = moby->pclass->scale * blarg_commando_scale;
     update_commando_wave(moby);
     if (vars->info.taunter != 0) {
-        vars->call_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->call_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         vars->info.taunter = 0;
     }
     fast_dec_timer(&vars->call_timer);
@@ -2683,8 +2684,8 @@ void update_blarg_space_commando_damage_targeting_and_ground_motion(Moby *moby) 
             case GROUND_ICE_WATER:
                 moby->flags &= ~MOBY_IS_TARGET;
                 SetDeathBits(moby, 0, -1);
-                spawn_explosion(moby, gemlik_reference_axis, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1,
-                                15.0f, 1, 1, -1, 0);
+                spawn_explosion(moby, gemlik_up_axis, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1,
+                                -1, 0);
                 DeleteMoby(moby);
                 return;
             default:
@@ -2729,7 +2730,7 @@ void start_commando_wave(Moby *moby) {
     moby_point_position(moby, 0, &vars->wave.center);
     for (i = 0; i < WAVE_POINTS; i++) {
         float angle =
-            (IntToFloat(i) * (1.0f / WAVE_POINTS) - 0.5f) * (*(float *)&gemlik_trail_arc_degrees * DEG_TO_RAD);
+            (IntToFloat(i) * (1.0f / WAVE_POINTS) - 0.5f) * (*(float *)&commando_wave_arc_degrees * DEG_TO_RAD);
         way[0] = FastCos(FastAddRots(angle, moby->rot.z)) * 0.5f;
         way[1] = FastSin(FastAddRots(angle, moby->rot.z)) * 0.5f;
         way[2] = 0;
@@ -2740,7 +2741,7 @@ void start_commando_wave(Moby *moby) {
             vars->wave.point[i].w = 1.0f;
         }
     }
-    vars->wave.center.w = scale_ticks(*(int *)&l13_gemlik_trail_lifetime_frames);
+    vars->wave.center.w = scale_ticks(*(int *)&commando_wave_lifetime_frames);
 }
 
 /* A frame of the shock wave: each point goes on, away from the centre and 0.35 m above the ground. Where a point runs
@@ -2822,22 +2823,23 @@ void update_commando_wave(Moby *moby) {
 }
 
 /* Settings of the sparks; the ranges in frames are at 60 a second */
-extern int gemlik_trail_spark_lower SDATA(gemlik_trail_spark_lower); /* a colour, and the one it goes to */
-extern int gemlik_trail_spark_upper SDATA(gemlik_trail_spark_upper);
-extern float point_spark_first_vector_w SDATA(point_spark_first_vector_w);
-extern float point_spark_second_vector_w SDATA(point_spark_second_vector_w);
-extern float point_spark_frame_count_range_start SDATA(point_spark_frame_count_range_start);
-extern float point_spark_frame_count_range_end SDATA(point_spark_frame_count_range_end);
-extern float point_spark_second_frame_count_range_start SDATA(point_spark_second_frame_count_range_start);
-extern float point_spark_second_frame_count_range_end SDATA(point_spark_second_frame_count_range_end);
-extern float point_spark_third_frame_count_range_start SDATA(point_spark_third_frame_count_range_start);
-extern float point_spark_third_frame_count_range_end SDATA(point_spark_third_frame_count_range_end);
-extern float point_spark_xy_multiplier_range_start SDATA(point_spark_xy_multiplier_range_start);
-extern float point_spark_xy_multiplier_range_end SDATA(point_spark_xy_multiplier_range_end);
-extern float point_spark_z_range_start SDATA(point_spark_z_range_start);
-extern float point_spark_z_range_end SDATA(point_spark_z_range_end);
-extern float point_spark_spawn_random_threshold SDATA(point_spark_spawn_random_threshold);
-extern int l13_point_spark_table_index_and_flags SDATA(l13_point_spark_table_index_and_flags);
+extern int commando_wave_spark_start_color
+    SDATA(commando_wave_spark_start_color); /* a colour, and the one it goes to */
+extern int commando_wave_spark_end_color SDATA(commando_wave_spark_end_color);
+extern float commando_wave_spark_start_size SDATA(commando_wave_spark_start_size);
+extern float commando_wave_spark_end_size SDATA(commando_wave_spark_end_size);
+extern float commando_wave_spark_in_ticks_min SDATA(commando_wave_spark_in_ticks_min);
+extern float commando_wave_spark_in_ticks_max SDATA(commando_wave_spark_in_ticks_max);
+extern float commando_wave_spark_mid_ticks_min SDATA(commando_wave_spark_mid_ticks_min);
+extern float commando_wave_spark_mid_ticks_max SDATA(commando_wave_spark_mid_ticks_max);
+extern float commando_wave_spark_out_ticks_min SDATA(commando_wave_spark_out_ticks_min);
+extern float commando_wave_spark_out_ticks_max SDATA(commando_wave_spark_out_ticks_max);
+extern float commando_wave_spark_side_speed_min SDATA(commando_wave_spark_side_speed_min);
+extern float commando_wave_spark_side_speed_max SDATA(commando_wave_spark_side_speed_max);
+extern float commando_wave_spark_rise_min SDATA(commando_wave_spark_rise_min);
+extern float commando_wave_spark_rise_max SDATA(commando_wave_spark_rise_max);
+extern float commando_wave_spark_chance SDATA(commando_wave_spark_chance);
+extern int commando_wave_spark_texture SDATA(commando_wave_spark_texture);
 
 /* Sparks that jump off the whole points of the shock wave, at random. */
 void spawn_point_table_sparks(Moby *moby) {
@@ -2853,38 +2855,38 @@ void spawn_point_table_sparks(Moby *moby) {
         if (vars->wave.point[i].w < 0.99f && vars->wave.point[next].w < 0.99f) {
             continue;
         }
-        if (point_spark_spawn_random_threshold < random_float_between(0.0f, 1.0f)) {
+        if (commando_wave_spark_chance < random_float_between(0.0f, 1.0f)) {
             continue;
         }
         angle = random_angle_radians();
         end_angle = random_angle_radians();
         way[0] = FastCos(angle) *
-                 random_float_between(point_spark_xy_multiplier_range_start, point_spark_xy_multiplier_range_end);
+                 random_float_between(commando_wave_spark_side_speed_min, commando_wave_spark_side_speed_max);
         way[1] = FastSin(angle) *
-                 random_float_between(point_spark_xy_multiplier_range_start, point_spark_xy_multiplier_range_end);
+                 random_float_between(commando_wave_spark_side_speed_min, commando_wave_spark_side_speed_max);
         way[2] = 0;
         end_way[0] = FastCos(end_angle) *
-                     random_float_between(point_spark_xy_multiplier_range_start, point_spark_xy_multiplier_range_end);
+                     random_float_between(commando_wave_spark_side_speed_min, commando_wave_spark_side_speed_max);
         end_way[1] = FastSin(end_angle) *
-                     random_float_between(point_spark_xy_multiplier_range_start, point_spark_xy_multiplier_range_end);
+                     random_float_between(commando_wave_spark_side_speed_min, commando_wave_spark_side_speed_max);
         end_way[2] = 0;
-        way[2] = random_float_between(point_spark_z_range_start, point_spark_z_range_end);
-        end_way[2] = random_float_between(point_spark_z_range_start, point_spark_z_range_end);
-        first_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between(point_spark_frame_count_range_start, point_spark_frame_count_range_end)));
-        second_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(
-            point_spark_second_frame_count_range_start, point_spark_second_frame_count_range_end)));
-        third_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between(point_spark_third_frame_count_range_start, point_spark_third_frame_count_range_end)));
+        way[2] = random_float_between(commando_wave_spark_rise_min, commando_wave_spark_rise_max);
+        end_way[2] = random_float_between(commando_wave_spark_rise_min, commando_wave_spark_rise_max);
+        first_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between(commando_wave_spark_in_ticks_min, commando_wave_spark_in_ticks_max)));
+        second_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between(commando_wave_spark_mid_ticks_min, commando_wave_spark_mid_ticks_max)));
+        third_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between(commando_wave_spark_out_ticks_min, commando_wave_spark_out_ticks_max)));
         FastVecScale(way, way, 1.0f / (float)first_ticks);
-        way[3] = point_spark_first_vector_w;
+        way[3] = commando_wave_spark_start_size;
         FastVecScale(end_way, end_way, 1.0f / (float)third_ticks);
-        end_way[3] = point_spark_second_vector_w;
+        end_way[3] = commando_wave_spark_end_size;
         /* BUG: from a point to itself; meant was the next one (assumed). */
         point = &vars->wave.point[i];
         lerp_vector(pos, point, point, random_float_between(0.0f, 1.0f));
-        PartType02Spawn(pos, way, end_way, gemlik_trail_spark_lower, gemlik_trail_spark_upper, first_ticks,
-                        second_ticks, third_ticks, l13_point_spark_table_index_and_flags);
+        PartType02Spawn(pos, way, end_way, commando_wave_spark_start_color, commando_wave_spark_end_color, first_ticks,
+                        second_ticks, third_ticks, commando_wave_spark_texture);
     }
 }
 
@@ -2906,20 +2908,20 @@ enum WaterTileState { WATER_STARTS = 0, WATER_RISES_AND_FALLS = 1 };
 
 extern PoolTile l13_water_grids[];
 extern WaterLook l13_gemlik_pool_tile_settings;
-extern float gemlik_pool_sun[]; /* the light of the level; its direction is at 4 */
+extern float gemlik_directional_lights[]; /* the light of the level; its direction is at 4 */
 extern unsigned short gemlik_pool_tile_visible_subtiles[]; /* PoolTile.blocks of each tile */
-extern int gemlik_pool_tile_binding_records[][4];
+extern int gemlik_pool_tile_places[][4];
 /* What render_water_grids reads */
-extern int gemlik_pool_draw_cleared_word MACRO_ADDR;
-extern float gemlik_pool_draw_fixed_scale MACRO_ADDR;
-extern float gemlik_pool_draw_max_255 MACRO_ADDR;
-extern float gemlik_pool_draw_param_48 MACRO_ADDR;
-extern PoolTile *l13_gemlik_pool_tiles MACRO_ADDR;
-extern int (*l13_gemlik_pool_binding_records)[4] MACRO_ADDR;
-extern int gemlik_pool_tile_count MACRO_ADDR;
+extern int gemlik_water_fog_near_dist MACRO_ADDR;
+extern float gemlik_water_fog_far_dist MACRO_ADDR;
+extern float gemlik_water_fog_near_intensity MACRO_ADDR;
+extern float gemlik_water_fog_far_intensity MACRO_ADDR;
+extern PoolTile *gemlik_pool_draw_tiles MACRO_ADDR;
+extern int (*gemlik_pool_draw_places)[4] MACRO_ADDR;
+extern int gemlik_pool_draw_count MACRO_ADDR;
 /* For tests while the level was made (assumed): changes the blocks of one tile. */
 extern int gemlik_pool_override_tile_index SDATA(gemlik_pool_override_tile_index); /* -1 none */
-extern unsigned short gemlik_pool_override_tile_visible_subtiles;
+extern unsigned short gemlik_pool_override_blocks;
 
 extern void render_level13_water_grids(void);
 extern void initialize_gemlik_pool_tile_neighbors(int number);
@@ -2966,7 +2968,7 @@ void gemlik_bobbing_pool_tile_update(Moby *moby) {
                 look->step_y = 1.0f;
                 look->unk_18 = 0.9f;
                 look->wave_rate = 0.1f;
-                angle = fast_atan2(gemlik_pool_sun[4], gemlik_pool_sun[5]);
+                angle = fast_atan2(gemlik_directional_lights[4], gemlik_directional_lights[5]);
                 look->light_x = FastCos(angle) * 0.57735f; /* 1 / the square root of 3 */
                 look->light_y = FastSin(angle) * 0.57735f;
                 look->light_z = -0.57735f;
@@ -2974,14 +2976,14 @@ void gemlik_bobbing_pool_tile_update(Moby *moby) {
                 look->second_texture = 46;
                 look->second_alpha = 96;
                 look->alpha = 64;
-                records = gemlik_pool_tile_binding_records;
-                gemlik_pool_tile_count = GEMLIK_WATER_TILES;
-                gemlik_pool_draw_fixed_scale = 32768.0f;
-                gemlik_pool_draw_max_255 = 255.0f;
-                gemlik_pool_draw_param_48 = 48.0f;
-                l13_gemlik_pool_tiles = l13_water_grids;
-                l13_gemlik_pool_binding_records = records;
-                gemlik_pool_draw_cleared_word = 0;
+                records = gemlik_pool_tile_places;
+                gemlik_pool_draw_count = GEMLIK_WATER_TILES;
+                gemlik_water_fog_far_dist = 32768.0f;
+                gemlik_water_fog_near_intensity = 255.0f;
+                gemlik_water_fog_far_intensity = 48.0f;
+                gemlik_pool_draw_tiles = l13_water_grids;
+                gemlik_pool_draw_places = records;
+                gemlik_water_fog_near_dist = 0;
                 for (i = 0; i < GEMLIK_WATER_TILES; i++) {
                     pool_bind_tile(&l13_water_grids[i], records[i]);
                     /* BUG: sets tile 0 each time, not tile i. Each tile's own moby sets it anyway, below. */
@@ -3040,11 +3042,11 @@ void gemlik_bobbing_pool_tile_update(Moby *moby) {
         }
         if (vars->tile == 0) {
             pool_flush(l13_water_grids, GEMLIK_WATER_TILES);
-            AddDrawCallback(render_level13_water_grids, moby);
+            add_late_draw_callback(render_level13_water_grids, moby);
         }
         if (vars->tile == gemlik_pool_override_tile_index) {
-            l13_water_grids[vars->tile].blocks = gemlik_pool_override_tile_visible_subtiles;
-            gemlik_pool_tile_visible_subtiles[vars->tile] = gemlik_pool_override_tile_visible_subtiles;
+            l13_water_grids[vars->tile].blocks = gemlik_pool_override_blocks;
+            gemlik_pool_tile_visible_subtiles[vars->tile] = gemlik_pool_override_blocks;
         }
     }
 }
@@ -3151,8 +3153,8 @@ enum LiftState {
 extern void compute_lift_mount_transform(Moby *moby, float *pos, float *rot);
 
 /* Update of the lift. It takes the hero to its other end when they stand in its middle, with a camera of
-   its own, and comes by itself when the hero is 5 to 32 m away on the floor of the other end. It turns half around on
-   the way. */
+   its own, and comes by itself when the hero is 5 to 32 m away on the floor of the other end. It turns over by 180
+   degrees (rot.y) on the way, and the camera with it. */
 void Lift1270Update(Moby *moby) {
     LiftVars *vars = (LiftVars *)moby->pvars;
     float step[4];
@@ -3293,11 +3295,11 @@ void Lift1270Update(Moby *moby) {
     get_moby_ride_from_poses(&vars->ride, step, old_rot, &moby->rot);
 }
 
-/* Gives the place of the camera on the lift: 2.25 m to one side of the hero, 1.5 m up, looking at them. On the way down
-   it is on the other side than on the way up. */
+/* Gives the place of the camera on the lift: 2.25 m to one side of its middle, 1.5 m up, turned to the hero. On the way
+   down it is on the other side than on the way up. */
 void compute_lift_mount_transform(Moby *moby, float *pos, float *rot) {
     float side, radius;
-    clear_u64_value(rot);
+    clear_vector(rot);
     radius = 2.25f;
     if ((moby->command >= LIFT_GOES_UP && (moby->command & 1)) || (moby->state >= LIFT_GOES_UP && (moby->state & 1))) {
         side = -DEG(90);

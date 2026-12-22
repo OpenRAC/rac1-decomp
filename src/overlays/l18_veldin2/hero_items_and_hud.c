@@ -34,6 +34,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l18_veldin2/hero_idle_and_items.h"
@@ -67,15 +68,15 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float veldin2_hero_fall_state_height MACRO_ADDR;
-extern int hero_triangle_hud_activation_inhibit MACRO_ADDR;
-extern int l18_hero_run_start_frame MACRO_ADDR;
-extern int veldin2_hero_double_tap_timer SDATA(veldin2_hero_double_tap_timer);
+extern float veldin2_death_height MACRO_ADDR;
+extern int veldin2_shown_help_message MACRO_ADDR;
+extern int veldin2_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int veldin2_hero_hover_end_tap_timer SDATA(veldin2_hero_hover_end_tap_timer);
 extern CameraSystem l18_camera;
 
-extern int veldin2_look_release_reset_word;
+extern int veldin2_render_setup_packet_default;
 extern struct HeroEase veldin2_hero_joint_eases[];
-extern HeroIdleFidget l18_hero_idle_fidget_entries[];
+extern HeroIdleFidget veldin2_idle_fidgets[];
 extern ItemDef veldin2_item_defs[];
 extern HeroAttack veldin2_attack_records[];
 extern HeroSpeedStep veldin2_hero_speed_steps[];
@@ -91,29 +92,29 @@ void l18_hero_update_transitions(void) {
 #define HeroEnterMoveState l18_HeroEnterMoveState
 #define attack_records veldin2_attack_records
 #define camera_yaw veldin2_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define play_hero_footstep l01_play_hero_footstep
 #define gCameraLvl l18_camera
 #define hero_check_damage l18_hero_check_damage
-#define hero_idle_sequence HelpL15_GetRecordValue
+#define hero_idle_sequence l15_hero_idle_sequence
 #define hero_joint_eases veldin2_hero_joint_eases
-#define hero_run_step_start_frames_1 l18_hero_run_start_frame
+#define hero_run_step_start_frames_1 veldin2_hero_run_step_start_frames_1
 #define hero_speed_steps veldin2_hero_speed_steps
-#define idle_fidgets l18_hero_idle_fidget_entries
+#define idle_fidgets veldin2_idle_fidgets
 #define item_defs veldin2_item_defs
-#define level_render_setup_packet_default veldin2_look_release_reset_word
+#define level_render_setup_packet_default veldin2_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l15_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible hero_triangle_hud_activation_inhibit
+#define shown_help_message veldin2_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
-#define veldin1_hero_double_tap_timer veldin2_hero_double_tap_timer
-#define veldin1_hero_fall_state_height veldin2_hero_fall_state_height
+#define hero_hover_end_tap_timer veldin2_hero_hover_end_tap_timer
+#define level_death_height veldin2_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef gCameraLvl
 #undef hero_check_damage
 #undef hero_idle_sequence
@@ -126,15 +127,16 @@ void l18_hero_update_transitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draw the Veldin sky shells (rotating in level 18, static elsewhere) and restore GS test and Z. */
-void draw_level_sky_shells(void) {
+/* Draws the sky of Veldin 2: seven shells, of which 4 and 5 turn, each at its own speed. For another level number
+   they would stand still. Then it sets the depth and alpha tests for what comes after the sky. */
+void l18_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_VELDIN2) {
         draw_seven_sky_shells_with_modulo_40000_and_60000_rotation();

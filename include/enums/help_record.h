@@ -4,7 +4,7 @@
 /* The rows of help_records (MoveUsage): when and how often each help message was shown. The second argument of
    help_request, whose first is the message (HELP_*, text_id.h). Rows that are not here have no known message.
    In level_mask, the bit of a level says that it was shown there, and bit 31 (so the mask is below 0) that it was since
-   the hero last died: clear_help_record_high_bits clears it. */
+   the hero last died: clear_help_shown_flags clears it. */
 enum HelpRecord {
     HELP_RECORD_BOMB_GLOVE = 0,
     HELP_RECORD_NANOTECH_HURT = 1,

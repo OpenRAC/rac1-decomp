@@ -163,10 +163,10 @@ void draw_level_selection_map(int left, int right, int top, int bottom) {
             draw_hud_line(line_start_x + 1, line_start_y + 1, label_x + 1, label_y + 1, MAP_SHADOW_COLOUR, 0);
             draw_hud_line(label_x + 1, label_y + 1, line_end_x + 1, label_y + 1, MAP_SHADOW_COLOUR, 0);
             text_x = (line_end_x < label_x) ? line_end_x : label_x;
-            FontPrintLarge(text_x + 1, label_y - map_label_text_y_offset + 1, MAP_SHADOW_COLOUR, label_text, -1);
+            FontPrintNormal(text_x + 1, label_y - map_label_text_y_offset + 1, MAP_SHADOW_COLOUR, label_text, -1);
             draw_hud_line(line_start_x, line_start_y, label_x, label_y, MAP_LINE_COLOUR, 0);
             draw_hud_line(label_x, label_y, line_end_x, label_y, MAP_LINE_COLOUR, 0);
-            FontPrintLarge(text_x, label_y - map_label_text_y_offset, MAP_LINE_COLOUR, label_text, -1);
+            FontPrintNormal(text_x, label_y - map_label_text_y_offset, MAP_LINE_COLOUR, label_text, -1);
             draw_hud_sprite(GetIconFrame(HUD_ICON_MAP_PARTS, MAP_PART_RING), marker_x - 10, marker_y - 10, 20, 20, 128);
         }
     }
@@ -264,7 +264,7 @@ void open_help_window(void) {
     HS.state = HELP_OPENING;
     HS.timer = 0;
     if (HELP_TEXT_ON || HELP_VOICE_ON) {
-        allocate_voice_for_bank_entry(0, 1, 0);
+        Moby_PlayCommonSound(0, 1, 0);
     }
 
     idx = HS.msg;
@@ -606,24 +606,24 @@ extern short message_id_code_table[];
 int find_help_entry(short key, int which, short *out) {
     char *base = (char *)message_id_code_table;
     short *p = (short *)(base + which * 2);
-    int idx = 0;
-    int off = 2;
+    int row = 0;
+    int other_at = 2;
 
     do {
-        int t = idx * 4;
+        int at = row * 4;
         if (*p == key) {
             if (which != 0) {
-                off = t;
+                other_at = at;
             }
             if (out != 0) {
-                *out = *(short *)(off + (int)base);
+                *out = *(short *)(other_at + (int)base);
             }
-            return idx;
+            return row;
         }
-        idx++;
-        off += 4;
+        row++;
+        other_at += 4;
         p = (short *)((char *)p + 4);
-    } while (idx < MESSAGE_CODES);
+    } while (row < MESSAGE_CODES);
     return -1;
 }
 
@@ -631,27 +631,27 @@ __asm__(".section .text\n\tnop\n");
 
 extern int find_help_entry(short, int, short *);
 
-extern int active_message_record_count MACRO_ADDR;
+extern int help_history_count MACRO_ADDR;
 
 /* Puts a help message at the end of the list of the last messages, and takes it out of its old place. */
 void push_help_history(short id) {
-    int val = find_help_entry(id, 0, 0);
+    int row = find_help_entry(id, 0, 0);
     int i;
 
-    if (val == -1) {
+    if (row == -1) {
         return;
     }
-    for (i = 0; active_message_records[i] != val && i < active_message_record_count; i++) {
+    for (i = 0; help_history[i] != row && i < help_history_count; i++) {
     }
-    if (i < active_message_record_count) {
-        for (; i < active_message_record_count - 1; i++) {
-            active_message_records[i] = active_message_records[i + 1];
+    if (i < help_history_count) {
+        for (; i < help_history_count - 1; i++) {
+            help_history[i] = help_history[i + 1];
         }
-        active_message_records[i] = 0;
-        active_message_record_count--;
+        help_history[i] = 0;
+        help_history_count--;
     }
-    active_message_records[active_message_record_count] = val;
-    active_message_record_count++;
+    help_history[help_history_count] = row;
+    help_history_count++;
 }
 
 LINKER_REMNANT("asm/remnants/text", func_001FF660);

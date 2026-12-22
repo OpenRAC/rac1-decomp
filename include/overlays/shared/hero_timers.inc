@@ -66,7 +66,7 @@
         if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
             exit_hero_vehicle_mode();
             if (pad_pressed_within(PAD_SQUARE, scale_ticks(HOLOGUISE_TOGGLE_FRAMES), 0)) {
-                g_hero.force_slot0_item8 = 1;
+                g_hero.force_wrench = 1;
             }
         } else {
             hologuise = CreateMoby(CLASS_HOLOGUISE);
@@ -77,7 +77,7 @@
                 hologuise->draw_dist = 64;
                 ((struct Moby *)g_hero.hologuise_moby)->visible = 1;
                 ((struct Moby *)g_hero.hologuise_moby)->glow_color = 0;
-                ((struct Moby *)g_hero.hologuise_moby)->spawn_frame = g_hero.moby->spawn_frame;
+                ((struct Moby *)g_hero.hologuise_moby)->light = g_hero.moby->light;
                 moby_build_matrix(g_hero.hologuise_moby);
                 enter_hero_vehicle_mode(HERO_AS_HOLOGUISE, HERO_STATE_HOLOGUISE_IDLE, g_hero.hologuise_moby);
             }
@@ -96,7 +96,7 @@
     if (g_hero.air_frames.s != 0 && gravity_z(&g_hero.motion.velocity) < 0.0f) {
         if (g_hero.pos_history_count != HERO_POS_HISTORY)
             goto skip;
-        clear_u64_value(&moves);
+        clear_vector(&moves);
         samples = 8;
         for (i = 0; i < samples; i++) {
             at = g_hero.pos_history_index - i;

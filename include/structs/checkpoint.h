@@ -26,7 +26,7 @@ typedef struct CheckpointState {
     u8 pad_04[12];
     Vec4 hero_position; /* 0x10 */
     Vec4 hero_rot; /* 0x20 */
-    s32 hero_light[2]; /* 0x30 Moby.spawn_frame of the hero: its colour */
+    s32 hero_light[2]; /* 0x30 Moby.light of the hero */
     s32 hero_ambient_color; /* 0x38 Moby.ambient_color of the hero */
     s32 reverb_depth; /* 0x3C */
     u8 reverb_type;

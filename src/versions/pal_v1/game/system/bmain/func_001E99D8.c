@@ -65,11 +65,11 @@ void startlevel(void) {
     code = archive->iop_modules[0].offset + (s32)archive;
     startlevel_code_addr = code;
     if (pal_mode_r == 0) {
-        Movie_Play_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, (code + 0x3F) & ~0x3F,
-                     (code + 0x2C003F) & ~0x3F, 0);
+        play_mpeg_movie_r(intro_movie_disc_entry_ntsc.sector, intro_movie_disc_entry_ntsc.size, (code + 0x3F) & ~0x3F,
+                          (code + 0x2C003F) & ~0x3F, 0);
     } else {
-        Movie_Play_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, (code + 0x3F) & ~0x3F,
-                     (code + 0x2C003F) & ~0x3F, 0);
+        play_mpeg_movie_r(intro_movie_disc_entry_pal.sector, intro_movie_disc_entry_pal.size, (code + 0x3F) & ~0x3F,
+                          (code + 0x2C003F) & ~0x3F, 0);
     }
     decode_mode_r = MOVIE_START_BUTTON;
     FadeToBlack(scale_game_frame_count(18));

@@ -78,15 +78,15 @@ int l01_hero_idle_sequence(int with_item) {
 #undef item_defs
 }
 
-/* Plays a footstep when `on` is set. With the Magneboots on it is their sound. pitch is which foot. */
-void l01_play_hero_footstep(int group, int pitch, int on) {
+/* Plays a footstep when `on` is set. With the Magneboots on it is their sound. */
+void l01_play_hero_footstep(int ground, int foot, int on) {
     if (on != 0) {
         struct Moby *boots = g_hero.items[1].moby;
         int magneboots = 0;
         if (boots != 0) {
             magneboots = boots->oclass == MOBY_CLASS_MAGNEBOOTS;
         }
-        play_footstep(group, pitch, magneboots, 0, g_hero.moby);
+        play_footstep(ground, foot, magneboots, 0, g_hero.moby);
     }
 }
 extern unsigned char gHaveMorphORay[];
@@ -105,31 +105,31 @@ void l01_update_hero_in_vehicle_mode(void) {
 #include "overlays/shared/hero_features.h"
 #define apply_hero_ground_effects l01_apply_hero_ground_effects
 #define hero_joint_eases novalis_hero_joint_eases
-#define hero_update_transitions HeroL01_UpdateStateTransitions
-#define level_frame_counter novalis_frame_count
+#define hero_update_transitions l01_hero_update_transitions
+#define level_frame_count novalis_frame_count
 #include "overlays/shared/hero_vehicle_frame.inc"
 #undef HERO_LEVEL
 #undef apply_hero_ground_effects
 #undef hero_joint_eases
 #undef hero_update_transitions
-#undef level_frame_counter
+#undef level_frame_count
 }
 
 extern void l01_update_hero_in_vehicle_mode(void);
 
 extern void l01_check_ledge_grab(void);
 
-extern void update_hero_blink_and_gold_weapon_tint(void);
+extern void l01_update_hero_color_and_item_tint(void);
 
-/* The hero's whole frame, as coordinate_hero_frame_update but without the grind rails. Outside the map the screen
-   fades to black and the hero starts again. */
+/* The hero's whole frame, as coordinate_hero_frame_update but without the rails to grind on or hang from. Outside the
+   map the screen fades to black and the hero starts again. */
 void l01_coordinate_hero_frame_update(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
 #define apply_hero_ground_effects l01_apply_hero_ground_effects
 #define check_ledge_grab l01_check_ledge_grab
-#define hero_update_transitions HeroL01_UpdateStateTransitions
-#define update_hero_color_and_item_tint update_hero_blink_and_gold_weapon_tint
+#define hero_update_transitions l01_hero_update_transitions
+#define update_hero_color_and_item_tint l01_update_hero_color_and_item_tint
 #define update_hero_in_vehicle_mode l01_update_hero_in_vehicle_mode
 #include "overlays/shared/hero_frame.inc"
 #undef HERO_LEVEL
@@ -144,11 +144,12 @@ extern float g_frame_time MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char gold_weapon_purchased[];
 
-/* Blinks the hero black and blue, three frames of four black, for the first half second of dying, and while shocked
-   in the water of Quartu and the Fleet (which never happens here). A gold weapon gets its shine.
+/* Blinks the hero black and blue, three frames of four black, for the first half second of dying by electricity or
+   under water, and while shocked in the water of Quartu and the Fleet (which never happens here). A gold weapon gets
+   its shine.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/help/00226f10.c, FUN_L01_00228e38. */
-void update_hero_blink_and_gold_weapon_tint(void) {
+void l01_update_hero_color_and_item_tint(void) {
     /* three scalars, not an array: an int[3] changes the stack layout */
     int red, green, blue;
     int blink;
@@ -185,7 +186,7 @@ void update_hero_blink_and_gold_weapon_tint(void) {
 void l01_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -235,7 +236,7 @@ extern void l01_update_hero_collision_capsule_dimensions(void);
 void l01_enter_hero_vehicle_mode(int mode, int state, char *body) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define update_hero_collision_capsule_dimensions l01_update_hero_collision_capsule_dimensions
 #include "overlays/shared/hero_enter_vehicle.inc"
 #undef HERO_LEVEL
@@ -250,7 +251,7 @@ extern int novalis_game_mode MACRO_ADDR;
 void l01_exit_hero_vehicle_mode(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define level_game_mode novalis_game_mode
 #include "overlays/shared/hero_exit_vehicle.inc"
 #undef HERO_LEVEL
@@ -259,21 +260,22 @@ void l01_exit_hero_vehicle_mode(void) {
 }
 
 extern s32 novalis_game_mode MACRO_ADDR;
-extern struct HitMessage l01_moby_hit_response_entries[];
+extern struct HitMessage novalis_moby_hits[];
 
 extern s32 hero_hit_count MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 
-/* Takes the hit that is linked to the hero, if there is one and they can be hurt. With arg 0 it only counts the hit and
-   says so. Else it    starts the right hurt or dying state and pushes the hero away. Returns 1 when there was a hit.
+/* Takes the hit that is linked to the hero, if there is one and they can be hurt. With arg 0 it only counts the hit,
+   takes the health of Giant Clank and says so. Else it starts the right hurt or dying state and pushes the hero away.
+   Returns 1 when there was a hit, but 0 on a rail, where it only sets grind_hit.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_00226f10.c, FUN_L01_00231580. */
 s32 l01_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define level_game_mode novalis_game_mode
-#define moby_hits l01_moby_hit_response_entries
+#define moby_hits novalis_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -339,8 +341,8 @@ void l01_update_hero_ground_contact_and_surface_slopes(void) {
 #undef coll_hit_result
 }
 
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the last call, it then moves them by one radius that way. */
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the last call, it then moves them by one radius that way. */
 int l01_resolve_hero_current_position_collisions(int tries) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
@@ -361,7 +363,7 @@ void l01_steer_hero_planar_velocity(float step){
 #undef HERO_LEVEL
 }
 
-extern HeroFidgetTimer l01_idle_fidget_wait_timers[];
+extern HeroFidgetTimer novalis_idle_fidget_wait_timers[];
 extern u8 item_available[];
 
 extern void l01_exit_hero_vehicle_mode(void);
@@ -382,7 +384,7 @@ void l01_update_hero_timers_and_reach_state(void) {
 #define enter_hero_vehicle_mode l01_enter_hero_vehicle_mode
 #define exit_hero_vehicle_mode l01_exit_hero_vehicle_mode
 #define gHaveBoltGrabber item_available[ITEM_BOLT_GRABBER]
-#define hero_countdown_records l01_idle_fidget_wait_timers
+#define hero_countdown_records novalis_idle_fidget_wait_timers
 #include "overlays/shared/hero_timers.inc"
 #undef HERO_LEVEL
 #undef enter_hero_vehicle_mode
@@ -395,14 +397,14 @@ void l01_update_hero_timers_and_reach_state(void) {
 void l01_set_hero_idle_state_for_vehicle_mode(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #include "overlays/shared/hero_stand_still.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 }
 
 extern int l01_hero_idle_sequence(int a);
-extern int novalis_hero_run_step1_start_frame MACRO_ADDR;
+extern int novalis_hero_run_step_start_frames_1 MACRO_ADDR;
 
 /* What the hero does when a move ends on the ground: crouch while R1 or R2 is held, run when the stick is pushed,
    stop when they are still fast, or stand still once they have been on the ground for a while. Run and stop start
@@ -410,10 +412,10 @@ extern int novalis_hero_run_step1_start_frame MACRO_ADDR;
 void l01_update_hero_locomotion_state(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define g_frame_time_s g_frame_time
 #define hero_idle_sequence l01_hero_idle_sequence
-#define hero_run_step_start_frames_1 novalis_hero_run_step1_start_frame
+#define hero_run_step_start_frames_1 novalis_hero_run_step_start_frames_1
 #include "overlays/shared/hero_stand_or_run.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

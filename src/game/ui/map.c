@@ -135,9 +135,9 @@ extern void move_map_entry_slot(int a, int b);
 /* The state of the map screen: the chosen level, the slots and the zoom of each map. */
 extern MapState level_map_selection;
 
-/* Frees the first map slot, or finds one that is free already (1 to 4). When all are taken it moves the first map that
-   is loaded completely down to slot 0 and returns its old slot. */
-int promote_first_available_map_entry(void) {
+/* Returns the last free map slot, or -1 when none is free. When only slot 0 is free, it moves the first map that is
+   loaded completely down to slot 0 and returns its old slot, so slot 0 is never given out. */
+int get_free_map_slot(void) {
     int i;
 
     i = find_free_map_slot(1);
@@ -385,7 +385,7 @@ extern Hero g_hero;
 extern HudState hud_state;
 extern MapIdFlags map_icon_flags_table[];
 extern u16 occl_cam_param1[];
-extern s32 map_level __asm__("D_0015EE84") MACRO_ADDR;
+extern s32 g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
 extern s32 map_level_gp SDATA(D_0015EE84);
 extern unsigned char gCheats[] MACRO_ADDR;
 extern s32 is_other_map SDATA(D_0015FE20);
@@ -399,7 +399,7 @@ extern u8 no_map_available_text[];
 
 extern void world_to_map_coords_r(f32 *, f32 *, s32, f32, f32) __asm__("func_00208C38");
 /* EABI places floating and integer arguments in independent register banks. */
-extern void world_to_map_coords_xy_205E70(f32, f32, f32 *, f32 *, s32) __asm__("func_00208C38");
+extern void world_to_map_coords_xy(f32, f32, f32 *, f32 *, s32) __asm__("func_00208C38");
 
 extern void *libc_memset(void *, s32, u32);
 
@@ -436,8 +436,7 @@ void draw_map_overlay(void) {
     f32 icon_center_x, icon_center_y;
     s32 pan_x, map_extent, pan_y, oy1;
     s32 ax, ay, bx, by;
-    /* The frame temporary becomes the vertical label offset after drawing. */
-    s32 id, sprite_word, texture_width;
+    s32 id, frame, label_offset_y, texture_width;
     f32 angle, sprite_width, sprite_height, center_x, center_y;
     s16 label_width;
     s32 label_height, label_offset_x;
@@ -593,12 +592,12 @@ void draw_map_overlay(void) {
 
         {
             s32 i, j;
-            s32 pan_x, map_extent, pan_y, oy1;
-            s32 ax, ay, bx, by;
+            s32 left_overlap, right_overlap, top_overlap, bottom_overlap;
+            s32 push_i_x, push_i_y, push_j_x, push_j_y;
             MapIcon *icon;
             s32 inner_offset;
 
-            /* Icons that lie over each other move apart, along the side where they overlap the least, each by
+            /* Icons that lie over each other move apart, along the side where they overlap the least, each push_j_y
                half of it. */
             i = 0;
             if (!(level_map_selection.icons[1].flags & MAP_ICON_END))
@@ -610,48 +609,49 @@ void draw_map_overlay(void) {
                     j = i + 1;
                     for (; !(level_map_selection.icons[j].flags & MAP_ICON_END); j++) {
                         inner_offset = j * sizeof(MapIcon);
-                        pan_x = icon_bounds[j].x1 - icon_bounds[i].x0;
-                        if (pan_x <= 0)
+                        left_overlap = icon_bounds[j].x1 - icon_bounds[i].x0;
+                        if (left_overlap <= 0)
                             continue;
-                        map_extent = icon_bounds[i].x1 - icon_bounds[j].x0;
-                        if (map_extent <= 0)
+                        right_overlap = icon_bounds[i].x1 - icon_bounds[j].x0;
+                        if (right_overlap <= 0)
                             continue;
-                        pan_y = icon_bounds[j].y1 - icon_bounds[i].y0;
-                        if (pan_y <= 0)
+                        top_overlap = icon_bounds[j].y1 - icon_bounds[i].y0;
+                        if (top_overlap <= 0)
                             continue;
-                        oy1 = icon_bounds[i].y1 - icon_bounds[j].y0;
-                        if (oy1 <= 0)
+                        bottom_overlap = icon_bounds[i].y1 - icon_bounds[j].y0;
+                        if (bottom_overlap <= 0)
                             continue;
                         icon = (MapIcon *)(inner_offset + (s32)level_map_selection.icons);
                         if (icon->active == 0 || icon->texture_id == 0 ||
                             (icon->flags & (MAP_ICON_HIDDEN | MAP_ICON_NO_PUSH))) {
                             continue;
                         }
-                        ax = 0;
-                        ay = 0;
-                        bx = 0;
-                        by = 0;
-                        if (pan_x <= map_extent && pan_x <= pan_y && pan_x <= oy1) {
-                            ax = pan_x >> 1;
-                            bx = ax - pan_x;
-                        } else if (map_extent <= pan_y && map_extent <= oy1) {
-                            bx = map_extent >> 1;
-                            ax = bx - map_extent;
-                        } else if (pan_y <= oy1) {
-                            ay = pan_y >> 1;
-                            by = ay - pan_y;
+                        push_i_x = 0;
+                        push_i_y = 0;
+                        push_j_x = 0;
+                        push_j_y = 0;
+                        if (left_overlap <= right_overlap && left_overlap <= top_overlap &&
+                            left_overlap <= bottom_overlap) {
+                            push_i_x = left_overlap >> 1;
+                            push_j_x = push_i_x - left_overlap;
+                        } else if (right_overlap <= top_overlap && right_overlap <= bottom_overlap) {
+                            push_j_x = right_overlap >> 1;
+                            push_i_x = push_j_x - right_overlap;
+                        } else if (top_overlap <= bottom_overlap) {
+                            push_i_y = top_overlap >> 1;
+                            push_j_y = push_i_y - top_overlap;
                         } else {
-                            by = oy1 >> 1;
-                            ay = by - oy1;
+                            push_j_y = bottom_overlap >> 1;
+                            push_i_y = push_j_y - bottom_overlap;
                         }
-                        icon_bounds[i].x0 += ax;
-                        icon_bounds[i].x1 += ax;
-                        icon_bounds[i].y0 += ay;
-                        icon_bounds[i].y1 += ay;
-                        icon_bounds[j].x0 += bx;
-                        icon_bounds[j].x1 += bx;
-                        icon_bounds[j].y0 += by;
-                        icon_bounds[j].y1 += by;
+                        icon_bounds[i].x0 += push_i_x;
+                        icon_bounds[i].x1 += push_i_x;
+                        icon_bounds[i].y0 += push_i_y;
+                        icon_bounds[i].y1 += push_i_y;
+                        icon_bounds[j].x0 += push_j_x;
+                        icon_bounds[j].x1 += push_j_x;
+                        icon_bounds[j].y0 += push_j_y;
+                        icon_bounds[j].y1 += push_j_y;
                     }
                 next_outer_icon:
                     i++;
@@ -667,7 +667,7 @@ void draw_map_overlay(void) {
                     if (level_map_selection.icons[i].active != 0 &&
                         !(level_map_selection.icons[i].flags & MAP_ICON_HIDDEN)) {
                         id = level_map_selection.icons[i].texture_id;
-                        sprite_word = level_map_selection.icons[i].frame_index;
+                        frame = level_map_selection.icons[i].frame_index;
                         if (id != 0) {
                             if (level_map_selection.icons[i].flags & MAP_ICON_BACKGROUND) {
                                 append_screen_rect_packet(icon_bounds[i].x0 - 32, icon_bounds[i].y0 - 32,
@@ -690,7 +690,7 @@ void draw_map_overlay(void) {
                                     sprite_width = s * shape_a_width;
                                     sprite_height = s * shape_a_height;
                                     if (map_icon_flags_table[level_map_selection.icons[i].id].flags & 2) {
-                                        sprite_word++;
+                                        frame++;
                                     }
                                 }
                                 if (level_map_selection.icons[i].flags & MAP_ICON_SHAPE_B) {
@@ -699,7 +699,7 @@ void draw_map_overlay(void) {
                                     sprite_width = s * shape_b_width;
                                     sprite_height = s * shape_b_height;
                                     if (map_icon_flags_table[level_map_selection.icons[i].id].flags & 2) {
-                                        sprite_word++;
+                                        frame++;
                                     }
                                 }
                                 if (level_map_selection.icons[i].flags & MAP_ICON_SHAPE_C) {
@@ -710,17 +710,17 @@ void draw_map_overlay(void) {
                                 center_x = (f32)(icon_bounds[i].x0 + icon_bounds[i].x1) * 0.5f;
                                 center_y = (f32)(icon_bounds[i].y0 + icon_bounds[i].y1) * 0.5f;
                                 draw_rotated_sprite(center_x, center_y, sprite_width, sprite_height, angle,
-                                                    texture_width, 32, GetFrameTex(GetIconFrame(id, sprite_word)));
+                                                    texture_width, 32, GetFrameTex(GetIconFrame(id, frame)));
                             } else {
-                                draw_hud_sprite_subpixel(GetIconFrame(id, sprite_word), icon_bounds[i].x0,
-                                                         icon_bounds[i].y0, icon_bounds[i].x1 - icon_bounds[i].x0,
+                                draw_hud_sprite_subpixel(GetIconFrame(id, frame), icon_bounds[i].x0, icon_bounds[i].y0,
+                                                         icon_bounds[i].x1 - icon_bounds[i].x0,
                                                          icon_bounds[i].y1 - icon_bounds[i].y0, 128);
                             }
                             if (level_map_selection.icons[i].flags & MAP_ICON_LABEL) {
                                 label_width = level_map_selection.icons[i].label_width;
                                 label_offset_x = level_map_selection.icons[i].label_offset_x;
                                 label_height = level_map_selection.icons[i].label_height;
-                                sprite_word = level_map_selection.icons[i].label_offset_y;
+                                label_offset_y = level_map_selection.icons[i].label_offset_y;
                                 if (label_offset_x == 0) {
                                     label_x = ((icon_bounds[i].x0 + icon_bounds[i].x1) >> 5) - label_width / 2;
                                 } else {
@@ -730,13 +730,13 @@ void draw_map_overlay(void) {
                                         label_x = (icon_bounds[i].x0 >> 4) - label_width / 2 + label_offset_x;
                                     }
                                 }
-                                if (sprite_word == 0) {
+                                if (label_offset_y == 0) {
                                     label_y = ((icon_bounds[i].y0 + icon_bounds[i].y1) >> 5) - label_height / 2;
                                 } else {
-                                    if (sprite_word > 0) {
-                                        label_y = (icon_bounds[i].y1 >> 4) - label_height / 2 + sprite_word;
+                                    if (label_offset_y > 0) {
+                                        label_y = (icon_bounds[i].y1 >> 4) - label_height / 2 + label_offset_y;
                                     } else {
-                                        label_y = (icon_bounds[i].y0 >> 4) - label_height / 2 + sprite_word;
+                                        label_y = (icon_bounds[i].y0 >> 4) - label_height / 2 + label_offset_y;
                                     }
                                 }
                                 DrawUIFrame(label_y, label_y + label_height, label_x, label_x + label_width, 64);
@@ -763,7 +763,7 @@ void draw_map_overlay(void) {
     {
         MapState *m = &level_map_selection;
 
-        if (map_level == m->loaded) {
+        if (g_current_level_index_m == m->loaded) {
             s32 image_index;
             f32 s;
             f32 angle;
@@ -777,12 +777,12 @@ void draw_map_overlay(void) {
                 angle = FastAddRots(angle, DEG(90));
             }
             if (is_other_map != 0) {
-                world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], map_level + OTHER_MAP,
+                world_to_map_coords_r(&label_buffer.f[0], &label_buffer.f[1], g_current_level_index_m + OTHER_MAP,
                                       g_hero.motion.pos.f[0], g_hero.motion.pos.f[1]);
                 angle = FastAddRots(angle, DEG(90));
             } else {
-                world_to_map_coords_xy_205E70(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
-                                              &label_buffer.f[1], map_level_gp);
+                world_to_map_coords_xy(g_hero.motion.pos.f[0], g_hero.motion.pos.f[1], &label_buffer.f[0],
+                                       &label_buffer.f[1], map_level_gp);
             }
             label_buffer.f[0] = (f32)rx0 + label_buffer.f[0] * (f32)(rx1 - rx0);
             label_buffer.f[1] = (f32)ry0 + label_buffer.f[1] * (f32)(ry1 - ry0);
@@ -790,9 +790,9 @@ void draw_map_overlay(void) {
                 angle = FastSubRots(-FastAddRots(angle, DEG(90)), DEG(90));
             }
             {
-                f32 sz = s * 256.0f;
+                f32 size = s * 256.0f;
 
-                draw_rotated_sprite(label_buffer.f[0], label_buffer.f[1], sz, sz, angle, 64, 64,
+                draw_rotated_sprite(label_buffer.f[0], label_buffer.f[1], size, size, angle, 64, 64,
                                     GetFrameTex(image_index));
             }
         }
@@ -805,8 +805,8 @@ void draw_map_overlay(void) {
     }
 }
 
-/* Unpacks the mask of a map from a 1024x256 (assumed) picture with 4 bits for each point: a point that is not 0 sets
-   its bit. Sixteen rows lie side by side in the output. */
+/* Unpacks the mask of a map: 16 x 16 squares of 32 x 32 points with 4 bits each. A row of the packed data is one
+   square. A point that is not 0 sets its bit in the output, which has a bit for each of the 512 x 512 points. */
 void decode_map_mask(int *dst, unsigned char *src, short *offs) {
     int row;
     unsigned char *points = (unsigned char *)SCRATCHPAD;
@@ -847,7 +847,8 @@ void decode_map_mask(int *dst, unsigned char *src, short *offs) {
     }
 }
 
-/* Unpacks one row of 4-bit points. Each run is three nibbles: the value, then a count, where 0 stands for 256.
+/* Unpacks one row (a square of 32 x 32) of 4-bit points. Each run is three nibbles: the value, then a count, where 0
+   stands for 256.
    ends[row] is where the codes of a row end; row 0 starts after that table. half means that the last byte has room for
    one more point. */
 void decode_map_rle_row(unsigned char *dst, int row, unsigned char *src, short *offs) {

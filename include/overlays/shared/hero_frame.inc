@@ -3,6 +3,9 @@
    animation, then the mobys of the hero and the items, then looks, help and cheats. A level is 1024 units wide:
    within 2 of its border the screen fades to black and the hero starts again. The body of
    coordinate_hero_frame_update, for every level: see hero_features.h. */
+/* Calls update_hero_item_slot_blends, update_hero_held_items_and_orientation and update_hero_condition_animation.
+   begin_draw_frame calls three others and is the same otherwise, so the two have one symbol. */
+#define pose_hero_items begin_draw_frame
     if (g_hero.motion.pos.f[0] < MAP_EDGE_MIN || g_hero.motion.pos.f[1] < MAP_EDGE_MIN ||
         g_hero.motion.pos.f[0] > MAP_EDGE_MAX || g_hero.motion.pos.f[1] > MAP_EDGE_MAX) {
         FadeToBlack(scale_ticks(16));
@@ -42,7 +45,7 @@
     update_hero_moby();
     update_hero_world_matrices(0);
     update_hero_equipped_items();
-    begin_draw_frame();
+    pose_hero_items();
     update_screen_fade();
     apply_hero_and_item_scale_sequence();
     check_hero_item_reward_conditions();

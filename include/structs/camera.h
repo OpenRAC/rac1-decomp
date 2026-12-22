@@ -236,7 +236,7 @@ typedef struct CamBlendLerp {
 CAMERA_AT(CamBlendLerp, from_rot, 0x20);
 CAMERA_SIZE(CamBlendLerp, 0x60);
 
-/* The yaw/pitch/distance blend advance_alternate_camera_transition runs (gCamera.blend.orbit). */
+/* The yaw/pitch/distance blend step_camera_orbit_blend runs (gCamera.blend.orbit). */
 typedef struct CamBlendOrbit {
     f32 yaw; /* 0x00 */
     f32 pitch; /* 0x04 */

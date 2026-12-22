@@ -48,34 +48,35 @@ extern float frame_scale MACRO_ADDR;
 
 extern unsigned char gCheats[] MACRO_ADDR;
 
-extern short pokitaru_hero_step_anim_modes;
+extern short pokitaru_hero_run_step_start_frames;
 extern short
     pokitaru_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey pokitaru_hero_state_d_jump_velocity_keys[];
 extern HeroVelocityKey pokitaru_hero_state_12_jump_velocity_keys[];
-extern unsigned char pokitaru_hero_run_jump_land_anim_by_frame[];
+extern unsigned char pokitaru_hero_run_jump_anim_ids[];
 extern HeroAttack pokitaru_attack_records[];
-extern float level_11_hero_animation_blend_curves[][25];
+extern float pokitaru_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int Hero_TrySetMoveStateL11(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l11_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 11
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TrySetMoveStateL11
+#define HeroEnterMoveState l11_HeroEnterMoveState
 #define attack_records pokitaru_attack_records
 #define level_game_mode pokitaru_game_mode
-#define hero_anim_blend_curves level_11_hero_animation_blend_curves
+#define hero_anim_blend_curves pokitaru_hero_anim_blend_curves
 #define hero_idle_sequence l01_hero_idle_sequence
-#define hero_run_jump_anim_ids pokitaru_hero_run_jump_land_anim_by_frame
-#define hero_run_step_start_frames pokitaru_hero_step_anim_modes
+#define hero_run_jump_anim_ids pokitaru_hero_run_jump_anim_ids
+#define hero_run_step_start_frames pokitaru_hero_run_step_start_frames
 #define hero_state_12_jump_velocity_keys pokitaru_hero_state_12_jump_velocity_keys
 #define hero_state_d_jump_velocity_keys pokitaru_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys pokitaru_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer pokitaru_look_stat_timer
-#define water_patch_count pokitaru_pool_draw_count
-#define water_patches pokitaru_pool_draw_tiles
+#define look_stat_timer pokitaru_look_stat_timer
+#define level_pool_draw_count pokitaru_pool_draw_count
+#define level_pool_draw_tiles pokitaru_pool_draw_tiles
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -90,8 +91,8 @@ int Hero_TrySetMoveStateL11(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 #undef stick_target_v
 }

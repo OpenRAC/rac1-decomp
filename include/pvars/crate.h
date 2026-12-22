@@ -61,7 +61,7 @@ typedef struct CrateVars {
     s32 unk_A8; /* 0xA8 only set to 0 */
     s32 flags; /* 0xAC CRATE_* */
     f32 height; /* 0xB0 always 1 */
-    s32 last_frame; /* 0xB4 level_frame_counter when it last moved */
+    s32 last_frame; /* 0xB4 level_frame_count when it last moved */
     u64 light; /* 0xB8 its colour before it began to blink */
     s32 path; /* 0xC0 what it drops stays inside of this path of the level, -1 none */
     s16 start_pose_key; /* 0xC4 low half of Moby.pose_key at the start; goes to its ammo, which does not read it */
@@ -76,7 +76,7 @@ typedef struct CrateVars {
     Moby *attach_moby; /* 0xF0 that moby, 0 none */
     f32 attach_lift; /* 0xF4 how far above attach_pos it is: 1 for each crate below it, more while it falls */
     s32 needs_deaths; /* 0xF8 nanotech crate: it is there when the hero died this often in its mission */
-    s32 update_frame; /* 0xFC level_frame_counter of the last update */
+    s32 update_frame; /* 0xFC level_frame_count of the last update */
 } CrateVars;
 
 #endif /* PVARS_CRATE_H */

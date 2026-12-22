@@ -15,9 +15,9 @@ extern int truncate_float_to_s32(float);
 
 extern char batalia_camera_pos[];
 extern unsigned char *batalia_part_type39_textures;
-extern float moby_offset_effect_offset_length_gp SDATA(moby_offset_effect_offset_length_gp);
-extern int moby_offset_effect_color_gp SDATA(moby_offset_effect_color_gp);
-extern float moby_offset_effect_size_gp SDATA(moby_offset_effect_size_gp);
+extern float batalia_animated_on_moby_particle_camera_offset SDATA(batalia_animated_on_moby_particle_camera_offset);
+extern int batalia_animated_on_moby_particle_color SDATA(batalia_animated_on_moby_particle_color);
+extern float batalia_animated_on_moby_particle_size SDATA(batalia_animated_on_moby_particle_size);
 
 /* A cyan glow on a moby, an animation of 30 ticks. The bolts of initialize_bolt_pickup have it. The distance that would
    push it away from the camera is 0. */
@@ -30,14 +30,14 @@ unsigned char *spawn_bolt_glow_particle(Moby *moby) {
         moby_pos = (char *)&moby->pos;
         data = (AnimatedOnMobyData *)part->data;
         FastVecSub(away, moby_pos, batalia_camera_pos);
-        vec_scale_to_length(away, away, moby_offset_effect_offset_length_gp);
+        vec_scale_to_length(away, away, batalia_animated_on_moby_particle_camera_offset);
         FastVecAdd(&part->pos, moby_pos, away);
-        part->color = moby_offset_effect_color_gp;
+        part->color = batalia_animated_on_moby_particle_color;
         part->draw_range = truncate_float_to_s32(4.0f) + 64;
         part->blend = PART_ADDS;
         part->shape = 0;
         part->texture = *batalia_part_type39_textures;
-        part->size = moby_offset_effect_size_gp;
+        part->size = batalia_animated_on_moby_particle_size;
         part->timer = scale_ticks(30);
         *(float *)&data->unk_00 = 255.0f;
         data->target = moby;

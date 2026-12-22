@@ -24,7 +24,8 @@ extern void clear_large_picture(void);
 
 extern void PutDrawBufferLarge(void);
 
-/* compress_map_coverage: packs the bits of the map that the player has seen, for the save. -1 when it does not fit. */
+/* compress_map_coverage: packs the bits of the map that the player has not seen yet, for the save. -1 when it does not
+   fit. */
 ASM_FUNC("asm/handwritten/text", func_001FAA28);
 
 LINKER_REMNANT("asm/remnants/text", func_001FAB20);
@@ -308,7 +309,7 @@ void setup_render_target(int width_log2, int height_log2, int address) {
 /* the next function starts at a multiple of 8 */
 __asm__(".section .text\n\tnop\n");
 
-/* Draws the small picture back into the large one, which makes it less sharp. */
+/* Draws the large picture over itself, smoothed and one line less high, which makes it less sharp. */
 void AA_BlurPass(void) {
     g_render_packet_cursor[0] = DMA_REF(38);
     g_render_packet_cursor[1] = (int)fs_aa_draw_packet;
@@ -328,7 +329,6 @@ void make_small_picture(void) {
 
 /* Sets the alpha of an area in the middle of the picture to 128; its colours stay (GS_BLEND_KEEP). It is drawn in
    strips of 32 pixels. KEPT: zero and step are variables.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/fun_001fb740.c, FUN_001fb740. */
 void draw_centered_capture_background(int width, int height) {
     int *tag;
@@ -382,8 +382,8 @@ void draw_centered_capture_background(int width, int height) {
     g_render_packet_cursor = g_render_packet_cursor + (strips * 4 + 20);
 }
 
-/* Draws a rectangle of one colour in a picture of width by height pixels, with the alpha of the pixels that are
-   there. KEPT: the sums are variables. */
+/* Fills a rectangle of a picture of width by height pixels with one colour. Nothing is mixed: the alpha goes in too.
+   KEPT: the sums are variables. */
 void draw_framebuffer_rect(int x0, int y0, int x1, int y1, int width, int height, unsigned int rgba) {
     long *q;
     int left, top, right, bottom;

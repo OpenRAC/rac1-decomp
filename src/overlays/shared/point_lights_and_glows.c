@@ -70,14 +70,14 @@ void glow_quads_draw(char *moby) {
     far_end[3] = 0.5f;
 
     /* The part that gets wider. */
-    clear_u64_value(quad.corner[0]);
+    clear_vector(quad.corner[0]);
     quad.corner[0][2] = 0.0f;
     quad.corner[0][3] = 1.0f;
     qcopy(quad.corner[1], near_end);
     quad.corner[1][2] = quad.corner[1][2] + -0.25f;
     quad.corner[1][3] = 1.0f;
     quad.corner[1][0] = near_end[3] * length;
-    clear_u64_value(quad.corner[2]);
+    clear_vector(quad.corner[2]);
     quad.corner[2][2] = 0.0f;
     quad.corner[2][3] = 1.0f;
     qcopy(quad.corner[3], near_end);
@@ -134,7 +134,7 @@ void glow_quads_draw(char *moby) {
     quad.corner[0][2] = quad.corner[0][2] + -0.25f;
     quad.corner[0][3] = 1.0f;
     quad.corner[0][0] = length * far_end[3];
-    clear_u64_value(quad.corner[1]);
+    clear_vector(quad.corner[1]);
     quad.corner[1][3] = 1.0f;
     quad.corner[1][2] = quad.corner[1][2] + glow_quad_z_offset;
     quad.corner[1][0] = length * near_end[3] * 3.0f;
@@ -142,7 +142,7 @@ void glow_quads_draw(char *moby) {
     quad.corner[2][2] = quad.corner[2][2] + 0.25f;
     quad.corner[2][3] = 1.0f;
     quad.corner[2][0] = length * far_end[3];
-    clear_u64_value(quad.corner[3]);
+    clear_vector(quad.corner[3]);
     quad.corner[3][3] = 1.0f;
     quad.corner[3][2] = 0.0f;
     quad.corner[3][0] = length * near_end[3] * 3.0f;

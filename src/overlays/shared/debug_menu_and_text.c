@@ -136,12 +136,12 @@ void draw_debug_text(int x, int y, int colour, int text_address) {
     *glyph_tag = (s64)(glyph_count | GIF_LAST) | GIF_REGLIST_NO_TIMES(4);
 }
 LINKER_REMNANT("asm/overlays", func_L00_001F3DF0);
-extern CameraSystem player_camera_r __asm__("D_L00_00166D80");
-/* player_camera_r.matrix and rot: the bytes need the names of their own. */
-extern char player_camera_matrix[];
+extern CameraSystem gCameraLvl_r __asm__("D_L00_00166D80");
+/* gCameraLvl_r.matrix and rot: the bytes need the names of their own. */
+extern char level_camera_matrix[];
 extern char camera_lateral_axis[];
 extern char player_camera_up_axis[];
-extern char camera_rotation[];
+extern char level_camera_rot[];
 
 extern void multiply_matrix(void *, void *, void *);
 
@@ -180,21 +180,21 @@ void update_debug_camera(void) {
     if ((PAD_KEYS.l & (PAD_L2 | PAD_R2)) != (PAD_L2 | PAD_R2)) {
         if (PAD_KEYS.i & PAD_UP) {
             if (free_axes) {
-                vec_scale_to_length(m, player_camera_matrix, gDebugFreeCamLvl.move_speed);
-                FastVecAdd(player_camera_matrix - POS_BEFORE_FORWARD, player_camera_matrix - POS_BEFORE_FORWARD, m);
+                vec_scale_to_length(m, level_camera_matrix, gDebugFreeCamLvl.move_speed);
+                FastVecAdd(level_camera_matrix - POS_BEFORE_FORWARD, level_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
-                player_camera_r.pos.f[0] += FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                player_camera_r.pos.f[1] += FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[0] += FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[1] += FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
         if (PAD_KEYS.i & PAD_DOWN) {
             if (free_axes) {
-                vec_scale_to_length(m, player_camera_matrix, gDebugFreeCamLvl.move_speed);
-                FastVecSub(player_camera_matrix - POS_BEFORE_FORWARD, player_camera_matrix - POS_BEFORE_FORWARD, m);
+                vec_scale_to_length(m, level_camera_matrix, gDebugFreeCamLvl.move_speed);
+                FastVecSub(level_camera_matrix - POS_BEFORE_FORWARD, level_camera_matrix - POS_BEFORE_FORWARD, m);
             } else {
-                player_camera_r.pos.f[0] -= FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                player_camera_r.pos.f[1] -= FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[0] -= FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[1] -= FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -203,8 +203,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, camera_lateral_axis, gDebugFreeCamLvl.move_speed);
                 FastVecAdd(camera_lateral_axis - POS_BEFORE_SIDE, camera_lateral_axis - POS_BEFORE_SIDE, m);
             } else {
-                player_camera_r.pos.f[0] -= FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                player_camera_r.pos.f[1] += FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[0] -= FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[1] += FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -213,8 +213,8 @@ void update_debug_camera(void) {
                 vec_scale_to_length(m, camera_lateral_axis, gDebugFreeCamLvl.move_speed);
                 FastVecSub(camera_lateral_axis - POS_BEFORE_SIDE, camera_lateral_axis - POS_BEFORE_SIDE, m);
             } else {
-                player_camera_r.pos.f[0] += FastSin(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
-                player_camera_r.pos.f[1] -= FastCos(player_camera_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[0] += FastSin(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
+                gCameraLvl_r.pos.f[1] -= FastCos(gCameraLvl_r.rot.f[2]) * gDebugFreeCamLvl.move_speed;
             }
             moved = 1;
         }
@@ -255,11 +255,11 @@ void update_debug_camera(void) {
             m[8] = a;
             m[4] = b;
             m[9] = b;
-            copy_matrix_rotation(m + 20, player_camera_matrix);
+            copy_matrix_rotation(m + 20, level_camera_matrix);
             multiply_matrix(m + 20, m + 20, m + 4);
-            copy_matrix3x4(player_camera_matrix, m + 20);
+            copy_matrix3x4(level_camera_matrix, m + 20);
         } else {
-            player_camera_r.rot.f[2] = FastSubRots(player_camera_r.rot.f[2], gDebugFreeCamLvl.yaw_speed);
+            gCameraLvl_r.rot.f[2] = FastSubRots(gCameraLvl_r.rot.f[2], gDebugFreeCamLvl.yaw_speed);
         }
     } else {
         float speed = gDebugFreeCamLvl.yaw_speed / 1.5f;
@@ -289,11 +289,11 @@ void update_debug_camera(void) {
             m[2] = b;
             m[8] = -b;
             m[10] = a;
-            copy_matrix_rotation(m + 16, player_camera_matrix);
+            copy_matrix_rotation(m + 16, level_camera_matrix);
             multiply_matrix(m + 16, m + 16, m);
-            copy_matrix3x4(player_camera_matrix, m + 16);
+            copy_matrix3x4(level_camera_matrix, m + 16);
         } else {
-            player_camera_r.rot.f[1] = FastSubRots(player_camera_r.rot.f[1], gDebugFreeCamLvl.pitch_speed);
+            gCameraLvl_r.rot.f[1] = FastSubRots(gCameraLvl_r.rot.f[1], gDebugFreeCamLvl.pitch_speed);
         }
     } else {
         float speed = gDebugFreeCamLvl.pitch_speed / 1.5f;
@@ -322,9 +322,9 @@ void update_debug_camera(void) {
         m[9] = a;
         m[5] = b;
         m[10] = b;
-        copy_matrix_rotation(m + 16, player_camera_matrix);
+        copy_matrix_rotation(m + 16, level_camera_matrix);
         multiply_matrix(m + 36, m + 16, m);
-        copy_matrix3x4(player_camera_matrix, m + 36);
+        copy_matrix3x4(level_camera_matrix, m + 36);
     } else {
         float speed = gDebugFreeCamLvl.roll_speed / 1.5f;
 
@@ -362,38 +362,38 @@ void update_debug_camera(void) {
         vec_scale_to_length(m, player_camera_up_axis, gDebugFreeCamLvl.lift_speed);
         FastVecAdd(player_camera_up_axis - POS_BEFORE_UP, player_camera_up_axis - POS_BEFORE_UP, m);
     } else {
-        player_camera_r.pos.f[2] += gDebugFreeCamLvl.lift_speed;
+        gCameraLvl_r.pos.f[2] += gDebugFreeCamLvl.lift_speed;
     }
     if (!free_axes) {
-        euler_to_matrix(m, camera_rotation);
+        euler_to_matrix(m, level_camera_rot);
         vec_scale_to_length(m, m, 1.0f);
         vec_scale_to_length(m + 4, m + 4, 1.0f);
         vec_scale_to_length(m + 8, m + 8, 1.0f);
-        copy_matrix3x4(camera_rotation + 512, m); /* player_camera_r.matrix */
+        copy_matrix3x4(level_camera_rot + 512, m); /* gCameraLvl_r.matrix */
     }
     if (gDebugFreeCamLvl.control == DEBUG_CONTROL_CAMERA_WITH_HERO) {
-        if (player_camera_r.current != 0) {
-            Camera *cam = player_camera_r.current;
-            float *eye = &player_camera_r.pos.f[0];
+        if (gCameraLvl_r.current != 0) {
+            Camera *cam = gCameraLvl_r.current;
+            float *eye = &gCameraLvl_r.pos.f[0];
             float *prev_pos;
 
             qcopy(&cam->pos, eye);
-            qcopy(&cam->basis[0], &player_camera_r.matrix[0]);
-            qcopy(&cam->basis[1], &player_camera_r.matrix[1]);
-            qcopy(&cam->basis[2], &player_camera_r.matrix[2]);
-            qcopy(cam->type_data, &player_camera_r.matrix[0]);
+            qcopy(&cam->basis[0], &gCameraLvl_r.matrix[0]);
+            qcopy(&cam->basis[1], &gCameraLvl_r.matrix[1]);
+            qcopy(&cam->basis[2], &gCameraLvl_r.matrix[2]);
+            qcopy(cam->type_data, &gCameraLvl_r.matrix[0]);
             prev_pos = (float *)&cam->prev_pos;
             prev_pos[0] = eye[0];
             prev_pos[1] = eye[1];
             prev_pos[2] = eye[2];
-            reset_follow_camera_state_from_position(player_camera_r.current);
+            reset_follow_camera_state_from_position(gCameraLvl_r.current);
         }
     }
 }
 
 extern CameraSystem gCameraLvl;
 
-/* Puts the hero where he is seen from the debug camera (DEBUG_CONTROL_CAMERA_WITH_HERO). */
+/* Puts the hero where they are seen from the debug camera (DEBUG_CONTROL_CAMERA_WITH_HERO). */
 void update_hero_from_debug_camera(void) {
     CameraSystem *camera = &gCameraLvl;
     DebugMenu *debug = &gDebugFreeCamLvl;
@@ -409,8 +409,8 @@ void update_hero_from_debug_camera(void) {
     euler_to_matrix(hero, &hero->motion.rot);
     moby = hero->moby;
     qcopy(&moby->pos, &hero->motion.pos);
-    qcopy((char *)moby + 64, &hero->motion.rot);
-    copy_memory_by_alignment((int)((char *)moby + 192), hero, 48);
+    qcopy(&moby->rot, &hero->motion.rot);
+    copy_memory_by_alignment((int)&moby->rot_row0, hero, 48);
     moby_build_matrix(hero->moby);
 }
 
@@ -424,7 +424,7 @@ extern ViewParams render_view_params;
 /* The bases that VIA_BASE needs. */
 extern int screen_globals_base[];
 extern u8 help_stats_base[];
-extern char menu_item_enabled_115[];
+extern char special_item_veldin2_red_lock_down[];
 extern u8 level_fog_color_red[] MACRO_ADDR;
 extern u8 level_fog_color_green[] MACRO_ADDR;
 extern u8 level_fog_color_blue[] MACRO_ADDR;
@@ -869,7 +869,7 @@ void update_debug_menu(void) {
                     gDebugFreeCamLvl.sample_saved = 'y';
                 }
                 {
-                    float *p = g_occlusion_samples;
+                    float *samples = g_occlusion_samples;
                     sprintf(buf.sample.path, dev, fmt, g_current_level_index, occlusion_samples_file_name,
                             iso_version_suffix);
                     fd = sceOpen(buf.sample.path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
@@ -882,7 +882,7 @@ void update_debug_menu(void) {
                         size = sceLseek(fd, 0, FILE_FROM_END);
                         if (size <= SAMPLES_FILE_MAX) {
                             sceLseek(fd, 0, FILE_FROM_START);
-                            sceRead(fd, p, size);
+                            sceRead(fd, samples, size);
                             occlusion_sample_count = size / SAMPLE_BYTES;
                         } else
                             occlusion_sample_count = 0;
@@ -1294,12 +1294,12 @@ extern int level_reset_counter_528 MACRO_ADDR;
 extern int ground_shadow_count MACRO_ADDR;
 extern int level_reset_counter_3f0 MACRO_ADDR;
 extern int level_reset_counter_3f4 MACRO_ADDR;
-extern int scripted_camera_move_active MACRO_ADDR;
-extern int level_reset_flag_508 MACRO_ADDR;
+extern int level_letterbox_enabled MACRO_ADDR;
+extern int level_letterbox_bar_height MACRO_ADDR;
 extern int level_occl_fallback_mode MACRO_ADDR;
-extern int water_patches MACRO_ADDR;
-extern int water_patches_field_4 MACRO_ADDR;
-extern int water_patch_count MACRO_ADDR;
+extern int level_pool_draw_tiles MACRO_ADDR;
+extern int level_pool_draw_places MACRO_ADDR;
+extern int level_pool_draw_count MACRO_ADDR;
 extern int water_patches_field_c MACRO_ADDR;
 extern int visibomb_render_override_active SDATA(visibomb_render_override_active);
 extern int level_screen_fade_on SDATA(level_screen_fade_on);
@@ -1314,15 +1314,15 @@ void Level_ResetGameplayGlobals(void) {
     ground_shadow_count = 0;
     level_reset_counter_3f0 = 0;
     level_reset_counter_3f4 = 0;
-    scripted_camera_move_active = 0;
-    level_reset_flag_508 = 0;
+    level_letterbox_enabled = 0;
+    level_letterbox_bar_height = 0;
     visibomb_render_override_active = 0;
     level_screen_fade_on = 0;
     level_screen_overlay_on = 0;
     level_occl_fallback_mode = 0;
-    water_patches = 0;
-    water_patches_field_4 = 0;
-    water_patch_count = 0;
+    level_pool_draw_tiles = 0;
+    level_pool_draw_places = 0;
+    level_pool_draw_count = 0;
     water_patches_field_c = 0;
 }
 extern int skip_frame MACRO_ADDR;
@@ -1330,15 +1330,15 @@ extern int level_game_mode MACRO_ADDR;
 extern int debug_profiler_color MACRO_ADDR;
 extern unsigned char hero_hidden[] NOT_SDA; /* &g_hero.hide_hero */
 
-/* g_hero.fall_fade_pending: the hero fell to death, or off the train of Kerwan. KEPT: the bytes need the name of an
-   earlier field. */
+/* g_hero.fall_fade_pending: the screen is black and the level starts again, as after a death (count_hero_death).
+   KEPT: the bytes need the name of an earlier field. */
 #define HERO_FALL_FADE_PENDING (hero_hidden[12])
 
 /* debug_profiler_color, 0xBBGGRR; nothing in the C reads it. */
 #define PROFILER_RED 0x100FF
 #define PROFILER_DARK_RED 0x7F
 
-/* GAME_MODE_PLAY: draws the whole frame of the game, but not while the screen goes dark after a fall. The frame itself
+/* GAME_MODE_PLAY: draws the whole frame of the game, but not when the level is about to start again. The frame itself
    is in draw_whole_frame (src/game/render/draw.c). */
 void draw_play_frame(void) {
     if (skip_frame == 0 && HERO_FALL_FADE_PENDING == 0) {
@@ -1472,8 +1472,8 @@ void draw_timed_text_line(int x, int y, int align, unsigned char *text, float op
     disable_font_color_codes();
     shadow = (int)(alpha * 128.0f) << 24;
     colour = shadow + 0xE0E0E0;
-    FontPrintLarge(left + 1, y - 7, (unsigned int)shadow, text, -1);
-    FontPrintLarge(left, y - 8, colour, text, -1);
+    FontPrintNormal(left + 1, y - 7, (unsigned int)shadow, text, -1);
+    FontPrintNormal(left, y - 8, colour, text, -1);
     enable_font_color_codes();
 }
 

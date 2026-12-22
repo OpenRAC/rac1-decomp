@@ -8,6 +8,6 @@
 extern char oltanis_camera_pos[];
 extern float oltanis_camera_yaw;
 extern int oltanis_look_stat_timer SDATA(oltanis_look_stat_timer);
-extern int oltanis_moby_killed_bits[];
+extern int oltanis_moby_killed[];
 
 #endif /* DATA_LEVEL_14_H */

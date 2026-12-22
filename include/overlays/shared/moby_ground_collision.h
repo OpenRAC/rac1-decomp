@@ -11,7 +11,7 @@
 #define MOVE_GROUND_STEEP 4 /* the ground under it: more than 0.5 (29 degrees) */
 
 extern void ClampVectorLength(void *, float);
-extern int ClassifyTargetInCone(void *, void *, void *, void *);
+extern int walk_moby_to_place(void *, void *, void *, void *);
 extern int ComputeHitResponse(void *, void *, void *, int, void *, void *, int, int);
 extern int FindNearestEligibleMoby(float, void *, void *, int, int, void *, int);
 extern int FindNearestTargetMoby(void *, void *, float);
@@ -35,7 +35,7 @@ extern void add_random_offset_to_vector_xyz(void *, float);
 extern void build_quaternion_from_axis_rotations(void *, void *);
 extern void clip_negative_segment_endpoint_xyz(void *, void *);
 extern float compute_directed_angle_delta(int, float, float);
-extern float compute_transformed_delta_component(void *, void *, void *, int);
+extern float way_part_in_matrix_space(void *, void *, void *, int);
 extern void copy_hero_light(void *);
 extern void count_down_top_byte(void *, void *);
 extern float cubic_hermite_scalar(float, float, float, float, float);
@@ -95,7 +95,7 @@ extern void remove_vector_along_axis(void *, void *, void *, float);
 extern void swap_color_channel_words(int *, int *, int *, int);
 extern unsigned int swap_packed_color_channels(unsigned int, int);
 extern int sweep_line_hits(void *, void *, void *, void *, void *, void *, int);
-extern int test_moby_linked_record_word8(void *);
+extern int moby_has_collision_triangles(void *);
 extern void unlock_planet(int);
 extern int update_arc_motion(void *, void *);
 

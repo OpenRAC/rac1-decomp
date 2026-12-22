@@ -38,6 +38,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/l14_oltanis/hero_idle_animation.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
@@ -54,22 +55,19 @@ extern int pad_held;
 
 extern int g_current_level_index MACRO_ADDR;
 
-/* Resolve the hero's surface reaction for the frame from the previous state and flags. */
-extern struct Hero hero __asm__("D_0013F450");
-
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
    starts. See apply_hero_ground_effects, which other levels have. */
 void l14_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 14
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL14
+#define HeroEnterMoveState l14_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 }
 
 extern s32 oltanis_game_mode MACRO_ADDR;
-extern struct HitMessage l14_moby_hit_records[];
+extern struct HitMessage oltanis_moby_hits[];
 
 extern s32 hero_hit_count MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
@@ -80,9 +78,9 @@ extern f32 g_frame_time MACRO_ADDR;
 s32 l14_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 14
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL14
+#define HeroEnterMoveState l14_HeroEnterMoveState
 #define level_game_mode oltanis_game_mode
-#define moby_hits l14_moby_hit_records
+#define moby_hits oltanis_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -121,41 +119,41 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l14_look_usage_event_count SDATA(l14_look_usage_event_count);
+extern int oltanis_look_stat_count SDATA(oltanis_look_stat_count);
 extern CameraSystem l14_camera;
 
-extern int *l14_sphere_query_moby_results[];
+extern int *oltanis_coll_sphere_moby_hits[];
 extern ItemDef oltanis_item_defs[];
 extern struct HeroEase oltanis_hero_joint_eases[];
-extern float oltanis_hero_spline_tilt[];
+extern float oltanis_hero_lean_angles[];
 extern HeroAttack oltanis_attack_records[];
 extern HeroSpeedStep oltanis_hero_speed_steps[];
-extern float l14_ledge_shimmy_speed_by_animation_frame[];
+extern float oltanis_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroL14_UpdateStatePhysics(void) {
+void l14_hero_update_movement(void) {
 #define HERO_LEVEL 14
 #include "overlays/shared/hero_features.h"
 #define attack_records oltanis_attack_records
 #define camera_yaw oltanis_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits l14_sphere_query_moby_results
+#define coll_sphere_moby_hits oltanis_coll_sphere_moby_hits
 #define gCameraLvl l14_camera
 #define hero_idle_sequence l12_hero_idle_sequence
 #define hero_joint_eases oltanis_hero_joint_eases
 #define hero_move_state_velocity l12_hero_move_state_velocity
 #define hero_speed_steps oltanis_hero_speed_steps
 #define item_defs oltanis_item_defs
-#define l00_ledge_shimmy_planar_speed_by_frame l14_ledge_shimmy_speed_by_animation_frame
-#define look_usage_stat_update_count l14_look_usage_event_count
+#define hero_ledge_shimmy_speeds oltanis_hero_ledge_shimmy_speeds
+#define look_stat_count oltanis_look_stat_count
 #define update_hero_target_speed_from_stick l02_update_hero_target_speed_from_stick
-#define veldin1_hero_spline_tilt oltanis_hero_spline_tilt
-#define veldin1_look_stat_timer oltanis_look_stat_timer
+#define hero_lean_angles oltanis_hero_lean_angles
+#define look_stat_timer oltanis_look_stat_timer
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -169,9 +167,9 @@ void HeroL14_UpdateStatePhysics(void) {
 #undef hero_move_state_velocity
 #undef hero_speed_steps
 #undef item_defs
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef look_stat_count
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_spline_tilt
-#undef veldin1_look_stat_timer
+#undef hero_lean_angles
+#undef look_stat_timer
 }

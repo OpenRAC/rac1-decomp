@@ -206,21 +206,26 @@ int test_point_in_camera_collision_volume(Vec4 *point, CameraVolume *volume, flo
 }
 
 /* The level's own copy of cmecpu_process (src/game/render/cmecpu.c), which turns the points of a moby's model with its
-   skeleton and works out the light on them (assumed). No C code calls it. */
+   skeleton and works out the light on them. No C code calls it. */
 ASM_FUNC("asm/overlays", func_L00_001EEBD8);
 /* The code above goes on here where it has to wait. */
 ASM_FUNC("asm/overlays", func_L00_001EF944);
 
-/* CollCellLookup: the list of what is in a cell of the collision of the level, from its x, y and z. In registers, for
-   the functions below only. */
+/* CollCellLookup: the list of what is in a cell of the collision of the level. Only for the functions below, as it
+   takes and gives registers of its own: x, y and z of the cell in $1 to $3 (a cell is 4 units wide), the mesh in $24.
+   $1 is then where the list starts in the mesh << 8, and its size in 16 bytes; 0 when the cell is empty. */
 ASM_FUNC("asm/overlays", func_L00_001EFF50);
+/* Where it goes for 0. */
 INCLUDE_ASM("asm/overlays", func_L00_001EFFE8);
 
-/* The five functions that ask the collision. Each returns whether there is a hit, and writes the nearest one to
-   coll_hit_result (structs/collision.h). `flags` says what does not count (COLL_*, enums/ground_type.h); `except` is a
-   moby that does not count, mostly the one that asks.
+/* The five functions that ask the collision. Each but coll_sphere_mobys returns 1 for a hit and 0 for none, and writes
+   the nearest one to coll_hit_result (structs/collision.h). Without a hit the one from before stays there. `flags` says
+   what does not count (COLL_*, enums/ground_type.h); `except` is a moby that does not count, mostly the one that asks.
+   What is asked must be inside of the level, 0 to 1024 on each axis, all of it; if not, there is no hit.
 
-   coll_line(from, to, flags, except, hit): a line. With `hit` (a HitInfo) a moby that is in the way gets that hit. */
+   coll_line(from, to, flags, except, hit): a line; the nearest hit is the one nearest to `from`. It does not write
+   `pushed`. With `hit` (a HitInfo) the moby that is hit gets it, when it takes hits: a HitMessage goes into moby_hits,
+   but not when a hit with more damage already waits there for it. */
 ASM_FUNC("asm/overlays", func_L00_001EFFF0);
 /* These three are parts of the code above. */
 INCLUDE_ASM("asm/overlays", func_L00_001F07A8);
@@ -228,16 +233,23 @@ INCLUDE_ASM("asm/overlays", func_L00_001F07AC);
 ASM_FUNC("asm/overlays", func_L00_001F080C);
 INCLUDE_ASM("asm/overlays", func_L00_001F10B0);
 
-/* coll_sphere(radius, place, flags, except): a ball. */
+/* coll_sphere(radius, place, flags, except): a ball. The nearest hit is the one nearest to its middle, and `pushed` is
+   where the middle must go so that the ball only just touches it. A triangle counts only from its front, unless
+   COLL_BOTH_SIDES. COLL_ONLY_HIT_TAKERS does nothing here. */
 ASM_FUNC("asm/overlays", func_L00_001F10E0);
-/* rig_probe(radius, height, place, flags, except): an upright capsule, as the one around the hero. */
+/* rig_probe(radius, height, place, flags, except): an upright capsule, as the one around the hero. `place` is the
+   middle of its lower ball, and `height` is from there up to the middle of the upper one; both numbers must be above 0.
+   `pushed` is the new `place`. */
 ASM_FUNC("asm/overlays", func_L00_001F1D20);
 /* coll_sphere_mobys(radius, place, flags, except, hit): a ball, against mobys only. Returns how many it touches, and
-   lists them in coll_sphere_moby_hits, 0 after the last. COLL_NO_SHAPES does nothing here. */
+   lists them in coll_sphere_moby_hits, 0 after the last. The result has the first of them as its moby, or 0, and no
+   place. Each that takes hits gets `hit`, as in coll_line. COLL_NO_SHAPES, COLL_NO_LEVEL and COLL_ONLY_HIT_TAKERS do
+   nothing here. With a radius of 0 or a ball that is not all inside of the level, the list stays as it was. */
 ASM_FUNC("asm/overlays", func_L00_001F2BE8);
+/* The end of the code above. */
 INCLUDE_ASM("asm/overlays", func_L00_001F34B0);
-/* coll_sphere_hero_groups(radius, place): a ball, against the walls that only stop the hero. The level has them apart
-   from its collision. */
+/* coll_sphere_hero_groups(radius, place): a ball, against the walls that only stop the hero, from their front. The
+   level has them apart from its collision, in groups with a sphere around each. Writes the same as coll_sphere. */
 ASM_FUNC("asm/overlays", func_L00_001F34F0);
 
 /* CollType: what sort of ground the last hit was on (GROUND_*, enums/ground_type.h), or -1. */
@@ -246,5 +258,5 @@ ASM_FUNC("asm/overlays", func_L00_001F3958);
 ASM_FUNC("asm/overlays", func_L00_001F3980);
 /* coll_sound_class: which of three sorts of sound a step on it makes, 0 to 2. */
 ASM_FUNC("asm/overlays", func_L00_001F3988);
-/* Where that one, and create_part2, go for 0. */
+/* Where that one, create_part2 and clamp_vec_length_xy go for 0. */
 INCLUDE_ASM("asm/overlays", func_L00_001F39B0);

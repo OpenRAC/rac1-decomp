@@ -58,7 +58,7 @@ void deplanetizer_gun_update(Moby *moby) {
             moby->state = GUN_IS_SHOWN;
             /* fall through */
         case GUN_IS_SHOWN:
-            if ((veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_scene_number == GUN_SCENE) ||
+            if ((veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_cutscene_scene == GUN_SCENE) ||
                 (veldin2_frame_count < 5 && drek_boss_is_beaten != 0 && moby->rot.x == 0.0f)) {
                 moby->state = GUN_IS_HIDDEN;
                 moby->flags |= MOBY_HIDDEN;
@@ -98,7 +98,7 @@ enum TankAnim { TANK_ANIM_FIRST = 0, TANK_ANIM_DRIVE = 1, TANK_ANIM_FIRE = 2 };
 /* Moby 331 has two of them: the crawler tracks (assumed: they are a mirrored pair and run as fast as it drives) */
 
 #define TANK_SEES_FROM 30.0f /* metres */
-#define TANK_ALWAYS_SEES_FROM 10.0f
+#define TANK_PREFERS_HERO_WITHIN 10.0f
 
 typedef struct RocketTankVars {
     MobyBlocks blocks; /* 0x00 */
@@ -138,8 +138,8 @@ extern void update_rocket_tank_path_movement(Moby *tank);
         track->draw_dist = 64;                          \
         track->visible = 1;                             \
         {                                               \
-            u64 light = g_hero.moby->spawn_frame;       \
-            track->spawn_frame = light;                 \
+            u64 light = g_hero.moby->light;             \
+            track->light = light;                       \
         }                                               \
         track->flags = track_flags;                     \
         {                                               \
@@ -204,7 +204,7 @@ void rocket_tank_update(Moby *tank) {
                 velocity[2] = -FastSin(vars->turret_pitch) * speed;
                 Moby_PlaySound(0, 0, (int)tank);
                 spawn_gun_smoke(tank, muzzle, 0);
-                if (vec_distance_xy(&tank->pos, &g_hero.motion.pos) > TANK_ALWAYS_SEES_FROM) {
+                if (vec_distance_xy(&tank->pos, &g_hero.motion.pos) > TANK_PREFERS_HERO_WITHIN) {
                     create_class_29_moby(tank, muzzle, velocity, 0);
                 } else {
                     create_class_29_moby(tank, muzzle, velocity, 1);
@@ -271,7 +271,7 @@ void update_rocket_tank_damage_and_aim(Moby *tank) {
     tank->hit_slot = MOBY_NO_HIT;
     if (FindNearestTargetMoby(tank, &vars->target, TANK_SEES_FROM) != LOCK_NONE) {
         Vec4f *pos = &tank->pos;
-        if (vec_distance_xy(pos, &g_hero.motion.pos) < TANK_ALWAYS_SEES_FROM) {
+        if (vec_distance_xy(pos, &g_hero.motion.pos) < TANK_PREFERS_HERO_WITHIN) {
             /* the hero is this near: aims at them even if there is a decoy */
             vars->target.moby = g_hero.moby;
             qcopy(&vars->target, &g_hero.moby->pos);

@@ -29,13 +29,13 @@ u32 D_L08_0015F3E8[] DATA_SECTION(D_L08_0015F3E8) = {
 #include "data_inc/l08/D_L08_0015F3E8.inc"
 };
 
-u32 l08_effect_animation_time[] DATA_SECTION(D_L08_0015F4F8) = {
+u32 batalia_rendered_frame_count[] DATA_SECTION(D_L08_0015F4F8) = {
 #include "data_inc/l08/D_L08_0015F4F8.inc"
 };
 
 u32 batalia_zero_vec[5] DATA_SECTION(D_L08_0015F660) = {0};
 
-u32 batalia_help_message_selector[2] DATA_SECTION(D_L08_0015F674) = {0};
+u32 batalia_shown_help_message[2] DATA_SECTION(D_L08_0015F674) = {0};
 
 float batalia_big_head_cutscene_fov_scale DATA_SECTION(D_L08_0015F67C) =
 #include "data_inc/l08/D_L08_0015F67C.inc"
@@ -55,29 +55,29 @@ u32 batalia_game_mode[2] DATA_SECTION(D_L08_0015F6A8) = {0};
 
 u32 batalia_frame_count DATA_SECTION(D_L08_0015F6B0) = 0;
 
-u32 batalia_frame_cpu_load DATA_SECTION(D_L08_0015F6B4) = 0;
+u32 batalia_cpu_frame_load DATA_SECTION(D_L08_0015F6B4) = 0;
 
 u32 batalia_draw_frame_load[24] DATA_SECTION(D_L08_0015F6B8) = {0};
 
-u32 batalia_hero_fall_state_height[] DATA_SECTION(D_L08_0015F718) = {
+u32 batalia_death_height[] DATA_SECTION(D_L08_0015F718) = {
 #include "data_inc/l08/D_L08_0015F718.inc"
 };
 
-float batalia_hero_double_tap_timer[] DATA_SECTION(D_L08_0015F758) = {
+float batalia_hero_hover_end_tap_timer[] DATA_SECTION(D_L08_0015F758) = {
 #include "data_inc/l08/D_L08_0015F758.inc"
 };
 
-u32 batalia_usage_event_timer DATA_SECTION(D_L08_0015F768) = 0;
+u32 batalia_look_stat_timer DATA_SECTION(D_L08_0015F768) = 0;
 
-u32 l08_look_timer_completion_count[] DATA_SECTION(D_L08_0015F76C) = {
+u32 batalia_look_stat_count[] DATA_SECTION(D_L08_0015F76C) = {
 #include "data_inc/l08/D_L08_0015F76C.inc"
 };
 
-u32 batalia_hero_idle_anim_modes DATA_SECTION(D_L08_0015F7B8) =
+u32 batalia_hero_run_step_start_frames DATA_SECTION(D_L08_0015F7B8) =
 #include "data_inc/l08/D_L08_0015F7B8.inc"
     ;
 
-u32 hero_animation_4_start_frame[] DATA_SECTION(D_L08_0015F7BC) = {
+u32 batalia_hero_run_step_start_frames_1[] DATA_SECTION(D_L08_0015F7BC) = {
 #include "data_inc/l08/D_L08_0015F7BC.inc"
 };
 
@@ -85,7 +85,7 @@ u32 batalia_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L08_0015F7C8) = {
 #include "data_inc/l08/D_L08_0015F7C8.inc"
 };
 
-u32 batalia_mission_group_state[] DATA_SECTION(D_L08_0015FD08) = {
+u32 batalia_mission_state_at_load[] DATA_SECTION(D_L08_0015FD08) = {
 #include "data_inc/l08/D_L08_0015FD08.inc"
 };
 
@@ -245,17 +245,17 @@ char D_L08_00160031[11] DATA_SECTION(D_L08_00160031) =
 #include "data_inc/l08/D_L08_00160031.inc"
     ;
 
-u32 available_moby_slot_count DATA_SECTION(D_L08_0016003C) = 0;
+u32 batalia_free_moby_slot_count DATA_SECTION(D_L08_0016003C) = 0;
 
 u32 D_L08_00160040[6] DATA_SECTION(D_L08_00160040) = {0};
 
 u32 batalia_mobys DATA_SECTION(D_L08_00160058) = 0;
 
-u32 batalia_mobys_last[] DATA_SECTION(D_L08_0016005C) = {
+u32 batalia_mobys_end[] DATA_SECTION(D_L08_0016005C) = {
 #include "data_inc/l08/D_L08_0016005C.inc"
 };
 
-u32 batalia_scene_points[] DATA_SECTION(D_L08_0016016C) = {
+u32 batalia_cuboids[] DATA_SECTION(D_L08_0016016C) = {
 #include "data_inc/l08/D_L08_0016016C.inc"
 };
 
@@ -267,21 +267,21 @@ u32 D_L08_001601C0[] DATA_SECTION(D_L08_001601C0) = {
 #include "data_inc/l08/D_L08_001601C0.inc"
 };
 
-float moby_offset_effect_size_gp DATA_SECTION(D_L08_00160280) =
+float batalia_animated_on_moby_particle_size DATA_SECTION(D_L08_00160280) =
 #include "data_inc/l08/D_L08_00160280.inc"
     ;
 
-u32 moby_offset_effect_color_gp DATA_SECTION(D_L08_00160284) =
+u32 batalia_animated_on_moby_particle_color DATA_SECTION(D_L08_00160284) =
 #include "data_inc/l08/D_L08_00160284.inc"
     ;
 
-u32 moby_offset_effect_offset_length_gp[] DATA_SECTION(D_L08_00160288) = {
+u32 batalia_animated_on_moby_particle_camera_offset[] DATA_SECTION(D_L08_00160288) = {
 #include "data_inc/l08/D_L08_00160288.inc"
 };
 
-u32 batalia_ground_scatter_hero_offset[4] DATA_SECTION(D_L08_001602D0) = {0};
+u32 batalia_particle_drift[4] DATA_SECTION(D_L08_001602D0) = {0};
 
-u32 ground_particle_scatter_floor_z[] DATA_SECTION(D_L08_001602E0) = {
+u32 batalia_particle_min_ground[] DATA_SECTION(D_L08_001602E0) = {
 #include "data_inc/l08/D_L08_001602E0.inc"
 };
 
@@ -607,51 +607,51 @@ u32 batalia_bomber_tank_shot_speed[] DATA_SECTION(D_L08_00161938) = {
 #include "data_inc/l08/D_L08_00161938.inc"
 };
 
-float bomber_tank_vars_b58_init DATA_SECTION(D_L08_0016195C) =
+float batalia_tank_look_range DATA_SECTION(D_L08_0016195C) =
 #include "data_inc/l08/D_L08_0016195C.inc"
     ;
 
-float bomber_tank_vars_b5a_init DATA_SECTION(D_L08_00161960) =
+float batalia_tank_look_height DATA_SECTION(D_L08_00161960) =
 #include "data_inc/l08/D_L08_00161960.inc"
     ;
 
-u32 bomber_tank_joint_particle_initial_color_gp DATA_SECTION(D_L08_00161964) =
+u32 batalia_tank_smoke_start_color DATA_SECTION(D_L08_00161964) =
 #include "data_inc/l08/D_L08_00161964.inc"
     ;
 
-u32 bomber_tank_joint_particle_second_color_gp DATA_SECTION(D_L08_00161968) =
+u32 batalia_tank_smoke_end_color DATA_SECTION(D_L08_00161968) =
 #include "data_inc/l08/D_L08_00161968.inc"
     ;
 
-float batalia_bomber_tank_spark_speed DATA_SECTION(D_L08_0016196C) =
+float batalia_tank_smoke_speed DATA_SECTION(D_L08_0016196C) =
 #include "data_inc/l08/D_L08_0016196C.inc"
     ;
 
-float batalia_bomber_tank_spark_accel_z[] DATA_SECTION(D_L08_00161970) = {
+float batalia_tank_smoke_end_rise_speed[] DATA_SECTION(D_L08_00161970) = {
 #include "data_inc/l08/D_L08_00161970.inc"
 };
 
-float batalia_bomber_tank_spark_spread DATA_SECTION(D_L08_00161978) =
+float batalia_tank_smoke_end_side_speed DATA_SECTION(D_L08_00161978) =
 #include "data_inc/l08/D_L08_00161978.inc"
     ;
 
-u32 bomber_tank_joint_particle_duration_frames_range_start_gp DATA_SECTION(D_L08_0016197C) =
+u32 batalia_tank_smoke_in_ticks DATA_SECTION(D_L08_0016197C) =
 #include "data_inc/l08/D_L08_0016197C.inc"
     ;
 
-u32 bomber_tank_joint_particle_second_frame_count_range_start_gp DATA_SECTION(D_L08_00161980) =
+u32 batalia_tank_smoke_mid_ticks DATA_SECTION(D_L08_00161980) =
 #include "data_inc/l08/D_L08_00161980.inc"
     ;
 
-u32 bomber_tank_joint_particle_third_frame_count_range_start_gp DATA_SECTION(D_L08_00161984) =
+u32 batalia_tank_smoke_out_ticks DATA_SECTION(D_L08_00161984) =
 #include "data_inc/l08/D_L08_00161984.inc"
     ;
 
-float bomber_tank_joint_particle_velocity_w_gp DATA_SECTION(D_L08_00161988) =
+float batalia_tank_smoke_start_size DATA_SECTION(D_L08_00161988) =
 #include "data_inc/l08/D_L08_00161988.inc"
     ;
 
-u32 bomber_tank_joint_particle_spread_vector_w_gp[] DATA_SECTION(D_L08_0016198C) = {
+u32 batalia_tank_smoke_end_size[] DATA_SECTION(D_L08_0016198C) = {
 #include "data_inc/l08/D_L08_0016198C.inc"
 };
 
@@ -663,7 +663,7 @@ float batalia_bombthrower_walk_speed_max DATA_SECTION(D_L08_00161A08) =
 #include "data_inc/l08/D_L08_00161A08.inc"
     ;
 
-float l08_bombthrower_throw_timing_speed_gp[] DATA_SECTION(D_L08_00161A0C) = {
+float l08_bombthrower_throw_flight_ticks[] DATA_SECTION(D_L08_00161A0C) = {
 #include "data_inc/l08/D_L08_00161A0C.inc"
 };
 
@@ -687,11 +687,11 @@ char line_puff_position_jitter_range_end_gp[8] DATA_SECTION(D_L08_00161A30) =
 
 u32 line_puff_duration_frames_gp DATA_SECTION(D_L08_00161A38) = 0;
 
-u32 batalia_bombthrower_scale[] DATA_SECTION(D_L08_00161A3C) = {
+u32 batalia_bombthrower_head_joint[] DATA_SECTION(D_L08_00161A3C) = {
 #include "data_inc/l08/D_L08_00161A3C.inc"
 };
 
-u32 l08_bombthrower_fade_interpolation_divisor_gp[] DATA_SECTION(D_L08_00161A60) = {
+u32 l08_bombthrower_fade_ticks[] DATA_SECTION(D_L08_00161A60) = {
 #include "data_inc/l08/D_L08_00161A60.inc"
 };
 
@@ -719,19 +719,19 @@ char rocket_guidance_effect_frame_count_gp[4] DATA_SECTION(D_L08_00161AB0) =
 #include "data_inc/l08/D_L08_00161AB0.inc"
     ;
 
-float rocket_guidance_effect_velocity_w_gp DATA_SECTION(D_L08_00161AB4) =
+float rocket_guidance_effect_size_gp DATA_SECTION(D_L08_00161AB4) =
 #include "data_inc/l08/D_L08_00161AB4.inc"
     ;
 
-float rocket_guidance_effect_auxiliary_vector_w_gp DATA_SECTION(D_L08_00161AB8) =
+float rocket_guidance_effect_size_gain_gp DATA_SECTION(D_L08_00161AB8) =
 #include "data_inc/l08/D_L08_00161AB8.inc"
     ;
 
-float rocket_guidance_effect_initial_color_gp DATA_SECTION(D_L08_00161ABC) =
+float rocket_guidance_effect_start_color_gp DATA_SECTION(D_L08_00161ABC) =
 #include "data_inc/l08/D_L08_00161ABC.inc"
     ;
 
-char rocket_guidance_effect_second_color_gp[4] DATA_SECTION(D_L08_00161AC0) =
+char rocket_guidance_effect_end_color_gp[4] DATA_SECTION(D_L08_00161AC0) =
 #include "data_inc/l08/D_L08_00161AC0.inc"
     ;
 
@@ -751,67 +751,67 @@ float rocket_scale_multiplier_gp DATA_SECTION(D_L08_00161AD0) =
 #include "data_inc/l08/D_L08_00161AD0.inc"
     ;
 
-float batalia_path_mover_speed DATA_SECTION(D_L08_00161AD4) =
+float batalia_small_fighter_speed DATA_SECTION(D_L08_00161AD4) =
 #include "data_inc/l08/D_L08_00161AD4.inc"
     ;
 
-float moby_motion_spark_first_displacement_scale_gp DATA_SECTION(D_L08_00161AD8) =
+float small_fighter_fire_start_speed_scale DATA_SECTION(D_L08_00161AD8) =
 #include "data_inc/l08/D_L08_00161AD8.inc"
     ;
 
-float moby_motion_spark_second_displacement_scale_gp DATA_SECTION(D_L08_00161ADC) =
+float small_fighter_fire_end_speed_scale DATA_SECTION(D_L08_00161ADC) =
 #include "data_inc/l08/D_L08_00161ADC.inc"
     ;
 
-float moby_motion_spark_jitter_magnitude_range_end_gp DATA_SECTION(D_L08_00161AE0) =
+float small_fighter_fire_jitter_max DATA_SECTION(D_L08_00161AE0) =
 #include "data_inc/l08/D_L08_00161AE0.inc"
     ;
 
-u32 moby_motion_spark_frame_count_random_span_gp DATA_SECTION(D_L08_00161AE4) =
+u32 small_fighter_fire_in_ticks DATA_SECTION(D_L08_00161AE4) =
 #include "data_inc/l08/D_L08_00161AE4.inc"
     ;
 
-char moby_motion_spark_second_frame_count_base_gp[4] DATA_SECTION(D_L08_00161AE8) =
+char small_fighter_fire_mid_ticks[4] DATA_SECTION(D_L08_00161AE8) =
 #include "data_inc/l08/D_L08_00161AE8.inc"
     ;
 
-u32 moby_motion_spark_third_frame_count_base_gp DATA_SECTION(D_L08_00161AEC) =
+u32 small_fighter_fire_out_ticks DATA_SECTION(D_L08_00161AEC) =
 #include "data_inc/l08/D_L08_00161AEC.inc"
     ;
 
-float moby_motion_spark_frame_count_variation_extent_gp DATA_SECTION(D_L08_00161AF0) =
+float small_fighter_fire_ticks_variation DATA_SECTION(D_L08_00161AF0) =
 #include "data_inc/l08/D_L08_00161AF0.inc"
     ;
 
-float moby_motion_spark_first_vector_w_range_start_gp DATA_SECTION(D_L08_00161AF4) =
+float small_fighter_fire_start_size_min DATA_SECTION(D_L08_00161AF4) =
 #include "data_inc/l08/D_L08_00161AF4.inc"
     ;
 
-float moby_motion_spark_first_vector_w_range_end_gp DATA_SECTION(D_L08_00161AF8) =
+float small_fighter_fire_start_size_max DATA_SECTION(D_L08_00161AF8) =
 #include "data_inc/l08/D_L08_00161AF8.inc"
     ;
 
-float moby_motion_spark_second_vector_w_range_start_gp DATA_SECTION(D_L08_00161AFC) =
+float small_fighter_fire_end_size_min DATA_SECTION(D_L08_00161AFC) =
 #include "data_inc/l08/D_L08_00161AFC.inc"
     ;
 
-float moby_motion_spark_second_vector_w_range_end_gp DATA_SECTION(D_L08_00161B00) =
+float small_fighter_fire_end_size_max DATA_SECTION(D_L08_00161B00) =
 #include "data_inc/l08/D_L08_00161B00.inc"
     ;
 
-u32 moby_motion_spark_initial_color_start_gp DATA_SECTION(D_L08_00161B04) =
+u32 small_fighter_fire_start_color_a DATA_SECTION(D_L08_00161B04) =
 #include "data_inc/l08/D_L08_00161B04.inc"
     ;
 
-u32 moby_motion_spark_initial_color_end_gp DATA_SECTION(D_L08_00161B08) =
+u32 small_fighter_fire_start_color_b DATA_SECTION(D_L08_00161B08) =
 #include "data_inc/l08/D_L08_00161B08.inc"
     ;
 
-u32 moby_motion_spark_second_color_start_gp DATA_SECTION(D_L08_00161B0C) =
+u32 small_fighter_fire_end_color_a DATA_SECTION(D_L08_00161B0C) =
 #include "data_inc/l08/D_L08_00161B0C.inc"
     ;
 
-u32 moby_motion_spark_second_color_end_gp[] DATA_SECTION(D_L08_00161B10) = {
+u32 small_fighter_fire_end_color_b[] DATA_SECTION(D_L08_00161B10) = {
 #include "data_inc/l08/D_L08_00161B10.inc"
 };
 
@@ -831,11 +831,11 @@ u32 batalia_cannon_hud_blink_marker_color DATA_SECTION(D_L08_00161B64) =
 #include "data_inc/l08/D_L08_00161B64.inc"
     ;
 
-u32 batalia_cannon_hud_indexed_marker_color DATA_SECTION(D_L08_00161B68) =
+u32 batalia_cannon_hud_ship_marker_color DATA_SECTION(D_L08_00161B68) =
 #include "data_inc/l08/D_L08_00161B68.inc"
     ;
 
-u32 batalia_cannon_hud_linked_marker_color[] DATA_SECTION(D_L08_00161B6C) = {
+u32 batalia_cannon_hud_rocket_marker_color[] DATA_SECTION(D_L08_00161B6C) = {
 #include "data_inc/l08/D_L08_00161B6C.inc"
 };
 
@@ -935,19 +935,19 @@ float batalia_cannon_hud_radar_frame_half_height DATA_SECTION(D_L08_00161C1C) =
 #include "data_inc/l08/D_L08_00161C1C.inc"
     ;
 
-float batalia_cannon_hud_linked_marker_half_width DATA_SECTION(D_L08_00161C20) =
+float batalia_cannon_hud_rocket_marker_half_width DATA_SECTION(D_L08_00161C20) =
 #include "data_inc/l08/D_L08_00161C20.inc"
     ;
 
-float batalia_cannon_hud_linked_marker_half_height DATA_SECTION(D_L08_00161C24) =
+float batalia_cannon_hud_rocket_marker_half_height DATA_SECTION(D_L08_00161C24) =
 #include "data_inc/l08/D_L08_00161C24.inc"
     ;
 
-float batalia_cannon_hud_indexed_marker_half_width DATA_SECTION(D_L08_00161C28) =
+float batalia_cannon_hud_ship_marker_half_width DATA_SECTION(D_L08_00161C28) =
 #include "data_inc/l08/D_L08_00161C28.inc"
     ;
 
-float batalia_cannon_hud_indexed_marker_half_height DATA_SECTION(D_L08_00161C2C) =
+float batalia_cannon_hud_ship_marker_half_height DATA_SECTION(D_L08_00161C2C) =
 #include "data_inc/l08/D_L08_00161C2C.inc"
     ;
 
@@ -1023,57 +1023,57 @@ u32 batalia_cannon_hud_needle_uv3 DATA_SECTION(D_L08_00161C7C) =
 #include "data_inc/l08/D_L08_00161C7C.inc"
     ;
 
-float batalia_cannon_visual_offset_gp[] DATA_SECTION(D_L08_00161C80) = {
+float batalia_cannon_hatch_offset[] DATA_SECTION(D_L08_00161C80) = {
 #include "data_inc/l08/D_L08_00161C80.inc"
 };
 
-char falling_debris_burst_particle_count[4] DATA_SECTION(D_L08_00161C90) =
+char gunship_part_burst_particle_count[4] DATA_SECTION(D_L08_00161C90) =
 #include "data_inc/l08/D_L08_00161C90.inc"
     ;
 
-float l08_falling_debris_burst_initial_particle_word DATA_SECTION(D_L08_00161C94) =
+float gunship_part_burst_start_color DATA_SECTION(D_L08_00161C94) =
 #include "data_inc/l08/D_L08_00161C94.inc"
     ;
 
-float l08_falling_debris_burst_second_particle_word DATA_SECTION(D_L08_00161C98) =
+float gunship_part_burst_end_color DATA_SECTION(D_L08_00161C98) =
 #include "data_inc/l08/D_L08_00161C98.inc"
     ;
 
-float falling_debris_burst_primary_vertical_scale DATA_SECTION(D_L08_00161C9C) =
+float gunship_part_burst_start_rise_speed DATA_SECTION(D_L08_00161C9C) =
 #include "data_inc/l08/D_L08_00161C9C.inc"
     ;
 
-float falling_debris_burst_secondary_vertical_scale DATA_SECTION(D_L08_00161CA0) =
+float gunship_part_burst_end_rise_speed DATA_SECTION(D_L08_00161CA0) =
 #include "data_inc/l08/D_L08_00161CA0.inc"
     ;
 
-u32 falling_debris_burst_primary_planar_scale DATA_SECTION(D_L08_00161CA4) = 0;
+u32 gunship_part_burst_start_side_speed DATA_SECTION(D_L08_00161CA4) = 0;
 
-float falling_debris_burst_secondary_planar_scale DATA_SECTION(D_L08_00161CA8) =
+float gunship_part_burst_end_side_speed DATA_SECTION(D_L08_00161CA8) =
 #include "data_inc/l08/D_L08_00161CA8.inc"
     ;
 
-u32 falling_debris_burst_frame_count_random_min DATA_SECTION(D_L08_00161CAC) =
+u32 gunship_part_burst_in_ticks_min DATA_SECTION(D_L08_00161CAC) =
 #include "data_inc/l08/D_L08_00161CAC.inc"
     ;
 
-u32 falling_debris_burst_secondary_frame_count_random_min DATA_SECTION(D_L08_00161CB0) =
+u32 gunship_part_burst_mid_ticks_min DATA_SECTION(D_L08_00161CB0) =
 #include "data_inc/l08/D_L08_00161CB0.inc"
     ;
 
-u32 falling_debris_burst_tertiary_frame_count_random_min DATA_SECTION(D_L08_00161CB4) =
+u32 gunship_part_burst_out_ticks_min DATA_SECTION(D_L08_00161CB4) =
 #include "data_inc/l08/D_L08_00161CB4.inc"
     ;
 
-float falling_debris_burst_primary_vector_w DATA_SECTION(D_L08_00161CB8) =
+float gunship_part_burst_start_size DATA_SECTION(D_L08_00161CB8) =
 #include "data_inc/l08/D_L08_00161CB8.inc"
     ;
 
-float falling_debris_burst_secondary_vector_w DATA_SECTION(D_L08_00161CBC) =
+float gunship_part_burst_end_size DATA_SECTION(D_L08_00161CBC) =
 #include "data_inc/l08/D_L08_00161CBC.inc"
     ;
 
-u32 falling_debris_smoke_choices[] DATA_SECTION(D_L08_00161CC0) = {
+u32 gunship_part_smoke_choices[] DATA_SECTION(D_L08_00161CC0) = {
 #include "data_inc/l08/D_L08_00161CC0.inc"
 };
 
@@ -1099,11 +1099,11 @@ float bolt_thief_waypoint_speed_gp[] DATA_SECTION(D_L08_00161CE0) = {
 #include "data_inc/l08/D_L08_00161CE0.inc"
 };
 
-float bolt_pickup_quad_center_offset_along_moby_e0 DATA_SECTION(D_L08_00161CEC) =
+float bolt_pickup_glint_up_offset DATA_SECTION(D_L08_00161CEC) =
 #include "data_inc/l08/D_L08_00161CEC.inc"
     ;
 
-float bolt_pickup_quad_center_offset_along_moby_c0 DATA_SECTION(D_L08_00161CF0) =
+float bolt_pickup_glint_forward_offset DATA_SECTION(D_L08_00161CF0) =
 #include "data_inc/l08/D_L08_00161CF0.inc"
     ;
 
@@ -1159,27 +1159,27 @@ float l08_bolt_pickup_detached_fall_spin_speed_degrees DATA_SECTION(D_L08_00161D
 #include "data_inc/l08/D_L08_00161D28.inc"
     ;
 
-float bolt_pickup_default_surface_orbit_speed_degrees DATA_SECTION(D_L08_00161D2C) =
+float bolt_pickup_lying_yaw_speed_degrees DATA_SECTION(D_L08_00161D2C) =
 #include "data_inc/l08/D_L08_00161D2C.inc"
     ;
 
-float l08_bolt_pickup_default_surface_roll_speed_degrees DATA_SECTION(D_L08_00161D30) =
+float bolt_pickup_lying_roll_speed_degrees DATA_SECTION(D_L08_00161D30) =
 #include "data_inc/l08/D_L08_00161D30.inc"
     ;
 
-float l08_five_bolt_pickup_surface_orbit_speed_degrees DATA_SECTION(D_L08_00161D34) =
+float five_bolt_pickup_lying_yaw_speed_degrees DATA_SECTION(D_L08_00161D34) =
 #include "data_inc/l08/D_L08_00161D34.inc"
     ;
 
-float five_bolt_pickup_surface_roll_speed_degrees DATA_SECTION(D_L08_00161D38) =
+float five_bolt_pickup_lying_roll_speed_degrees DATA_SECTION(D_L08_00161D38) =
 #include "data_inc/l08/D_L08_00161D38.inc"
     ;
 
-float l08_ten_bolt_pickup_surface_orbit_speed_degrees DATA_SECTION(D_L08_00161D3C) =
+float ten_bolt_pickup_lying_yaw_speed_degrees DATA_SECTION(D_L08_00161D3C) =
 #include "data_inc/l08/D_L08_00161D3C.inc"
     ;
 
-float ten_bolt_pickup_surface_roll_speed_degrees DATA_SECTION(D_L08_00161D40) =
+float ten_bolt_pickup_lying_roll_speed_degrees DATA_SECTION(D_L08_00161D40) =
 #include "data_inc/l08/D_L08_00161D40.inc"
     ;
 
@@ -1209,97 +1209,97 @@ u32 l08_bolt_pickup_initial_rotating_quad_color DATA_SECTION(D_L08_00161D5C) =
 #include "data_inc/l08/D_L08_00161D5C.inc"
     ;
 
-float l08_bolt_pickup_surface_return_base_duration DATA_SECTION(D_L08_00161D60) =
+float l08_bolt_pickup_landing_frames DATA_SECTION(D_L08_00161D60) =
 #include "data_inc/l08/D_L08_00161D60.inc"
     ;
 
 u32 l08_bolt_pickup_last_collection_sound_frame DATA_SECTION(D_L08_00161D64) = 0;
 
-float moby_creation_default_timer_frames_gp DATA_SECTION(D_L08_00161D68) =
+float turret_shell_life_frames DATA_SECTION(D_L08_00161D68) =
 #include "data_inc/l08/D_L08_00161D68.inc"
     ;
 
-float homing_projectile_trail_particle_count_limit_gp DATA_SECTION(D_L08_00161D6C) =
+float turret_shell_trail_puffs DATA_SECTION(D_L08_00161D6C) =
 #include "data_inc/l08/D_L08_00161D6C.inc"
     ;
 
-float moby_creation_particle_count_limit_gp DATA_SECTION(D_L08_00161D70) =
+float turret_shell_muzzle_puffs DATA_SECTION(D_L08_00161D70) =
 #include "data_inc/l08/D_L08_00161D70.inc"
     ;
 
-float homing_projectile_spin_rate_degrees_gp DATA_SECTION(D_L08_00161D74) =
+float turret_shell_spin_rate_degrees DATA_SECTION(D_L08_00161D74) =
 #include "data_inc/l08/D_L08_00161D74.inc"
     ;
 
-u32 homing_projectile_trail_initial_spark_word_gp DATA_SECTION(D_L08_00161D78) =
+u32 turret_shell_trail_smoke_start_color DATA_SECTION(D_L08_00161D78) =
 #include "data_inc/l08/D_L08_00161D78.inc"
     ;
 
-u32 homing_projectile_trail_second_spark_word_gp DATA_SECTION(D_L08_00161D7C) =
+u32 turret_shell_trail_smoke_end_color DATA_SECTION(D_L08_00161D7C) =
 #include "data_inc/l08/D_L08_00161D7C.inc"
     ;
 
-u32 moby_creation_initial_spark_word_gp DATA_SECTION(D_L08_00161D80) =
+u32 turret_shell_muzzle_smoke_start_color DATA_SECTION(D_L08_00161D80) =
 #include "data_inc/l08/D_L08_00161D80.inc"
     ;
 
-u32 moby_creation_second_spark_word_gp DATA_SECTION(D_L08_00161D84) =
+u32 turret_shell_muzzle_smoke_end_color DATA_SECTION(D_L08_00161D84) =
 #include "data_inc/l08/D_L08_00161D84.inc"
     ;
 
-u32 moby_creation_initial_particle_word_gp DATA_SECTION(D_L08_00161D88) =
+u32 turret_shell_muzzle_flash_start_color DATA_SECTION(D_L08_00161D88) =
 #include "data_inc/l08/D_L08_00161D88.inc"
     ;
 
-u32 moby_creation_second_particle_word_gp DATA_SECTION(D_L08_00161D8C) =
+u32 turret_shell_muzzle_flash_end_color DATA_SECTION(D_L08_00161D8C) =
 #include "data_inc/l08/D_L08_00161D8C.inc"
     ;
 
-float homing_projectile_trail_spread_speed_limit_gp DATA_SECTION(D_L08_00161D90) =
+float turret_shell_trail_spread_speed DATA_SECTION(D_L08_00161D90) =
 #include "data_inc/l08/D_L08_00161D90.inc"
     ;
 
-float moby_creation_particle_spread_speed_base_gp DATA_SECTION(D_L08_00161D94) =
+float turret_shell_muzzle_spread_speed DATA_SECTION(D_L08_00161D94) =
 #include "data_inc/l08/D_L08_00161D94.inc"
     ;
 
-u32 l08_turret_rocket_spark_first_frame_count_base DATA_SECTION(D_L08_00161D98) =
+u32 turret_shell_smoke_in_ticks DATA_SECTION(D_L08_00161D98) =
 #include "data_inc/l08/D_L08_00161D98.inc"
     ;
 
-u32 l08_turret_rocket_spark_second_frame_count_base DATA_SECTION(D_L08_00161D9C) =
+u32 turret_shell_smoke_mid_ticks DATA_SECTION(D_L08_00161D9C) =
 #include "data_inc/l08/D_L08_00161D9C.inc"
     ;
 
-u32 l08_turret_rocket_spark_third_frame_count_base DATA_SECTION(D_L08_00161DA0) =
+u32 turret_shell_smoke_out_ticks DATA_SECTION(D_L08_00161DA0) =
 #include "data_inc/l08/D_L08_00161DA0.inc"
     ;
 
-float moby_creation_particle_primary_motion_w_gp DATA_SECTION(D_L08_00161DA4) =
+float turret_shell_muzzle_start_size DATA_SECTION(D_L08_00161DA4) =
 #include "data_inc/l08/D_L08_00161DA4.inc"
     ;
 
-float moby_creation_particle_secondary_motion_w_gp DATA_SECTION(D_L08_00161DA8) =
+float turret_shell_muzzle_end_size DATA_SECTION(D_L08_00161DA8) =
 #include "data_inc/l08/D_L08_00161DA8.inc"
     ;
 
-float homing_projectile_trail_primary_motion_w_gp DATA_SECTION(D_L08_00161DAC) =
+float turret_shell_trail_start_size DATA_SECTION(D_L08_00161DAC) =
 #include "data_inc/l08/D_L08_00161DAC.inc"
     ;
 
-float homing_projectile_trail_secondary_motion_w_gp DATA_SECTION(D_L08_00161DB0) =
+float turret_shell_trail_end_size DATA_SECTION(D_L08_00161DB0) =
 #include "data_inc/l08/D_L08_00161DB0.inc"
     ;
 
-float shrub_path_speed_gp DATA_SECTION(D_L08_00161DB4) =
+float small_gunship_path_speed DATA_SECTION(D_L08_00161DB4) =
 #include "data_inc/l08/D_L08_00161DB4.inc"
     ;
 
-float shrub_part_spin_speed_degrees_gp[] DATA_SECTION(D_L08_00161DB8) = {
+float small_gunship_part_spin_speed_degrees[] DATA_SECTION(D_L08_00161DB8) = {
 #include "data_inc/l08/D_L08_00161DB8.inc"
 };
 
-u32 shrub_updates_disabled_gp DATA_SECTION(D_L08_00161DC0) = 0;
+u32 small_gunships_disabled DATA_SECTION(D_L08_00161DC0) = 0;
 
 float heavy_gunship_path_speed_gp DATA_SECTION(D_L08_00161DC4) =
 #include "data_inc/l08/D_L08_00161DC4.inc"
@@ -1313,67 +1313,67 @@ u32 heavy_gunship_updates_disabled_gp[] DATA_SECTION(D_L08_00161DD0) = {
 #include "data_inc/l08/D_L08_00161DD0.inc"
 };
 
-float layered_mesh_effect_center_x DATA_SECTION(D_L08_00161E50) =
+float batalia_moving_surface_center_x DATA_SECTION(D_L08_00161E50) =
 #include "data_inc/l08/D_L08_00161E50.inc"
     ;
 
-float layered_mesh_effect_center_y DATA_SECTION(D_L08_00161E54) =
+float batalia_moving_surface_center_y DATA_SECTION(D_L08_00161E54) =
 #include "data_inc/l08/D_L08_00161E54.inc"
     ;
 
-float layered_mesh_effect_center_z DATA_SECTION(D_L08_00161E58) =
+float batalia_moving_surface_center_z DATA_SECTION(D_L08_00161E58) =
 #include "data_inc/l08/D_L08_00161E58.inc"
     ;
 
-float layered_mesh_effect_culling_radius DATA_SECTION(D_L08_00161E5C) =
+float batalia_moving_surface_culling_radius DATA_SECTION(D_L08_00161E5C) =
 #include "data_inc/l08/D_L08_00161E5C.inc"
     ;
 
-char scrolled_mesh_unscaled_fixed_alpha[4] DATA_SECTION(D_L08_00161E60) =
+char batalia_moving_surface_unscaled_fixed_alpha[4] DATA_SECTION(D_L08_00161E60) =
 #include "data_inc/l08/D_L08_00161E60.inc"
     ;
 
-char scrolled_mesh_subtractive_base_fixed_alpha[4] DATA_SECTION(D_L08_00161E64) =
+char batalia_moving_surface_subtractive_base_fixed_alpha[4] DATA_SECTION(D_L08_00161E64) =
 #include "data_inc/l08/D_L08_00161E64.inc"
     ;
 
-char scrolled_mesh_additive_base_fixed_alpha[8] DATA_SECTION(D_L08_00161E68) =
+char batalia_moving_surface_additive_base_fixed_alpha[8] DATA_SECTION(D_L08_00161E68) =
 #include "data_inc/l08/D_L08_00161E68.inc"
     ;
 
-float scroll_entry_x_rates_gp DATA_SECTION(D_L08_00161E70) =
+float batalia_mesh11_scroll_speeds DATA_SECTION(D_L08_00161E70) =
 #include "data_inc/l08/D_L08_00161E70.inc"
     ;
 
-float scroll_speed_y[] DATA_SECTION(D_L08_00161E74) = {
+float batalia_mesh11_scroll_speeds_y[] DATA_SECTION(D_L08_00161E74) = {
 #include "data_inc/l08/D_L08_00161E74.inc"
 };
 
-char offset_mesh_first_pass_fixed_alpha[4] DATA_SECTION(D_L08_00161E80) =
+char batalia_moving_surface_mesh11_first_pass_fixed_alpha[4] DATA_SECTION(D_L08_00161E80) =
 #include "data_inc/l08/D_L08_00161E80.inc"
     ;
 
-u32 offset_mesh_second_pass_fixed_alpha[] DATA_SECTION(D_L08_00161E84) = {
+u32 batalia_moving_surface_mesh11_second_pass_fixed_alpha[] DATA_SECTION(D_L08_00161E84) = {
 #include "data_inc/l08/D_L08_00161E84.inc"
 };
 
-char pair_offset_mesh_fixed_alpha[4] DATA_SECTION(D_L08_00161E90) =
+char batalia_moving_surface_mesh8_fixed_alpha[4] DATA_SECTION(D_L08_00161E90) =
 #include "data_inc/l08/D_L08_00161E90.inc"
     ;
 
-u32 layered_mesh_rgba_tables_initialized DATA_SECTION(D_L08_00161E94) = 0;
+u32 batalia_moving_surface_rgba_tables_initialized DATA_SECTION(D_L08_00161E94) = 0;
 
-u32 layered_mesh_effect_fade_alpha[2] DATA_SECTION(D_L08_00161E98) = {0};
+u32 batalia_moving_surface_fade_alpha[2] DATA_SECTION(D_L08_00161E98) = {0};
 
-u32 scroll_pos_x DATA_SECTION(D_L08_00161EA0) = 0;
+u32 batalia_mesh11_scroll_offset DATA_SECTION(D_L08_00161EA0) = 0;
 
-u32 scroll_pos_y[3] DATA_SECTION(D_L08_00161EA4) = {0};
+u32 batalia_mesh11_scroll_offset_y[3] DATA_SECTION(D_L08_00161EA4) = {0};
 
 u32 batalia_mesh8_scroll_offset DATA_SECTION(D_L08_00161EB0) = 0;
 
 u32 D_L08_00161EB4 DATA_SECTION(D_L08_00161EB4) = 0;
 
-u32 l08_layered_mesh_effect_sine_phase_pair DATA_SECTION(D_L08_00161EB8) = 0;
+u32 batalia_moving_surface_sine_phase_pair DATA_SECTION(D_L08_00161EB8) = 0;
 
 u32 D_L08_00161EBC[] DATA_SECTION(D_L08_00161EBC) = {
 #include "data_inc/l08/D_L08_00161EBC.inc"
@@ -1383,37 +1383,37 @@ float landmine_spin_rate_degrees_gp DATA_SECTION(D_L08_00162000) =
 #include "data_inc/l08/D_L08_00162000.inc"
     ;
 
-u32 spark_emitter_default_initial_spark_word_gp DATA_SECTION(D_L08_00162004) =
+u32 spark_emitter_default_start_color_gp DATA_SECTION(D_L08_00162004) =
 #include "data_inc/l08/D_L08_00162004.inc"
     ;
 
-u32 spark_emitter_default_second_spark_word_gp DATA_SECTION(D_L08_00162008) =
+u32 spark_emitter_default_end_color_gp DATA_SECTION(D_L08_00162008) =
 #include "data_inc/l08/D_L08_00162008.inc"
     ;
 
-float spark_emitter_default_primary_z_increment_base_gp DATA_SECTION(D_L08_0016200C) =
+float spark_emitter_default_start_rise_speed DATA_SECTION(D_L08_0016200C) =
 #include "data_inc/l08/D_L08_0016200C.inc"
     ;
 
-u32 spark_emitter_default_primary_magnitude_base_gp DATA_SECTION(D_L08_00162010) = 0;
+u32 spark_emitter_default_start_speed DATA_SECTION(D_L08_00162010) = 0;
 
-float spark_emitter_default_secondary_z_increment_base_gp DATA_SECTION(D_L08_00162014) =
+float spark_emitter_default_end_rise_speed DATA_SECTION(D_L08_00162014) =
 #include "data_inc/l08/D_L08_00162014.inc"
     ;
 
-float spark_emitter_default_secondary_magnitude_base_gp DATA_SECTION(D_L08_00162018) =
+float spark_emitter_default_end_speed DATA_SECTION(D_L08_00162018) =
 #include "data_inc/l08/D_L08_00162018.inc"
     ;
 
-char spark_emitter_default_frame_count_base_gp[4] DATA_SECTION(D_L08_0016201C) =
+char spark_emitter_default_in_ticks[4] DATA_SECTION(D_L08_0016201C) =
 #include "data_inc/l08/D_L08_0016201C.inc"
     ;
 
-char spark_emitter_default_second_frame_count_base_gp[4] DATA_SECTION(D_L08_00162020) =
+char spark_emitter_default_mid_ticks[4] DATA_SECTION(D_L08_00162020) =
 #include "data_inc/l08/D_L08_00162020.inc"
     ;
 
-char spark_emitter_default_third_frame_count_base_gp[4] DATA_SECTION(D_L08_00162024) =
+char spark_emitter_default_out_ticks[4] DATA_SECTION(D_L08_00162024) =
 #include "data_inc/l08/D_L08_00162024.inc"
     ;
 
@@ -1421,17 +1421,17 @@ char spark_emitter_default_timer_reset_gp[4] DATA_SECTION(D_L08_00162028) =
 #include "data_inc/l08/D_L08_00162028.inc"
     ;
 
-float spark_emitter_default_primary_motion_w_gp DATA_SECTION(D_L08_0016202C) =
+float spark_emitter_default_start_size DATA_SECTION(D_L08_0016202C) =
 #include "data_inc/l08/D_L08_0016202C.inc"
     ;
 
-float spark_emitter_default_secondary_motion_w_gp DATA_SECTION(D_L08_00162030) =
+float spark_emitter_default_end_size DATA_SECTION(D_L08_00162030) =
 #include "data_inc/l08/D_L08_00162030.inc"
     ;
 
-u32 spark_emitter_default_primary_spread_limit_gp DATA_SECTION(D_L08_00162034) = 0;
+u32 spark_emitter_default_start_side_speed_max DATA_SECTION(D_L08_00162034) = 0;
 
-u32 spark_emitter_default_secondary_spread_limit_gp[] DATA_SECTION(D_L08_00162038) = {
+u32 spark_emitter_default_end_side_speed_max[] DATA_SECTION(D_L08_00162038) = {
 #include "data_inc/l08/D_L08_00162038.inc"
 };
 
@@ -1459,11 +1459,11 @@ float paratrooper_move_speed DATA_SECTION(D_L08_00162240) =
 #include "data_inc/l08/D_L08_00162240.inc"
     ;
 
-float paratrooper_shove_dist DATA_SECTION(D_L08_00162244) =
+float paratrooper_collision_height DATA_SECTION(D_L08_00162244) =
 #include "data_inc/l08/D_L08_00162244.inc"
     ;
 
-float paratrooper_shove_rate DATA_SECTION(D_L08_00162248) =
+float paratrooper_collision_radius DATA_SECTION(D_L08_00162248) =
 #include "data_inc/l08/D_L08_00162248.inc"
     ;
 
@@ -1471,7 +1471,7 @@ u32 paratrooper_fire_delay DATA_SECTION(D_L08_0016224C) =
 #include "data_inc/l08/D_L08_0016224C.inc"
     ;
 
-float paratrooper_shot_drop_step DATA_SECTION(D_L08_00162250) =
+float paratrooper_shot_reach_step DATA_SECTION(D_L08_00162250) =
 #include "data_inc/l08/D_L08_00162250.inc"
     ;
 
@@ -1503,7 +1503,7 @@ u32 batalia_deserter_name_text[] DATA_SECTION(D_L08_00162378) = {
 #include "data_inc/l08/D_L08_00162378.inc"
 };
 
-float batalia_plumber_manipulator_replicated_value[] DATA_SECTION(D_L08_00162390) = {
+float batalia_deserter_big_head_scale[] DATA_SECTION(D_L08_00162390) = {
 #include "data_inc/l08/D_L08_00162390.inc"
 };
 
@@ -1511,45 +1511,45 @@ u32 batalia_plumber_name_text[] DATA_SECTION(D_L08_00162398) = {
 #include "data_inc/l08/D_L08_00162398.inc"
 };
 
-float ground_particle_scatter_minimum_z_scale_gp DATA_SECTION(D_L08_001623D0) =
+float rain_min_fall_speed_gp DATA_SECTION(D_L08_001623D0) =
 #include "data_inc/l08/D_L08_001623D0.inc"
     ;
 
-float ground_particle_scatter_reference_height_offset_gp DATA_SECTION(D_L08_001623D4) =
+float rain_and_snow_sky_height_gp DATA_SECTION(D_L08_001623D4) =
 #include "data_inc/l08/D_L08_001623D4.inc"
     ;
 
-float ground_particle_scatter_xy_offset_random_range_gp DATA_SECTION(D_L08_001623D8) =
+float rain_and_snow_far_radius_gp DATA_SECTION(D_L08_001623D8) =
 #include "data_inc/l08/D_L08_001623D8.inc"
     ;
 
-float ground_particle_scatter_count_interpolation_start_override_gp DATA_SECTION(D_L08_001623DC) =
+float rain_and_snow_fewest_override_gp DATA_SECTION(D_L08_001623DC) =
 #include "data_inc/l08/D_L08_001623DC.inc"
     ;
 
-float ground_particle_scatter_count_interpolation_end_override_gp DATA_SECTION(D_L08_001623E0) =
+float rain_and_snow_most_override_gp DATA_SECTION(D_L08_001623E0) =
 #include "data_inc/l08/D_L08_001623E0.inc"
     ;
 
-float ground_particle_scatter_minimum_z_scale_override_gp DATA_SECTION(D_L08_001623E4) =
+float rain_and_snow_min_fall_speed_override_gp DATA_SECTION(D_L08_001623E4) =
 #include "data_inc/l08/D_L08_001623E4.inc"
     ;
 
-u32 ground_particle_scatter_distant_spawn_argument_gp DATA_SECTION(D_L08_001623E8) =
+u32 rain_and_snow_far_kind_gp DATA_SECTION(D_L08_001623E8) =
 #include "data_inc/l08/D_L08_001623E8.inc"
     ;
 
-float ground_particle_scatter_ground_height_floor_offset_gp DATA_SECTION(D_L08_001623EC) =
+float rain_and_snow_floor_depth_gp DATA_SECTION(D_L08_001623EC) =
 #include "data_inc/l08/D_L08_001623EC.inc"
     ;
 
 u32 rain_and_snow_wind DATA_SECTION(D_L08_001623F0) = 0;
 
-u32 ground_particle_scatter_spawn_vector_y_bias[3] DATA_SECTION(D_L08_001623F4) = {0};
+u32 rain_and_snow_wind_y[3] DATA_SECTION(D_L08_001623F4) = {0};
 
-u32 ground_particle_scatter_refresh_countdown DATA_SECTION(D_L08_00162400) = 0;
+u32 rain_and_snow_wind_countdown DATA_SECTION(D_L08_00162400) = 0;
 
-u32 ground_particle_scatter_base_attempt_count[3] DATA_SECTION(D_L08_00162404) = {0};
+u32 rain_and_snow_drop_count[3] DATA_SECTION(D_L08_00162404) = {0};
 
 float batalia_effect_reference_position_x DATA_SECTION(D_L08_00162410) =
 #include "data_inc/l08/D_L08_00162410.inc"
@@ -1625,4 +1625,4 @@ u32 D_L08_001624A4[] DATA_SECTION(D_L08_001624A4) = {
 #include "data_inc/l08/D_L08_001624A4.inc"
 };
 
-u32 smoothed_below_reference_ground_fraction_gp DATA_SECTION(D_L08_00162678) = 0;
+u32 batalia_wind_openness DATA_SECTION(D_L08_00162678) = 0;

@@ -31,7 +31,7 @@
 
 /* Animations of CLASS_CLANK_PACK. */
 #define CLANK_PACK_ANIM_IDLE 0
-#define CLANK_PACK_ANIM_LAND 1
+#define CLANK_PACK_ANIM_GLIDE 1
 
 /* Hero.antenna_flash_kind: named for the colour of the flash. */
 enum AntennaFlash { ANTENNA_FLASH_GREEN = 1, ANTENNA_FLASH_YELLOW = 2, ANTENNA_FLASH_RED = 3, ANTENNA_FLASH_BLUE = 4 };

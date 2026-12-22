@@ -70,10 +70,11 @@
 #include "overlays/shared/sound_playback.h"
 #include "overlays/shared/space_commando_and_door_lock.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
+#include "overlays/shared/frame_counts.h"
 
 extern Hero g_hero;
 extern char voice_pool[];
-extern Moby *veldin2_moby_table MACRO_ADDR; /* all mobys of the level */
+extern Moby *veldin2_mobys MACRO_ADDR; /* all mobys of the level */
 extern s16 *veldin2_moby_groups[]; /* lists of numbers in it; the last one of a list has GROUP_END */
 extern LevelCuboid *veldin2_cuboids MACRO_ADDR; /* the cuboids of the level */
 extern LevelPath *veldin2_paths[];
@@ -91,8 +92,8 @@ extern float ApproachWithVelocity_v(float goal, float accel, float brake, float 
 
 /* The entries of veldin2_moby_groups[] */
 #define GROUP_MOBY(entry) ((entry) & 0x7FFF)
-/* KEPT: the moby of an entry; &veldin2_moby_table[number] adds the two numbers the other way round. */
-#define GROUP_ENTRY_MOBY(entry) ((Moby *)((GROUP_MOBY((u16)(entry)) << 8) + (int)veldin2_moby_table))
+/* KEPT: the moby of an entry; &veldin2_mobys[number] adds the two numbers the other way round. */
+#define GROUP_ENTRY_MOBY(entry) ((Moby *)((GROUP_MOBY((u16)(entry)) << 8) + (int)veldin2_mobys))
 
 /* Classes that enums/moby_class.h does not have. The names say what they do in the code. */
 #define LINK_CLASS MOBY_CLASS_ARENA_LINK /* carries a moby that lies on an arena piece */
@@ -186,7 +187,7 @@ void arena_piece_update(Moby *moby) {
                     return;
                 while (count < PIECE_LINKS) {
                     int number = GROUP_MOBY((u16)*entry);
-                    if (veldin2_moby_table[number].oclass == LINK_CLASS) {
+                    if (veldin2_mobys[number].oclass == LINK_CLASS) {
                         vars->links[count].moby = number;
                         count++;
                     }
@@ -225,7 +226,7 @@ void arena_piece_update(Moby *moby) {
                 }
                 hero_is_on_it = 0;
                 for (i = 0; i < vars->link_count; i++) {
-                    Moby *link = &veldin2_moby_table[vars->links[i].moby];
+                    Moby *link = &veldin2_mobys[vars->links[i].moby];
                     if (g_hero.ground_moby == link) {
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
                         vars->stood_ticks++;
@@ -264,7 +265,7 @@ void arena_piece_update(Moby *moby) {
                 if (moby->pos.z < 20.0f) {
                     int i;
                     for (i = 0; i < vars->link_count; i++) {
-                        remove_arena_link(&veldin2_moby_table[vars->links[i].moby]);
+                        remove_arena_link(&veldin2_mobys[vars->links[i].moby]);
                     }
                     DeleteMoby(moby);
                     return;
@@ -391,8 +392,8 @@ void trespasser_barrier_update(Moby *moby) {
                 vars->voice = Moby_PlaySound(0, VOICE_LOOPS, (int)moby);
             }
             if (vars->pad != -1) {
-                Moby *pad = &veldin2_moby_table[vars->pad];
-                if (pad->oclass == MOBY_CLASS_TRESSPASSER_PAD && pad->state >= PAD_IS_SOLVED) {
+                Moby *pad = &veldin2_mobys[vars->pad];
+                if (pad->oclass == MOBY_CLASS_TRESPASSER_PAD && pad->state >= PAD_IS_SOLVED) {
                     moby->collision = 0;
                     moby->state = BARRIER_FADES;
                     if (voice_is_playing(moby, vars->voice) != 0) {
@@ -527,8 +528,8 @@ extern float pool_mesh_u_offset SDATA(pool_mesh_u_offset);
 extern float pool_mesh_scroll_speed SDATA(pool_mesh_scroll_speed); /* 0.05 per second */
 /* Saved: the water went from the full pool to the other one, so both start the other way round. Behind the menu's own
    bytes. */
-extern u8 menu_item_enabled_105[] NOT_SDA;
-#define WATER_WAS_MOVED menu_item_enabled_105[9]
+extern u8 special_item_kalebo3_room_3_beaten[] NOT_SDA;
+#define WATER_WAS_MOVED special_item_kalebo3_room_3_beaten[9]
 
 extern void set_pool_group_height(void *);
 extern void draw_pool_mesh_25(Moby *);
@@ -648,7 +649,7 @@ extern int pool_mesh_blend_minuend_selector SDATA(pool_mesh_blend_minuend_select
 extern int pool_mesh_blend_subtrahend_selector SDATA(pool_mesh_blend_subtrahend_selector);
 extern int pool_mesh_blend_factor_selector SDATA(pool_mesh_blend_factor_selector);
 extern int pool_mesh_blend_addend_selector SDATA(pool_mesh_blend_addend_selector);
-extern int pool_mesh_blend_upper_word SDATA(pool_mesh_blend_upper_word);
+extern int pool_mesh_blend_fixed_alpha SDATA(pool_mesh_blend_fixed_alpha);
 extern int pool_mesh_texture SDATA(pool_mesh_texture); /* 43 */
 extern int pool_mesh_color SDATA(pool_mesh_color);
 
@@ -672,7 +673,7 @@ void draw_pool_mesh_25(Moby *moby) {
     quad.tex0 = GetEffectTex(pool_mesh_texture);
     quad.alpha = pool_mesh_blend_minuend_selector | (long)pool_mesh_blend_subtrahend_selector << 2 |
                  (long)pool_mesh_blend_factor_selector << 4 | (long)pool_mesh_blend_addend_selector << 6 |
-                 (long)pool_mesh_blend_upper_word << 32;
+                 (long)pool_mesh_blend_fixed_alpha << 32;
     quad.tex1 = 0xFF9000000260;
     quad.clamp = 0;
     set_identity_matrix(matrix);
@@ -709,7 +710,7 @@ void draw_pool_mesh_38(Moby *moby) {
     quad.tex0 = GetEffectTex(pool_mesh_texture);
     quad.alpha = pool_mesh_blend_minuend_selector | (long)pool_mesh_blend_subtrahend_selector << 2 |
                  (long)pool_mesh_blend_factor_selector << 4 | (long)pool_mesh_blend_addend_selector << 6 |
-                 (long)pool_mesh_blend_upper_word << 32;
+                 (long)pool_mesh_blend_fixed_alpha << 32;
     quad.tex1 = 0xFF9000000260;
     quad.clamp = 0;
     set_identity_matrix(matrix);
@@ -746,7 +747,7 @@ void draw_pool_mesh_22(Moby *moby) {
     quad.tex0 = GetEffectTex(pool_mesh_texture);
     quad.alpha = pool_mesh_blend_minuend_selector | (long)pool_mesh_blend_subtrahend_selector << 2 |
                  (long)pool_mesh_blend_factor_selector << 4 | (long)pool_mesh_blend_addend_selector << 6 |
-                 (long)pool_mesh_blend_upper_word << 32;
+                 (long)pool_mesh_blend_fixed_alpha << 32;
     quad.tex1 = 0xFF9000000260;
     quad.clamp = 0;
     set_identity_matrix(matrix);
@@ -773,7 +774,7 @@ void draw_pool_mesh_22(Moby *moby) {
 extern int veldin2_game_mode MACRO_ADDR; /* GAME_MODE_CUTSCENE while a scene plays */
 extern u8 gCheats[] MACRO_ADDR;
 extern CutsceneState veldin2_cutscene_state;
-extern Manip l18_drek_boss_big_head_manipulator;
+extern Manip veldin2_big_head_manipulator;
 extern float drek_boss_big_head_manipulator_scale_gp SDATA(drek_boss_big_head_manipulator_scale_gp); /* 2.5 */
 
 /* With the cheat for big heads: makes the head of Drek big while a scene plays. */
@@ -783,7 +784,7 @@ void apply_big_head_cheat_to_drek(void *boss) {
         for (i = 0; i < veldin2_cutscene_state.moby_count; i++) {
             Moby *actor = veldin2_cutscene_state.mobys[i];
             if (actor->oclass == MOBY_CLASS_DREK) {
-                Manip *head = &l18_drek_boss_big_head_manipulator;
+                Manip *head = &veldin2_big_head_manipulator;
                 if (head->attached == 0) {
                     float scale;
                     AttachManipulator(actor, 0, head);
@@ -835,7 +836,7 @@ enum BossPhase {
     PHASE_THIRD_ARENA_3 = 3,
     PHASE_THIRD_ARENA_4 = 4, /* the next one starts with the missiles */
     PHASE_THIRD_ARENA_5 = 5,
-    PHASE_IS_BEATEN = 7, /* the hero has to slam a green lock once more */
+    PHASE_IS_BEATEN = 7, /* the hero has to slam a green lock */
     PHASE_SCENE_4 = 8,
     PHASE_SCENE_5 = 9,
     PHASE_SLIDESHOW = 10,
@@ -1002,7 +1003,7 @@ typedef char boss_vars_last_ground_at[(0x3E8 == (unsigned long)&((BossVars *)0)-
                            g_frame_time *DEG(360));
 
 extern CameraDef *veldin2_camera_descriptors MACRO_ADDR; /* the cameras of the level */
-extern float veldin2_screen_fade MACRO_ADDR; /* 1: the screen is black */
+extern float veldin2_fade_level MACRO_ADDR; /* 1: the screen is black */
 extern int drek_boss_is_beaten SDATA(drek_boss_is_beaten); /* the robot is beaten: checkpoint set */
 extern int drek_boss_third_arena_scene_shown
     SDATA(drek_boss_third_arena_scene_shown); /* the scene of the third arena was shown */
@@ -1074,7 +1075,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             vars->flight_point = 1;
             vars->hud_meter = -1;
             vars->health = BOSS_HEALTH;
-            vars->camera_mover = &veldin2_moby_table[vars->camera_moby];
+            vars->camera_mover = &veldin2_mobys[vars->camera_moby];
             vars->bob_height = 0.75f;
             vars->speed = 0.0f;
             for (i = 0; i < 3; i++) {
@@ -1089,7 +1090,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                 moby->collision = moby->pclass->collision;
                 moby->state = vars->next_state;
                 if (moby->state == BOSS_STARTS_TIME) {
-                    veldin2_screen_fade = 1.0f;
+                    veldin2_fade_level = 1.0f;
                 }
                 if (moby->state == BOSS_HERO_HAS_LOST) {
                     count_hero_death();
@@ -1246,7 +1247,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                             ticks = 60.0f;
                         }
                         create_rocket_moby(v1, v2, v0, swing_yaw, swing_pitch,
-                                           truncate_float_to_s32(scale_by_frame_scale_sq(ticks)), 0);
+                                           truncate_float_to_s32(scale_frames(ticks)), 0);
                     }
                 }
             }
@@ -1297,7 +1298,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     int piece =
                         vars->phase == PHASE_SECOND_ARENA ? vars->first_arena_pieces[i] : vars->second_arena_pieces[i];
 
-                    tip_arena_piece(&veldin2_moby_table[piece]);
+                    tip_arena_piece(&veldin2_mobys[piece]);
                 }
             }
             if (vars->ball != 0) {
@@ -1401,7 +1402,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             break;
         /* Shows the red lock from near by, while the hero is put at a place of its own, and starts the time. */
         case BOSS_STARTS_TIME: {
-            Moby *lock = &veldin2_moby_table[vars->red_lock];
+            Moby *lock = &veldin2_mobys[vars->red_lock];
 
             drek_boss_camera_move_request = 0;
             v0[0] = FastCos(0.0f) * 6.0f;
@@ -1414,9 +1415,9 @@ void drek_final_boss_robot_update(Moby *moby) {
             FastVecAdd(v1, v1, &lock->pos);
             v0[2] = v0[2] + 5.0f;
             v1[2] = v1[2] + 7.0f;
-            clear_u64_value(v2);
+            clear_vector(v2);
             v2[2] = DEG(180);
-            clear_u64_value(v3);
+            clear_vector(v3);
             v3[2] = DEG(225);
             v2[1] = DEG(10);
             v3[1] = DEG(30);
@@ -1432,7 +1433,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                                     drek_boss_camera_move_hold_ticks, TRANSITION_WITH_HELP);
             g_hero.pending_item[3] = ITEM_THRUSTER_PACK;
             moby->state = BOSS_WAITS_FOR_CAMERA;
-            raise_red_lock(&veldin2_moby_table[vars->red_lock], scale_ticks(1800));
+            raise_red_lock(&veldin2_mobys[vars->red_lock], scale_ticks(1800));
             break;
         }
         /* Until the screen is dark; then it stands at the edge and makes a ball. */
@@ -1569,7 +1570,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                         moby->state = BOSS_CHOOSES;
                     }
                 } else {
-                    float size = 1.0f - IntToFloat(vars->timer) / scale_by_frame_scale_sq(90.0f);
+                    float size = 1.0f - IntToFloat(vars->timer) / scale_frames(90.0f);
 
                     if (size > 1.0f) {
                         size = 1.0f;
@@ -1585,7 +1586,7 @@ void drek_final_boss_robot_update(Moby *moby) {
             }
             fast_dec_timer(&vars->attack_timer);
             break;
-        /* Two rockets in each round of its animation. One of five goes straight at its target, the others fall 1 to
+        /* Two rockets in each round of its animation. One of five goes to its target itself, the others fall 1 to
            10 m from it. It stops early when a hero on the rail has done enough damage. */
         case BOSS_FIRES_ROCKETS:
             TURN_TO(target->pos.x, target->pos.y);
@@ -1638,8 +1639,8 @@ void drek_final_boss_robot_update(Moby *moby) {
                     } else if (ticks < 60.0f) {
                         ticks = 60.0f;
                     }
-                    create_rocket_moby(v1, v2, v0, swing_yaw, swing_pitch,
-                                       truncate_float_to_s32(scale_by_frame_scale_sq(ticks)), ROCKET_SHOWS_TARGET);
+                    create_rocket_moby(v1, v2, v0, swing_yaw, swing_pitch, truncate_float_to_s32(scale_frames(ticks)),
+                                       ROCKET_SHOWS_TARGET);
                     spawn_drek_boss_firing_effects(moby, v1);
                 }
             }
@@ -1719,7 +1720,7 @@ void drek_final_boss_robot_update(Moby *moby) {
                     float seconds = random_float_between(18.0f, 20.0f);
 
                     launch_mine_568_moby_from_list(moby, vars->mines, v1, v2, speed,
-                                                   truncate_float_to_s32(scale_by_frame_scale_sq(seconds * 60.0f)));
+                                                   truncate_float_to_s32(scale_frames(seconds * 60.0f)));
                 }
                 vars->timer = scale_ticks(15);
             }
@@ -1854,8 +1855,9 @@ void drek_final_boss_robot_update(Moby *moby) {
                         ticks = scale_ticks(600);
                         break;
                 }
-                /* BUG: scaled twice; on PAL the time is a sixth shorter than on NTSC. */
-                raise_red_lock(&veldin2_moby_table[vars->red_lock], scale_ticks(ticks));
+                /* BUG: scaled twice, so at 50 Hz five sixths of the time: 3600 ticks are 2500 frames, 50 seconds
+                   and not 60. */
+                raise_red_lock(&veldin2_mobys[vars->red_lock], scale_ticks(ticks));
                 vars->timer = 0;
                 if (vars->phase == PHASE_THIRD_ARENA_4) {
                     moby->state = BOSS_SENDS_MISSILES;
@@ -1903,11 +1905,11 @@ void drek_final_boss_robot_update(Moby *moby) {
             if (moby->seq == moby->next_seq && moby->seq == BOSS_ANIM_HURT &&
                 moby_anim_passes_frame(moby, 30.0f) != 0) {
                 moby->state = BOSS_IS_GONE;
-                lower_red_lock(&veldin2_moby_table[vars->red_lock]);
+                lower_red_lock(&veldin2_mobys[vars->red_lock]);
             }
             break;
         }
-        /* The end of the game: the scene of its fall; the hero slams one more green lock, that is the trigger of the
+        /* The end of the game: the scene of its fall; the hero slams a green lock, that is the trigger of the
            last scenes; the slideshow; the film with the credits (assumed); the menu of the won game. */
         case BOSS_IS_GONE:
             moby->collision = 0;
@@ -2038,7 +2040,7 @@ void count_fall_from_platform(Moby *boss) {
 
 extern float l18_drek_boss_class_scale_multiplier_gp SDATA(l18_drek_boss_class_scale_multiplier_gp); /* 1 */
 extern int drek_boss_phase_camera_ticks SDATA(drek_boss_phase_camera_ticks); /* 180 */
-extern int drek_boss_arena_transition_frame_count_gp SDATA(drek_boss_arena_transition_frame_count_gp); /* 60 */
+extern int drek_boss_phase_camera_hold_ticks SDATA(drek_boss_phase_camera_hold_ticks); /* 60 */
 /* 1 would put the first arena together again; nothing sets it (assumed: for tests). */
 extern int drek_boss_arena_phase_reset_requested_gp SDATA(drek_boss_arena_phase_reset_requested_gp);
 
@@ -2174,7 +2176,7 @@ void update_drek_boss_damage_and_phase(Moby *moby) {
     {
         int state = moby->state;
         if (BOSS_ATTACKS(state)) {
-            int lock_result = poll_red_lock(&veldin2_moby_table[vars->red_lock]);
+            int lock_result = poll_red_lock(&veldin2_mobys[vars->red_lock]);
             if (lock_result == 1) {
                 /* slammed in time: chases the hero at once */
                 moby->state = BOSS_CHASES_HERO;
@@ -2197,7 +2199,7 @@ void update_drek_boss_damage_and_phase(Moby *moby) {
                 int i;
                 vars->phase = PHASE_FIRST_ARENA;
                 for (i = 0; i < 4; i++) {
-                    reset_arena_piece(&veldin2_moby_table[vars->first_arena_pieces[i]]);
+                    reset_arena_piece(&veldin2_mobys[vars->first_arena_pieces[i]]);
                 }
                 drek_boss_arena_phase_reset_requested_gp = 0;
             }
@@ -2223,7 +2225,7 @@ void update_drek_boss_damage_and_phase(Moby *moby) {
                 vec_set_length_xy(vars->leave_pos.f, vars->leave_pos.f, 25.0f);
                 vars->leave_pos.f[2] = 0;
                 FastVecAdd(vars->leave_pos.f, vars->leave_pos.f, &veldin2_cuboids[vars->arenas[vars->phase - 1]].pos);
-                clear_u64_value(vars->leave_rot.f);
+                clear_vector(vars->leave_rot.f);
                 yaw = fast_atan2(veldin2_cuboids[vars->arenas[vars->phase - 1]].pos.f[0] - vars->leave_pos.f[0],
                                  veldin2_cuboids[vars->arenas[vars->phase - 1]].pos.f[1] - vars->leave_pos.f[1]);
                 vars->leave_rot.f[2] = yaw;
@@ -2242,17 +2244,17 @@ void update_drek_boss_damage_and_phase(Moby *moby) {
                 FastVecAdd(to, to, away);
                 to[2] += 15.0f;
                 hero_place[3] = fast_atan2(hero_place[0] - to[0], hero_place[1] - to[1]);
-                clear_u64_value(from_rot);
+                clear_vector(from_rot);
                 from_rot[2] = fast_atan2(vars->leave_pos.f[0] - from[0], vars->leave_pos.f[1] - from[1]);
                 from_rot[1] = -DEG(10);
-                clear_u64_value(to_rot);
+                clear_vector(to_rot);
                 {
                     LevelPath *flight = vars->flight;
                     to_rot[2] = fast_atan2(flight->points[0].x - to[0], flight->points[0].y - to[1]);
                 }
                 to_rot[1] = DEG(20);
                 start_camera_transition(vars->camera_mover, from, to, from_rot, to_rot, hero_place,
-                                        drek_boss_phase_camera_ticks, drek_boss_arena_transition_frame_count_gp,
+                                        drek_boss_phase_camera_ticks, drek_boss_phase_camera_hold_ticks,
                                         TRANSITION_PLAIN);
             } else {
                 moby->state = BOSS_OPENS_GREEN_LOCK;
@@ -2298,7 +2300,7 @@ int move_drek_boss_towards(Moby *boss, float max_speed, void *goal) {
     return 0;
 }
 
-extern float drek_boss_hero_follow_mode_0f_radius_gp SDATA(drek_boss_hero_follow_mode_0f_radius_gp); /* 24 */
+extern float drek_boss_hero_follow_on_rail_radius SDATA(drek_boss_hero_follow_on_rail_radius); /* 24 */
 extern float l18_drek_boss_hero_follow_target_distance SDATA(l18_drek_boss_hero_follow_target_distance); /* 12 */
 
 /* Chases the hero, but not further than 30 m from the middle of the arena, or 24 m while the hero is on the rail. It is
@@ -2312,7 +2314,7 @@ void move_drek_boss_after_hero(Moby *boss) {
     FastVecSub(goal, &g_hero.motion.pos, &veldin2_cuboids[vars->arena].pos);
     goal[2] = 0.0f;
     if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-        ClampVectorLength(goal, drek_boss_hero_follow_mode_0f_radius_gp);
+        ClampVectorLength(goal, drek_boss_hero_follow_on_rail_radius);
     } else {
         ClampVectorLength(goal, l18_drek_boss_hero_follow_default_radius);
     }
@@ -2437,14 +2439,14 @@ Moby *find_platform_for_drek_boss(Moby *boss) {
             float *pos = vars->pos.f;
             Moby *platform;
             sink_waiting_platform(moby);
-            platform = &veldin2_moby_table[number];
+            platform = &veldin2_mobys[number];
             if (vec_distance_xy(&platform->pos, pos) < drek_boss_platform_target_range_gp) {
                 Moby *target;
                 int ticks, tilt_ticks;
                 float in_front;
 
                 FastVecSub(way, &platform->pos, pos);
-                target = &veldin2_moby_table[number];
+                target = &veldin2_mobys[number];
                 ticks = scale_ticks(60);
                 tilt_ticks = scale_ticks(drek_boss_platform_tilt_frame_count_gp);
                 loosen_platform(target, ticks, tilt_ticks);
@@ -2474,7 +2476,7 @@ void hide_platform_group(Moby *boss, int group) {
     s16 *entry = veldin2_moby_groups[group];
     if (entry != 0) {
         do {
-            Moby *moby = &veldin2_moby_table[GROUP_MOBY((u16)*entry)];
+            Moby *moby = &veldin2_mobys[GROUP_MOBY((u16)*entry)];
             if (MOBY_IS_THERE(moby)) {
                 u16 flags = moby->flags;
                 moby->collision = 0;
@@ -2491,7 +2493,7 @@ void show_platform_group(Moby *boss, int group) {
     s16 *entry = veldin2_moby_groups[group];
     if (entry != 0) {
         do {
-            Moby *moby = &veldin2_moby_table[GROUP_MOBY((u16)*entry)];
+            Moby *moby = &veldin2_mobys[GROUP_MOBY((u16)*entry)];
             if (MOBY_IS_THERE(moby)) {
                 moby->visible = 1;
                 moby->flags &= ~MOBY_HIDDEN;
@@ -2600,7 +2602,7 @@ typedef struct BossCameraInfo {
 #define CAMERA_ID_BOSS 18
 #define CAMERA_COUNT 48
 
-extern int veldin2_camera_is_used[]; /* not 0: the camera of that number is there */
+extern int veldin2_camera_present_flags[]; /* not 0: the camera of that number is there */
 extern Camera veldin2_cameras[];
 extern CameraSystem l18_camera;
 extern float drek_boss_camera_max_speed SDATA(drek_boss_camera_max_speed); /* 8 */
@@ -2689,7 +2691,7 @@ void update_drek_boss_camera_and_meter(Moby *moby) {
                     vars->was_on_platform = 1;
                 }
             }
-            if (veldin2_camera_is_used[i] != 0) {
+            if (veldin2_camera_present_flags[i] != 0) {
                 slot = &veldin2_cameras[i];
                 if (slot->id == CAMERA_ID_BOSS) {
                     release_moby_camera_control(slot);
@@ -2729,10 +2731,10 @@ void update_drek_boss_camera_and_meter(Moby *moby) {
                            drek_boss_camera_acceleration * g_frame_time_sq, drek_boss_camera_max_speed * g_frame_time);
 }
 
-/* The smoke of a shot (drek_boss_firing_particle_*) and its spark (drek_boss_firing_secondary_effect_*): how many,
+/* The smoke of a shot (drek_boss_firing_particle_*) and its spark (drek_boss_firing_spark_*): how many,
    how fast in metres per frame, and how long in ticks. */
-extern int drek_boss_firing_secondary_effect_initial_color_gp SDATA(drek_boss_firing_secondary_effect_initial_color_gp);
-extern int drek_boss_firing_secondary_effect_final_color_gp SDATA(drek_boss_firing_secondary_effect_final_color_gp);
+extern int drek_boss_firing_spark_start_color SDATA(drek_boss_firing_spark_start_color);
+extern int drek_boss_firing_spark_end_color SDATA(drek_boss_firing_spark_end_color);
 extern int drek_boss_firing_particle_count_gp SDATA(drek_boss_firing_particle_count_gp); /* 4 */
 extern float drek_boss_firing_particle_speed_range_start_gp
     SDATA(drek_boss_firing_particle_speed_range_start_gp); /* 0.06 */
@@ -2742,24 +2744,20 @@ extern float drek_boss_firing_particle_initial_size_gp SDATA(drek_boss_firing_pa
 extern float drek_boss_firing_particle_size_increment_gp SDATA(drek_boss_firing_particle_size_increment_gp);
 extern float drek_boss_firing_particle_gravity_direction_scale_gp
     SDATA(drek_boss_firing_particle_gravity_direction_scale_gp); /* 0 */
-extern int drek_boss_firing_particle_increment_range_start_gp SDATA(drek_boss_firing_particle_increment_range_start_gp);
-extern int drek_boss_firing_particle_increment_range_end_gp SDATA(drek_boss_firing_particle_increment_range_end_gp);
+extern int drek_boss_firing_particle_spin_min SDATA(drek_boss_firing_particle_spin_min);
+extern int drek_boss_firing_particle_spin_max SDATA(drek_boss_firing_particle_spin_max);
 extern int drek_boss_firing_particle_lifetime_range_start_frames_gp
     SDATA(drek_boss_firing_particle_lifetime_range_start_frames_gp); /* 20 */
 extern int drek_boss_firing_particle_lifetime_range_end_frames_gp
     SDATA(drek_boss_firing_particle_lifetime_range_end_frames_gp); /* 40 */
 extern float drek_boss_firing_particle_velocity_multiplier_gp
     SDATA(drek_boss_firing_particle_velocity_multiplier_gp); /* 0.98 */
-extern int drek_boss_firing_secondary_effect_count_gp SDATA(drek_boss_firing_secondary_effect_count_gp); /* 1 */
-extern float drek_boss_firing_secondary_effect_emission_length_range_start_gp
-    SDATA(drek_boss_firing_secondary_effect_emission_length_range_start_gp); /* 0.2 */
-extern float drek_boss_firing_secondary_effect_emission_length_range_end_gp
-    SDATA(drek_boss_firing_secondary_effect_emission_length_range_end_gp); /* 0.3 */
-extern int drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp
-    SDATA(drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp); /* 20 */
-extern int drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp
-    SDATA(drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp); /* 40 */
-extern float drek_boss_firing_secondary_effect_initial_size_gp SDATA(drek_boss_firing_secondary_effect_initial_size_gp);
+extern int drek_boss_firing_spark_count SDATA(drek_boss_firing_spark_count); /* 1 */
+extern float drek_boss_firing_spark_speed_min SDATA(drek_boss_firing_spark_speed_min); /* 0.2 */
+extern float drek_boss_firing_spark_speed_max SDATA(drek_boss_firing_spark_speed_max); /* 0.3 */
+extern int drek_boss_firing_spark_life_min SDATA(drek_boss_firing_spark_life_min); /* 20 */
+extern int drek_boss_firing_spark_life_max SDATA(drek_boss_firing_spark_life_max); /* 40 */
+extern float drek_boss_firing_spark_size SDATA(drek_boss_firing_spark_size);
 
 /* Smoke and a spark at `pos`, the place where a shot leaves the robot. They fly forwards. */
 void spawn_drek_boss_firing_effects(Moby *boss, void *pos) {
@@ -2783,8 +2781,8 @@ void spawn_drek_boss_firing_effects(Moby *boss, void *pos) {
             vec_scale_to_length(velocity, &forward,
                                 random_float_between(drek_boss_firing_particle_speed_range_start_gp,
                                                      drek_boss_firing_particle_speed_range_end_gp));
-            turn = truncate_float_to_s32(randf_sym((float)drek_boss_firing_particle_increment_range_start_gp,
-                                                   (float)drek_boss_firing_particle_increment_range_end_gp));
+            turn = truncate_float_to_s32(
+                randf_sym((float)drek_boss_firing_particle_spin_min, (float)drek_boss_firing_particle_spin_max));
             spawn_cloud_particle(
                 pos, velocity,
                 scale_ticks(random_int_between(drek_boss_firing_particle_lifetime_range_start_frames_gp,
@@ -2796,16 +2794,14 @@ void spawn_drek_boss_firing_effects(Moby *boss, void *pos) {
     }
     {
         int j;
-        for (j = 0; j < drek_boss_firing_secondary_effect_count_gp; j++) {
-            vec_scale_to_length(velocity, &forward,
-                                random_float_between(drek_boss_firing_secondary_effect_emission_length_range_start_gp,
-                                                     drek_boss_firing_secondary_effect_emission_length_range_end_gp));
+        for (j = 0; j < drek_boss_firing_spark_count; j++) {
+            vec_scale_to_length(
+                velocity, &forward,
+                random_float_between(drek_boss_firing_spark_speed_min, drek_boss_firing_spark_speed_max));
             spawn_spark_particle(
-                pos, velocity, drek_boss_firing_secondary_effect_initial_color_gp,
-                drek_boss_firing_secondary_effect_final_color_gp,
-                scale_ticks(random_int_between(drek_boss_firing_secondary_effect_lifetime_range_start_frames_gp,
-                                               drek_boss_firing_secondary_effect_lifetime_range_end_frames_gp)),
-                1, drek_boss_firing_secondary_effect_initial_size_gp);
+                pos, velocity, drek_boss_firing_spark_start_color, drek_boss_firing_spark_end_color,
+                scale_ticks(random_int_between(drek_boss_firing_spark_life_min, drek_boss_firing_spark_life_max)), 1,
+                drek_boss_firing_spark_size);
         }
     }
 }
@@ -2817,12 +2813,11 @@ extern int drek_boss_rider_glow_color_b SDATA(drek_boss_rider_glow_color_b);
 extern float drek_boss_rider_glow_size SDATA(drek_boss_rider_glow_size); /* 0.25 */
 extern float drek_boss_rider_glow_offset SDATA(drek_boss_rider_glow_offset); /* towards the camera: -0.15 */
 /* The lights where the Gadgebots come out */
-extern int drek_boss_animation_glow_blend_start_color_gp SDATA(drek_boss_animation_glow_blend_start_color_gp);
-extern int drek_boss_animation_glow_blend_end_color_gp SDATA(drek_boss_animation_glow_blend_end_color_gp);
-extern int drek_boss_animation_glow_cycle_period_frames_gp
-    SDATA(drek_boss_animation_glow_cycle_period_frames_gp); /* 30 */
-extern float drek_boss_animation_glow_quad_scale_gp SDATA(drek_boss_animation_glow_quad_scale_gp); /* 1 */
-extern float drek_boss_animation_glow_position_offset_scale_gp SDATA(drek_boss_animation_glow_position_offset_scale_gp);
+extern int drek_boss_gadgebot_gate_glow_color_a SDATA(drek_boss_gadgebot_gate_glow_color_a);
+extern int drek_boss_gadgebot_gate_glow_color_b SDATA(drek_boss_gadgebot_gate_glow_color_b);
+extern int drek_boss_gadgebot_gate_glow_period SDATA(drek_boss_gadgebot_gate_glow_period); /* 30 */
+extern float drek_boss_gadgebot_gate_glow_size SDATA(drek_boss_gadgebot_gate_glow_size); /* 1 */
+extern float drek_boss_gadgebot_gate_glow_offset SDATA(drek_boss_gadgebot_gate_glow_offset);
 
 /* A full turn, as this game writes it here; exact is 6.28318. */
 #define GLOW_TURN 6.18318f
@@ -2846,20 +2841,20 @@ void render_drek_boss_joint_glows(Moby *moby) {
     draw_glow_facing_camera(pos, color, drek_boss_rider_glow_size, drek_boss_rider_glow_offset);
     if (moby->next_seq == BOSS_ANIM_GADGEBOTS_START || moby->next_seq == BOSS_ANIM_GADGEBOTS ||
         moby->next_seq == BOSS_ANIM_GADGEBOTS_END) {
-        int gate_period = scale_ticks(drek_boss_animation_glow_cycle_period_frames_gp);
+        int gate_period = scale_ticks(drek_boss_gadgebot_gate_glow_period);
         float gate_wave = IntToFloat(veldin2_frame_count % gate_period);
         int gate_color;
         gate_wave = gate_wave / IntToFloat(gate_period);
         gate_wave = gate_wave * GLOW_TURN;
         gate_wave = FastSin(gate_wave - 3.14159f);
-        gate_color = FastTweenColor(drek_boss_animation_glow_blend_start_color_gp,
-                                    drek_boss_animation_glow_blend_end_color_gp, gate_wave * 0.5f + 0.5f);
+        gate_color = FastTweenColor(drek_boss_gadgebot_gate_glow_color_a, drek_boss_gadgebot_gate_glow_color_b,
+                                    gate_wave * 0.5f + 0.5f);
         moby_point_position(moby, BOSS_JOINT_GADGEBOTS_1, gate_pos);
-        draw_glow_facing_camera(gate_pos, gate_color, drek_boss_animation_glow_quad_scale_gp,
-                                drek_boss_animation_glow_position_offset_scale_gp);
+        draw_glow_facing_camera(gate_pos, gate_color, drek_boss_gadgebot_gate_glow_size,
+                                drek_boss_gadgebot_gate_glow_offset);
         moby_point_position(moby, BOSS_JOINT_GADGEBOTS_2, gate_pos);
-        draw_glow_facing_camera(gate_pos, gate_color, drek_boss_animation_glow_quad_scale_gp,
-                                drek_boss_animation_glow_position_offset_scale_gp);
+        draw_glow_facing_camera(gate_pos, gate_color, drek_boss_gadgebot_gate_glow_size,
+                                drek_boss_gadgebot_gate_glow_offset);
     }
     for (i = 0; i < 8; i++) {
         moby_point_position(moby, BOSS_JOINT_LAMPS + i, pos);

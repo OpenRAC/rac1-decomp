@@ -15,7 +15,7 @@ enum SpaceFlightStage {
     SPACE_FLIGHT_STAGE_5 = 5,
     SPACE_FLIGHT_STAGE_6 = 6,
     SPACE_FLIGHT_SHIP_STANDS = 7, /* it waits in the level */
-    SPACE_FLIGHT_LANDS = 8 /* the scene in which the ship lands and he gets out */
+    SPACE_FLIGHT_LANDS = 8 /* the scene in which the ship lands and the hero gets out */
 };
 
 /* SpaceFlight.scene: 0 to 3 are parts of the way, picked at random until the next level is loaded; then comes this

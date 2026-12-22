@@ -12,7 +12,7 @@ float D_L07_00166100[] DATA_SECTION(D_L07_00166100) = {
 
 u32 umbris_camera_pos[132] DATA_SECTION(D_L07_00166EC0) = {0};
 
-u32 beam_cross_axis[] DATA_SECTION(D_L07_001670D0) = {
+u32 umbris_camera_matrix[] DATA_SECTION(D_L07_001670D0) = {
 #include "data_inc/l07/D_L07_001670D0.inc"
 };
 
@@ -82,9 +82,9 @@ u32 umbris_coll_hit_moby[2] DATA_SECTION(D_L07_00173F58) = {0};
 
 u32 umbris_coll_hit_point[4] DATA_SECTION(D_L07_00173F60) = {0};
 
-Vec4 l07_sphere_collision_resolved_center DATA_SECTION(D_L07_00173F70) = {0};
+Vec4 umbris_coll_resolved_pos DATA_SECTION(D_L07_00173F70) = {0};
 
-u32 projectile_impact_reflection_normal[] DATA_SECTION(D_L07_00173F80) = {
+u32 umbris_coll_hit_normal[] DATA_SECTION(D_L07_00173F80) = {
 #include "data_inc/l07/D_L07_00173F80.inc"
 };
 
@@ -100,7 +100,7 @@ u32 D_L07_0017DCA0[] DATA_SECTION(D_L07_0017DCA0) = {
 #include "data_inc/l07/D_L07_0017DCA0.inc"
 };
 
-u32 l07_water_direction_source[16] DATA_SECTION(D_L07_0017FFC0) = {0};
+u32 umbris_directional_lights[16] DATA_SECTION(D_L07_0017FFC0) = {0};
 
 u8 D_L07_00180000[5] DATA_SECTION(D_L07_00180000) = {0};
 
@@ -120,7 +120,7 @@ u16 D_L07_00180022[11] DATA_SECTION(D_L07_00180022) = {0};
 
 u32 D_L07_00180038[226] DATA_SECTION(D_L07_00180038) = {0};
 
-u8 point_light_slot_table[6755] DATA_SECTION(D_L07_001803C0) = {0};
+u8 umbris_point_lights[6755] DATA_SECTION(D_L07_001803C0) = {0};
 
 u8 D_L07_00181E23[2573] DATA_SECTION(D_L07_00181E23) = {0};
 
@@ -134,7 +134,7 @@ u32 D_L07_00182A30[] DATA_SECTION(D_L07_00182A30) = {
 
 u32 umbris_map_menu_state[174] DATA_SECTION(D_L07_001842F0) = {0};
 
-u32 umbris_indicator_states[] DATA_SECTION(D_L07_001845A8) = {
+u32 umbris_map_filter_unlocked_flags[] DATA_SECTION(D_L07_001845A8) = {
 #include "data_inc/l07/D_L07_001845A8.inc"
 };
 
@@ -526,7 +526,7 @@ u16 D_L07_001B19A0[] DATA_SECTION(D_L07_001B19A0) = {
 
 u16 D_L07_001B2226[287] DATA_SECTION(D_L07_001B2226) = {0};
 
-u32 umbris_part_type65_textures[26] DATA_SECTION(D_L07_001B2464) = {0};
+u32 umbris_part_type25_textures[26] DATA_SECTION(D_L07_001B2464) = {0};
 
 u32 umbris_part_type51_textures[10] DATA_SECTION(D_L07_001B24CC) = {0};
 
@@ -1940,7 +1940,7 @@ u32 l07_water_grid_visible_subtiles[] DATA_SECTION(D_L07_00204940) = {
 #include "data_inc/l07/D_L07_00204940.inc"
 };
 
-u32 water_grid_geometry_descriptors[144] DATA_SECTION(D_L07_002049C0) = {0};
+u32 umbris_pool_tile_places[144] DATA_SECTION(D_L07_002049C0) = {0};
 
 u32 D_L07_00204C00[] DATA_SECTION(D_L07_00204C00) = {
 #include "data_inc/l07/D_L07_00204C00.inc"

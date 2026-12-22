@@ -18,11 +18,11 @@ u32 kerwan_camera_pos[6] DATA_SECTION(D_L03_00166F40) = {0};
 
 u32 kerwan_camera_yaw[22] DATA_SECTION(D_L03_00166F58) = {0};
 
-u32 transform_basis_reference_vector[4] DATA_SECTION(D_L03_00166FB0) = {0};
+u32 kerwan_camera_view_up_axis[4] DATA_SECTION(D_L03_00166FB0) = {0};
 
-u32 camera_look_offset_direction[77] DATA_SECTION(D_L03_00166FC0) = {0};
+u32 kerwan_camera_view_vertical_axis[77] DATA_SECTION(D_L03_00166FC0) = {0};
 
-u32 kerwan_player_camera_field_2f4[23] DATA_SECTION(D_L03_001670F4) = {0};
+u32 kerwan_camera_orbit_blend_frames[23] DATA_SECTION(D_L03_001670F4) = {0};
 
 u32 D_L03_00167150[] DATA_SECTION(D_L03_00167150) = {
 #include "data_inc/l03/D_L03_00167150.inc"
@@ -32,7 +32,7 @@ u32 D_L03_0016A1C0[] DATA_SECTION(D_L03_0016A1C0) = {
 #include "data_inc/l03/D_L03_0016A1C0.inc"
 };
 
-u32 kerwan_hero_state_1e_clear_word[] DATA_SECTION(D_L03_0016C900) = {
+u32 kerwan_render_setup_packet_default[] DATA_SECTION(D_L03_0016C900) = {
 #include "data_inc/l03/D_L03_0016C900.inc"
 };
 
@@ -70,7 +70,7 @@ u32 kerwan_coll_hit_moby[2] DATA_SECTION(D_L03_00173FD8) = {0};
 
 u32 kerwan_coll_hit_point[4] DATA_SECTION(D_L03_00173FE0) = {0};
 
-u32 sphere_collision_resolved_position[4] DATA_SECTION(D_L03_00173FF0) = {0};
+u32 kerwan_coll_resolved_pos[4] DATA_SECTION(D_L03_00173FF0) = {0};
 
 u32 kerwan_coll_hit_normal[4128] DATA_SECTION(D_L03_00174000) = {0};
 
@@ -78,11 +78,11 @@ u32 kerwan_coll_sphere_moby_hits[] DATA_SECTION(D_L03_00178080) = {
 #include "data_inc/l03/D_L03_00178080.inc"
 };
 
-u32 l03_help_message_playback_state[] DATA_SECTION(D_L03_00179590) = {
+u32 kerwan_help_popup_state[] DATA_SECTION(D_L03_00179590) = {
 #include "data_inc/l03/D_L03_00179590.inc"
 };
 
-HeroIdleFidget l03_hero_idle_fidget_records[] DATA_SECTION(D_L03_00179A10) = {
+HeroIdleFidget kerwan_idle_fidgets[] DATA_SECTION(D_L03_00179A10) = {
 #include "data_inc/l03/D_L03_00179A10.inc"
 };
 
@@ -102,11 +102,11 @@ HeroSpeedStep kerwan_hero_speed_steps[] DATA_SECTION(D_L03_0017BF38) = {
 #include "data_inc/l03/D_L03_0017BF38.inc"
 };
 
-u32 kerwan_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L03_0017BF58) = {
+u32 kerwan_hero_run_jump_anim_ids[] DATA_SECTION(D_L03_0017BF58) = {
 #include "data_inc/l03/D_L03_0017BF58.inc"
 };
 
-float level03_hero_animation_blend_curves[] DATA_SECTION(D_L03_0017BF70) = {
+float kerwan_hero_anim_blend_curves[] DATA_SECTION(D_L03_0017BF70) = {
 #include "data_inc/l03/D_L03_0017BF70.inc"
 };
 
@@ -118,7 +118,7 @@ HeroVelocityKey kerwan_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L03_001
 #include "data_inc/l03/D_L03_0017C0E0.inc"
 };
 
-u32 swim_animation_speed_scale_table[] DATA_SECTION(D_L03_0017C140) = {
+u32 kerwan_hero_swim_speed_by_frame[] DATA_SECTION(D_L03_0017C140) = {
 #include "data_inc/l03/D_L03_0017C140.inc"
 };
 
@@ -368,9 +368,9 @@ u32 D_L03_001B05B0[] DATA_SECTION(D_L03_001B05B0) = {
 #include "data_inc/l03/D_L03_001B05B0.inc"
 };
 
-u32 l03_paths[192] DATA_SECTION(D_L03_001B08B0) = {0};
+u32 kerwan_paths[192] DATA_SECTION(D_L03_001B08B0) = {0};
 
-u32 mine_moby_index_list[48] DATA_SECTION(D_L03_001B0BB0) = {0};
+u32 kerwan_thrown_mine_list[48] DATA_SECTION(D_L03_001B0BB0) = {0};
 
 u32 D_L03_001B0C70[] DATA_SECTION(D_L03_001B0C70) = {
 #include "data_inc/l03/D_L03_001B0C70.inc"
@@ -1552,13 +1552,13 @@ u32 D_L03_001BA790[14] DATA_SECTION(D_L03_001BA790) = {0};
 
 u32 D_L03_001BA7C8[70] DATA_SECTION(D_L03_001BA7C8) = {0};
 
-u32 kerwan_moby_killed_bits[64] DATA_SECTION(D_L03_001BA8E0) = {0};
+u32 kerwan_moby_killed[64] DATA_SECTION(D_L03_001BA8E0) = {0};
 
-u32 l03_moby_collection_state[20] DATA_SECTION(D_L03_001BA9E0) = {0};
+u32 kerwan_current_level_state[20] DATA_SECTION(D_L03_001BA9E0) = {0};
 
-u32 checkpoint_moby_states_l03[772] DATA_SECTION(D_L03_001BAA30) = {0};
+u32 kerwan_current_moby_states[772] DATA_SECTION(D_L03_001BAA30) = {0};
 
-u32 l03_save_state[] DATA_SECTION(D_L03_001BB640) = {
+u32 kerwan_checkpoint_level_state[] DATA_SECTION(D_L03_001BB640) = {
 #include "data_inc/l03/D_L03_001BB640.inc"
 };
 
@@ -1662,7 +1662,7 @@ u32 D_L03_001C3330[] DATA_SECTION(D_L03_001C3330) = {
 #include "data_inc/l03/D_L03_001C3330.inc"
 };
 
-u32 l03_ledge_shimmy_planar_speed_by_frame[] DATA_SECTION(D_L03_001C4030) = {
+u32 kerwan_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L03_001C4030) = {
 #include "data_inc/l03/D_L03_001C4030.inc"
 };
 
@@ -1878,7 +1878,7 @@ u32 D_L03_001E3548[] DATA_SECTION(D_L03_001E3548) = {
 #include "data_inc/l03/D_L03_001E3548.inc"
 };
 
-u32 l03_mine_camera_blast_template[] DATA_SECTION(D_L03_001E35A0) = {
+u32 kerwan_mine_flash[] DATA_SECTION(D_L03_001E35A0) = {
 #include "data_inc/l03/D_L03_001E35A0.inc"
 };
 
@@ -1896,14 +1896,14 @@ char path_mover_spawner_bad_path_format[56] DATA_SECTION(D_L03_001E38E0) =
 #include "data_inc/l03/D_L03_001E38E0.inc"
     ;
 
-char qwark_rilgar_no_region_a_msg[56] DATA_SECTION(D_L03_001E3918) =
+char kerwan_qwark_no_hero_cuboid_msg[56] DATA_SECTION(D_L03_001E3918) =
 #include "data_inc/l03/D_L03_001E3918.inc"
     ;
 
-char qwark_rilgar_no_region_c_msg[48] DATA_SECTION(D_L03_001E3950) =
+char kerwan_qwark_no_cutscene_moby_msg[48] DATA_SECTION(D_L03_001E3950) =
 #include "data_inc/l03/D_L03_001E3950.inc"
     ;
 
-u32 qwark_rilgar_no_region_b_msg[] DATA_SECTION(D_L03_001E3980) = {
+u32 kerwan_qwark_no_segment_switch_msg[] DATA_SECTION(D_L03_001E3980) = {
 #include "data_inc/l03/D_L03_001E3980.inc"
 };

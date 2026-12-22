@@ -53,6 +53,7 @@
 #include "game/ui/hud.h"
 #include "overlays/shared/crates_and_veldin_ship.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/helicopter_gunship_and_spawners.h"
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/hero_mapped_animations.h"
@@ -69,6 +70,7 @@
 #include "overlays/shared/radial_particle_burst.h"
 #include "overlays/shared/shot_tracking.h"
 #include "overlays/shared/sound_playback.h"
+#include "overlays/shared/twin_names.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
@@ -178,7 +180,7 @@ void mine_layer_update(struct Moby *m) {
             vars->info.max_health = 2;
             vars->info.weight = 1;
             vars->info.wrench_sound = 0;
-            path = l03_paths[vars->patrol.path_number];
+            path = kerwan_paths[vars->patrol.path_number];
             vars->patrol.path = path;
             qcopy(&m->pos, &path->points[0]);
             vars->patrol.point = 1;
@@ -212,7 +214,7 @@ void mine_layer_update(struct Moby *m) {
         case MINE_LAYER_PATROLS:
             patrol = &vars->patrol;
             point = patrol->point;
-            ClassifyTargetInCone(m, &vars->walk, &patrol->path->points[point], &vars->info.velocity);
+            walk_moby_to_place(m, &vars->walk, &patrol->path->points[point], &vars->info.velocity);
             m->anim_speed = kerwan_mine_layer_patrol_anim_speed;
             FastDecTimer(&vars->patrol_timer);
             if (fast_vec_dist(&m->pos, &patrol->path->points[point]) < 1.0f) {
@@ -393,10 +395,10 @@ enum LayerMineState {
    src/overlays/shared/mine_bomb_and_debris.c. */
 #define BLAST_SHAKE(distance, far) ((distance) < 20.0f ? 0.4f - (distance) * 0.0175f : (far))
 
-extern FlashLight l03_mine_camera_blast_template;
+extern FlashLight kerwan_mine_flash;
 extern struct Moby *kerwan_coll_sphere_moby_hits[];
 extern CameraSystem l03_camera;
-extern char mine_moby_index_list[];
+extern char kerwan_thrown_mine_list[];
 extern float frame_scale MACRO_ADDR;
 extern s32 truncate_float_to_s32(f32);
 
@@ -418,7 +420,7 @@ void handle_mine_hit(Moby *mine);
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/entities/002c9eb8.c, FUN_L03_002cbea8. */
 void mine_layer_mine_update(struct Moby *m) {
-    FlashLight flash = l03_mine_camera_blast_template;
+    FlashLight flash = kerwan_mine_flash;
     float work[4] __attribute__((aligned(16))); /* the way to the layer, the place of the burst, the fastest debris */
     LayerMineVars *vars = (LayerMineVars *)m->pvars;
     struct Moby *layer;
@@ -550,14 +552,14 @@ void mine_layer_mine_update(struct Moby *m) {
             l03_camera.shake[0].frames = scale_ticks(25);
             spawn_flash_light(&flash, &m->pos, 0, 0);
             /* The list of the mines that the Mine Glove threw (assumed): nothing here puts this one in it. */
-            moby_index_list_remove(m, mine_moby_index_list);
+            moby_index_list_remove(m, kerwan_thrown_mine_list);
             DeleteMoby(m);
             return;
         }
         case LAYER_MINE_SHRINKS:
             m->scale *= frame_scale * -0.074f + 1.0f;
             if (m->scale < m->pclass->scale * 0.01f) {
-                moby_index_list_remove(m, mine_moby_index_list);
+                moby_index_list_remove(m, kerwan_thrown_mine_list);
                 DeleteMoby(m);
             }
             break;
@@ -594,7 +596,7 @@ Moby *spawn_mine_layer_projectile(Moby *parent, void *pos, float *launch_velocit
     *(u16 *)&mine->draw_dist = *(u16 *)&parent->draw_dist;
     mine->update_dist = *(char *)&parent->draw_dist;
     mine->visible = 1;
-    mine->spawn_frame = parent->spawn_frame;
+    mine->light = parent->light;
     qcopy(&mine->pos, pos);
     vars = (LayerMineVars *)mine->pvars;
     scale_sq = g_frame_scale_sq;
@@ -694,7 +696,7 @@ typedef struct RailLiftVars {
     f32 rock_phase_b; /* 0xB4 */
 } RailLiftVars;
 
-/* kerwan_help_message_selector: the help text on the screen is the question of a taxi or of the lift */
+/* kerwan_shown_help_message: the help text on the screen is the question of a taxi or of the lift */
 #define HELP_ASKS_TAXI 8
 
 extern s32 kerwan_rail_taxi_debug_draw_path SDATA(kerwan_rail_taxi_debug_draw_path);
@@ -706,9 +708,9 @@ extern float kerwan_rail_taxi_roll_accel_deg SDATA(kerwan_rail_taxi_roll_accel_d
 extern float kerwan_rail_taxi_turn_roll_factor SDATA(kerwan_rail_taxi_turn_roll_factor); /* -50 */
 extern s32 level_moby_killed[][64];
 extern s32 level_index_gp SDATA(D_0015EE84); /* KEPT: g_current_level_index, read from $gp */
-extern CheckpointState l03_save_state;
+extern CheckpointState kerwan_checkpoint_level_state;
 extern u32 pad0_pressed;
-extern s32 kerwan_help_message_selector SDATA(kerwan_help_message_selector);
+extern s32 kerwan_shown_help_message SDATA(kerwan_shown_help_message);
 
 extern void request_hero_target_pose_v(void *, float, int) __asm__("func_L00_00234768");
 extern f32 SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
@@ -734,9 +736,9 @@ void request_taxi_return_help_message(void *unused, int question) {
 }
 
 /* Draws the first path of `paths` as numbers in the picture. */
-#define DEBUG_DRAW_TAXI_PATH(paths, color)                                                          \
-    for (i = 0; i < l03_paths[(paths)[0]]->count; i++) {                                            \
-        spawn_number_particle(&l03_paths[(paths)[0]]->points[i], m, 4, color, 127, 2, 255, 0.333f); \
+#define DEBUG_DRAW_TAXI_PATH(paths, color)                                                             \
+    for (i = 0; i < kerwan_paths[(paths)[0]]->count; i++) {                                            \
+        spawn_number_particle(&kerwan_paths[(paths)[0]]->points[i], m, 4, color, 127, 2, 255, 0.333f); \
     }
 
 /* Puts the taxi at the start of `path`, along it. */
@@ -765,7 +767,7 @@ void rail_taxi_update(struct Moby *m) {
     s32 i;
     s32 route;
 
-    set_moby_dialogue_record_value(m, is_kerwan_taxi_busy(m));
+    set_moby_map_point_state(m, is_kerwan_taxi_busy(m));
     if (kerwan_rail_taxi_debug_draw_path != 0) {
         DEBUG_DRAW_TAXI_PATH(vars->path_in, 0x800000FF)
         DEBUG_DRAW_TAXI_PATH(vars->path_ride, 0x8000FF00)
@@ -776,16 +778,16 @@ void rail_taxi_update(struct Moby *m) {
     switch (m->state) {
         case TAXI_STARTS:
             if (vars->path_in[0] != -1) {
-                PUT_TAXI_AT_START(qcopy_nc, m, l03_paths[vars->path_in[0]])
+                PUT_TAXI_AT_START(qcopy_nc, m, kerwan_paths[vars->path_in[0]])
             } else if (vars->path_ride[0] != -1) {
-                PUT_TAXI_AT_START(qcopy_nc, m, l03_paths[vars->path_ride[0]])
+                PUT_TAXI_AT_START(qcopy_nc, m, kerwan_paths[vars->path_ride[0]])
             }
             m->draw_dist = 0;
             m->update_dist = 255;
             vars->next_route = -1;
             m->state = TAXI_IS_AWAY;
             m->collision = 0;
-            if (l03_save_state.mobys.killed[(s16)m->save_id] != 0 ||
+            if (kerwan_checkpoint_level_state.mobys.killed[(s16)m->save_id] != 0 ||
                 (level_moby_killed[level_index_gp][(s16)m->save_id >> 5] >> (m->save_id & 0x1F)) & 1) {
                 DeleteMoby(m);
                 return;
@@ -800,10 +802,10 @@ void rail_taxi_update(struct Moby *m) {
                     (is_point_in_cuboid(&g_hero.motion.pos, vars->volume[route]) || vars->next_route == route)) {
                     m->collision = m->pclass->collision;
                     if (vars->path_in[route] != -1) {
-                        path = l03_paths[vars->path_in[route]];
+                        path = kerwan_paths[vars->path_in[route]];
                         PUT_TAXI_AT_START(qcopy, m, path)
                     } else if (vars->path_ride[route] != -1) {
-                        path = l03_paths[vars->path_ride[route]];
+                        path = kerwan_paths[vars->path_ride[route]];
                         PUT_TAXI_AT_START(qcopy, m, path)
                     }
                     m->command = route;
@@ -827,7 +829,7 @@ void rail_taxi_update(struct Moby *m) {
             LEVEL_TAXI(m, vars)
             if (g_hero.ground_moby == m && g_hero.air_frames.s == 0) {
                 request_taxi_return_help_message(m, vars->question[m->command]);
-                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_selector == HELP_ASKS_TAXI) {
+                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_shown_help_message == HELP_ASKS_TAXI) {
                     request_hero_target_pose_v(&m->pos, m->rot.z, 0);
                     m->state = TAXI_SEATS_HERO;
                     vars->flight.point = 1;
@@ -875,7 +877,7 @@ void rail_taxi_update(struct Moby *m) {
 /* Flies a taxi (816) or the lift (1012) along a path for one frame: slows down at the end, turns where it goes and
    leans into the bends. Returns 1 at the last point. `voice` is the sound of the flight. */
 int advance_moby_along_rail_path(Moby *moby, int path_number, int *voice) {
-    LevelPath **path = &l03_paths[path_number];
+    LevelPath **path = &kerwan_paths[path_number];
     RailVars *vars = (RailVars *)moby->pvars;
     Vec4f goal;
     Vec4f move;
@@ -1017,7 +1019,7 @@ Moby *spawn_homing_rocket(void *velocity, float *pos, Moby *owner, int ticks, fl
 }
 
 extern Vec4 g_hero_platform_carry; /* KEPT: g_hero.motion.platform_carry, by its own name */
-extern float kerwan_rocket_trail_z_scale SDATA(kerwan_rocket_trail_z_scale); /* 0.35 */
+extern float kerwan_rocket_carry_z_scale SDATA(kerwan_rocket_carry_z_scale); /* 0.35 */
 extern char kerwan_coll_hit[];
 
 /* Homing rocket: flies on the way it was fired; it only turns up or down to its target, by at most 30 degrees a
@@ -1048,7 +1050,7 @@ void homing_rocket_update(struct Moby *m) {
             qcopy(&old_pos, pos);
             FastVecAdd(pos, pos, vars);
             carry.q = g_hero_platform_carry.q;
-            carry.f[2] *= kerwan_rocket_trail_z_scale;
+            carry.f[2] *= kerwan_rocket_carry_z_scale;
             add_vectors(&work, pos, &carry); /* pos += carry; its first argument does nothing */
             m->rot.z = vars->yaw;
             m->rot.x = FastAddRots(m->rot.x, g_frame_time * DEG(360));
@@ -1104,7 +1106,7 @@ void homing_rocket_update(struct Moby *m) {
 extern int kerwan_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState kerwan_cutscene_state;
-extern float big_head_cutscene_camera_pullback_l03 MACRO_ADDR;
+extern float kerwan_big_head_cutscene_camera_pullback MACRO_ADDR;
 extern Manip kerwan_big_head_manipulator;
 extern float kerwan_big_head_scale SDATA(kerwan_big_head_scale); /* 2.3 */
 
@@ -1118,11 +1120,11 @@ void apply_helga_big_head_cutscene_adjustments(Moby *moby) {
     if (kerwan_game_mode == GAME_MODE_CUTSCENE && gCheats[CHEAT_BIG_HEAD_NPCS]) {
         if (kerwan_cutscene_state.scene == HELGA_SCENE && kerwan_cutscene_state.frame >= 490 &&
             kerwan_cutscene_state.frame < 614) {
-            big_head_cutscene_camera_pullback_l03 = -0.2f;
+            kerwan_big_head_cutscene_camera_pullback = -0.2f;
         }
         if (kerwan_cutscene_state.scene == HELGA_SCENE && kerwan_cutscene_state.frame >= 750 &&
             kerwan_cutscene_state.frame < 801) {
-            big_head_cutscene_camera_pullback_l03 = 0.2f;
+            kerwan_big_head_cutscene_camera_pullback = 0.2f;
         }
         for (i = 0; i < kerwan_cutscene_state.moby_count; i++) {
             Moby *actor = kerwan_cutscene_state.mobys[i];
@@ -1143,13 +1145,15 @@ void apply_helga_big_head_cutscene_adjustments(Moby *moby) {
 
 /* ---- What Helga and Big Al share ---- */
 
-extern unsigned char help_stats_base[], special_items_base[], menu_item_enabled_115[], race_gates_base[];
+extern unsigned char help_stats_base[], special_items_base[], special_item_veldin2_red_lock_down[],
+    items_acquired_from_21[];
 extern char hero_globals_base[];
 extern int g_current_level_index MACRO_ADDR;
 extern Moby *kerwan_mobys MACRO_ADDR;
-extern LevelCuboid *l03_cuboids SDATA(l03_cuboids);
-extern CheckpointState l03_moby_collection_state;
-extern u8 mission_collection_recording_filter[]; /* of each mission; 255: what belongs to it does not come back */
+extern LevelCuboid *kerwan_cuboids SDATA(kerwan_cuboids);
+extern CheckpointState kerwan_current_level_state;
+/* The mission_state of this level: saved_mission_state as it was when the level was loaded; 255 is done. */
+extern u8 kerwan_mission_state_at_load[];
 extern int truncate_float_to_s32(f32);
 
 /* KEPT: these with the address made from a neighbour (via_base.h). */
@@ -1167,42 +1171,42 @@ enum TalkerState { TALKER_STARTS = 0, TALKER_WAITS = 1, TALKER_TALKS = 2 };
 
 /* While the idle animation plays: finds out where they look. When the hero walks around nearby and in front of them
    they look at the hero, until the hero has stood still for two seconds; else at some place 6 away for three to five
-   seconds. Leaves the place in `goal`, sets `looks`, and `rate` and `head_rate` for how fast the head turns.
+   seconds. Leaves the place in `goal`, sets `looks`, and `rate` and `damping` for the spring that turns the head.
    KEPT: a macro: the function is written out in both, with their own variables. */
-#define NPC_LOOKS_AROUND(m, vars)                                                                                      \
-    rate = 0.02f;                                                                                                      \
-    head_rate = 0.3f;                                                                                                  \
-    looks = 0;                                                                                                         \
-    if ((m)->next_seq == 0) {                                                                                          \
-        hero_pos = &g_hero.motion.pos;                                                                                 \
-        looks = 1;                                                                                                     \
-        if (vec_distance_xy(&(m)->pos, hero_pos) < 8.0f &&                                                             \
-            (hero = HERO_OF_POS(hero_pos),                                                                             \
-             FastDiffRots((m)->rot.z, fast_atan2(hero->motion.body_center.f[0] - (m)->pos.x,                           \
-                                                 hero->motion.body_center.f[1] - (m)->pos.y))) < DEG(90)) {            \
-            if (FastVecLength(&HERO_OF_POS(hero_pos)->motion.displacement) > 0.01f) {                                  \
-                (vars)->watch_timer = scale_ticks(120);                                                                \
-            } else {                                                                                                   \
-                fast_dec_timer(&(vars)->watch_timer);                                                                  \
-            }                                                                                                          \
-        } else if ((vars)->watch_timer) {                                                                              \
-            (vars)->watch_timer = 0;                                                                                   \
-            qcopy(&(vars)->look_at, &g_hero.motion.body_center);                                                       \
-        }                                                                                                              \
-        if (fast_dec_timer(&(vars)->look_timer)) {                                                                     \
-            float heading;                                                                                             \
-            (vars)->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f))); \
-            heading = FastAddRots((m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);                       \
-            BuildSphericalOffset(&(vars)->look_at, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);     \
-            FastVecAdd(&(vars)->look_at, &(vars)->look_at, &(m)->pos);                                                 \
-        }                                                                                                              \
-        if ((vars)->watch_timer) {                                                                                     \
-            qcopy(goal, &g_hero.motion.body_center);                                                                   \
-            rate = 0.04f;                                                                                              \
-            head_rate = 0.3f;                                                                                          \
-        } else {                                                                                                       \
-            qcopy(goal, &(vars)->look_at);                                                                             \
-        }                                                                                                              \
+#define NPC_LOOKS_AROUND(m, vars)                                                                                  \
+    rate = 0.02f;                                                                                                  \
+    damping = 0.3f;                                                                                                \
+    looks = 0;                                                                                                     \
+    if ((m)->next_seq == 0) {                                                                                      \
+        hero_pos = &g_hero.motion.pos;                                                                             \
+        looks = 1;                                                                                                 \
+        if (vec_distance_xy(&(m)->pos, hero_pos) < 8.0f &&                                                         \
+            (hero = HERO_OF_POS(hero_pos),                                                                         \
+             FastDiffRots((m)->rot.z, fast_atan2(hero->motion.body_center.f[0] - (m)->pos.x,                       \
+                                                 hero->motion.body_center.f[1] - (m)->pos.y))) < DEG(90)) {        \
+            if (FastVecLength(&HERO_OF_POS(hero_pos)->motion.displacement) > 0.01f) {                              \
+                (vars)->watch_timer = scale_ticks(120);                                                            \
+            } else {                                                                                               \
+                fast_dec_timer(&(vars)->watch_timer);                                                              \
+            }                                                                                                      \
+        } else if ((vars)->watch_timer) {                                                                          \
+            (vars)->watch_timer = 0;                                                                               \
+            qcopy(&(vars)->look_at, &g_hero.motion.body_center);                                                   \
+        }                                                                                                          \
+        if (fast_dec_timer(&(vars)->look_timer)) {                                                                 \
+            float heading;                                                                                         \
+            (vars)->look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));        \
+            heading = FastAddRots((m)->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);                   \
+            BuildSphericalOffset(&(vars)->look_at, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD); \
+            FastVecAdd(&(vars)->look_at, &(vars)->look_at, &(m)->pos);                                             \
+        }                                                                                                          \
+        if ((vars)->watch_timer) {                                                                                 \
+            qcopy(goal, &g_hero.motion.body_center);                                                               \
+            rate = 0.04f;                                                                                          \
+            damping = 0.3f;                                                                                        \
+        } else {                                                                                                   \
+            qcopy(goal, &(vars)->look_at);                                                                         \
+        }                                                                                                          \
     }
 
 /* Works out `yaw` and `pitch` of the head from `goal`: at most 90 degrees to a side and 30 up or down. */
@@ -1247,7 +1251,7 @@ typedef struct HelgaVars {
 } HelgaVars;
 
 extern u8 gHaveHeliPack[]; /* KEPT: item_available from ITEM_HELI_PACK on */
-extern u8 checkpoint_moby_states_l03[]; /* the MobyStates of the checkpoint: what mobys keep after a death */
+extern u8 kerwan_current_moby_states[]; /* the MobyStates of the checkpoint: what mobys keep after a death */
 extern char helga_dialogue_name[]; /* "Helga" */
 
 /* Makes the lift come at once, also after the hero has died. */
@@ -1256,7 +1260,7 @@ extern char helga_dialogue_name[]; /* "Helga" */
     if (lift->oclass == MOBY_CLASS_TAXI_LIFT) {                                 \
         flag = &((RailLiftVars *)lift->pvars)->comes_at_once;                   \
         *flag = 1;                                                              \
-        save_moby_bytes(flag, sizeof(*flag), m, 2, checkpoint_moby_states_l03); \
+        save_moby_bytes(flag, sizeof(*flag), m, 2, kerwan_current_moby_states); \
     }
 
 /* The lift goes, and comes again when the hero is in Helga's own volume for it. */
@@ -1285,7 +1289,7 @@ void helga_update(struct Moby *m) {
     float eye[4];
     float way[4];
     float rate;
-    float head_rate;
+    float damping;
     float yaw;
     float pitch;
     int looks;
@@ -1303,7 +1307,7 @@ void helga_update(struct Moby *m) {
             if (MISSION_STATE(m->mission) == MISSION_DONE && vars->lift != -1) {
                 CALL_HELGAS_LIFT(m, vars)
             }
-            m->spawn_frame = HERO->moby->spawn_frame;
+            m->light = HERO->moby->light;
             m->state = TALKER_WAITS;
             dialog->name = helga_dialogue_name;
             vars->unk_C8 = 5;
@@ -1327,7 +1331,7 @@ void helga_update(struct Moby *m) {
                         CALL_HELGAS_LIFT(m, vars)
                     }
                     if (vars->checkpoint != -1) {
-                        set_checkpoint(&l03_cuboids[vars->checkpoint].pos, &l03_cuboids[vars->checkpoint].rot);
+                        set_checkpoint(&kerwan_cuboids[vars->checkpoint].pos, &kerwan_cuboids[vars->checkpoint].rot);
                     }
                 }
                 m->state = TALKER_WAITS;
@@ -1335,20 +1339,20 @@ void helga_update(struct Moby *m) {
                     grant_inventory_item(ITEM_SWINGSHOT, 1);
                     queue_dialogue_message(TEXT_BOUGHT_SWINGSHOT, -1);
                     if (vars->collects != -1) {
-                        l03_moby_collection_state.mobys.killed[(s16)LEVEL_MOBY(vars->collects)->save_id] =
+                        kerwan_current_level_state.mobys.killed[(s16)LEVEL_MOBY(vars->collects)->save_id] =
                             LEVEL_MOBY(vars->collects)->mission + 2;
                         collected = LEVEL_MOBY(vars->collects);
-                        /* KEPT: the jump into the loop, for `mission is none, or done and not to come back`. */
+                        /* KEPT: the jump into the loop, for `mission is none, or done since the level was loaded`. */
                         if (collected->mission == MISSION_NONE)
                             goto record;
                         do {
                             mission = collected->mission;
                         } while (0);
-                        if (mission_collection_recording_filter[mission] != 255 &&
-                            MISSION_STATE(mission) == MISSION_DONE) {
+                        if (kerwan_mission_state_at_load[mission] != 255 && MISSION_STATE(mission) == MISSION_DONE) {
                             do {
                             record:
-                                l03_save_state.mobys.killed[(s16)collected->save_id] = collected->mission + 2;
+                                kerwan_checkpoint_level_state.mobys.killed[(s16)collected->save_id] =
+                                    collected->mission + 2;
                             } while (0);
                         }
                         DeleteMoby(&kerwan_mobys[vars->collects]);
@@ -1374,8 +1378,8 @@ void helga_update(struct Moby *m) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS]) {
         vars->head.scale = 2.75f;
     }
-    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 
@@ -1455,7 +1459,7 @@ struct Moby *spawn_path_mover(LevelPath *path, float distance) {
         m->flags |= MOBY_HAS_BLOCKS;
         copy_hero_light(m);
         qcopy(&m->pos, &path->points[0]);
-        clear_u64_value(&m->rot);
+        clear_vector(&m->rot);
         end = (Vec4 *)((u8 *)path + (path->count - 1) * sizeof(Vec4)) + 1; /* KEPT: the last point */
         m->rot.z = fast_atan2(end->f[0] - m->pos.x, end->f[1] - m->pos.y);
         ride = &vars->ride;
@@ -1484,7 +1488,7 @@ void path_mover_spawner_update(Moby *moby) {
             DeleteMoby(moby);
             return;
         }
-        path = l03_paths[vars->path];
+        path = kerwan_paths[vars->path];
         path_mover_distance_step = g_frame_time * 3.0f;
         for (i = 0; i < path->count - 2; i++) {
             path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
@@ -1499,7 +1503,7 @@ void path_mover_spawner_update(Moby *moby) {
     }
     if (fast_dec_timer(&vars->timer)) {
         vars->timer = truncate_float_to_s32(PATH_MOVER_GAP / path_mover_distance_step);
-        spawn_path_mover(l03_paths[vars->path], 0.0f);
+        spawn_path_mover(kerwan_paths[vars->path], 0.0f);
     }
     if (!voice_is_playing(moby, vars->voice)) {
         vars->voice = Sound_PlayClassSound(0, VOICE_LOOPS, moby, MOBY_CLASS_MOVING_RAMP_PLATE);
@@ -1529,7 +1533,7 @@ typedef struct BigAlVars {
 #define GARAGE_DOOR_CLOSED 0
 #define GARAGE_DOOR_OPENS 1
 
-/* KEPT: l03_cuboids, with the address made from kerwan_mobys. */
+/* KEPT: kerwan_cuboids, with the address made from kerwan_mobys. */
 #define LEVEL_CUBOIDS_VIA_MOBYS (((LevelCuboid **)&kerwan_mobys)[0x45])
 
 /* The lift does not wait for the hero to be in its volume. */
@@ -1557,7 +1561,7 @@ void big_al_update(struct Moby *m) {
     float eye[4];
     float way[4];
     float rate;
-    float head_rate;
+    float damping;
     float yaw;
     float pitch;
     int looks;
@@ -1566,7 +1570,7 @@ void big_al_update(struct Moby *m) {
     attach_shared_manipulator_to_matching_class_moby(m);
     switch (m->state) {
         case TALKER_STARTS:
-            if (((MapPoint *)VIA_BASE(level_object_states))[MAP_POINT_BIG_AL].state == MAP_POINT_NOTHING_YET) {
+            if (((MapPoint *)VIA_BASE(global_map_points))[MAP_POINT_BIG_AL].state == MAP_POINT_NOTHING_YET) {
                 m->rot.z = FastAddRots(m->rot.z, DEG(180));
                 vars->faces_hero = 0;
             } else {
@@ -1575,7 +1579,7 @@ void big_al_update(struct Moby *m) {
             if (MISSION_STATE(m->mission) == MISSION_DONE && vars->lift != -1) {
                 CALL_BIG_ALS_LIFT(vars)
             }
-            m->spawn_frame = HERO->moby->spawn_frame;
+            m->light = HERO->moby->light;
             m->state = TALKER_WAITS;
             DialogRequest_Init(m, &vars->dialog);
             init_moby_height_range(m);
@@ -1589,15 +1593,15 @@ void big_al_update(struct Moby *m) {
                     other = LEVEL_MOBY(vars->door);
                     if (other->oclass == MOBY_CLASS_GARAGE_DOOR && other->state == GARAGE_DOOR_CLOSED) {
                         other->state = GARAGE_DOOR_OPENS;
-                        l03_moby_collection_state.mobys.killed[(s16)LEVEL_MOBY(vars->door)->save_id] =
+                        kerwan_current_level_state.mobys.killed[(s16)LEVEL_MOBY(vars->door)->save_id] =
                             LEVEL_MOBY(vars->door)->mission + 2;
                         door = LEVEL_MOBY(vars->door);
                         {
                             s32 door_mission = door->mission;
                             u32 row = door_mission & 0xFF; /* KEPT */
-                            if (door_mission == MISSION_NONE || (mission_collection_recording_filter[row] != 255 &&
-                                                                 MISSION_STATE(row) == MISSION_DONE)) {
-                                l03_save_state.mobys.killed[(s16)door->save_id] = door_mission + 2;
+                            if (door_mission == MISSION_NONE ||
+                                (kerwan_mission_state_at_load[row] != 255 && MISSION_STATE(row) == MISSION_DONE)) {
+                                kerwan_checkpoint_level_state.mobys.killed[(s16)door->save_id] = door_mission + 2;
                             }
                         }
                     }
@@ -1642,7 +1646,7 @@ void big_al_update(struct Moby *m) {
                 other = LEVEL_MOBY(vars->door);
                 if (other->oclass == MOBY_CLASS_GARAGE_DOOR && other->state == GARAGE_DOOR_CLOSED) {
                     other->state = GARAGE_DOOR_OPENS;
-                    l03_moby_collection_state.mobys.killed[(s16)LEVEL_MOBY(vars->door)->save_id] =
+                    kerwan_current_level_state.mobys.killed[(s16)LEVEL_MOBY(vars->door)->save_id] =
                         LEVEL_MOBY(vars->door)->mission + 2;
                     door = LEVEL_MOBY(vars->door);
                     if (door->mission == MISSION_NONE)
@@ -1650,9 +1654,9 @@ void big_al_update(struct Moby *m) {
                     do {
                         mission = door->mission;
                     } while (0);
-                    if (mission_collection_recording_filter[mission] != 255 && MISSION_STATE(mission) == MISSION_DONE) {
+                    if (kerwan_mission_state_at_load[mission] != 255 && MISSION_STATE(mission) == MISSION_DONE) {
                     record:
-                        l03_save_state.mobys.killed[(s16)door->save_id] = door->mission + 2;
+                        kerwan_checkpoint_level_state.mobys.killed[(s16)door->save_id] = door->mission + 2;
                     }
                 }
             }
@@ -1674,8 +1678,8 @@ void big_al_update(struct Moby *m) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS]) {
         vars->head.scale = 2.75f;
     }
-    update_joint_turn(m, &vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(m, &vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(m, &vars->head, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 
@@ -1705,7 +1709,7 @@ enum RobotQwarkStep { ROBOT_QWARK_FIRST_TALK = 1, ROBOT_QWARK_TALKS_AGAIN = 2 };
 #define MOBY_KILLED_WORD(m) (level_moby_killed[g_current_level_index][(short)(m)->save_id >> 5])
 
 extern unsigned char special_item_aridia_rocks_gone[];
-extern int kerwan_moby_killed_bits[]; /* the same bits as in level_moby_killed, for this level */
+extern int kerwan_moby_killed[]; /* the same bits as in level_moby_killed, for this level */
 
 /* Robot Qwark before the obstacle course: talks until the hero has the Swingshot. A blast (Bomb Glove) breaks it,
    which gives a skill point; a broken one stays broken. */
@@ -1722,7 +1726,8 @@ void robot_qwark_update(Moby *m) {
         set_ground_height_band(m);
         m->shadow_range = 21;
     }
-    if (l03_save_state.mobys.killed[(short)m->save_id] != 0 || (MOBY_KILLED_WORD(m) >> (m->save_id & 0x1F)) & 1) {
+    if (kerwan_checkpoint_level_state.mobys.killed[(short)m->save_id] != 0 ||
+        (MOBY_KILLED_WORD(m) >> (m->save_id & 0x1F)) & 1) {
         if (m->state != ROBOT_QWARK_BROKEN) {
             m->state = ROBOT_QWARK_BROKEN;
             MobySetAnimation(m, 1, 0);
@@ -1731,12 +1736,12 @@ void robot_qwark_update(Moby *m) {
     hit = (HitMessage *)MobyGetHitMessage(m, -1, 0);
     /* KEPT: `kind`, which is also the number of the broken state. */
     if (hit != 0 && hit->source != 0 && (kind = hit->kind) == HIT_KIND_BLAST &&
-        l03_save_state.mobys.killed[(short)m->save_id] == 0 &&
+        kerwan_checkpoint_level_state.mobys.killed[(short)m->save_id] == 0 &&
         (((MOBY_KILLED_WORD(m) >> (m->save_id & 0x1F)) ^ 1) & 1)) {
         unsigned char *skill_points = gSkillPoints;
         if (skill_points[SKILL_POINT_ROBOT_QWARK] == 0) {
             skill_points[SKILL_POINT_ROBOT_QWARK] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         *(Vec4 *)pos = *(Vec4 *)&m->pos;
@@ -1746,7 +1751,7 @@ void robot_qwark_update(Moby *m) {
         m->state = kind; /* ROBOT_QWARK_BROKEN */
         MobySetAnimation(m, 1, 0);
         MOBY_KILLED_WORD(m) |= MOBY_KILLED_BIT(m);
-        kerwan_moby_killed_bits[(short)m->save_id >> 5] |= MOBY_KILLED_BIT(m);
+        kerwan_moby_killed[(short)m->save_id >> 5] |= MOBY_KILLED_BIT(m);
     }
     m->hit_slot = MOBY_NO_HIT;
     if (gHaveHeliPack[ITEM_SWINGSHOT - ITEM_HELI_PACK] != 0 && m->state != ROBOT_QWARK_BROKEN) {
@@ -1754,7 +1759,7 @@ void robot_qwark_update(Moby *m) {
     }
     switch (m->state) {
         case ROBOT_QWARK_STARTS:
-            m->spawn_frame = g_hero.moby->spawn_frame;
+            m->light = g_hero.moby->light;
             m->state = ROBOT_QWARK_WAITS;
             DialogRequest_Init(m, &vars->dialog);
             if (TALKED_TO_ROBOT_QWARK != 0) {
@@ -1775,7 +1780,7 @@ void robot_qwark_update(Moby *m) {
             }
             m->state = ROBOT_QWARK_WAITS;
             if (vars->dialog.last_step == ROBOT_QWARK_TALKS_AGAIN && vars->checkpoint != -1) {
-                place = &l03_cuboids[vars->checkpoint];
+                place = &kerwan_cuboids[vars->checkpoint];
                 set_checkpoint(&place->pos, &place->rot);
             }
             break;
@@ -1857,7 +1862,7 @@ void update_rail_lift_help_and_hud(Moby *m, int question) {
     }
     hud = vars->hud;
     if (hud == -1) {
-        vars->hud = show_hud_element(HUD_SLOT_TEXT, 0, (int)init_hud_counter_short, (int)call_through_wrapper,
+        vars->hud = show_hud_element(HUD_SLOT_TEXT, 0, (int)init_hud_counter_short, (int)update_text_hud,
                                      (int)draw_text_hud, 0, 0);
     } else {
         hud_keep_visible(hud, 10);
@@ -1879,14 +1884,14 @@ void rail_lift_update(struct Moby *m) {
     if (vars->path[0] == -1 || vars->path[1] == -1) {
         return;
     }
-    set_moby_dialogue_record_value(m, is_rail_lift_started(m));
+    set_moby_map_point_state(m, is_rail_lift_started(m));
     qcopy(&old_pos, &m->pos);
     old_rot = *(Vec4 *)&m->rot;
     fast_dec_timer(&vars->rest_timer);
     switch (m->state) {
         case LIFT_STARTS:
             m->command = vars->start_end;
-            qcopy(&m->pos, &l03_paths[vars->path[m->command]]->points[0]);
+            qcopy(&m->pos, &kerwan_paths[vars->path[m->command]]->points[0]);
             vars->hud = -1;
             vars->rest_timer = 0;
             m->state = LIFT_STANDS;
@@ -1894,16 +1899,16 @@ void rail_lift_update(struct Moby *m) {
             m->draw_dist = 255;
             break;
         case LIFT_STANDS:
-            hero_near_0 = fast_vec_dist(&g_hero.motion.pos, &l03_paths[vars->path[0]]->points[0]) <
-                          fast_vec_dist(&g_hero.motion.pos, &l03_paths[vars->path[1]]->points[0]);
-            lift_near_0 = fast_vec_dist(&m->pos, &l03_paths[vars->path[0]]->points[0]) <
-                          fast_vec_dist(&m->pos, &l03_paths[vars->path[1]]->points[0]);
+            hero_near_0 = fast_vec_dist(&g_hero.motion.pos, &kerwan_paths[vars->path[0]]->points[0]) <
+                          fast_vec_dist(&g_hero.motion.pos, &kerwan_paths[vars->path[1]]->points[0]);
+            lift_near_0 = fast_vec_dist(&m->pos, &kerwan_paths[vars->path[0]]->points[0]) <
+                          fast_vec_dist(&m->pos, &kerwan_paths[vars->path[1]]->points[0]);
             if (!vars->started) {
                 if (vars->comes_at_once || is_point_in_cuboid(&g_hero.motion.pos, vars->volume)) {
                     m->collision = m->pclass->collision;
                     m->command = hero_near_0; /* the end where the hero is not */
                     m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
-                    *(Vec4 *)&m->pos = *(Vec4 *)&l03_paths[vars->path[hero_near_0]]->points[0];
+                    *(Vec4 *)&m->pos = *(Vec4 *)&kerwan_paths[vars->path[hero_near_0]]->points[0];
                     m->state = LIFT_FLIES;
                     vars->flight.point = 1;
                     vars->started = 1;
@@ -1916,7 +1921,7 @@ void rail_lift_update(struct Moby *m) {
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             } else if (vars->ready && is_hero_on_moby(m)) {
                 update_rail_lift_help_and_hud(m, vars->question[m->command ^ 1]);
-                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_help_message_selector == HELP_ASKS_TAXI) {
+                if ((pad0_pressed & PAD_TRIANGLE) && kerwan_shown_help_message == HELP_ASKS_TAXI) {
                     request_hero_target_pose_v(&m->pos, m->rot.z, 0);
                     m->command ^= 1;
                     vars->flight.point = 1;
@@ -1954,20 +1959,20 @@ void rail_lift_update(struct Moby *m) {
     }
 }
 
-extern float kerwan_moby_bob_height SDATA(kerwan_moby_bob_height); /* these are as for the taxi: 0.2 */
-extern float kerwan_moby_bob_rate_deg SDATA(kerwan_moby_bob_rate_deg); /* 120 per second */
-extern float kerwan_moby_sway_amplitude SDATA(kerwan_moby_sway_amplitude); /* 4.5 degrees, in radians */
-extern float kerwan_moby_sway_rate_a_deg SDATA(kerwan_moby_sway_rate_a_deg); /* 70 */
-extern float kerwan_moby_sway_rate_b_deg SDATA(kerwan_moby_sway_rate_b_deg); /* 100 */
+extern float kerwan_rail_lift_bob_height SDATA(kerwan_rail_lift_bob_height); /* these are as for the taxi: 0.2 */
+extern float kerwan_rail_lift_bob_rate_deg SDATA(kerwan_rail_lift_bob_rate_deg); /* 120 per second */
+extern float kerwan_rail_lift_rock_amplitude SDATA(kerwan_rail_lift_rock_amplitude); /* 4.5 degrees, in radians */
+extern float kerwan_rail_lift_rock_rate_a_deg SDATA(kerwan_rail_lift_rock_rate_a_deg); /* 70 */
+extern float kerwan_rail_lift_rock_rate_b_deg SDATA(kerwan_rail_lift_rock_rate_b_deg); /* 100 */
 
 /* The lift bobs and rocks as the taxi does (update_taxi_bobbing_and_rocking). */
 void update_rail_lift_oscillation(Moby *m) {
     RailLiftVars *vars = (RailLiftVars *)m->pvars;
-    bob_moby(kerwan_moby_bob_height, kerwan_moby_bob_rate_deg * DEG_TO_RAD * g_frame_time, m, &vars->bob_offset,
-             &vars->bob_phase);
-    wobble_moby(m, &vars->rock_phase_a, &vars->rock_phase_b, kerwan_moby_sway_amplitude,
-                kerwan_moby_sway_rate_a_deg * DEG_TO_RAD * g_frame_time,
-                kerwan_moby_sway_rate_b_deg * DEG_TO_RAD * g_frame_time);
+    bob_moby(kerwan_rail_lift_bob_height, kerwan_rail_lift_bob_rate_deg * DEG_TO_RAD * g_frame_time, m,
+             &vars->bob_offset, &vars->bob_phase);
+    wobble_moby(m, &vars->rock_phase_a, &vars->rock_phase_b, kerwan_rail_lift_rock_amplitude,
+                kerwan_rail_lift_rock_rate_a_deg * DEG_TO_RAD * g_frame_time,
+                kerwan_rail_lift_rock_rate_b_deg * DEG_TO_RAD * g_frame_time);
 }
 
 
@@ -2016,10 +2021,10 @@ extern MoveUsage help_records[];
 extern unsigned char gHavePersuader[];
 #define GOT_SWINGSHOT ((gHavePersuader + 17)[0] != 0) /* items_acquired[ITEM_SWINGSHOT], KEPT: from a neighbour */
 extern int gameplay_event_frame_count MACRO_ADDR;
-extern HelpState l03_help_message_playback_state;
-extern Moby *kerwan_moby_list MACRO_ADDR;
-extern int look_usage_count MACRO_ADDR; /* times the hero looked around for a second */
-extern int look_usage_timer MACRO_ADDR; /* -1: that second is over */
+extern HelpState kerwan_help_popup_state;
+extern Moby *kerwan_updated_mobys MACRO_ADDR;
+extern int kerwan_look_stat_count MACRO_ADDR; /* times the hero looked around for a second */
+extern int kerwan_look_stat_timer MACRO_ADDR; /* -1: that second is over */
 extern ItemDef kerwan_item_defs[];
 
 #if defined(VERSION_US) || defined(VERSION_PAL_V1) || defined(VERSION_JP)
@@ -2032,8 +2037,7 @@ extern ItemDef kerwan_item_defs[];
 #define HERO_IS_IN(volume) (is_point_in_cuboid(HINT_HERO_POS, volume) != 0)
 #define HERO_MODE ((unsigned int)HERO->state.control_mode)
 #define HERO_IS_ON_FEET (HERO_MODE < HERO_MODE_FALL || HERO_MODE == HERO_MODE_NO_CONTROL)
-#define HELP_IS_CLOSED \
-    (l03_help_message_playback_state.state == HELP_CLOSED && l03_help_message_playback_state.pending == -1)
+#define HELP_IS_CLOSED (kerwan_help_popup_state.state == HELP_CLOSED && kerwan_help_popup_state.pending == -1)
 
 /* Counts the first use of something: COUNT_USE of usage_stats.h without its limit. */
 #define COUNT_FIRST_USE(usage)                                                                   \
@@ -2130,7 +2134,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             {
                 Moby *other;
                 int enemies = 0;
-                for (other = kerwan_moby_list; other != 0; other = other->next) {
+                for (other = kerwan_updated_mobys; other != 0; other = other->next) {
                     if (other->pclass != 0 && other->pclass->type == MOBY_TYPE_CREATURE &&
                         vec_distance_xy(&other->pos, &HERO->motion.pos) < 8.0f) {
                         enemies++;
@@ -2149,14 +2153,14 @@ void TutorialHintTriggerUpdate(Moby *moby) {
             }
 
             /* Look around: when they did it less than three times; then, while they do it, with a weapon. */
-            if (HERO_IS_IN(vars->look_volume) && HERO_IS_ON_FEET && look_usage_count < 3 && HELP_IS_CLOSED) {
+            if (HERO_IS_IN(vars->look_volume) && HERO_IS_ON_FEET && kerwan_look_stat_count < 3 && HELP_IS_CLOSED) {
                 if (help_records[HELP_RECORD_LOOK_AROUND].count == 0) {
                     help_request(HELP_LOOK_AROUND, HELP_RECORD_LOOK_AROUND);
                 }
             }
 
             if (HERO_IS_IN(vars->look_volume) && HERO_IS_ON_FEET && HERO->state.current == HERO_STATE_LOOK &&
-                look_usage_timer == -1 && HELP_IS_CLOSED) {
+                kerwan_look_stat_timer == -1 && HELP_IS_CLOSED) {
                 if (help_records[HELP_RECORD_LOOK_AROUND].count != 0 &&
                     help_records[HELP_RECORD_LOOK_AROUND_WEAPONS].count == 0) {
                     help_request(HELP_LOOK_AROUND_WEAPONS, HELP_RECORD_LOOK_AROUND_WEAPONS);
@@ -2238,7 +2242,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
                 unsigned char *skill_points = VIA_BASE(gSkillPoints);
                 if (skill_points[SKILL_POINT_ROBO_SHACK_SIGN] == 0) {
                     skill_points[SKILL_POINT_ROBO_SHACK_SIGN] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
@@ -2254,7 +2258,7 @@ void TutorialHintTriggerUpdate(Moby *moby) {
 #define SCENE_INFOBOT_IS_ACTOR_2 4
 #define SCENE_INFOBOT_IS_ACTOR_0 10
 
-/* Particles in scenes: sparks of the Infobot in 4 and 10, and two trails in 3, from frame 900 to 10000.
+/* Particles in scenes: sparks of the Infobot in 4 and 10, and two trails in 3, from tick 900 to 10000.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l03/gameplay/vendor/002df520.c, FUN_L03_002e01d0. */
 void kerwan_cutscene_effects_update(Moby *m) {
@@ -2454,7 +2458,7 @@ void fixed_view_camera_activate(Camera *camera) {
     *(s32 *)&state->max_speed = 0;
     state->stiffness = 0.01f;
     state->damping = 0.2f;
-    clear_u64_value(state->velocity);
+    clear_vector(state->velocity);
     qcopy(&state->target, &hero->motion.pos);
     timed = CAMERA_STATE(camera);
     timed->unk_30 = scale_ticks(120);
@@ -2550,7 +2554,7 @@ none:
 /* CameraType.update: moves the camera, then turns it. */
 void fixed_view_camera_update(Camera *camera) {
     fixed_view_camera_follow(camera);
-    Profile_Mark(camera);
+    empty_function(camera);
     fixed_view_camera_turn(camera);
 }
 

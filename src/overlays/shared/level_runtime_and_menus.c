@@ -64,7 +64,7 @@ extern DebugMenu gDebugFreeCamLvl_r __asm__("D_L00_0016C158");
 extern MenuSystem level_menu_system;
 extern Hero g_hero;
 extern unsigned char level_available_base_r[] __asm__("D_0013DE4B"); /* level_available + 3 */
-extern unsigned char special_item_8[] __asm__("D_0013D498"); /* gSpecialItems + 8, set means what is not clear */
+extern unsigned char special_item_8[] __asm__("D_0013D498"); /* gSpecialItems[SPECIAL_ITEM_MET_CLANK_ON_VELDIN] */
 #define VELDIN_MUSIC_FLAG special_item_8[0]
 extern unsigned char level_visit_state_r[] __asm__("D_0013DE60");
 extern MoveUsage item_usage_r[] __asm__("D_00141780");
@@ -97,11 +97,15 @@ extern void Menu_RunStateHandler_r(void) __asm__("func_00209070");
 
 extern void draw_rotated_sprite_r(float, float, int, int, long, float, float, float) __asm__("func_00200E38");
 
-#define PLAY_TIME_UNIT 600 /* MoveUsage.last_time: ten seconds at 60 Hz, 14.4 at 50 Hz */
+#define PLAY_TIME_UNIT 600 /* USAGE_TIME_UNIT, with the same bug */
 #define USAGE_COUNT_MAX 65535
 #define MUSIC_VOLUME_FULL 1024
 #define CARD_ICON_TURN_FRAMES 55 /* for once round */
 #define CARD_ICON_SIZE 272.0f
+
+/* The level has a make_small_picture of its own. It has the symbol of AA_BlurPass, as the two differ only in the
+   address and the size of the packet that they send. */
+#define make_small_picture_of_level AA_BlurPass
 
 /* The main loop of every level. Sets the level up, then runs a frame each time round, with the functions of the game
    mode, until the player flies to another planet. When the hero dies, it is set up again. */
@@ -149,7 +153,7 @@ void run_level_main_loop(void) {
     PutDispBuffer();
     music_StartTrack(cd_read_state_r.primary.track, 1, MUSIC_VOLUME_FULL);
     /* The music waits for the end of the flight; but not on Novalis until Kerwan is open, and not on the first planet
-       when its special item is set. */
+       once the hero has met Clank there. */
     if ((g_current_level_index_r == one && level_available_base_r[0] == 0) ||
         (g_current_level_index_r == LEVEL_VELDIN1 && VELDIN_MUSIC_FLAG != 0)) {
         music_Unpause();
@@ -182,7 +186,7 @@ void run_level_main_loop(void) {
         VU1_sendChain();
         VU1_swapChain();
         PutDrawBufferSmall();
-        AA_BlurPass();
+        make_small_picture_of_level();
         PutDrawBufferLarge();
         snd_FlushSoundCommands();
         game_mode = level_game_mode_r;
@@ -322,7 +326,7 @@ void run_level_main_loop(void) {
             reload = 1;
             respawn = 1;
         }
-        /* The hero fell out of the level and the screen is dark: sets the level up again. */
+        /* The hero died or left the map, and the screen is dark: sets the level up again. */
         if (reload != 0) {
             VU1_initChain();
             snd_release_command_batches();
@@ -348,7 +352,7 @@ extern MapState map_menu_state;
 extern int map_parameter_pair_defaults[]; /* pan_x and pan_y of each map */
 extern MapPoints map_points[];
 extern MapScale map_coefficients[];
-extern char render_archive_source_file[];
+extern char map_source_file_name[];
 extern int *lvl_load_scratch_buffer[];
 extern char map_archive_stash_tag[];
 extern unsigned char l00_map_outside_circle_mask[]; /* map_menu_state.outside_circle */
@@ -418,7 +422,7 @@ void initialize_level_map_archive(void) {
     if (file->size != 0) {
         maps = &map_menu_state;
         maps->has_map = 1;
-        heap_tag = (int)render_archive_source_file;
+        heap_tag = (int)map_source_file_name;
         archive_base = lvl_load_scratch_buffer[0];
         archive = (int *)((int)archive_base + UNPACKED_MAP_SIZE);
         packed_size = file->size << 7;
@@ -443,7 +447,7 @@ void initialize_level_map_archive(void) {
             map_menu_state.squares[i].last_used = -1;
             map_menu_state.squares[i].points = map_menu_state.square_points + i * SQUARE_BYTES;
         }
-        memory = Hud_HeapAlloc(MAP_BITS_BYTES, 0, render_archive_source_file, 764);
+        memory = Hud_HeapAlloc(MAP_BITS_BYTES, 0, map_source_file_name, 764);
         saved = map_coverage_pages + map_menu_state.level * COVERAGE_BYTES;
         map_menu_state.hidden = memory;
         /* what the save knows, or for a new level all points that the map shows */
@@ -592,7 +596,7 @@ INCLUDE_ASM("asm/overlays", func_L00_002477D0);
    (map_menu_filters.c) name px and py first; the registers are the same. */
 typedef s32 (*MapFilterCallback)(f32 x, f32 y, f32 z, s32 px, s32 py);
 
-extern s32 map_menu_cache_active NOT_SDA; /* map_menu_state.has_map */
+extern s32 map_menu_has_map NOT_SDA; /* map_menu_state.has_map */
 extern s32 rotated_map_transform_enabled SDATA(rotated_map_transform_enabled);
 extern MapFilter map_filter_range_table[LEVEL_COUNT][MAP_FILTER_COUNT] NOT_SDA;
 extern MapFilterCallback map_filter_callback_table[LEVEL_COUNT][8] NOT_SDA;
@@ -622,7 +626,7 @@ void reveal_map_around_position(f32 *position) {
     s32 column_end;
     s32 row;
 
-    if (map_menu_cache_active == 0) {
+    if (map_menu_has_map == 0) {
         return;
     }
     /* The second map of Blarg Station */

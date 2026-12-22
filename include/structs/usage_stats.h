@@ -12,7 +12,7 @@ struct MoveUsage {
 
 typedef struct MoveUsage MoveUsage;
 
-#define USAGE_TIME_UNIT 600 /* frames in a unit of last_time: 10 seconds */
+#define USAGE_TIME_UNIT 600 /* ticks in a unit of last_time: 10 seconds */
 #define USAGE_ANYWHERE 0x80000000 /* in level_mask */
 
 /* item_usage. KEPT: as a struct; with an index the code of some functions is different. */
@@ -23,7 +23,7 @@ typedef struct UsageTable {
 /* The rows of usage_stats that have a name. item_usage has one row for each item (ItemId). */
 enum MoveUsageId {
     USAGE_WRENCH_SLAM = 0,
-    USAGE_CROUCH_SWING = 1,
+    USAGE_WRENCH_THROW = 1,
     USAGE_JUMP_SLOT = 3, /* was at the top of the jump slot of Kerwan */
     USAGE_TURN_CAMERA = 8, /* turned the camera for a second; counts to three */
     USAGE_MAP = 9, /* not a use: every frame of play in a level that has its map (MapState.available) */
@@ -51,7 +51,9 @@ enum MoveUsageId {
     USAGE_O2_MASK_TEXT = 32 /* not a use: the frames that Orxon said they need the O2 Mask */
 };
 
-/* Counts one use. Not one statement: after an if without braces, only the count depends on it, as in the game. */
+/* Counts one use. Not one statement: after an if without braces, only the count depends on it, as in the game.
+   BUG: scale_ticks turns ticks into frames, but here it gets frames. At 60 Hz they are the same; at 50 Hz a unit of
+   last_time becomes 14.4 seconds. */
 #define COUNT_USE(usage)                                                               \
     if ((usage).count < 0xFFFF)                                                        \
         (usage).count++;                                                               \

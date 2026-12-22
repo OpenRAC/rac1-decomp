@@ -8,7 +8,7 @@
 extern int SbrkErrno;
 extern int __malloc_current_mallinfo;
 extern char *__malloc_sbrk_base;
-extern unsigned char active_message_records[];
+extern unsigned char help_history[];
 extern int camera_position_publication_suppressed;
 extern char camera_rows[];
 extern int cd_debug;
@@ -42,7 +42,7 @@ extern char moby_vu1_data[];
 extern unsigned char normal_font_metrics[];
 extern int quick_select_items[];
 extern int gadgebot_command_chosen[];
-extern int resident_class_original_field_2c[];
+extern int resident_class_file_callbacks[];
 extern int moby_class_updates[];
 extern char sif_lib_version_string[];
 extern unsigned char small_font_metrics[];

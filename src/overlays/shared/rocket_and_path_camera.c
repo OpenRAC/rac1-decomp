@@ -1,4 +1,4 @@
-/* The rocket of the ultramechs of Quartu, which also takes part on Orxon (MOBY_CLASS_ROCKET_819); the spinning lights
+/* The rocket of the ultramechs of Quartu (MOBY_CLASS_ROCKET_819), with a case for Orxon too; the spinning lights
    of a big reward (Magneboots, Bolt Grabber); the dust that some enemies and ships leave near the ground; the gas vent
    of Orxon that carries the hero up; and the camera that flies along a path (CAMERA_ID_PATH). Starts at 0x00299AF0. */
 #include "structs/collision.h"
@@ -55,35 +55,35 @@ extern char orxon_camera_pos[];
 /* Draws the four spinning lights of a reward, half a unit above its place. They stand one behind the other, away from
    the camera (orxon_camera_pos), the first 0.3 from the middle. */
 void draw_reward_lights(Moby *m) {
-    RewardLightVars *p = (RewardLightVars *)m->pvars;
-    float d[4] __attribute__((aligned(16)));
-    float e[4] __attribute__((aligned(16)));
+    RewardLightVars *vars = (RewardLightVars *)m->pvars;
+    float place[4] __attribute__((aligned(16)));
+    float step[4] __attribute__((aligned(16)));
     int i, col;
-    float f;
+    float part;
 
     m->pos.z += 0.5f;
-    FastVecSub(d, orxon_camera_pos, &m->pos);
-    vec_scale_to_length(d, d, -0.3f);
-    vec_scale_to_length(e, d, 0.1f);
-    FastVecAdd(d, d, &m->pos);
+    FastVecSub(place, orxon_camera_pos, &m->pos);
+    vec_scale_to_length(place, place, -0.3f);
+    vec_scale_to_length(step, place, 0.1f);
+    FastVecAdd(place, place, &m->pos);
     m->pos.z -= 0.5f;
     for (i = 0; i < LIGHT_COUNT; i++) {
-        float h = p->spin[i] + p->spin_speed[i];
-        p->spin[i] = h;
-        if (255.0f <= h) {
-            p->spin[i] = h - 255.0f;
-        } else if (h <= 0.0f) {
-            p->spin[i] = h + 255.0f;
+        float spin = vars->spin[i] + vars->spin_speed[i];
+        vars->spin[i] = spin;
+        if (255.0f <= spin) {
+            vars->spin[i] = spin - 255.0f;
+        } else if (spin <= 0.0f) {
+            vars->spin[i] = spin + 255.0f;
         }
-        if (fast_dec_timer(&p->timer[i])) {
-            p->timer[i] = scale_ticks(LIGHT_COLOUR_TIME);
+        if (fast_dec_timer(&vars->timer[i])) {
+            vars->timer[i] = scale_ticks(LIGHT_COLOUR_TIME);
         }
-        f = IntToFloat(scale_ticks(LIGHT_COLOUR_TIME) - p->timer[i]);
-        f = f / (float)scale_ticks(LIGHT_COLOUR_TIME);
-        col = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - f));
-        spawn_timed_sprite_particle(d, col, truncate_float_to_s32(p->spin[i]) & 0xFF, EFFECT_LIGHT, 1, 2, 0,
-                                    p->size[i]);
-        FastVecAdd(d, d, e);
+        part = IntToFloat(scale_ticks(LIGHT_COLOUR_TIME) - vars->timer[i]);
+        part = part / (float)scale_ticks(LIGHT_COLOUR_TIME);
+        col = FastTweenColor(0x4040FFFF, 0x1040FFFF, absolute_float(0.5f - part));
+        spawn_timed_sprite_particle(place, col, truncate_float_to_s32(vars->spin[i]) & 0xFF, EFFECT_LIGHT, 1, 2, 0,
+                                    vars->size[i]);
+        FastVecAdd(place, place, step);
     }
 }
 
@@ -111,7 +111,7 @@ enum RocketState { ROCKET_FLIES = 1, ROCKET_BLOWS_UP = 2 };
 #define ROCKET_SMOKE_END 0x4F4F4F
 
 /* Fires a rocket from `pos` with speed `vel` (per frame), which lives `frames`. Returns the rocket, or 0 when no moby
-   is free. The Ultramech passes a time that is scaled already, so it is scaled twice; it matters only in PAL. */
+   is free. The Ultramech passes a time that is scaled already, so it is scaled twice: at 50 Hz it is too short. */
 char *spawn_rocket_with_target(float scale, void *vel, void *pos, int owner, int target, int frames) {
     Moby *m = (Moby *)CreateMoby(MOBY_CLASS_ROCKET_819);
     RocketVars *d;
@@ -224,7 +224,7 @@ void rocket_819_update(Moby *m) {
                 m->rot.x = FastAddRots(m->rot.x, g_frame_time * DEG(360));
                 BuildSphericalOffset_v(speed, m->rot.z, -m->rot.y, d);
             }
-            clear_u64_value(rest);
+            clear_vector(rest);
             spawn_growing_spark_particle(p, rest, ROCKET_FLASH, 255, scale_ticks(random_int_between(15, 22)), 40,
                                          random_int_between(20, 35), 1);
             spawn_growing_spark_particle(p, rest, ROCKET_SMOKE, ROCKET_SMOKE_END,
@@ -239,7 +239,7 @@ void rocket_819_update(Moby *m) {
                 d->came_closer = 1;
             d->hero_dist = dist;
             if (coll_line(p, old_pos, COLL_BOTH_SIDES, d->owner, 0)) {
-                hit = (CollisionHit *)ground_hit;
+                hit = (CollisionHit *)orxon_coll_hit;
                 if ((Moby *)hit->moby != d->owner) {
                     if (hit->moby != 0) {
                         vec_set_length_xy(to_target, d, 1.0f);
@@ -266,13 +266,13 @@ void rocket_819_update(Moby *m) {
 
 /* ---- Puff near the ground ---- */
 
-extern float type_52_particle_offset_radius_upper_bound SDATA(type_52_particle_offset_radius_upper_bound);
-extern float type_52_particle_scale_upper_bound SDATA(type_52_particle_scale_upper_bound);
-extern float type_52_particle_random_value_upper_bound SDATA(type_52_particle_random_value_upper_bound);
-extern int type_52_particle_divisor_lower_bound SDATA(type_52_particle_divisor_lower_bound);
-extern int type_52_particle_divisor_upper_bound SDATA(type_52_particle_divisor_upper_bound);
-extern int type_52_particle_header_value SDATA(type_52_particle_header_value);
-extern int type_52_particle_data_value SDATA(type_52_particle_data_value);
+extern float ground_puff_max_distance SDATA(ground_puff_max_distance);
+extern float ground_puff_max_start_size SDATA(ground_puff_max_start_size);
+extern float ground_puff_max_end_size SDATA(ground_puff_max_end_size);
+extern int ground_puff_min_life SDATA(ground_puff_min_life);
+extern int ground_puff_max_life SDATA(ground_puff_max_life);
+extern int ground_puff_start_color SDATA(ground_puff_start_color);
+extern int ground_puff_end_color SDATA(ground_puff_end_color);
 
 /* A puff at a random place around a moby, 0.025 above its place, which grows and changes its colour. The ranges come
    from the data of the level. */
@@ -280,18 +280,17 @@ void spawn_ground_puff_near_moby(char *moby) {
     float pos[3];
     int colour, end_colour;
     float angle = random_angle_radians();
-    float distance = random_float_between(0.0f, type_52_particle_offset_radius_upper_bound);
-    float size = random_float_between(0.0f, type_52_particle_scale_upper_bound);
-    float end_size =
-        random_float_between(type_52_particle_scale_upper_bound, type_52_particle_random_value_upper_bound);
-    int life = random_int_between(type_52_particle_divisor_lower_bound, type_52_particle_divisor_upper_bound);
+    float distance = random_float_between(0.0f, ground_puff_max_distance);
+    float size = random_float_between(0.0f, ground_puff_max_start_size);
+    float end_size = random_float_between(ground_puff_max_start_size, ground_puff_max_end_size);
+    int life = random_int_between(ground_puff_min_life, ground_puff_max_life);
     pos[0] = FastCos(angle) * distance;
     pos[1] = FastSin(angle) * distance;
     pos[2] = 0.0f;
     FastVecAdd(pos, pos, &((Moby *)moby)->pos);
     pos[2] = pos[2] + 0.025f;
-    colour = type_52_particle_header_value;
-    end_colour = type_52_particle_data_value;
+    colour = ground_puff_start_color;
+    end_colour = ground_puff_end_color;
     spawn_tween_particle(pos, size, end_size, colour, end_colour, life);
 }
 
@@ -305,9 +304,10 @@ typedef struct VentVars {
 
 enum VentState { VENT_START = 0, VENT_BLOWS = 1 };
 
-/* A gas vent of Orxon (class 1378). Its air carries the hero up (Hero.vent_updraft). That is a box, 10 wide and 8 high,
-   in the axes of the vent, up to y = 0.5. `hero + 80` is the middle of the hero (assumed). It draws the gas too, at any
-   distance. From 8 away on it does not clear vent_updraft; reset_hero_to_idle does that too. */
+/* A gas vent of Orxon and of the fleet (class 1378). Its air carries the hero up (Hero.vent_updraft). That is a box, 10
+   wide and 8 high, in the axes of the vent, up to y = 0.5. `hero + 80` is motion.body_center, the middle of the hero.
+   It draws the gas too, at any distance. From 8 away on it does not clear vent_updraft; reset_hero_to_idle does that
+   too. */
 void updraft_vent_update(Moby *m) {
     float v[4] __attribute__((aligned(16)));
     float mtx[16] __attribute__((aligned(16)));
@@ -347,7 +347,7 @@ extern short quad_layer_alpha_a_selectors;
 extern short quad_layer_alpha_b_selectors;
 extern short quad_layer_alpha_c_selectors;
 extern short quad_layer_alpha_d_selectors;
-extern int quad_uv_animation_phase_input MACRO_ADDR;
+extern int orxon_rendered_frame_count MACRO_ADDR;
 extern int quad_layer_colors[];
 extern float quad_layer_uv_phase_divisors[][2];
 extern int quad_layer_uv_cosine_selectors[][2];
@@ -424,8 +424,7 @@ void draw_moby_animated_quad_layers(unsigned char *m) {
             for (axis = 0; axis < 2; axis++) {
                 int limit = truncate_float_to_s32(quad_layer_uv_phase_divisors[pass][axis] * 360.0f);
                 float angle =
-                    IntToFloat(quad_uv_animation_phase_input % limit) / quad_layer_uv_phase_divisors[pass][axis] -
-                    180.0f;
+                    IntToFloat(orxon_rendered_frame_count % limit) / quad_layer_uv_phase_divisors[pass][axis] - 180.0f;
                 float delta;
                 if (quad_layer_uv_cosine_selectors[pass][axis] != 0) {
                     delta = FastCos(angle * DEG_TO_RAD);
@@ -469,7 +468,7 @@ void start_path_camera(int index) {
     info->started = 1;
     info->finished = 0;
 }
-extern char *l10_paths[];
+extern char *orxon_paths[];
 
 /* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay_vendor_002e3de8.c, FUN_L10_002f5a78. */
@@ -488,8 +487,8 @@ int is_hero_in_path_camera_place(char *camera, char *unused) {
             return 1;
     } else if (info->area_path >= 0) {
         int path = info->area_path;
-        if (point_in_path_xy((float *)hero_pos, &((CameraPath *)l10_paths[path])->points[0].x,
-                             ((CameraPath *)l10_paths[path])->count))
+        if (point_in_path_xy((float *)hero_pos, &((CameraPath *)orxon_paths[path])->points[0].x,
+                             ((CameraPath *)orxon_paths[path])->count))
             return 1;
     } else if (info->started != 0 && info->finished == 0) {
         return 1;
@@ -497,8 +496,8 @@ int is_hero_in_path_camera_place(char *camera, char *unused) {
     return 0;
 }
 extern char *orxon_camera_descriptors MACRO_ADDR;
-extern char *l10_paths[];
-extern char l10_camera_view[];
+extern char *orxon_paths[];
+extern char orxon_view_params[];
 
 /* Starts the path camera: measures both paths, keeps the points that set a field of view, and takes over the view of
    the current camera. */
@@ -539,7 +538,7 @@ void initialize_path_camera(char *cam) {
         }
     }
 
-    view = l10_camera_view;
+    view = orxon_view_params;
     pos = (char *)&((Camera *)cam)->pos;
     basis1 = (char *)&((Camera *)cam)->basis[1];
     basis2 = (char *)&((Camera *)cam)->basis[2];
@@ -549,7 +548,7 @@ void initialize_path_camera(char *cam) {
     /* A point can hold a field of view; more than 180 stands for the one from before. Its length takes that place. */
     path_index = info->path;
     if (path_index >= 0) {
-        path = l10_paths[path_index];
+        path = orxon_paths[path_index];
         {
             /* KEPT: by offset. The plain index makes GCC count it in another way. */
             for (i = 0, n = 0; i < ((CameraPath *)path)->count; i++) {
@@ -578,7 +577,7 @@ void initialize_path_camera(char *cam) {
 
     path_index = info->look_path;
     if (path_index >= 0) {
-        char *path2 = l10_paths[path_index];
+        char *path2 = orxon_paths[path_index];
         {
             int i2, off2, next2;
             for (i2 = 0; i2 < ((CameraPath *)path2)->count; i2++) {
@@ -596,11 +595,11 @@ void initialize_path_camera(char *cam) {
     saved = (PathCameraState *)((Camera *)cam)->state_buf;
     saved->spring[0].stiffness = 0.03f;
     saved->spring[0].damping = 0.2f;
-    clear_u64_value(saved->spring[0].vel);
+    clear_vector(saved->spring[0].vel);
     saved = (PathCameraState *)((Camera *)cam)->state_buf;
     saved->spring[1].stiffness = 0.03f;
     saved->spring[1].damping = 0.2f;
-    clear_u64_value(saved->spring[1].vel);
+    clear_vector(saved->spring[1].vel);
 
     base = orxon_player_camera;
     source = *(char **)(base + 388);
@@ -614,16 +613,16 @@ void initialize_path_camera(char *cam) {
     }
 }
 extern char *orxon_camera_descriptors MACRO_ADDR;
-extern float l10_path_camera_transition_amount MACRO_ADDR;
+extern float orxon_fade_level MACRO_ADDR;
 extern char *orxon_mobys MACRO_ADDR;
-extern char *l10_paths[];
-extern int l10_path_flythrough_active MACRO_ADDR;
-extern float orxon_view_params_fov_tan;
-extern float orxon_player_camera_fade_rate;
-extern char l10_camera_view[];
-extern float l10_path_camera_anchor_offset_basis[];
+extern char *orxon_paths[];
+extern int orxon_letterbox_enabled MACRO_ADDR;
+extern float orxon_view_tan_half_fov;
+extern float orxon_camera_fade_rate;
+extern char orxon_view_params[];
+extern float orxon_camera_matrix[];
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 #define FADE_RATE 0.05f /* per frame, without g_frame_time: 20 frames */
 
@@ -655,14 +654,14 @@ void update_path_flythrough_camera(Camera *cam) {
         char *cam_pos;
         Moby *look_moby;
         float *offset;
-        l10_path_camera_transition_amount += FADE_RATE;
-        if (1.0f <= l10_path_camera_transition_amount) {
-            path_start = l10_paths[info->path];
-            look_start = l10_paths[info->look_path];
+        orxon_fade_level += FADE_RATE;
+        if (1.0f <= orxon_fade_level) {
+            path_start = orxon_paths[info->path];
+            look_start = orxon_paths[info->look_path];
             cam_pos = (char *)&cam->pos;
-            l10_path_camera_transition_amount = 1.0f;
+            orxon_fade_level = 1.0f;
             path_start = path_start + 16;
-            l10_path_flythrough_active = 1;
+            orxon_letterbox_enabled = 1;
             run->stage = PATH_CAMERA_FLY;
             qcopy(cam_pos, path_start);
             if (info->look_moby >= 0) {
@@ -672,7 +671,7 @@ void update_path_flythrough_camera(Camera *cam) {
                 v1[1] = offset[1];
                 v1[2] = offset[2];
                 v1[3] = 0.0f;
-                transform_vector_by_basis(v1, v1, l10_path_camera_anchor_offset_basis);
+                transform_vector_by_basis(v1, v1, orxon_camera_matrix);
                 FastVecAdd(v2, &look_moby->pos, v1);
                 FastVecSub(va, v2, cam_pos);
             } else {
@@ -690,19 +689,19 @@ void update_path_flythrough_camera(Camera *cam) {
         float half_fov;
         float sine;
         float cosine;
-        l10_path_camera_transition_amount += FADE_RATE;
-        if (1.0f <= l10_path_camera_transition_amount) {
+        orxon_fade_level += FADE_RATE;
+        if (1.0f <= orxon_fade_level) {
             run->stage = PATH_CAMERA_DONE;
-            l10_path_camera_transition_amount = 1.0f;
+            orxon_fade_level = 1.0f;
             half_fov = zoom->old_fov * 0.5f;
             sine = FastSin(half_fov);
             cosine = FastCos(half_fov);
-            orxon_view_params_fov_tan = sine / cosine;
+            orxon_view_tan_half_fov = sine / cosine;
             UpdateViewContext();
             info->finished = 1;
-            orxon_player_camera_fade_rate = FADE_RATE;
+            orxon_camera_fade_rate = FADE_RATE;
             cam->transition_state = CAMERA_TRANSITION_CUT;
-            l10_path_flythrough_active = 0;
+            orxon_letterbox_enabled = 0;
             if (info->keep_hero_state == 0) {
                 HeroEnterMoveState(HERO_STATE_IDLE, 1);
             }
@@ -713,9 +712,9 @@ void update_path_flythrough_camera(Camera *cam) {
     } else if (stage == PATH_CAMERA_DONE) {
         return;
     } else {
-        l10_path_camera_transition_amount -= FADE_RATE;
-        if (l10_path_camera_transition_amount < 0.0f) {
-            l10_path_camera_transition_amount = 0.0f;
+        orxon_fade_level -= FADE_RATE;
+        if (orxon_fade_level < 0.0f) {
+            orxon_fade_level = 0.0f;
         }
     }
 
@@ -725,10 +724,9 @@ void update_path_flythrough_camera(Camera *cam) {
         int ends;
         int i;
 
-        path = l10_paths[info->path];
+        path = orxon_paths[info->path];
         qcopy(va, &cam->pos);
-        ends = Spline_AdvanceByDistance_v(path, &cam->pos, &run->segment, &run->segment_dist,
-                                          info->speed * g_frame_time, 0);
+        ends = sample_path_v(path, &cam->pos, &run->segment, &run->segment_dist, info->speed * g_frame_time, 0);
         if (run->timer != 0) {
             if (FastDecTimer(&run->timer) != 0) {
                 ends = 1;
@@ -772,7 +770,7 @@ void update_path_flythrough_camera(Camera *cam) {
                 half_fov = fov * DEG_TO_RAD * 0.5f;
                 sine = FastSin(half_fov);
                 cosine = FastCos(half_fov);
-                view = l10_camera_view;
+                view = orxon_view_params;
                 *(float *)(view + 176) = sine / cosine;
                 UpdateViewContext();
             }
@@ -787,16 +785,16 @@ void update_path_flythrough_camera(Camera *cam) {
             v2[1] = offset[1];
             v2[2] = offset[2];
             v2[3] = 0.0f;
-            transform_vector_by_basis(v2, v2, l10_path_camera_anchor_offset_basis);
+            transform_vector_by_basis(v2, v2, orxon_camera_matrix);
             FastVecAdd(v3, &look_moby->pos, v2);
             FastVecSub(v1, v3, &cam->pos);
         } else {
             char *look;
             dist = (flown / run->path_length) * run->look_path_length;
-            look = l10_paths[info->look_path];
+            look = orxon_paths[info->look_path];
             segment = 0;
             segment_dist = 0.0f;
-            Spline_AdvanceByDistance_v(look, v2, &segment, &segment_dist, dist, 0);
+            sample_path_v(look, v2, &segment, &segment_dist, dist, 0);
             /* Left from debugging: Profile_Mark does nothing. */
             ((void (*)(void *, float))Profile_Mark)(v2, 0.2f);
             Profile_Mark(look + 16, look + (((CameraPath *)look)->count << 4));
@@ -811,8 +809,8 @@ void update_path_flythrough_camera(Camera *cam) {
 }
 extern char *orxon_camera_descriptors MACRO_ADDR;
 
-/* CameraType.check of the path camera: NEVER when it has finished. The hero must be in its
-   place, and in the state and control mode it asks for. */
+/* CameraType.check of the path camera: NEVER when it has finished, and ALWAYS when it was started and the camera now is
+   no path camera. Else the hero must be in its place, and in the state and control mode it asks for. */
 int path_camera_may_start(Camera *camera, Camera *current) {
     PathCameraInfo *info = CAMERA_INFO(PathCameraInfo, orxon_camera_descriptors, camera);
     int mode;

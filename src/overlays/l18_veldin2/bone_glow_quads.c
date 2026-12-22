@@ -16,7 +16,7 @@ extern int drek_boss_rider_glow_color_a;
 extern int drek_boss_rider_glow_color_b;
 extern float drek_boss_rider_glow_offset; /* towards the camera: -0.15 */
 extern float drek_boss_rider_glow_size; /* 0.25 */
-extern float deplanetizer_bone_glow_offset_scale_gp SDATA(deplanetizer_bone_glow_offset_scale_gp); /* 0.125 */
+extern float drek_boss_rider_glow_drop SDATA(drek_boss_rider_glow_drop); /* 0.125 */
 
 /* A full turn, as this game writes it here; exact is 6.28318. */
 #define GLOW_TURN 6.18318f
@@ -35,11 +35,11 @@ void draw_drek_seat_lamps(Moby *actor) {
     wave = FastSin(wave - 3.14159f);
     color = FastTweenColor(drek_boss_rider_glow_color_a, drek_boss_rider_glow_color_b, wave * 0.5f + 0.5f);
     get_moby_joint_matrix_in_level(actor, 1, joint);
-    FastVecScale(up, joint[2], deplanetizer_bone_glow_offset_scale_gp);
+    FastVecScale(up, joint[2], drek_boss_rider_glow_drop);
     FastVecSub(pos, joint[3], up);
     draw_glow_facing_camera(pos, color, drek_boss_rider_glow_size, drek_boss_rider_glow_offset);
     get_moby_joint_matrix_in_level(actor, 2, joint);
-    FastVecScale(up, joint[2], deplanetizer_bone_glow_offset_scale_gp);
+    FastVecScale(up, joint[2], drek_boss_rider_glow_drop);
     FastVecSub(pos, joint[3], up);
     draw_glow_facing_camera(pos, color, drek_boss_rider_glow_size, drek_boss_rider_glow_offset);
 }

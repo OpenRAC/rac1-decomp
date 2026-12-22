@@ -91,23 +91,21 @@ latch angle 0x60 and speed 0x64.
 
 ## Rising bridge (852 and 853)
 
-Seven posts stand 2 apart in a line, each with two leaves, 3 long, that hinge at the post (measured). All wait 8 under
-their place. After the button, section by section and 20 frames apart, the posts rise; then the leaves swing down
-flat.
-The section far from the button rises first; the leaves nearest the button swing first, after 180 frames, and the far
-ones after 300 (measured).
-If the button's `command` is 2, the bridge is up from the start. Post and leaf share one update; it plays the post's
-sound near the top and the leaf's sound when it starts to swing.
+Seven posts stand 2 apart in a line, each with two leaves, 3 long, that hinge at the post (measured). All wait 9 under
+the place where they end. After the button, section by section and 20 frames apart, the posts rise; then the leaves
+swing down flat. The section far from the button rises first; the leaves nearest the button swing first, after 180
+frames, and the far ones after 300 (measured). If the button's `command` is 2, the bridge is up from the start. Post and
+leaf share one update; it plays the post's sound near the top and the leaf's sound when it starts to swing.
 Vars: trigger 0x00, rise_timer 0x04, swing_timer 0x08, top_z 0x0C, rise_speed 0x10, swing_speed 0x14.
 
 ## The sewer
 
 **Spray pipes (855).** After the button, all seven of the group spray, each until its water patch stands above it.
 The one nearest the camera has the sound. Once the mission is done they never start.
-Vars: water_patch 0x04 (index into `rilgar_water_patches`), trigger 0x08, voice_slot 0x0C, age 0x10. The word at 0x00
+Vars: water_patch 0x04 (index into `rilgar_pool_draw_tiles`), trigger 0x08, voice_slot 0x0C, age 0x10. The word at 0x00
 is a float that this code never reads.
 
-**Water tiles.** `record_grid_entry_neighbor_indices` finds the up to eight neighbours of a water tile, for
+**Water tiles.** `find_rilgar_water_tile_neighbors` finds the up to eight neighbours of a water tile, for
 `WaterSurfaceUpdate`. Bug of the game: for the corners it tests x twice and never y, and swaps the signs of the
 outer tests. A tile in the next or last column
 then counts as a corner neighbour at any distance, and two of the four corners are never set. The copies of levels 7,
@@ -119,31 +117,31 @@ it: one hub (980), six pieces
 saved, so it stays broken when the hero comes back.
 
 **Fog zone (841).** Two volumes set the fog: one gives the sewer its own, the other brings back the level's. A third,
-between them, blends the water tint by how deep the hero is in it. While he is in the outer volume, the height of the
-water over him is set to 500; why is unknown.
+between them, blends the water tint by how deep the hero is in it. While they are in the outer volume, the height of the
+water over them is set to 500; why is unknown.
 Vars: outside fog 0x00 to 0x0C, inside fog 0x10 to 0x1C, volumes in, out and tint.
 
 **Drain cover (844).** A round cover, 2 across (measured).
 1. Rests. When the hero is within 24 and 2 seconds are over, it goes up. Near the end of the wait it sprays harder.
 2. Rises on a column of water, and hits enemies on it every 4 frames.
 3. Hovers for 120 frames, half a unit up and down, 5 or 8 above its place (measured). The hero can stand on it; it
-   tilts to his side.
+   tilts to their side.
 4. Falls back, with a sound, and starts again.
 
 A hero under it is hit. A hidden object of class 904, a square of 0.1, goes with it; its use is unknown.
 Vars: `MobyRide` 0x20, velocity 0x60, home 0x70, rise_height 0x80, hover_height 0x84, hover_frames 0x88, timer 0x8C,
 tilt speeds 0x90, wobble angles 0x98 and steps 0xA0, sound 0xA8, marker 0xAC.
 
-**The flood (831, group 14).** 36 water tiles fill the sewer (measured). One of them leads and has the number of the
-floor button.
+**The flood (831, group 14).** 36 objects are the water of the sewer, five of them for the same tile (measured). One of
+them leads and has the number of the floor button.
 
 1. The tiles wait at 15.2. The hero steps on a floor button within 10 of the leading tile, and the flood starts.
-2. Only the leading tile counts; the others wait in state 3 and get its height. The water rises in six stages, each
-   with its own time and speed. The first lasts 103 ticks, the next three 689, 800 and 1300 (measured). All 36 tiles
-   have the same height.
+2. Only the leading tile counts; the others wait in state 3 and get its height. There are six stages, each with its
+   own time and speed. In the first, of 103 ticks, the water does not rise yet; the next three last 689, 800 and 1300
+   (measured). All 36 have the same height.
 3. When the hero comes to a place near the end (211, 338, 25), once, and the water is already higher than
    `rilgar_flood_skip_height`, the last stage, the fastest, starts at once.
-   If that is to help him or to press him is not known.
+   If that is to help them or to press them is not known.
 4. At 44 the flood is done. A tile under the water of its place is removed. If the mission was done before, it starts
    so.
 
@@ -174,17 +172,17 @@ z_velocity 0x20, moves 0x24. Tile 0 sets up and draws all 48.
 
 Four swim round their paths and never attack. They dive when a hero swims within 8 of them. The fifth is the ambusher
 (measured). It is hidden until the hero has swum at the surface of its water for 3 seconds, or 10 inside of path 50.
-Then it comes up under him, takes him, falls back into the water, and he starts again (`count_hero_death`). The camera
+Then it comes up under them, takes them, falls back into the water, and they start again (`count_hero_death`). The camera
 stays where it is.
 Vars: `MobyBlocks` 0x00, `MobyTargetInfo` 0x20, path 0x60, is_ambusher 0x64, path_point 0x68, timers 0x6C and 0x7C,
 turn_velocity 0x70, water_z 0x74, z_velocity 0x78.
 
 ## Scenery ships (79)
 
-The traffic: 30 ships in one group on one path of 300 points (measured). Each has three engines with a glow and a trail
-of 16 rings. It has no collision where x or y is below 8. One ship asks for the drawing of all, once a frame. They
-stand still while the camera is below 55, in the sewer. A ship that is hit flies on as three pieces of class 1838,
-which fall.
+The traffic: 30 ships in one group on one path of 300 points (measured). Each has three engines with a glow and a trail,
+an upright ribbon of 5 pieces, 16 with the cheat for long trails. It has no collision where x or y is below 8. One ship
+asks for the drawing of all, once a frame. They stand still while the camera is below 55, in the sewer. A ship that is
+hit flies on as three pieces of class 1838, which fall.
 
 ## Extermibot (623)
 
@@ -206,12 +204,12 @@ strikes, 9 rests, 10 goes home, 11 is thrown, 12 hidden, 14 dies, 15 waits for t
 ## Extermitank (625)
 
 Drives along its path, and back at the end of one that is not a ring. Its turret turns to the hero within 16. It sprays
-while he is within 20, less than 4 higher or lower, in its zone, and nothing stands between them. It has a health of 6.
+while they are within 20, less than 4 higher or lower, in its zone, and nothing stands between them. It has a health of 6.
 The wrench does not hurt it.
 
 - The treads are objects of their own, 872 right and 873 left (measured), and roll as it drives and turns.
 - One spray particle of every eighth frame can hurt. The O2 Mask protects from them.
-- Destroyed, it makes three explosions and eight pieces.
+- Destroyed, it makes three explosions and eight pieces. A Morph-o-Ray makes it go away without them.
 - Bug of the game: a hit that counts with a damage of 0 destroys it. This happens when the same bomb or strong shot hits
   it again within 30 ticks.
 - A Taunter turns it round when the hero is behind it. Its sight then goes down from 20 to 14 for 4 seconds; the test
@@ -230,7 +228,7 @@ of 100. On a branch, w 1 is where the jump starts and w 2 where it lands.
 - For the first 700 ticks of the race they go 3 faster.
 - Speed: 17 per second, and 1.55 more for each number from 0 to 3; with a boost 24. All get 3 seconds of boost at the
   start, and more from the boost pads.
-- A racer in front of the hero slows down by 1.5, one behind him goes 1 faster.
+- A racer in front of the hero slows down by 1.5, one behind them goes 1 faster.
 - An easier race for a hero without the Zoomerator: from the fifth finished one on, each makes them 1% slower, down to
   77%.
 - In a jump long enough they do one of four tricks.
@@ -241,7 +239,7 @@ Vars: `JointTurn` body 0x000, waist 0x080, chest 0x100 and head 0x180 (measured 
 boost_timer 0x25A, board 0x268, jump_frames 0x26C, trick 0x272, landing_point 0x27C.
 
 The small amoeboids wander on the race course. One second of boost for the hero who drives over one. It comes back when
-he is 48 away.
+they are 48 away.
 
 ## Floating platforms (810) and boxes (812)
 
@@ -252,11 +250,11 @@ Both have a `MobyRide` at 0x20, so the hero does the same.
 
 The hero stands on the middle (0.5) of the lift while its button glows: grey when ready, green when pressed.
 
-- After a ride it can be pressed again once he has stepped off the button and half a second is over.
+- After a ride it can be pressed again once they have stepped off the button and half a second is over.
 - With the hero: the camera fades to a place behind the lift, then it goes. During the ride a ring of 3.5 around it is
-  the path he may not leave (`hero_path_constrain_pending`). When he steps off, the camera
+  the path they may not leave (`hero_path_constrain_pending`). When they step off, the camera
   is let go.
-- Without him: when he stands on the other floor, 5 to 32 away, the lift comes by itself, faster.
+- Without them: when they stand on the other floor, 5 to 32 away, the lift comes by itself, faster.
 - It turns on the way from its own angle to that of a cuboid.
 
 States: 0 set up, 1 camera, 2 up, 3 down, 4 waits at the top, 5 waits at the bottom, 6 and 7 arrived with the hero on
@@ -271,12 +269,12 @@ One taxi waits at each of five stops: docks, downtown, the ship, Qwark, the race
 
 1. The hero stands on the seat and presses Triangle.
 2. The taxi at the end stop hides (state 2).
-3. The taxi goes to the start of its path, follows it, and goes on to the stop. He cannot jump off.
+3. The taxi goes to the start of its path, follows it, and goes on to the stop. They cannot jump off.
 4. The hidden taxi is moved to the stop that is now free (`move_hidden_taxi_to_free_stop`), and shows again. It finds
    its new start_stop from its place; the taxi that landed gets its own from end_stop.
 
-Paths: docks and downtown go to each other. Qwark and the raceway go to the ship. From the ship it goes to Qwark once
-mission 1 of the level is done, else to the raceway. The taxi at the ship comes only after mission 1 or 3 (measured).
+Paths: docks and downtown go to each other. Qwark and the raceway go to the ship. From the ship it goes to the raceway
+once mission 1 of the level is done, else to Qwark. The taxi at the ship comes only after mission 1 or 3 (measured).
 Vars: `MobyRide` 0x20, position 0x60 and rotation 0x70 without the wobble, stop[5] 0x80 (cuboids), route[6] 0x94
 (paths), path 0xAC,
 voice 0xB2, start_stop 0xB4, end_stop 0xB6, missions 0xB8 and 0xBC, blend or place on the path 0xC0, its speed 0xC4,
@@ -287,18 +285,18 @@ Bug of the game: a taxi with no stop near would read the word before stop[]. Non
 
 ## Hoverboard race girl (918)
 
-Talk steps: 0 first talk, 1 the hero needs the hoverboard, 2 she offers the race, 3 the race starts, 4 he has won.
+Talk steps: 0 first talk, 1 the hero needs the hoverboard, 2 she offers the race, 3 the race starts, 4 they have won.
 If either of two talks on Aridia was not had, scene 13 takes the place of the first one.
 
-- Step 3 puts the hero at the start, with the race music. If he dies, he comes back beside her.
-- `command` 1, from the end of the race: he came first and has no Zoomerator yet. She talks (step 4), gives it, tells
-  of the skill point if he got it (the race in at most 96 seconds, 95 at 60 Hz), and the game saves.
-- `command` 3, from the box after a race: he races again. It asks for the music of the level, not of the race: a bug
+- Step 3 puts the hero at the start, with the race music. If they die, they come back beside her.
+- `command` 1, from the end of the race: they came first and have no Zoomerator yet. She talks (step 4), gives it, tells
+  of the skill point if they got it (the race in at most 96 seconds, 95 at 60 Hz), and the game saves.
+- `command` 3, from the box after a race: they race again. It asks for the music of the level, not of the race: a bug
   of
   the game (assumed).
-- `command` 2: he is put beside her and the music ends. Who sends it was not found.
+- `command` 2: they are put beside her and the music ends. Who sends it was not found.
 
-She looks at the hero when he moves near her, else around. A secret: each high jump in front of her (within 15, in 70
+She looks at the hero when they move near her, else around. A secret: each high jump in front of her (within 15, in 70
 degrees) raises a count up to 20, and crouching lowers it. The count scales two joints, in scenes too.
 Vars: `DialogState` 0x00, `JointTurn` joints[4] 0x40 (head, waist, and the two that grow; measured in the
 model), idle_timer 0x244, look timers 0x248 and 0x24C, look_target
@@ -312,7 +310,7 @@ Versions: PAL 1.00 has no test for the Visibomb view before a talk and does not 
   not there once Umbris is open.
 - The salesman sells the RYNO. Steps 3 and 4 give it; what makes them differ is unknown. He is not there once the hero
   has it.
-- Both look at the hero while he moves within 8 and in front of them, and for 2 seconds after.
+- Both look at the hero while they move within 8 and in front of them, and for 2 seconds after.
 - The trailer and the television are hidden in scenes. The television floats up and down by 1.
 
 Vars of both men: `DialogState` 0x00, `JointTurn` head 0x40 and waist 0xC0 (measured in the models), then timers and
@@ -323,7 +321,7 @@ the point they look at.
 The sea moves by 0.25 around 59.5, and around 61.5 while the hero is on the hoverboard. It is not drawn while the
 camera is in one of three volumes (measured).
 
-The shark water is a volume. In it the hero cannot dive (`dive_lockout`), and his place, at the height of the sea,
+The shark water is a volume. In it the hero cannot dive (`dive_lockout`), and their place, at the height of the sea,
 goes
 to `shark_water_place`. Matched code reads only the height, in the sharkigator. Nothing found reads
 `hero_in_shark_water`.
@@ -336,12 +334,12 @@ One hidden object that asks for texts. `help_records` counts what the hero was t
 |---|---|
 | `HELP_DIVE_AND_RISE` | 6 seconds at the surface in a volume, not told in this level |
 | `HELP_MAP_WHEN_LOST` | in a volume, map not opened for an hour (that the row counts the map is assumed) |
-| `HELP_RISE_QUICKLY`, `HELP_HOLD_TO_RISE` | in the first second of the level, after he drowned |
-| `HELP_NEED_HYDRODISPLACER_RILGAR` | at the Insta-Faucets without the Hydrodisplacer; again when he was away for 8 to 18 seconds |
-| `HELP_HYDRODISPLACER_FAUCETS` | there, with it, from the second visit on, until he uses it |
+| `HELP_RISE_QUICKLY`, `HELP_HOLD_TO_RISE` | in the first second of the level, after they drowned |
+| `HELP_NEED_HYDRODISPLACER_RILGAR` | at the Insta-Faucets without the Hydrodisplacer; again when they were away for 8 to 18 seconds (7 to 22 at 50 Hz) |
+| `HELP_HYDRODISPLACER_FAUCETS` | there, with it, from the second visit on, until they use it |
 | `HELP_BUY_WEAPONS` | in a volume, after three deaths in the mission, at most twice |
 | `HELP_ZOOMERATOR_TURBO` | on the hoverboard with the Zoomerator |
-| `HELP_STRETCH_JUMP_RILGAR` | he fell into the water twice at a gap, and never did the stretch jump there |
+| `HELP_STRETCH_JUMP_RILGAR` | they fell into the water twice at a gap, and never did the stretch jump there |
 | `HELP_AIM_BLASTER` | in a volume, with 20 shots for the Blaster, never looked around |
 
 Bug of the game: `HELP_BUY_WEAPONS` tells of better weapons than the wrench. It should wait 5 minutes after the hero
@@ -349,7 +347,7 @@ used the Bomb Glove, Blaster, Pyrocitor, Mine Glove or Glove of Doom. But this c
 starts 20 rows after `item_usage`, where all uses are counted (measured in the level's code). So using a weapon does
 not hold the hint back.
 
-It also presses one floor button for the hero when two missions are done and he comes back: by loading, or on a taxi
+It also presses one floor button for the hero when two missions are done and they come back: by loading, or on a taxi
 or a
 floor button.
 
@@ -378,16 +376,16 @@ Other vars: path 0x00, radius 0x04 (0 or below: none), volumes 0x08, groups 0x20
 ## Insta-Faucet (341)
 
 The pad for the Hydrodisplacer, one for each of three pools (measured). While the hero stands on it, it pulses once a
-second: green with the Hydrodisplacer in his hand, red without it. Its valve turns when the pool has got to its other
+second: green with the Hydrodisplacer in their hand, red without it. Its valve turns when the pool has got to its other
 level: the pool's `command` has bit 1 when it is low and bit 2 when it is high. It waits until the hero stops using
-the Hydrodisplacer. His code tells the pool to rise or sink.
+the Hydrodisplacer. Their code tells the pool to rise or sink.
 Vars: water 0x00 (the pool's number), two cuboids for the camera 0x04 and 0x08, pulse 0x18 and 0x1C.
 
 ## Floor button (830)
 
 Pressed when the hero stands on it, and nothing lets it out again. It does not move. Until then it blinks grey once
 a second; pressed it is green. Its
-`command` is 1 when he presses it now, 2 when it was pressed from the start. That is so when it was pressed before, or,
+`command` is 1 when they press it now, 2 when it was pressed from the start. That is so when it was pressed before, or,
 with `pressed_by_mission`, when its mission is done.
 When the hero dies, a button stays pressed if it has no mission, or if its mission got done since the level was loaded.
 Four records decide it at the start, or are written by the press:
@@ -433,21 +431,21 @@ sets the radius. The moby that broke is given too, but not used, so the piece ca
 
 ## Hoverboard (439)
 
-The hero gets on when he comes within 5.5. From then on his own code moves the board; `hoverboard_update` only makes
-the sparks and brings the board home when he gets off. The sparks come also while
+The hero gets on when they come within 5.5. From then on their own code moves the board; `hoverboard_update` only makes
+the sparks and brings the board home when they get off. The sparks come also while
 the board waits. `command`: 0 glides, 1 boosts (more sparks), 2 crashed or fell
-into water (none). His code sets it each frame.
+into water (none). Their code sets it each frame.
 
 The race is in `src/overlays/shared/hero_gadget_use.c`:
 
 - Three laps along path 34; path 35 has the places to come back at (measured).
 - Whoever comes in first without having the Zoomerator gets it from the race girl.
-- 180 frames the wrong way put him back on the course.
+- 180 frames the wrong way put them back on the course.
 - Four other racers, Skid McMarx and three of his class (717) (measured). Kalebo III has five.
 
 **Rings (1139) and boost pads (1140).** Both give 180 frames of boost and then rest for 60. A ring has no model to
 see: three lights a frame circle it while the hero rides. For the other racers `boost_racer_at_rings_and_pads`
-adds 120 frames, from the third second of the race on. As the rest is only 60 frames, two that are near each other
+adds 120 frames, after the first three seconds of the race. As the rest is only 60 frames, two that are near each other
 add up.
 
 **Rockets.** Only Kalebo III has them (measured). `create_rocket_1475_moby` makes one; it flies for up to 300 frames.
@@ -463,11 +461,11 @@ Vars: race_path 0x20, respawn_path 0x24, prize_giver 0x28, racers 0x2C, their nu
 It follows a point 0.7 above the hero: 5.7 behind and 1.4 above, and looks 0.5 higher than that point (measured, the
 same in Kalebo III). There are three more such values for the air, which are the same numbers (measured).
 
-- It never goes with him under a height of 67.2, or 62.4 near one place; 77.5 in Kalebo III. It still looks at him.
+- It never goes with them under a height of 67.2, or 62.4 near one place; 77.5 in Kalebo III. It still looks at them.
 - When it bumps into something on its way, it goes to the height where it is free.
 - Behind the hero, also in a jump, the view turns a little to the side the board points to. It does not during tricks,
   nor while the camera faces 60 degrees or more away from the target.
-- When he flies up from a steep ramp, it swings to a place 5 above him, until he lands.
+- When they fly up from a steep ramp, it swings to a place 5 above them, until they land.
 
 The functions, in their order in a frame: `update_hoverboard_camera_target` (the point), then
 `update_hoverboard_camera`, which calls `update_hoverboard_camera_overhead` for the ramps.
@@ -483,5 +481,4 @@ The table `camera_types` calls them, and
 - Why the fog zone sets the water height to 500.
 - The difference between the salesman's steps 3 and 4.
 - What class 942 is, which a spatial trigger never hides.
-- What sets `MobyTargetInfo.morph` of the Extermitank to 2, after which it goes away without an explosion.
 - Why water tile 47 has no collision.

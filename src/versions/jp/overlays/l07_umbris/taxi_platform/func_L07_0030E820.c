@@ -9,7 +9,7 @@ void ocean_umbris_update(Moby *moby) {
             break;
         case OCEAN_RUNS:
             if (!is_point_in_cuboid(umbris_camera_pos, *(s32 *)moby->pvars)) {
-                AddDrawCallback((void *)register_audio_stream_callback, moby);
+                add_draw_callback_before_shrubs((void *)draw_grid_of_level, moby);
             }
             break;
     }

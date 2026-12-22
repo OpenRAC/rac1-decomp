@@ -30,6 +30,7 @@
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l06_blarg/hero_idle_and_items.h"
@@ -62,14 +63,14 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float blarg_hero_fall_state_height MACRO_ADDR;
+extern float blarg_death_height MACRO_ADDR;
 extern int blarg_shown_help_message MACRO_ADDR;
-extern int landing_run_animation_start_frame MACRO_ADDR;
-extern int blarg_hero_double_tap_timer SDATA(blarg_hero_double_tap_timer);
+extern int blarg_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int blarg_hero_hover_end_tap_timer SDATA(blarg_hero_hover_end_tap_timer);
 
-extern int blarg_hero_state_1e_clear_word;
+extern int blarg_render_setup_packet_default;
 extern struct HeroEase blarg_hero_joint_eases[];
-extern HeroIdleFidget l06_idle_fidget_records[];
+extern HeroIdleFidget blarg_idle_fidgets[];
 extern ItemDef blarg_item_defs[];
 extern HeroAttack blarg_attack_records[];
 extern HeroSpeedStep blarg_hero_speed_steps[];
@@ -82,32 +83,32 @@ extern int truncate_float_to_s32(float);
 void l06_hero_update_transitions(void) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
+#define HeroEnterMoveState l06_HeroEnterMoveState
 #define attack_records blarg_attack_records
-#define camera_yaw blarg_player_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define camera_yaw blarg_camera_yaw
+#define play_hero_footstep l01_play_hero_footstep
 #define hero_check_damage l06_hero_check_damage
 #define hero_idle_sequence l06_hero_idle_sequence
 #define hero_joint_eases blarg_hero_joint_eases
-#define hero_run_step_start_frames_1 landing_run_animation_start_frame
+#define hero_run_step_start_frames_1 blarg_hero_run_step_start_frames_1
 #define hero_speed_steps blarg_hero_speed_steps
-#define idle_fidgets l06_idle_fidget_records
+#define idle_fidgets blarg_idle_fidgets
 #define item_defs blarg_item_defs
-#define level_render_setup_packet_default blarg_hero_state_1e_clear_word
+#define level_render_setup_packet_default blarg_render_setup_packet_default
 #define predict_hero_trajectory_intercept_time l06_predict_hero_trajectory_intercept_time
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l06_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible blarg_shown_help_message
+#define shown_help_message blarg_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l06_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer blarg_hero_double_tap_timer
-#define veldin1_hero_fall_state_height blarg_hero_fall_state_height
+#define hero_hover_end_tap_timer blarg_hero_hover_end_tap_timer
+#define level_death_height blarg_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef hero_check_damage
 #undef hero_idle_sequence
 #undef hero_joint_eases
@@ -119,16 +120,17 @@ void l06_hero_update_transitions(void) {
 #undef predict_hero_trajectory_intercept_time
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draw the Blarg sky: three shells with particles in level 6, static shells otherwise. */
-void render_sky_with_gif_paging(void) {
+/* Draws the sky of Blarg Station: a shell, the stars, and two more shells. Nothing turns. Another level number
+   would draw plain shells. Then it sets the depth and alpha tests for what comes after the sky. */
+void l06_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_BLARG) {
         draw_three_sky_shells_with_three_particle_types();

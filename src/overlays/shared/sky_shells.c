@@ -13,7 +13,7 @@ extern int depth_buffer_address MACRO_ADDR;
 
 /* Draws the sky, then sets the depth and alpha tests for what is drawn after it. This code is only in Novalis, so the
    level is always that one. */
-void DrawSkyL01(void) {
+void l01_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_NOVALIS) {
         update_sky_shells_animated();

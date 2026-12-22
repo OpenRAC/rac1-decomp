@@ -18,7 +18,7 @@ enum DoomBotState {
     DOOM_BOT_STATE_9 = 9, /* as WAITS; nothing sets this one and the next */
     DOOM_BOT_STATE_10 = 10,
     DOOM_BOT_EXPLODES = 11,
-    DOOM_BOT_NOTICES = 12, /* found a target; then it runs */
+    DOOM_BOT_NOTICES = 12, /* found a target; then it runs. It never gets here: the test for it cannot be true */
     DOOM_BOT_OFF = 13, /* does nothing as long as its owner is there */
     DOOM_BOT_FALLS = 14, /* out of the ball of the glove */
     DOOM_BOT_STATE_15 = 15 /* starts again; nothing sets it */

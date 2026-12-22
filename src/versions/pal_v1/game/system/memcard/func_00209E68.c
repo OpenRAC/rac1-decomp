@@ -182,9 +182,9 @@ void memcard_update_state(void) {
                     } else {
                         MC.card[MC.cur].save_index = CARD_NO_SAVES;
                         MC.error_card = MC.cur;
-                        if (MC.result == MC_DENIED) {
+                        if (MC.result == MC_TOO_MANY_OPEN) {
                             MC.error = 10000;
-                        } else if (MC.result == MC_NO_CARD) {
+                        } else if (MC.result == MC_DENIED) {
                             MC.error = 10001;
                         } else if (MC.result == MC_NOT_FOUND) {
                             MC.error = 10002;
@@ -229,7 +229,7 @@ void memcard_update_state(void) {
                             }
                             break;
                         }
-                        if (MC.result == MC_NO_CARD) {
+                        if (MC.result == MC_DENIED) {
                             MC.error = 10001;
                         } else if (MC.result == MC_NOT_FOUND) {
                             MC.error = 10004;
@@ -454,7 +454,7 @@ void memcard_update_state(void) {
             switch (MC.sub) {
                 case DELETE_STEP_FIND_FIRST:
                     if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 0, 1,
-                                       mc_directory) == 0) {
+                                       memcard_dir_entries_d) == 0) {
                         MC.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
@@ -470,7 +470,7 @@ void memcard_update_state(void) {
                             MC.sub = DELETE_STEP_DELETE_FOLDER;
                         } else {
                             MC.error_card = MC.cur;
-                            if (MC.result == MC_NO_CARD) {
+                            if (MC.result == MC_DENIED) {
                                 MC.error = 16;
                             } else if (MC.result == MC_NOT_FOUND) {
                                 MC.error = 15;
@@ -487,7 +487,7 @@ void memcard_update_state(void) {
                     break;
                 case DELETE_STEP_FIND_NEXT:
                     if (sce_mc_get_dir(MC.card[MC.cur].port, MC.card[MC.cur].slot, memcard_dir_search_path, 1, 1,
-                                       mc_directory) == 0) {
+                                       memcard_dir_entries_d) == 0) {
                         MC.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
@@ -502,7 +502,7 @@ void memcard_update_state(void) {
                         MC.error_card = MC.cur;
                         if (MC.result == -6) {
                             MC.error = 17;
-                        } else if (MC.result == MC_NO_CARD) {
+                        } else if (MC.result == MC_DENIED) {
                             MC.error = 16;
                         } else if (MC.result == MC_NOT_FOUND) {
                             MC.error = 15;
@@ -567,9 +567,9 @@ void memcard_update_state(void) {
                         MC.sub = LOAD_STEP_READ_SIZES;
                     } else {
                         MC.error_card = MC.cur;
-                        if (MC.result == MC_DENIED) {
+                        if (MC.result == MC_TOO_MANY_OPEN) {
                             MC.error = 20;
-                        } else if (MC.result == MC_NO_CARD) {
+                        } else if (MC.result == MC_DENIED) {
                             MC.error = 21;
                         } else if (MC.result == MC_NOT_FOUND) {
                             MC.error = 22;
@@ -607,7 +607,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (MC.result == MC_NO_CARD) {
+                    if (MC.result == MC_DENIED) {
                         MC.error = 21;
                     } else if (MC.result == MC_NOT_FOUND) {
                         MC.error = 25;
@@ -654,7 +654,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (MC.result == MC_NO_CARD) {
+                    if (MC.result == MC_DENIED) {
                         MC.error = 21;
                     } else if (MC.result == MC_NOT_FOUND) {
                         MC.error = 25;
@@ -700,7 +700,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (MC.result == MC_NO_CARD) {
+                    if (MC.result == MC_DENIED) {
                         MC.error = 21;
                     } else if (MC.result == MC_NOT_FOUND) {
                         MC.error = 25;
@@ -761,9 +761,9 @@ void memcard_update_state(void) {
                         MC.sub = SAVE_STEP_SEEK_GAME;
                     } else {
                         MC.error_card = MC.cur;
-                        if (MC.result == MC_DENIED) {
+                        if (MC.result == MC_TOO_MANY_OPEN) {
                             MC.error = 30;
-                        } else if (MC.result == MC_NO_CARD) {
+                        } else if (MC.result == MC_DENIED) {
                             MC.error = 31;
                         } else if (MC.result == MC_NOT_FOUND) {
                             MC.error = 32;
@@ -813,7 +813,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (MC.result == MC_NO_CARD) {
+                    if (MC.result == MC_DENIED) {
                         MC.error = 31;
                     } else if (MC.result == MC_NOT_FOUND) {
                         MC.error = 35;
@@ -866,7 +866,7 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (MC.result == MC_NO_CARD) {
+                    if (MC.result == MC_DENIED) {
                         MC.error = 31;
                     } else if (MC.result == MC_NOT_FOUND) {
                         MC.error = 35;

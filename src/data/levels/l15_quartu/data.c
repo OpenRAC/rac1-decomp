@@ -20,7 +20,7 @@ u32 quartu_camera_yaw[10] DATA_SECTION(D_L15_00167458) = {0};
 
 u32 quartu_current_camera[4] DATA_SECTION(D_L15_00167480) = {0};
 
-u32 l15_camera_follow[112] DATA_SECTION(D_L15_00167490) = {0};
+u32 quartu_camera_follow[112] DATA_SECTION(D_L15_00167490) = {0};
 
 u32 D_L15_00167650[] DATA_SECTION(D_L15_00167650) = {
 #include "data_inc/l15/D_L15_00167650.inc"
@@ -30,11 +30,11 @@ u32 D_L15_0016A6C0[] DATA_SECTION(D_L15_0016A6C0) = {
 #include "data_inc/l15/D_L15_0016A6C0.inc"
 };
 
-u32 quartu_look_release_reset_word[] DATA_SECTION(D_L15_0016CE00) = {
+u32 quartu_render_setup_packet_default[] DATA_SECTION(D_L15_0016CE00) = {
 #include "data_inc/l15/D_L15_0016CE00.inc"
 };
 
-u32 g_mission[] DATA_SECTION(D_L15_0016CEE0) = {
+u32 quartu_cutscene_state[] DATA_SECTION(D_L15_0016CEE0) = {
 #include "data_inc/l15/D_L15_0016CEE0.inc"
 };
 
@@ -66,7 +66,7 @@ u32 quartu_coll_hit[6] DATA_SECTION(D_L15_001744C0) = {0};
 
 u32 quartu_coll_hit_moby DATA_SECTION(D_L15_001744D8) = 0;
 
-u32 quartu_coll_surface DATA_SECTION(D_L15_001744DC) = 0;
+u32 quartu_coll_hit_type DATA_SECTION(D_L15_001744DC) = 0;
 
 u32 quartu_coll_hit_point[4] DATA_SECTION(D_L15_001744E0) = {0};
 
@@ -78,15 +78,15 @@ u32 quartu_moby_hits[] DATA_SECTION(D_L15_00178780) = {
 #include "data_inc/l15/D_L15_00178780.inc"
 };
 
-u32 quartu_help_message_state[] DATA_SECTION(D_L15_00179A90) = {
+u32 quartu_help_popup_state[] DATA_SECTION(D_L15_00179A90) = {
 #include "data_inc/l15/D_L15_00179A90.inc"
 };
 
-u32 l15_hero_idle_fidget_entries[] DATA_SECTION(D_L15_00179F10) = {
+u32 quartu_idle_fidgets[] DATA_SECTION(D_L15_00179F10) = {
 #include "data_inc/l15/D_L15_00179F10.inc"
 };
 
-u32 l15_idle_fidget_wait_timers[] DATA_SECTION(D_L15_00179F70) = {
+u32 quartu_idle_fidget_wait_timers[] DATA_SECTION(D_L15_00179F70) = {
 #include "data_inc/l15/D_L15_00179F70.inc"
 };
 
@@ -96,15 +96,15 @@ u32 quartu_item_defs[] DATA_SECTION(D_L15_0017A140) = {
 
 u32 quartu_hero_joint_eases[16] DATA_SECTION(D_L15_0017AD00) = {0};
 
-u32 quartu_hero_bones_0_rot[] DATA_SECTION(D_L15_0017AD40) = {
+u32 quartu_hero_bob_attach_euler[] DATA_SECTION(D_L15_0017AD40) = {
 #include "data_inc/l15/D_L15_0017AD40.inc"
 };
 
-u32 quartu_hero_bones_28_scale[] DATA_SECTION(D_L15_0017C0EC) = {
+u32 quartu_clank_joint_ease_big_head_scale[] DATA_SECTION(D_L15_0017C0EC) = {
 #include "data_inc/l15/D_L15_0017C0EC.inc"
 };
 
-u32 quartu_hero_bones_30_scale[] DATA_SECTION(D_L15_0017C24C) = {
+u32 quartu_hologuise_joint_ease_head_scale[] DATA_SECTION(D_L15_0017C24C) = {
 #include "data_inc/l15/D_L15_0017C24C.inc"
 };
 
@@ -116,15 +116,15 @@ float quartu_hero_speed_steps[] DATA_SECTION(D_L15_0017C438) = {
 #include "data_inc/l15/D_L15_0017C438.inc"
 };
 
-float hero_turn_input_or_approach_distance_threshold[] DATA_SECTION(D_L15_0017C444) = {
+float quartu_hero_speed_steps_3[] DATA_SECTION(D_L15_0017C444) = {
 #include "data_inc/l15/D_L15_0017C444.inc"
 };
 
-u32 quartu_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L15_0017C458) = {
+u32 quartu_hero_run_jump_anim_ids[] DATA_SECTION(D_L15_0017C458) = {
 #include "data_inc/l15/D_L15_0017C458.inc"
 };
 
-float hero_hurt_animation_blend_samples[] DATA_SECTION(D_L15_0017C470) = {
+float quartu_hero_anim_blend_curves[] DATA_SECTION(D_L15_0017C470) = {
 #include "data_inc/l15/D_L15_0017C470.inc"
 };
 
@@ -136,7 +136,7 @@ HeroVelocityKey quartu_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L15_001
 #include "data_inc/l15/D_L15_0017C5E0.inc"
 };
 
-u32 hero_swim_speed_by_animation_frame[] DATA_SECTION(D_L15_0017C640) = {
+u32 quartu_hero_swim_speed_by_frame[] DATA_SECTION(D_L15_0017C640) = {
 #include "data_inc/l15/D_L15_0017C640.inc"
 };
 
@@ -166,13 +166,13 @@ u16 D_L15_00180022[11] DATA_SECTION(D_L15_00180022) = {0};
 
 u32 D_L15_00180038[578] DATA_SECTION(D_L15_00180038) = {0};
 
-u32 quartu_lights[] DATA_SECTION(D_L15_00180940) = {
+u32 quartu_point_lights[] DATA_SECTION(D_L15_00180940) = {
 #include "data_inc/l15/D_L15_00180940.inc"
 };
 
-u32 quartu_big_gate_open DATA_SECTION(D_L15_00184B28) = 0;
+u32 quartu_map_filter_unlocked_flags DATA_SECTION(D_L15_00184B28) = 0;
 
-u32 quartu_codebot_slot_done[] DATA_SECTION(D_L15_00184B2C) = {
+u32 quartu_map_filter_unlocked_flags_1[] DATA_SECTION(D_L15_00184B2C) = {
 #include "data_inc/l15/D_L15_00184B2C.inc"
 };
 
@@ -370,7 +370,7 @@ u8 D_L15_001A0025[10] DATA_SECTION(D_L15_001A0025) = {0};
 
 u8 D_L15_001A002F[49425] DATA_SECTION(D_L15_001A002F) = {0};
 
-u32 l15_moby_group_member_lists[4016] DATA_SECTION(D_L15_001AC140) = {0};
+u32 quartu_moby_groups[4016] DATA_SECTION(D_L15_001AC140) = {0};
 
 u16 D_L15_001B0000 DATA_SECTION(D_L15_001B0000) = 0;
 
@@ -392,7 +392,7 @@ u16 D_L15_001B0026[] DATA_SECTION(D_L15_001B0026) = {
 
 u32 quartu_paths[176] DATA_SECTION(D_L15_001B0DB0) = {0};
 
-u32 quartu_missile_list[64] DATA_SECTION(D_L15_001B1070) = {0};
+u32 quartu_active_homing_missiles[64] DATA_SECTION(D_L15_001B1070) = {0};
 
 u32 D_L15_001B1170[] DATA_SECTION(D_L15_001B1170) = {
 #include "data_inc/l15/D_L15_001B1170.inc"
@@ -534,9 +534,9 @@ u32 D_L15_001B1F20[] DATA_SECTION(D_L15_001B1F20) = {
 #include "data_inc/l15/D_L15_001B1F20.inc"
 };
 
-u32 quartu_charged_blast_texture[12] DATA_SECTION(D_L15_001B29AC) = {0};
+u32 quartu_part_type11_textures[12] DATA_SECTION(D_L15_001B29AC) = {0};
 
-u32 quartu_missile_smoke_texture[37] DATA_SECTION(D_L15_001B29DC) = {0};
+u32 quartu_part_type23_textures[37] DATA_SECTION(D_L15_001B29DC) = {0};
 
 u32 quartu_part_type71_textures[] DATA_SECTION(D_L15_001B2A70) = {
 #include "data_inc/l15/D_L15_001B2A70.inc"
@@ -1582,15 +1582,15 @@ u32 D_L15_001BAC90[14] DATA_SECTION(D_L15_001BAC90) = {0};
 
 u32 D_L15_001BACC8[70] DATA_SECTION(D_L15_001BACC8) = {0};
 
-u32 quartu_moby_killed[64] DATA_SECTION(D_L15_001BADE0) = {0};
+u32 quartu_session_moby_killed[64] DATA_SECTION(D_L15_001BADE0) = {0};
 
-u32 quartu_moby_state_bytes_base[277] DATA_SECTION(D_L15_001BAEE0) = {0};
+u32 quartu_current_level_state[277] DATA_SECTION(D_L15_001BAEE0) = {0};
 
 u32 quartu_current_level_state_moby_flags[515] DATA_SECTION(D_L15_001BB334) = {0};
 
-u32 l15_save_state[277] DATA_SECTION(D_L15_001BBB40) = {0};
+u32 quartu_checkpoint_level_state[277] DATA_SECTION(D_L15_001BBB40) = {0};
 
-u32 quartu_checkpoint_level_state_moby_flags[] DATA_SECTION(D_L15_001BBF94) = {
+u32 quartu_checkpoint_level_state_killed[] DATA_SECTION(D_L15_001BBF94) = {
 #include "data_inc/l15/D_L15_001BBF94.inc"
 };
 
@@ -1694,7 +1694,7 @@ u32 D_L15_001C3830[] DATA_SECTION(D_L15_001C3830) = {
 #include "data_inc/l15/D_L15_001C3830.inc"
 };
 
-u32 level15_hero_ledge_shimmy_speed_by_animation_frame[] DATA_SECTION(D_L15_001C4530) = {
+u32 quartu_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L15_001C4530) = {
 #include "data_inc/l15/D_L15_001C4530.inc"
 };
 
@@ -1770,7 +1770,7 @@ u32 force_field_colors[] DATA_SECTION(D_L15_001CE4B0) = {
 #include "data_inc/l15/D_L15_001CE4B0.inc"
 };
 
-float force_field_wave_rates[] DATA_SECTION(D_L15_001CE4D0) = {
+float force_field_wave_lengths[] DATA_SECTION(D_L15_001CE4D0) = {
 #include "data_inc/l15/D_L15_001CE4D0.inc"
 };
 

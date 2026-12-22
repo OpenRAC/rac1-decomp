@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL12_SetMoveState(int, int);
+extern int l12_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L12_HOVEN_HERO_IDLE_ANIMATION_H */

@@ -37,6 +37,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/l06_blarg/hero_idle_and_items.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
@@ -52,20 +53,19 @@
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
-/* Resolves the pending hero action id into input flags, then triggers a state change when its conditions hold. */
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
    starts. See apply_hero_ground_effects, which other levels have. */
 void l06_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
+#define HeroEnterMoveState l06_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 }
 
-extern s32 level_game_mode_q MACRO_ADDR;
-extern struct HitMessage l06_moby_hit_entries[];
+extern s32 blarg_game_mode MACRO_ADDR;
+extern struct HitMessage blarg_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
@@ -77,9 +77,9 @@ extern f32 g_frame_time MACRO_ADDR;
 s32 l06_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
-#define level_game_mode level_game_mode_q
-#define moby_hits l06_moby_hit_entries
+#define HeroEnterMoveState l06_HeroEnterMoveState
+#define level_game_mode blarg_game_mode
+#define moby_hits blarg_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -91,8 +91,6 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
-/* Eases the follow-camera distance/height/tilt toward targets picked from the current mode. */
-
 /* Picks the size of the hero's collision capsule for the vehicle and the state, and eases it there. */
 void l06_update_hero_collision_capsule_dimensions(void){
 #define HERO_LEVEL 6
@@ -103,13 +101,12 @@ void l06_update_hero_collision_capsule_dimensions(void){
 
 extern HeroSpeedStep blarg_hero_speed_steps[];
 
-/* Resets the screen fade and eases a scale factor toward one of two table targets. */
 /* Sets target_speed from how far the stick is pushed: the walk or the run step. */
 void l06_update_hero_target_speed_from_stick(void) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
 #define hero_speed_steps blarg_hero_speed_steps
-#define stick_target_v(mode, scale) stick_target(scale, mode)
+#define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_stick_speed.inc"
 #undef HERO_LEVEL
 #undef hero_speed_steps
@@ -157,43 +154,43 @@ extern char voice_pool[];
 extern MoveUsage usage_stats[];
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l06_look_usage_record_count SDATA(l06_look_usage_record_count);
+extern int blarg_look_stat_count SDATA(blarg_look_stat_count);
 extern CameraSystem l06_camera;
 
-extern int *hero_sphere_query_moby_results[];
+extern int *blarg_coll_sphere_moby_hits[];
 extern ItemDef blarg_item_defs[];
 extern struct HeroEase blarg_hero_joint_eases[];
 extern float blarg_hero_lean_angles[];
 extern HeroAttack blarg_attack_records[];
-extern float hero_ledge_shimmy_planar_speed_by_anim_frame[];
-extern float hero_alt_ledge_shimmy_speed_by_anim_frame[];
+extern float blarg_hero_ledge_shimmy_speeds[];
+extern float blarg_clank_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
 extern void l06_hero_move_state_velocity(void);
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroL06_UpdateMovement(void) {
+void l06_hero_update_movement(void) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
 #define attack_records blarg_attack_records
-#define camera_yaw blarg_player_camera_yaw
+#define camera_yaw blarg_camera_yaw
 #define clip_hero_velocity_against_probed_surfaces l06_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits hero_sphere_query_moby_results
+#define coll_sphere_moby_hits blarg_coll_sphere_moby_hits
 #define gCameraLvl l06_camera
 #define hero_idle_sequence l06_hero_idle_sequence
 #define hero_joint_eases blarg_hero_joint_eases
 #define hero_move_state_velocity l06_hero_move_state_velocity
 #define hero_speed_steps blarg_hero_speed_steps
 #define item_defs blarg_item_defs
-#define l00_alt_ledge_shimmy_speed_by_frame hero_alt_ledge_shimmy_speed_by_anim_frame
-#define l00_ledge_shimmy_planar_speed_by_frame hero_ledge_shimmy_planar_speed_by_anim_frame
-#define look_usage_stat_update_count l06_look_usage_record_count
+#define clank_ledge_shimmy_speeds blarg_clank_ledge_shimmy_speeds
+#define hero_ledge_shimmy_speeds blarg_hero_ledge_shimmy_speeds
+#define look_stat_count blarg_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l06_update_hero_target_speed_from_stick
-#define veldin1_hero_spline_tilt blarg_hero_lean_angles
-#define veldin1_look_stat_timer blarg_usage_event_timer
+#define hero_lean_angles blarg_hero_lean_angles
+#define look_stat_timer blarg_look_stat_timer
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -206,11 +203,11 @@ void HeroL06_UpdateMovement(void) {
 #undef hero_move_state_velocity
 #undef hero_speed_steps
 #undef item_defs
-#undef l00_alt_ledge_shimmy_speed_by_frame
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef look_usage_stat_update_count
+#undef clank_ledge_shimmy_speeds
+#undef hero_ledge_shimmy_speeds
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_spline_tilt
-#undef veldin1_look_stat_timer
+#undef hero_lean_angles
+#undef look_stat_timer
 }

@@ -1,6 +1,6 @@
 /*
- * Quads that stand in the level: texts, and glowing pictures that face the camera. Most of it is assembly, as it
- * cuts them at the edges of the picture.
+ * Quads that stand in the level, pieces of the level that fade out far away, and glowing pictures that face the camera.
+ * Most of it is assembly, as it cuts the quads at the edges of the picture.
  *
  * drawquad.cpp in the original source; text 0x1F7C60-0x1F9810. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
@@ -17,13 +17,15 @@
 #include "structs/camera.h"
 #include "structs/view.h"
 
-/* FastIntersectVert: how far along the line between two corners the edge of the picture is. */
+/* FastIntersectVert(dst, a, b, edge): the corner where the line from a to b crosses an edge of the picture: position,
+   texture place and colour. edge / 2 is the axis (x, y, z), and an odd number is the negative side. */
 ASM_FUNC("asm/handwritten/text", func_001F7C60);
 
-/* lerp_clip_vertex: the corner at that place: position, texture place and colour. */
+/* lerp_clip_vertex(dst, a, b, part): a corner between a (part 0) and b (part 1): position, texture place and colour. */
 ASM_FUNC("asm/handwritten/text", func_001F7DD8);
 
-/* Store in dst the point on segment a-b closest to c (VU0); return its clamped 0..1 position t. */
+/* Stores in dst the point on the segment a-b that is closest to c. Returns where c is along the line: 0 at a, 1 at b,
+   below 0 or above 1 when c is past an end. */
 float closest_point_on_segment(float *dst, float *a, float *b, float *c) {
     float t;
     __asm__ __volatile__("vaddw.xyz $vf24,$vf0,$vf0w\n\t"
@@ -55,22 +57,29 @@ float closest_point_on_segment(float *dst, float *a, float *b, float *c) {
     return t;
 }
 
-/* draw_world_quad_packet: draws a quad that stands in the level. */
+/* draw_world_quad_packet(quad, matrix): draws a WorldQuad. Its corners are places in the level, or, with a matrix,
+   places in that. When a corner is outside the picture, it draws it as two triangles with ScisAndRender. */
 ASM_FUNC("asm/handwritten/text", func_001F7EF8);
 
-/* writeSetupBlock: the registers of the GS for a quad. */
+/* writeSetupBlock: writes the four registers of the GS for a quad: clamp, tex0, tex1 and alpha. */
 ASM_FUNC("asm/handwritten/text", func_001F84AC);
 
-/* writeGSHeader: the GIF tag before the corners. */
+/* writeGSHeader($4 quadwords): writes the DMA tag before them and moves the end of the packet. $1 is then the place for
+   the data. */
 ASM_FUNC("asm/handwritten/text", func_001F852C);
 
-/* ScisAndRender: cuts a quad at the edges of the picture and draws what is left. */
+/* ScisAndRender: cuts a triangle (three corners in the scratchpad, $24) at the six edges of the picture and draws what
+   is left as a fan. When more than three corners are left, the fan starts near the point of the outline that is closest
+   to the first corner of the triangle (vf23). */
 ASM_FUNC("asm/handwritten/text", func_001F856C);
 
-/* draw_font_quad_packets: draws the quads of a text that stands in the level. */
+/* draw_fading_piece_packets: draws the fading_piece_count pieces of prepare_fading_pieces that are not at 0: strips of
+   points with places on a texture, around the centre of the sphere. All points have the same alpha, less near a point
+   light. The name is wrong: they are no texts (TexturedSphere in src/overlays/shared/light_header_loading.c). */
 ASM_FUNC("asm/handwritten/text", func_001F8B6C);
 
-/* prepare_font_quads: works out where the letters of these texts are. */
+/* prepare_fading_pieces: for each piece how strong it is, by its distance, and the upload of its texture: the same code
+   as prepare_textured_sphere_draws (src/overlays/shared/glint_effects.c). */
 ASM_FUNC("asm/handwritten/text", func_001F91B8);
 
 /* A glowing picture that faces the camera. */

@@ -67,7 +67,7 @@ Skill points: 25, ride the grindrail without running into something; 26, at leas
 back when the hero has left the rail. 20 have a path, one is a leftover (data).
 
 **MineBot (1401).** `MineBotMode`: brings a mine and puts it on the rail in front of the hero, again and again; flies in
-and stays; or stays where it is. A hit makes it fall and explode. It is the Bolt Thief of
+and stays; or stays where it is. A hit makes it fall and explode. It is the MineBot of
 `src/overlays/l14_oltanis/bolt_thief_and_path_cameras.c` with a mine. States: 0 starts, then hovers, hides, arrives,
 flies in, flies out, is hit (`MineBotState`).
 
@@ -131,7 +131,9 @@ For the race the crates of the track appear, the traffic is hidden, the race mus
 before it is deadly. After it all of that is put back.
 
 - Track, rings (1139), boost pads (1140) and the board (439): as in [Rilgar](rilgar.md).
-- **Rocket (470).** Gives one shot, up to 3, and works again after 300 ticks. The shot is moby 1475: after 7 ticks it
+- **Rocket (470).** Gives one shot, up to 3. It should work again after 300 ticks, but that is too much for the byte
+  that counts (bug of the game): at 60 Hz it takes 44 frames.
+  At 50 Hz the 250 frames fit. The shot is moby 1475: after 7 ticks it
   turns to a racer.
 - **Test dummies on hoverboards (556).** Five racers. They go round a path and take 69 of 100 branches. They are slower
   while ahead of the hero and faster behind them, do tricks in long jumps, and get 120 ticks of boost from rings and
@@ -146,6 +148,6 @@ before it is deadly. After it all of that is put back.
 - **Lift platform (1826).** Goes to the other end when the hero steps on it, and comes when they stand at the other end.
   Rings of light turn along the shaft. The same as `ElevatorUpdate` of Aridia (`src/overlays/l02_aridia/sand_shark.c`).
 - **Chickens (1923).** Every 3 to 6 seconds a teleporter (1192) lets a chicken of its group out again if one is gone.
-- **Shine.** Meshes with a picture that moves with the camera, on windows and metal. Bug of the game (assumed): 1953
-  draws the meshes of 1943 a second time, and never its own.
+- **Shine.** Meshes with a picture that moves with the camera, on windows and metal. 1943
+  and 1953 have the same code with their own meshes.
 - **Something that breaks (800).** One hit: its bolts and two pieces.

@@ -26,7 +26,7 @@ Four questions that this page answers:
 ## Memory: the moby array and pvars
 
 - One array of 0x100-byte slots. `CreateMoby` searches `moby_instance_end` .. `moby_instance_perm_end`;
-  `resident_object_pool` is the slot-index base (`InitMobyInstance` stores `idx << 16` in `pose_key`, `idx` in `index`). Slots
+  `moby_instances` is the slot-index base (`InitMobyInstance` stores `idx << 16` in `pose_key`, `idx` in `index`). Slots
   below `moby_instance_end` are the level's own mobys, and `DeleteMoby` marks them so that they are never used again.
 - A moby made by `CreateMoby` has **0x80 bytes of pvars** at `g_moby_vars + idx * 0x80`, set to zero: the class's
   private state. A moby that the level places has a block of the size that its class needs, with the values from the
@@ -54,14 +54,14 @@ Spawners make more mobys during play with `CreateMoby`.
 2. `assign_moby_class_data` (`src/game/moby/mobyutil.c`) looks oClass up in the `{key, a, b}` table
    `resident_class_defaults` (key -1 ends): `a` (update function) -> `moby_class_updates[slot]`, `b` (6-word table) ->
    `MobyClass.callbacks`.
-3. Bumps the slot count. With non-null data: keeps its +0x2C word in `resident_class_original_field_2c[slot]` and
+3. Bumps the slot count. With non-null data: keeps its +0x2C word in `resident_class_file_callbacks[slot]` and
    calls `prepare_resident_class_render_data`.
 
 ### Spawning
 
 `CreateMoby(oClass)` (`src/game/moby/mobyfunc.c`):
 
-- Takes the first slot with `state >= 0xFE` **and** `world_update_time >= spawn_frame` (`world_update_time` = frame
+- Takes the first slot with `state >= 0xFE` **and** `world_update_time >= free_until` (`world_update_time` = frame
   clock).
 - 0xFE = free; 0xFF = free tail (taking it writes 0xFF into the next slot, moving the mark up).
 - Calls `InitMobyInstance`, sets and zeroes `pvars`, decrements `num_spawnable_mobys` if nonzero. On failure prints
@@ -78,20 +78,20 @@ Spawners make more mobys during play with `CreateMoby`.
   `class.metal_part_count` not 0 sets `metal_dist = 0x18`; then the sequence rules after `update_moby_animation_state`.
 - Without: `pclass = 0`, `flags |= 5`, `collision = 0`.
 
-The 0x38 store puts 0x40 bytes at 0x3D-0x3F, so while the moby lives `spawn_frame` holds something else, the light on
+The 0x38 store puts 0x40 bytes at 0x3D-0x3F, so while the moby lives this place is `light`, the light on
 it ([below](#light-and-surroundings)). `DeleteMoby` overwrites all 8 bytes.
 
 Spawners then fill per-use fields. Example: `create_menu_preview_moby` (`src/game/ui/pause.c`) returns 0 if
 `resident_class_slot_by_id[oClass] == 0xFF`; else creates the moby, sets `update_dist = draw_dist = 0xFF`, `state =
-0`, `visible = 1`, runs the post pass `refresh_moby_spatial_bounds` once, tints it (`pack_render_command_fields(o,
+0`, `visible = 1`, runs the post pass `refresh_moby_spatial_bounds` once, tints it (`set_moby_light(o,
 0x202020, ...)`), and sets `metal_dist = 0x18` if the class has metal parts. Beams use 0x7F distances.
 
 ### Deleting and respawning
 
-- `DeleteMoby`: `state = 0xFE` (0xFD below `moby_instance_end`), `spawn_frame = world_update_time + 2`,
+- `DeleteMoby`: `state = 0xFE` (0xFD below `moby_instance_end`), `free_until = world_update_time + 2`,
   `update_moby_grids(m, 0x80807F7F)`. The slot cannot be reused this frame or the next.
-- `delete_moby`: `DeleteMoby`, then `spawn_frame = world_update_time` (reusable at once).
-- Respawning classes (e.g. 1885) build on `spawn_frame` and slot states.
+- `delete_moby`: `DeleteMoby`, then `free_until = world_update_time` (reusable at once).
+- Respawning classes (e.g. 1885) build on `free_until` and slot states.
 
 ### States
 
@@ -102,7 +102,7 @@ Spawners then fill per-use fields. Example: `create_menu_preview_moby` (`src/gam
 | 0x00..0x7F | alive; meaning is per class (update functions `switch` on it) |
 | >= 0x80 | skipped by the update loop (signed `lb` + `bltz`) |
 | 0xFD | deleted, slot below the dynamic pool |
-| 0xFE | free / dead; reusable once `world_update_time >= spawn_frame` |
+| 0xFE | free / dead; reusable once `world_update_time >= free_until` |
 | 0xFF | free tail mark of the pool |
 
 ## The per-frame update loop
@@ -120,8 +120,9 @@ for (m = build_resident_visibility_list(); m != NULL; m = m->next) {
 ```
 
 - `build_resident_visibility_list` (assembly) makes the list: it walks the array to the 0xFF tail, skips
-  `MOBY_NO_UPDATE`, compares the distance to the camera with `update_dist` (0xFF = always), and links what is left
-  through `next`, ordered by class and by group (inferred from the assembly).
+  `MOBY_NO_UPDATE`, and takes those that were in view (`visible`), that are nearer to the camera than `update_dist`, or
+  that have 0xFF there. When one of a group is taken, all of the group are. It links them through `next`, those of one
+  class after each other.
 - `advance_moby_animation` and `refresh_moby_spatial_bounds` are assembly too: the animation before the update, and
   the matrix, the bounding sphere and the place in the grid after it.
 - Also called from pause code (`pause_menu.c`, `src/game/ui/pause.c`): some menus keep mobys ticking.
@@ -195,13 +196,14 @@ The level code has many helpers that all kinds of mobys use. They are in `src/ov
 In `collision_queries.c`, handwritten assembly. Each returns whether there is a hit, and writes it to `coll_hit_result`
 ([collision.h](../../include/structs/collision.h)); `coll_sphere_mobys` returns how many mobys it found instead, and
 lists them in `coll_sphere_moby_hits`. `except` is a moby that does not count, and `flags` are
-the `COLL_*` of [ground_type.h](../../include/enums/ground_type.h).
+the `COLL_*` of [ground_type.h](../../include/enums/ground_type.h). Without a hit the result from before stays. What is
+asked must be inside of the level (0 to 1024 on each axis), or there is no hit.
 
 | Function | Asks |
 |---|---|
 | `coll_line(from, to, flags, except, hit)` | a line |
 | `coll_sphere(radius, place, flags, except)` | a ball |
-| `rig_probe(radius, height, place, flags, except)` | an upright capsule, such as the one around the hero |
+| `rig_probe(radius, height, place, flags, except)` | an upright capsule, such as the one around the hero; `place` is the middle of its lower ball |
 | `coll_sphere_mobys(radius, place, flags, except, hit)` | a ball, against mobys only |
 | `coll_sphere_hero_groups(radius, place)` | a ball, against the walls that only stop the hero |
 
@@ -212,7 +214,7 @@ For a quick answer, `ground_height_at` reads the height map of the level: a byte
 
 - `MoveMobyWithCollision` moves a moby as a ball, out of what it hits and up onto the ground.
 - `move_moby_xy_with_collision_constraints` moves it over the ground, along walls, and not up or down high steps.
-- `MobySteerToward` walks a moby to a place, and `ClassifyTargetInCone` first turns it to that place. BUG: it can walk
+- `MobySteerToward` walks a moby to a place, and `walk_moby_to_place` first turns it to that place. BUG: it can walk
   backwards for a few frames when it does not face the place any more.
 - `update_object_wander_movement` walks about near a home place, and away from the hero.
 - `update_arc_motion` does a hop.
@@ -283,7 +285,8 @@ What becomes larger is at most 500, or 1000 in challenge mode.
 
 ### Light and surroundings
 
-- The light on a moby is in `Moby.spawn_frame` while it lives: numbers of two lights from far away, and a colour.
+- The light on a moby is in `Moby.light`: numbers of two lights from far away, and a colour. When the moby is deleted
+  the same place is `free_until`.
   `get_moby_color` and `set_moby_color` read and change that colour.
 - Places in the level have a sample of the light, the echo and the music there. When the hero is put
   somewhere, as at the start of a level, `apply_nearest_environment_sample` takes the one of the nearest such place
@@ -327,7 +330,7 @@ classes using the same function.
 | 112 | `glow_particle_update` | 2 (112, 1192) | `mine_bomb_and_debris.c` | decaying moby: spins down its position fields and fades out |
 | 121 | `bomb_update` | 1 | `mine_bomb_and_debris.c` | thrown bomb: flies and spins, bounces once, explodes on a hit or timeout, blast ring grows for 15 frames |
 | 122 | `debris_update` | 1 | `mine_bomb_and_debris.c` | falling spark: emits a burst particle, moves, fades, dies out of bounds |
-| 149 | `nanotech_crate_fragment_update` | 11 (149, 348, 349, 354-359, 363, 364) | `mine_bomb_and_debris.c` | |
+| 149 | `crate_debris_update` | 11 (149, 348, 349, 354-359, 363, 364) | `mine_bomb_and_debris.c` | |
 | 153 | `devastator_missile_update` | 1 | `mine_bomb_and_debris.c` | |
 | 157 | `devastator_update` | 1 | `visibomb_and_pyrocitor.c` | Devastator: tracks the aimed target, draws the reticle, fires, keeps usage statistics, moves the muzzle light |
 | 163 | `visibomb_update` | 1 | `visibomb_and_pyrocitor.c` | arms a pickup-style reaction when the player state allows it |

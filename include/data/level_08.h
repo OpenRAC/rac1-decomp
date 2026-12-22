@@ -12,6 +12,6 @@ extern int scrolled_mesh_batch_colour_tables[];
 extern int scrolled_mesh_batch_vertex_counts[];
 extern int pair_offset_batch_colour_tables[];
 extern int pair_offset_batch_vertex_counts[];
-extern int batalia_usage_event_timer SDATA(batalia_usage_event_timer);
+extern int batalia_look_stat_timer SDATA(batalia_look_stat_timer);
 
 #endif /* DATA_LEVEL_08_H */

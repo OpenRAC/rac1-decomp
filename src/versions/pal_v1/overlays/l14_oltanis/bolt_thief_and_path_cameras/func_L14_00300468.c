@@ -8,7 +8,7 @@ void sam_update(Moby *m) {
         case SAM_STARTS: {
             unsigned short save_id;
             if (gemlik_available[2] != 0 ||
-                oltanis_collected_flags_base.collected[(short)(save_id = m->save_id)] != 0 ||
+                oltanis_checkpoint_level_state.collected[(short)(save_id = m->save_id)] != 0 ||
                 (KILLED_BITS(save_id) >> (save_id & 0x1F)) & 1 || vars->checkpoint_cuboid == -1 ||
                 vars->after_cuboid == -1) {
                 DeleteMoby(m);
@@ -37,7 +37,7 @@ void sam_update(Moby *m) {
                 LevelCuboid *place = &l14_cuboids[vars->after_cuboid];
                 scene->moves_hero = 1;
                 qcopy(&scene->hero_pos, &place->pos);
-                clear_u64_value(&scene->hero_rot);
+                clear_vector(&scene->hero_rot);
                 scene->hero_rot.f[2] = place->rot.f[2];
                 m->state = SAM_TALKS;
             }
@@ -53,7 +53,7 @@ void sam_update(Moby *m) {
             unlock_planet(LEVEL_QUARTU);
             queue_planet_unlock_message(LEVEL_QUARTU);
             KILLED_BITS(m->save_id) |= 1 << (m->save_id & 0x1F);
-            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+            oltanis_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
             memcard_Save(0, -1);
             /* fall through */
         case SAM_GOES:
@@ -86,7 +86,7 @@ void sam_update(Moby *m) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
+                vars->look_timer = truncate_float_to_s32(scale_frames(ticks));
                 yaw = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&vars->look_place, 6.0f, yaw, pitch);

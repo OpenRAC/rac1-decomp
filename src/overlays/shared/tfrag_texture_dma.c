@@ -3,8 +3,9 @@
 #include "common.h"
 #include "include_asm.h"
 
-/* BuildTfragTextureDma: queues the textures that the visible pieces of the ground need, each large, small or both, as a
-   byte for each texture in the scratchpad says. It stops when the memory of the GS is full. */
+/* BuildTfragTextureDma: writes the uploads of the textures that the visible pieces of the ground need to the packet: of
+   each only the small size, or both sizes, as a byte for each texture in the scratchpad says. It stops when the memory
+   of the GS is full. Returns where the textures end in the GS. */
 ASM_FUNC("asm/overlays", func_L00_002963D8);
 
 /* The rest of that function: what it does when the memory is full. */

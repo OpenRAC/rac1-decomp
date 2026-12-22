@@ -54,7 +54,7 @@ int advance_shuttle_along_path(Moby *moby) {
     Vec4 ripple;
     int is_at_end = 0;
 
-    path = (LevelPath *)l09_paths[vars->path];
+    path = (LevelPath *)gaspar_paths[vars->path];
     /* The turn is slower while the shuttle still sways from the start. */
     vars->sway += (0.0f - vars->sway) * 0.005f;
     qcopy(&target, &path->points[vars->point]);

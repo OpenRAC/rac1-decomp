@@ -1,6 +1,7 @@
-/* Takes the hit that is linked to the hero, if there is one and they can be hurt. With arg 0 it only counts the hit
-   and says so. Else it starts the right hurt or dying state and pushes the hero away. Returns 1 when there was a
-   hit. The body of hero_check_damage, for every level: see hero_features.h. */
+/* Takes the hit that is linked to the hero, if there is one and they can be hurt. With arg 0 it only counts the hit,
+   takes the health of Giant Clank and says so. Else it starts the right hurt or dying state and pushes the hero away.
+   Returns 1 when there was a hit, but 0 on a rail, where it only sets grind_hit. The body of hero_check_damage, for
+   every level: see hero_features.h. */
     Moby *moby;
     HitMessage *hit;
     Moby *source;
@@ -114,7 +115,7 @@
                     if (source != 0 &&
                         (source->oclass == 655 || source->oclass == MOBY_CLASS_SPIDERBOT ||
                          source->oclass == MOBY_CLASS_SPINNING_BLADES)) {
-                        allocate_hero_voice_for_entry(28, 0);
+                        play_hero_sound(28, 0);
                     }
                 }
                 HeroEnterMoveState(HERO_STATE_SWIM_HURT, 1);
@@ -159,7 +160,7 @@
                     break;
                 }
             }
-            clear_u64_value(&push);
+            clear_vector(&push);
             break;
 #endif
         case HERO_AS_HOLOGUISE:

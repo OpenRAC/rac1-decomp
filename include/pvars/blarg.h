@@ -65,7 +65,7 @@ typedef struct FrogVars {
     Vec4A placed_rot; /* 0x220 */
     Vec4A wander_goal; /* 0x230 */
     s16 lives; /* 0x240 how often it comes back */
-    s16 second_visit; /* 0x242 1: only there while blarg_shuttle_at_warship is set, 0: only while it is not */
+    s16 second_visit; /* 0x242 1: only there while blarg_rotated_map_transform_enabled is set, 0: while not */
     f32 edge_dist; /* 0x244 how near the edge it stops when it is taunted */
     f32 glow_angle; /* 0x248 */
     f32 wake_dist; /* 0x24C of the hero, in FROG_WAITS_ON_PATH */

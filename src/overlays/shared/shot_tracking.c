@@ -12,10 +12,11 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/shot_tracking.h"
+#include "overlays/shared/frame_counts.h"
 #include "asm_functions/shared_levels.h"
 #include "enums/ground_type.h"
 
-/* The ground under the moby counts from 0.2 m below to 0.2 m above where it is now. */
+/* The shadow of the moby falls only between 0.2 m below and 0.2 m above where it is now. */
 void init_moby_height_range(void *moby) {
     float margin = 0.2f;
     float height = ((Moby *)moby)->pos.z;
@@ -36,7 +37,7 @@ void reset_flame_shots(void *shots) {
     flame->spark_timer = 0;
 }
 
-extern int frame_counter_ref MACRO_ADDR;
+extern int aridia_frame_count MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float aridia_coll_hit_point[];
@@ -73,7 +74,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
     unsigned long flags;
 
     {
-        int phase = frame_counter_ref & 3;
+        int phase = aridia_frame_count & 3;
         keeps_shot = phase == 0;
     }
     qcopy(origin, position);
@@ -121,7 +122,7 @@ void fire_flame(void *shots, void *position, void *direction, float distance) {
     }
     if (FastDecTimer(&((FlameShots *)shots)->spark_timer)) {
         float wait = random_float_between(10.0f, 30.0f);
-        wait = scale_by_frame_scale_sq(wait);
+        wait = scale_frames(wait);
         ((FlameShots *)shots)->spark_timer = truncate_float_to_s32(wait);
         random_vector(velocity, 0.0f, g_frame_time + g_frame_time);
         FastVecScale(start, way, random_float_between(0.5f, 0.1f));

@@ -7,7 +7,7 @@ Facts carry a tag. (seen in game code): read in the C. (measured): read from the
 ## The story in objects
 
 1. The shuttle waits at the dock and offers a ride to the warship.
-2. On the warship the hero kills the snappers around the red button. Its cover opens and he presses it.
+2. On the warship the hero kills the snappers around the red button. Its cover opens and they press it.
 3. A view from outside shows explosions along the hull. The countdown of 45 seconds starts.
 4. The hero runs back to the shuttle. The flight away shows the warship break apart.
 5. The infobot waits at the end. It unlocks the next planet.
@@ -37,7 +37,7 @@ Two bugs of the game are in the flight (seen in game code). The place between tw
 
 The shuttle also moves by itself, so that the hero never waits at an empty stop: three cuboids call it to the dock, the warship or the scientist.
 
-States (`SHUTTLE_*`): SETUP, WAITS, ARMED (set by the red button, for the escape), FLIES, ARRIVED, TOO_LATE, INFOBOT_WAITS, BEFORE_MOVIE (the scene in which he takes it), AFTER_MOVIE (from the start of the movie), AFTER_SCENE (from the start of the scene after it). TOO_LATE has no code of its own: the shuttle stays where it is. The infobot is hidden until the escape has arrived. In INFOBOT_WAITS the hero has to come within 3.5 units of the infobot.
+States (`SHUTTLE_*`): SETUP, WAITS, ARMED (set by the red button, for the escape), FLIES, ARRIVED, TOO_LATE, INFOBOT_WAITS, BEFORE_MOVIE (the scene in which they take it), AFTER_MOVIE (from the start of the movie), AFTER_SCENE (from the start of the scene after it). TOO_LATE has no code of its own: the shuttle stays where it is. The infobot is hidden until the escape has arrived. In INFOBOT_WAITS the hero has to come within 3.5 units of the infobot.
 
 | Offset | Field |
 |---|---|
@@ -60,7 +60,7 @@ States (`SHUTTLE_*`): SETUP, WAITS, ARMED (set by the red button, for the escape
 
 ## Warship pieces (classes 1091 to 1098 and 1103, 21 placed)
 
-`warship_piece_update`, `struct WarshipPieceVars`. The ship seen from outside is made of parts: hull, engines, wings (measured). While the hero is held still by a scene they bob together on a sine of 600 frames. At mark 10 of the escape each one gets a velocity away from the middle, smaller ones a higher one, and a spin. They slow down as they drift and are deleted when the scene ends.
+`warship_piece_update`, `struct WarshipPieceVars`. The ship seen from outside is made of parts: hull, engines, wings (measured). They bob together on a sine of 600 frames, but not while the hero is held still by a scene. At mark 10 of the escape each one gets a velocity away from the middle, smaller ones a higher one, and a spin. They slow down as they drift and are deleted when the scene ends.
 
 Vars: velocity (its w is the height it bobs around, later the speed) and spin.
 
@@ -68,7 +68,7 @@ Vars: velocity (its w is the height it bobs around, later the speed) and spin.
 
 `red_button_update`, `struct RedButtonVars`. States (`RED_BUTTON_*`): SETUP, COVERED, OPENS, WAITS (for a press), PRESSED, OUTSIDE_VIEW, HOLDS, DONE. The countdown moby starts OPENS. The two lids are mobys of class 1145. The press needs the hero within 3.7 units.
 
-In OUTSIDE_VIEW the camera stands outside and rises. A sweep turns through 100 degrees, and each of nine cuboids explodes as the sweep passes its direction. Nothing turns on screen: the direction of a cuboid is only the time when it explodes. Then the hero is put in front of the button, the camera shakes, and the shuttle is armed (state 2, `SHUTTLE_ARMED`).
+In OUTSIDE_VIEW the camera stands outside and rises. A sweep turns through about 107 degrees, and each of nine cuboids explodes as the sweep passes its direction. Nothing turns on screen: the direction of a cuboid is only the time when it explodes. Then the hero is put in front of the button, the camera shakes, and the shuttle is armed (state 2, `SHUTTLE_ARMED`).
 
 | Offset | Field |
 |---|---|
@@ -89,7 +89,7 @@ In OUTSIDE_VIEW the camera stands outside and rises. A sweep turns through 100 d
 | SETUP | Deletes itself if the mission is done. Turns off the gas vents and hides two groups of snappers. |
 | WAITS_FOR_BUTTON | Waits until the guards are dead, then starts the button. Speaks the first line when it is pressed. |
 | BUTTON_SCENE | After the button's scene: hides the commandos, wakes frogs and snappers, turns on the vents, opens the split door, changes the music, starts the camera flight. |
-| SHOWS_THE_WAY | The camera flies the way back, one point of the path a frame, and looks at the point 30 before it, so it flies backwards. Spark emitters start as they come into view. |
+| SHOWS_THE_WAY | The camera flies the way back, one point of the path a frame, and looks at the point 29 before it, so it flies backwards. Spark emitters start as they come into view. |
 | COUNTS | Counts down 45 seconds and draws the timer. The camera shakes every 8 to 10 seconds. A line is spoken with 15 seconds left. |
 | TOO_LATE | Too late: the shuttle stays (`SHUTTLE_TOO_LATE`), the picture fades, then `count_hero_death` makes the main loop load the level again. All mobys are new, so the shuttle, the button and the countdown start over. |
 | ESCAPED | The hero got away. |
@@ -137,7 +137,7 @@ States (`FRED_*`): SETUP, WAITS, TALKS, SHOWS_THE_WAY (ends with a fade to black
 
 ## Containment tube (class 1083, 2 placed)
 
-`containment_tube_update`, `struct ContainmentTubeVars`. A glass tube with an alien snapper in it. An energy sphere shot into the linked holder (class 1038) breaks it. If the hero is within 32 units he gets to see it: fade, a camera on the tube, then the camera moves behind him. The glass breaks when the snapper moves. Farther away it breaks at once. An empty tube would not wait for the sphere, but both tubes of the level have a snapper (measured).
+`containment_tube_update`, `struct ContainmentTubeVars`. A glass tube with an alien snapper in it. It breaks once the energy sphere of the linked holder (class 1038) is shot. If the hero is within 32 units they get to see it: fade, a camera on the tube, then the camera moves behind them. The glass breaks when the snapper moves. Farther away it breaks at once. An empty tube would not wait for the sphere, but both tubes of the level have a snapper (measured).
 
 The tube then becomes class 1084, and 50 shards fly. In the US and PAL v1.00 versions the shards always fly; the later versions leave them out when the tube is empty.
 
@@ -158,7 +158,7 @@ States (`TUBE_*`): SETUP, WAITS, FADES, IS_WATCHED, BROKE_FAR_AWAY, DONE.
 
 ## Electric fence (class 1123, 4 placed)
 
-`electric_fence_update`, `struct ElectricFenceVars`. Two posts with arcs between them: four arcs of 30 points, drawn again at each of four heights. It hurts whoever touches it, along two lines. An energy sphere in its holder switches it off: the arcs burst into particles. A fence can name another one that has to be off first; until then it is inert.
+`electric_fence_update`, `struct ElectricFenceVars`. Two posts with arcs between them: four arcs of 30 points, drawn again at each of four heights. It hurts whoever touches it, along two lines. It goes off once the energy sphere of its holder is shot: the arcs burst into particles. A fence can name another one that has to be off first; until then it is inert.
 
 States (`FENCE_*`): SETUP, WAITS (for the other fence), ON, BURSTS, OFF. Vars: points 0x000, their velocities 0x780, a timer for each arc 0xF00, the other fence 0xF10, the holder 0xF14, the sound 0xF18.
 
@@ -176,7 +176,7 @@ Vars: bursts 0x00, waits to be started 0x04, timers for the spray 0x20, the burs
 
 ## Help hints (class 1348, 1 placed, no model)
 
-`Level6_UpdateHelpHints`, `struct HelpHintVars`. It watches six Gadgebots, a group of frogs, two cuboids, one commando and the Trespasser pad. It shows help texts for them. The one about the bot device comes only on a later visit, 8 to 18 seconds or more after the last, because the time of the last one is rounded down to 10 seconds. Of the two about the Taunter, to use it or to buy it, only one ever comes.
+`Level6_UpdateHelpHints`, `struct HelpHintVars`. It watches six Gadgebots, a group of frogs, two cuboids, one commando and the Trespasser pad. It shows help texts for them. The one about the bot device comes only on a later visit, 8 to 18 seconds (7 to 22 at 50 Hz) or more after the last, because the time of the last one is rounded down to 10 seconds. Of the two about the Taunter, to use it or to buy it, only one ever comes.
 
 ## Sparks on the infobot (class 1551, 1 placed, no model)
 
@@ -190,7 +190,7 @@ Vars: cuboid 0x00, yaw when shut 0x04, velocity 0x08, distance to the cuboid 0x0
 
 ## Toxic gas vent (class 911, 14 placed)
 
-`toxic_gas_vent_update`, `struct GasVentVars`. The gas hurts the hero only when he does not wear the O2 Mask. A snapper in it is hurt in any case. A vent does one of two things: it swings and blows all the time, or it stands still, blows and pauses. The escape countdown turns a group of them off when it is set up and on when the escape starts. Turning off does not stop a sound that plays, but they have not blown by then (assumed).
+`toxic_gas_vent_update`, `struct GasVentVars`. The gas hurts the hero only when they do not wear the O2 Mask. A snapper in it is hurt in any case. A vent does one of two things: it swings and blows all the time, or it stands still, blows and pauses. The escape countdown turns a group of them off when it is set up and on when the escape starts. Turning off does not stop a sound that plays, but they have not blown by then (assumed).
 
 The hits follow the gas. For a swinging vent they are four lines, bent like the cloud, because the gas farther out left earlier. For the other kind the line grows while it starts to blow.
 
@@ -214,9 +214,9 @@ Two bugs of the game (seen in game code): the first pause takes the seconds as f
 
 ## Force field (class 1035, 5 placed)
 
-`beam_barrier_update`, `struct ForceFieldVars`. A ring with a field in it. It hurts and pushes back who touches it. Its damage is 5, which kills a snapper; the hero loses 1, as from every hit. It goes out when each energy sphere holder that it is linked to has a sphere, and a linked bot door lock (class 1302) has its bot. Then the field bursts into sparks and the ring is deleted.
+`beam_barrier_update`, `struct ForceFieldVars`. A ring with a field in it. It hurts and pushes back who touches it. Its damage is 5, which kills a snapper; the hero loses 1, as from every hit. It goes out when the sphere of each energy sphere holder that it is linked to is destroyed, and a linked bot door lock (class 1302) has its bot. Then the field bursts into sparks and the ring is deleted.
 
-After three touches the player gets a help text. A field that he switched off with spheres ends that; one that a bot switched off does not.
+After three touches the player gets a help text. A field that they switched off by shooting spheres ends that; one that a bot switched off does not.
 
 The field is drawn as four strands of 30 points at nine places of the ring. All fields share the strands, so near two of them they move twice as fast (seen in game code). `blarg_draw_strand_strip`, in `vu0_quad_transform.c`, draws four strands at once, also for the electric fences: a band 0.1 wide with a texture that runs along it, in one colour for each strand that goes by its timer. It is written by hand for the VU0, like the short function in `vector_zero.c` that sets a point to 0, 0, 0, 1.
 
@@ -228,7 +228,7 @@ States (`FORCE_FIELD_*`): SETUP, ON, BURSTS, GONE. Vars: four sources 0x00 (-1 n
 
 It moves in three stages that overlap: 20 pairs of plates (class 1029) slide out, then plates and posts (class 1030) fold by 90 degrees one after the other, then the posts turn by another 90. A bug of the game: the last sound of the posts on one side goes by the angle of the other side.
 
-States (`DRAWBRIDGE_*`): SETUP, WAITS, UNUSED, FADES_OUT, EXTENDS, FADES_BACK, DONE. Vars: camera cuboids 0x60, fade 0x6C, plates 0x70 and 0xC0, posts 0x110 and 0x138.
+States (`DRAWBRIDGE_*`): SETUP, WAITS, STATE_2, FADES_OUT, EXTENDS, FADES_BACK, DONE. Vars: camera cuboids 0x60, fade 0x6C, plates 0x70 and 0xC0, posts 0x110 and 0x138.
 
 ## Split door (class 1054, 9 placed)
 
@@ -247,11 +247,11 @@ Vars: cuboid 0x00, mode 0x04, velocities 0x08, 0x0C, 0x44 and 0x48, shut place 0
 | Who | Question | What happens |
 |---|---|---|
 | Ratchet without the O2 Mask | send Clank outside | the player becomes Clank |
-| Ratchet with it, inside | explore outside | he goes himself and wears the mask |
-| Ratchet with it, outside | return to the docking bay | he comes back in |
+| Ratchet with it, inside | explore outside | they go themselves and wear the mask |
+| Ratchet with it, outside | return to the docking bay | they come back in |
 | Clank | return to Ratchet | the player is Ratchet again; with the Hydrodisplacer scene 3 plays once |
 
-Each time the picture goes black, he is put to the other door of the room, and that one opens while the other shuts. The lift itself asks nothing: it goes down or up when he steps on it, and comes by itself when he is at the other end within 24 units. It goes only once more after he stepped off.
+Each time the picture goes black, they are put to the other door of the room, and that one opens while the other shuts. The lift itself asks nothing: it goes down or up when they step on it, and comes by itself when they are at the other end within 24 units. It goes only once more after they stepped off.
 
 States (`LIFT_*`): SETUP, NEW, AFTER_SCENE, AT_TOP, AT_BOTTOM, GOES_DOWN, GOES_UP, ARRIVED_AT_TOP, ARRIVED_AT_BOTTOM.
 
@@ -263,7 +263,7 @@ States (`LIFT_*`): SETUP, NEW, AFTER_SCENE, AT_TOP, AT_BOTTOM, GOES_DOWN, GOES_U
 | 0x70 | cuboid of the question |
 | 0x78 | cuboid with both heights: its middle and its upper face |
 | 0x7C, 0x80 | cuboids of the hero inside and outside |
-| 0x84, 0x94 | he is outside; Ratchet puts his mask on (`wears_mask`, set for Clank too when the lift comes down to him) |
+| 0x84, 0x94 | they are outside; Ratchet puts their mask on (`wears_mask`, set for Clank too when the lift comes down to them) |
 | 0x8C, 0x90 | velocity, timer |
 | 0x9C | glow |
 

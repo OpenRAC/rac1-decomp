@@ -7,7 +7,7 @@
 
 extern char aridia_camera_pos[];
 extern char *aridia_paths[];
-extern float aridia_player_camera_yaw;
-extern int aridia_usage_event_timer SDATA(aridia_usage_event_timer);
+extern float aridia_camera_yaw;
+extern int aridia_look_stat_timer SDATA(aridia_look_stat_timer);
 
 #endif /* DATA_LEVEL_02_H */

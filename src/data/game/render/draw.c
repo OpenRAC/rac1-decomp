@@ -38,7 +38,7 @@ u32 font_text_format[] DATA_SECTION(D_0015F108) = {
 
 int screen_tint_quad_enabled[4] DATA_SECTION(D_0015F430) = {0};
 
-short font_depth_bias[2] DATA_SECTION(D_0015F448) = {0};
+short strip_depth_bias[2] DATA_SECTION(D_0015F448) = {0};
 
 u32 screen_overlay_enabled DATA_SECTION(D_0015F44C) = 0;
 
@@ -147,7 +147,7 @@ u32 underwater_screen_tint_r DATA_SECTION(D_001611C0) =
 #include "data_inc/D_001611C0.inc"
     ;
 
-u32 water_fog_color_red DATA_SECTION(D_001611C4) =
+u32 water_fog DATA_SECTION(D_001611C4) =
 #include "data_inc/D_001611C4.inc"
     ;
 
@@ -161,7 +161,7 @@ u32 water_fog_near_intensity[] DATA_SECTION(D_001611D0) = {
 #include "data_inc/D_001611D0.inc"
 };
 
-int occl_cell_table DATA_SECTION(D_00161294) = {0};
+int water_height_boxes DATA_SECTION(D_00161294) = {0};
 
 int font_char_widths[] DATA_SECTION(D_00189EC0) = {
 #include "data_inc/D_00189EC0.inc"
@@ -185,7 +185,7 @@ s32 font_palette_colors[] DATA_SECTION(D_0018CBF8) = {
 #include "data_inc/D_0018CBF8.inc"
 };
 
-u32 view_context_field_c0[48] DATA_SECTION(D_0018CEC0) = {0};
+u32 view_context_projection[48] DATA_SECTION(D_0018CEC0) = {0};
 
 float screen_projection_focal[4] DATA_SECTION(D_0018D010) = {0};
 

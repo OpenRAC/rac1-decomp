@@ -1,7 +1,6 @@
 /* Puts the icons on the map of a level. Nine icons have fixed places; the others are at a moby of this level, or at a
    point of another one. An icon shows when its mission is open. Its label gets as narrow as it can be without one
    more line. With center_on_hero the map moves to the hero.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons. */
 void update_map_icons(s32 level, s32 center_on_hero) {
     char text[128];
@@ -64,15 +63,15 @@ void update_map_icons(s32 level, s32 center_on_hero) {
                 icon->y = 0.72265625f;
             } else {
                 if (level == g_current_level_index) {
-                    if (menu_action_messages[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->pos.x,
-                                            menu_action_messages[icon->id]->pos.y);
-                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->rot.z;
+                    if (map_point_mobys[icon->id] != 0) {
+                        world_to_map_coords(&icon->x, &icon->y, level, map_point_mobys[icon->id]->pos.x,
+                                            map_point_mobys[icon->id]->pos.y);
+                        level_map_selection.icons[i].angle = map_point_mobys[icon->id]->rot.z;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
-                                        map_points_by_name[icon->id].y);
-                    level_map_selection.icons[i].angle = map_points_by_name[icon->id].angle;
+                    world_to_map_coords(&icon->x, &icon->y, level, global_map_points_b[icon->id].x,
+                                        global_map_points_b[icon->id].y);
+                    level_map_selection.icons[i].angle = global_map_points_b[icon->id].angle;
                 }
             }
             i++;

@@ -42,7 +42,7 @@ extern Hero g_hero;
 extern int g_current_level_index MACRO_ADDR;
 
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it: water, magnet, ice, slippery and so on.
-   Then the states that such ground starts, as sinking, burning and falling to death. */
+   Then the states that such ground starts, as sliding, sinking, burning and freezing. */
 void l05_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 5
 #include "overlays/shared/hero_features.h"
@@ -68,8 +68,8 @@ void l05_update_hero_ground_contact_and_surface_slopes(void) {
 
 extern float frame_scale MACRO_ADDR;
 
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the last call, it then moves them by one radius that way. */
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the last call, it then moves them by one radius that way. */
 int l05_resolve_hero_current_position_collisions(int tries) {
 #define HERO_LEVEL 5
 #include "overlays/shared/hero_features.h"
@@ -83,9 +83,10 @@ extern float g_frame_time MACRO_ADDR;
 
 extern void l05_update_hero_ground_contact_and_surface_slopes(void);
 
-/* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
-   and puts them on the ground. Then it measures how far they really went (resolved_velocity, full_speed, move_slope
-   and so on). */
+/* Moves the hero by their velocity, and then by the platform they stand on. After the last of these steps it pushes
+   them out of walls and puts them on the ground. Between the two steps it measures what was left of the velocity
+   (resolved_velocity, full_speed, flat_speed, forward_speed), and at the end how far they really went (displacement,
+   move_slope). */
 void l05_apply_hero_motion_and_resolve_collisions(void) {
 #define HERO_LEVEL 5
 #include "overlays/shared/hero_features.h"

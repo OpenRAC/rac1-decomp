@@ -1,6 +1,6 @@
 extern float D_E1_L18_001DFAD0[4][4];
 /* The PAL v1.00 version: the same as the shared one, in src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c, but for
-   the address of veldin2_streak_quad_corners. */
+   the address of deplanetizer_beam_quad_corners. */
 void draw_deplanetizer_beam(Moby *gun) {
     WorldQuad quad;
     float to_level[4][4];

@@ -68,7 +68,7 @@ and sweeps only from where it stands. In a fallen stage it has no attack.
 | 5 | `CHASES` | runs after the target, can throw balls while it runs |
 | 6 | `LEAVES_PIT` | the same code as chase, right after climbing out |
 | 7 | `TURNS` | turns on the spot, then goes back to the state it had |
-| 8 | `SUCKS` | pulls the hero in, holds and spins him, and shakes ammo out of him |
+| 8 | `SUCKS` | pulls the hero in, holds and spins them, and shakes ammo out of them |
 | 9 | `BREAKS_PILLAR` | a spinning cone at the pillar the hero stands on, which breaks |
 | 10 | `DIES` | explodes, shows the Infobot |
 | 11 | `IS_HURT` | roars; then goes to 9 when the hero is on a pillar, else to 1 |
@@ -80,7 +80,7 @@ and sweeps only from where it stands. In a fallen stage it has no attack.
 | 17 | `STATE_17` | nothing |
 
 How the attacks hurt (code). A ball bursts where it lands, with a damage of 1 and a radius of 2. A shock wave does 1 to
-the hero when it passes him and he is not above it. The sweep beam itself does nothing, but the fires that it lights
+the hero when it passes them and they are not above it. The sweep beam itself does nothing, but the fires that it lights
 glow for 45 ticks and then do 1 to a hero who is closer than 0.3. The suction beam does no damage. The cone does none to
 the hero either, but the pillar explodes, with a damage of 1 and a radius of 3.
 
@@ -91,7 +91,7 @@ The sweep follows a line on the ground: from 8 towards the boss and 4 to the sid
 boss and 8 to the side that the target faces. The line is moved so that its middle is where the hero will be in 40 ticks
 (code).
 
-It starts a chase when the hero is more than 8 away (6 while it already chases). After it has
+It starts a chase when the hero is more than 8 away (6 while it already chases, or in a shielded stage). After it has
 arrived or its way is blocked it stands for 90 ticks before it tries again.
 
 ### Suction attack
@@ -100,14 +100,14 @@ The beam is a copy of the Suck Cannon's beam (code: `suck_beam_build`, `suck_bea
 `stop_suck_cannon_suction_effect` have the same steps). It has 10 points with 20 corners each and up to 200 sparks. It
 is only for the hero, less than 30 away and within 80 degrees.
 
-When the end of the beam is closer than 0.6 to him, he is caught. He then loses ammo, weapon by weapon, in drops of an
-eighth of what he has of that weapon, but at least `ItemDef.min_ammo_drop`.
+When the end of the beam is closer than 0.6 to them, they are caught. They then lose ammo, weapon by weapon, in drops of an
+eighth of what they have of that weapon, but at least `ItemDef.min_ammo_drop`.
 The first drop of a weapon also has what is left over, and there is one drop a frame, so each weapon is empty after 8.
-The ammo lands along path 34, and he can pick it up again.
+The ammo lands along path 34, and they can pick it up again.
 
 ### Bridges and pits
 
-There are three pits. Over them lie 16 plates (class 1069, `bridge_plate_update`). A plate shakes when
+There are three pits. Over them lie 16 plates (class 1069, `bridge_plate_update`). A plate tips by up to a degree when
 the boss stands on it. The middle plate pulls the boss to its centre, makes its whole group fall, and puts the boss in
 state 12 with the number of the pit (code).
 
@@ -171,12 +171,12 @@ PAL v1.00 and US test the result of the walk with `== 2`, later versions with `&
 
 ## Homing mine
 
-It spins in place. It wakes when the hero or a Decoy is less than 8 away, or a Taunter less than 20 away and 3 up or
+It spins in place. It wakes when the hero or a Decoy is (or a Morph-o-Ray chicken) less than 8 away, or a Taunter less than 20 away and 3 up or
 down. It then flies at the hero, or at a Decoy or a Morph-o-Ray chicken that is nearer than 8, at up to 6 a second. It
 does not fly at the Taunter. In the first 14 ticks it also rises and sinks. It wakes the other mines of its group, when
 it has one; none of the placed mines does (data).
 
-It explodes when it is hit, touches something, or after 600 ticks. More than 64 from its place it goes away without an
+It explodes when it is hit, touches a moby, or after 600 ticks; the level only pushes it back. More than 64 from its place it goes away without an
 explosion.
 
 Pvars: `MobyTargetInfo` 0x20 (Taunter 0x38), place 0x60, speed 0x70, group to wake 0x74, time left 0x78, rise or sink
@@ -231,7 +231,7 @@ is so for all that are placed.
 
 - The rest of the boss's pvars 0xD0 to 0xFF: numbers are there, no reader was found. 0x26 (written by several mobys when a hit makes them flash), `ammo_path_length`,
   `suction_cooldown`, `chase_speed` and `start_waypoint` are only written.
-- The two fields of `Hero` that are written while he is caught: the place and direction he is held in (assumed).
+- The two fields of `Hero` that are written while they are caught: the place and direction they are held in (assumed).
 - `snagglebeast_start_cleared_word`: set to 0 at the start, no reader found.
 - What mobys 867, 869 and 1045 are.
 - Names for 1046, 1049, 1069 and 1113 to 1116. The names here say what they do, no text in the game names them.

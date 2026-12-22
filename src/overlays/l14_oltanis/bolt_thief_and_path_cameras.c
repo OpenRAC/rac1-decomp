@@ -8,7 +8,7 @@
      1260   textured_grid_update_l14  draws the textured grid far below the city
      1352   swing_targets_lift_update  brings the Swingshot targets up when a button is pressed
      1354   morphoray_pickup_update            the Morph-o-Ray that lies there
-     1395   unfolding_column_update            bridge that unfolds when a button is pressed
+     1395   unfolding_column_update            column that unfolds when a button is pressed
      1396   (none here)                        its pivot
      1397   unfolding_column_piece_update      one of its six pieces
      1416   floor_button_update_l14            button on the floor
@@ -17,7 +17,7 @@
      1559   street_light_skill_point_update        the skill point for the street lights, and sparks in scenes 3 to 5
 
    The rest are the two cameras of the grind race: camera 20 flies along the rails before it, camera 21 follows the hero
-   and sends the rail robots off.
+   and lets the rail robots shoot.
 
    Times are in ticks of 1/60 second; scale_ticks makes frames of them. The numbers after the declarations are the
    values in the PAL game. */
@@ -85,11 +85,14 @@
 #include "pvars/floor_button.h"
 #include "pvars/swing_target.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
+#include "overlays/shared/textured_grid.h"
 
 extern Hero g_hero;
 extern char hero_pos[]; /* Hero.motion.pos */
 extern Moby *oltanis_mobys MACRO_ADDR;
-extern LevelPath *l14_paths[];
+extern LevelPath *oltanis_paths[];
 extern LevelCuboid *l14_cuboids MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 extern int oltanis_game_mode MACRO_ADDR; /* enum GameMode */
@@ -111,9 +114,9 @@ extern float rocket_exhaust_side SDATA(rocket_exhaust_side); /* 0 */
 extern float rocket_exhaust_up SDATA(rocket_exhaust_up); /* 0 */
 extern float rocket_exhaust_ring_forward SDATA(rocket_exhaust_ring_forward); /* 0.25 */
 extern float rocket_exhaust_smoke_forward SDATA(rocket_exhaust_smoke_forward); /* -0.5 */
-extern int rocket_exhaust_color SDATA(rocket_exhaust_color); /* a light blue */
+extern int rocket_exhaust_color SDATA(rocket_exhaust_color); /* orange */
 
-/* What comes out of the engine of the rocket in each frame: two short blue lights, three white ones that turn against
+/* What comes out of the engine of the rocket in each frame: two short orange lights, three white ones that turn against
    each other and last 2, 4 and 8 ticks, and mostly also a grey puff of smoke that lasts a second. The fighters have
    nearly the same (spawn_enemy_fighter_exhaust, wind_lightning_and_taxi.c). */
 void spawn_statue_rocket_exhaust(Moby *moby) {
@@ -219,7 +222,7 @@ typedef struct MineBotVars {
     Knockback knockback; /* 0x70 */
     s32 seg; /* 0xD0 the piece of the path it is on */
     f32 along; /* 0xD4 and how far on that */
-    s32 fly_path; /* 0xD8 row of l14_paths: the way in */
+    s32 fly_path; /* 0xD8 row of oltanis_paths: the way in */
     s32 exit_path; /* 0xDC the way out */
     s32 wake_cuboid; /* 0xE0 */
     Vec3f velocity; /* 0xE4 of the spring that moves it */
@@ -298,7 +301,7 @@ void minebot_update_l14(Moby *m) {
                     DeleteMoby(m);
                     return;
                 }
-                if (l14_paths[vars->fly_path]->count == 0) {
+                if (oltanis_paths[vars->fly_path]->count == 0) {
                     STUB_printf(minebot_empty_fly_path_msg, (short)m->save_id);
                     DeleteMoby(m);
                     return;
@@ -309,7 +312,7 @@ void minebot_update_l14(Moby *m) {
                         DeleteMoby(m);
                         return;
                     }
-                    if (l14_paths[vars->exit_path]->count == 0) {
+                    if (oltanis_paths[vars->exit_path]->count == 0) {
                         STUB_printf(minebot_empty_exit_path_msg, (short)m->save_id);
                         DeleteMoby(m);
                         return;
@@ -360,7 +363,7 @@ void minebot_update_l14(Moby *m) {
             break;
         case MINEBOT_DROPS_MINE: {
             MineBotVars *vars = (MineBotVars *)m->pvars; /* KEPT: once more; without it the code is 4 bytes shorter */
-            LevelPath *path = l14_paths[vars->fly_path];
+            LevelPath *path = oltanis_paths[vars->fly_path];
             float goal[4];
             float zero;
 
@@ -401,7 +404,7 @@ void minebot_update_l14(Moby *m) {
                 vars->along = 0.0f;
                 vars->seg = 0;
                 vars->turn_vel = vars->velocity.x = vars->velocity.y = vars->velocity.z = vars->along;
-                path = l14_paths[vars->fly_path];
+                path = oltanis_paths[vars->fly_path];
                 qcopy(&m->pos, &path->points[0]);
                 m->rot.z = fast_atan2(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
             } else {
@@ -439,9 +442,9 @@ int move_minebot(struct Moby *moby) {
         step = vars->speed * g_frame_time;
     }
     if (moby->state == MINEBOT_GOES) {
-        path = l14_paths[vars->exit_path];
+        path = oltanis_paths[vars->exit_path];
     } else {
-        path = l14_paths[vars->fly_path];
+        path = oltanis_paths[vars->fly_path];
     }
     at_end = sample_path(path, goal, &vars->seg, &vars->along, 0, step);
     Spring(&moby->pos.x, &vars->velocity.x, goal[0], minebot_spring_stiffness, minebot_spring_damping, 0.0f);
@@ -487,7 +490,7 @@ typedef struct Level14Flags {
     u8 collected[1]; /* of each Moby.save_id: gone in this visit */
 } Level14Flags;
 
-extern Level14Flags oltanis_collected_flags_base;
+extern Level14Flags oltanis_checkpoint_level_state;
 extern char oltanis_sam_dialogue_name[];
 extern CutsceneState oltanis_cutscene_state;
 extern unsigned char gCheats[] MACRO_ADDR;
@@ -510,7 +513,7 @@ void sam_update(Moby *m) {
         case SAM_STARTS: {
             unsigned short save_id;
             if (gemlik_available[2] != 0 ||
-                oltanis_collected_flags_base.collected[(short)(save_id = m->save_id)] != 0 ||
+                oltanis_checkpoint_level_state.collected[(short)(save_id = m->save_id)] != 0 ||
                 (KILLED_BITS(save_id) >> (save_id & 0x1F)) & 1 || vars->checkpoint_cuboid == -1 ||
                 vars->after_cuboid == -1) {
                 DeleteMoby(m);
@@ -539,7 +542,7 @@ void sam_update(Moby *m) {
                 LevelCuboid *place = &l14_cuboids[vars->after_cuboid];
                 scene->moves_hero = 1;
                 qcopy(&scene->hero_pos, &place->pos);
-                clear_u64_value(&scene->hero_rot);
+                clear_vector(&scene->hero_rot);
                 scene->hero_rot.f[2] = place->rot.f[2];
                 m->state = SAM_TALKS;
             }
@@ -555,7 +558,7 @@ void sam_update(Moby *m) {
             unlock_planet(LEVEL_QUARTU);
             queue_planet_unlock_message(LEVEL_QUARTU);
             KILLED_BITS(m->save_id) |= 1 << (m->save_id & 0x1F);
-            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+            oltanis_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
             memcard_Save(0, -1);
             /* fall through */
         case SAM_GOES:
@@ -588,7 +591,7 @@ void sam_update(Moby *m) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
+                vars->look_timer = truncate_float_to_s32(scale_frames(ticks));
                 yaw = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&vars->look_place, 6.0f, yaw, pitch);
@@ -656,13 +659,13 @@ typedef struct Rgb {
 
 extern CollisionHit oltanis_coll_hit;
 extern Moby *oltanis_coll_hit_moby __attribute__((section(".data"))); /* oltanis_coll_hit.moby */
-extern int oltanis_spark_trail_ticks SDATA(oltanis_spark_trail_ticks); /* 12 */
-extern float oltanis_spark_contact_radius SDATA(oltanis_spark_contact_radius); /* 0.208 */
-extern float oltanis_spark_min_speed SDATA(oltanis_spark_min_speed); /* 0.2 m/s */
-extern float oltanis_spark_roll_slowdown SDATA(oltanis_spark_roll_slowdown); /* 0.96 in each frame */
-extern float oltanis_spark_bounce_damping SDATA(oltanis_spark_bounce_damping); /* 1/3 */
-extern float spark_first_bounce_horizontal_speed_gp SDATA(spark_first_bounce_horizontal_speed_gp); /* 6 m/s */
-extern Rgb l14_spark_rolling_fade_source_rgb;
+extern int tank_bomb_trail_ticks SDATA(tank_bomb_trail_ticks); /* 12 */
+extern float tank_bomb_contact_radius SDATA(tank_bomb_contact_radius); /* 0.208 */
+extern float tank_bomb_min_speed SDATA(tank_bomb_min_speed); /* 0.2 m/s */
+extern float tank_bomb_roll_slowdown SDATA(tank_bomb_roll_slowdown); /* 0.96 in each frame */
+extern float tank_bomb_bounce_damping SDATA(tank_bomb_bounce_damping); /* 1/3 */
+extern float tank_bomb_first_bounce_speed SDATA(tank_bomb_first_bounce_speed); /* 6 m/s */
+extern Rgb tank_bomb_roll_start_rgb;
 extern float frame_scale MACRO_ADDR;
 
 /* The bomb that a hovertank throws. It bounces three times, each time slower; when it touches the ground for the fourth
@@ -712,7 +715,7 @@ void tank_bomb_update(Moby *m) {
                     }
                     puff = spawn_drifting_glow_particle(
                         &offset, 0.025f, one, one, spin, oltanis_zero_vector,
-                        ((((float)vars->trail_timer) / IntToFloat(scale_ticks(oltanis_spark_trail_ticks))) * 45000.0f) +
+                        ((((float)vars->trail_timer) / IntToFloat(scale_ticks(tank_bomb_trail_ticks))) * 45000.0f) +
                             5000.0f,
                         0x80808080);
                     if (puff != 0) {
@@ -731,10 +734,10 @@ void tank_bomb_update(Moby *m) {
             } else {
                 qcopy(&m->pos, &next.place);
             }
-            if (((coll_sphere(oltanis_spark_contact_radius, &m->pos, 0, m) != 0) &&
+            if (((coll_sphere(tank_bomb_contact_radius, &m->pos, 0, m) != 0) &&
                  ((m->state == BOMB_FALLS) || ((m->pos.z - oltanis_coll_hit.point.f[2]) < 0.0f))) &&
                 ((oltanis_coll_hit.moby == 0) || (oltanis_coll_hit.moby != vars->owner))) {
-                vec_scale_to_length(&offset, &oltanis_coll_hit.normal, oltanis_spark_contact_radius);
+                vec_scale_to_length(&offset, &oltanis_coll_hit.normal, tank_bomb_contact_radius);
                 FastVecAdd(&m->pos, &oltanis_coll_hit.point, &offset);
                 reflect_vector(&vars->velocity, &vars->velocity, &oltanis_coll_hit.normal);
                 Moby_PlaySound(1, 0, m);
@@ -742,13 +745,13 @@ void tank_bomb_update(Moby *m) {
                     m->state = BOMB_RISES;
                     if ((++vars->bounces) == 1) {
                         vec_set_length_xy(&vars->velocity, &vars->velocity,
-                                          spark_first_bounce_horizontal_speed_gp * g_frame_time);
-                        vars->velocity.z = vars->velocity.z * oltanis_spark_bounce_damping;
+                                          tank_bomb_first_bounce_speed * g_frame_time);
+                        vars->velocity.z = vars->velocity.z * tank_bomb_bounce_damping;
                     } else {
-                        FastVecScale(&from, &vars->velocity, oltanis_spark_bounce_damping);
-                        if (vector_length_xy(&from) < (oltanis_spark_min_speed * g_frame_time)) {
-                            vec_set_length_xy(&vars->velocity, &vars->velocity, oltanis_spark_min_speed * g_frame_time);
-                            vars->velocity.z *= oltanis_spark_bounce_damping;
+                        FastVecScale(&from, &vars->velocity, tank_bomb_bounce_damping);
+                        if (vector_length_xy(&from) < (tank_bomb_min_speed * g_frame_time)) {
+                            vec_set_length_xy(&vars->velocity, &vars->velocity, tank_bomb_min_speed * g_frame_time);
+                            vars->velocity.z *= tank_bomb_bounce_damping;
                         } else {
                             qcopy(&vars->velocity, &from);
                         }
@@ -761,8 +764,8 @@ void tank_bomb_update(Moby *m) {
                     m->state = BOMB_ROLLS;
                     vars->velocity.z = 0.0f;
                     length = vector_length_xy(&vars->velocity);
-                    damping = oltanis_spark_bounce_damping;
-                    min = oltanis_spark_min_speed;
+                    damping = tank_bomb_bounce_damping;
+                    min = tank_bomb_min_speed;
                     vars->velocity.w = length;
                     min *= g_frame_time;
                     vars->velocity.w *= damping;
@@ -783,13 +786,13 @@ void tank_bomb_update(Moby *m) {
             int blue;
             float slowdown;
             float min;
-            next.color = l14_spark_rolling_fade_source_rgb;
+            next.color = tank_bomb_roll_start_rgb;
             part = ((float)vars->fuse) * vars->inv_fuse;
             red = truncate_float_to_s32(((next.color.r - 255.0f) * part) + 255.0f);
             green = truncate_float_to_s32(((next.color.g - 0.0f) * part) + 0.0f);
             blue = truncate_float_to_s32(((next.color.b - 0.0f) * part) + 0.0f);
-            slowdown = ((oltanis_spark_roll_slowdown - 1.0f) * frame_scale) + 1.0f;
-            min = oltanis_spark_min_speed * g_frame_time;
+            slowdown = ((tank_bomb_roll_slowdown - 1.0f) * frame_scale) + 1.0f;
+            min = tank_bomb_min_speed * g_frame_time;
             m->glow_color = 0xFF000000;
             m->glow_color = (((blue << 16) | m->glow_color) | (green << 8)) | red;
             vars->velocity.w *= slowdown;
@@ -828,7 +831,7 @@ void tank_bomb_update(Moby *m) {
     m->rot.y = FastAddRots((((speed / (fastest - slowest)) * 7.0f) + 1.0f) * DEG_TO_RAD, m->rot.y);
 }
 
-extern float oltanis_spark_start_scale SDATA(oltanis_spark_start_scale); /* 1.3 */
+extern float tank_bomb_start_scale SDATA(tank_bomb_start_scale); /* 1.3 */
 
 /* Makes a bomb. `gravity` is what its upward speed loses in a frame. */
 Moby *create_tank_bomb(int owner, float *pos, float *velocity, int fuse, float gravity) {
@@ -844,7 +847,7 @@ Moby *create_tank_bomb(int owner, float *pos, float *velocity, int fuse, float g
         vars->owner = owner;
         qcopy(&moby->pos, pos);
         qcopy(&vars->velocity, velocity);
-        trail = oltanis_spark_trail_ticks;
+        trail = tank_bomb_trail_ticks;
         vars->velocity.w = gravity;
         vars->fuse = fuse;
         vars->trail_timer = trail;
@@ -852,7 +855,7 @@ Moby *create_tank_bomb(int owner, float *pos, float *velocity, int fuse, float g
         moby->rot.x = 0.0f;
         moby->rot.y = 0.0f;
         yaw = fast_atan2(velocity[0], velocity[1]);
-        scale = moby->scale * oltanis_spark_start_scale;
+        scale = moby->scale * tank_bomb_start_scale;
         moby->rot.z = yaw;
         moby->scale = scale;
         moby_build_matrix(moby);
@@ -873,7 +876,7 @@ void textured_grid_update_l14(Moby *moby) {
             moby->update_dist = 255;
             break;
         case MOBY_RUNS:
-            AddDrawCallback(register_audio_stream_callback, moby);
+            AddDrawCallback(draw_grid_of_level, moby);
             break;
     }
 }
@@ -912,7 +915,7 @@ void swing_targets_lift_update(Moby *moby) {
                 return;
             }
             id = (short)moby->save_id;
-            if (oltanis_collected_flags_base.collected[id] != 0) {
+            if (oltanis_checkpoint_level_state.collected[id] != 0) {
                 moby->state = TARGETS_ARE_UP;
                 return;
             }
@@ -928,7 +931,7 @@ void swing_targets_lift_update(Moby *moby) {
                 return;
             }
             level_moby_killed[g_current_level_index][(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
-            oltanis_moby_killed_bits[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+            oltanis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
             moby->state = TARGETS_COME_UP;
             vars->timer = scale_ticks(120);
             vars->inv_time = 1.0f / IntToFloat(vars->timer);
@@ -1019,7 +1022,7 @@ void draw_morph_pickup_lights(Moby *moby);
 void init_morph_pickup_lights(Moby *moby);
 
 /* The Morph-o-Ray at the end of the grind rails. It stands on end and moves around in a small circle. Every tenth frame
-   it looks whether the hero is within a metre: then he gets it, scene 6 plays, the mission is done, the game is saved
+   it looks whether the hero is within a metre: then they get it, scene 6 plays, the mission is done, the game is saved
    and a help text tells how to use it.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l14/gameplay/vendor/00300e00.c, FUN_L14_00305758. */
 void morphoray_pickup_update(struct Moby *moby) {
@@ -1375,7 +1378,7 @@ void floor_button_update_l14(struct Moby *moby) {
             vars->glow_phase = random_angle_radians();
             moby->pos.z -= 0.35f; /* into the ground, pressed or not */
             id = (s16)moby->save_id;
-            if (oltanis_collected_flags_base.collected[id] != 0 ||
+            if (oltanis_checkpoint_level_state.collected[id] != 0 ||
                 (level_moby_killed[g_current_level_index][id >> 5] >> (moby->save_id & 31) & 1) != 0 ||
                 (vars->pressed_by_mission != 0 &&
                  saved_mission_state[moby->mission + g_current_level_index * 16] == MISSION_DONE)) {
@@ -1385,15 +1388,15 @@ void floor_button_update_l14(struct Moby *moby) {
                 wall = vars->wall_path;
                 if (wall != -1) {
                     i = 0;
-                    if (l14_paths[wall]->count > 0) {
+                    if (oltanis_paths[wall]->count > 0) {
                         do {
-                            path = PATH_FROM_POINT(l14_paths[wall], i);
+                            path = PATH_FROM_POINT(oltanis_paths[wall], i);
                             if (path->points[0].w == vars->wall_mark) {
                                 path->points[0].w = 0.0f;
                             }
                             wall = vars->wall_path;
                             i++;
-                        } while (i < l14_paths[wall]->count);
+                        } while (i < oltanis_paths[wall]->count);
                     }
                 }
             } else {
@@ -1415,7 +1418,7 @@ void floor_button_update_l14(struct Moby *moby) {
             if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0) {
                 id = (s16)moby->save_id;
                 level_moby_killed[g_current_level_index][id >> 5] |= 1 << (moby->save_id & 31);
-                oltanis_moby_killed_bits[(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
+                oltanis_moby_killed[(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
                 moby->state = FLOOR_BUTTON_IS_PRESSED;
                 moby->command = BUTTON_PRESSED;
                 moby->glow_color = BUTTON_GREEN;
@@ -1423,15 +1426,15 @@ void floor_button_update_l14(struct Moby *moby) {
                 wall = vars->wall_path;
                 if (wall != -1) {
                     i = 0;
-                    if (l14_paths[wall]->count > 0) {
+                    if (oltanis_paths[wall]->count > 0) {
                         do {
-                            path = PATH_FROM_POINT(l14_paths[wall], i);
+                            path = PATH_FROM_POINT(oltanis_paths[wall], i);
                             if (path->points[0].w == vars->wall_mark) {
                                 path->points[0].w = 0.0f;
                             }
                             wall = vars->wall_path;
                             i++;
-                        } while (i < l14_paths[wall]->count);
+                        } while (i < oltanis_paths[wall]->count);
                     }
                 }
             }
@@ -1447,7 +1450,7 @@ typedef struct FlyingCarVars {
     ColorFade fade; /* 0x60 */
     s32 seg; /* 0x70 the piece of the path it is on */
     f32 along; /* 0x74 and how far on that */
-    s32 path; /* 0x78 row of l14_paths */
+    s32 path; /* 0x78 row of oltanis_paths */
     s32 voice; /* 0x7C the engine, -1 none */
     Vec3f velocity; /* 0x80 of the spring that moves it */
     s16 away_timer; /* 0x8C until it comes back after it was destroyed */
@@ -1467,7 +1470,7 @@ typedef struct FlyingCarVars {
     f32 roll_phase; /* 0xC0 */
     s32 start_cuboid; /* 0xC4 it comes when the hero is in it; < 0: it is there from the start */
     f32 speed; /* 0xC8 metres per second */
-    s32 release_timer; /* 0xCC the target takes nobody again until this is 0 */
+    s32 release_timer; /* 0xCC until this is 0 the target takes nobody from more than 2 m away */
     Manip hides_joint; /* 0xD0 makes a joint of it too small to see */
 } FlyingCarVars;
 typedef char flying_car_vars_size[(0x110 == sizeof(FlyingCarVars)) ? 1 : -1];
@@ -1482,15 +1485,16 @@ extern float flying_car_swing_b SDATA(D_L14_00162364); /* 0.05 */
 extern float flying_car_swing_c SDATA(D_L14_00162368); /* 0.025 */
 
 /* KEPT: with the arguments in the order of the header the code of the call has another order */
-extern void SpawnExplosionFx_r(void *, void *, float, float, int) __asm__("func_L00_00260108");
+extern void spawn_small_explosion_r(void *, void *, float, float, int) __asm__("func_L00_00260108");
 /* KEPT: with the readable names the calls come out in another order (they are defined below) */
 extern void initialize_flying_car_path_r(void *) __asm__("func_L14_00308998");
 extern int move_flying_car(struct Moby *moby);
 extern void follow_car_with_swing_camera(Moby *car);
 
 /* Car of the traffic over the city. A Swingshot target (moby 758 or 803) hangs 3 m under it, so that the hero can ride
-   with it. After he let go of the target, it is not to be used for 30 ticks. The car waits hidden until the hero is in
-   its cuboid. A blast destroys it, and so does the end of its path; it comes back after 500 ticks, where it started. */
+   with it. For 30 ticks after they let go of the target, it can only be used from within 2 m. The car waits hidden
+   until the hero is in its cuboid. A blast or a weapon of the hero (HIT_STRONG) destroys it, and so does the end of its
+   path; it comes back after 500 ticks, where it started. */
 void flying_car_update(Moby *m) {
     FlyingCarVars *vars = (FlyingCarVars *)m->pvars;
     Vec4A offset;
@@ -1500,7 +1504,7 @@ void flying_car_update(Moby *m) {
     m->hit_slot = MOBY_NO_HIT;
     if (hit && m->state != CAR_IS_GONE) {
         m->state = CAR_IS_GONE;
-        SpawnExplosionFx_r(m, &m->pos, 5.0f, 13.0f, -1);
+        spawn_small_explosion_r(m, &m->pos, 5.0f, 13.0f, -1);
         m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         m->collision = 0;
         if (vars->target >= 0) {
@@ -1518,7 +1522,7 @@ void flying_car_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (l14_paths[vars->path]->count == 0) {
+            if (oltanis_paths[vars->path]->count == 0) {
                 STUB_printf(flying_car_path_unset_msg, (short)m->save_id);
                 DeleteMoby(m);
                 return;
@@ -1601,7 +1605,7 @@ void flying_car_update(Moby *m) {
             break;
         case CAR_IS_GONE:
             if (FastDecTimer(&vars->away_timer)) {
-                LevelPath *path = l14_paths[vars->path];
+                LevelPath *path = oltanis_paths[vars->path];
                 set_moby_color(m, vars->fade.normal[0], vars->fade.normal[1], vars->fade.normal[2]);
                 m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 m->collision = m->pclass->collision;
@@ -1643,7 +1647,7 @@ void flying_car_update(Moby *m) {
 /* Works out how long the pieces of its path are, and puts the car at the start. */
 void initialize_flying_car_path(Moby *moby) {
     FlyingCarVars *vars = (FlyingCarVars *)moby->pvars;
-    LevelPath *path = l14_paths[vars->path];
+    LevelPath *path = oltanis_paths[vars->path];
     int i;
     for (i = 0; i < path->count; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
@@ -1680,10 +1684,10 @@ int move_flying_car(struct Moby *moby) {
     int at_end;
     int voice;
 
-    at_end = sample_path(l14_paths[vars->path], goal, &vars->seg, &vars->along, vars->path_loops,
+    at_end = sample_path(oltanis_paths[vars->path], goal, &vars->seg, &vars->along, vars->path_loops,
                          vars->speed * g_frame_time);
     if ((vars->path_loops == 0 && at_end != 0) || moby->pos.z <= flying_car_burst_height_threshold_gp) {
-        SpawnExplosionFx_r(moby, &moby->pos, 5.0f, 13.0f, -1);
+        spawn_small_explosion_r(moby, &moby->pos, 5.0f, 13.0f, -1);
         moby->state = CAR_IS_GONE;
         moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         moby->collision = 0;
@@ -1772,7 +1776,7 @@ void level_effects_update(Moby *moby) {
             moby->update_dist = 255;
             break;
         case MOBY_RUNS:
-            AddDrawCallback(draw_level14_textured_effect_list, moby);
+            add_draw_callback_before_shrubs(draw_level14_textured_effect_list, moby);
             break;
     }
 }
@@ -1795,7 +1799,7 @@ void street_light_skill_point_update(Moby *moby) {
         if (count_active_moby_group_members(vars->group, -1) == 0) {
             if (gSkillPoints[STREET_LIGHT_SKILL_POINT] == 0) {
                 gSkillPoints[STREET_LIGHT_SKILL_POINT] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -1848,7 +1852,7 @@ LINKER_REMNANT("asm/overlays", func_L14_003162A0);
 
 extern CameraDef *oltanis_camera_descriptors MACRO_ADDR;
 extern CameraSystem l14_camera;
-extern ViewParams l14_camera_projection_state;
+extern ViewParams oltanis_view_params;
 
 /* Starts the camera that flies along the rails before the grind race: measures both paths, keeps the points that set a
    field of view, takes over the current view, and puts the hero at the start. */
@@ -1881,10 +1885,10 @@ void start_race_intro_camera(Camera *cam) {
         zoom->point[k] = -1;
     }
 
-    zoom->old_fov = fast_atan2(1.0f, l14_camera_projection_state.tan_half_fov) * 2.0f;
+    zoom->old_fov = fast_atan2(1.0f, oltanis_view_params.tan_half_fov) * 2.0f;
 
     if (info->path >= 0) {
-        path = l14_paths[info->path];
+        path = oltanis_paths[info->path];
         k = 0;
         for (i = 0; i < path->count; i = next) {
             /* Until now w is a field of view. */
@@ -1909,7 +1913,7 @@ void start_race_intro_camera(Camera *cam) {
     }
 
     if (info->look_path >= 0) {
-        path = l14_paths[info->look_path];
+        path = oltanis_paths[info->look_path];
         for (i = 0; i < path->count;) {
             int after = i + 1;
             length = fast_vec_dist(&path->points[i], &path->points[after % path->count]);
@@ -1926,11 +1930,11 @@ void start_race_intro_camera(Camera *cam) {
     state = (PathCameraState *)cam->state_buf;
     state->spring[0].stiffness = stiffness;
     state->spring[0].damping = damping;
-    clear_u64_value(state->spring[0].vel);
+    clear_vector(state->spring[0].vel);
     state = (PathCameraState *)cam->state_buf;
     state->spring[1].stiffness = stiffness;
     state->spring[1].damping = damping;
-    clear_u64_value(state->spring[1].vel);
+    clear_vector(state->spring[1].vel);
 
     before = l14_camera.previous;
     qcopy(&cam->pos, &before->pos);
@@ -1944,9 +1948,9 @@ void start_race_intro_camera(Camera *cam) {
     place_hero(&place->pos, rot, HERO_STATE_STAND_STILL, 0);
 }
 
-extern s32 path_camera_active MACRO_ADDR;
-extern char path_camera_target_offset_basis[];
-extern float oltanis_player_camera_field_258; /* CameraSystem.blend: how fast it goes on to the next camera (assumed) */
+extern s32 oltanis_letterbox_enabled MACRO_ADDR;
+extern char oltanis_camera_matrix[];
+extern float oltanis_camera_fade_rate; /* CameraFollow.fade_rate: how much of the black goes away in each frame */
 extern float hero_gravity_dir[]; /* Hero.gravity_dir */
 
 /* Flies the camera before the race along its path, looking at a moby or along the second path, and changes the field of
@@ -1971,9 +1975,9 @@ void update_race_intro_camera(Camera *cam) {
     int i;
 
     if (run->stage == PATH_CAMERA_START) {
-        LevelPath *way = l14_paths[info->path];
-        LevelPath *look = l14_paths[info->look_path];
-        path_camera_active = 1;
+        LevelPath *way = oltanis_paths[info->path];
+        LevelPath *look = oltanis_paths[info->look_path];
+        oltanis_letterbox_enabled = 1;
         run->stage = PATH_CAMERA_FLY;
         qcopy(&cam->pos, &way->points[0]);
         if (info->look_moby >= 0) {
@@ -1983,7 +1987,7 @@ void update_race_intro_camera(Camera *cam) {
             t[1] = offset[1];
             t[2] = offset[2];
             t[3] = 0.0f;
-            transform_vector_by_basis(t, t, path_camera_target_offset_basis);
+            transform_vector_by_basis(t, t, oltanis_camera_matrix);
             FastVecAdd(u, &moby->pos, t);
             FastVecSub(dir, u, &cam->pos);
         } else {
@@ -1996,7 +2000,7 @@ void update_race_intro_camera(Camera *cam) {
         FastVecCross(&cam->basis[2], &cam->basis[1], &cam->basis[0]);
         return;
     }
-    path = l14_paths[info->path];
+    path = oltanis_paths[info->path];
     qcopy(dir, &cam->pos);
     done = sample_path(path, &cam->pos.x, &run->segment, &run->segment_dist, 0, info->speed * g_frame_time);
     if (run->timer != 0 && FastDecTimer(&run->timer) != 0) {
@@ -2009,12 +2013,13 @@ void update_race_intro_camera(Camera *cam) {
         float half_fov = zoom->old_fov * 0.5f;
         LevelPath *rail;
         Moby *mobys;
-        l14_camera_projection_state.tan_half_fov = FastSin(half_fov) / FastCos(half_fov);
+        oltanis_view_params.tan_half_fov = FastSin(half_fov) / FastCos(half_fov);
         UpdateViewContext();
-        oltanis_player_camera_field_258 = 0.25f;
+        oltanis_camera_fade_rate = 0.25f;
         cam->transition_state = CAMERA_TRANSITION_CUT;
-        path_camera_active = 0;
-        /* Start the race: send the racers to the hero's rail, and look along it from 10 further on. */
+        oltanis_letterbox_enabled = 0;
+        /* Start the race: the racers go 9 m behind the hero, each on its own rail. Look back at the hero from 10 m
+           further on. */
         mobys = oltanis_mobys;
         start_rail_race(&mobys[info->racer_moby]);
         rail = (LevelPath *)g_hero.rail_spline;
@@ -2051,7 +2056,7 @@ void update_race_intro_camera(Camera *cam) {
                 total += path->points[n].w;
             }
             half_fov = cosine_interpolate(zoom->fov[i], zoom->fov[i + 1], flown / total) * DEG_TO_RAD * 0.5f;
-            l14_camera_projection_state.tan_half_fov = FastSin(half_fov) / FastCos(half_fov);
+            oltanis_view_params.tan_half_fov = FastSin(half_fov) / FastCos(half_fov);
             UpdateViewContext();
         }
     }
@@ -2063,11 +2068,11 @@ void update_race_intro_camera(Camera *cam) {
         u[1] = offset[1];
         u[2] = offset[2];
         u[3] = 0.0f;
-        transform_vector_by_basis(u, u, path_camera_target_offset_basis);
+        transform_vector_by_basis(u, u, oltanis_camera_matrix);
         FastVecAdd(v, &moby->pos, u);
         FastVecSub(t, v, &cam->pos);
     } else {
-        LevelPath *look = l14_paths[info->look_path];
+        LevelPath *look = oltanis_paths[info->look_path];
         look_seg = 0;
         look_along = 0.0f;
         sample_path(look, u, &look_seg, &look_along, 0, run->dist / run->path_length * run->look_path_length);
@@ -2112,7 +2117,7 @@ int check_race_intro_camera(Camera *cam, Camera *now) {
 #define RAIL_POINTS 1000
 #define RACE_KEYS 40
 
-extern LevelRail *race_paths MACRO_ADDR;
+extern LevelRail *oltanis_rails MACRO_ADDR;
 /* For each rail: how far its points are from the start */
 extern float race_rail_distances[][RAIL_POINTS];
 extern RaceCameraKey race_camera_keys[];
@@ -2138,7 +2143,7 @@ void start_race_camera(Camera *cam) {
     float yaw;
     int i;
 
-    paths = race_paths;
+    paths = oltanis_rails;
     info->stage = RACE_CAMERA_RUNS;
     info->racer_event = 0;
     info->lean_event = 0;
@@ -2149,14 +2154,14 @@ void start_race_camera(Camera *cam) {
         sum += path->points[i].w;
     }
     race_rail_distances[0][i] = sum;
-    path = (LevelPath *)race_paths[info->rails[1]].spline;
+    path = (LevelPath *)oltanis_rails[info->rails[1]].spline;
     sum = 0.0f;
     for (i = 0; i < path->count - 1; i++) {
         race_rail_distances[1][i] = sum;
         sum += path->points[i].w;
     }
     race_rail_distances[1][i] = sum;
-    path = (LevelPath *)race_paths[info->rails[2]].spline;
+    path = (LevelPath *)oltanis_rails[info->rails[2]].spline;
     sum = 0.0f;
     for (i = 0; i < path->count - 1; i++) {
         race_rail_distances[2][i] = sum;
@@ -2209,7 +2214,7 @@ void start_race_camera(Camera *cam) {
    */
 typedef struct RacerOrders {
     u8 pad_00[96];
-    s32 rail; /* 0x60 row of race_paths */
+    s32 rail; /* 0x60 row of oltanis_rails */
     u8 pad_64[356];
     s32 fire_delay; /* 0x1C8 */
 } RacerOrders;
@@ -2218,7 +2223,8 @@ typedef struct RacerOrders {
 #define RACER_FIRES 1
 #define RACER_FIRES_LATER 5 /* after fire_delay */
 
-extern int oltanis_key_cam_key_count MACRO_ADDR; /* this one, and the next three: nothing else here reads them */
+/* Only update_race_camera uses these four. The first is RaceCameraRun.frames, no number of rows. */
+extern int oltanis_key_cam_frames MACRO_ADDR;
 extern int oltanis_key_cam_key_index MACRO_ADDR;
 extern float oltanis_key_cam_yaw MACRO_ADDR;
 extern float oltanis_key_cam_path_progress MACRO_ADDR; /* 0 to 1: how much of the rail is done */
@@ -2256,8 +2262,8 @@ void update_race_camera(Camera *cam) {
     float *vel = state->vel;
     int side;
     float t;
-    float k;
-    float x;
+    float gain;
+    float goal;
     float ang;
     float a;
     float b;
@@ -2266,11 +2272,11 @@ void update_race_camera(Camera *cam) {
     float dir[4];
     float up[4];
 
-    oltanis_key_cam_key_count = state->run.frames;
+    oltanis_key_cam_frames = state->run.frames;
     oltanis_key_cam_key_index = run->key;
-    if ((struct Spline *)g_hero.rail_spline == race_paths[info->rails[0]].spline) {
+    if ((struct Spline *)g_hero.rail_spline == oltanis_rails[info->rails[0]].spline) {
         side = 0;
-    } else if ((struct Spline *)g_hero.rail_spline == race_paths[info->rails[1]].spline) {
+    } else if ((struct Spline *)g_hero.rail_spline == oltanis_rails[info->rails[1]].spline) {
         side = 1;
     } else {
         side = 2;
@@ -2290,7 +2296,7 @@ void update_race_camera(Camera *cam) {
         Moby *racer1 = &oltanis_mobys[info->mobys[1]];
         Moby *racer2 = &oltanis_mobys[info->mobys[2]];
 
-        if ((struct Spline *)g_hero.rail_spline == race_paths[((RacerOrders *)racer0->pvars)->rail].spline) {
+        if ((struct Spline *)g_hero.rail_spline == oltanis_rails[((RacerOrders *)racer0->pvars)->rail].spline) {
             racer0->command = RACER_FIRES;
             if (info->racer_event > 0) {
                 RacerOrders *orders = (RacerOrders *)racer1->pvars;
@@ -2309,7 +2315,7 @@ void update_race_camera(Camera *cam) {
                     orders->fire_delay = scale_ticks(80);
                 }
             }
-        } else if ((struct Spline *)g_hero.rail_spline == race_paths[((RacerOrders *)racer1->pvars)->rail].spline) {
+        } else if ((struct Spline *)g_hero.rail_spline == oltanis_rails[((RacerOrders *)racer1->pvars)->rail].spline) {
             racer1->command = RACER_FIRES;
             if (info->racer_event > 0) {
                 if (random_integer_below(2)) {
@@ -2395,27 +2401,27 @@ void update_race_camera(Camera *cam) {
         }
         t = num / den;
     }
-    k = path_key_camera_heading_offset_spring_gain;
-    x = interpolate_angle(race_camera_keys[run->key].pose.yaw * DEG_TO_RAD,
-                          race_camera_keys[run->key + 1].pose.yaw * DEG_TO_RAD, t);
-    pose->yaw = camera_smooth_angle(vel, pose->yaw, x, k, 0.2f, 0.0f);
-    k = path_key_camera_placement_elevation_spring_gain;
-    x = interpolate_angle(race_camera_keys[run->key].pose.elevation * DEG_TO_RAD,
-                          race_camera_keys[run->key + 1].pose.elevation * DEG_TO_RAD, t);
-    pose->elevation = camera_smooth_angle(vel + 1, pose->elevation, x, k, 0.2f, 0.0f);
+    gain = path_key_camera_heading_offset_spring_gain;
+    goal = interpolate_angle(race_camera_keys[run->key].pose.yaw * DEG_TO_RAD,
+                             race_camera_keys[run->key + 1].pose.yaw * DEG_TO_RAD, t);
+    pose->yaw = camera_smooth_angle(vel, pose->yaw, goal, gain, 0.2f, 0.0f);
+    gain = path_key_camera_placement_elevation_spring_gain;
+    goal = interpolate_angle(race_camera_keys[run->key].pose.elevation * DEG_TO_RAD,
+                             race_camera_keys[run->key + 1].pose.elevation * DEG_TO_RAD, t);
+    pose->elevation = camera_smooth_angle(vel + 1, pose->elevation, goal, gain, 0.2f, 0.0f);
     pose->distance = Cam_InterpValues(
         vel + 2, pose->distance,
         race_camera_keys[run->key].pose.distance +
             (race_camera_keys[run->key + 1].pose.distance - race_camera_keys[run->key].pose.distance) * t,
         path_key_camera_placement_distance_spring_gain, 0.2f, 0.0f);
-    k = path_key_camera_lateral_axis_rotation_spring_gain;
-    x = interpolate_angle(race_camera_keys[run->key].pose.tilt * DEG_TO_RAD,
-                          race_camera_keys[run->key + 1].pose.tilt * DEG_TO_RAD, t);
-    pose->tilt = camera_smooth_angle(vel + 3, pose->tilt, x, k, 0.2f, 0.0f);
-    k = path_key_camera_up_axis_rotation_spring_gain;
-    x = interpolate_angle(race_camera_keys[run->key].pose.turn * DEG_TO_RAD,
-                          race_camera_keys[run->key + 1].pose.turn * DEG_TO_RAD, t);
-    pose->turn = camera_smooth_angle(vel + 4, pose->turn, x, k, 0.2f, 0.0f);
+    gain = path_key_camera_lateral_axis_rotation_spring_gain;
+    goal = interpolate_angle(race_camera_keys[run->key].pose.tilt * DEG_TO_RAD,
+                             race_camera_keys[run->key + 1].pose.tilt * DEG_TO_RAD, t);
+    pose->tilt = camera_smooth_angle(vel + 3, pose->tilt, goal, gain, 0.2f, 0.0f);
+    gain = path_key_camera_up_axis_rotation_spring_gain;
+    goal = interpolate_angle(race_camera_keys[run->key].pose.turn * DEG_TO_RAD,
+                             race_camera_keys[run->key + 1].pose.turn * DEG_TO_RAD, t);
+    pose->turn = camera_smooth_angle(vel + 4, pose->turn, goal, gain, 0.2f, 0.0f);
     ang = FastAddRots(fast_atan2(g_hero.moby->rot_row1.x, g_hero.moby->rot_row1.y), pose->yaw);
     oltanis_key_cam_yaw = ang;
     if (side == 0) {

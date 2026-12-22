@@ -2,7 +2,7 @@
    hero_move_state_velocity, for every level: see hero_features.h. */
     Vec4 push;
     f32 speed;
-    f32 turn;
+    f32 amount; /* a speed in the high jump, an angle after the Swingshot; KEPT: one variable */
     f32 decel;
     f32 accel;
     s32 state;
@@ -53,7 +53,7 @@
     } else if (state == HERO_STATE_HIGH_JUMP || state == HERO_STATE_JUMP_12) {
         if (g_current_level_index != LEVEL_OLTANIS && hero_slot_item_id(3) == ITEM_THRUSTER_PACK &&
             g_hero.state_timer == scale_ticks(5)) {
-            allocate_hero_voice_for_entry(1, 0);
+            play_hero_sound(1, 0);
         }
         g_hero.motion.move_yaw = g_hero.takeoff_yaw;
         turn_to(0, g_frame_scale_sq * 0.04f, g_frame_scale_sq * 0.2f, g_frame_time * DEG(400));
@@ -71,9 +71,9 @@
         }
         g_hero.motion.velocity.f[0] = FastCos(g_hero.high_jump_drift_yaw) * g_hero.high_jump_drift_speed;
         g_hero.motion.velocity.f[1] = FastSin(g_hero.high_jump_drift_yaw) * g_hero.high_jump_drift_speed;
-        turn = g_hero.air_target_speed * FastSin(FastDiffRots(g_hero.takeoff_yaw, g_hero.high_jump_drift_yaw));
-        g_hero.motion.velocity.f[0] += FastCos(g_hero.takeoff_yaw) * turn;
-        g_hero.motion.velocity.f[1] += FastSin(g_hero.takeoff_yaw) * turn;
+        amount = g_hero.air_target_speed * FastSin(FastDiffRots(g_hero.takeoff_yaw, g_hero.high_jump_drift_yaw));
+        g_hero.motion.velocity.f[0] += FastCos(g_hero.takeoff_yaw) * amount;
+        g_hero.motion.velocity.f[1] += FastSin(g_hero.takeoff_yaw) * amount;
         build_scaled_hero_move_impulse(0.7f, g_frame_time * 0.0f);
         qcopy(&g_hero.motion.momentum, &g_hero.move_impulse);
     } else if (state == HERO_STATE_WALL_JUMP) {
@@ -101,8 +101,8 @@
             g_hero.motion.yaw_error =
                 spring_angle(&yaw, g_hero.motion.move_yaw, &g_hero.motion.yaw_rate, 0, g_frame_scale_sq * 0.018f,
                              g_frame_scale_sq * 0.2f, g_frame_time * DEG(420));
-            turn = FastSubRots(yaw, g_hero.motion.rot.f[2]);
-            rotate_hero_about_fixed_local_pivot(0.0f, 0.0f, turn);
+            amount = FastSubRots(yaw, g_hero.motion.rot.f[2]);
+            rotate_hero_about_fixed_local_pivot(0.0f, 0.0f, amount);
         } else
 #endif
         {

@@ -2,7 +2,7 @@
  * The answers of the sound driver to music.c, and reads from the disc that the music does not stop for.
  *
  * Then two things that have nothing to do with sound: the steps of a talk with somebody (show_dialog_step), and
- * opening the controller ports.
+ * opening the controller port.
  *
  * stream.cpp in the original source; text 0x217588-0x217F68. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
@@ -46,7 +46,8 @@ extern unsigned char cd_read_spindle_speed[4] MACRO_ADDR;
 extern int cd_read_wait_frames MACRO_ADDR;
 extern int cd_read_slowdown_applied MACRO_ADDR;
 
-/* Reads SECTORS sectors of the disc, from SECTOR on, to TARGET. Only for while the sound driver is not there. */
+/* Reads SECTORS sectors of the disc, from SECTOR on, to TARGET. Only for while no stream plays: the sound driver does
+   not know of it. */
 int submit_audio_stream_io_request(int target, int sector, int sectors) {
     struct MusicCdReadMode mode = cd_read_request_mode_template;
 
@@ -294,9 +295,9 @@ extern s32 menu_help_hud_item SDATA(menu_help_hud_item);
 extern s32 world_update_time SDATA(world_update_time);
 extern s32 world_update_time_far __asm__("D_0015F6F0") MACRO_ADDR;
 extern SceneTrigger resident_active_scene_trigger;
-extern ThousandsSeparators menu_bolt_threshold_thousands_separators;
+extern ThousandsSeparators thousands_separators;
 extern char help_text_integer_placeholder[];
-extern char bolt_threshold_number_format[];
+extern char price_thousands_format[];
 extern s32 g_game_language MACRO_ADDR;
 extern VendorItemPrice vendor_item_prices[];
 extern s32 gBolts MACRO_ADDR;
@@ -354,14 +355,14 @@ void show_dialog_step(void *moby, DialogState *dialog, s32 step_done) {
     need = step->need;
     if (need == DIALOG_NEEDS_GOLDEN_WEAPON) {
         /* The price goes into the text as a string, with the separator of the language. */
-        separators = menu_bolt_threshold_thousands_separators;
+        separators = thousands_separators;
         libc_strcpy((char *)SCRATCHPAD, msg_string(step->text));
         placeholder = libc_strstr((char *)SCRATCHPAD, help_text_integer_placeholder);
         if (placeholder != 0) {
             placeholder[1] = 's';
         }
         price = vendor_item_prices[step->need_item].golden_price;
-        sprintf(number, bolt_threshold_number_format, price / 1000, separators.text[g_game_language % 6], price % 1000);
+        sprintf(number, price_thousands_format, price / 1000, separators.text[g_game_language % 6], price % 1000);
         sprintf(line, (char *)SCRATCHPAD, number);
     } else {
         sprintf(line, msg_string(step->text));
@@ -419,7 +420,8 @@ void show_dialog_step(void *moby, DialogState *dialog, s32 step_done) {
 
 extern PadState g_controller_state;
 
-/* Forgets the buttons that were pressed, so that they do not count in the next screen. */
+/* Forgets the buttons and the stick of the last frames (PadState.hist_btn), so that they do not count in the next
+   screen. */
 void reset_pad_history(void) {
     PadState *pad = &g_controller_state;
     pad->hist_idx = 0;
@@ -440,7 +442,7 @@ typedef struct {
 
 #define PAD_SOCKET_TYPE 2 /* (assumed) */
 
-/* Opens the controller ports. Nothing is known yet of what is in them. */
+/* Opens the first controller port. Nothing is known yet of what is in it. The second port is only named, not opened. */
 void init_pads(void) {
     PadSocketParam *param = (PadSocketParam *)&controller_socket_params;
 

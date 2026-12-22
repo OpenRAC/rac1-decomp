@@ -34,7 +34,7 @@ char D_L15_0015F3E8[36] DATA_SECTION(D_L15_0015F3E8) =
 #include "data_inc/l15/D_L15_0015F3E8.inc"
     ;
 
-u32 quartu_show_missile_target[] DATA_SECTION(D_L15_0015F40C) = {
+u32 quartu_visibomb_render_override_active[] DATA_SECTION(D_L15_0015F40C) = {
 #include "data_inc/l15/D_L15_0015F40C.inc"
 };
 
@@ -52,9 +52,9 @@ u32 D_L15_0015F438[] DATA_SECTION(D_L15_0015F438) = {
 
 u32 quartu_rendered_frame_count DATA_SECTION(D_L15_0015F4F8) = 0;
 
-u32 codebot_slot_effect_spawn_gate[18] DATA_SECTION(D_L15_0015F4FC) = {0};
+u32 quartu_fade_level[18] DATA_SECTION(D_L15_0015F4FC) = {0};
 
-u8 l15_fog_color DATA_SECTION(D_L15_0015F544) = 0;
+u8 quartu_fog_color_red DATA_SECTION(D_L15_0015F544) = 0;
 
 u8 quartu_fog_color_green DATA_SECTION(D_L15_0015F545) = 0;
 
@@ -72,11 +72,11 @@ u32 quartu_fog_far_intensity[] DATA_SECTION(D_L15_0015F554) = {
 
 u32 quartu_zero_vec[5] DATA_SECTION(D_L15_0015F660) = {0};
 
-float quartu_help_message_selector[] DATA_SECTION(D_L15_0015F674) = {
+float quartu_shown_help_message[] DATA_SECTION(D_L15_0015F674) = {
 #include "data_inc/l15/D_L15_0015F674.inc"
 };
 
-u32 quartu_pending_help_flag[9] DATA_SECTION(D_L15_0015F684) = {0};
+u32 quartu_mine_77_killed_hero[9] DATA_SECTION(D_L15_0015F684) = {0};
 
 u32 quartu_game_mode[2] DATA_SECTION(D_L15_0015F6A8) = {0};
 
@@ -84,27 +84,27 @@ u32 quartu_frame_count DATA_SECTION(D_L15_0015F6B0) = 0;
 
 u32 quartu_cpu_frame_load[25] DATA_SECTION(D_L15_0015F6B4) = {0};
 
-u32 quartu_hero_fall_state_height[2] DATA_SECTION(D_L15_0015F718) = {0};
+u32 quartu_death_height[2] DATA_SECTION(D_L15_0015F718) = {0};
 
-u32 quartu_dialogue_message_duration[] DATA_SECTION(D_L15_0015F720) = {
+u32 quartu_banner_frames_left[] DATA_SECTION(D_L15_0015F720) = {
 #include "data_inc/l15/D_L15_0015F720.inc"
 };
 
-float quartu_hero_double_tap_timer[] DATA_SECTION(D_L15_0015F758) = {
+float quartu_hero_hover_end_tap_timer[] DATA_SECTION(D_L15_0015F758) = {
 #include "data_inc/l15/D_L15_0015F758.inc"
 };
 
-u32 quartu_usage_event_timer DATA_SECTION(D_L15_0015F768) = 0;
+u32 quartu_look_stat_timer DATA_SECTION(D_L15_0015F768) = 0;
 
-u32 l15_hero_look_timer_completion_count[] DATA_SECTION(D_L15_0015F76C) = {
+u32 quartu_look_stat_count[] DATA_SECTION(D_L15_0015F76C) = {
 #include "data_inc/l15/D_L15_0015F76C.inc"
 };
 
-u32 quartu_hero_step_anim_modes DATA_SECTION(D_L15_0015F7B8) =
+u32 quartu_hero_run_step_start_frames DATA_SECTION(D_L15_0015F7B8) =
 #include "data_inc/l15/D_L15_0015F7B8.inc"
     ;
 
-u32 l15_hero_run_start_frame[] DATA_SECTION(D_L15_0015F7BC) = {
+u32 quartu_hero_run_step_start_frames_1[] DATA_SECTION(D_L15_0015F7BC) = {
 #include "data_inc/l15/D_L15_0015F7BC.inc"
 };
 
@@ -112,7 +112,7 @@ u32 quartu_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L15_0015F7C8) = {
 #include "data_inc/l15/D_L15_0015F7C8.inc"
 };
 
-u32 secondary_kill_record_gate_by_mission[] DATA_SECTION(D_L15_0015FD08) = {
+u32 quartu_mission_state_at_load[] DATA_SECTION(D_L15_0015FD08) = {
 #include "data_inc/l15/D_L15_0015FD08.inc"
 };
 
@@ -276,7 +276,7 @@ u32 D_L15_00160040[6] DATA_SECTION(D_L15_00160040) = {0};
 
 u32 quartu_mobys[3] DATA_SECTION(D_L15_00160058) = {0};
 
-u32 quartu_moby_list[] DATA_SECTION(D_L15_00160064) = {
+u32 quartu_updated_mobys[] DATA_SECTION(D_L15_00160064) = {
 #include "data_inc/l15/D_L15_00160064.inc"
 };
 
@@ -598,57 +598,57 @@ float sentrybot_shot_speed DATA_SECTION(D_L15_00161498) =
 
 u32 sentrybots_off DATA_SECTION(D_L15_0016149C) = 0;
 
-u32 rocket_trail_color_a DATA_SECTION(D_L15_001614A0) =
+u32 rocket_trail_start_color DATA_SECTION(D_L15_001614A0) =
 #include "data_inc/l15/D_L15_001614A0.inc"
     ;
 
-float rocket_trail_color_b DATA_SECTION(D_L15_001614A4) =
+float rocket_trail_end_color DATA_SECTION(D_L15_001614A4) =
 #include "data_inc/l15/D_L15_001614A4.inc"
     ;
 
-float rocket_trail_size_a DATA_SECTION(D_L15_001614A8) =
+float rocket_trail_start_size DATA_SECTION(D_L15_001614A8) =
 #include "data_inc/l15/D_L15_001614A8.inc"
     ;
 
-float rocket_trail_size_b DATA_SECTION(D_L15_001614AC) =
+float rocket_trail_end_size DATA_SECTION(D_L15_001614AC) =
 #include "data_inc/l15/D_L15_001614AC.inc"
     ;
 
-float rocket_trail_time_a_min DATA_SECTION(D_L15_001614B0) =
+float rocket_trail_in_ticks_min DATA_SECTION(D_L15_001614B0) =
 #include "data_inc/l15/D_L15_001614B0.inc"
     ;
 
-float rocket_trail_time_a_max DATA_SECTION(D_L15_001614B4) =
+float rocket_trail_in_ticks_max DATA_SECTION(D_L15_001614B4) =
 #include "data_inc/l15/D_L15_001614B4.inc"
     ;
 
-float rocket_trail_time_b_min DATA_SECTION(D_L15_001614B8) =
+float rocket_trail_mid_ticks_min DATA_SECTION(D_L15_001614B8) =
 #include "data_inc/l15/D_L15_001614B8.inc"
     ;
 
-float rocket_trail_time_b_max DATA_SECTION(D_L15_001614BC) =
+float rocket_trail_mid_ticks_max DATA_SECTION(D_L15_001614BC) =
 #include "data_inc/l15/D_L15_001614BC.inc"
     ;
 
-float rocket_trail_time_c_min DATA_SECTION(D_L15_001614C0) =
+float rocket_trail_out_ticks_min DATA_SECTION(D_L15_001614C0) =
 #include "data_inc/l15/D_L15_001614C0.inc"
     ;
 
-float rocket_trail_time_c_max DATA_SECTION(D_L15_001614C4) =
+float rocket_trail_out_ticks_max DATA_SECTION(D_L15_001614C4) =
 #include "data_inc/l15/D_L15_001614C4.inc"
     ;
 
-float rocket_trail_spread_a DATA_SECTION(D_L15_001614C8) =
+float rocket_trail_start_spread_speed DATA_SECTION(D_L15_001614C8) =
 #include "data_inc/l15/D_L15_001614C8.inc"
     ;
 
-float rocket_trail_spread_b DATA_SECTION(D_L15_001614CC) =
+float rocket_trail_end_spread_speed DATA_SECTION(D_L15_001614CC) =
 #include "data_inc/l15/D_L15_001614CC.inc"
     ;
 
-u32 rocket_trail_speed_a DATA_SECTION(D_L15_001614D0) = 0;
+u32 rocket_trail_start_velocity_scale DATA_SECTION(D_L15_001614D0) = 0;
 
-float rocket_trail_speed_b[] DATA_SECTION(D_L15_001614D4) = {
+float rocket_trail_end_velocity_scale[] DATA_SECTION(D_L15_001614D4) = {
 #include "data_inc/l15/D_L15_001614D4.inc"
 };
 
@@ -870,11 +870,11 @@ float ultramech_firing_animation_speed_gp DATA_SECTION(D_L15_00161BBC) =
 #include "data_inc/l15/D_L15_00161BBC.inc"
     ;
 
-float ultramech_death_effect_basis_scale_gp DATA_SECTION(D_L15_00161BC0) =
+float ultramech_pieces_forward_speed DATA_SECTION(D_L15_00161BC0) =
 #include "data_inc/l15/D_L15_00161BC0.inc"
     ;
 
-u32 ultramech_death_effect_vertical_offset_gp[] DATA_SECTION(D_L15_00161BC4) = {
+u32 ultramech_pieces_rise_speed[] DATA_SECTION(D_L15_00161BC4) = {
 #include "data_inc/l15/D_L15_00161BC4.inc"
 };
 
@@ -902,11 +902,11 @@ u32 electric_water_countdown_text_color_end DATA_SECTION(D_L15_00161C60) =
 #include "data_inc/l15/D_L15_00161C60.inc"
     ;
 
-u32 electric_water_countdown_frame_x_offset DATA_SECTION(D_L15_00161C64) =
+u32 electric_water_countdown_frame_top_offset DATA_SECTION(D_L15_00161C64) =
 #include "data_inc/l15/D_L15_00161C64.inc"
     ;
 
-u32 electric_water_countdown_frame_y_offset DATA_SECTION(D_L15_00161C68) =
+u32 electric_water_countdown_frame_bottom_offset DATA_SECTION(D_L15_00161C68) =
 #include "data_inc/l15/D_L15_00161C68.inc"
     ;
 
@@ -1090,7 +1090,7 @@ u32 water_bolt_zero_at_start[] DATA_SECTION(D_L15_00161D64) = {
 #include "data_inc/l15/D_L15_00161D64.inc"
 };
 
-u32 linked_state_yaw_rate_degrees_gp[] DATA_SECTION(D_L15_00161F40) = {
+u32 quartu_door_part_turn_speed[] DATA_SECTION(D_L15_00161F40) = {
 #include "data_inc/l15/D_L15_00161F40.inc"
 };
 
@@ -1146,7 +1146,7 @@ float ripple_mesh_buffers_radial_wavelength_gp DATA_SECTION(D_L15_00162178) =
 #include "data_inc/l15/D_L15_00162178.inc"
     ;
 
-float ripple_mesh_buffers_phase_advance_divisor_gp DATA_SECTION(D_L15_0016217C) =
+float ripple_mesh_buffers_wave_seconds_gp DATA_SECTION(D_L15_0016217C) =
 #include "data_inc/l15/D_L15_0016217C.inc"
     ;
 
@@ -1190,19 +1190,19 @@ char ripple_mesh_vertex_alpha[4] DATA_SECTION(D_L15_001621DC) =
 #include "data_inc/l15/D_L15_001621DC.inc"
     ;
 
-float ring_wave_wavelength DATA_SECTION(D_L15_001621E0) =
+float ripple_mesh_wavelength DATA_SECTION(D_L15_001621E0) =
 #include "data_inc/l15/D_L15_001621E0.inc"
     ;
 
-float ripple_mesh_phase_advance_divisor_gp DATA_SECTION(D_L15_001621E4) =
+float ripple_mesh_wave_seconds_gp DATA_SECTION(D_L15_001621E4) =
 #include "data_inc/l15/D_L15_001621E4.inc"
     ;
 
-float ring_wave_height DATA_SECTION(D_L15_001621E8) =
+float ripple_mesh_height DATA_SECTION(D_L15_001621E8) =
 #include "data_inc/l15/D_L15_001621E8.inc"
     ;
 
-float ring_wave_uv_scroll_rate DATA_SECTION(D_L15_001621EC) =
+float ripple_mesh_uv_scroll_rate DATA_SECTION(D_L15_001621EC) =
 #include "data_inc/l15/D_L15_001621EC.inc"
     ;
 
@@ -1230,7 +1230,7 @@ char quartu_cutscene_msg_format[8] DATA_SECTION(D_L15_00162210) =
 #include "data_inc/l15/D_L15_00162210.inc"
     ;
 
-float vertical_effect_motion_scale_gp DATA_SECTION(D_L15_00162218) =
+float quartu_puff_rise_speed DATA_SECTION(D_L15_00162218) =
 #include "data_inc/l15/D_L15_00162218.inc"
     ;
 
@@ -1274,7 +1274,7 @@ float quartu_ripple_mesh_wavelength DATA_SECTION(D_L15_00162270) =
 #include "data_inc/l15/D_L15_00162270.inc"
     ;
 
-float scaled_ripple_phase_advance_divisor_gp DATA_SECTION(D_L15_00162274) =
+float scaled_ripple_wave_seconds_gp DATA_SECTION(D_L15_00162274) =
 #include "data_inc/l15/D_L15_00162274.inc"
     ;
 
@@ -1326,7 +1326,7 @@ float quartu_ripple88_wavelength DATA_SECTION(D_L15_001622E0) =
 #include "data_inc/l15/D_L15_001622E0.inc"
     ;
 
-float ripple_88_phase_advance_divisor_gp DATA_SECTION(D_L15_001622E4) =
+float ripple_88_wave_seconds_gp DATA_SECTION(D_L15_001622E4) =
 #include "data_inc/l15/D_L15_001622E4.inc"
     ;
 

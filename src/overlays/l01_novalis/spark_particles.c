@@ -11,7 +11,7 @@
 
 extern int truncate_float_to_s32(float);
 
-extern unsigned char *spark_texture_table[];
+extern unsigned char *novalis_part_type_textures[];
 
 /* Type 6: a particle whose ParticleConfig tells how it moves. `blend` 255: `layer` has the blend in its lowest bit. */
 void spawn_configured_particle(int config, float *pos, int life, unsigned char layer, unsigned char type,
@@ -39,7 +39,7 @@ void spawn_configured_particle(int config, float *pos, int life, unsigned char l
                 part->blend = blend;
             }
             part->shape = 0;
-            part->texture = *spark_texture_table[type];
+            part->texture = *novalis_part_type_textures[type];
             data->vel.x = vel_x;
             data->vel.y = vel_y;
             data->vel.z = vel_z;
@@ -58,7 +58,7 @@ void spawn_configured_particle(int config, float *pos, int life, unsigned char l
     }
 }
 
-extern char *pool_bubble_texture_table;
+extern char *novalis_part_type56_textures;
 
 /* Type 56: a gray piece of random brightness that flies and grows. */
 unsigned char *spawn_pool_bubble_particle(void *pos, void *vel, float size) {
@@ -72,7 +72,7 @@ unsigned char *spawn_pool_bubble_particle(void *pos, void *vel, float size) {
         part->draw_range = truncate_float_to_s32(4.0f) + 32;
         part->blend = PART_ADDS;
         part->shape = 0;
-        part->texture = *(unsigned char *)pool_bubble_texture_table;
+        part->texture = *(unsigned char *)novalis_part_type56_textures;
         part->size = size;
         qcopy(part->data, vel);
         part->spin = random_integer_below(256);
@@ -80,7 +80,7 @@ unsigned char *spawn_pool_bubble_particle(void *pos, void *vel, float size) {
     return (unsigned char *)part;
 }
 
-extern char *pool_bubbles_texture_table;
+extern char *novalis_part_type57_textures;
 
 /* Type 57: a ring that flies, grows and turns, for 128 frames. */
 unsigned char *spawn_pool_bubbles_particle(void *pos, void *vel, float size, float turn_speed) {
@@ -95,7 +95,7 @@ unsigned char *spawn_pool_bubbles_particle(void *pos, void *vel, float size, flo
         part->draw_range = truncate_float_to_s32(12.0f) + 32;
         part->blend = PART_ADDS;
         part->shape = 1;
-        part->texture = *(unsigned char *)pool_bubbles_texture_table;
+        part->texture = *(unsigned char *)novalis_part_type57_textures;
         part->timer = 128;
         part->size = size * PART_SIZE_ONE;
         qcopy(data, vel);

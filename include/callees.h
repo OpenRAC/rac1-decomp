@@ -46,7 +46,7 @@ extern void quaternion_to_rotation_basis(void *, void *);
 extern void draw_level_selection_map(int, int, int, int);
 extern void get_moby_light_direction(void *, void *);
 extern void refresh_moby_spatial_bounds(void *);
-extern void get_moby_joint_matrices_batch(void *, int, void *, void *);
+extern void get_moby_joint_places_in_model(void *, int, void *, void *);
 extern void get_moby_joint_matrices(void *, int, int *, void *);
 extern void MobyAnimProc(int, int);
 extern void initialize_menu_stream_buffers(int);

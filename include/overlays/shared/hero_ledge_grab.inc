@@ -5,8 +5,8 @@
    moby only when its flags allow it. 2. Nothing may be between the hero and that top, and it must be high enough
    over the ground. 3. Five rays below the top look for the front of the ledge, which gives its direction. The hero
    must face it within 65 degrees. 4. From the top it steps back out in steps of 0.03 until the top ends: that is the
-   edge. The hero hangs 0.45 in front of it and 1.43 below. The body of check_ledge_grab, for every level: see
-   hero_features.h. */
+   edge. The hero hangs 0.45 in front of it and 1.43 below, Clank 0.32 and 0.71. The body of check_ledge_grab, for
+   every level: see hero_features.h. */
     float ahead[4], top_pos[4], ray_end[4], own_pos[4], head_room[4], front_from[4], front_to[4], edge_pos[4];
     float front_depth, reach, highest, lowest, hang_drop, min_rise, hang_back;
     float gravity, yaw, out;
@@ -104,7 +104,7 @@
     if (g_hero.motion.pos.f[2] + highest < coll_hit_result.point.f[2])
         return;
     qcopy(top_pos, &coll_hit_result.point);
-    /* 2. Nothing between the hero and that top, and room over it. */
+    /* 2. Nothing between the hero and that top. Whether there is room over it is only noted. */
     qcopy(ray_end, &coll_hit_result.point);
     ray_end[2] += 0.05f;
     qcopy_nc(own_pos, g_hero.motion.pos.f);

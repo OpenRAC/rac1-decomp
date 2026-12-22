@@ -12,8 +12,9 @@ enum FreezeReason {
     FREEZE_LEAVE_GIANT_CLANK = 4,
     FREEZE_SAVE_ICON = 5, /* tells what the icon is that shows while the game saves */
     FREEZE_VIDEO_MODE = 6, /* asks if the picture is good at 60 Hz */
-    FREEZE_CARD_REMOVED = 7, /* the last two come when the save after the end of the game fails */
-    FREEZE_SAVE_FAILED = 8
+    FREEZE_CARD_REMOVED =
+        7, /* the last two come at the save before challenge mode: the player goes on without a save */
+    FREEZE_SAVE_FAILED = 8 /* the save went wrong */
 };
 
 /* The steps of FREEZE_RACE. */

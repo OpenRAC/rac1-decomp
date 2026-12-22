@@ -46,7 +46,7 @@ void emit_cutscene_sparks(void) {
     for (i = 0; i < 4; i++) {
         float yaw, pitch, speed;
         int least, most, life;
-        clear_u64_value(velocity);
+        clear_vector(velocity);
         moby_point_position(actor, i % 2, pos);
         yaw = random_angle_radians();
         pitch = random_angle_radians();

@@ -12,7 +12,8 @@
  * _dtoa_r), back to back. Built with Sony's 2.9-ee (Makefile.sn,
  * EE29_CORE), like libc.a.
  *
- * Used only by vfprintf, for the %e, %f and %g conversions.
+ * _dtoa_r is used only by vfprintf, for the %e, %f and %g conversions;
+ * _close_r by __sclose (stdio_ops.c).
  */
 
 int _close_r(int *errOut, int fd) {

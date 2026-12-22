@@ -148,7 +148,7 @@ typedef struct ShipPickupVars {
     f32 sway_angle; /* 0x18 */
 } ShipPickupVars;
 
-/* Makes ammo (class AMMOCRATE) or health (JET_FIGHTER_HEALTH_CRATE) for a ship. 0 when there is no room for a moby. */
+/* Makes ammo (class SHIP_AMMO_PICKUP) or health (SHIP_HEALTH_PICKUP) for a ship. 0 when there is no room for a moby. */
 Moby *spawn_ship_pickup(void *position, int moby_class) {
     Moby *m = (Moby *)CreateMoby(moby_class);
     if (m != 0) {
@@ -360,11 +360,11 @@ extern float SteerAngleWithVelocity_v(float *, float, float *, float, float, flo
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern PartTextures gemlik_part_type_textures;
-extern Vec4A fighter_jet_rocket_explosion_effect_vector;
+extern Vec4A gemlik_coll_hit_point;
 
 #define THIRD 0.33333334f
 
-/* A frame of the rocket of a fighter jet: it leaves fire and smoke, turns to its target as long as that moves no more
+/* A frame of the rocket of a fighter jet: it leaves sparks and smoke, turns to its target as long as that moves no more
    than 3 m per frame, and explodes at what it hits. It is gone after its time, or at the edge of the level. */
 void fighter_jet_rocket_update(Moby *m) {
     ShipRocketVars *vars = (ShipRocketVars *)m->pvars;
@@ -391,7 +391,7 @@ void fighter_jet_rocket_update(Moby *m) {
     if (part != 0) {
         part->blend = 72;
     }
-    /* smoke and a burst of fire in each third of the way it goes */
+    /* smoke and a spark in each third of the way it goes */
     for (way = 0.0f; way < 1.0f; way += THIRD) {
         vec_scale_to_length(&work, vars, random_float_between(way, way + THIRD) * vars->speed);
         FastVecAdd(&work, &work, &m->pos);
@@ -437,7 +437,7 @@ void fighter_jet_rocket_update(Moby *m) {
     }
     moby_point_position(m, 1, &nose);
     if (coll_line(&old_pos, &nose, 0, vars->owner, 0) != 0) {
-        qcopy(&work, &fighter_jet_rocket_explosion_effect_vector);
+        qcopy(&work, &gemlik_coll_hit_point);
         spawn_explosion(m, vars, &work, 2.0f, 10.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 0, 20.0f, 0, 1, -1, 0);
         DeleteMoby(m);
         return;
@@ -450,12 +450,12 @@ void fighter_jet_rocket_update(Moby *m) {
 #define CAMERA_ID_PATH 19
 
 extern Camera *gemlik_current_camera;
-extern CameraDef *l13_camera_defs MACRO_ADDR;
+extern CameraDef *gemlik_camera_descriptors MACRO_ADDR;
 
 /* Ends the flight of a camera that flies along a path, if such a one is on. */
 void end_path_camera(int index) {
     Camera *camera = gemlik_current_camera;
-    CameraDef *def = (CameraDef *)(index * 32 + (int)l13_camera_defs);
+    CameraDef *def = (CameraDef *)(index * 32 + (int)gemlik_camera_descriptors);
     PathCameraInfo *info = (PathCameraInfo *)def->info;
     if (camera->id == CAMERA_ID_PATH)
         info->finished = 1;

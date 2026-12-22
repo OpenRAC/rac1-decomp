@@ -2,9 +2,8 @@
 
 How a frame is drawn. The code is in `src/game/render/`; a level has its own copy of it, with more kinds of effects.
 
-The parts that loop over many objects are assembly from the original, for the VU0, the scratchpad and the VU1. What
-they do is told here from their names, from what calls them and from the data they leave; how they do it is not worked
-out.
+The parts that loop over many objects are assembly from the original, for the VU0, the scratchpad and the VU1. The
+comments in their files say what goes in and what comes out.
 
 | File | What it holds |
 |---|---|
@@ -14,7 +13,7 @@ out.
 | `tfragfunc.c`, `tfragproc.c` | the ground (tfrags) |
 | `tiefunc.c`, `tieproc.c` | large objects that never move (ties) |
 | `shrubfunc.c`, `shrubproc.c` | small ones (shrubs) |
-| `mobyproc.c`, `cmecpu.c` | mobys: lists, poses, packets; the C is in `src/game/moby/` |
+| `mobyproc.c`, `cmecpu.c` | mobys: lists, poses, packets, skin and light; the C is in `src/game/moby/` |
 | `skyfunc.c`, `skyproc.c` | the sky |
 | `shadowproc.c` | shadows |
 | `partproc.c`, `partupd.c` | particles |
@@ -43,7 +42,7 @@ late.
 1. `update_camera_view_matrices`, then `UpdateOcclusion`: what can be seen from here.
 2. The sky (the picture is cleared only when there is none).
 3. The ground, the ties, effects list 2, the shrubs.
-4. The quads of text in the level, effects list 3, the mobys.
+4. The textured pieces that fade out far away (`draw_level_fading_pieces`; they are not texts), effects list 3, the mobys.
 5. Effects list 1, lens flares, spots of light, particles, effects list 4, glowing pictures, pictures at mobys.
 6. A blur (`AA_BlurPass`), when it is on.
 7. The HUD, the help window, the black bars, the subtitles.

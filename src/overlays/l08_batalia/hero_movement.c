@@ -35,6 +35,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/l08_batalia/hero_idle_and_items.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
@@ -51,13 +52,12 @@ extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
-/* Handles a pending state change: clears the request and sets per-state flags. */
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
    starts. See apply_hero_ground_effects, which other levels have. */
 void l08_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 8
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL08
+#define HeroEnterMoveState l08_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -78,48 +78,48 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int batalia_frame_count MACRO_ADDR;
 
-extern int l08_look_timer_completion_count SDATA(l08_look_timer_completion_count);
+extern int batalia_look_stat_count SDATA(batalia_look_stat_count);
 extern unsigned char *batalia_pool_draw_tiles MACRO_ADDR;
 extern int batalia_pool_draw_count MACRO_ADDR;
 extern CameraSystem l08_camera;
 
-extern int *l08_sphere_query_moby_results[];
-extern ItemDef batalia_item_info[];
+extern int *batalia_coll_sphere_moby_hits[];
+extern ItemDef batalia_item_defs[];
 extern struct HeroEase batalia_hero_joint_eases[];
 extern float batalia_hero_lean_angles[];
 extern HeroAttack batalia_attack_records[];
 extern HeroSpeedStep batalia_hero_speed_steps[];
-extern float l08_swim_speed_animation_samples[];
-extern float l08_ledge_shimmy_planar_speed_samples[];
+extern float batalia_hero_swim_speed_by_frame[];
+extern float batalia_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroL08_UpdateStatePhysics(void) {
+void l08_hero_update_movement(void) {
 #define HERO_LEVEL 8
 #include "overlays/shared/hero_features.h"
 #define attack_records batalia_attack_records
 #define camera_yaw batalia_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits l08_sphere_query_moby_results
+#define coll_sphere_moby_hits batalia_coll_sphere_moby_hits
 #define gCameraLvl l08_camera
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases batalia_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps batalia_hero_speed_steps
-#define item_defs batalia_item_info
-#define l00_ledge_shimmy_planar_speed_by_frame l08_ledge_shimmy_planar_speed_samples
-#define l00_swim_speed_scale_by_animation_frame l08_swim_speed_animation_samples
-#define level_frame_counter batalia_frame_count
-#define look_usage_stat_update_count l08_look_timer_completion_count
+#define item_defs batalia_item_defs
+#define hero_ledge_shimmy_speeds batalia_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame batalia_hero_swim_speed_by_frame
+#define level_frame_count batalia_frame_count
+#define look_stat_count batalia_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
-#define veldin1_hero_spline_tilt batalia_hero_lean_angles
-#define veldin1_look_stat_timer batalia_usage_event_timer
-#define water_patch_count batalia_pool_draw_count
-#define water_patches batalia_pool_draw_tiles
+#define hero_lean_angles batalia_hero_lean_angles
+#define look_stat_timer batalia_look_stat_timer
+#define level_pool_draw_count batalia_pool_draw_count
+#define level_pool_draw_tiles batalia_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -133,13 +133,13 @@ void HeroL08_UpdateStatePhysics(void) {
 #undef hero_move_state_velocity
 #undef hero_speed_steps
 #undef item_defs
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
-#undef veldin1_hero_spline_tilt
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef hero_lean_angles
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

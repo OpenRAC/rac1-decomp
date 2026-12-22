@@ -17,7 +17,7 @@ int marker_half_size[] DATA_SECTION(D_0015FE70) = {
 #include "data_inc/D_0015FE70.inc"
 };
 
-u32 menu_action_messages[] DATA_SECTION(D_00199578) = {
+u32 map_point_mobys[] DATA_SECTION(D_00199578) = {
 #include "data_inc/D_00199578.inc"
 };
 
@@ -27,20 +27,20 @@ u32 level_map_transforms[] DATA_SECTION(D_0019EA70) = {
 
 int map_coverage_active[127] DATA_SECTION(D_001A0218) = {0};
 
-int map_region_enabled_0 DATA_SECTION(D_001A04A8) = {0};
+int map_filter_flag_0 DATA_SECTION(D_001A04A8) = {0};
 
-int map_region_enabled_1 DATA_SECTION(D_001A04AC) = {0};
+int map_filter_flag_1 DATA_SECTION(D_001A04AC) = {0};
 
-s32 region_enabled DATA_SECTION(D_001A04B0) = {0};
+s32 map_filter_flag_2 DATA_SECTION(D_001A04B0) = {0};
 
-int map_region_enabled_3 DATA_SECTION(D_001A04B4) = {0};
+int map_filter_flag_3 DATA_SECTION(D_001A04B4) = {0};
 
-int map_region_enabled_4 DATA_SECTION(D_001A04B8) = {0};
+int map_filter_flag_4 DATA_SECTION(D_001A04B8) = {0};
 
-int map_region_enabled_5 DATA_SECTION(D_001A04BC) = {0};
+int map_filter_flag_5 DATA_SECTION(D_001A04BC) = {0};
 
 #include "data_inc/D_001A04C0.refs"
-int map_region_enabled_6[] DATA_SECTION(D_001A04C0) = {
+int map_filter_flag_6[] DATA_SECTION(D_001A04C0) = {
 #include "data_inc/D_001A04C0.inc"
 };
 

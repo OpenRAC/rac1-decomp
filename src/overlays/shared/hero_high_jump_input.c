@@ -19,6 +19,7 @@
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/moby_ground_collision.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/pad.h"
 #include "structs/collision.h"
 #include "structs/moby_anim.h"
@@ -110,7 +111,7 @@ int pick_idle_fidget(int *index) {
     chance = 0.0f;
     for (i = 0; i < allowed; i++) {
         HeroIdleFidget *choice = &idle_fidgets[choices[i]];
-        chance += 1.0f / (float)(int)(scale_by_frame_scale_sq(choice->interval) * 60.0f);
+        chance += 1.0f / (float)(int)(scale_frames(choice->interval) * 60.0f);
     }
     roll = random_float_between(0.0f, 1.0f);
     if (roll < chance) {
@@ -119,7 +120,7 @@ int pick_idle_fidget(int *index) {
             HeroIdleFidget *choice;
             *index = picked;
             choice = &idle_fidgets[picked];
-            chance -= 1.0f / (float)(int)(scale_by_frame_scale_sq(choice->interval) * 60.0f);
+            chance -= 1.0f / (float)(int)(scale_frames(choice->interval) * 60.0f);
             if (chance < roll)
                 break;
         }

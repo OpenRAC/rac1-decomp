@@ -377,18 +377,18 @@ def run(args, funcs):
 
 
 HERO = {
-    'enter': '''HeroEnterMoveState l01_hero_set_state HeroL02_SetMoveState HeroL03_SetMoveState l05_HeroEnterMoveState
-        HeroL06_TrySetMoveState Hero_TryMoveStateL08 Hero_TrySetMoveStateL11 HeroL12_SetMoveState
-        Hero_TryMoveStateL14 HeroQuartu_TrySetMoveState l16_HeroEnterMoveState l17_HeroEnterMoveState
+    'enter': '''HeroEnterMoveState l01_HeroEnterMoveState l02_HeroEnterMoveState l03_HeroEnterMoveState l05_HeroEnterMoveState
+        l06_HeroEnterMoveState l08_HeroEnterMoveState l11_HeroEnterMoveState l12_HeroEnterMoveState
+        l14_HeroEnterMoveState l15_HeroEnterMoveState l16_HeroEnterMoveState l17_HeroEnterMoveState
         l18_HeroEnterMoveState''',
-    'movement': '''hero_update_movement HeroStatePhysics update_hero_state_motion HeroL03_UpdateStatePhysics
-        Hero_UpdateMovement HeroL06_UpdateMovement HeroL08_UpdateStatePhysics HeroL11_UpdateMovement
-        Hero_UpdateStatePhysicsL12 HeroL14_UpdateStatePhysics Hero_UpdateStatePhysicsL15 l16_hero_update_movement
+    'movement': '''hero_update_movement l01_hero_update_movement l02_hero_update_movement l03_hero_update_movement
+        l05_hero_update_movement l06_hero_update_movement l08_hero_update_movement l11_hero_update_movement
+        l12_hero_update_movement l14_hero_update_movement l15_hero_update_movement l16_hero_update_movement
         l17_hero_update_movement l18_hero_update_movement''',
-    'transitions': '''hero_update_transitions HeroL01_UpdateStateTransitions HeroL02_UpdateStateTransitions
-        HeroL03_UpdateStateTransitions HeroL05_UpdateStateTransitions l06_hero_update_transitions
-        HeroL08_UpdateStateTransitions HeroL11_UpdateStateTransitions HeroL12_UpdateStateTransitions
-        HeroOltanis_UpdateStateTransitions HeroL15_UpdateStateTransitions Hero_ChooseStateTransition
+    'transitions': '''hero_update_transitions l01_hero_update_transitions l02_hero_update_transitions
+        l03_hero_update_transitions l05_hero_update_transitions l06_hero_update_transitions
+        l08_hero_update_transitions l11_hero_update_transitions l12_hero_update_transitions
+        l14_hero_update_transitions l15_hero_update_transitions l16_hero_update_transitions
         l17_hero_update_transitions l18_hero_update_transitions''',
 }
 

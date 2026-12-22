@@ -94,8 +94,8 @@ long _strtol_r(void *rptr, int nptr_, int endptr_, int base) {
 extern long _strtol_r(void *, int, int, int);
 
 /* newlib's strtol: _strtol_r on _REENT. */
-long strtol(int s, int ptr, int base) {
-    return _strtol_r(_impure_ptr, s, ptr, base);
+long strtol(int nptr, int endptr, int base) {
+    return _strtol_r(_impure_ptr, nptr, endptr, base);
 }
 
 INCLUDE_ASM("asm/nonmatchings/core_text", func_00116F9C);

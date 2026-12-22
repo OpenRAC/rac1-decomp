@@ -1,5 +1,6 @@
-/* Bobs the hero up and down: while sinking, and on the hoverboard, where the board goes along with them, 0.21 off
-   along their own up. The body of apply_hero_vertical_oscillation, for every level: see hero_features.h. */
+/* Bobs the hero up and down: while they freeze in ice water, and on the hoverboard, where the board goes along with
+   them, 0.21 off along their own up. The body of apply_hero_vertical_oscillation, for every level: see
+   hero_features.h. */
     Vec4 offset;
     float attach_matrix[16] __attribute__((aligned(16)));
 

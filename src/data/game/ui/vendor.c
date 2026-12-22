@@ -31,7 +31,7 @@ s32 capture_glyph_advances[] DATA_SECTION(D_001E6418) = {
 #include "data_inc/D_001E6418.inc"
 };
 
-u32 capture_bounds_adjustments[] DATA_SECTION(D_001E6518) = {
+u32 vendor_screen_insets[] DATA_SECTION(D_001E6518) = {
 #include "data_inc/D_001E6518.inc"
 };
 

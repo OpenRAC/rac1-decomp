@@ -45,7 +45,6 @@ void l16_apply_hero_ground_effects(void) {
 #undef HeroEnterMoveState
 }
 
-/* Builds a vector from two global blocks, transforms it, and passes it on with a summed float. */
 /* Kalebo hoverboard: the velocity is this frame's way plus ground_speed forwards, up to the top speed of the board. */
 void compose_and_limit_hero_velocity(void) {
     Vec4 push;
@@ -74,11 +73,9 @@ void l16_update_hero_ground_contact_and_surface_slopes(void) {
 
 extern float frame_scale MACRO_ADDR;
 
-/* Pulls the camera position toward a desired offset from the player; returns 1 when settled, -1 when clamped. */
-extern Hero hero __asm__("D_0013F450");
 
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the last call, it then moves them by one radius that way. */
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the last call, it then moves them by one radius that way. */
 int l16_resolve_hero_current_position_collisions(int tries) {
 #define HERO_LEVEL 16
 #include "overlays/shared/hero_features.h"
@@ -90,9 +87,10 @@ int l16_resolve_hero_current_position_collisions(int tries) {
 
 extern float g_frame_time MACRO_ADDR;
 
-/* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
-   and puts them on the ground. Then it measures how far they really went (resolved_velocity, full_speed, move_slope
-   and so on). */
+/* Moves the hero by their velocity, and then by the platform they stand on. After the last of these steps it pushes
+   them out of walls and puts them on the ground. Between the two steps it measures what was left of the velocity
+   (resolved_velocity, full_speed, flat_speed, forward_speed), and at the end how far they really went (displacement,
+   move_slope). */
 void l16_apply_hero_motion_and_resolve_collisions(void) {
 #define HERO_LEVEL 16
 #include "overlays/shared/hero_features.h"

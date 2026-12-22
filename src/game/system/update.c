@@ -131,10 +131,9 @@ void set_scrolling_status_message(int text) {
 extern s32 queued_dialogue_id;
 extern s16 dialogue_playback_phase NOT_SDA;
 extern u8 gCheats[] MACRO_ADDR;
-extern s32 resident_dialogue_after_completion_wait_thresholds SDATA(resident_dialogue_after_completion_wait_thresholds);
-extern s32 resident_dialogue_after_start_wait_thresholds SDATA(resident_dialogue_after_start_wait_thresholds);
-extern s32 resident_dialogue_before_timed_idle_restore_thresholds
-    SDATA(resident_dialogue_before_timed_idle_restore_thresholds);
+extern s32 shopkeeper_greets_voice_frames SDATA(shopkeeper_greets_voice_frames);
+extern s32 shopkeeper_bored_voice_frames SDATA(shopkeeper_bored_voice_frames);
+extern s32 shopkeeper_reacts_voice_frames SDATA(shopkeeper_reacts_voice_frames);
 extern s32 resident_dialogue_started MACRO_ADDR;
 extern s32 resident_stream_pending MACRO_ADDR;
 extern Manip resident_cheat_scale_manip;
@@ -142,8 +141,9 @@ extern Manip resident_cheat_scale_manip;
 #define BORED_FRAMES 600
 
 /* One frame of the shopkeeper robot in the vendor. It greets, says something when nothing was picked for ten
-   seconds, reacts to the player, and stands in between. The talking animation waits
-   until the voice is loaded, and starts the voice at its own moment. With the cheat its head is big.
+   seconds, reacts to the player, and stands in between. A talking animation
+   (but not the greeting) waits until the voice is loaded, and starts the voice at its own moment. With the cheat its
+   head is big.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/gameplay/vendor/fun_00237ed0.c, FUN_00237ed0. */
 void update_resident_dialogue_animation_state(Moby *moby) {
@@ -195,8 +195,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             break;
         case SHOPKEEPER_GREETS:
-            if (moby_anim_passes_frame(
-                    moby, (&resident_dialogue_after_completion_wait_thresholds)[vendor_state.remark]) != 0 &&
+            if (moby_anim_passes_frame(moby, (&shopkeeper_greets_voice_frames)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();
@@ -210,8 +209,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             break;
         case SHOPKEEPER_IS_BORED:
-            if (moby_anim_passes_frame(moby, (&resident_dialogue_after_start_wait_thresholds)[vendor_state.remark]) !=
-                    0 &&
+            if (moby_anim_passes_frame(moby, (&shopkeeper_bored_voice_frames)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();
@@ -225,8 +223,7 @@ void update_resident_dialogue_animation_state(Moby *moby) {
             }
             break;
         case SHOPKEEPER_REACTS:
-            if (moby_anim_passes_frame(
-                    moby, (&resident_dialogue_before_timed_idle_restore_thresholds)[vendor_state.remark]) != 0 &&
+            if (moby_anim_passes_frame(moby, (&shopkeeper_reacts_voice_frames)[vendor_state.remark]) != 0 &&
                 resident_stream_pending != 0) {
                 resident_stream_pending = 0;
                 continue_audio_stream_if_ready();

@@ -22,8 +22,8 @@ whether it loops. There are three sets of them, and a function for each:
 | Function | Sounds of |
 |---|---|
 | `Moby_PlaySound(sound, flags, moby)` | the class of the moby |
-| `allocate_voice_for_bank_entry(sound, flags, moby)` | all levels |
-| `allocate_voice_for_group_entry(sound, flags, moby)` | this level |
+| `Moby_PlayCommonSound(sound, flags, moby)` | all levels |
+| `Moby_PlayLevelSound(sound, flags, moby)` | this level |
 
 The levels have three more (`src/overlays/shared/sound_playback.c`): `Sound_PlayClassSound(sound, flags, moby, class)`
 plays a sound of another class, `play_voice` one of this level for a sound box, and `play_footstep` a
@@ -89,7 +89,7 @@ has only the code of those that it uses (its `sndvtbl`):
 | 1 | a sound from a whole box: full inside, softer outside; all the time or now and then | 1, 5, 8, 9, 11, 12, 13, 14, 16 |
 | 2 | a sound now and then at a random place in the box, while the camera is in it | 0, 1, 2, 5, 18 |
 | 3 | an echo that gets stronger from one end of the box to the other | 1, 2, 3, 5, 7, 8, 9, 10, 12, 14, 15, 16, 18 |
-| 4 | the wind: higher where the ground around the camera lies deep (assumed) | 8, 14 |
+| 4 | the wind: louder where the ground around the camera lies deep (assumed) | 8, 14 |
 | 5 | the sound that one hears while the camera is under water | 1, 5, 11, 12, 15, 17, 18 |
 | 6 | asks for other music when the hero leaves the box, by the end they leave it at | 1, 2, 3, 4, 5, 7, 8, 12, 14, 16, 18 |
 

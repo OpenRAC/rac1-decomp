@@ -36,7 +36,7 @@ typedef struct SuckRecord {
     Vec4 start_turn; /* 0x20 how it was turned before it flew in: a quaternion */
     Vec4 old_pos; /* 0x30 */
     Vec4 target_pos; /* 0x40 where the target was a frame ago, with aim_height */
-    Vec4 away_from_wall; /* 0x50 from its middle to the point it touched; straight up while it rolls */
+    Vec4 way_to_touched; /* 0x50 from its middle to the point it touched; straight up while it rolls */
     Moby *cannon; /* 0x60 */
     f32 start_dist; /* 0x64 how far away it was when it began to fly in */
     s16 state; /* 0x68 SuckState */

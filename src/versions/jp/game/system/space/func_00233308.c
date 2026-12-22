@@ -116,7 +116,7 @@ void DoSpaceTransition(void) {
         level_archive_load_stage_gp = 0;
         initialize_level_runtime();
         load_level_archive_table(g_current_level_index_m);
-        while (space_load_in_progress_m == 0) {
+        while (frame_drawing_stops_m == 0) {
             VU1_sendChain();
             VU1_swapChain();
             PutDrawBufferSmall();

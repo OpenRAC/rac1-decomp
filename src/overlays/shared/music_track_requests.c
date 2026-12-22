@@ -31,7 +31,7 @@ pending:
 INCLUDE_ASM("asm/overlays", func_L00_002664F4);
 
 /* Gives each stream that is paused FRAMES until it goes on by itself. */
-void music_set_active_track_value(int frames) {
+void music_set_pause_timers(int frames) {
     struct MusicStreamState *music = &cd_read_state;
     if (music->primary.pause_flags & STREAM_PAUSED_BIT)
         music->primary.pause_timer = frames;

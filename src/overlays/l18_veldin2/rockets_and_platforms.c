@@ -61,6 +61,8 @@
 #include "enums/help_record.h"
 #include "structs/burst_colors.h"
 #include "structs/electric_bolt.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
 
 extern Hero g_hero;
 extern char hero_globals_base[];
@@ -71,7 +73,7 @@ extern int veldin2_frame_count MACRO_ADDR;
 extern float veldin2_zero_vec[] MACRO_ADDR;
 extern char *veldin2_coll_hit_moby; /* the moby that the last collision test hit, 0 for the ground of the level */
 /* The array of all mobys, by bytes. */
-extern char *veldin2_moby_table MACRO_ADDR;
+extern char *veldin2_mobys MACRO_ADDR;
 extern s16 *veldin2_moby_groups[]; /* lists of numbers in it; the last one of a list has GROUP_END */
 extern LevelCuboid *veldin2_cuboids MACRO_ADDR; /* the cuboids of the level */
 
@@ -98,17 +100,17 @@ struct TankRocketVars {
 };
 
 /* KEPT: the header has these functions with other types of arguments, and that gives other code. */
-extern void InitDirectionalHitQuery_v(HitInfo *hit, Moby *source, int flags, void *push,
-                                      float damage) __asm__("func_L00_0025A8C0");
+extern void make_hit_descriptor_v(HitInfo *hit, Moby *source, int flags, void *push,
+                                  float damage) __asm__("func_L00_0025A8C0");
 
-extern unsigned char *rocket_smoke_texture_ptr;
+extern unsigned char *veldin2_part_type23_textures;
 
 /* KEPT: a vector as one struct, set and copied at once. */
 typedef struct {
     float v[4];
 } __attribute__((aligned(16))) QVec;
 
-/* Flies on, or turns to the hero, with smoke and sparks behind it. Explodes when it hits something or after 4 seconds;
+/* Flies on, or turns to the hero, with smoke and sparks behind it. Explodes when it hits something or after 240 ticks;
    one that got nearer to the hero than 0.1 is just gone. */
 void rocket_tank_rocket_update(Moby *moby) {
     float next_pos[4];
@@ -148,7 +150,7 @@ void rocket_tank_rocket_update(Moby *moby) {
     } else {
         vec_scale_to_length(push, &vars->velocity, 2.0f);
     }
-    InitDirectionalHitQuery_v(&hit, moby, HIT_HURTS_HERO, push, 2.0f);
+    make_hit_descriptor_v(&hit, moby, HIT_HURTS_HERO, push, 2.0f);
     hit.source_class = (unsigned short)moby->oclass;
     if (coll_line(&moby->pos, next_pos, 0, vars->owner, &hit) != 0 || FastDecTimer(&vars->timer) != 0) {
         spawn_explosion(moby, vars, &moby->pos, 1.5f, 1.0f, 10, 6, 4, 1.0f, 0.5f, 9.0f, 0.5f, 0, 0.0f, 0, 0, -1, 0);
@@ -163,7 +165,7 @@ void rocket_tank_rocket_update(Moby *moby) {
         smoke = spawn_cloud_particle(place, smoke_velocity, scale_ticks(10), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
                                      -0.0002f, 0.0f);
         if (smoke != 0) {
-            smoke->texture = *rocket_smoke_texture_ptr;
+            smoke->texture = *veldin2_part_type23_textures;
             smoke->blend = PART_BLENDS;
         }
         *(QVec *)spark_velocity = (QVec){{0.0f, 0.0f, 0.0f, 0.0f}};
@@ -184,7 +186,7 @@ char *create_class_29_moby(char *owner, float *pos, float *velocity, int homing)
         moby->visible = 1;
         moby->state = 0;
         /* the light on the owner */
-        *(long *)&moby->spawn_frame = *(long *)&((Moby *)owner)->spawn_frame;
+        *(long *)&moby->light = *(long *)&((Moby *)owner)->light;
         moby->scale = moby->scale * 3.0f;
         qcopy(&moby->pos, pos);
         vars = (struct TankRocketVars *)moby->pvars;
@@ -219,8 +221,8 @@ extern void draw_rocket_target_pulse_quad();
 extern float rocket_target_pulse_lead_time SDATA(rocket_target_pulse_lead_time); /* 60 */
 
 /* Flies in a curve to its target: it aims past it by swing_yaw and swing_pitch, and gets there after `frames` frames.
-   Explodes there or when it hits Giant Clank or a drone; other mobys do not stop it. It is gone when a camera takes
-   over from the player. */
+   Explodes there or when it hits the ground, Giant Clank or a drone; other mobys do not stop it. It is gone when a
+   camera takes over from the player. */
 void rocket_moby_update(Moby *moby) {
     struct BossRocketVars *vars = (struct BossRocketVars *)moby->pvars;
     float to_target[4];
@@ -244,11 +246,11 @@ void rocket_moby_update(Moby *moby) {
         /* The straight way in the frames that are left, turned by the swing as seen along that way. */
         FastVecSub(to_target, &vars->target, &moby->pos);
         FastVecScale(to_target, to_target, 1.0f / IntToFloat(vars->frames - vars->frame));
-        clear_u64_value(angles);
+        clear_vector(angles);
         angles[2] = fast_atan2(to_target[0], to_target[1]);
         euler_rotation_basis(heading, angles);
         matrix_from_basis_rows(heading_inverse, heading);
-        clear_u64_value(angles);
+        clear_vector(angles);
         angles[2] = vars->swing_yaw;
         angles[1] = vars->swing_pitch;
         euler_rotation_basis(swing, angles);
@@ -281,7 +283,7 @@ void rocket_moby_update(Moby *moby) {
             DeleteMoby(moby);
         } else if (vars->flags & ROCKET_SHOWS_TARGET) {
             pitch_or_frames_left = (float)(vars->frames - vars->frame);
-            if (pitch_or_frames_left <= scale_by_frame_scale_sq(rocket_target_pulse_lead_time)) {
+            if (pitch_or_frames_left <= scale_frames(rocket_target_pulse_lead_time)) {
                 AddDrawCallback(draw_rocket_target_pulse_quad, moby);
             }
         }
@@ -334,7 +336,7 @@ void spawn_rocket_trail_effects(void *rocket, void *step) {
     smoke = spawn_cloud_particle(place, smoke_velocity, scale_ticks(20), 127, 0x606060, 3, 40000.0f, 1000.0f, 1.0f,
                                  -0.0002f, 0.0f);
     if (smoke != 0) {
-        smoke->texture = *rocket_smoke_texture_ptr;
+        smoke->texture = *veldin2_part_type23_textures;
         smoke->blend = PART_BLENDS;
     }
     *(long long *)spark_velocity = 0;
@@ -345,7 +347,7 @@ void spawn_rocket_trail_effects(void *rocket, void *step) {
 
 extern float rocket_explosion_damage SDATA(rocket_explosion_damage); /* 3 */
 
-/* KEPT: as InitDirectionalHitQuery_v. */
+/* KEPT: as make_hit_descriptor_v. */
 extern void spawn_explosion_x(void *, void *, void *, float, float, int, int, int, int, int, float, float, float, float,
                               float, int, int, int) __asm__("func_L00_0025F4A8");
 
@@ -379,8 +381,8 @@ extern int rocket_target_pulse_blend_alpha_factor_selector_gp SDATA(rocket_targe
 extern int rocket_target_pulse_blend_addend_selector_gp SDATA(rocket_target_pulse_blend_addend_selector_gp);
 extern int rocket_target_pulse_color_a SDATA(rocket_target_pulse_color_a); /* red */
 extern int rocket_target_pulse_color_b SDATA(rocket_target_pulse_color_b); /* yellow */
-extern float sparkle_quad_corners[];
-extern float sparkle_quad_uvs[];
+extern float rocket_target_pulse_quad_corners[];
+extern float rocket_target_pulse_quad_uvs[];
 
 /* Draws the mark on the target of a rocket; it goes from red to yellow and back in 16 frames. */
 void draw_rocket_target_pulse_quad(Moby *moby) {
@@ -412,8 +414,8 @@ void draw_rocket_target_pulse_quad(Moby *moby) {
         GS_BLEND_FIXED(128);
     registers[0] = GS_CLAMP_REPEAT;
     {
-        float *first_corner = sparkle_quad_corners;
-        float *first_uv = sparkle_quad_uvs;
+        float *first_corner = rocket_target_pulse_quad_corners;
+        float *first_uv = rocket_target_pulse_quad_uvs;
         uv_from = first_uv;
         corner_from = first_corner;
     }
@@ -581,7 +583,7 @@ char *launch_mine_568_moby_from_list(float speed, int launcher, int group, float
         return 0;
     }
     {
-        char *mobys = veldin2_moby_table;
+        char *mobys = veldin2_mobys;
         unsigned short number;
         do {
             number = *entry;
@@ -763,8 +765,8 @@ struct RailJunctionVars {
     s32 nanotech_place[2]; /* 0x40 in veldin2_cuboids */
 };
 
-extern GrindRail *l18_splines MACRO_ADDR;
-extern s32 path_link_count MACRO_ADDR;
+extern GrindRail *veldin2_rails MACRO_ADDR;
+extern s32 veldin2_rail_count MACRO_ADDR;
 
 /* Lets the hero onto only one rail of each pair, the one that begins nearer, so that every ride goes away from where
    it started. Puts nanotech at two places in the first frame.
@@ -785,22 +787,22 @@ void grind_rail_junction_update(Moby *moby) {
             moby->update_dist = 255;
             n = 0;
             do {
-                for (i = 0; i < path_link_count; i++) {
-                    if (l18_splines[i].weight == 0.0f) {
+                for (i = 0; i < veldin2_rail_count; i++) {
+                    if (veldin2_rails[i].weight == 0.0f) {
                         continue;
                     }
-                    vars->pair[n].first = &l18_splines[i];
-                    vars->weight[n].first = l18_splines[i].weight;
-                    for (j = 0; j < path_link_count; j++) {
-                        if (l18_splines[j].weight == 0.0f) {
+                    vars->pair[n].first = &veldin2_rails[i];
+                    vars->weight[n].first = veldin2_rails[i].weight;
+                    for (j = 0; j < veldin2_rail_count; j++) {
+                        if (veldin2_rails[j].weight == 0.0f) {
                             continue;
                         }
-                        if (fast_vec_dist(&l18_splines[i].path->points[0],
-                                          &l18_splines[j].path->points[l18_splines[j].path->count - 1]) < 0.5f) {
-                            vars->pair[n].second = &l18_splines[j];
-                            vars->weight[n].second = l18_splines[j].weight;
-                            l18_splines[j].weight = 0.0f;
-                            l18_splines[i].weight = 0.0f;
+                        if (fast_vec_dist(&veldin2_rails[i].path->points[0],
+                                          &veldin2_rails[j].path->points[veldin2_rails[j].path->count - 1]) < 0.5f) {
+                            vars->pair[n].second = &veldin2_rails[j];
+                            vars->weight[n].second = veldin2_rails[j].weight;
+                            veldin2_rails[j].weight = 0.0f;
+                            veldin2_rails[i].weight = 0.0f;
                             n++;
                             break;
                         }
@@ -929,7 +931,7 @@ void thruster_pack_lock_green_update(Moby *moby) {
             float v[4];
             if (veldin2_game_mode == GAME_MODE_CUTSCENE) {
                 if (vars->is_on_moby != 0) {
-                    if (veldin2_scene_number == 3) {
+                    if (veldin2_cutscene_scene == 3) {
                         if (vars->left_door != 0)
                             DeleteMoby(vars->left_door);
                         if (vars->right_door != 0)
@@ -942,7 +944,7 @@ void thruster_pack_lock_green_update(Moby *moby) {
             }
             if (vars->opening_goal != 0.0f) {
                 if ((vars->stays_open == 0 && fast_dec_timer(&vars->open_timer) == 2) ||
-                    (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_scene_number >= 4)) {
+                    (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_cutscene_scene >= 4)) {
                     Moby_PlaySound(0, 0, (int)moby);
                     vars->opening_goal = 0;
                 }
@@ -989,13 +991,13 @@ void *find_thruster_pack_lock_green_moby_with_largest_xy_angle_in_list(float *ce
         return 0;
     while (1) {
         int offset = GROUP_MOBY(*entry);
-        if (((Moby *)(offset + (int)veldin2_moby_table))->oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_GREEN) {
+        if (((Moby *)(offset + (int)veldin2_mobys))->oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_GREEN) {
             float angle = fast_atan2(centre[0] - pos[0], centre[1] - pos[1]);
-            Moby *lock = (Moby *)(offset + (int)veldin2_moby_table);
+            Moby *lock = (Moby *)(offset + (int)veldin2_mobys);
             float turn = FastDiffRots(angle, fast_atan2(centre[0] - lock->pos.x, centre[1] - lock->pos.y));
             if (best_turn < turn) {
                 best_turn = turn;
-                best = veldin2_moby_table + offset;
+                best = veldin2_mobys + offset;
             }
         }
         if (*entry++ < 0)
@@ -1012,12 +1014,12 @@ char *find_nearest_thruster_pack_lock_green_moby_in_list(void *pos, int group) {
         return 0;
     while (1) {
         int offset = GROUP_MOBY(*entry);
-        Moby *lock = (Moby *)(offset + (int)veldin2_moby_table);
+        Moby *lock = (Moby *)(offset + (int)veldin2_mobys);
         if (lock->oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_GREEN) {
             float distance = fast_vec_dist(pos, &lock->pos);
             if (distance < best_distance) {
                 best_distance = distance;
-                best = veldin2_moby_table + offset;
+                best = veldin2_mobys + offset;
             }
         }
         if (*entry++ < 0)
@@ -1029,7 +1031,7 @@ char *find_nearest_thruster_pack_lock_green_moby_in_list(void *pos, int group) {
 void open_green_locks(int group) {
     s16 *entry = veldin2_moby_groups[group];
     if (entry != 0) {
-        char *mobys = veldin2_moby_table;
+        char *mobys = veldin2_mobys;
         do {
             int offset = GROUP_MOBY(*entry);
             Moby *moby = (Moby *)(offset + (int)mobys);
@@ -1053,16 +1055,16 @@ void keep_green_lock_open(Moby *moby) {
 
 extern s32 g_current_level_index MACRO_ADDR;
 extern unsigned int gameplay_event_frame_count SDATA(gameplay_event_frame_count);
-extern unsigned char menu_item_enabled_115 NOT_SDA; /* special item 13 of the menu (assumed) */
+extern unsigned char special_item_veldin2_red_lock_down NOT_SDA; /* gSpecialItems[SPECIAL_ITEM_VELDIN2_RED_LOCK_DOWN] */
 extern struct MoveUsage help_records[];
 extern char voice_pool[];
 
 extern float l18_thruster_pack_lock_red_scale_multiplier SDATA(l18_thruster_pack_lock_red_scale_multiplier); /* 2 */
 /* How high the button stands above its place while the hero must slam it, and when not. */
-extern float l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset
-    SDATA(l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset); /* -2 */
-extern float l18_thruster_pack_lock_red_approach_height_offset
-    SDATA(l18_thruster_pack_lock_red_approach_height_offset); /* -3 */
+extern float l18_thruster_pack_lock_red_raised_height_offset
+    SDATA(l18_thruster_pack_lock_red_raised_height_offset); /* -2 */
+extern float l18_thruster_pack_lock_red_lowered_height_offset
+    SDATA(l18_thruster_pack_lock_red_lowered_height_offset); /* -3 */
 
 /* Moby.state of a red lock */
 enum RedLockState {
@@ -1120,13 +1122,13 @@ void thruster_pack_lock_red_update(Moby *moby) {
         case RED_LOCK_DOWN:
         case RED_LOCK_SLAMMED:
             ApproachWithVelocity(&moby->pos.z, &vars->speed,
-                                 vars->base_z + l18_thruster_pack_lock_red_approach_height_offset,
+                                 vars->base_z + l18_thruster_pack_lock_red_lowered_height_offset,
                                  g_frame_time_sq * 20.0f, g_frame_time_sq * 40.0f, g_frame_time * 20.0f);
             break;
         case RED_LOCK_UP:
             ApproachWithVelocity(&moby->pos.z, &vars->speed,
-                                 vars->base_z + l18_thruster_pack_lock_red_grounded_trigger_wait_height_offset,
-                                 g_frame_time_sq * 5.0f, g_frame_time_sq * 10.0f, g_frame_time * 20.0f);
+                                 vars->base_z + l18_thruster_pack_lock_red_raised_height_offset, g_frame_time_sq * 5.0f,
+                                 g_frame_time_sq * 10.0f, g_frame_time * 20.0f);
             if (g_hero.air_frames.s == 0 && g_hero.ground_moby == moby &&
                 g_hero.state.current == HERO_STATE_THRUSTER_SLAM) {
                 moby->state = RED_LOCK_SLAMMED;
@@ -1151,7 +1153,7 @@ void thruster_pack_lock_red_update(Moby *moby) {
                 moby->command = 1;
                 moby->pos.z -= 1.5f;
                 if (g_current_level_index == LEVEL_VELDIN2)
-                    menu_item_enabled_115 = 1;
+                    special_item_veldin2_red_lock_down = 1;
             }
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 2.5f) {
                 struct MoveUsage *records = help_records;
@@ -1159,8 +1161,8 @@ void thruster_pack_lock_red_update(Moby *moby) {
                 /* (BUG: the first index is the id of the text, not a row: it looks at memory far behind the table.
                    Meant was the row, with the bit of this level: the help was shown here.) */
                 if ((records[HELP_NEED_THRUSTER_PACK].level_mask & (one << g_current_level_index)) == 0) {
-                    /* The first time it only counts. It helps when the last time was more than 18 seconds ago, or
-                       in the first 10 seconds of play time (last_time is 0). */
+                    /* The first time it only counts. It helps when the last time was at least 8 to 18 seconds at 60 Hz
+                       ago (it counts in tens), or in the first 10 seconds of play time (last_time is 0). */
                     if (records[HELP_RECORD_NEED_THRUSTER_PACK].count != 0) {
                         if (scale_ticks(gameplay_event_frame_count) -
                                     records[HELP_RECORD_NEED_THRUSTER_PACK].last_time * USAGE_TIME_UNIT >
@@ -1199,7 +1201,7 @@ void raise_red_lock(Moby *moby, int ticks) {
         vars->timer = ticks;
     }
     if (!voice_is_playing(moby, vars->voice)) {
-        vars->voice = allocate_voice_for_group_entry(18, 0, moby);
+        vars->voice = Moby_PlayLevelSound(18, 0, moby);
     }
 }
 
@@ -1315,30 +1317,26 @@ struct PlatformVars {
     s16 voice; /* 0x92 */
 };
 
-extern float veldin2_hero_fall_state_height SDATA(veldin2_hero_fall_state_height); /* below it, falling kills */
+extern float veldin2_death_height SDATA(veldin2_death_height); /* below it, falling kills */
 /* The slow ones are first. Metres per second squared, and degrees per second. */
-extern float floating_platform_sink_acceleration_config_84_nonzero_gp
-    SDATA(floating_platform_sink_acceleration_config_84_nonzero_gp); /* 0.5 */
-extern float floating_platform_sink_acceleration_config_84_zero_gp
-    SDATA(floating_platform_sink_acceleration_config_84_zero_gp); /* 2 */
-extern float floating_platform_tilt_rate_degrees_config_84_nonzero_gp
-    SDATA(floating_platform_tilt_rate_degrees_config_84_nonzero_gp); /* 2 */
-extern float floating_platform_tilt_rate_degrees_config_84_zero_gp
-    SDATA(floating_platform_tilt_rate_degrees_config_84_zero_gp); /* 20 */
+extern float sinking_platform_sink_acceleration_slow SDATA(sinking_platform_sink_acceleration_slow); /* 0.5 */
+extern float sinking_platform_sink_acceleration_fast SDATA(sinking_platform_sink_acceleration_fast); /* 2 */
+extern float sinking_platform_tilt_rate_degrees_slow SDATA(sinking_platform_tilt_rate_degrees_slow); /* 2 */
+extern float sinking_platform_tilt_rate_degrees_fast SDATA(sinking_platform_tilt_rate_degrees_fast); /* 20 */
 extern float sinking_platform_trigger_radius SDATA(sinking_platform_trigger_radius); /* 10 */
 /* How often the hero must have fallen from here before the platforms get slower, and until they do not any more. */
-extern float floating_platform_motion_scale_input_start_gp SDATA(floating_platform_motion_scale_input_start_gp); /* 3 */
-extern float floating_platform_motion_scale_input_end_gp SDATA(floating_platform_motion_scale_input_end_gp); /* 12 */
+extern float sinking_platform_fall_count_start SDATA(sinking_platform_fall_count_start); /* 3 */
+extern float sinking_platform_fall_count_end SDATA(sinking_platform_fall_count_end); /* 12 */
 
 /* Help for a player who fell often: `scale` goes from 1 to 2/3. */
-#define SCALE_BY_FALLS(scale)                                                                              \
-    scale = (IntToFloat(sinking_platform_fall_count) - floating_platform_motion_scale_input_start_gp) /    \
-            (floating_platform_motion_scale_input_end_gp - floating_platform_motion_scale_input_start_gp); \
-    if (1.0f < scale) {                                                                                    \
-        scale = 1.0f;                                                                                      \
-    } else if (scale < 0.0f) {                                                                             \
-        scale = 0.0f;                                                                                      \
-    }                                                                                                      \
+#define SCALE_BY_FALLS(scale)                                                               \
+    scale = (IntToFloat(sinking_platform_fall_count) - sinking_platform_fall_count_start) / \
+            (sinking_platform_fall_count_end - sinking_platform_fall_count_start);          \
+    if (1.0f < scale) {                                                                     \
+        scale = 1.0f;                                                                       \
+    } else if (scale < 0.0f) {                                                              \
+        scale = 0.0f;                                                                       \
+    }                                                                                       \
     scale = 1.0f - scale * 0.333f;
 
 extern void spawn_floating_platform_sparks(Moby *moby);
@@ -1381,9 +1379,9 @@ void SinkingPlatformUpdate(Moby *moby) {
             }
             SCALE_BY_FALLS(tilt_scale)
             if (vars->is_slow != 0) {
-                rate = floating_platform_tilt_rate_degrees_config_84_nonzero_gp * tilt_scale;
+                rate = sinking_platform_tilt_rate_degrees_slow * tilt_scale;
             } else {
-                rate = floating_platform_tilt_rate_degrees_config_84_zero_gp * tilt_scale;
+                rate = sinking_platform_tilt_rate_degrees_fast * tilt_scale;
             }
             vars->tilt_rate = rate * DEG_TO_RAD * g_frame_time;
             moby->state = PLATFORM_IS_LOOSE;
@@ -1415,14 +1413,14 @@ void SinkingPlatformUpdate(Moby *moby) {
             if (vars->falls_near_hero != 0 || (vars->waits != 0 && vars->is_slow == 0)) {
                 vars->speed -= g_frame_time_sq * 15.0f;
             } else if (vars->is_slow != 0) {
-                vars->speed -= floating_platform_sink_acceleration_config_84_nonzero_gp * sink_scale * g_frame_time_sq;
+                vars->speed -= sinking_platform_sink_acceleration_slow * sink_scale * g_frame_time_sq;
             } else {
-                vars->speed -= floating_platform_sink_acceleration_config_84_zero_gp * sink_scale * g_frame_time_sq;
+                vars->speed -= sinking_platform_sink_acceleration_fast * sink_scale * g_frame_time_sq;
             }
             vars->z += vars->speed;
             if (moby->pos.z < vars->base_z - 10.0f) {
                 if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0) {
-                    if (g_hero.motion.pos.f[2] < veldin2_hero_fall_state_height &&
+                    if (g_hero.motion.pos.f[2] < veldin2_death_height &&
                         g_hero.state.current != HERO_STATE_FATAL_FALL) {
                         l18_HeroEnterMoveState(HERO_STATE_FATAL_FALL, 1);
                     }
@@ -1505,37 +1503,25 @@ int loosen_platform(Moby *moby, int ticks, int unknown) {
 /* The end of the function before, once more; nothing calls it. */
 INCLUDE_ASM("asm/overlays", func_L18_002D9C90);
 
-/* The sparks of a loose platform: speeds per second, sizes (the *_vector_w_*), frames, colours. */
-extern float floating_platform_spark_first_vector_length_base_rate_gp
-    SDATA(floating_platform_spark_first_vector_length_base_rate_gp);
-extern float l18_floating_platform_spark_second_vector_length_base_rate_gp
-    SDATA(l18_floating_platform_spark_second_vector_length_base_rate_gp);
-extern float floating_platform_spark_second_vector_downward_z_rate_gp
-    SDATA(floating_platform_spark_second_vector_downward_z_rate_gp);
-extern float floating_platform_spark_vector_length_relative_variation_limit_gp
-    SDATA(floating_platform_spark_vector_length_relative_variation_limit_gp);
-extern float floating_platform_spark_vector_offset_range_end_rate_gp
-    SDATA(floating_platform_spark_vector_offset_range_end_rate_gp);
-extern int floating_platform_spark_frame_count_random_span_gp SDATA(floating_platform_spark_frame_count_random_span_gp);
-extern int floating_platform_spark_second_frame_count_base_gp SDATA(floating_platform_spark_second_frame_count_base_gp);
-extern int floating_platform_spark_third_frame_count_base_gp SDATA(floating_platform_spark_third_frame_count_base_gp);
-extern float floating_platform_spark_frame_count_relative_variation_limit_gp
-    SDATA(floating_platform_spark_frame_count_relative_variation_limit_gp);
-extern float floating_platform_spark_first_vector_w_range_start_gp
-    SDATA(floating_platform_spark_first_vector_w_range_start_gp);
-extern float floating_platform_spark_first_vector_w_range_end_gp
-    SDATA(floating_platform_spark_first_vector_w_range_end_gp);
-extern float floating_platform_spark_second_vector_w_range_start_gp
-    SDATA(floating_platform_spark_second_vector_w_range_start_gp);
-extern float floating_platform_spark_second_vector_w_range_end_gp
-    SDATA(floating_platform_spark_second_vector_w_range_end_gp);
-extern int floating_platform_spark_initial_color_range_start_gp
-    SDATA(floating_platform_spark_initial_color_range_start_gp);
-extern int floating_platform_spark_initial_color_range_end_gp SDATA(floating_platform_spark_initial_color_range_end_gp);
-extern int floating_platform_spark_second_color_range_start_gp
-    SDATA(floating_platform_spark_second_color_range_start_gp);
-extern int floating_platform_spark_second_color_range_end_gp SDATA(floating_platform_spark_second_color_range_end_gp);
-extern int floating_platform_spark_lookup_index_and_flags_gp SDATA(floating_platform_spark_lookup_index_and_flags_gp);
+/* The sparks of a loose platform: speeds per second, sizes, frames, colours. */
+extern float floating_platform_spark_start_speed SDATA(floating_platform_spark_start_speed);
+extern float floating_platform_spark_end_speed SDATA(floating_platform_spark_end_speed);
+extern float floating_platform_spark_end_fall_speed SDATA(floating_platform_spark_end_fall_speed);
+extern float floating_platform_spark_speed_variation SDATA(floating_platform_spark_speed_variation);
+extern float floating_platform_spark_side_speed_max SDATA(floating_platform_spark_side_speed_max);
+extern int floating_platform_spark_in_ticks SDATA(floating_platform_spark_in_ticks);
+extern int floating_platform_spark_mid_ticks SDATA(floating_platform_spark_mid_ticks);
+extern int floating_platform_spark_out_ticks SDATA(floating_platform_spark_out_ticks);
+extern float floating_platform_spark_ticks_variation SDATA(floating_platform_spark_ticks_variation);
+extern float floating_platform_spark_start_size_min_gp SDATA(floating_platform_spark_start_size_min_gp);
+extern float floating_platform_spark_start_size_max_gp SDATA(floating_platform_spark_start_size_max_gp);
+extern float floating_platform_spark_end_size_min_gp SDATA(floating_platform_spark_end_size_min_gp);
+extern float floating_platform_spark_end_size_max_gp SDATA(floating_platform_spark_end_size_max_gp);
+extern int floating_platform_spark_start_color_a SDATA(floating_platform_spark_start_color_a);
+extern int floating_platform_spark_start_color_b SDATA(floating_platform_spark_start_color_b);
+extern int floating_platform_spark_end_color_a SDATA(floating_platform_spark_end_color_a);
+extern int floating_platform_spark_end_color_b SDATA(floating_platform_spark_end_color_b);
+extern int floating_platform_spark_texture_gp SDATA(floating_platform_spark_texture_gp);
 
 /* A burst of 5 to 9 sparks somewhere on a platform; they fly up from it and then fall. */
 void spawn_floating_platform_sparks(Moby *moby) {
@@ -1562,46 +1548,41 @@ void spawn_floating_platform_sparks(Moby *moby) {
     set_vector_unit_z(up);
     transform_vector_by_basis(up, up, basis);
     for (i = 0; i < count; i++) {
-        random_vector(spread, 0.0f, floating_platform_spark_vector_offset_range_end_rate_gp * g_frame_time);
-        vec_scale_to_length(
-            start_velocity, up,
-            floating_platform_spark_first_vector_length_base_rate_gp *
-                (random_float_between(-floating_platform_spark_vector_length_relative_variation_limit_gp,
-                                      floating_platform_spark_vector_length_relative_variation_limit_gp) +
-                 1.0f) *
-                g_frame_time);
+        random_vector(spread, 0.0f, floating_platform_spark_side_speed_max * g_frame_time);
+        vec_scale_to_length(start_velocity, up,
+                            floating_platform_spark_start_speed *
+                                (random_float_between(-floating_platform_spark_speed_variation,
+                                                      floating_platform_spark_speed_variation) +
+                                 1.0f) *
+                                g_frame_time);
         FastVecAdd(start_velocity, start_velocity, spread);
-        vec_scale_to_length(
-            end_velocity, start_velocity,
-            l18_floating_platform_spark_second_vector_length_base_rate_gp *
-                (random_float_between(-floating_platform_spark_vector_length_relative_variation_limit_gp,
-                                      floating_platform_spark_vector_length_relative_variation_limit_gp) +
-                 1.0f) *
-                g_frame_time);
-        end_velocity[2] = end_velocity[2] - floating_platform_spark_second_vector_downward_z_rate_gp * g_frame_time;
-        start_velocity[3] = random_float_between(floating_platform_spark_first_vector_w_range_start_gp,
-                                                 floating_platform_spark_first_vector_w_range_end_gp);
-        end_velocity[3] = random_float_between(floating_platform_spark_second_vector_w_range_start_gp,
-                                               floating_platform_spark_second_vector_w_range_end_gp);
-        start_color =
-            FastTweenColor(floating_platform_spark_initial_color_range_start_gp,
-                           floating_platform_spark_initial_color_range_end_gp, random_float_between(0.0f, 1.0f));
-        end_color = FastTweenColor(floating_platform_spark_second_color_range_start_gp,
-                                   floating_platform_spark_second_color_range_end_gp, random_float_between(0.0f, 1.0f));
-        in_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)floating_platform_spark_frame_count_random_span_gp * random_float_between(0.0f, 1.0f) + 1.0f));
-        mid_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)floating_platform_spark_second_frame_count_base_gp *
-            (random_float_between(-floating_platform_spark_frame_count_relative_variation_limit_gp,
-                                  floating_platform_spark_frame_count_relative_variation_limit_gp) +
+        vec_scale_to_length(end_velocity, start_velocity,
+                            floating_platform_spark_end_speed *
+                                (random_float_between(-floating_platform_spark_speed_variation,
+                                                      floating_platform_spark_speed_variation) +
+                                 1.0f) *
+                                g_frame_time);
+        end_velocity[2] = end_velocity[2] - floating_platform_spark_end_fall_speed * g_frame_time;
+        start_velocity[3] =
+            random_float_between(floating_platform_spark_start_size_min_gp, floating_platform_spark_start_size_max_gp);
+        end_velocity[3] =
+            random_float_between(floating_platform_spark_end_size_min_gp, floating_platform_spark_end_size_max_gp);
+        start_color = FastTweenColor(floating_platform_spark_start_color_a, floating_platform_spark_start_color_b,
+                                     random_float_between(0.0f, 1.0f));
+        end_color = FastTweenColor(floating_platform_spark_end_color_a, floating_platform_spark_end_color_b,
+                                   random_float_between(0.0f, 1.0f));
+        in_ticks = truncate_float_to_s32_r(
+            scale_frames((float)floating_platform_spark_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
+        mid_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)floating_platform_spark_mid_ticks *
+            (random_float_between(-floating_platform_spark_ticks_variation, floating_platform_spark_ticks_variation) +
              1.0f)));
-        out_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)floating_platform_spark_third_frame_count_base_gp *
-            (random_float_between(-floating_platform_spark_frame_count_relative_variation_limit_gp,
-                                  floating_platform_spark_frame_count_relative_variation_limit_gp) +
+        out_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)floating_platform_spark_out_ticks *
+            (random_float_between(-floating_platform_spark_ticks_variation, floating_platform_spark_ticks_variation) +
              1.0f)));
         PartType02Spawn(pos, start_velocity, end_velocity, start_color, end_color, in_ticks, mid_ticks, out_ticks,
-                        floating_platform_spark_lookup_index_and_flags_gp);
+                        floating_platform_spark_texture_gp);
     }
 }
 
@@ -1625,27 +1606,24 @@ extern void draw_expanding_projectile_ring(void *);
 /* The ball flashes from one colour to the other. */
 extern int ring_projectile_glow_color_a SDATA(ring_projectile_glow_color_a);
 extern int ring_projectile_glow_color_b SDATA(ring_projectile_glow_color_b);
-/* The sparks behind the ball: speeds per second, sizes (*_w_*), frames, colours. */
+/* The sparks behind the ball: speeds per second, sizes, frames, colours. */
 extern float ring_projectile_spark_gravity SDATA(ring_projectile_spark_gravity);
 extern float ring_projectile_spark_speed_scale SDATA(ring_projectile_spark_speed_scale);
-extern float ballistic_ring_trail_vector_offset_rate_gp SDATA(ballistic_ring_trail_vector_offset_rate_gp);
-extern int ring_projectile_spark_life SDATA(ring_projectile_spark_life);
-extern int ballistic_ring_trail_spark_gravity_multiplier_base_gp
-    SDATA(ballistic_ring_trail_spark_gravity_multiplier_base_gp);
-extern int ring_projectile_spark_time3 SDATA(ring_projectile_spark_time3);
-extern float ballistic_ring_trail_spark_relative_variation_limit_gp
-    SDATA(ballistic_ring_trail_spark_relative_variation_limit_gp);
-extern float ballistic_ring_trail_first_spark_w_range_start_gp SDATA(ballistic_ring_trail_first_spark_w_range_start_gp);
-extern float ballistic_ring_trail_first_spark_w_range_end SDATA(ballistic_ring_trail_first_spark_w_range_end);
-extern float ballistic_ring_trail_second_spark_w_range_start_gp
-    SDATA(ballistic_ring_trail_second_spark_w_range_start_gp);
-extern float ballistic_ring_trail_second_spark_w_range_end_gp SDATA(ballistic_ring_trail_second_spark_w_range_end_gp);
+extern float ring_projectile_spark_side_speed_max SDATA(ring_projectile_spark_side_speed_max);
+extern int ring_projectile_spark_in_ticks SDATA(ring_projectile_spark_in_ticks);
+extern int ring_projectile_spark_mid_ticks SDATA(ring_projectile_spark_mid_ticks);
+extern int ring_projectile_spark_out_ticks SDATA(ring_projectile_spark_out_ticks);
+extern float ring_projectile_spark_ticks_variation SDATA(ring_projectile_spark_ticks_variation);
+extern float ring_projectile_spark_start_size_min SDATA(ring_projectile_spark_start_size_min);
+extern float ring_projectile_spark_start_size_max SDATA(ring_projectile_spark_start_size_max);
+extern float ring_projectile_spark_end_size_min SDATA(ring_projectile_spark_end_size_min);
+extern float ring_projectile_spark_end_size_max SDATA(ring_projectile_spark_end_size_max);
 extern int ring_projectile_spark_start_color_a SDATA(ring_projectile_spark_start_color_a);
-extern int ballistic_ring_trail_initial_color_end SDATA(ballistic_ring_trail_initial_color_end);
+extern int ring_projectile_spark_start_color_b SDATA(ring_projectile_spark_start_color_b);
 extern int ring_projectile_spark_end_color_a SDATA(ring_projectile_spark_end_color_a);
 extern int ring_projectile_spark_end_color_b SDATA(ring_projectile_spark_end_color_b);
 extern int ring_projectile_spark_count SDATA(ring_projectile_spark_count);
-extern int ballistic_ring_trail_spark_resource_selector_gp SDATA(ballistic_ring_trail_spark_resource_selector_gp);
+extern int ring_projectile_spark_texture SDATA(ring_projectile_spark_texture);
 
 /* A ring shot. The ball falls until it touches the ground and then becomes the ring, which goes out to its largest
    size. A ball that falls past everything, below a height of 10, is gone. */
@@ -1670,34 +1648,34 @@ void drek_boss_ring_projectile_update(Moby *moby) {
             for (; i < ring_projectile_spark_count; i++) {
                 spread = spark_spread;
                 FastVecScale(start_velocity, &vars->velocity, ring_projectile_spark_speed_scale);
-                random_vector(spread, 0.0f, ballistic_ring_trail_vector_offset_rate_gp * g_frame_time);
+                random_vector(spread, 0.0f, ring_projectile_spark_side_speed_max * g_frame_time);
                 FastVecAdd(start_velocity, spread, start_velocity);
                 random_vector(place, 0.0f, 0.5f);
                 FastVecAdd(place, place, &moby->pos);
-                clear_u64_value(end_velocity);
-                start_velocity[3] = random_float_between(ballistic_ring_trail_first_spark_w_range_start_gp,
-                                                         ballistic_ring_trail_first_spark_w_range_end);
-                end_velocity[3] = random_float_between(ballistic_ring_trail_second_spark_w_range_start_gp,
-                                                       ballistic_ring_trail_second_spark_w_range_end_gp);
-                start_color = FastTweenColor(ring_projectile_spark_start_color_a,
-                                             ballistic_ring_trail_initial_color_end, random_float_between(0.0f, 1.0f));
+                clear_vector(end_velocity);
+                start_velocity[3] =
+                    random_float_between(ring_projectile_spark_start_size_min, ring_projectile_spark_start_size_max);
+                end_velocity[3] =
+                    random_float_between(ring_projectile_spark_end_size_min, ring_projectile_spark_end_size_max);
+                start_color = FastTweenColor(ring_projectile_spark_start_color_a, ring_projectile_spark_start_color_b,
+                                             random_float_between(0.0f, 1.0f));
                 end_color = FastTweenColor(ring_projectile_spark_end_color_a, ring_projectile_spark_end_color_b,
                                            random_float_between(0.0f, 1.0f));
-                in_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-                    (float)ring_projectile_spark_life * random_float_between(0.0f, 1.0f) + 1.0f));
-                mid_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-                    (float)ballistic_ring_trail_spark_gravity_multiplier_base_gp *
-                    (random_float_between(-ballistic_ring_trail_spark_relative_variation_limit_gp,
-                                          ballistic_ring_trail_spark_relative_variation_limit_gp) +
-                     1.0f)));
-                out_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-                    (float)ring_projectile_spark_time3 *
-                    (random_float_between(-ballistic_ring_trail_spark_relative_variation_limit_gp,
-                                          ballistic_ring_trail_spark_relative_variation_limit_gp) +
-                     1.0f)));
+                in_ticks = truncate_float_to_s32_r(
+                    scale_frames((float)ring_projectile_spark_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
+                mid_ticks =
+                    truncate_float_to_s32_r(scale_frames((float)ring_projectile_spark_mid_ticks *
+                                                         (random_float_between(-ring_projectile_spark_ticks_variation,
+                                                                               ring_projectile_spark_ticks_variation) +
+                                                          1.0f)));
+                out_ticks =
+                    truncate_float_to_s32_r(scale_frames((float)ring_projectile_spark_out_ticks *
+                                                         (random_float_between(-ring_projectile_spark_ticks_variation,
+                                                                               ring_projectile_spark_ticks_variation) +
+                                                          1.0f)));
                 end_velocity[2] = end_velocity[2] - ring_projectile_spark_gravity * g_frame_time_sq * (float)mid_ticks;
                 PartType02Spawn(place, start_velocity, end_velocity, start_color, end_color, in_ticks, mid_ticks,
-                                out_ticks, ballistic_ring_trail_spark_resource_selector_gp);
+                                out_ticks, ring_projectile_spark_texture);
             }
             vars->glow_phase = FastAddRots(vars->glow_phase, g_frame_time * DEG(1080));
             {
@@ -1794,8 +1772,7 @@ extern float projectile_ring_band_height SDATA(projectile_ring_band_height); /* 
 extern float projectile_ring_layer_spacing SDATA(projectile_ring_layer_spacing); /* 0.1 between the four bands */
 extern float projectile_ring_phase_scale SDATA(projectile_ring_phase_scale); /* 0.1 */
 extern float projectile_ring_fade_in_rate SDATA(projectile_ring_fade_in_rate); /* 4 */
-extern float expanding_projectile_ring_fade_duration_input_gp
-    SDATA(expanding_projectile_ring_fade_duration_input_gp); /* 20 at the end */
+extern float projectile_ring_fade_out_ticks SDATA(projectile_ring_fade_out_ticks); /* 20 at the end */
 extern float expanding_projectile_ring_quad_uvs[][2];
 
 
@@ -1835,8 +1812,7 @@ void draw_expanding_projectile_ring(void *ring) {
         if (alpha > 1.0f)
             alpha = 1.0f;
         color = FastTweenColor(color & 0xFFFFFF, color, alpha);
-        alpha = (vars->max_radius - vars->radius) /
-                (vars->ring_speed * scale_by_frame_scale_sq(expanding_projectile_ring_fade_duration_input_gp));
+        alpha = (vars->max_radius - vars->radius) / (vars->ring_speed * scale_frames(projectile_ring_fade_out_ticks));
         if (alpha > 1.0f) {
             alpha = 1.0f;
         } else if (alpha < 0.0f) {
@@ -1861,7 +1837,7 @@ void draw_expanding_projectile_ring(void *ring) {
             bands[band].color[k] = color;
         }
     }
-    clear_u64_value(&angles);
+    clear_vector(&angles);
     angles.f[2] = projectile_ring_segment_degrees * DEG_TO_RAD;
     euler_rotation_basis(turn, &angles);
     for (n = 0; (float)n < 360.0f / projectile_ring_segment_degrees; n++) {
@@ -1892,7 +1868,7 @@ void process_expanding_ring_collisions(Moby *moby) {
     push[2] = 0.0f;
     vec_scale_to_length(push, push, g_frame_time * 4.0f);
     push[2] = g_frame_time * 4.0f;
-    InitDirectionalHitQuery_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 3.0f);
+    make_hit_descriptor_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 3.0f);
     step = 1.0f / IntToFloat(RING_SIDES) * 6.28318f;
     from_angle = -3.14159f;
     to_angle = FastAddRots(from_angle, step);
@@ -1924,7 +1900,7 @@ extern int expanding_ring_particle_life SDATA(expanding_ring_particle_life);
 extern float expanding_ring_particle_scale SDATA(expanding_ring_particle_scale);
 extern int expanding_ring_flat_particle_life SDATA(expanding_ring_flat_particle_life);
 
-/* A glow somewhere on one of the lines of a ring that goes up and out with it, and one that stays on the ground. Not
+/* A glow somewhere on one of the lines of a ring that goes up and out with it, and one that goes out level. Not
    every time, and only when the camera sees it. */
 void spawn_expanding_ring_segment_particles(Moby *moby, void *from, void *to) {
     float sphere[4];
@@ -1963,7 +1939,7 @@ struct DamageRingVars {
 };
 
 extern void draw_damage_ring(void *);
-extern float ring_effect_color_scroll_speed SDATA(ring_effect_color_scroll_speed); /* 2 per second */
+extern float drek_boss_damage_ring_scroll_speed SDATA(drek_boss_damage_ring_scroll_speed); /* 2 per second */
 
 /* A frame of the ring: hurts the hero inside of it, and in 4 of 8 frames everything else. It fades and goes when the
    boss does not keep it. */
@@ -1986,11 +1962,11 @@ void drek_boss_damage_ring_update(Moby *moby) {
         push[2] = 0.0f;
         vec_scale_to_length(push, push, g_frame_time * 4.0f);
         push[2] = g_frame_time * 4.0f;
-        InitDirectionalHitQuery_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 1.0f);
+        make_hit_descriptor_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, push, 1.0f);
         record_moby_hit(*(Moby **)(hero_pos + 8192), &hit); /* KEPT: g_hero.moby, from the place of the hero */
     }
     phase = veldin2_frame_count & 4;
-    vars->scroll = vars->scroll + ring_effect_color_scroll_speed * g_frame_time;
+    vars->scroll = vars->scroll + drek_boss_damage_ring_scroll_speed * g_frame_time;
     if (phase == 0) {
         MobySphereHitDirectional((int)vars->owner, vars->radius, pos, HIT_FROM_MOBY, 1.0f, 1.0f, HIT_KIND_WRENCH, 1, 0);
     }
@@ -2011,34 +1987,34 @@ char *create_damage_ring(void *owner, void *pos, float radius) {
     return (char *)moby;
 }
 
-extern int class_274_ring_countdown_frames_gp SDATA(class_274_ring_countdown_frames_gp); /* 20 ticks */
+extern int drek_boss_damage_ring_max_ticks SDATA(drek_boss_damage_ring_max_ticks); /* 20 ticks */
 
 /* Moves the ring and keeps it for a frame more; it gets brighter with every call, up to its longest time. */
 void refresh_damage_ring(Moby *moby, void *pos, float radius) {
     struct DamageRingVars *vars = (struct DamageRingVars *)moby->pvars;
     int max_ticks;
     qcopy(&moby->pos, pos);
-    max_ticks = class_274_ring_countdown_frames_gp;
+    max_ticks = drek_boss_damage_ring_max_ticks;
     vars->timer += 2;
     vars->radius = radius;
     if (scale_ticks(max_ticks) < vars->timer) {
-        vars->timer = scale_ticks(class_274_ring_countdown_frames_gp);
+        vars->timer = scale_ticks(drek_boss_damage_ring_max_ticks);
     }
 }
 
 /* As for draw_expanding_projectile_ring. */
-extern int class_274_ring_blend_minuend_selector_gp SDATA(class_274_ring_blend_minuend_selector_gp);
-extern int class_274_ring_blend_subtrahend_selector_gp SDATA(class_274_ring_blend_subtrahend_selector_gp);
-extern int class_274_ring_blend_alpha_factor_selector_gp SDATA(class_274_ring_blend_alpha_factor_selector_gp);
-extern int class_274_ring_blend_addend_selector_gp SDATA(class_274_ring_blend_addend_selector_gp);
-extern int class274_ring_color_start SDATA(class274_ring_color_start);
-extern int class274_ring_color_end SDATA(class274_ring_color_end);
-extern float class274_ring_segment_degrees SDATA(class274_ring_segment_degrees); /* 30 */
-extern float class274_ring_height SDATA(class274_ring_height); /* 1 */
-extern float class274_ring_band_height SDATA(class274_ring_band_height); /* 3 */
-extern float class274_ring_layer_spacing SDATA(class274_ring_layer_spacing); /* 0.05 */
-extern float class274_ring_fade_in_rate SDATA(class274_ring_fade_in_rate); /* 4 */
-extern float class_274_ring_quad_uvs[][2];
+extern int drek_boss_damage_ring_blend_a SDATA(drek_boss_damage_ring_blend_a);
+extern int drek_boss_damage_ring_blend_b SDATA(drek_boss_damage_ring_blend_b);
+extern int drek_boss_damage_ring_blend_c SDATA(drek_boss_damage_ring_blend_c);
+extern int drek_boss_damage_ring_blend_d SDATA(drek_boss_damage_ring_blend_d);
+extern int drek_boss_damage_ring_color_start SDATA(drek_boss_damage_ring_color_start);
+extern int drek_boss_damage_ring_color_end SDATA(drek_boss_damage_ring_color_end);
+extern float drek_boss_damage_ring_segment_degrees SDATA(drek_boss_damage_ring_segment_degrees); /* 30 */
+extern float drek_boss_damage_ring_height SDATA(drek_boss_damage_ring_height); /* 1 */
+extern float drek_boss_damage_ring_band_height SDATA(drek_boss_damage_ring_band_height); /* 3 */
+extern float drek_boss_damage_ring_layer_spacing SDATA(drek_boss_damage_ring_layer_spacing); /* 0.05 */
+extern float drek_boss_damage_ring_fade_in_rate SDATA(drek_boss_damage_ring_fade_in_rate); /* 4 */
+extern float drek_boss_damage_ring_quad_uvs[][2];
 
 
 /* Draws the ring round the boss, as draw_expanding_projectile_ring does; it is brighter the longer it will stay.
@@ -2057,27 +2033,26 @@ void draw_damage_ring(void *ring) {
     vars = (struct DamageRingVars *)moby->pvars;
     set_identity_matrix(matrix);
     qcopy(&matrix[3], &moby->pos);
-    matrix[3].f[2] = matrix[3].f[2] + class274_ring_height;
+    matrix[3].f[2] = matrix[3].f[2] + drek_boss_damage_ring_height;
     matrix[3].f[3] = 1.0f;
     for (band = 0; band < RING_BANDS; band++) {
         bands[band].tex0 = GetEffectTex(14);
-        step = class274_ring_layer_spacing * (float)band;
+        step = drek_boss_damage_ring_layer_spacing * (float)band;
         bands[band].clamp = GS_CLAMP_REPEAT;
         bands[band].tex1 = GS_TEX1_SMOOTH;
-        bands[band].alpha = (long)class_274_ring_blend_minuend_selector_gp |
-                            ((long)class_274_ring_blend_subtrahend_selector_gp << 2) |
-                            ((long)class_274_ring_blend_alpha_factor_selector_gp << 4) |
-                            ((long)class_274_ring_blend_addend_selector_gp << 6) | GS_BLEND_FIXED(128);
+        bands[band].alpha = (long)drek_boss_damage_ring_blend_a | ((long)drek_boss_damage_ring_blend_b << 2) |
+                            ((long)drek_boss_damage_ring_blend_c << 4) | ((long)drek_boss_damage_ring_blend_d << 6) |
+                            GS_BLEND_FIXED(128);
         phase = vars->scroll + (float)band * 0.25f;
         radius = vars->radius + step;
         phase = phase - (float)truncate_float_to_s32_r(phase);
-        color = FastTweenColor(class274_ring_color_start, class274_ring_color_end, phase);
-        alpha = phase * class274_ring_fade_in_rate;
+        color = FastTweenColor(drek_boss_damage_ring_color_start, drek_boss_damage_ring_color_end, phase);
+        alpha = phase * drek_boss_damage_ring_fade_in_rate;
         if (alpha > 1.0f)
             alpha = 1.0f;
         color = FastTweenColor(color & 0xFFFFFF, color, alpha);
         timer = IntToFloat(vars->timer);
-        alpha = timer / (float)scale_ticks(class_274_ring_countdown_frames_gp);
+        alpha = timer / (float)scale_ticks(drek_boss_damage_ring_max_ticks);
         if (alpha > 1.0f) {
             alpha = 1.0f;
         } else if (alpha < 0.0f) {
@@ -2086,22 +2061,22 @@ void draw_damage_ring(void *ring) {
         color = FastTweenColor(color & 0xFFFFFF, color, alpha);
         for (k = 0; k < 4; k++) {
             float angle;
-            bands[band].uv[k][0] = class_274_ring_quad_uvs[k][0];
-            bands[band].uv[k][1] = class_274_ring_quad_uvs[k][1];
+            bands[band].uv[k][0] = drek_boss_damage_ring_quad_uvs[k][0];
+            bands[band].uv[k][1] = drek_boss_damage_ring_quad_uvs[k][1];
             bands[band].corner[k].f[2] =
-                (k & 1) ? phase * class274_ring_band_height : -phase * class274_ring_band_height;
-            angle = FastAddRots((float)(k >> 1) * (class274_ring_segment_degrees * DEG_TO_RAD) - 3.14159f,
-                                class274_ring_segment_degrees * 0.25f * (float)band * DEG_TO_RAD);
+                (k & 1) ? phase * drek_boss_damage_ring_band_height : -phase * drek_boss_damage_ring_band_height;
+            angle = FastAddRots((float)(k >> 1) * (drek_boss_damage_ring_segment_degrees * DEG_TO_RAD) - 3.14159f,
+                                drek_boss_damage_ring_segment_degrees * 0.25f * (float)band * DEG_TO_RAD);
             bands[band].corner[k].f[0] = FastCos(angle) * radius;
             bands[band].corner[k].f[1] = FastSin(angle) * radius;
             bands[band].corner[k].f[3] = 1.0f;
             bands[band].color[k] = color;
         }
     }
-    clear_u64_value(&angles);
-    angles.f[2] = class274_ring_segment_degrees * DEG_TO_RAD;
+    clear_vector(&angles);
+    angles.f[2] = drek_boss_damage_ring_segment_degrees * DEG_TO_RAD;
     euler_rotation_basis(&turn[0], &angles);
-    for (n = 0; (float)n < 360.0f / class274_ring_segment_degrees; n++) {
+    for (n = 0; (float)n < 360.0f / drek_boss_damage_ring_segment_degrees; n++) {
         draw_world_quad(&bands[0], matrix, 0);
         draw_world_quad(&bands[1], matrix, 0);
         draw_world_quad(&bands[2], matrix, 0);
@@ -2112,9 +2087,9 @@ void draw_damage_ring(void *ring) {
 
 /* ---- The camera between the arenas ---- */
 
-extern int veldin2_position_transition_flag;
-extern float veldin2_screen_fade MACRO_ADDR; /* 1: the screen is black */
-extern int camera_transition_active MACRO_ADDR;
+extern int veldin2_hud_skip_update;
+extern float veldin2_fade_level MACRO_ADDR; /* 1: the screen is black */
+extern int veldin2_letterbox_enabled MACRO_ADDR;
 extern HelpState veldin2_help_popup_state;
 
 /* Moby.state of the camera */
@@ -2151,7 +2126,7 @@ struct TransitionVars {
         ApproachWithVelocity(&vars->progress, &vars->speed, 1.0f, vars->accel, vars->accel, vars->max_speed); \
     }                                                                                                         \
     lerp_vector(v, &vars->from, &vars->to, vars->progress);                                                   \
-    clear_u64_value(v + 4);                                                                                   \
+    clear_vector(v + 4);                                                                                      \
     v[5] = FastSubRots(vars->to_rot.y, vars->from_rot.y) * vars->progress;                                    \
     v[5] = FastAddRots(vars->from_rot.y, v[5]);                                                               \
     v[6] = FastSubRots(vars->to_rot.z, vars->from_rot.z) * vars->progress;                                    \
@@ -2170,16 +2145,16 @@ void boss_camera_transition_update(Moby *moby) {
             moby->update_dist = 255;
             break;
         case TRANSITION_FADES_OUT:
-            veldin2_position_transition_flag = 1;
+            veldin2_hud_skip_update = 1;
             ApproachValue(&vars->fade, 1.0f, g_frame_time * 4.0f);
             {
                 float fade = vars->fade;
-                if (veldin2_screen_fade < fade) {
-                    veldin2_screen_fade = fade;
+                if (veldin2_fade_level < fade) {
+                    veldin2_fade_level = fade;
                 }
                 if (1.0f <= fade) {
-                    camera_transition_active = 1;
-                    clear_u64_value(v);
+                    veldin2_letterbox_enabled = 1;
+                    clear_vector(v);
                     v[2] = vars->hero_place.w;
                     place_hero(&vars->hero_place, v, HERO_STATE_STAND_STILL, 1);
                     pose_camera_start(&vars->from, &vars->from_rot, 1, 0, 0);
@@ -2193,22 +2168,22 @@ void boss_camera_transition_update(Moby *moby) {
             }
             break;
         case TRANSITION_FLIES:
-            veldin2_position_transition_flag = 1;
+            veldin2_hud_skip_update = 1;
             MOVE_CAMERA
             ApproachValue(&vars->fade, 0.0f, g_frame_time * 4.0f);
             {
                 float progress = vars->progress;
-                veldin2_screen_fade = vars->fade;
+                veldin2_fade_level = vars->fade;
                 if (1.0f <= progress) {
-                    camera_transition_active = 0;
-                    clear_u64_value(v + 8);
+                    veldin2_letterbox_enabled = 0;
+                    clear_vector(v + 8);
                     v[10] = vars->hero_place.w;
                     place_hero(&vars->hero_place, v + 8, HERO_STATE_IDLE, 0);
                     pose_camera_end(2);
                     moby->state = TRANSITION_FADES_IN;
                 } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
                     /* something else let the hero go: hold them again */
-                    clear_u64_value(v + 8);
+                    clear_vector(v + 8);
                     v[10] = vars->hero_place.w;
                     place_hero(&vars->hero_place, v + 8, HERO_STATE_STAND_STILL, 1);
                     return;
@@ -2222,30 +2197,30 @@ void boss_camera_transition_update(Moby *moby) {
                 float fade;
                 ApproachValue(&vars->fade, 1.0f, g_frame_time * 4.0f);
                 fade = vars->fade;
-                veldin2_screen_fade = fade;
+                veldin2_fade_level = fade;
                 if (1.0f <= fade) {
-                    camera_transition_active = 0;
+                    veldin2_letterbox_enabled = 0;
                     vars->progress = 1.0f;
-                    clear_u64_value(v + 8);
+                    clear_vector(v + 8);
                     v[10] = vars->hero_place.w;
                     place_hero(&vars->hero_place, v + 8, HERO_STATE_IDLE, 0);
                     pose_camera_end(3);
                     moby->state = TRANSITION_FADES_IN;
                 }
             } else if (g_hero.state.current != HERO_STATE_STAND_STILL) {
-                clear_u64_value(v + 8);
+                clear_vector(v + 8);
                 v[10] = vars->hero_place.w;
                 place_hero(&vars->hero_place, v + 8, HERO_STATE_STAND_STILL, 1);
                 return;
             } else {
                 ApproachValue(&vars->fade, 0.0f, g_frame_time * 4.0f);
-                veldin2_screen_fade = vars->fade;
+                veldin2_fade_level = vars->fade;
             }
             break;
         case TRANSITION_FADES_IN:
             if (0.0f < vars->fade) {
                 ApproachValue(&vars->fade, 0.0f, g_frame_time * 4.0f);
-                veldin2_screen_fade = vars->fade;
+                veldin2_fade_level = vars->fade;
             } else {
                 moby->state = TRANSITION_IS_OFF;
             }
@@ -2306,7 +2281,7 @@ char *create_nanotech_ball(void *pos) {
         moby->collision = 0;
         moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         qcopy(&moby->pos, pos);
-        clear_u64_value(&moby->rot);
+        clear_vector(&moby->rot);
         euler_rotation_basis(&moby->rot_row0, &moby->rot);
     }
     return (char *)moby;
@@ -2334,8 +2309,8 @@ struct SceneryVars {
     Vec4f velocity; /* 0x10 per frame; w is the height where it started */
 };
 
-/* KEPT: as InitDirectionalHitQuery_v. */
-extern void PartType11Spawn_v(void *, void *, u32, u32, f32, s32, s32, f32, s32, s32) __asm__("func_L00_0026B890");
+/* KEPT: as make_hit_descriptor_v. */
+extern void spawn_fire_particle_v(void *, void *, u32, u32, f32, s32, s32, f32, s32, s32) __asm__("func_L00_0026B890");
 
 void break_scenery_group(char *arg);
 
@@ -2404,12 +2379,12 @@ void destructible_scenery_update(Moby *moby) {
                     u.fire.place[2] += random_float_between(0.0f, 6.0f);
                     start_color = u.fire.start + random_integer_below(6);
                     end_color = ends + random_integer_below(6);
-                    PartType11Spawn_v(u.fire.place, veldin2_zero_vec, *start_color, *end_color, 1500000.0f,
-                                      random_int_between(scale_ticks(15), scale_ticks(20)),
-                                      random_int_between(scale_ticks(30), scale_ticks(45)), size, 0, 0);
-                    PartType11Spawn_v(u.fire.place, veldin2_zero_vec, 0x7FFFFFFF, 0xFFFFFF, 1500000.0f,
-                                      random_int_between(scale_ticks(5), scale_ticks(10)),
-                                      random_int_between(scale_ticks(15), scale_ticks(20)), size * 0.5f, 0, 0);
+                    spawn_fire_particle_v(u.fire.place, veldin2_zero_vec, *start_color, *end_color, 1500000.0f,
+                                          random_int_between(scale_ticks(15), scale_ticks(20)),
+                                          random_int_between(scale_ticks(30), scale_ticks(45)), size, 0, 0);
+                    spawn_fire_particle_v(u.fire.place, veldin2_zero_vec, 0x7FFFFFFF, 0xFFFFFF, 1500000.0f,
+                                          random_int_between(scale_ticks(5), scale_ticks(10)),
+                                          random_int_between(scale_ticks(15), scale_ticks(20)), size * 0.5f, 0, 0);
                 }
                 for (j = 0; j < 10.0f;) {
                     int *starts = u.smoke.start;
@@ -2489,15 +2464,15 @@ enum ElectricBallState { BALL_IS_HELD = 0, BALL_FLIES = 1 };
 
 extern void spawn_electric_ball_sparks();
 
-extern float target_effect_first_rotation_rate_degrees_gp SDATA(target_effect_first_rotation_rate_degrees_gp);
-extern float target_effect_second_rotation_rate_degrees_gp SDATA(target_effect_second_rotation_rate_degrees_gp);
-extern float homing_spark_bolt_jitter SDATA(homing_spark_bolt_jitter);
-extern float homing_spark_travel_speed SDATA(homing_spark_travel_speed);
+extern float electric_ball_first_turn_speed_degrees SDATA(electric_ball_first_turn_speed_degrees);
+extern float electric_ball_second_turn_speed_degrees SDATA(electric_ball_second_turn_speed_degrees);
+extern float electric_ball_bolt_jitter SDATA(electric_ball_bolt_jitter);
+extern float electric_ball_travel_speed SDATA(electric_ball_travel_speed);
 extern void spawn_electric_ball_explosion(Moby *);
 
 extern void update_electric_bolt(Moby *);
 extern void draw_electric_ball(Moby *);
-/* KEPT: as InitDirectionalHitQuery_v. */
+/* KEPT: as make_hit_descriptor_v. */
 extern void MobySphereHitDirectional_r(int, void *, float, int, float, float, int, int,
                                        int) __asm__("func_L00_0025A8E8");
 
@@ -2505,8 +2480,8 @@ extern void MobySphereHitDirectional_r(int, void *, float, int, float, float, in
 void drek_boss_electric_ball_update(Moby *moby) {
     struct ElectricBallVars *vars = (struct ElectricBallVars *)moby->pvars;
     float first_angle =
-        FastAddRots(vars->first_angle, target_effect_first_rotation_rate_degrees_gp * DEG_TO_RAD * g_frame_time);
-    float second_step = target_effect_second_rotation_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
+        FastAddRots(vars->first_angle, electric_ball_first_turn_speed_degrees * DEG_TO_RAD * g_frame_time);
+    float second_step = electric_ball_second_turn_speed_degrees * DEG_TO_RAD * g_frame_time;
     vars->first_angle = first_angle;
     vars->second_angle = FastAddRots(vars->second_angle, second_step);
     switch (moby->state) {
@@ -2521,16 +2496,16 @@ void drek_boss_electric_ball_update(Moby *moby) {
             float ground[4];
             float *pos = &moby->pos.x;
             float *bolt_end = (float *)&vars->bolt_end;
-            float step = homing_spark_travel_speed * g_frame_time;
+            float step = electric_ball_travel_speed * g_frame_time;
             float distance;
             FastVecSub(way, &vars->target, pos);
             distance = FastVecLength(way);
             spawn_electric_ball_sparks(moby);
-            random_vector(bolt_end, homing_spark_bolt_jitter * vars->size, homing_spark_bolt_jitter * vars->size);
+            random_vector(bolt_end, electric_ball_bolt_jitter * vars->size, electric_ball_bolt_jitter * vars->size);
             FastVecAdd(bolt_end, bolt_end, pos);
             initialize_electric_bolt_effect_if_requested(moby);
             update_electric_bolt(moby);
-            AddDrawCallback((void (*)(void))draw_water_bolt, moby);
+            add_late_draw_callback((void (*)(void))draw_water_bolt, moby);
             if (distance < step) {
                 spawn_electric_ball_explosion(moby);
                 DeleteMoby(moby);
@@ -2589,16 +2564,16 @@ void hold_or_throw_electric_ball(Moby *moby, void *pos, void *target, int throw,
 }
 
 extern CameraSystem l18_camera;
-extern float homing_spark_quad_uvs[][2];
-extern float homing_spark_quad_vertices[][4][4];
+extern float electric_ball_quad_uvs[][2];
+extern float electric_ball_quad_vertices[][4][4];
 /* The four parts of GS_REG_ALPHA: GS_BLEND_ADD */
-extern int l18_homing_spark_blend_minuend_selector SDATA(l18_homing_spark_blend_minuend_selector);
-extern int l18_homing_spark_blend_subtrahend_selector SDATA(l18_homing_spark_blend_subtrahend_selector);
-extern int l18_homing_spark_blend_alpha_factor_selector SDATA(l18_homing_spark_blend_alpha_factor_selector);
-extern int l18_homing_spark_blend_addend_selector SDATA(l18_homing_spark_blend_addend_selector);
+extern int electric_ball_blend_a SDATA(electric_ball_blend_a);
+extern int electric_ball_blend_b SDATA(electric_ball_blend_b);
+extern int electric_ball_blend_c SDATA(electric_ball_blend_c);
+extern int electric_ball_blend_d SDATA(electric_ball_blend_d);
 /* KEPT: the first of four numbers each */
-extern int l18_homing_spark_quad_colors SDATA(l18_homing_spark_quad_colors);
-extern short l18_homing_spark_quad_texture_ids;
+extern int electric_ball_quad_colors SDATA(electric_ball_quad_colors);
+extern short electric_ball_quad_texture_ids;
 
 /* The four pictures of the ball: one that is just there, one that grows with it, and two that also turn, each its own
    way. All face the camera. */
@@ -2611,7 +2586,7 @@ void draw_electric_ball(Moby *moby) {
     float matrix[BALL_QUADS][4][4];
     struct ElectricBallVars *vars = (struct ElectricBallVars *)moby->pvars;
 
-    clear_u64_value(angles);
+    clear_vector(angles);
     angles[2] = fast_atan2(l18_camera.pos.f[0] - moby->pos.x, l18_camera.pos.f[1] - moby->pos.y);
     angles[1] = -fast_atan2(vec_distance_xy(&moby->pos, &l18_camera.pos), l18_camera.pos.f[2] - moby->pos.z);
     euler_to_matrix(matrix[0][0], angles);
@@ -2636,26 +2611,24 @@ void draw_electric_ball(Moby *moby) {
         WorldQuad *quad;
         for (i = 0; i < BALL_QUADS; i++) {
             {
-                long tex0 = ((long (*)(int))GetEffectTex)(((int *)&l18_homing_spark_quad_texture_ids)[i]);
+                long tex0 = ((long (*)(int))GetEffectTex)(((int *)&electric_ball_quad_texture_ids)[i]);
                 quad = &quads[i];
                 quad->tex0 = tex0;
             }
             quad->tex1 = GS_TEX1_SMOOTH;
-            quad->alpha = l18_homing_spark_blend_minuend_selector |
-                          (long)l18_homing_spark_blend_subtrahend_selector << 2 |
-                          (long)l18_homing_spark_blend_alpha_factor_selector << 4 |
-                          (long)l18_homing_spark_blend_addend_selector << 6 | GS_BLEND_FIXED(128);
+            quad->alpha = electric_ball_blend_a | (long)electric_ball_blend_b << 2 | (long)electric_ball_blend_c << 4 |
+                          (long)electric_ball_blend_d << 6 | GS_BLEND_FIXED(128);
             quad->clamp = GS_CLAMP_REPEAT;
             for (j = 0; j < 4; j++) {
-                quads[i].uv[j][0] = homing_spark_quad_uvs[j][0];
-                quads[i].uv[j][1] = homing_spark_quad_uvs[j][1];
+                quads[i].uv[j][0] = electric_ball_quad_uvs[j][0];
+                quads[i].uv[j][1] = electric_ball_quad_uvs[j][1];
                 if (i == 0) {
-                    quads[0].color[j] = FastTweenColor(l18_homing_spark_quad_colors & 0xFFFFFF,
-                                                       l18_homing_spark_quad_colors, vars->size);
+                    quads[0].color[j] =
+                        FastTweenColor(electric_ball_quad_colors & 0xFFFFFF, electric_ball_quad_colors, vars->size);
                 } else {
-                    quads[i].color[j] = ((int *)&l18_homing_spark_quad_colors)[i];
+                    quads[i].color[j] = ((int *)&electric_ball_quad_colors)[i];
                 }
-                qcopy(quads[i].corner[j], homing_spark_quad_vertices[i][j]);
+                qcopy(quads[i].corner[j], electric_ball_quad_vertices[i][j]);
             }
         }
     }
@@ -2665,40 +2638,29 @@ void draw_electric_ball(Moby *moby) {
     draw_world_quad(&quads[3], matrix[3], 0);
 }
 
-/* The sparks of the ball while it flies: colours, sizes (*_w_*), ticks and speeds per second. */
-extern int target_direction_spark_initial_color_range_start_gp
-    SDATA(target_direction_spark_initial_color_range_start_gp);
-extern int target_direction_spark_initial_color_range_end_gp SDATA(target_direction_spark_initial_color_range_end_gp);
-extern int target_direction_spark_second_color_range_start_gp SDATA(target_direction_spark_second_color_range_start_gp);
-extern int target_direction_spark_second_color_range_end_gp SDATA(target_direction_spark_second_color_range_end_gp);
-extern float target_direction_spark_first_vector_w_range_start_gp
-    SDATA(target_direction_spark_first_vector_w_range_start_gp);
-extern float target_direction_spark_first_vector_w_range_end_gp
-    SDATA(target_direction_spark_first_vector_w_range_end_gp);
-extern float target_direction_spark_second_vector_w_range_start_gp
-    SDATA(target_direction_spark_second_vector_w_range_start_gp);
-extern float target_direction_spark_second_vector_w_range_end_gp
-    SDATA(target_direction_spark_second_vector_w_range_end_gp);
-extern float target_direction_spark_frame_count_range_start_gp SDATA(target_direction_spark_frame_count_range_start_gp);
-extern float target_direction_spark_frame_count_range_end_gp SDATA(target_direction_spark_frame_count_range_end_gp);
-extern float target_direction_spark_second_frame_count_range_start_gp
-    SDATA(target_direction_spark_second_frame_count_range_start_gp);
-extern float target_direction_spark_second_frame_count_range_end_gp
-    SDATA(target_direction_spark_second_frame_count_range_end_gp);
-extern float target_direction_spark_third_frame_count_range_start_gp
-    SDATA(target_direction_spark_third_frame_count_range_start_gp);
-extern float target_direction_spark_third_frame_count_range_end_gp
-    SDATA(target_direction_spark_third_frame_count_range_end_gp);
-extern float target_direction_spark_speed_range_start_gp SDATA(target_direction_spark_speed_range_start_gp);
-extern float target_direction_spark_speed_range_end_gp SDATA(target_direction_spark_speed_range_end_gp);
-extern float target_direction_spark_second_vector_scale_gp SDATA(target_direction_spark_second_vector_scale_gp);
-extern float target_direction_spark_downward_z_rate_range_start_gp
-    SDATA(target_direction_spark_downward_z_rate_range_start_gp);
-extern float target_direction_spark_downward_z_rate_range_end_gp
-    SDATA(target_direction_spark_downward_z_rate_range_end_gp);
-extern int target_direction_spark_lookup_index_and_flags_gp SDATA(target_direction_spark_lookup_index_and_flags_gp);
+/* The sparks of the ball while it flies: colours, sizes, ticks and speeds per second. */
+extern int electric_ball_spark_start_color_a SDATA(electric_ball_spark_start_color_a);
+extern int electric_ball_spark_start_color_b SDATA(electric_ball_spark_start_color_b);
+extern int electric_ball_spark_end_color_a SDATA(electric_ball_spark_end_color_a);
+extern int electric_ball_spark_end_color_b SDATA(electric_ball_spark_end_color_b);
+extern float electric_ball_spark_start_size_min SDATA(electric_ball_spark_start_size_min);
+extern float electric_ball_spark_start_size_max SDATA(electric_ball_spark_start_size_max);
+extern float electric_ball_spark_end_size_min SDATA(electric_ball_spark_end_size_min);
+extern float electric_ball_spark_end_size_max SDATA(electric_ball_spark_end_size_max);
+extern float electric_ball_spark_in_ticks_min SDATA(electric_ball_spark_in_ticks_min);
+extern float electric_ball_spark_in_ticks_max SDATA(electric_ball_spark_in_ticks_max);
+extern float electric_ball_spark_mid_ticks_min SDATA(electric_ball_spark_mid_ticks_min);
+extern float electric_ball_spark_mid_ticks_max SDATA(electric_ball_spark_mid_ticks_max);
+extern float electric_ball_spark_out_ticks_min SDATA(electric_ball_spark_out_ticks_min);
+extern float electric_ball_spark_out_ticks_max SDATA(electric_ball_spark_out_ticks_max);
+extern float electric_ball_spark_speed_min SDATA(electric_ball_spark_speed_min);
+extern float electric_ball_spark_speed_max SDATA(electric_ball_spark_speed_max);
+extern float electric_ball_spark_end_speed_scale SDATA(electric_ball_spark_end_speed_scale);
+extern float electric_ball_spark_fall_speed_min SDATA(electric_ball_spark_fall_speed_min);
+extern float electric_ball_spark_fall_speed_max SDATA(electric_ball_spark_fall_speed_max);
+extern int electric_ball_spark_texture SDATA(electric_ball_spark_texture);
 
-/* Three sparks somewhere on the metre that the ball flies in this frame. */
+/* Three sparks somewhere on the next metre of the way of the ball (it flies a little more than that in a frame). */
 void spawn_electric_ball_sparks(Moby *moby) {
     float place[4];
     float start_velocity[4];
@@ -2709,35 +2671,31 @@ void spawn_electric_ball_sparks(Moby *moby) {
     float min_speed, max_speed, min_fall, max_fall;
     FastVecSub(step, &((struct ElectricBallVars *)moby->pvars)->target, &moby->pos);
     vec_scale_to_length(step, step, g_frame_time * 60.0f);
-    min_speed = target_direction_spark_speed_range_start_gp * g_frame_time;
-    max_speed = target_direction_spark_speed_range_end_gp * g_frame_time;
-    min_fall = target_direction_spark_downward_z_rate_range_start_gp * g_frame_time;
-    max_fall = target_direction_spark_downward_z_rate_range_end_gp * g_frame_time;
+    min_speed = electric_ball_spark_speed_min * g_frame_time;
+    max_speed = electric_ball_spark_speed_max * g_frame_time;
+    min_fall = electric_ball_spark_fall_speed_min * g_frame_time;
+    max_fall = electric_ball_spark_fall_speed_max * g_frame_time;
     for (i = 0; i < 3; i++) {
         random_vector(start_velocity, min_speed, max_speed);
-        FastVecScale(end_velocity, start_velocity, target_direction_spark_second_vector_scale_gp);
+        FastVecScale(end_velocity, start_velocity, electric_ball_spark_end_speed_scale);
         end_velocity[2] -= random_float_between(min_fall, max_fall);
-        in_ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(
-            target_direction_spark_frame_count_range_start_gp, target_direction_spark_frame_count_range_end_gp)));
+        in_ticks = truncate_float_to_s32_r(
+            scale_frames(random_float_between(electric_ball_spark_in_ticks_min, electric_ball_spark_in_ticks_max)));
         mid_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq(random_float_between(target_direction_spark_second_frame_count_range_start_gp,
-                                                         target_direction_spark_second_frame_count_range_end_gp)));
+            scale_frames(random_float_between(electric_ball_spark_mid_ticks_min, electric_ball_spark_mid_ticks_max)));
         out_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq(random_float_between(target_direction_spark_third_frame_count_range_start_gp,
-                                                         target_direction_spark_third_frame_count_range_end_gp)));
-        start_velocity[3] = random_float_between(target_direction_spark_first_vector_w_range_start_gp,
-                                                 target_direction_spark_first_vector_w_range_end_gp);
-        end_velocity[3] = random_float_between(target_direction_spark_second_vector_w_range_start_gp,
-                                               target_direction_spark_second_vector_w_range_end_gp);
+            scale_frames(random_float_between(electric_ball_spark_out_ticks_min, electric_ball_spark_out_ticks_max)));
+        start_velocity[3] =
+            random_float_between(electric_ball_spark_start_size_min, electric_ball_spark_start_size_max);
+        end_velocity[3] = random_float_between(electric_ball_spark_end_size_min, electric_ball_spark_end_size_max);
         FastVecScale(place, step, random_float_between(0.0f, 1.0f));
         FastVecAdd(place, place, &moby->pos);
-        start_color =
-            FastTweenColor(target_direction_spark_initial_color_range_start_gp,
-                           target_direction_spark_initial_color_range_end_gp, random_float_between(0.0f, 1.0f));
-        end_color = FastTweenColor(target_direction_spark_second_color_range_start_gp,
-                                   target_direction_spark_second_color_range_end_gp, random_float_between(0.0f, 1.0f));
+        start_color = FastTweenColor(electric_ball_spark_start_color_a, electric_ball_spark_start_color_b,
+                                     random_float_between(0.0f, 1.0f));
+        end_color = FastTweenColor(electric_ball_spark_end_color_a, electric_ball_spark_end_color_b,
+                                   random_float_between(0.0f, 1.0f));
         PartType02Spawn(place, start_velocity, end_velocity, start_color, end_color, in_ticks, mid_ticks, out_ticks,
-                        target_direction_spark_lookup_index_and_flags_gp);
+                        electric_ball_spark_texture);
     }
 }
 
@@ -2745,127 +2703,120 @@ extern int truncate_float_to_s32(float);
 
 /* The explosion of the ball: sparks (homing_spark_burst_*), fire that goes up (homing_spark_plume_*,
    explosion_burst_particle_*), three glows and a shake of the camera. Speeds per second, times in ticks. */
-extern int homing_spark_burst_spark_count SDATA(homing_spark_burst_spark_count);
-extern float homing_spark_burst_speed_min SDATA(homing_spark_burst_speed_min);
-extern float homing_spark_burst_speed_max SDATA(homing_spark_burst_speed_max);
-extern int explosion_burst_spark_initial_color_gp SDATA(explosion_burst_spark_initial_color_gp);
-extern int explosion_burst_spark_second_color_gp SDATA(explosion_burst_spark_second_color_gp);
-extern int homing_spark_burst_life SDATA(homing_spark_burst_life);
-extern int homing_spark_burst_time2 SDATA(homing_spark_burst_time2);
-extern int homing_spark_burst_time3 SDATA(homing_spark_burst_time3);
-extern float explosion_burst_spark_vector_w_gp SDATA(explosion_burst_spark_vector_w_gp);
-extern float explosion_burst_spark_second_vector_z_rate_gp SDATA(explosion_burst_spark_second_vector_z_rate_gp);
-extern float homing_spark_burst_end_speed_scale SDATA(homing_spark_burst_end_speed_scale);
-extern int homing_spark_plume_count SDATA(homing_spark_plume_count);
-extern float homing_spark_plume_speed_min SDATA(homing_spark_plume_speed_min);
-extern float homing_spark_plume_speed_max SDATA(homing_spark_plume_speed_max);
-extern float explosion_burst_particle_scale_multiplier_gp SDATA(explosion_burst_particle_scale_multiplier_gp);
-extern int explosion_burst_particle_frame_count_range_start_gp
-    SDATA(explosion_burst_particle_frame_count_range_start_gp);
-extern int explosion_burst_particle_frame_count_range_end_gp SDATA(explosion_burst_particle_frame_count_range_end_gp);
-extern int explosion_burst_particle_second_frame_count_range_start_gp
-    SDATA(explosion_burst_particle_second_frame_count_range_start_gp);
-extern int explosion_burst_particle_second_frame_count_range_end_gp
-    SDATA(explosion_burst_particle_second_frame_count_range_end_gp);
-extern float homing_spark_plume_spread_radius SDATA(homing_spark_plume_spread_radius);
-extern float explosion_burst_first_glow_scale_multiplier_gp SDATA(explosion_burst_first_glow_scale_multiplier_gp);
-extern int explosion_burst_first_glow_duration_frames_gp SDATA(explosion_burst_first_glow_duration_frames_gp);
-extern short
-    l18_explosion_burst_first_glow_color_channel; /* KEPT: a byte: red. The next three are green, blue and alpha. */
-extern float explosion_burst_second_glow_scale_multiplier_gp SDATA(explosion_burst_second_glow_scale_multiplier_gp);
-extern int explosion_burst_second_glow_duration_frames_gp SDATA(explosion_burst_second_glow_duration_frames_gp);
-extern short
-    l18_explosion_burst_second_glow_color_channel; /* KEPT: a byte: red. The next three are green, blue and alpha. */
-extern float explosion_burst_third_glow_scale_multiplier_gp SDATA(explosion_burst_third_glow_scale_multiplier_gp);
-extern int explosion_burst_third_glow_duration_frames_gp SDATA(explosion_burst_third_glow_duration_frames_gp);
-extern short
-    l18_explosion_burst_third_glow_color_channel; /* KEPT: a byte: red. The next three are green, blue and alpha. */
-extern float homing_spark_burst_shake_amplitude SDATA(homing_spark_burst_shake_amplitude);
-extern int homing_spark_burst_shake_frames SDATA(homing_spark_burst_shake_frames);
-extern unsigned char homing_spark_glow1_gba[3] MACRO_ADDR;
-extern unsigned char homing_spark_glow2_gba[3] MACRO_ADDR;
-extern unsigned char homing_spark_glow3_gba[3] MACRO_ADDR;
-extern int explosion_burst_particle_first_color_choices[], explosion_burst_particle_second_color_choices[];
+extern int electric_ball_burst_spark_count SDATA(electric_ball_burst_spark_count);
+extern float electric_ball_burst_speed_min SDATA(electric_ball_burst_speed_min);
+extern float electric_ball_burst_speed_max SDATA(electric_ball_burst_speed_max);
+extern int electric_ball_burst_start_color SDATA(electric_ball_burst_start_color);
+extern int electric_ball_burst_end_color SDATA(electric_ball_burst_end_color);
+extern int electric_ball_burst_in_ticks SDATA(electric_ball_burst_in_ticks);
+extern int electric_ball_burst_mid_ticks SDATA(electric_ball_burst_mid_ticks);
+extern int electric_ball_burst_out_ticks SDATA(electric_ball_burst_out_ticks);
+extern float electric_ball_burst_spark_size SDATA(electric_ball_burst_spark_size);
+extern float electric_ball_burst_spark_end_rise_speed SDATA(electric_ball_burst_spark_end_rise_speed);
+extern float electric_ball_burst_end_speed_scale SDATA(electric_ball_burst_end_speed_scale);
+extern int electric_ball_plume_count SDATA(electric_ball_plume_count);
+extern float electric_ball_plume_speed_min SDATA(electric_ball_plume_speed_min);
+extern float electric_ball_plume_speed_max SDATA(electric_ball_plume_speed_max);
+extern float electric_ball_plume_scale_multiplier SDATA(electric_ball_plume_scale_multiplier);
+extern int electric_ball_plume_in_ticks_min SDATA(electric_ball_plume_in_ticks_min);
+extern int electric_ball_plume_in_ticks_max SDATA(electric_ball_plume_in_ticks_max);
+extern int electric_ball_plume_out_ticks_min SDATA(electric_ball_plume_out_ticks_min);
+extern int electric_ball_plume_out_ticks_max SDATA(electric_ball_plume_out_ticks_max);
+extern float electric_ball_plume_spread_radius SDATA(electric_ball_plume_spread_radius);
+extern float electric_ball_burst_first_glow_scale_multiplier SDATA(electric_ball_burst_first_glow_scale_multiplier);
+extern int electric_ball_burst_first_glow_duration_frames SDATA(electric_ball_burst_first_glow_duration_frames);
+extern short electric_ball_glow1_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern float electric_ball_burst_second_glow_scale_multiplier SDATA(electric_ball_burst_second_glow_scale_multiplier);
+extern int electric_ball_burst_second_glow_duration_frames SDATA(electric_ball_burst_second_glow_duration_frames);
+extern short electric_ball_glow2_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern float electric_ball_burst_third_glow_scale_multiplier SDATA(electric_ball_burst_third_glow_scale_multiplier);
+extern int electric_ball_burst_third_glow_duration_frames SDATA(electric_ball_burst_third_glow_duration_frames);
+extern short electric_ball_glow3_red; /* KEPT: a byte: red. The next three are green, blue and alpha. */
+extern float electric_ball_burst_shake_amplitude SDATA(electric_ball_burst_shake_amplitude);
+extern int electric_ball_burst_shake_frames SDATA(electric_ball_burst_shake_frames);
+extern unsigned char electric_ball_glow1_gba[3] MACRO_ADDR;
+extern unsigned char electric_ball_glow2_gba[3] MACRO_ADDR;
+extern unsigned char electric_ball_glow3_gba[3] MACRO_ADDR;
+extern int electric_ball_plume_first_color_choices[], electric_ball_plume_second_color_choices[];
 
 /* The explosion of an electric ball at its target. It is only to look at: the ball does the damage on its way. */
 void spawn_electric_ball_explosion(Moby *moby) {
     QVec velocity;
-    float offset[4] __attribute__((aligned(16)));
+    float offset[4] __attribute__((aligned(16))); /* of the sparks: the velocity at the end; then a place */
     int i, j;
     velocity = *(QVec *)&moby->pos;
     spawn_timed_projected_sprite_effect(&velocity, scale_ticks(30), 0x80806060, 0x801010);
     Sound_PlayClassSound(16, 0, (int)moby, MOBY_CLASS_DREK_FINAL_BOSS_ROBOT);
-    for (i = 0; i < homing_spark_burst_spark_count;) {
+    for (i = 0; i < electric_ball_burst_spark_count;) {
         float elevation, angle, scale;
         int in_ticks, mid_ticks, out_ticks;
         elevation = random_float_between(-DEG(20), DEG(20));
         angle = random_angle_radians();
-        BuildSphericalOffset(
-            &velocity, random_float_between(homing_spark_burst_speed_min, homing_spark_burst_speed_max) * g_frame_time,
-            angle, elevation);
-        FastVecScale(offset, &velocity, homing_spark_burst_end_speed_scale);
+        BuildSphericalOffset(&velocity,
+                             random_float_between(electric_ball_burst_speed_min, electric_ball_burst_speed_max) *
+                                 g_frame_time,
+                             angle, elevation);
+        FastVecScale(offset, &velocity, electric_ball_burst_end_speed_scale);
         i++;
-        offset[2] += explosion_burst_spark_second_vector_z_rate_gp * random_float_between(0.8f, 1.2f) * g_frame_time;
-        velocity.v[3] = explosion_burst_spark_vector_w_gp;
-        offset[3] = explosion_burst_spark_vector_w_gp;
+        offset[2] += electric_ball_burst_spark_end_rise_speed * random_float_between(0.8f, 1.2f) * g_frame_time;
+        velocity.v[3] = electric_ball_burst_spark_size;
+        offset[3] = electric_ball_burst_spark_size;
         scale = random_float_between(0.8f, 1.2f);
-        in_ticks = truncate_float_to_s32(scale_ticks(homing_spark_burst_life) * scale);
-        mid_ticks = truncate_float_to_s32(scale_ticks(homing_spark_burst_time2) * scale);
-        out_ticks = truncate_float_to_s32(scale_ticks(homing_spark_burst_time3) * scale);
-        PartType02Spawn(&moby->pos, &velocity, offset, explosion_burst_spark_initial_color_gp,
-                        explosion_burst_spark_second_color_gp, in_ticks, mid_ticks, out_ticks,
-                        target_direction_spark_lookup_index_and_flags_gp);
+        in_ticks = truncate_float_to_s32(scale_ticks(electric_ball_burst_in_ticks) * scale);
+        mid_ticks = truncate_float_to_s32(scale_ticks(electric_ball_burst_mid_ticks) * scale);
+        out_ticks = truncate_float_to_s32(scale_ticks(electric_ball_burst_out_ticks) * scale);
+        PartType02Spawn(&moby->pos, &velocity, offset, electric_ball_burst_start_color, electric_ball_burst_end_color,
+                        in_ticks, mid_ticks, out_ticks, electric_ball_spark_texture);
     }
-    for (j = 0; j < homing_spark_plume_count;) {
+    for (j = 0; j < electric_ball_plume_count;) {
         float speed, elevation, angle, offset_x, offset_y, scale;
         int start_color, end_color, in_ticks, out_ticks;
         j++;
-        speed = random_float_between(homing_spark_plume_speed_min, homing_spark_plume_speed_max) * g_frame_time;
+        speed = random_float_between(electric_ball_plume_speed_min, electric_ball_plume_speed_max) * g_frame_time;
         elevation = random_float_between(DEG(60), DEG(80));
         BuildSphericalOffset(&velocity, speed, random_angle_radians(), elevation);
         angle = random_angle_radians();
         offset_x = FastCos(angle);
-        offset_x = offset_x * random_float_between(0.0f, homing_spark_plume_spread_radius);
+        offset_x = offset_x * random_float_between(0.0f, electric_ball_plume_spread_radius);
         offset[0] = offset_x;
         offset_y = FastSin(angle);
-        offset_y = offset_y * random_float_between(0.0f, homing_spark_plume_spread_radius);
+        offset_y = offset_y * random_float_between(0.0f, electric_ball_plume_spread_radius);
         offset[2] = 0.0f;
         offset[1] = offset_y;
         FastVecAdd(offset, offset, &moby->pos);
-        start_color = explosion_burst_particle_first_color_choices[random_integer_below(6)];
-        end_color = explosion_burst_particle_second_color_choices[random_integer_below(6)];
-        scale = explosion_burst_particle_scale_multiplier_gp * 400000.0f;
-        in_ticks = scale_ticks(random_int_between(explosion_burst_particle_frame_count_range_start_gp,
-                                                  explosion_burst_particle_frame_count_range_end_gp));
-        out_ticks = scale_ticks(random_int_between(explosion_burst_particle_second_frame_count_range_start_gp,
-                                                   explosion_burst_particle_second_frame_count_range_end_gp));
-        PartType11Spawn_v(offset, &velocity, start_color, end_color, scale, in_ticks, out_ticks, speed, 0, 0);
+        start_color = electric_ball_plume_first_color_choices[random_integer_below(6)];
+        end_color = electric_ball_plume_second_color_choices[random_integer_below(6)];
+        scale = electric_ball_plume_scale_multiplier * 400000.0f;
+        in_ticks = scale_ticks(random_int_between(electric_ball_plume_in_ticks_min, electric_ball_plume_in_ticks_max));
+        out_ticks =
+            scale_ticks(random_int_between(electric_ball_plume_out_ticks_min, electric_ball_plume_out_ticks_max));
+        spawn_fire_particle_v(offset, &velocity, start_color, end_color, scale, in_ticks, out_ticks, speed, 0, 0);
     }
-    if (explosion_burst_first_glow_scale_multiplier_gp > 0.0f) {
+    if (electric_ball_burst_first_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
-        int ticks = scale_ticks(explosion_burst_first_glow_duration_frames_gp);
-        spawn_glow_particle(moby, pos, veldin2_zero_vec, explosion_burst_first_glow_scale_multiplier_gp, ticks,
-                            *(unsigned char *)&l18_explosion_burst_first_glow_color_channel, homing_spark_glow1_gba[0],
-                            homing_spark_glow1_gba[1], homing_spark_glow1_gba[2]);
+        int ticks = scale_ticks(electric_ball_burst_first_glow_duration_frames);
+        spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_first_glow_scale_multiplier, ticks,
+                            *(unsigned char *)&electric_ball_glow1_red, electric_ball_glow1_gba[0],
+                            electric_ball_glow1_gba[1], electric_ball_glow1_gba[2]);
     }
-    if (explosion_burst_second_glow_scale_multiplier_gp > 0.0f) {
+    if (electric_ball_burst_second_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
-        int ticks = scale_ticks(explosion_burst_second_glow_duration_frames_gp);
-        spawn_glow_particle(moby, pos, veldin2_zero_vec, explosion_burst_second_glow_scale_multiplier_gp, ticks,
-                            *(unsigned char *)&l18_explosion_burst_second_glow_color_channel, homing_spark_glow2_gba[0],
-                            homing_spark_glow2_gba[1], homing_spark_glow2_gba[2]);
+        int ticks = scale_ticks(electric_ball_burst_second_glow_duration_frames);
+        spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_second_glow_scale_multiplier, ticks,
+                            *(unsigned char *)&electric_ball_glow2_red, electric_ball_glow2_gba[0],
+                            electric_ball_glow2_gba[1], electric_ball_glow2_gba[2]);
     }
-    if (explosion_burst_third_glow_scale_multiplier_gp > 0.0f) {
+    if (electric_ball_burst_third_glow_scale_multiplier > 0.0f) {
         Vec4f *pos = &moby->pos;
-        int ticks = scale_ticks(explosion_burst_third_glow_duration_frames_gp);
-        spawn_glow_particle(moby, pos, veldin2_zero_vec, explosion_burst_third_glow_scale_multiplier_gp, ticks,
-                            *(unsigned char *)&l18_explosion_burst_third_glow_color_channel, homing_spark_glow3_gba[0],
-                            homing_spark_glow3_gba[1], homing_spark_glow3_gba[2]);
+        int ticks = scale_ticks(electric_ball_burst_third_glow_duration_frames);
+        spawn_glow_particle(moby, pos, veldin2_zero_vec, electric_ball_burst_third_glow_scale_multiplier, ticks,
+                            *(unsigned char *)&electric_ball_glow3_red, electric_ball_glow3_gba[0],
+                            electric_ball_glow3_gba[1], electric_ball_glow3_gba[2]);
     }
-    if (homing_spark_burst_shake_amplitude > 0.0f) {
+    if (electric_ball_burst_shake_amplitude > 0.0f) {
         CameraSystem *camera = &l18_camera;
-        camera->shake[0].amplitude = homing_spark_burst_shake_amplitude;
-        camera->shake[0].frames = scale_ticks(homing_spark_burst_shake_frames);
+        camera->shake[0].amplitude = electric_ball_burst_shake_amplitude;
+        camera->shake[0].frames = scale_ticks(electric_ball_burst_shake_frames);
     }
 }
 
@@ -2873,10 +2824,10 @@ void spawn_electric_ball_explosion(Moby *moby) {
    small branches, two at each end. The electric water of level 15 (src/overlays/shared/electric_water.c) has the same
    code with its own data, and draw_water_bolt of that file draws both. */
 
-extern int electric_bolt_initialization_requested SDATA(electric_bolt_initialization_requested); /* until the first */
-extern float electric_bolt_initial_length_scale_gp SDATA(electric_bolt_initial_length_scale_gp); /* metres */
-extern int electric_bolt_initial_frame_count_gp SDATA(electric_bolt_initial_frame_count_gp);
-extern int electric_bolt_scaled_initial_frame_count MACRO_ADDR;
+extern int electric_bolt_is_new SDATA(electric_bolt_is_new); /* until the first */
+extern float electric_bolt_start_length SDATA(electric_bolt_start_length); /* metres */
+extern int electric_bolt_start_ticks SDATA(electric_bolt_start_ticks);
+extern int electric_bolt_start_frames MACRO_ADDR;
 extern int electric_bolt_zero_at_start SDATA(electric_bolt_zero_at_start); /* only set to 0 here */
 /* One for each branch */
 extern short electric_bolt_branch_period_1_r[] MACRO_ADDR;
@@ -2896,8 +2847,8 @@ extern float electric_bolt_wave_phase_speed SDATA(electric_bolt_wave_phase_speed
 extern float electric_bolt_wave_phase_step SDATA(electric_bolt_wave_phase_step);
 extern float electric_bolt_wave_height_start SDATA(electric_bolt_wave_height_start); /* at the first point */
 extern float electric_bolt_wave_height_end SDATA(electric_bolt_wave_height_end); /* and at the last */
-extern float primary_bolt_z_jitter_range_start_gp SDATA(primary_bolt_z_jitter_range_start_gp);
-extern float primary_bolt_z_jitter_range_end_gp SDATA(primary_bolt_z_jitter_range_end_gp);
+extern float electric_bolt_wave_jitter_min SDATA(electric_bolt_wave_jitter_min);
+extern float electric_bolt_wave_jitter_max SDATA(electric_bolt_wave_jitter_max);
 /* How the thinner one winds around it; the swell makes it go up and down more and less. */
 extern float electric_bolt_twist_phase SDATA(electric_bolt_twist_phase);
 extern float electric_bolt_twist_phase_speed SDATA(electric_bolt_twist_phase_speed);
@@ -2916,18 +2867,17 @@ extern float electric_bolt_swell_phase_step SDATA(D_J_L18_001620AC);
 extern float electric_bolt_swell_phase_step SDATA(electric_bolt_swell_phase_step);
 #endif
 extern int electric_bolt_color SDATA(electric_bolt_color);
-extern float electric_bolt_particle_direction_scale_gp
-    SDATA(electric_bolt_particle_direction_scale_gp); /* speed of the sparks */
+extern float electric_bolt_spark_speed_gp SDATA(electric_bolt_spark_speed_gp); /* speed of the sparks */
 extern float electric_bolt_wander_blend SDATA(electric_bolt_wander_blend); /* how much each piece goes its own way */
 extern float frame_scale MACRO_ADDR;
 /* KEPT: a second symbol for the point before, as in points_base[i] == points[i - 1]. */
 extern Vec4 electric_bolt_points[2][BOLT_POINTS]; /* the bolt, and the thinner one */
-extern Vec4 electric_bolt_points_base[];
+extern Vec4 electric_bolt_points_prev[];
 extern Vec4 electric_bolt_twist_offsets[]; /* how far the thinner one is to the side of the bolt */
 extern float electric_bolt_wave_heights[]; /* how far each point is moved up now */
 extern float electric_bolt_twist_heights[]; /* how far the thinner one is above the bolt */
-extern BranchPointsPrev l18_electric_bolt_side_arc_predecessor_view[];
-extern Vec4 l18_electric_bolt_side_arc_points[BOLT_BRANCHES][BOLT_BRANCH_POINTS];
+extern BranchPointsPrev electric_bolt_branch_points_prev[];
+extern Vec4 electric_bolt_branch_points[BOLT_BRANCHES][BOLT_BRANCH_POINTS];
 extern short electric_bolt_branch_timers[] MACRO_ADDR; /* frames that each branch goes on, -1 none */
 extern short electric_bolt_branch_alpha[] MACRO_ADDR;
 extern short electric_bolt_branch_periods[] MACRO_ADDR; /* how long they go on */
@@ -2944,18 +2894,18 @@ void func_L18_002EC0C8_r(Moby *m) {
     float step[4];
     int i;
     int j;
-    if (electric_bolt_initialization_requested != 0) {
-        electric_bolt_initialization_requested = 0;
+    if (electric_bolt_is_new != 0) {
+        electric_bolt_is_new = 0;
         electric_bolt_zero_at_start = 0;
-        electric_bolt_scaled_initial_frame_count = scale_ticks(electric_bolt_initial_frame_count_gp);
+        electric_bolt_start_frames = scale_ticks(electric_bolt_start_ticks);
         electric_bolt_color = 0x7F2020;
         FastVecSub(way, &vars->bolt_end, &m->pos);
-        vec_scale_to_length(step, way, electric_bolt_initial_length_scale_gp / 20.0f);
+        vec_scale_to_length(step, way, electric_bolt_start_length / 20.0f);
         qcopy(electric_bolt_points, &m->pos);
         for (i = 1; i < BOLT_POINTS; i++) {
-            FastVecAdd(&electric_bolt_points[0][i], &electric_bolt_points_base[i], step);
+            FastVecAdd(&electric_bolt_points[0][i], &electric_bolt_points_prev[i], step);
             *(int *)&electric_bolt_wave_heights[i] = 0;
-            clear_u64_value(&electric_bolt_twist_offsets[i]);
+            clear_vector(&electric_bolt_twist_offsets[i]);
             *(int *)&electric_bolt_twist_heights[i] = 0;
         }
         for (j = 0; j < BOLT_BRANCHES; j++)
@@ -3013,7 +2963,7 @@ void update_electric_bolt(Moby *m) {
         wave = electric_bolt_wave_height_start +
                (electric_bolt_wave_height_end - electric_bolt_wave_height_start) * (IntToFloat(i) * 0.05f);
         wave = wave * FastSin(normalize_angle(electric_bolt_wave_phase + (float)i * electric_bolt_wave_phase_step));
-        wave = wave + randf_sym(primary_bolt_z_jitter_range_start_gp, primary_bolt_z_jitter_range_end_gp);
+        wave = wave + randf_sym(electric_bolt_wave_jitter_min, electric_bolt_wave_jitter_max);
         electric_bolt_points[0][i].f[2] = electric_bolt_points[0][i].f[2] - electric_bolt_wave_heights[i];
         electric_bolt_wave_heights[i] = wave;
         yaw = random_angle_radians();
@@ -3026,11 +2976,11 @@ void update_electric_bolt(Moby *m) {
             qcopy(&electric_bolt_points[0][i], &electric_bolt_points[0][i - 1]);
         } else {
             FastVecScale(&work[2], &work[2], spacing / length);
-            FastVecAdd(&electric_bolt_points[0][i], &electric_bolt_points_base[i], &work[2]);
+            FastVecAdd(&electric_bolt_points[0][i], &electric_bolt_points_prev[i], &work[2]);
             qcopy(&work[3], &work[2]);
         }
         electric_bolt_points[0][i].f[2] = electric_bolt_points[0][i].f[2] + wave;
-        FastVecSub(&work[1], &electric_bolt_points[0][i], &electric_bolt_points_base[i]);
+        FastVecSub(&work[1], &electric_bolt_points[0][i], &electric_bolt_points_prev[i]);
         /* bends it to the target, the last points more */
         FastVecSub(&work[5], &vars->bolt_end, &electric_bolt_points[0][i]);
         to_target = FastVecLength(&work[5]);
@@ -3098,30 +3048,30 @@ void update_electric_bolt(Moby *m) {
             FastVecScale(&work[5], &work[0], length);
             rotate_vector_around_axis(&work[5], &work[5], &work[6], turn);
             rotate_vector_around_axis(&work[5], &work[5], &work[7], spacing);
-            qcopy(&l18_electric_bolt_side_arc_points[k][0], &work[8]);
-            FastVecAdd(&l18_electric_bolt_side_arc_points[k][1], &work[8], &work[5]);
+            qcopy(&electric_bolt_branch_points[k][0], &work[8]);
+            FastVecAdd(&electric_bolt_branch_points[k][1], &work[8], &work[5]);
             length = 1.0f; /* from here on the sign of the turn */
             for (j = 2; j < BOLT_BRANCH_POINTS; j++) {
-                FastVecSub(&work[9], &l18_electric_bolt_side_arc_predecessor_view[k].before[j - 1], veldin2_camera_pos);
+                FastVecSub(&work[9], &electric_bolt_branch_points_prev[k].before[j - 1], veldin2_camera_pos);
                 turn = random_float_between(DEG(10), DEG(55)) * length;
                 length = -length;
                 rotate_vector_around_axis(&work[5], &work[5], &work[9], turn);
-                FastVecAdd(&l18_electric_bolt_side_arc_points[k][j],
-                           &l18_electric_bolt_side_arc_predecessor_view[k].before[j - 1], &work[5]);
+                FastVecAdd(&electric_bolt_branch_points[k][j], &electric_bolt_branch_points_prev[k].before[j - 1],
+                           &work[5]);
             }
         } else {
             int j;
             for (j = 1; j < BOLT_BRANCH_POINTS; j++) {
-                FastVecSub(&pieces[j], &l18_electric_bolt_side_arc_points[k][j],
-                           &l18_electric_bolt_side_arc_predecessor_view[k].before[j - 1]);
+                FastVecSub(&pieces[j], &electric_bolt_branch_points[k][j],
+                           &electric_bolt_branch_points_prev[k].before[j - 1]);
                 pieces[j].f[0] += randf_sym(0.0f, 0.1f);
                 pieces[j].f[1] += randf_sym(0.0f, 0.1f);
                 pieces[j].f[2] += randf_sym(0.0f, 0.1f);
             }
-            qcopy(&l18_electric_bolt_side_arc_points[k][0], &work[8]);
+            qcopy(&electric_bolt_branch_points[k][0], &work[8]);
             for (j = 1; j < BOLT_BRANCH_POINTS; j++) {
-                FastVecAdd(&l18_electric_bolt_side_arc_points[k][j],
-                           &l18_electric_bolt_side_arc_predecessor_view[k].before[j - 1], &pieces[j]);
+                FastVecAdd(&electric_bolt_branch_points[k][j], &electric_bolt_branch_points_prev[k].before[j - 1],
+                           &pieces[j]);
             }
             {
                 int off_peak = electric_bolt_branch_peak_ticks[k];
@@ -3141,7 +3091,7 @@ void update_electric_bolt(Moby *m) {
     /* two sparks at the start that fly along, and one at the target */
     spacing = randf_sym(DEG(30), DEG(60));
     turn = random_float_between(-DEG(30), DEG(60));
-    FastVecScale(&work[5], &work[0], electric_bolt_particle_direction_scale_gp * frame_scale);
+    FastVecScale(&work[5], &work[0], electric_bolt_spark_speed_gp * frame_scale);
     rotate_vector_around_axis(&work[5], &work[5], &work[6], turn);
     rotate_vector_around_axis(&work[5], &work[5], &work[7], spacing);
     spin = random_int_between(1, 8);
@@ -3161,26 +3111,26 @@ void update_electric_bolt(Moby *m) {
 }
 
 /* A square, two metres wide. */
-extern QuadCorner billboard_quad_pair_corners[];
-extern float billboard_quad_pair_uvs[][2];
-extern int l18_billboard_quad_pair_first_color SDATA(l18_billboard_quad_pair_first_color);
-extern float l18_billboard_quad_pair_first_corner_scale_base SDATA(l18_billboard_quad_pair_first_corner_scale_base);
-extern float l18_billboard_quad_pair_second_corner_scale_base SDATA(l18_billboard_quad_pair_second_corner_scale_base);
+extern QuadCorner electric_bolt_quad_corners[];
+extern float electric_bolt_quad_uvs[][2];
+extern int electric_bolt_glow_color SDATA(electric_bolt_glow_color);
+extern float electric_bolt_glow_outer_size SDATA(electric_bolt_glow_outer_size);
+extern float electric_bolt_glow_inner_size SDATA(electric_bolt_glow_inner_size);
 
 /* Puts the quad, `half_size` metres to each side, on the matrix `view`, in one colour. */
-#define DRAW_GLOW_QUAD(quad_color, half_size)                                 \
-    color = quad_color;                                                       \
-    quad.color[3] = color;                                                    \
-    quad.color[2] = color;                                                    \
-    quad.color[1] = color;                                                    \
-    quad.color[0] = color;                                                    \
-    size = half_size;                                                         \
-    for (i = 0; i < 4; i++) {                                                 \
-        FastVecScale(&quad.corner[i], &billboard_quad_pair_corners[i], size); \
-        transform_vector(&quad.corner[i], &quad.corner[i], &view[0]);         \
-        quad.uv[i][0] = billboard_quad_pair_uvs[i][0];                        \
-        quad.uv[i][1] = billboard_quad_pair_uvs[i][1];                        \
-    }                                                                         \
+#define DRAW_GLOW_QUAD(quad_color, half_size)                                \
+    color = quad_color;                                                      \
+    quad.color[3] = color;                                                   \
+    quad.color[2] = color;                                                   \
+    quad.color[1] = color;                                                   \
+    quad.color[0] = color;                                                   \
+    size = half_size;                                                        \
+    for (i = 0; i < 4; i++) {                                                \
+        FastVecScale(&quad.corner[i], &electric_bolt_quad_corners[i], size); \
+        transform_vector(&quad.corner[i], &quad.corner[i], &view[0]);        \
+        quad.uv[i][0] = electric_bolt_quad_uvs[i][0];                        \
+        quad.uv[i][1] = electric_bolt_quad_uvs[i][1];                        \
+    }                                                                        \
     draw_world_quad(&quad, 0, 0);
 
 /* Draws the glow at the start of the bolt: two quads that face the camera, 0.3 m nearer to it, whose sizes tremble.
@@ -3206,9 +3156,8 @@ void draw_moby_billboard_quad_pair(QuadCorner *pos) {
     FastVecCross(&view[1], &view[0], &g_hero.gravity_dir);
     vec_scale_to_length(&view[1], &view[1], -1.0f);
     FastVecCross(&view[2], &view[1], &view[0]);
-    DRAW_GLOW_QUAD(l18_billboard_quad_pair_first_color,
-                   l18_billboard_quad_pair_first_corner_scale_base + randf_sym(0.0f, 0.025f))
-    DRAW_GLOW_QUAD(electric_bolt_color, l18_billboard_quad_pair_second_corner_scale_base + randf_sym(0.0f, 0.05f))
+    DRAW_GLOW_QUAD(electric_bolt_glow_color, electric_bolt_glow_outer_size + randf_sym(0.0f, 0.025f))
+    DRAW_GLOW_QUAD(electric_bolt_color, electric_bolt_glow_inner_size + randf_sym(0.0f, 0.05f))
 }
 
 /* ---- The missiles of the last fight ---- */
@@ -3264,7 +3213,7 @@ void drek_fight_missile_update(Moby *moby) {
     if (m->state != MISSILE_IS_STUCK) {
         m->rot.x = FastAddRots(m->rot.x, l18_drek_missile_roll_rate_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
-    if (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_scene_number == 3) {
+    if (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_cutscene_scene == 3) {
         DeleteMoby(moby);
         return;
     }
@@ -3366,7 +3315,7 @@ int activate_drek_fight_missiles_in_group(Moby *owner, int group, float *pos) {
         return 1;
     none = 1;
     while (1) {
-        Moby *m = (Moby *)(GROUP_MOBY(*entry) + (int)veldin2_moby_table);
+        Moby *m = (Moby *)(GROUP_MOBY(*entry) + (int)veldin2_mobys);
         if (m->oclass == MOBY_CLASS_DREK_FIGHT_MISSILE && m->state == MISSILE_WAITS) {
             struct FightMissileVars *vars = (struct FightMissileVars *)m->pvars;
             none = 0;
@@ -3390,7 +3339,7 @@ int activate_drek_fight_missiles_in_group(Moby *owner, int group, float *pos) {
 /* The end of the function before, once more; nothing calls it (assumed). */
 INCLUDE_ASM("asm/overlays", func_L18_002F1444);
 
-/* Degrees it looks up or down for each metre per frame that it climbs */
+/* Radians it looks up or down for each metre per frame that it climbs: -4 */
 extern float drek_missile_wander_vertical_velocity_to_pitch_scale_gp
     SDATA(drek_missile_wander_vertical_velocity_to_pitch_scale_gp);
 
@@ -3472,10 +3421,10 @@ struct TrailQuad {
     u64 alpha;
 };
 /* The four parts of GS_REG_ALPHA: GS_BLEND_ADD */
-extern int drek_missile_trail_alpha_a SDATA(drek_missile_trail_alpha_a);
-extern int drek_missile_trail_alpha_b SDATA(drek_missile_trail_alpha_b);
-extern int drek_missile_trail_alpha_c SDATA(drek_missile_trail_alpha_c);
-extern int drek_missile_trail_alpha_d SDATA(drek_missile_trail_alpha_d);
+extern int drek_missile_trail_blend_a SDATA(drek_missile_trail_blend_a);
+extern int drek_missile_trail_blend_b SDATA(drek_missile_trail_blend_b);
+extern int drek_missile_trail_blend_c SDATA(drek_missile_trail_blend_c);
+extern int drek_missile_trail_blend_d SDATA(drek_missile_trail_blend_d);
 extern int drek_missile_trail_color_head SDATA(drek_missile_trail_color_head);
 extern int drek_missile_trail_color_tail SDATA(drek_missile_trail_color_tail);
 extern void libc_memset(void *, int, int);
@@ -3504,8 +3453,8 @@ void draw_drek_fight_missile_group_trails(Moby *moby) {
         quads[i].tex0 = ((long (*)(int))GetEffectTex)(19);
         quads[i].clamp.value = GS_CLAMP_REPEAT;
         quads[i].tex1 = GS_TEX1_SMOOTH;
-        quads[i].alpha = (u64)drek_missile_trail_alpha_a | ((u64)drek_missile_trail_alpha_b << 2) |
-                         ((u64)drek_missile_trail_alpha_c << 4) | ((u64)drek_missile_trail_alpha_d << 6) |
+        quads[i].alpha = (u64)drek_missile_trail_blend_a | ((u64)drek_missile_trail_blend_b << 2) |
+                         ((u64)drek_missile_trail_blend_c << 4) | ((u64)drek_missile_trail_blend_d << 6) |
                          0x8000000000ULL;
         /* The points move on only every fourth frame; this lets the colours go on between them. */
         scroll = IntToFloat((veldin2_frame_count + 3) & 3) * 0.0625f;
@@ -3527,7 +3476,7 @@ void draw_drek_fight_missile_group_trails(Moby *moby) {
     entry = veldin2_moby_groups[moby->group];
     do {
     again:
-        missile = (Moby *)(GROUP_MOBY(*entry) + (int)veldin2_moby_table);
+        missile = (Moby *)(GROUP_MOBY(*entry) + (int)veldin2_mobys);
         if (missile->oclass != MOBY_CLASS_DREK_FIGHT_MISSILE) {
             goto again; /* (BUG: with the same entry, so it would never end. The group has only missiles.) */
         }
@@ -3545,7 +3494,7 @@ void draw_drek_fight_missile_group_trails(Moby *moby) {
 }
 
 extern float drek_missile_glow_pulse_speed SDATA(drek_missile_glow_pulse_speed); /* degrees per second */
-extern float drek_missile_dive_glow_pulse_speed SDATA(drek_missile_dive_glow_pulse_speed); /* when it is stuck */
+extern float drek_missile_stuck_glow_pulse_speed SDATA(drek_missile_stuck_glow_pulse_speed); /* when it is stuck */
 extern int drek_missile_glow_color_a SDATA(drek_missile_glow_color_a);
 extern int drek_missile_glow_color_b SDATA(drek_missile_glow_color_b);
 extern float drek_missile_glow_size SDATA(drek_missile_glow_size);
@@ -3560,9 +3509,9 @@ void render_drek_fight_missile_group_effects(Moby *moby) {
     }
     entry = veldin2_moby_groups[moby->group];
     pulse = drek_missile_glow_pulse_speed * DEG_TO_RAD * g_frame_time;
-    stuck_pulse = drek_missile_dive_glow_pulse_speed * DEG_TO_RAD * g_frame_time;
+    stuck_pulse = drek_missile_stuck_glow_pulse_speed * DEG_TO_RAD * g_frame_time;
     do {
-        Moby *missile = (Moby *)(veldin2_moby_table + (*(u16 *)entry & 0x7FFF) * 256);
+        Moby *missile = (Moby *)(veldin2_mobys + (*(u16 *)entry & 0x7FFF) * 256);
         if (missile->oclass == MOBY_CLASS_DREK_FIGHT_MISSILE) {
             struct FightMissileVars *vars = (struct FightMissileVars *)missile->pvars;
             int color = FastTweenColor(drek_missile_glow_color_a, drek_missile_glow_color_b,

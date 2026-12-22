@@ -54,8 +54,8 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int g_current_level_index MACRO_ADDR;
 
 /* The speed over the ground and the turning, for each kind of jump and fall that has its own.
-   l12_hero_move_state_velocity (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08)
-   instruction for instruction, plus the state 0x4C arm. Lombyte's own version is FUN_L00_00214658.
+   (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08.) Without the state 0x4C arm, the jump
+   of Clank from a ledge, which hero_move_state_velocity has. Lombyte's own version of that is FUN_L00_00214658.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/ui_help_00227f10.c, FUN_L12_00235c08. */
 void l12_hero_move_state_velocity(void) {
 #define HERO_LEVEL 12

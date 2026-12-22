@@ -32,6 +32,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l15_quartu/hero_idle_animation.h"
@@ -64,15 +65,15 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float quartu_hero_fall_state_height MACRO_ADDR;
-extern int quartu_help_message_selector MACRO_ADDR;
-extern int l15_hero_run_start_frame MACRO_ADDR;
-extern int quartu_hero_double_tap_timer SDATA(quartu_hero_double_tap_timer);
+extern float quartu_death_height MACRO_ADDR;
+extern int quartu_shown_help_message MACRO_ADDR;
+extern int quartu_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int quartu_hero_hover_end_tap_timer SDATA(quartu_hero_hover_end_tap_timer);
 extern CameraSystem l15_camera;
 
-extern int quartu_look_release_reset_word;
+extern int quartu_render_setup_packet_default;
 extern struct HeroEase quartu_hero_joint_eases[];
-extern HeroIdleFidget l15_hero_idle_fidget_entries[];
+extern HeroIdleFidget quartu_idle_fidgets[];
 extern ItemDef quartu_item_defs[];
 extern HeroAttack quartu_attack_records[];
 extern HeroSpeedStep quartu_hero_speed_steps[];
@@ -82,36 +83,36 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL15_UpdateStateTransitions(void) {
+void l15_hero_update_transitions(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroQuartu_TrySetMoveState
+#define HeroEnterMoveState l15_HeroEnterMoveState
 #define attack_records quartu_attack_records
 #define camera_yaw quartu_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define play_hero_footstep l01_play_hero_footstep
 #define gCameraLvl l15_camera
 #define hero_check_damage l15_hero_check_damage
-#define hero_idle_sequence HelpL15_GetRecordValue
+#define hero_idle_sequence l15_hero_idle_sequence
 #define hero_joint_eases quartu_hero_joint_eases
-#define hero_run_step_start_frames_1 l15_hero_run_start_frame
+#define hero_run_step_start_frames_1 quartu_hero_run_step_start_frames_1
 #define hero_speed_steps quartu_hero_speed_steps
-#define idle_fidgets l15_hero_idle_fidget_entries
+#define idle_fidgets quartu_idle_fidgets
 #define item_defs quartu_item_defs
-#define level_render_setup_packet_default quartu_look_release_reset_word
+#define level_render_setup_packet_default quartu_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l15_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible quartu_help_message_selector
+#define shown_help_message quartu_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer quartu_hero_double_tap_timer
-#define veldin1_hero_fall_state_height quartu_hero_fall_state_height
+#define hero_hover_end_tap_timer quartu_hero_hover_end_tap_timer
+#define level_death_height quartu_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef gCameraLvl
 #undef hero_check_damage
 #undef hero_idle_sequence
@@ -124,16 +125,17 @@ void HeroL15_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Quartu sky shells and sets the GS test and depth registers. */
-void Sky_DrawLevel15(void) {
+/* Draws the sky of Quartu: a shell, the stars, and a shell. Nothing turns. Another level number would draw plain
+   shells. Then it sets the depth and alpha tests for what comes after the sky. */
+void l15_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_QUARTU) {
         draw_two_sky_shells_with_particles();

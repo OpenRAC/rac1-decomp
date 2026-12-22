@@ -1,6 +1,6 @@
 /*
- * The lights. Two from far away light everything. Up to eight point lights shine on what is near; each object of
- * the level keeps the numbers of at most four of them.
+ * The lights. Those from far away come in pairs (dir_lights), and each object says which pair it has. Up to eight
+ * point lights shine on what is near; each object of the level keeps the numbers of at most four of them.
  *
  * lights.cpp in the original source; text 0x202260-0x202AA8. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.
@@ -91,7 +91,8 @@ extern ShrubInstance *shrubs_end MACRO_ADDR;
         next--;                                                   \
     }
 
-/* Looks what a point light shines on: lists the objects that its sphere touches, and gives each of them its number.
+/* Looks what a point light shines on: lists the objects that its sphere touches, made 8 units larger, and gives each of
+   them its number.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/rendering/create_point_light.c, create_point_light. */
 void CreatePointLight(int light) {
     PointLightTargets *targets;

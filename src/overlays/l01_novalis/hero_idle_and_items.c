@@ -42,8 +42,8 @@ extern MoveUsage usage_stats[];
 extern int truncate_float_to_s32(float);
 
 extern int novalis_game_mode MACRO_ADDR;
-extern int pool_draw_tiles MACRO_ADDR;
-extern int pool_draw_count MACRO_ADDR;
+extern int novalis_pool_draw_tiles MACRO_ADDR;
+extern int novalis_pool_draw_count MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -53,34 +53,35 @@ extern float frame_scale MACRO_ADDR;
 
 extern unsigned char gCheats[] MACRO_ADDR;
 extern int novalis_look_stat_timer SDATA(novalis_look_stat_timer);
-extern short novalis_hero_step_anim_modes;
+extern short novalis_hero_run_step_start_frames;
 extern short
     novalis_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey novalis_hero_state_d_jump_velocity_keys[];
 extern HeroVelocityKey novalis_hero_state_12_jump_velocity_keys[];
-extern unsigned char novalis_hero_run_jump_land_anim_by_frame[];
+extern unsigned char novalis_hero_run_jump_anim_ids[];
 extern HeroAttack novalis_attack_records[];
-extern float level_01_hero_animation_blend_curves[][25];
+extern float novalis_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int l01_hero_set_state(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l01_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define attack_records novalis_attack_records
 #define level_game_mode novalis_game_mode
-#define hero_anim_blend_curves level_01_hero_animation_blend_curves
+#define hero_anim_blend_curves novalis_hero_anim_blend_curves
 #define hero_idle_sequence l01_hero_idle_sequence
-#define hero_run_jump_anim_ids novalis_hero_run_jump_land_anim_by_frame
-#define hero_run_step_start_frames novalis_hero_step_anim_modes
+#define hero_run_jump_anim_ids novalis_hero_run_jump_anim_ids
+#define hero_run_step_start_frames novalis_hero_run_step_start_frames
 #define hero_state_12_jump_velocity_keys novalis_hero_state_12_jump_velocity_keys
 #define hero_state_d_jump_velocity_keys novalis_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys novalis_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer novalis_look_stat_timer
-#define water_patch_count pool_draw_count
-#define water_patches pool_draw_tiles
+#define look_stat_timer novalis_look_stat_timer
+#define level_pool_draw_count novalis_pool_draw_count
+#define level_pool_draw_tiles novalis_pool_draw_tiles
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -95,27 +96,27 @@ int l01_hero_set_state(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 #undef stick_target_v
 }
 
 extern PadState g_controller_state;
 extern int chosen_items;
 extern unsigned char item_available[];
-extern int r1_double_tap_timer SDATA(r1_double_tap_timer);
+extern int novalis_hero_hover_start_tap_timer SDATA(novalis_hero_hover_start_tap_timer);
 
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */
 int l01_process_hero_equipped_item_input(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState l01_hero_set_state
+#define HeroEnterMoveState l01_HeroEnterMoveState
 #define attack_records novalis_attack_records
-#define hero_repeat_press_window_frames r1_double_tap_timer
+#define hero_hover_start_tap_timer novalis_hero_hover_start_tap_timer
 #include "overlays/shared/hero_item_input.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
-#undef hero_repeat_press_window_frames
+#undef hero_hover_start_tap_timer
 }

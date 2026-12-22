@@ -94,18 +94,18 @@ void l06_update_hero_in_vehicle_mode(void) {
 #define apply_hero_ground_effects l06_apply_hero_ground_effects
 #define hero_joint_eases blarg_hero_joint_eases
 #define hero_update_transitions l06_hero_update_transitions
-#define level_frame_counter blarg_frame_count
+#define level_frame_count blarg_frame_count
 #define sound_volumes sound_volume
 #include "overlays/shared/hero_vehicle_frame.inc"
 #undef HERO_LEVEL
 #undef apply_hero_ground_effects
 #undef hero_joint_eases
 #undef hero_update_transitions
-#undef level_frame_counter
+#undef level_frame_count
 #undef sound_volumes
 }
 
-extern s32 level_game_mode_q MACRO_ADDR;
+extern s32 blarg_game_mode MACRO_ADDR;
 
 /* Makes the hero Ratchet again, with his own moby, where they are. They stand still next, but not in a cutscene,
    which goes on with its own state. The body of the Hologuise is deleted. Clank and Ratchet each have their own
@@ -115,8 +115,8 @@ extern s32 level_game_mode_q MACRO_ADDR;
 void l06_exit_hero_vehicle_mode(void) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
-#define level_game_mode level_game_mode_q
+#define HeroEnterMoveState l06_HeroEnterMoveState
+#define level_game_mode blarg_game_mode
 #include "overlays/shared/hero_exit_vehicle.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -138,11 +138,11 @@ void l06_clip_hero_velocity_against_probed_surfaces(int use_facing) {
 }
 
 extern s32 coll_sphere_v(void *, s32, s32, f32) __asm__("func_L00_001F10E0");
-extern s32 coll_capsule_v(void *, s32, f32, s32, f32) __asm__("func_L00_001F1D20");
+extern s32 rig_probe_v(void *, s32, f32, s32, f32) __asm__("func_L00_001F1D20");
 extern s32 coll_sphere_hero_groups_v(void *, f32) __asm__("func_L00_001F34F0");
 
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the last call, it then moves them by one radius that way.
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the last call, it then moves them by one radius that way.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/help/0021d0a0.c, FUN_L06_0022a1d0. */
 s32 l06_resolve_hero_current_position_collisions(s32 tries) {
@@ -151,7 +151,7 @@ s32 l06_resolve_hero_current_position_collisions(s32 tries) {
 #define coll_hit_result blarg_coll_hit
 #define coll_sphere(radius, pos, mask, ignore) coll_sphere_v(pos, mask, (s32)(ignore), radius)
 #define coll_sphere_hero_groups(radius, pos) coll_sphere_hero_groups_v(pos, radius)
-#define rig_probe(radius, height, pos, mask, ignore) coll_capsule_v(pos, mask, radius, (s32)(ignore), height)
+#define rig_probe(radius, height, pos, mask, ignore) rig_probe_v(pos, mask, radius, (s32)(ignore), height)
 #include "overlays/shared/hero_push_out.inc"
 #undef HERO_LEVEL
 #undef coll_hit_result
@@ -164,14 +164,14 @@ struct Moby;
 struct Manip;
 struct GifEntry;
 struct AnimSeq;
-extern HeroFidgetTimer l06_idle_fidget_wait_timers[];
+extern HeroFidgetTimer blarg_idle_fidget_wait_timers[];
 extern u8 gHaveBoltGrabber NOT_SDA;
 extern f32 g_frame_time MACRO_ADDR;
 
 extern void l06_exit_hero_vehicle_mode(void);
 
 extern struct PadState g_controller_state;
-extern int level_game_mode_s SDATA(level_game_mode_q); /* KEPT: the same variable, read through the gp here */
+extern int level_game_mode_s SDATA(blarg_game_mode); /* KEPT: the same variable, read through the gp here */
 /* The last part of hero_update: tilts the hero (update_hero_tilt), counts all their timers, and works out a few
    places that others use. A hero lower than 1 unit in the level starts again, after a fade to black. As
    l01_update_hero_timers_and_reach_state, with the smaller body and reach of Clank.
@@ -182,7 +182,7 @@ void l06_update_hero_timers_and_reach_state(void) {
 #include "overlays/shared/hero_features.h"
 #define enter_hero_vehicle_mode l01_enter_hero_vehicle_mode
 #define exit_hero_vehicle_mode l06_exit_hero_vehicle_mode
-#define hero_countdown_records l06_idle_fidget_wait_timers
+#define hero_countdown_records blarg_idle_fidget_wait_timers
 #include "overlays/shared/hero_timers.inc"
 #undef HERO_LEVEL
 #undef enter_hero_vehicle_mode
@@ -194,7 +194,7 @@ void l06_update_hero_timers_and_reach_state(void) {
 void l06_set_hero_idle_state_for_vehicle_mode(void){
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
+#define HeroEnterMoveState l06_HeroEnterMoveState
 #include "overlays/shared/hero_stand_still.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

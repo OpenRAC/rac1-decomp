@@ -11,6 +11,7 @@
 #include "structs/vector.h"
 #include "structs/moby.h"
 #include "game/render/draw.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/hero_animation_slots.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/move_control_and_clear_path.h"
@@ -65,14 +66,14 @@ extern Hero g_hero NOT_SDA;
 extern s32 heavy_gunship_updates_disabled_gp SDATA(heavy_gunship_updates_disabled_gp);
 extern f32 heavy_gunship_path_speed_gp SDATA(heavy_gunship_path_speed_gp);
 #define HEAVY_GUNSHIP_SPEED heavy_gunship_path_speed_gp
-#define PATROL_ROCKET_FRAMES scale_by_frame_scale_sq(random_float_between(300.0f, 600.0f))
+#define PATROL_ROCKET_FRAMES scale_frames(random_float_between(300.0f, 600.0f))
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern s32 g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern u8 saved_mission_state[];
-extern LevelPath *l08_paths[];
+extern LevelPath *batalia_paths[];
 extern struct Moby *batalia_mobys_r __asm__("D_L08_00160058") MACRO_ADDR;
 
-extern s32 Sound_IsPlaying_r(struct Moby *, s32) __asm__("func_L00_0028EB98");
+extern s32 voice_is_playing_r(struct Moby *, s32) __asm__("func_L00_0028EB98");
 extern s32 Moby_PlaySound_r(s32, s32, struct Moby *) __asm__("func_0022ED80");
 
 extern s32 truncate_float_to_s32_r(f32) __asm__("func_001FA898");
@@ -111,7 +112,7 @@ void heavy_gunship_update(Moby *moby) {
     if (heavy_gunship_updates_disabled_gp != 0) {
         return;
     }
-    if (!Sound_IsPlaying_r(moby, vars->sound)) {
+    if (!voice_is_playing_r(moby, vars->sound)) {
         vars->sound = Moby_PlaySound_r(3, 4, moby);
     }
     switch (moby->state) {
@@ -120,8 +121,8 @@ void heavy_gunship_update(Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            vars->attack.walk.path = l08_paths[vars->attack.walk.path_number];
-            vars->patrol.walk.path = l08_paths[vars->patrol.walk.path_number];
+            vars->attack.walk.path = batalia_paths[vars->attack.walk.path_number];
+            vars->patrol.walk.path = batalia_paths[vars->patrol.walk.path_number];
             vars->fire_timer = truncate_float_to_s32_r(PATROL_ROCKET_FRAMES);
             moby->flags |= MOBY_TAKES_HITS;
             qcopy(&moby->pos, &vars->patrol.walk.path->points[0]);
@@ -319,7 +320,7 @@ void lift_door_update(Moby *moby) {
                 break;
             driver = (char *)((number << 8) + *(int *)&batalia_mobys);
         }
-            if (driver->oclass == MOBY_CLASS_TRESSPASSER_PAD || driver->oclass == CLASS_OTHER_PAD) {
+            if (driver->oclass == MOBY_CLASS_TRESPASSER_PAD || driver->oclass == CLASS_OTHER_PAD) {
                 if (driver->state != PAD_SOLVED)
                     break;
                 special_items_2 = VIA_BASE(gSpecialItems);
@@ -358,8 +359,9 @@ extern int batalia_game_mode MACRO_ADDR;
 extern char voice_pool[];
 extern u8 gSpecialItems[];
 
-/* Update of a gate: turns it as far as its bolt crank is turned. The sound fades in while it moves and out when it
-   stops. Once it is all the way open, the half with the sound stays so; the other one still follows the crank.
+/* Update of a gate: turns it as far as its bolt crank is turned. Its sound fades in for a second while it
+   moves, and out when it stops, to a quarter; then it ends.
+   Once it is all the way open, the half with the sound stays so; the other one still follows the crank.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l08/gameplay/entities/002e9b70.c, FUN_L08_002ea4c0. */
 void crank_gate_update(Moby *moby) {
@@ -392,9 +394,9 @@ void crank_gate_update(Moby *moby) {
         if (moby->oclass == CLASS_GATE) {
             if (!voice_is_playing(moby, vars->voice)) {
                 vars->voice = Moby_PlaySound(0, 4, moby);
-                Sound_SetPitchBend(vars->voice, 1);
+                Sound_SetVolume(vars->voice, 1);
             } else if (VOICE(vars->voice)->volume < 1024) {
-                Sound_SetPitchBend(vars->voice, VOICE(vars->voice)->volume + 1024 / scale_ticks(60));
+                Sound_SetVolume(vars->voice, VOICE(vars->voice)->volume + 1024 / scale_ticks(60));
             }
         }
     } else if (moby->oclass == CLASS_GATE && voice_is_playing(moby, vars->voice)) {
@@ -402,7 +404,7 @@ void crank_gate_update(Moby *moby) {
             Sound_StopSlot(vars->voice);
             vars->voice = -1;
         } else {
-            Sound_SetPitchBend(vars->voice, VOICE(vars->voice)->volume - 1024 / scale_ticks(60));
+            Sound_SetVolume(vars->voice, VOICE(vars->voice)->volume - 1024 / scale_ticks(60));
         }
     }
     euler_to_matrix(matrix, &moby->rot);
@@ -417,13 +419,14 @@ void crank_gate_update(Moby *moby) {
     }
 }
 
-extern int scrolled_mesh_unscaled_fixed_alpha SDATA(scrolled_mesh_unscaled_fixed_alpha);
-extern int offset_mesh_first_pass_fixed_alpha SDATA(offset_mesh_first_pass_fixed_alpha);
-extern int pair_offset_mesh_fixed_alpha SDATA(pair_offset_mesh_fixed_alpha);
-extern int scrolled_mesh_subtractive_base_fixed_alpha MACRO_ADDR;
-extern int scrolled_mesh_additive_base_fixed_alpha MACRO_ADDR;
-extern int offset_mesh_second_pass_fixed_alpha MACRO_ADDR;
-extern int layered_mesh_effect_fade_alpha MACRO_ADDR;
+extern int batalia_moving_surface_unscaled_fixed_alpha SDATA(batalia_moving_surface_unscaled_fixed_alpha);
+extern int batalia_moving_surface_mesh11_first_pass_fixed_alpha
+    SDATA(batalia_moving_surface_mesh11_first_pass_fixed_alpha);
+extern int batalia_moving_surface_mesh8_fixed_alpha SDATA(batalia_moving_surface_mesh8_fixed_alpha);
+extern int batalia_moving_surface_subtractive_base_fixed_alpha MACRO_ADDR;
+extern int batalia_moving_surface_additive_base_fixed_alpha MACRO_ADDR;
+extern int batalia_moving_surface_mesh11_second_pass_fixed_alpha MACRO_ADDR;
+extern int batalia_moving_surface_fade_alpha MACRO_ADDR;
 /* Two passes of these surfaces get weaker in this range from the camera. Farther away a part of the textures stands
    still. */
 #define MESH_FADE_START 20.0f
@@ -440,46 +443,55 @@ void draw_moving_surface(void) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(58));
-    VU1_addGSregister(GS_REG_ALPHA, (long)scrolled_mesh_unscaled_fixed_alpha << 32 | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_moving_surface_unscaled_fixed_alpha << 32 | GS_BLEND_MIX);
     draw_scrolled_mesh_batch(0);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(59));
-    VU1_addGSregister(GS_REG_ALPHA, FADED(scrolled_mesh_subtractive_base_fixed_alpha, layered_mesh_effect_fade_alpha)
-                                            << 32 |
-                                        GS_BLEND_SUBTRACT_FIXED);
+    VU1_addGSregister(GS_REG_ALPHA,
+                      FADED(batalia_moving_surface_subtractive_base_fixed_alpha, batalia_moving_surface_fade_alpha)
+                              << 32 |
+                          GS_BLEND_SUBTRACT_FIXED);
     draw_scrolled_mesh_batch(1);
-    VU1_addGSregister(GS_REG_ALPHA, FADED(scrolled_mesh_additive_base_fixed_alpha, layered_mesh_effect_fade_alpha)
-                                            << 32 |
-                                        GS_BLEND_ADD_FIXED);
+    VU1_addGSregister(GS_REG_ALPHA,
+                      FADED(batalia_moving_surface_additive_base_fixed_alpha, batalia_moving_surface_fade_alpha) << 32 |
+                          GS_BLEND_ADD_FIXED);
     draw_scrolled_mesh_batch(2);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(60));
-    VU1_addGSregister(GS_REG_ALPHA, (long)offset_mesh_first_pass_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_moving_surface_mesh11_first_pass_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(0);
-    VU1_addGSregister(GS_REG_ALPHA, (long)offset_mesh_second_pass_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_moving_surface_mesh11_second_pass_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(1);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(61));
-    VU1_addGSregister(GS_REG_ALPHA, (long)pair_offset_mesh_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)batalia_moving_surface_mesh8_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eight_entry_scrolled_texture_batch(0);
 }
 
-extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
 
 extern void draw_moving_surface(void);
 
+/* Each moving surface has its own functions to slide the textures of its meshes. They differ only in the numbers they
+   work on, so the project gives them the symbols of advance_scroll_offsets and advance_scroll_entry. Those names are
+   used here for the first three layers and the mesh of 11 parts of the first surface. */
+#define advance_mesh8_scroll advance_scroll_entry /* batalia_mesh8_scroll_offset */
+#define advance_second_mesh8_scroll advance_scroll_offsets /* batalia_textured_mesh8_scroll_offset */
+#define advance_second_mesh6_scroll advance_scroll_entry /* batalia_textured_mesh6_scroll_offset */
+#define advance_second_mesh2_scroll advance_scroll_entry /* batalia_textured_mesh2_scroll_offset */
+
 extern IntPair batalia_uv_scroll[];
-extern IntPair l08_layered_mesh_effect_sine_phase_pair[] MACRO_ADDR;
-extern float scroll_pos_y[] MACRO_ADDR;
-extern IntPair scroll_pos_x[] MACRO_ADDR;
+extern IntPair batalia_moving_surface_sine_phase_pair[] MACRO_ADDR;
+extern float batalia_mesh11_scroll_offset_y[] MACRO_ADDR;
+extern IntPair batalia_mesh11_scroll_offset[] MACRO_ADDR;
 
 extern IntPair batalia_mesh8_scroll_offset[] MACRO_ADDR;
-extern float layered_mesh_effect_center_y MACRO_ADDR;
-extern float layered_mesh_effect_center_z MACRO_ADDR;
-extern float layered_mesh_effect_culling_radius MACRO_ADDR;
+extern float batalia_moving_surface_center_y MACRO_ADDR;
+extern float batalia_moving_surface_center_z MACRO_ADDR;
+extern float batalia_moving_surface_culling_radius MACRO_ADDR;
 extern char batalia_camera_pos[];
-extern int layered_mesh_effect_sine_output_pair[];
-extern int layered_mesh_rgba_tables_initialized SDATA(layered_mesh_rgba_tables_initialized);
-extern float layered_mesh_effect_center_x SDATA(layered_mesh_effect_center_x);
+extern int batalia_moving_surface_sine_output_pair[];
+extern int batalia_moving_surface_rgba_tables_initialized SDATA(batalia_moving_surface_rgba_tables_initialized);
+extern float batalia_moving_surface_center_x SDATA(batalia_moving_surface_center_x);
 
 /* Moby.state of the two moving surfaces */
 enum MovingSurfaceState { SURFACE_STARTS = 0, SURFACE_MOVES = 1 };
@@ -495,25 +507,25 @@ void moving_surface_update(Moby *moby) {
 
     switch (moby->state) {
         case SURFACE_STARTS:
-            if (layered_mesh_rgba_tables_initialized == 0) {
+            if (batalia_moving_surface_rgba_tables_initialized == 0) {
                 scale_rgba_tables(scrolled_mesh_batch_colour_tables, 13, scrolled_mesh_batch_vertex_counts, 0.5f, 0.5f,
                                   0.65f, 0.5f, 1);
                 scale_rgba_tables(pair_offset_batch_colour_tables, 8, pair_offset_batch_vertex_counts, 0.5f, 0.5f, 0.5f,
                                   1.0f, 1);
                 scale_rgba_tables(eleven_entry_batch_colour_tables, 11, eleven_entry_batch_vertex_counts, 0.25f, 0.25f,
                                   0.25f, 1.0f, 1);
-                layered_mesh_rgba_tables_initialized = 1;
+                batalia_moving_surface_rgba_tables_initialized = 1;
             }
             moby->state = SURFACE_MOVES;
             for (i = 0; i < 3; i++) {
                 batalia_uv_scroll[i].a = 0;
                 batalia_uv_scroll[i].b = 0;
-                l08_layered_mesh_effect_sine_phase_pair[0].a = 0;
-                l08_layered_mesh_effect_sine_phase_pair[0].b = 0;
+                batalia_moving_surface_sine_phase_pair[0].a = 0;
+                batalia_moving_surface_sine_phase_pair[0].b = 0;
             }
             for (i = 0; i < 2; i++) {
-                scroll_pos_x[i].a = 0;
-                scroll_pos_y[i * 2] = i * 0.4f;
+                batalia_mesh11_scroll_offset[i].a = 0;
+                batalia_mesh11_scroll_offset_y[i * 2] = i * 0.4f;
             }
             for (i = 0; i < 1; i++) {
                 batalia_mesh8_scroll_offset[i].a = 0;
@@ -521,32 +533,32 @@ void moving_surface_update(Moby *moby) {
             }
             break;
         case SURFACE_MOVES:
-            sphere[0] = layered_mesh_effect_center_x;
-            sphere[1] = layered_mesh_effect_center_y;
-            sphere[2] = layered_mesh_effect_center_z;
-            sphere[3] = layered_mesh_effect_culling_radius;
+            sphere[0] = batalia_moving_surface_center_x;
+            sphere[1] = batalia_moving_surface_center_y;
+            sphere[2] = batalia_moving_surface_center_z;
+            sphere[3] = batalia_moving_surface_culling_radius;
             if (FastBSphereCheck((char *)sphere, 1000.0f) >= 0) {
-                to_camera[0] = layered_mesh_effect_center_x;
-                to_camera[1] = layered_mesh_effect_center_y;
-                to_camera[2] = layered_mesh_effect_center_z;
+                to_camera[0] = batalia_moving_surface_center_x;
+                to_camera[1] = batalia_moving_surface_center_y;
+                to_camera[2] = batalia_moving_surface_center_z;
                 to_camera[3] = 1.0f;
                 FastVecSub(to_camera, batalia_camera_pos, to_camera);
                 distance = FastVecLength(to_camera);
                 if (distance <= MESH_FADE_END) {
                     advance_scroll_offsets(0);
-                    advance_wrapped_sine_pair(layered_mesh_effect_sine_output_pair, 0.52f, 0.62f, 0.06f,
-                                              l08_layered_mesh_effect_sine_phase_pair);
+                    advance_wrapped_sine_pair(batalia_moving_surface_sine_output_pair, 0.52f, 0.62f, 0.06f,
+                                              batalia_moving_surface_sine_phase_pair);
                     advance_scroll_offsets(2);
                     if (distance < MESH_FADE_START) {
-                        *(unsigned char *)&layered_mesh_effect_fade_alpha = 255;
+                        *(unsigned char *)&batalia_moving_surface_fade_alpha = 255;
                     } else if (distance < MESH_FADE_END) {
-                        *(char *)&layered_mesh_effect_fade_alpha =
-                            truncate_float_to_s32_r_r((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
+                        *(char *)&batalia_moving_surface_fade_alpha =
+                            truncate_float_to_s32_v((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
                     } else {
-                        *(char *)&layered_mesh_effect_fade_alpha = 0;
+                        *(char *)&batalia_moving_surface_fade_alpha = 0;
                     }
                 }
-                advance_scroll_entry(0);
+                advance_mesh8_scroll(0);
                 advance_scroll_entry(0);
                 advance_scroll_entry(1);
                 AddDrawCallback(draw_moving_surface, moby);
@@ -627,7 +639,7 @@ void landmine_update(Moby *moby) {
             moby->rot.y = FastAddRots(moby->rot.y, (landmine_spin_rate_degrees_gp)*DEG_TO_RAD * g_frame_time);
             distance = vec_distance_xy(&moby->pos, hero_pos);
             if (distance < 2.0f && HERO_STATE == HERO_STATE_GRIND_HURT) {
-                clear_u64_value(&velocity);
+                clear_vector(&velocity);
                 spawn_explosion(moby, &velocity, &moby->pos, 0.0f, 0.0f, 10, 20, 60, 3.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f,
                                 1, 1, -1, 0);
                 DeleteMoby(moby);
@@ -646,7 +658,7 @@ void landmine_update(Moby *moby) {
             } else {
                 distance = vec_distance_xy(&moby->pos, hero_pos);
                 if (distance < 24.0f) {
-                    clear_u64_value(&velocity);
+                    clear_vector(&velocity);
                     spawn_explosion(moby, &velocity, &moby->pos, 0.0f, 0.0f, 10, 20, 60, 3.0f, 5.0f, 9.0f, 1.0f, -1,
                                     15.0f, 1, 1, -1, 0);
                     Moby_PlaySound(0, 0, moby);
@@ -671,7 +683,7 @@ void landmine_update(Moby *moby) {
         }
     }
 }
-extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
 
 typedef float VecA[4] __attribute__((aligned(16)));
 
@@ -683,7 +695,8 @@ enum FireFlag {
 };
 
 /* Vars of a fire: a sheet that stands on the ground, with its upper edge in an arc and all of it in motion. Rows go
-   from the top down, columns across. Angles are in radians, a speed is for one frame of l08_effect_animation_time. */
+   from the top down, columns across. Angles are in radians, a speed is for one frame of
+   batalia_rendered_frame_count. */
 typedef struct FireVars {
     f32 width, height; /* 0x00 */
     u8 columns, rows; /* 0x08 */
@@ -726,7 +739,7 @@ typedef struct FireVars {
     u8 light_radius;
     u8 light_falloff; /* 0x138 percent (assumed) */
     u8 light_range_x, light_range_y; /* how far it wanders over the sheet */
-    s8 light; /* 0x13B its slot in l08_point_light_slots, -1 none */
+    s8 light; /* 0x13B its slot in batalia_point_lights, -1 none */
     f32 light_speed; /* 0x13C */
     VecA light_goal; /* 0x140 */
     f32 fade_range; /* 0x150 it fades over this distance before the draw distance */
@@ -738,7 +751,7 @@ typedef char fire_vars_size[(sizeof(FireVars) == 0x160) ? 1 : -1];
 /* The noise of a fire at x, which goes 0 to 1 round the ring: between the two values next to it. */
 float get_fire_noise(float x, FireVars *data) {
     float place = x * 8.0f;
-    int index = truncate_float_to_s32_r_r(place);
+    int index = truncate_float_to_s32_v(place);
     float part = place - IntToFloat(index);
     char *noise;
     int next;
@@ -749,9 +762,9 @@ float get_fire_noise(float x, FireVars *data) {
     /* KEPT: the minus signs */
     return *(float *)(noise - (-(index * 4))) * (1.0f - part) + *(float *)(noise - (-(next * 4))) * part;
 }
-extern int l08_effect_animation_time MACRO_ADDR;
+extern int batalia_rendered_frame_count MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
-extern PointLight l08_point_light_slots[];
+extern PointLight batalia_point_lights[];
 
 extern int truncate_float_to_s32(float);
 
@@ -807,7 +820,7 @@ void draw_fire(Moby *moby) {
             qzero(&moby->rot);
         goal = data->noise_goal;
         noise = data->noise;
-        time = IntToFloat(l08_effect_animation_time);
+        time = IntToFloat(batalia_rendered_frame_count);
         for (remaining = 0; remaining < 8; goal++, remaining++, noise++) {
             if (*noise < *goal) {
                 *noise += data->noise_range * data->noise_speed;
@@ -823,7 +836,7 @@ void draw_fire(Moby *moby) {
         alpha = truncate_float_to_s32(data->strength * IntToFloat(data->alpha) * IntToFloat(moby->alpha) * 0.0078125f) &
                 0xFF;
         if (data->frames) {
-            frame = l08_effect_animation_time / (data->frame_ticks + 1);
+            frame = batalia_rendered_frame_count / (data->frame_ticks + 1);
             data->texture_now = data->texture + frame % data->frames;
         } else
             data->texture_now = data->texture;
@@ -894,6 +907,7 @@ void draw_fire(Moby *moby) {
                     gust_wave = FastSin(normalize_angle(data->gust_speed * time));
                     wave = time * speed + data->gust * gust_wave;
                     noise = get_fire_noise(x, data);
+                    /* BUG (assumed): x is 0 at the left side, so the two heights change places. */
                     arc_height = left_height * x + right_height * (1.0f - x);
                     half_turn = x * DEG(180);
                     wave += noise * data->noise_across + row_noise * data->noise_down + bias * data->noise_all;
@@ -1024,7 +1038,7 @@ void draw_fire(Moby *moby) {
                 }
             }
             if (data->light != -1) {
-                light = &l08_point_light_slots[data->light];
+                light = &batalia_point_lights[data->light];
                 if (fast_vec_dist(&data->light_goal, &light->pos) < data->light_speed * frame_scale) {
                     light_x =
                         (random_float_between(-(int)data->light_range_x, data->light_range_x) + data->width) * 0.5f;
@@ -1049,7 +1063,7 @@ void draw_fire(Moby *moby) {
 typedef int u128_2F8560 __attribute__((mode(TI)));
 
 extern char flickering_mesh_texture_width_zero_message[];
-extern char flicker_light_period_b_high_fmt[];
+extern char flickering_mesh_texture_height_tile_limit_warning[];
 extern char flickering_mesh_texture_height_zero_message[];
 extern char flickering_mesh_texture_width_tile_limit_warning[];
 
@@ -1084,7 +1098,7 @@ void fire_update(Moby *moby) {
             STUB_printf(flickering_mesh_texture_width_zero_message);
             data->texture_width = 1.0f;
         } else if (8.0f < data->texture_height) {
-            STUB_printf(flicker_light_period_b_high_fmt, data->texture_height);
+            STUB_printf(flickering_mesh_texture_height_tile_limit_warning, data->texture_height);
         }
         if (data->texture_height == 0.0f) {
             STUB_printf(flickering_mesh_texture_height_zero_message);
@@ -1128,7 +1142,7 @@ void fire_update(Moby *moby) {
                     data->strength * IntToFloat(data->light_green) / 100.0f,
                     data->strength * IntToFloat(data->light_blue) / 100.0f);
             } else {
-                light = &l08_point_light_slots[data->light];
+                light = &batalia_point_lights[data->light];
                 light->red = data->strength * IntToFloat(data->light_red) / 100.0f;
                 light->green = data->strength * IntToFloat(data->light_green) / 100.0f;
                 light->blue = data->strength * IntToFloat(data->light_blue) / 100.0f;
@@ -1145,32 +1159,32 @@ void fire_update(Moby *moby) {
 #define EYE_HEIGHT 1.0f
 #define NPC_NEAR 8.0f /* the hero is near */
 
-/* A place of batalia_scene_points, which is an array of LevelCuboid. KEPT: made as numbers. */
+/* A place of batalia_cuboids, which is an array of LevelCuboid. KEPT: made as numbers. */
 #define PLACE_POS(base, number) ((void *)(((number) << 7) + (base) + 48))
 #define PLACE_ROT(base, number) ((void *)(((number) << 7) + (base) + 112))
 
 extern char commando_name_string[];
 extern int commando_height_probe_distance_limit_gp SDATA(commando_height_probe_distance_limit_gp);
-extern char *batalia_scene_points MACRO_ADDR;
+extern char *batalia_cuboids MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 extern unsigned char level_available_base[] NOT_SDA;
-extern unsigned char menu_item_enabled_25[] NOT_SDA;
+extern unsigned char special_item_blarg_trespasser_used[] NOT_SDA;
 extern unsigned char help_stats_base[] NOT_SDA; /* for VIA_BASE */
 
 #define LEVEL_IS_UNLOCKED(level) level_available_base[(level) - 3]
-#define SPECIAL_ITEM_FLAG(n) (menu_item_enabled_25[(n) - 37]) /* gSpecialItems[n] */
+#define SPECIAL_ITEM_FLAG(n) (special_item_blarg_trespasser_used[(n) - 37]) /* gSpecialItems[n] */
 
 /* Vars of the commando */
 typedef struct CommandoVars {
     MobyBlocks blocks; /* 0x00 */
     DialogState dialog; /* 0x20 */
-    JointTurn body; /* 0x60 */
-    JointTurn head; /* 0xE0 */
+    JointTurn head; /* 0x60 joint 0 */
+    JointTurn body; /* 0xE0 joint 1 */
     f32 look_target[4]; /* 0x160 where they look when it is not at the hero */
     u8 pad170[16];
-    s32 later_place; /* 0x180 number in batalia_scene_points: where they stand after the first talk */
+    s32 later_place; /* 0x180 number in batalia_cuboids: where they stand after the first talk */
     u8 pad184[4];
     s32 look_at_hero_timer; /* 0x188 */
     s32 look_timer; /* 0x18C until the next look_target */
@@ -1211,7 +1225,7 @@ void commando_update(char *m) {
                 moby->state = COMMANDO_FIRST_TALK;
             } else {
                 int place = vars->later_place;
-                int base = (int)batalia_scene_points;
+                int base = (int)batalia_cuboids;
                 qcopy(&moby->pos, PLACE_POS(base, place));
                 qcopy(&moby->rot, PLACE_ROT(base, place));
                 moby->state = COMMANDO_TALKS;
@@ -1221,7 +1235,7 @@ void commando_update(char *m) {
         case COMMANDO_FIRST_TALK:
             if (Npc_TryStartDialog(m, &vars->dialog) != 0) {
                 int place = vars->later_place;
-                int base = (int)batalia_scene_points;
+                int base = (int)batalia_cuboids;
                 qcopy(&moby->pos, PLACE_POS(base, place));
                 qcopy(&moby->rot, PLACE_ROT(base, place));
                 moby->state = COMMANDO_TALKS;
@@ -1261,7 +1275,7 @@ void commando_update(char *m) {
     {
         float target[4];
         float rate = 0.02f;
-        float head_rate = 0.3f;
+        float damping = 0.3f;
         int tracking = 0;
         if (moby->next_seq == 1) {
             char *player = &g_hero.motion.pos;
@@ -1284,7 +1298,7 @@ void commando_update(char *m) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_r_r(scale_by_frame_scale_sq(frames));
+                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1293,7 +1307,7 @@ void commando_update(char *m) {
             if (vars->look_at_hero_timer != 0) {
                 qcopy(target, &g_hero.motion.body_center);
                 rate = 0.04f;
-                head_rate = 0.3f;
+                damping = 0.3f;
             } else {
                 qcopy(target, vars->look_target);
             }
@@ -1316,21 +1330,21 @@ void commando_update(char *m) {
                 pitch = DEG(30);
             else if (pitch < -DEG(30))
                 pitch = -DEG(30);
-            vars->body.pitch = pitch;
-            vars->body.yaw = yaw * 0.6f;
-            vars->head.yaw = yaw * 0.4f;
+            vars->head.pitch = pitch;
+            vars->head.yaw = yaw * 0.6f;
+            vars->body.yaw = yaw * 0.4f;
         }
         if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-            vars->body.scale = BIG_HEAD_SCALE;
-        update_joint_turn(m, &vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-        update_joint_turn(m, &vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+            vars->head.scale = BIG_HEAD_SCALE;
+        update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+        update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
 extern CutsceneState batalia_cutscene_state;
 extern float batalia_big_head_cutscene_fov_scale MACRO_ADDR;
 extern float batalia_big_head_cutscene_camera_pullback MACRO_ADDR;
-extern Manip scene_big_head_manipulator NOT_SDA;
-#define big_head scene_big_head_manipulator
+extern Manip batalia_big_head_manipulator NOT_SDA;
+#define big_head batalia_big_head_manipulator
 
 /* With the cheat for big heads: gives the deserter one in scenes too, and moves the camera of a shot of scene 3 so that
    it fits into the picture. */
@@ -1362,8 +1376,8 @@ typedef struct DeserterVars {
     u8 pad60[4];
     s32 talks; /* 0x64 1 in the level; below 0: no talk */
     u8 pad68[24];
-    JointTurn body; /* 0x80 */
-    JointTurn head; /* 0x100 */
+    JointTurn head; /* 0x80 joint 0 */
+    JointTurn body; /* 0x100 joint 1 */
     f32 look_target[4]; /* 0x180 */
     u8 pad190[4];
     s32 look_at_hero_timer; /* 0x194 */
@@ -1435,7 +1449,7 @@ void batalia_deserter_update(char *m) {
     {
         float target[4];
         float rate = 0.02f;
-        float head_rate = 0.3f;
+        float damping = 0.3f;
         int tracking = 0;
         if (moby->next_seq == 1) {
             char *player = &g_hero.motion.pos;
@@ -1458,7 +1472,7 @@ void batalia_deserter_update(char *m) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_r_r(scale_by_frame_scale_sq(frames));
+                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1467,7 +1481,7 @@ void batalia_deserter_update(char *m) {
             if (vars->look_at_hero_timer != 0) {
                 qcopy(target, &g_hero.motion.body_center);
                 rate = 0.04f;
-                head_rate = 0.3f;
+                damping = 0.3f;
             } else {
                 qcopy(target, vars->look_target);
             }
@@ -1490,17 +1504,17 @@ void batalia_deserter_update(char *m) {
                 pitch = DEG(30);
             else if (pitch < -DEG(30))
                 pitch = -DEG(30);
-            vars->body.pitch = pitch;
-            vars->body.yaw = yaw * 0.5f;
+            vars->head.pitch = pitch;
             vars->head.yaw = yaw * 0.5f;
+            vars->body.yaw = yaw * 0.5f;
         }
         if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-            vars->body.scale = BIG_HEAD_SCALE;
-        update_joint_turn(m, &vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-        update_joint_turn(m, &vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+            vars->head.scale = BIG_HEAD_SCALE;
+        update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+        update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
-extern float batalia_plumber_manipulator_replicated_value SDATA(batalia_plumber_manipulator_replicated_value);
+extern float batalia_deserter_big_head_scale SDATA(batalia_deserter_big_head_scale);
 
 /* As give_deserter_big_head, for the plumber, in three shots of scene 6. */
 void give_plumber_big_head(Moby *moby) {
@@ -1527,7 +1541,7 @@ void give_plumber_big_head(Moby *moby) {
                 if (big_head.attached == 0) {
                     float scale;
                     AttachManipulator(actor, 0, &big_head);
-                    scale = batalia_plumber_manipulator_replicated_value;
+                    scale = batalia_deserter_big_head_scale;
                     big_head.scale.f[0] = scale;
                     big_head.scale.f[1] = scale;
                     big_head.scale.f[2] = scale;
@@ -1544,12 +1558,12 @@ extern char *batalia_mobys MACRO_ADDR;
 typedef struct BataliaPlumberVars {
     DialogState dialog; /* 0x00 */
     u8 pad40[8];
-    s32 checkpoint; /* 0x48 number in batalia_scene_points: where the hero comes back once the fight can start */
+    s32 checkpoint; /* 0x48 number in batalia_cuboids: where the hero comes back once the fight can start */
     u8 pad4C[4];
     s32 cannon; /* 0x50 number in batalia_mobys */
     u8 pad54[12];
-    JointTurn body; /* 0x60 */
-    JointTurn head; /* 0xE0 */
+    JointTurn head; /* 0x60 joint 0 */
+    JointTurn body; /* 0xE0 joint 1 */
     f32 look_target[4]; /* 0x160 */
     u8 pad170[4];
     s32 look_at_hero_timer; /* 0x174 */
@@ -1583,13 +1597,13 @@ void the_plumber_batalia_update(Moby *moby) {
                 set_hero_in_front_of_moby_after_scene(2.7f, moby);
             step = vars->dialog.step;
             if (step == PLUMBER_ASKS) {
-                char *place = batalia_scene_points + (vars->checkpoint << 7);
-                set_checkpoint(place + 48, place + 112);
+                LevelCuboid *place = (LevelCuboid *)(batalia_cuboids + (vars->checkpoint << 7));
+                set_checkpoint(&place->pos, &place->rot);
                 moby->state = step; /* PLUMBER_HERO_IN_CANNON */
                 request_batalia_cannon_mount(batalia_mobys + (vars->cannon << 8));
             }
             if (vars->dialog.last_step == PLUMBER_WON) {
-                PlayMovieEntryIfIdle(1);
+                play_extra_movie(1);
                 moby->state = PLUMBER_GIVES_REWARD;
             }
             if (vars->dialog.last_step == PLUMBER_LOST) {
@@ -1611,7 +1625,7 @@ void the_plumber_batalia_update(Moby *moby) {
     {
         float target[4];
         float rate = 0.02f;
-        float head_rate = 0.3f;
+        float damping = 0.3f;
         int tracking = 0;
         if (moby->next_seq == 0) {
             char *player = &g_hero.motion.pos;
@@ -1634,7 +1648,7 @@ void the_plumber_batalia_update(Moby *moby) {
                 float heading;
                 float pitch;
                 float frames = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32_r_r(scale_by_frame_scale_sq(frames));
+                vars->look_timer = truncate_float_to_s32_v(scale_frames(frames));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->look_target, 6.0f, heading, pitch);
@@ -1643,7 +1657,7 @@ void the_plumber_batalia_update(Moby *moby) {
             if (vars->look_at_hero_timer != 0) {
                 qcopy(target, &g_hero.motion.body_center);
                 rate = 0.03f;
-                head_rate = 0.3f;
+                damping = 0.3f;
             } else {
                 qcopy(target, vars->look_target);
             }
@@ -1666,14 +1680,14 @@ void the_plumber_batalia_update(Moby *moby) {
                 pitch = DEG(30);
             else if (pitch < -DEG(30))
                 pitch = -DEG(30);
-            vars->body.pitch = pitch;
-            vars->body.yaw = yaw * 0.7f;
-            vars->head.yaw = yaw * 0.3f;
+            vars->head.pitch = pitch;
+            vars->head.yaw = yaw * 0.7f;
+            vars->body.yaw = yaw * 0.3f;
         }
         if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-            vars->body.scale = BIG_HEAD_SCALE;
-        update_joint_turn(moby, &vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-        update_joint_turn(moby, &vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+            vars->head.scale = BIG_HEAD_SCALE;
+        update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+        update_joint_turn(moby, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
 
@@ -1719,8 +1733,8 @@ enum GrindSkillState { SKILL_NOT_ON_RAIL = 0, SKILL_ON_RAIL = 1 };
 #define SKILL_POINT_GRIND 11 /* the whole rail without a collision */
 #define HINT_NEVER -1
 
-/* A hint comes again when the hero was away from its place for 18 seconds: while they stay there its time is set
-   anew. */
+/* A hint comes again when the hero was away from its place for 8 to 18 seconds at 60 Hz, 7 to 22 at 50 Hz,
+   where this clock runs slower (last_time counts in 600 ticks): while they stay there its time is set anew. */
 #define HINT_AGAIN_FRAMES (int)((float)scale_ticks(18) * 60.0f)
 #define HINT_TIME(n) (help_records[n].last_time * USAGE_TIME_UNIT)
 #define HINT_NOW_UNITS (scale_ticks(gameplay_event_frame_count) / USAGE_TIME_UNIT)
@@ -1753,7 +1767,7 @@ void help_hints_update_l08(Moby *moby) {
             } else if (is_point_in_cuboid(&g_hero.motion.pos, vars->skill_end) &&
                        gSkillPoints[SKILL_POINT_GRIND] == 0) {
                 gSkillPoints[SKILL_POINT_GRIND] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
             break;
@@ -1905,28 +1919,28 @@ void steam_vent_update(Moby *moby) {
 }
 
 extern int batalia_textured_scrolled_uvs_r[] __asm__("D_L08_001F8820");
-extern int batalia_eight_batch_offset_source_streams[];
-extern int batalia_textured_mesh8_counts_r[] __asm__("D_L08_001F4F20");
+extern int batalia_eight_batch_uv_tables[];
+extern int batalia_eight_batch_vertex_counts_r[] __asm__("D_L08_001F4F20");
 extern int batalia_textured_mesh8_scroll_offset_r[] __asm__("D_L08_001F8808");
-extern int batalia_eight_batch_packet_triplet_sources[];
-extern int batalia_textured_mesh8_colors_r[] __asm__("D_L08_001F87E8");
+extern int batalia_eight_batch_position_tables[];
+extern int batalia_eight_batch_colour_tables_r[] __asm__("D_L08_001F87E8");
 
 /* Draws the eight parts of the first model, with its texture moved by scroll offset `pass`. */
 void queue_batalia_eight_textured_batches(int pass) {
     int i;
     for (i = 7; i >= 0; i--) {
-        add_uv_scroll_offset(batalia_textured_scrolled_uvs_r, batalia_eight_batch_offset_source_streams[7 - i],
-                             batalia_textured_mesh8_counts_r[7 - i],
+        add_uv_scroll_offset(batalia_textured_scrolled_uvs_r, batalia_eight_batch_uv_tables[7 - i],
+                             batalia_eight_batch_vertex_counts_r[7 - i],
                              (char *)batalia_textured_mesh8_scroll_offset_r + pass * 8);
-        draw_env_overlay_mesh(batalia_textured_mesh8_counts_r[7 - i], batalia_eight_batch_packet_triplet_sources[7 - i],
-                              batalia_textured_mesh8_colors_r[7 - i], batalia_textured_scrolled_uvs_r, 1);
+        draw_env_overlay_mesh(batalia_eight_batch_vertex_counts_r[7 - i], batalia_eight_batch_position_tables[7 - i],
+                              batalia_eight_batch_colour_tables_r[7 - i], batalia_textured_scrolled_uvs_r, 1);
     }
 }
 extern char batalia_textured_scrolled_uvs[];
-extern int batalia_six_batch_offset_source_streams[];
-extern int batalia_textured_mesh6_counts_r[] __asm__("D_L08_001F0488");
-extern int batalia_six_batch_packet_triplet_sources[];
-extern int batalia_textured_mesh6_colors_r[] __asm__("D_L08_001F4F08");
+extern int batalia_six_batch_uv_tables[];
+extern int batalia_six_batch_vertex_counts_r[] __asm__("D_L08_001F0488");
+extern int batalia_six_batch_position_tables[];
+extern int batalia_six_batch_colour_tables_r[] __asm__("D_L08_001F4F08");
 extern long batalia_textured_mesh6_scroll_offset_r[] __asm__("D_L08_00162488") MACRO_ADDR;
 
 /* The six parts of the second model */
@@ -1934,10 +1948,10 @@ void queue_batalia_six_textured_batches(int pass) {
     int i;
 
     for (i = 0; i < 6; i++) {
-        add_uv_scroll_offset(batalia_textured_scrolled_uvs, batalia_six_batch_offset_source_streams[i],
-                             batalia_textured_mesh6_counts_r[i], &batalia_textured_mesh6_scroll_offset_r[pass]);
-        draw_env_overlay_mesh(batalia_textured_mesh6_counts_r[i], batalia_six_batch_packet_triplet_sources[i],
-                              batalia_textured_mesh6_colors_r[i], batalia_textured_scrolled_uvs, 1);
+        add_uv_scroll_offset(batalia_textured_scrolled_uvs, batalia_six_batch_uv_tables[i],
+                             batalia_six_batch_vertex_counts_r[i], &batalia_textured_mesh6_scroll_offset_r[pass]);
+        draw_env_overlay_mesh(batalia_six_batch_vertex_counts_r[i], batalia_six_batch_position_tables[i],
+                              batalia_six_batch_colour_tables_r[i], batalia_textured_scrolled_uvs, 1);
     }
 }
 
@@ -1978,7 +1992,7 @@ void draw_second_moving_surface(void) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(58));
     VU1_addGSregister(GS_REG_ALPHA, (long)batalia_texture_3a_blend_factor << 32 | GS_BLEND_MIX_FIXED);
     queue_batalia_eight_textured_batches(0);
@@ -2001,7 +2015,7 @@ void draw_second_moving_surface(void) {
     queue_batalia_offset_textured_batches(0);
 }
 
-extern int truncate_float_to_s32_r_r(float) __asm__("func_001FA898");
+extern int truncate_float_to_s32_v(float) __asm__("func_001FA898");
 
 extern void draw_second_moving_surface(void);
 extern char batalia_eight_batch_colour_tables[];
@@ -2064,22 +2078,22 @@ void second_moving_surface_update(Moby *moby) {
                 FastVecSub(to_camera, batalia_camera_pos, to_camera);
                 distance = FastVecLength(to_camera);
                 if (distance <= MESH_FADE_END) {
-                    advance_scroll_offsets(0);
+                    advance_second_mesh8_scroll(0);
                     advance_wrapped_sine_pair(batalia_effect_sine_offsets, 0.52f, 0.62f, 0.06f,
                                               &batalia_textured_mesh2_scroll_offset[1]);
-                    advance_scroll_offsets(2);
+                    advance_second_mesh8_scroll(2);
                     if (distance < MESH_FADE_START) {
                         *(unsigned char *)&batalia_textured_effect_fade_alpha = 255;
                     } else if (distance < MESH_FADE_END) {
                         *(char *)&batalia_textured_effect_fade_alpha =
-                            truncate_float_to_s32_r_r((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
+                            truncate_float_to_s32_v((1.0f - (distance - MESH_FADE_START) * (1.0f / 64.0f)) * 255.0f);
                     } else {
                         *(char *)&batalia_textured_effect_fade_alpha = 0;
                     }
                 }
-                advance_scroll_entry(0);
-                advance_scroll_entry(0);
-                advance_scroll_entry(1);
+                advance_second_mesh2_scroll(0);
+                advance_second_mesh6_scroll(0);
+                advance_second_mesh6_scroll(1);
                 AddDrawCallback(draw_second_moving_surface, moby);
             }
             break;

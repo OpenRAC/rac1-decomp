@@ -1,6 +1,7 @@
 /* The hero on Aridia, which has its own copies (l02_) of what the other levels share: the speed that the stick asks
-   for, moving with collisions, what happens on entering a state, and what the button of the item in hand does. The last
-   one has the Wrench and the Swingshot, that give the file its name. docs/game/hero_items.md tells how these work.
+   for, moving with collisions, the speed in each kind of jump and fall, and what the button of the item in hand does.
+   The last one has the Wrench and the Swingshot, that give the file its name. docs/game/hero_items.md tells how these
+   work.
    Starts at 0x0021A2E0 (was help_0021A2E0.c). */
 #include "common.h"
 #include "include_asm.h"
@@ -64,9 +65,10 @@ void l02_update_hero_target_speed_from_stick(void) {
 #undef hero_speed_steps
 }
 
-/* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
-   and puts them on the ground. Then it measures how far they really went (resolved_velocity, full_speed, move_slope
-   and so on). */
+/* Moves the hero by their velocity, and then by the platform they stand on. After the last of these steps it pushes
+   them out of walls and puts them on the ground. Between the two steps it measures what was left of the velocity
+   (resolved_velocity, full_speed, flat_speed, forward_speed), and at the end how far they really went (displacement,
+   move_slope). */
 void l02_apply_hero_motion_and_resolve_collisions(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
@@ -82,7 +84,7 @@ extern int g_current_level_index MACRO_ADDR;
 
 /* The speed over the ground and the turning, for each kind of jump and fall that has its own.
    l12_hero_move_state_velocity (help_002284A8.c, adapted from Lombyte's project (GPL-3.0), FUN_L12_00235c08)
-   instruction for instruction, plus the state 0x4C arm. Lombyte's own version is FUN_L00_00214658. */
+   instruction for instruction. Lombyte's own version is FUN_L00_00214658. */
 void l02_hero_move_state_velocity(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
@@ -97,7 +99,7 @@ void l02_hero_move_state_velocity(void) {
 extern int chosen_items;
 extern unsigned char item_available[];
 extern HeroAttack aridia_attack_records[];
-extern int aridia_repeat_press_window_frames SDATA(aridia_repeat_press_window_frames);
+extern int aridia_hero_hover_start_tap_timer SDATA(aridia_hero_hover_start_tap_timer);
 
 extern int truncate_float_to_s32(float);
 
@@ -106,12 +108,12 @@ extern struct PadState g_controller_state;
 int l02_process_hero_equipped_item_input(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL02_SetMoveState
+#define HeroEnterMoveState l02_HeroEnterMoveState
 #define attack_records aridia_attack_records
-#define hero_repeat_press_window_frames aridia_repeat_press_window_frames
+#define hero_hover_start_tap_timer aridia_hero_hover_start_tap_timer
 #include "overlays/shared/hero_item_input.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
-#undef hero_repeat_press_window_frames
+#undef hero_hover_start_tap_timer
 }

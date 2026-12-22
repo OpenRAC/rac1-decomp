@@ -19,7 +19,7 @@ enum BlargShipState {
 typedef struct BlargShipVars {
     MobyTargetInfo info; /* 0x00 */
     u8 pad_40[32];
-    s32 path; /* 0x60 row of l11_paths */
+    s32 path; /* 0x60 row of pokitaru_paths */
     s32 point; /* 0x64 the point of the path it comes from */
     f32 progress; /* 0x68 from that point to the next one, 0 to 1 */
     f32 speed; /* 0x6C on the path: progress per frame; below 0 it flies the other way. Of a hunter: metres per frame */

@@ -9,6 +9,6 @@
 extern char kerwan_camera_pos[];
 extern float kerwan_camera_yaw;
 extern char kerwan_coll_hit_point[];
-extern LevelPath *l03_paths[];
+extern LevelPath *kerwan_paths[];
 
 #endif /* DATA_LEVEL_03_H */

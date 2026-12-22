@@ -11,7 +11,7 @@
 #include "asm_functions/shared_levels.h"
 
 typedef int u128 __attribute__((mode(TI)));
-extern unsigned char *batalia_span_particle_textures_ptr; /* part_type_textures[PART_TYPE_FALLING] */
+extern unsigned char *batalia_part_type_textures; /* part_type_textures[PART_TYPE_FALLING] */
 
 extern int truncate_float_to_s32(float);
 
@@ -67,7 +67,7 @@ void spawn_rain_drop(float *pos, int kind, float *vel_in, float ground) {
         part->draw_range = truncate_float_to_s32(4.0f) + 96;
         part->blend = PART_BLENDS;
         part->is_streak = 3;
-        part->texture = batalia_span_particle_textures_ptr[texture];
+        part->texture = batalia_part_type_textures[texture];
         *(u128 *)&part->pos = *(u128 *)pos;
         FastVecAdd(tip, pos, along);
         *(u128 *)&part->tip = *(u128 *)tip;

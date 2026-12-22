@@ -22,7 +22,9 @@
 #include "structs/records.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/particle_spawns_and_path_splines.h"
+#include "overlays/shared/twin_names.h"
 #include "overlays/shared/water_pool_and_sand_mouse.h"
 #include "asm_functions/shared_levels.h"
 #include "data/level_01.h"
@@ -183,7 +185,7 @@ typedef struct SparkEmitterVars {
     u8 count; /* 0xC4 how many at once */
     u8 delay; /* 0xC5 frames between them */
     u8 layer; /* 0xC6 its lowest bit is the blend */
-    u8 texture; /* 0xC7 number in spark_texture_table */
+    u8 texture; /* 0xC7 number in novalis_part_type_textures */
     s32 timer; /* 0xC8 */
     f32 spread[3]; /* 0xCC how far from the moby they start */
 } SparkEmitterVars;
@@ -522,13 +524,13 @@ int select_birdbot_path_node(void *birdbot, int *point) {
 }
 extern float g_frame_time_sq MACRO_ADDR;
 extern char *novalis_cuboids MACRO_ADDR;
-extern int cutscene_active MACRO_ADDR;
+extern int novalis_letterbox_enabled MACRO_ADDR;
 extern float novalis_zero_vec[] MACRO_ADDR;
 extern char birdbot_missing_path_format[];
 
 extern float birdbot_projectile_speed_gp SDATA(birdbot_projectile_speed_gp);
 extern float birdbot_path_speed_scale_gp SDATA(birdbot_path_speed_scale_gp);
-extern float birdbot_path_entry_animation_speed_gp SDATA(birdbot_path_entry_animation_speed_gp);
+extern float birdbot_take_off_animation_speed_gp SDATA(birdbot_take_off_animation_speed_gp);
 
 extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
 
@@ -678,7 +680,7 @@ void birdbot_update(Moby *moby) {
             BirdbotPathWalk *walk;
             int i;
             float max_speed;
-            float turn;
+            float acceleration;
 
             walk = &vars->main;
             if (vars->main.path_number == -1) {
@@ -707,16 +709,16 @@ void birdbot_update(Moby *moby) {
             }
             moby->flags |= MOBY_IS_TARGET;
             vars->info.wrench_sound = 0;
-            (*(long *)&moby->spawn_frame) = (*(long *)&((struct Moby *)g_hero.moby)->spawn_frame);
+            (*(long *)&moby->light) = (*(long *)&((struct Moby *)g_hero.moby)->light);
             vars->info.look_range = 8;
             vars->info.look_height = 8;
             MoveCtl_Init(&vars->walk);
-            turn = g_frame_time_sq * 5.0f;
+            acceleration = g_frame_time_sq * 5.0f;
             max_speed = birdbot_path_speed_scale_gp * g_frame_time;
             vars->walk.turn_accel = 0.03f;
             vars->walk.turn_damping = 0.3f;
             vars->walk.turn_max = 0.25f;
-            vars->walk.acceleration = turn;
+            vars->walk.acceleration = acceleration;
             vars->walk.max_speed = max_speed;
             vars->walk.max_step_up = 2.0f;
             vars->walk.max_step_down = 2.0f;
@@ -724,7 +726,7 @@ void birdbot_update(Moby *moby) {
             vars->info.max_health = truncate_float_to_s32_r(vars->info.health);
             vars->info.wrench_sound = 0;
             vars->info.weight = 1;
-            clear_u64_value(&vars->info.velocity);
+            clear_vector(&vars->info.velocity);
             vars->scene_timer = -1;
             if (moby->next_seq != BIRDBOT_ANIM_STAND) {
                 MobyBlendAnimation(moby, BIRDBOT_ANIM_STAND, 0, scale_ticks(5));
@@ -777,7 +779,7 @@ void birdbot_update(Moby *moby) {
                             MobyBlendAnimation(moby, BIRDBOT_ANIM_FLY, 0, scale_ticks(10));
                         }
                         i = point;
-                        anim_speed = birdbot_path_entry_animation_speed_gp;
+                        anim_speed = birdbot_take_off_animation_speed_gp;
                         walk->point = i;
                         moby->anim_speed = anim_speed;
                         moby->state = BIRDBOT_TAKES_OFF;
@@ -786,8 +788,8 @@ void birdbot_update(Moby *moby) {
             }
             if (vars->scene_timer == 0 && vars->wake_camera != -1) {
                 pose_camera_end(0);
-                l01_hero_set_state(HERO_STATE_IDLE, 1);
-                cutscene_active = 0;
+                l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
+                novalis_letterbox_enabled = 0;
                 vars->wake_camera = -1;
             }
             break;
@@ -799,10 +801,10 @@ void birdbot_update(Moby *moby) {
                 if (vars->wake_camera != -1) {
                     char *cuboid;
 
-                    l01_hero_set_state(HERO_STATE_STAND_STILL_31, 0);
+                    l01_HeroEnterMoveState(HERO_STATE_STAND_STILL_31, 0);
                     cuboid = novalis_cuboids + (vars->wake_camera << 7);
                     pose_camera_start(&((LevelCuboid *)cuboid)->pos, &((LevelCuboid *)cuboid)->rot, 0, 0, 0);
-                    cutscene_active = 1;
+                    novalis_letterbox_enabled = 1;
                     vars->scene_timer = scale_ticks(360);
                 }
                 moby->collision = (u32)(moby->pclass->collision);
@@ -878,7 +880,7 @@ void birdbot_update(Moby *moby) {
                     moby->state = BIRDBOT_STANDS;
                 }
             } else {
-                clear_u64_value(&vec1);
+                clear_vector(&vec1);
                 vec1.f[2] = probe_ground_height(&moby->pos, 0, 0.5f) - moby->pos.z;
                 if (vec1.f[2] < -(g_frame_time * 10.0f)) {
                     vec1.f[2] = -(g_frame_time * 10.0f);
@@ -918,7 +920,7 @@ void birdbot_update(Moby *moby) {
                     yaw = fast_atan2(vec2.f[0], vec2.f[1]);
                     pitch = fast_atan2(vector_length_xy(&vec2), vec2.f[2]);
                     spawn_birdbot_projectile(moby, &vec1, &vec2, yaw, pitch,
-                                             truncate_float_to_s32_r(scale_by_frame_scale_sq(10.0f)));
+                                             truncate_float_to_s32_r(scale_frames(10.0f)));
                     vars->shots++;
                 } else {
                     if (moby->next_seq != BIRDBOT_ANIM_STAND) {
@@ -961,7 +963,7 @@ void birdbot_update(Moby *moby) {
                     if (moby->next_seq != BIRDBOT_ANIM_FLY) {
                         MobyBlendAnimation(moby, BIRDBOT_ANIM_FLY, 0, scale_ticks(10));
                     }
-                    moby->anim_speed = birdbot_path_entry_animation_speed_gp;
+                    moby->anim_speed = birdbot_take_off_animation_speed_gp;
                     moby->state = BIRDBOT_TAKES_OFF;
                 } else {
                     float distance;
@@ -1103,7 +1105,7 @@ void birdbot_update(Moby *moby) {
                         MobyBlendAnimation(moby, BIRDBOT_ANIM_FLY, 0, scale_ticks(10));
                     }
                     i = point;
-                    anim_speed = birdbot_path_entry_animation_speed_gp;
+                    anim_speed = birdbot_take_off_animation_speed_gp;
                     vars->main.point = i;
                     moby->anim_speed = anim_speed;
                     moby->state = BIRDBOT_TAKES_OFF;
@@ -1160,7 +1162,7 @@ void birdbot_update(Moby *moby) {
     } else {
         ground = probe_ground_height(&moby->pos, 0, 0.5f);
     }
-    set_range_centered_on_value((char *)moby, ground);
+    set_moby_height_range_around((char *)moby, ground);
     /* Water less than 1 below it kills it. */
     if (CollType() == GROUND_WATER && moby->pos.z < ground + 1.0f) {
         spawn_explosion(moby, &vars->info.velocity, &moby->pos, 0.0f, 0.0f, 5, 2, 4, 2.0f, 1.0f, 9.0f, 1.0f, 4, 15.0f,
@@ -1247,7 +1249,7 @@ typedef struct PeckbotVars {
 typedef char peckbot_vars_size[(sizeof(PeckbotVars) == 624) ? 1 : -1];
 
 extern int novalis_game_mode MACRO_ADDR;
-extern Moby *novalis_moby_list MACRO_ADDR;
+extern Moby *novalis_updated_mobys MACRO_ADDR;
 extern int novalis_peckbot_explosion_slots[] MACRO_ADDR;
 extern float peckbot_nonfatal_knockback_vertical_speed_gp SDATA(peckbot_nonfatal_knockback_vertical_speed_gp);
 extern float peckbot_nonfatal_knockback_horizontal_speed_gp SDATA(peckbot_nonfatal_knockback_horizontal_speed_gp);
@@ -1392,7 +1394,7 @@ void peckbot_update(Moby *moby) {
                 vars->zigzag_yaw = vars->zigzag_angle * DEG_TO_RAD;
                 vars->zigzag_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 moby->state = PECKBOT_COMES_DOWN;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 moby->command = 0;
             } else if (fast_dec_timer(&vars->hover_timer) != 0) {
                 float far;
@@ -1418,7 +1420,7 @@ void peckbot_update(Moby *moby) {
             ClampVectorLength(&vars->info.velocity, g_frame_time * 4.0f);
             FastVecAdd(&vec1, &vars->info.velocity, &moby->pos);
             if (coll_sphere(0.4f, &vec1, 0, moby) != 0) {
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 moby->state = PECKBOT_HOVERS;
             } else {
                 qcopy(&moby->pos, &vec1);
@@ -1435,7 +1437,7 @@ void peckbot_update(Moby *moby) {
             ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_sq * 10.8f);
             moby->pos.z += vars->info.velocity.z;
             if (moby->next_seq != PECKBOT_ANIM_TOUCH_DOWN &&
-                moby->pos.z - ground <= g_frame_time * 8.0f * scale_by_frame_scale_sq(45.0f) &&
+                moby->pos.z - ground <= g_frame_time * 8.0f * scale_frames(45.0f) &&
                 moby->next_seq != PECKBOT_ANIM_TOUCH_DOWN) {
                 MobyBlendAnimation(moby, PECKBOT_ANIM_TOUCH_DOWN, 0, scale_ticks(5));
             }
@@ -1447,7 +1449,7 @@ void peckbot_update(Moby *moby) {
                 vars->zigzag_yaw = vars->zigzag_angle * DEG_TO_RAD;
                 vars->zigzag_timer = scale_ticks((int)random_float_between(30.0f, 90.0f));
                 moby->state = PECKBOT_CHASES;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 if (moby->next_seq != PECKBOT_ANIM_RUN) {
                     MobyBlendAnimation(moby, PECKBOT_ANIM_RUN, 0, scale_ticks(3));
                 }
@@ -1464,7 +1466,7 @@ void peckbot_update(Moby *moby) {
                 moby->pos.z = ground + 6.0f;
                 moby->state = PECKBOT_HOVERS;
                 vars->rest_timer = scale_ticks(180);
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
             }
             break;
         }
@@ -1757,7 +1759,7 @@ void peckbot_update(Moby *moby) {
                 if (moby->next_seq != PECKBOT_ANIM_FLY) {
                     MobyBlendAnimation(moby, PECKBOT_ANIM_FLY, 0, 0);
                 }
-                vars->suck.state = 0;
+                vars->suck.state = SUCK_FREE;
             }
             break;
         case PECKBOT_DIES: {
@@ -1765,7 +1767,7 @@ void peckbot_update(Moby *moby) {
 
             moby->flags &= ~MOBY_IS_TARGET;
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_ANIM_ENDED | KNOCK_LOST)) {
-                clear_u64_value(&vec1);
+                clear_vector(&vec1);
                 ticks = (int)((float)scale_ticks(1) * 60.0f);
                 if (reserve_expired_frame_slot(novalis_peckbot_explosion_slots, 3, ticks) >= 0) {
                     spawn_small_explosion(moby, &moby->pos, 4, 0.5f, 13.0f);
@@ -1857,7 +1859,7 @@ void peckbot_update(Moby *moby) {
             vec1.f[1] = FastSin(moby->rot.z) * (vars->speed * g_frame_time);
             vec1.f[2] = 0.0f;
             FastVecAdd(&vec2, &moby->pos, &vec1);
-            for (other = novalis_moby_list; other != 0; other = other->next) {
+            for (other = novalis_updated_mobys; other != 0; other = other->next) {
                 if (other == moby) {
                     continue;
                 }
@@ -2009,7 +2011,7 @@ void water_current_update(Moby *moby) {
                 if (max_ground_speed < g_hero.ground_speed) {
                     g_hero.ground_speed = max_ground_speed;
                 }
-                clear_u64_value(&g_hero.motion.momentum);
+                clear_vector(&g_hero.motion.momentum);
             }
         }
     } else if ((g_hero.state.prev_control_mode == HERO_MODE_WATER_SURFACE ||
@@ -2085,7 +2087,7 @@ typedef struct FighterJetVars {
 } FighterJetVars;
 
 extern short novalis_fighter_jet_min_scale, novalis_fighter_jet_far_distance, novalis_fighter_jet_near_distance;
-extern unsigned char menu_item_enabled_115[] NOT_SDA;
+extern unsigned char special_item_veldin2_red_lock_down[] NOT_SDA;
 
 /* The fighter ship follows its path and only looks far away: it gets smaller and slower with its distance to the
    camera, and is not seen above a height of 175. When it is shot down it gives a skill point, and goes in one explosion
@@ -2102,7 +2104,7 @@ void fighter_jet_update(Moby *moby) {
         vars->base_speed = vars->path.speed;
     }
     {
-        float distance = fast_vec_dist(&moby->pos, camera_pos);
+        float distance = fast_vec_dist(&moby->pos, novalis_camera_pos);
         float min_size = *(float *)&novalis_fighter_jet_min_scale;
         float near_distance = *(float *)&novalis_fighter_jet_near_distance;
         float slope = -((1.0f - min_size) / (*(float *)&novalis_fighter_jet_far_distance - near_distance));
@@ -2124,7 +2126,7 @@ void fighter_jet_update(Moby *moby) {
         }
         if (VIA_BASE(gSkillPoints)[0] == 0) {
             VIA_BASE(gSkillPoints)[0] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(moved, &vars->path.next_pos, &vars->path.pos);
@@ -2282,7 +2284,7 @@ typedef struct StationaryShipVars {
 typedef struct RiderOffsets {
     Vec4 v[8];
 } RiderOffsets;
-extern CameraSystem novalis_player_camera_r __asm__("D_L01_00167180");
+extern CameraSystem l01_camera_r __asm__("D_L01_00167180");
 extern RiderOffsets l01_carrier_rider_local_offsets;
 extern s32 truncate_float_to_s32(f32);
 
@@ -2347,8 +2349,7 @@ void stationary_ship_update(Moby *moby) {
             follow_smooth_path(moby);
             if (vars->camera != -1) {
                 camera = (CameraTriggerVars *)novalis_mobys_r[vars->camera].pvars;
-                yaw = fast_atan2(moby->pos.x - novalis_player_camera_r.pos.f[0],
-                                 moby->pos.y - novalis_player_camera_r.pos.f[1]);
+                yaw = fast_atan2(moby->pos.x - l01_camera_r.pos.f[0], moby->pos.y - l01_camera_r.pos.f[1]);
                 turn = FastSubRots(((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[2], yaw);
                 if (turn < 0.0f) {
                     yaw = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[2];
@@ -2359,8 +2360,8 @@ void stationary_ship_update(Moby *moby) {
                 camera->camera_rot.f[0] = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[0];
                 camera->camera_rot.f[1] = ((LevelCuboid *)novalis_cuboids)[camera->camera_cuboid].rot.f[1];
                 camera->camera_rot.f[2] =
-                    SpringTurn(&vars->camera_turn_velocity, novalis_player_camera_r.rot.f[2], yaw,
-                               g_frame_time_sq * DEG(720), g_frame_time_sq * DEG(7200), g_frame_time * DEG(180));
+                    SpringTurn(&vars->camera_turn_velocity, l01_camera_r.rot.f[2], yaw, g_frame_time_sq * DEG(720),
+                               g_frame_time_sq * DEG(7200), g_frame_time * DEG(180));
             }
             if (vars->path.walk.path_number != -1) {
                 path = (LevelPath *)novalis_paths[vars->path.walk.path_number];
@@ -2403,7 +2404,7 @@ void stationary_ship_update(Moby *moby) {
         if (vars->riders[j] != -1) {
             mobys = novalis_mobys_r;
             mobys[vars->riders[j]].flags &= ~(MOBY_NO_UPDATE | MOBY_NO_BOUNDS);
-            clear_u64_value(&mobys[vars->riders[j]].rot);
+            clear_vector(&mobys[vars->riders[j]].rot);
             novalis_mobys_r[vars->riders[j]].rot.z =
                 fast_atan2(g_hero.motion.pos.f[0] - moby->pos.x, g_hero.motion.pos.f[1] - moby->pos.y);
             switch (novalis_mobys_r[vars->riders[j]].oclass) {
@@ -2432,22 +2433,20 @@ void stationary_ship_update(Moby *moby) {
 }
 /* ---- More layers of water ---- */
 
-/* It deletes nothing here. Many small functions that only call another one share this name, and the one that Novalis
-   calls runs font_queue_vu_state: it gets the vector unit ready to draw. */
 extern void call_through_wrapper(void *);
 
 extern char l01_scrolling_overlay_layers[];
 
 /* The eight layers that need no moby (l01_scrolling_overlay_layers). `moby` comes in $a0 and is not used. */
 void update_and_draw_level01_scrolling_layers(void *moby) {
-    call_through_wrapper(moby);
+    prepare_strip_drawing(moby);
     update_and_draw_scrolling_overlay_layers(8, l01_scrolling_overlay_layers);
 }
 extern ScrollLayer bounded_scroll_layers[];
 
 /* The two layers of the moby 678. */
 void draw_bounded_scroll_layers(void *moby) {
-    call_through_wrapper(moby);
+    prepare_strip_drawing(moby);
     update_and_draw_scrolling_overlay_layers(2, bounded_scroll_layers);
 }
 extern s32 bounded_scroll_layers_bounds_computed SDATA(bounded_scroll_layers_bounds_computed);
@@ -2588,7 +2587,7 @@ extern CollisionHit novalis_coll_hit;
 extern int level_moby_killed[][64];
 
 /* KEPT: spawn_explosive_shot takes five arguments, but the jet passes a sixth one. */
-extern Moby *spawn_beam_r(void *, void *, void *, void *, int, int) __asm__("func_L01_002F7C78");
+extern Moby *spawn_explosive_shot_r(void *, void *, void *, void *, int, int) __asm__("func_L01_002F7C78");
 
 /* One jet flies round and round and shoots at places on the ground when it passes the marked points of its path; the
    other does so once, in a scene of 510 ticks that starts when the hero comes near, and wakes up birdbots at its
@@ -2608,7 +2607,7 @@ void bomber_jet_update(Moby *moby) {
     Vec4 pos;
     Vec4 target;
     {
-        float distance = fast_vec_dist(&moby->pos, camera_pos);
+        float distance = fast_vec_dist(&moby->pos, novalis_camera_pos);
         float near_distance = novalis_bomber_jet_near_distance;
         float k = -((1.0f - novalis_bomber_jet_min_scale) / (novalis_bomber_jet_far_distance - near_distance));
         size = k * distance + (1.0f - k * near_distance);
@@ -2618,7 +2617,7 @@ void bomber_jet_update(Moby *moby) {
     if (hit != 0) {
         if (VIA_BASE(gSkillPoints)[0] == 0) {
             VIA_BASE(gSkillPoints)[0] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(&seen, &vars->path.next_pos, &vars->path.pos);
@@ -2705,9 +2704,9 @@ void bomber_jet_update(Moby *moby) {
                 }
                 moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 if (vars->camera != -1) {
-                    l01_hero_set_state(HERO_STATE_STAND_STILL, 0);
+                    l01_HeroEnterMoveState(HERO_STATE_STAND_STILL, 0);
                     pose_camera_start(&CUBOID(vars->camera)->pos, &CUBOID(vars->camera)->rot, 0, 0, 0);
-                    cutscene_active = 1;
+                    novalis_letterbox_enabled = 1;
                     moby->collision = 0;
                     moby->flags &= ~MOBY_IS_TARGET;
                     vars->scene_timer = scale_ticks(JET_SCENE_TICKS);
@@ -2715,10 +2714,10 @@ void bomber_jet_update(Moby *moby) {
             } else if (vars->scene_timer != -1) {
                 if (FastDecTimer(&vars->scene_timer)) {
                     pose_camera_end(0);
-                    l01_hero_set_state(HERO_STATE_IDLE, 1);
-                    cutscene_active = 0;
+                    l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
+                    novalis_letterbox_enabled = 0;
                     level_moby_killed[g_current_level_index][(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
-                    moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+                    novalis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
                     DeleteMoby(moby);
                     return;
                 }
@@ -2772,13 +2771,13 @@ void bomber_jet_update(Moby *moby) {
                 if (j == 0) {
                     break;
                 }
-                if (is_point_in_cuboid(camera_pos, vars->no_fire_cuboid)) {
+                if (is_point_in_cuboid(novalis_camera_pos, vars->no_fire_cuboid)) {
                     break;
                 }
                 /* BUG: it stops at the first target that is hidden; the ones before it are not tested. */
                 for (i = j - 1; i >= 0; i--) {
-                    if (coll_line(camera_pos, &CUBOID(list.v[i])->pos, COLL_NO_SHAPES | COLL_MOVES | COLL_SKIPS_OPEN,
-                                  moby, 0)) {
+                    if (coll_line(novalis_camera_pos, &CUBOID(list.v[i])->pos,
+                                  COLL_NO_SHAPES | COLL_MOVES | COLL_SKIPS_OPEN, moby, 0)) {
                         if (novalis_coll_hit.moby == 0 || novalis_coll_hit.moby != (s32)moby) {
                             seen.v[i] = -1;
                             seen_count--;
@@ -2804,9 +2803,10 @@ void bomber_jet_update(Moby *moby) {
                     moby_point_position(moby, vars->side, &pos);
                     FastVecSub(&velocity, &CUBOID(i)->pos, &pos);
                     vec_scale_to_length(&velocity, &velocity, g_frame_time * 160.0f);
-                    target.q = *(VecQuad *)((i << 7) + (int)novalis_cuboids + 48);
-                    shot = spawn_beam_r(moby, &pos, &velocity, &target,
-                                        is_point_in_cuboid(&g_hero.motion.pos, vars->near_cuboid), vars->cuboid != -1);
+                    target.q = *(VecQuad *)&((LevelCuboid *)((i << 7) + (int)novalis_cuboids))->pos;
+                    shot = spawn_explosive_shot_r(moby, &pos, &velocity, &target,
+                                                  is_point_in_cuboid(&g_hero.motion.pos, vars->near_cuboid),
+                                                  vars->cuboid != -1);
                     if (shot != 0) {
                         int k = 0;
                         int *out = ((ExplosiveShotVars *)shot->pvars)->emitters;
@@ -2814,7 +2814,7 @@ void bomber_jet_update(Moby *moby) {
                             unsigned char *points = vars->fire_points;
                             vars->last_point = points[fire_point];
                         }
-                        /* The explosion starts up to four of its emitters that rest. The chance is 100 of 100. */
+                        /* The explosion starts up to four of its emitters that are ready. The chance is 100 of 100. */
                         for (i = 0; i < 8; i++) {
                             if (vars->emitters[i] != -1) {
                                 Moby *other = (Moby *)((vars->emitters[i] << 8) + (s32)novalis_mobys_r);
@@ -2823,7 +2823,7 @@ void bomber_jet_update(Moby *moby) {
                                     if (emitter->rest_timer == 0 && emitter->timer == 0 &&
                                         random_integer_below(100) < 100 &&
                                         is_point_in_cuboid(&g_hero.motion.pos, emitter->cuboid) &&
-                                        is_point_in_cuboid(camera_pos, emitter->cuboid)) {
+                                        is_point_in_cuboid(novalis_camera_pos, emitter->cuboid)) {
                                         out[k] = vars->emitters[i];
                                         k++;
                                     }
@@ -2874,7 +2874,7 @@ extern short water_lily_spring_damping;
 extern short water_lily_hero_separation_radius;
 extern short water_lily_max_horizontal_speed;
 extern short water_lily_collision_radius;
-extern f32 spring_axis_to_r(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L01_002F95A0");
+extern f32 SpringStepToward_r(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L01_002F95A0");
 
 /* The lily floats back to its home by a spring, is pushed away by a hero who is within hero_separation_radius of it,
    and goes round what is in its way. Its height follows the surface of the water, at most 3 per second.
@@ -2902,12 +2902,12 @@ void water_lily_update(Moby *moby) {
             moby->state = WATER_LILY_FLOATS;
             break;
         case WATER_LILY_FLOATS:
-            spring_axis_to_r(&moby->pos.x, vars->home.f[0], &vars->velocity[0],
-                             *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
-                             *(float *)&water_lily_spring_damping, 3.0f);
-            spring_axis_to_r(&moby->pos.y, vars->home.f[1], &vars->velocity[1],
-                             *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
-                             *(float *)&water_lily_spring_damping, 3.0f);
+            SpringStepToward_r(&moby->pos.x, vars->home.f[0], &vars->velocity[0],
+                               *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
+                               *(float *)&water_lily_spring_damping, 3.0f);
+            SpringStepToward_r(&moby->pos.y, vars->home.f[1], &vars->velocity[1],
+                               *(float *)&water_lily_spring_velocity_adjustment_scale * g_frame_time_sq,
+                               *(float *)&water_lily_spring_damping, 3.0f);
             if (vec_distance_xy(&moby->pos, &g_hero.motion.pos) < *(float *)&water_lily_hero_separation_radius) {
                 if (absolute_float(moby->pos.z - g_hero.motion.pos.f[2]) < 0.7f) {
                     angle = fast_atan2(moby->pos.x - g_hero.motion.pos.f[0], moby->pos.y - g_hero.motion.pos.f[1]);
@@ -2947,10 +2947,11 @@ typedef struct ThreeNumbers {
     unsigned int c[3];
 } ThreeNumbers;
 extern ThreeNumbers novalis_falling_emitter_debris_classes; /* classes 696 to 698 */
-extern ThreeNumbers l01_rising_particle_variant_indices;
+extern ThreeNumbers novalis_rising_debris_kinds;
 
 extern void spawn_debris_moby(void *, void *, unsigned int, int, float, float, float, float, int);
-extern char *mine_debris_v(float f, char *a, char *b, int c, int d, int e, int g) __asm__("func_L00_0026CD70");
+extern char *spawn_debris_particle_v(float f, char *a, char *b, int c, int d, int e,
+                                     int g) __asm__("func_L00_0026CD70");
 
 /* While its timer runs, dust and now and then a piece of rock (696 to 698) fall from the ceiling above it. After that
    it rests for 120 ticks.
@@ -2994,7 +2995,7 @@ void falling_debris_emitter_update(Moby *moby) {
                           1.0f, 1.0f, 0.75f, 0);
     }
     for (i = 0; i < 2; i++) {
-        numbers = l01_rising_particle_variant_indices;
+        numbers = novalis_rising_debris_kinds;
         dust.q = 0;
         dust.f[0] = random_float_between(g_frame_time * -0.5f, g_frame_time * 0.5f);
         dust.f[1] = random_float_between(g_frame_time * -0.5f, g_frame_time * 0.5f);
@@ -3012,8 +3013,8 @@ void falling_debris_emitter_update(Moby *moby) {
         velocity.f[2] += radius;
         size = random_float_between(70000.0f, 140000.0f);
         life = scale_ticks(180);
-        particle = (Particle *)mine_debris_v(size, (char *)&dust, (char *)&velocity, 0x0F081020, 0x00081020, life,
-                                             numbers.c[random_integer_below(3)]);
+        particle = (Particle *)spawn_debris_particle_v(size, (char *)&dust, (char *)&velocity, 0x0F081020, 0x00081020,
+                                                       life, numbers.c[random_integer_below(3)]);
         if (particle != 0) {
             /* DebrisData.vel: its w is the height where the piece lands. */
             ((Vec4f *)particle->data)->w = moby->pos.z - 0.5f;
@@ -3024,8 +3025,8 @@ extern char *novalis_cuboids MACRO_ADDR;
 extern float novalis_falling_rock_cam_angle SDATA(novalis_falling_rock_cam_angle);
 extern float novalis_falling_rock_cam_distance SDATA(novalis_falling_rock_cam_distance);
 extern float novalis_falling_rock_cam_height SDATA(novalis_falling_rock_cam_height);
-extern float novalis_falling_rock_cam_eye_offset SDATA(novalis_falling_rock_cam_eye_offset);
-extern float novalis_falling_rock_cam_blend_speed SDATA(novalis_falling_rock_cam_blend_speed);
+extern float novalis_falling_rock_cam_look_height SDATA(novalis_falling_rock_cam_look_height);
+extern float novalis_falling_rock_cam_stiffness SDATA(novalis_falling_rock_cam_stiffness);
 
 /* ---- Falling rock (701) ---- */
 
@@ -3044,7 +3045,7 @@ typedef struct FallingRockVars {
     s32 camera; /* 0x8C 24 for one of them and -1 for the others (data): not -1 ends a scene, but none is started */
 } FallingRockVars;
 
-/* Asks the follow camera to look at the falling rocks: from the side of their cuboid, farther away and higher. */
+/* Asks the follow camera to look along the x axis of the cuboid of the falling rocks, 7 away and 2.5 high. */
 void apply_falling_rock_camera_overrides(Moby *moby) {
     float direction[4];
     u8 *cuboid = novalis_cuboids + (((FallingRockVars *)moby->pvars)->cuboid << 7);
@@ -3052,16 +3053,16 @@ void apply_falling_rock_camera_overrides(Moby *moby) {
     rotate_vector_around_axis(direction, &((LevelCuboid *)cuboid)->axis[0], &((LevelCuboid *)cuboid)->axis[2],
                               novalis_falling_rock_cam_angle);
     set_follow_camera_angle_blend_from_direction(direction, DEG(8), 0.0f);
-    follow_camera_set_distance(novalis_falling_rock_cam_distance, novalis_falling_rock_cam_blend_speed, 0);
-    follow_camera_set_height(novalis_falling_rock_cam_height, novalis_falling_rock_cam_blend_speed);
-    follow_camera_set_look_height(0, novalis_falling_rock_cam_eye_offset, novalis_falling_rock_cam_blend_speed);
+    follow_camera_set_distance(novalis_falling_rock_cam_distance, novalis_falling_rock_cam_stiffness, 0);
+    follow_camera_set_height(novalis_falling_rock_cam_height, novalis_falling_rock_cam_stiffness);
+    follow_camera_set_look_height(0, novalis_falling_rock_cam_look_height, novalis_falling_rock_cam_stiffness);
 }
 extern ThreeNumbers novalis_falling_rock_debris_classes; /* classes 696 to 698 */
 extern CameraSystem l01_camera;
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* When the hero walks near its cuboid, the rock shakes, falls by 20 and stays there; the save remembers it. Three of
-   them lie one behind the other and fall one after the other.
+/* When the hero walks near its cuboid, the camera shakes, and after shake_ticks the rock falls by 20 and stays there;
+   the save remembers it. Three of them lie one behind the other and fall one after the other.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002b96e0.c, FUN_L01_002f9080. */
 void falling_rock_update(Moby *moby) {
     enum {
@@ -3110,7 +3111,7 @@ void falling_rock_update(Moby *moby) {
                           (((short)moby->save_id >> 5) * 4 + (g_current_level_index << 8))) >>
                  (moby->save_id & 0x1F)) &
                     1) {
-                clear_u64_value(&vars->velocity);
+                clear_vector(&vars->velocity);
                 moby->state = FALLING_ROCK_STATE_FALLEN;
                 moby->pos.z = vars->home.f[2] - FALLING_ROCK_DEPTH;
                 vars->camera = -1;
@@ -3135,7 +3136,7 @@ void falling_rock_update(Moby *moby) {
         case FALLING_ROCK_STATE_WAIT_BEFORE_FALL:
             apply_falling_rock_camera_overrides(moby);
             if (FastDecTimer(&vars->shake_timer)) {
-                clear_u64_value(&vars->velocity);
+                clear_vector(&vars->velocity);
                 vars->fall_timer = scale_ticks(45);
                 moby->state = FALLING_ROCK_STATE_FALLING;
             }
@@ -3151,13 +3152,13 @@ void falling_rock_update(Moby *moby) {
             if (FastDecTimer(&vars->fall_timer) && FALLING_ROCK_DEPTH < vars->home.f[2] - moby->pos.z) {
                 l01_camera.shake[0].amplitude = 0.1f;
                 l01_camera.shake[0].frames = scale_ticks(20);
-                clear_u64_value(&vars->velocity);
+                clear_vector(&vars->velocity);
                 moby->state = FALLING_ROCK_STATE_FALLEN;
                 Moby_PlaySound(0, 0, moby);
                 moby->pos.z = vars->home.f[2] - FALLING_ROCK_DEPTH;
                 *(int *)((char *)&level_moby_killed + (((short)moby->save_id >> 5) * 4 +
                                                        (g_current_level_index << 8))) |= 1 << (moby->save_id & 0x1F);
-                moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+                novalis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
             }
             moby->pos.z += 0.0f;
             break;
@@ -3165,8 +3166,8 @@ void falling_rock_update(Moby *moby) {
         case FALLING_ROCK_STATE_FALLEN:
             if (vars->debris_timer == 0 && vars->camera != -1) {
                 pose_camera_end(0);
-                l01_hero_set_state(HERO_STATE_IDLE, 1);
-                cutscene_active = 0;
+                l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
+                novalis_letterbox_enabled = 0;
                 vars->camera = -1;
             }
             break;

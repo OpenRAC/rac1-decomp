@@ -619,14 +619,14 @@ void draw_freeze_message_box(void) {
 }
 
 extern int pad0_pressed;
-extern int pause_current_action_list;
+extern int menu_system_next_page;
 extern int occl_fallback_mode MACRO_ADDR;
 extern int rilgar_hoverboard_races_finished MACRO_ADDR;
 extern int kalebo3_hoverboard_races_finished MACRO_ADDR;
-extern int memory_card_state_field_fc;
+extern int memory_card_save_requests;
 extern int space_load_level MACRO_ADDR;
 extern int space_load_pending MACRO_ADDR;
-extern int space_load_in_progress MACRO_ADDR;
+extern int frame_drawing_stops MACRO_ADDR;
 extern short screen_globals_base[];
 extern unsigned char requested_video_mode[4] MACRO_ADDR;
 extern MemoryCardState memory_card_state;
@@ -711,7 +711,7 @@ void update_mode_freeze(void) {
             }
             if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
                 mode_freeze_flags &= ~CARD_FLAG_MESSAGE;
-                memory_card_state_field_fc = 0;
+                memory_card_save_requests = 0;
                 start_challenge_mode(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
@@ -724,7 +724,7 @@ void update_mode_freeze(void) {
                 mode_freeze_info.button_timer--;
             }
             if (mode_freeze_info.button_timer == 0 && (pad0_pressed & PAD_CROSS)) {
-                memory_card_state_field_fc = 0;
+                memory_card_save_requests = 0;
                 start_challenge_mode(-1);
                 request_space_load(0);
                 screen_globals_base[0] = 1;
@@ -924,7 +924,7 @@ void update_mode_freeze(void) {
                             memory_card_state.save_requests = 0;
                             space_load_level = -1;
                             space_load_pending = 1;
-                            space_load_in_progress = 1;
+                            frame_drawing_stops = 1;
                         }
                     }
                     break;
@@ -939,7 +939,7 @@ void update_mode_freeze(void) {
                 case CARD_MENU_READY:
                 case CARD_MENU_HAS_SAVE:
                     g_game_mode = mode_freeze_info.mode_before;
-                    pause_current_action_list = mode_freeze_info.page;
+                    menu_system_next_page = mode_freeze_info.page;
                     break;
                 case CARD_MENU_NO_SAVE:
                     if (freeze_prompt_override_flag == 0) {

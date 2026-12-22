@@ -16,20 +16,20 @@
 
 extern long GetEffectTex_v(int) __asm__("func_001F4868");
 
-extern float hoven_jittered_quad_base_uvs[][2];
-extern QuadCorner hoven_jitter_quad_back_corners[];
-extern QuadCorner hoven_jitter_quad_front_corners[];
-extern int hoven_jitter_quad_color SDATA(hoven_jitter_quad_color);
-extern int hoven_jitter_quad_back_color SDATA(hoven_jitter_quad_back_color);
+extern float electric_barrier_base_uvs[][2];
+extern QuadCorner electric_barrier_back_corners[];
+extern QuadCorner electric_barrier_front_corners[];
+extern int electric_barrier_color SDATA(electric_barrier_color);
+extern int electric_barrier_back_color SDATA(electric_barrier_back_color);
 /* The four numbers of GS_REG_ALPHA, for the front and the back */
-extern int hoven_jitter_quad_blend_a SDATA(hoven_jitter_quad_blend_a);
-extern int hoven_jitter_quad_blend_b SDATA(hoven_jitter_quad_blend_b);
-extern int hoven_jitter_quad_blend_c SDATA(hoven_jitter_quad_blend_c);
-extern int hoven_jitter_quad_blend_d SDATA(hoven_jitter_quad_blend_d);
-extern int hoven_jitter_quad_back_blend_a SDATA(hoven_jitter_quad_back_blend_a);
-extern int hoven_jitter_quad_back_blend_b SDATA(hoven_jitter_quad_back_blend_b);
-extern int hoven_jitter_quad_back_blend_c SDATA(hoven_jitter_quad_back_blend_c);
-extern int hoven_jitter_quad_back_blend_d SDATA(hoven_jitter_quad_back_blend_d);
+extern int electric_barrier_blend_a SDATA(electric_barrier_blend_a);
+extern int electric_barrier_blend_b SDATA(electric_barrier_blend_b);
+extern int electric_barrier_blend_c SDATA(electric_barrier_blend_c);
+extern int electric_barrier_blend_d SDATA(electric_barrier_blend_d);
+extern int electric_barrier_back_blend_a SDATA(electric_barrier_back_blend_a);
+extern int electric_barrier_back_blend_b SDATA(electric_barrier_back_blend_b);
+extern int electric_barrier_back_blend_c SDATA(electric_barrier_back_blend_c);
+extern int electric_barrier_back_blend_d SDATA(electric_barrier_back_blend_d);
 
 #define ALPHA_SELECTORS(a, b, c, d) \
     ((long)(a) | ((long)(b) << 2) | ((long)(c) << 4) | ((long)(d) << 6) | (0x8000L << 24))
@@ -51,22 +51,22 @@ void draw_electric_barrier(Moby *moby) {
     matrix[15] = 1.0f;
     texture = GetEffectTex_v(ARC_TEXTURE);
     quad[0].tex0 = quad[1].tex0 = texture;
-    front_color = hoven_jitter_quad_color;
-    back_color = hoven_jitter_quad_back_color;
+    front_color = electric_barrier_color;
+    back_color = electric_barrier_back_color;
     quad[0].tex1 = quad[1].tex1 = GS_TEX1_SMOOTH;
-    quad[0].alpha = ALPHA_SELECTORS(hoven_jitter_quad_blend_a, hoven_jitter_quad_blend_b, hoven_jitter_quad_blend_c,
-                                    hoven_jitter_quad_blend_d);
-    quad[1].alpha = ALPHA_SELECTORS(hoven_jitter_quad_back_blend_a, hoven_jitter_quad_back_blend_b,
-                                    hoven_jitter_quad_back_blend_c, hoven_jitter_quad_back_blend_d);
+    quad[0].alpha = ALPHA_SELECTORS(electric_barrier_blend_a, electric_barrier_blend_b, electric_barrier_blend_c,
+                                    electric_barrier_blend_d);
+    quad[1].alpha = ALPHA_SELECTORS(electric_barrier_back_blend_a, electric_barrier_back_blend_b,
+                                    electric_barrier_back_blend_c, electric_barrier_back_blend_d);
     quad[0].color[0] = quad[0].color[1] = quad[0].color[2] = quad[0].color[3] = front_color;
     quad[0].clamp = quad[1].clamp = GS_CLAMP_REPEAT;
     quad[1].color[0] = quad[1].color[1] = quad[1].color[2] = quad[1].color[3] = back_color;
     for (j = 0; j < 4; j++) {
         float u, v;
-        qcopy(quad[1].corner[j], &hoven_jitter_quad_back_corners[j]);
-        qcopy(quad[0].corner[j], &hoven_jitter_quad_front_corners[j]);
-        u = hoven_jittered_quad_base_uvs[j][0];
-        v = hoven_jittered_quad_base_uvs[j][1];
+        qcopy(quad[1].corner[j], &electric_barrier_back_corners[j]);
+        qcopy(quad[0].corner[j], &electric_barrier_front_corners[j]);
+        u = electric_barrier_base_uvs[j][0];
+        v = electric_barrier_base_uvs[j][1];
         quad[0].uv[j][0] = u;
         quad[0].uv[j][1] = v;
         quad[1].uv[j][0] = u;
@@ -79,8 +79,8 @@ void draw_electric_barrier(Moby *moby) {
             float (*back)[4] = quad[1].corner;
             front[k][2] = front[k][2] + 1.0f;
             back[k][2] = back[k][2] + 1.0f;
-            quad[0].uv[k][0] = hoven_jittered_quad_base_uvs[k][0] + shift;
-            quad[0].uv[k][1] = hoven_jittered_quad_base_uvs[k][1];
+            quad[0].uv[k][0] = electric_barrier_base_uvs[k][0] + shift;
+            quad[0].uv[k][1] = electric_barrier_base_uvs[k][1];
         }
         bend = 0.0f;
         piece = -3;

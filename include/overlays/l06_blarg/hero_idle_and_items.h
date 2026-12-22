@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL06_TrySetMoveState(int, int);
+extern int l06_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L06_BLARG_HERO_IDLE_AND_ITEMS_H */

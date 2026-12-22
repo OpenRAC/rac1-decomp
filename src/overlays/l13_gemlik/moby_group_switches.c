@@ -7,7 +7,7 @@
 #include "include_asm.h"
 
 extern Moby *gemlik_mobys MACRO_ADDR;
-extern Moby *l13_moby_scan_inclusive_end MACRO_ADDR; /* the last one */
+extern Moby *gemlik_moby_array_last MACRO_ADDR; /* the last one */
 
 /* The slot of a moby is in use: MOBY_DELETED, MOBY_FREE and 255 are below 0 as an s8. */
 #define IS_IN_USE(moby) (*(s8 *)&(moby)->state >= 0)
@@ -15,7 +15,7 @@ extern Moby *l13_moby_scan_inclusive_end MACRO_ADDR; /* the last one */
 /* Gives all mobys of a class this Moby.state. */
 void set_state_of_class(int a_class, int state) {
     Moby *moby = gemlik_mobys;
-    if ((unsigned long)l13_moby_scan_inclusive_end >= (unsigned long)moby) {
+    if ((unsigned long)gemlik_moby_array_last >= (unsigned long)moby) {
         do {
             if (moby->oclass == a_class) {
                 if (IS_IN_USE(moby)) {
@@ -23,7 +23,7 @@ void set_state_of_class(int a_class, int state) {
                 }
             }
             moby++;
-        } while ((unsigned long)l13_moby_scan_inclusive_end >= (unsigned long)moby);
+        } while ((unsigned long)gemlik_moby_array_last >= (unsigned long)moby);
     }
 }
 
@@ -31,7 +31,7 @@ void set_state_of_class(int a_class, int state) {
    leave it as it is. */
 void switch_base_classes(short *classes, int updates, int shows, int collides) {
     Moby *moby;
-    for (moby = gemlik_mobys; moby <= l13_moby_scan_inclusive_end; moby++) {
+    for (moby = gemlik_mobys; moby <= gemlik_moby_array_last; moby++) {
         int i;
         for (i = 0; classes[i] != 0 && classes[i] < 2048 && i < 224; i++) {
             if (moby->oclass == classes[i] && IS_IN_USE(moby)) {

@@ -25,7 +25,7 @@ u32 D_L04_0016C980[] DATA_SECTION(D_L04_0016C980) = {
 
 u32 eudora_cutscene_state[4] DATA_SECTION(D_L04_0016CA60) = {0};
 
-u32 eudora_lieutenant_respawn_point[] DATA_SECTION(D_L04_0016CA70) = {
+u32 eudora_cutscene_hero_pos[] DATA_SECTION(D_L04_0016CA70) = {
 #include "data_inc/l04/D_L04_0016CA70.inc"
 };
 
@@ -59,7 +59,7 @@ u32 eudora_coll_hit_moby[2] DATA_SECTION(D_L04_00174058) = {0};
 
 u32 eudora_coll_hit_point[2] DATA_SECTION(D_L04_00174060) = {0};
 
-u32 eudora_coll_hit_z[2] DATA_SECTION(D_L04_00174068) = {0};
+u32 eudora_coll_hit_point_z[2] DATA_SECTION(D_L04_00174068) = {0};
 
 u32 eudora_coll_resolved_pos[4] DATA_SECTION(D_L04_00174070) = {0};
 
@@ -279,7 +279,7 @@ u8 D_L04_00190039[30535] DATA_SECTION(D_L04_00190039) = {0};
 
 u32 eudora_moby_class_headers[560] DATA_SECTION(D_L04_00197780) = {0};
 
-u32 level04_moby_class_slot_by_oclass[8176] DATA_SECTION(D_L04_00198040) = {0};
+u32 eudora_class_slot[8176] DATA_SECTION(D_L04_00198040) = {0};
 
 u16 D_L04_001A0000[3] DATA_SECTION(D_L04_001A0000) = {0};
 
@@ -317,7 +317,7 @@ u16 D_L04_001B0026[] DATA_SECTION(D_L04_001B0026) = {
 #include "data_inc/l04/D_L04_001B0026.inc"
 };
 
-u32 l04_paths[240] DATA_SECTION(D_L04_001B0930) = {0};
+u32 eudora_paths[240] DATA_SECTION(D_L04_001B0930) = {0};
 
 u32 D_L04_001B0CF0[] DATA_SECTION(D_L04_001B0CF0) = {
 #include "data_inc/l04/D_L04_001B0CF0.inc"
@@ -1499,9 +1499,9 @@ u32 D_L04_001BA810[14] DATA_SECTION(D_L04_001BA810) = {0};
 
 u32 D_L04_001BA848[70] DATA_SECTION(D_L04_001BA848) = {0};
 
-u32 level_completed_save_id_bits[856] DATA_SECTION(D_L04_001BA960) = {0};
+u32 eudora_moby_killed[856] DATA_SECTION(D_L04_001BA960) = {0};
 
-u32 eudora_checkpoint_state[] DATA_SECTION(D_L04_001BB6C0) = {
+u32 eudora_checkpoint_level_state[] DATA_SECTION(D_L04_001BB6C0) = {
 #include "data_inc/l04/D_L04_001BB6C0.inc"
 };
 
@@ -1749,7 +1749,7 @@ u32 D_L04_001DC040[] DATA_SECTION(D_L04_001DC040) = {
 #include "data_inc/l04/D_L04_001DC040.inc"
 };
 
-char eudora_snow_plow_no_path_msg[] DATA_SECTION(D_L04_001DC110) =
+char cargo_ship_no_path_msg[] DATA_SECTION(D_L04_001DC110) =
 #include "data_inc/l04/D_L04_001DC110.inc"
     ;
 
@@ -1773,6 +1773,6 @@ u32 D_L04_001DC7F4[] DATA_SECTION(D_L04_001DC7F4) = {
 #include "data_inc/l04/D_L04_001DC7F4.inc"
 };
 
-u32 suck_cannon_no_exit_fmt[] DATA_SECTION(D_L04_001DCA60) = {
+u32 suck_cannon_no_segment_switch_fmt[] DATA_SECTION(D_L04_001DCA60) = {
 #include "data_inc/l04/D_L04_001DCA60.inc"
 };

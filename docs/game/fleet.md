@@ -107,29 +107,29 @@ used. BUG: the test whether it can be seen reads `pos.w`, which is not its size.
 ## The shuttle
 
 States SHUTTLE_STARTS, SHUTTLE_WAITS, SHUTTLE_FLIES, SHUTTLE_LANDS. It has two stops: LAUNCH_BAY and OBSERVATION_DECK
-(`ShuttleVars.stop`). The hero gets on, Triangle answers the question, and a flight of 900 frames begins. The hero is
+(`ShuttleVars.stop`). The hero gets on, Triangle answers the question, and a flight of 900 ticks begins. The hero is
 held at a place far above while the shuttle and the camera follow their paths, and stands at the other stop when it is
 over. After the first flight it is always at the stop that is nearer to the hero.
 
 ## Inside the ships
 
 **Beam (99).** It hits what is in the way, at most 13 far, and pushes the hero away for 1 damage. Some move to a place
-or to another beam and back (BEAM_MOVES), 12 of them to a place and 15 to another beam (measured). Some are there only
-while the hero is in a box.
+or to another beam and back (BEAM_MOVES), 12 of them to a place and 15 to another beam (measured). The code also knows
+beams that are there only while the hero is in a box, but the level has none (measured).
 
-**Spinning blades (669).** Three blades that turn by 28 to 87.5 degrees a second, some of them the other way round
+**Spinning blades (669).** Three blades that turn by 38 to 118 degrees a second, some of them the other way round
 (measured). They turn and hit only while `is_hero_in_water_or_dying` says so (the hero is in the water), and hit only
 when they are within 30.
 
 **Doors.** Each half slides 2 aside, at 3 a second: DOOR_IS_CLOSED, DOOR_OPENS, DOOR_IS_OPEN, DOOR_CLOSES. It opens
-for the hero in one box or for an opener, and closes when nobody is in a second box and the camera is not between the
-halves. Upside-down doors open only for a hero with the Magneboots on.
+for the hero in one box or for an opener, and closes when neither the hero, the camera nor the opener is
+near any more. Upside-down doors open only for a hero with the Magneboots on.
 
 **Lift for the Magneboots (1380).** It carries the hero from one side to the other and turns over on the way; one of
 the four (#553) stays upright and works only with the Magneboots on. It leaves when the hero stands on its middle, and
 comes when they are near its other end (within 32). LIFT_WAITS_AT_TOP and LIFT_WAITS_AT_BOTTOM, LIFT_CARRIES_UP and
-LIFT_CARRIES_DOWN with the hero, LIFT_RISES and LIFT_SINKS empty. `Moby.command` is LIFT_WITH_HERO or
-LIFT_WITHOUT_HERO. While the hero hangs on it, a path is moved along
+LIFT_CARRIES_DOWN with the hero, LIFT_RISES and LIFT_SINKS empty. `Moby.command` stays
+LIFT_WITHOUT_HERO: nothing found sets LIFT_WITH_HERO. While the hero hangs on it, a path is moved along
 that keeps them on.
 
 **Floating mine (835).** It explodes when anything but another mine hits or touches it.

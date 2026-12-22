@@ -29,7 +29,7 @@ extern char shrub_texture_overflow_message[];
 /* Ends the packet of the shrubs: DmaTieTextures does the same for the ties. */
 void DmaShrubTextures(void) {
     int *tag = (int *)g_render_packet_cursor;
-    int size;
+    int end; /* of the textures in the memory of the GS */
 
     g_render_packet_cursor += 16;
     ((int *)shrub_tex_dma_tag)[0] = DMA_NEXT;
@@ -37,13 +37,13 @@ void DmaShrubTextures(void) {
     ((int *)shrub_tex_dma_tag)[2] = 0;
     ((int *)shrub_tex_dma_tag)[3] = 0;
     if (draw_config[DRAW_CONFIG_SHRUB_LIGHT] != 0 && draw_config[DRAW_CONFIG_SHRUBS] != 0) {
-        size = BuildShrubTextureDma(g_gs_texture_allocation_cursor);
+        end = BuildShrubTextureDma(g_gs_texture_allocation_cursor);
         VU1_texFlush();
-        if (size > TEXTURE_MEMORY) {
+        if (end > TEXTURE_MEMORY) {
             STUB_printf(shrub_texture_overflow_message);
         }
-        if (max_shrub_texture_dma_size < size) {
-            max_shrub_texture_dma_size = size;
+        if (max_shrub_texture_dma_size < end) {
+            max_shrub_texture_dma_size = end;
         }
     }
     ((int *)g_render_packet_cursor)[0] = DMA_NEXT;

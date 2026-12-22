@@ -95,7 +95,8 @@ extern int DmaChannelsUsed[];
 extern int sceDmaPutEnv(void *);
 
 /* sceDmaReset: clears the registers of the channels marked in DmaChannelsUsed, clears the status and mask bits in
- * D_STAT, and puts default settings in with sceDmaPutEnv. MODE 1 turns the DMA on again. Returns the old enable bit.
+ * D_STAT (not those of the SIF channels 5 to 7), and puts default settings in with sceDmaPutEnv. MODE 1
+ * turns the DMA on again. Returns the old enable bit.
  * The two stores to D_STAT are not volatile, as in retail. */
 int sceDmaReset(int mode) {
     char buf[20];

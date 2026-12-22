@@ -78,6 +78,7 @@
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
 #include "pvars/ship_rocket.h"
+#include "overlays/shared/frame_counts.h"
 extern char gSpecialItems[];
 extern Hero g_hero;
 extern char help_records[];
@@ -91,7 +92,7 @@ extern int pad0_pressed;
 #define MISSION_STATE(n) saved_mission_state[(n) + (g_current_level_index << 4)]
 
 extern Moby *pokitaru_mobys MACRO_ADDR;
-extern LevelPath *l11_paths[];
+extern LevelPath *pokitaru_paths[];
 extern LevelCuboid *pokitaru_cuboids MACRO_ADDR;
 extern unsigned char saved_mission_state[];
 extern int g_current_level_index MACRO_ADDR;
@@ -198,7 +199,7 @@ void curved_door_update(char *moby) {
 extern struct {
     unsigned char value;
     char pad[3];
-} menu_item_enabled_78;
+} special_item_pokitaru_curved_door_open;
 
 /* Opens both leaves of the curved door, and shows what is behind it on the map. */
 void open_curved_door(char *moby) {
@@ -206,7 +207,7 @@ void open_curved_door(char *moby) {
     struct CurvedDoorVars *vars = (struct CurvedDoorVars *)m->pvars;
     if (m->oclass == MOBY_CLASS_CURVED_DOOR && m->state == CURVED_DOOR_SHUT) {
         struct Moby *other;
-        menu_item_enabled_78.value = m->state; /* 1 */
+        special_item_pokitaru_curved_door_open.value = m->state; /* 1 */
         m->state = CURVED_DOOR_OPENS;
         other = vars->other_leaf;
         if (other)
@@ -279,7 +280,7 @@ void bob_update(char *m) {
     {
         float target[4];
         float rate = 0.02f;
-        float head_rate = 0.3f;
+        float damping = 0.3f;
         int tracking = 0;
         if (moby->next_seq == 0) {
             char *hero_pos = &g_hero.motion.pos;
@@ -301,7 +302,7 @@ void bob_update(char *m) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->idle_look_timer = truncate_float_to_s32_r(scale_by_frame_scale_sq(ticks));
+                vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(ticks));
                 yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->idle_target, 6.0f, yaw, pitch);
@@ -310,7 +311,7 @@ void bob_update(char *m) {
             if (vars->look_at_hero_timer != 0) {
                 qcopy(target, &g_hero.motion.body_center);
                 rate = 0.04f;
-                head_rate = 0.3f;
+                damping = 0.3f;
             } else {
                 qcopy(target, vars->idle_target);
             }
@@ -339,8 +340,8 @@ void bob_update(char *m) {
         }
         if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
             vars->head.scale = 2.75f;
-        update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-        update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+        update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+        update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
     }
 }
 
@@ -398,9 +399,9 @@ struct EnemyGroup {
 typedef struct ResortOwnerVars {
     u8 pad_000[32];
     DialogState dialog; /* 0x020 */
-    s32 land_paths[OWNER_AREAS]; /* 0x060 in l11_paths: round each piece of land; the owner stays inside */
+    s32 land_paths[OWNER_AREAS]; /* 0x060 in pokitaru_paths: round each piece of land; the owner stays inside */
     s32 way_paths[OWNER_AREAS]; /* 0x070 the points between which they walk there */
-    s32 hole_paths[4]; /* 0x080 paths that they do not cross in area 2, and the first two in area 3 */
+    s32 hole_paths[4]; /* 0x080 paths that they do not cross: the first three in area 2, the first two in area 3 */
     struct EnemyGroup enemies[OWNER_AREAS][4]; /* 0x090 */
     s32 landing_cuboids[OWNER_AREAS]; /* 0x0D0 where a jump from the boat ends, by the next area */
     s32 end_cuboids[OWNER_AREAS]; /* 0x0E0 the end of each area; they wait in areas 2 and 3 */
@@ -437,7 +438,7 @@ extern void update_resort_owner_state_transitions(void *);
 /* The resort owner: their shadow, how they move in their state, the step itself, then the next state and the head. */
 void resort_owner_update(unsigned char *moby) {
     attach_big_head_cheat_manipulator_to_matching_moby(moby);
-    if (((Moby *)moby)->visible && fast_vec_dist(&((Moby *)moby)->pos, camera_pos_b358) < 38.0f) {
+    if (((Moby *)moby)->visible && fast_vec_dist(&((Moby *)moby)->pos, pokitaru_camera_pos) < 38.0f) {
         set_ground_height_band(moby);
         ((Moby *)moby)->shadow_range = 30;
     }
@@ -447,9 +448,9 @@ void resort_owner_update(unsigned char *moby) {
     update_resort_owner_look_tracking(moby);
 }
 
-extern CutsceneState resort_owner_completion_rotation_trigger_state; /* the scene that plays now */
-extern short l11_resort_owner_gate_attachment_local_x_offset; /* a vector: their place on the boat */
-extern short l11_resort_owner_gate_attachment_rotation;
+extern CutsceneState pokitaru_cutscene_state; /* the scene that plays now */
+extern short l11_resort_owner_boat_seat_offset; /* a vector: their place on the boat */
+extern short l11_resort_owner_boat_seat_rotation;
 extern int try_start_pokitaru_boat(unsigned char *moby);
 extern void open_curved_door(char *moby);
 
@@ -505,7 +506,7 @@ void update_resort_owner_state_actions(char *m) {
                 vars->velocity[2] -= g_frame_time_sq * OWNER_JUMP_GRAVITY;
             /* The frame in which they land */
             if (moby_anim_passes_frame(m, 29.0f)) {
-                clear_u64_value(velocity);
+                clear_vector(velocity);
                 owner->anim_speed = 1.0f;
             }
             break;
@@ -513,8 +514,8 @@ void update_resort_owner_state_actions(char *m) {
         case OWNER_RIDES_BOAT: {
             int k = (unsigned int)vars->area > 0;
             Moby *boat = &pokitaru_mobys[vars->boats[k]];
-            pose_from_moby_space(m, boat, &l11_resort_owner_gate_attachment_local_x_offset,
-                                 &l11_resort_owner_gate_attachment_rotation, &owner->pos, &owner->rot);
+            pose_from_moby_space(m, boat, &l11_resort_owner_boat_seat_offset, &l11_resort_owner_boat_seat_rotation,
+                                 &owner->pos, &owner->rot);
             if (try_start_pokitaru_boat((unsigned char *)boat) && owner->next_seq != OWNER_ANIM_BOAT_STARTS) {
                 MobyBlendAnimation(m, OWNER_ANIM_BOAT_STARTS, 0, scale_ticks(20));
             }
@@ -522,7 +523,7 @@ void update_resort_owner_state_actions(char *m) {
         }
         case OWNER_THANKS: {
             /* In frame 2000 of scene 1 the door opens in the picture. */
-            CutsceneState *scene = &resort_owner_completion_rotation_trigger_state;
+            CutsceneState *scene = &pokitaru_cutscene_state;
             if (scene->scene == 1 && scene->frame == scale_ticks(2000)) {
                 open_curved_door(&pokitaru_mobys[vars->door]);
             }
@@ -561,7 +562,7 @@ void apply_resort_owner_movement(void *mp) {
 extern void send_boat_to_end(Moby *arg);
 extern void set_resort_owner_state_r(void *, int) __asm__("func_L11_002D3248");
 
-extern unsigned char menu_item_enabled_69[]; /* gSpecialItems + 81 */
+extern unsigned char special_item_81[]; /* gSpecialItems + 81 */
 /* Where to jump to on a boat, from its middle: ahead, to the side (the other side on the second boat) and up */
 extern float resort_owner_approach_offset_forward SDATA(resort_owner_approach_offset_forward);
 extern float resort_owner_approach_offset_side SDATA(resort_owner_approach_offset_side);
@@ -598,8 +599,8 @@ void update_resort_owner_state_transitions(void *mp) {
             find_straight_ways_between_path_points(&vars->land_paths[0], 1, vars->way_paths[0]);
             find_straight_ways_between_path_points(&vars->land_paths[1], 1, vars->way_paths[1]);
             find_straight_ways_between_path_points(&vars->land_paths[2], 1, vars->way_paths[2]);
-            clear_u64_value(vars->velocity);
-            clear_u64_value(vars->last_step);
+            clear_vector(vars->velocity);
+            clear_vector(vars->last_step);
             if (GOT_O2_MASK != 0) {
                 /* All done on an earlier visit: the boats are on the other side, and the owner is gone. */
                 if (MISSION_STATE(vars->mission) == MISSION_DONE) {
@@ -732,8 +733,8 @@ void update_resort_owner_state_transitions(void *mp) {
                 int place;
                 int cuboids;
                 mission_set_done(vars->mission);
-                menu_item_enabled_69[POKITARU_OWNER_IS_SAFE - 81] = 1;
-                set_moby_dialogue_record_value(moby, 2);
+                special_item_81[POKITARU_OWNER_IS_SAFE - 81] = 1;
+                set_moby_map_point_state(moby, 2);
                 place = vars->end_cuboids[vars->area] * sizeof(LevelCuboid);
                 cuboids = (int)pokitaru_cuboids;
                 qcopy(&moby->pos, &((LevelCuboid *)(place + cuboids))->pos);
@@ -744,9 +745,9 @@ void update_resort_owner_state_transitions(void *mp) {
                 FastVecAdd(v, v, &moby->pos);
                 qcopy(hero_rot, &moby->rot);
                 hero_rot[2] = FastAddRots(hero_rot[2], 3.14159f);
-                qcopy(&resort_owner_completion_rotation_trigger_state.hero_pos, v);
-                qcopy(&resort_owner_completion_rotation_trigger_state.hero_rot, hero_rot);
-                resort_owner_completion_rotation_trigger_state.moves_hero = 1;
+                qcopy(&pokitaru_cutscene_state.hero_pos, v);
+                qcopy(&pokitaru_cutscene_state.hero_rot, hero_rot);
+                pokitaru_cutscene_state.moves_hero = 1;
                 set_hero_in_front_of_moby_after_scene(2.5f, moby);
                 set_resort_owner_state_r(moby, OWNER_THANKS);
             }
@@ -809,8 +810,8 @@ void update_resort_owner_state_transitions(void *mp) {
 
 extern float resort_owner_walk_speed SDATA(resort_owner_walk_speed); /* per second */
 extern float resort_owner_run_speed SDATA(resort_owner_run_speed);
-extern float l11_resort_owner_gate_departure_target_local_x_offset /* a vector: where they leave the boat */
-    SDATA(l11_resort_owner_gate_departure_target_local_x_offset);
+extern float l11_resort_owner_boat_exit_offset /* a vector: where they leave the boat */
+    SDATA(l11_resort_owner_boat_exit_offset);
 
 /* Starts a state of the resort owner: its animation, speed, and for the boat the place to walk to.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -830,7 +831,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
                 MobyBlendAnimation(moby, OWNER_ANIM_STAND, 0, scale_ticks(20));
             if (moby->state == OWNER_WAITS_FOR_SHIPS)
                 vars->dialog.range = 10.0f;
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
             if (moby->state == OWNER_WAITS_FOR_SHIPS)
                 vars->dialog.step = OWNER_STEP_SHIPS_COME;
             break;
@@ -848,7 +849,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
         case OWNER_JUMPS:
             if (moby->next_seq != OWNER_ANIM_JUMP)
                 MobyBlendAnimation(moby, OWNER_ANIM_JUMP, 0, scale_ticks(20));
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
             break;
         case OWNER_BOARDS_BOAT:
             if (moby->next_seq != OWNER_ANIM_RUN)
@@ -860,7 +861,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
                 number += k;
                 boat = &pokitaru_mobys[*number];
                 qcopy(&vars->target, &boat->pos);
-                transform_vector_by_basis(offset, &l11_resort_owner_gate_attachment_local_x_offset, &boat->rot_row0);
+                transform_vector_by_basis(offset, &l11_resort_owner_boat_seat_offset, &boat->rot_row0);
                 FastVecAdd(&vars->target, &vars->target, offset);
             }
             break;
@@ -868,7 +869,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
         case OWNER_STATE_16:
             if (moby->next_seq != OWNER_ANIM_STAND)
                 MobyBlendAnimation(moby, OWNER_ANIM_STAND, 0, scale_ticks(20));
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
             break;
         case OWNER_LEAVES_BOAT:
             if (moby->next_seq != OWNER_ANIM_RUN)
@@ -880,8 +881,7 @@ void set_resort_owner_state(struct Moby *moby, unsigned char state) {
                 number += k;
                 boat = &pokitaru_mobys[*number];
                 qcopy(&vars->target, &boat->pos);
-                transform_vector_by_basis(offset, &l11_resort_owner_gate_departure_target_local_x_offset,
-                                          &boat->rot_row0);
+                transform_vector_by_basis(offset, &l11_resort_owner_boat_exit_offset, &boat->rot_row0);
                 FastVecAdd(&vars->target, &vars->target, offset);
             }
             break;
@@ -896,29 +896,30 @@ int try_update_resort_owner_path_target(Moby *moby, char *place) {
     ResortOwnerVars *vars = (ResortOwnerVars *)moby->pvars;
     int *land_paths = vars->land_paths;
     /* KEPT: land_paths[vars->area], written so for the same code, here and below */
-    LevelPath *land = l11_paths[*(int *)((char *)land_paths - -(vars->area * 4))];
+    LevelPath *land = pokitaru_paths[*(int *)((char *)land_paths - -(vars->area * 4))];
     int barriers[8];
-    int n;
+    int barrier_count;
     if (point_in_path_xy(place, land->points, land->count) == 0)
         return 0;
     barriers[0] = *(int *)((char *)land_paths - -(vars->area * 4));
-    n = 1;
+    barrier_count = 1;
     switch (vars->area) {
         case 2:
-            n = 4;
+            barrier_count = 4;
             barriers[1] = vars->hole_paths[0];
             barriers[2] = vars->hole_paths[1];
             barriers[3] = vars->hole_paths[2];
             break;
         case 3:
-            n = 3;
+            barrier_count = 3;
             barriers[1] = vars->hole_paths[0];
             barriers[2] = vars->hole_paths[1];
             break;
         default:
             break;
     }
-    return follow_path(barriers, n, vars->way_paths[vars->area], &moby->pos, place, vars->target, 0.2f) != 0;
+    return follow_path(barriers, barrier_count, vars->way_paths[vars->area], &moby->pos, place, vars->target, 0.2f) !=
+           0;
 }
 
 extern int pokitaru_moby_group_count SDATA(pokitaru_moby_group_count);
@@ -980,7 +981,7 @@ int try_find_resort_owner_jump_target(char *m, float *out) {
             vec_scale_to_length(landing, landing, 4.0f);
         FastVecAdd(landing, landing, pos);
         {
-            LevelPath *land = l11_paths[((ResortOwnerVars *)pvars)->land_paths[((ResortOwnerVars *)pvars)->area]];
+            LevelPath *land = pokitaru_paths[((ResortOwnerVars *)pvars)->land_paths[((ResortOwnerVars *)pvars)->area]];
             if (point_in_path_xy(landing, land->points, land->count)) {
                 landing[2] += 5.0f;
                 ground_z = probe_ground_height_under_water(landing);
@@ -1007,7 +1008,7 @@ typedef struct LookScratch {
     float delta[4];
 } LookScratch;
 
-extern void EaseManipulatorOffsets_r2(float, float, void *, void *, int) __asm__("func_L00_00263950");
+extern void update_joint_turn_r2(float, float, void *, void *, int) __asm__("func_L00_00263950");
 extern char hero_pos[];
 
 void func_L11_002D3970_r(Moby *m) __asm__("func_L11_002D3970");
@@ -1019,10 +1020,10 @@ void func_L11_002D3970_r(Moby *m) {
     LookScratch scratch;
     ResortOwnerVars *vars = (ResortOwnerVars *)m->pvars;
     float rate;
-    float head_rate;
+    float damping;
     int tracking;
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     switch (m->state) {
         case OWNER_STARTS:
         case OWNER_WAITS:
@@ -1063,8 +1064,8 @@ void func_L11_002D3970_r(Moby *m) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
         vars->head.scale = 2.75f;
-    EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, &vars->head, 0);
-    EaseManipulatorOffsets_r2(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, m, &vars->body, 1);
+    update_joint_turn_r2(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->head, 0);
+    update_joint_turn_r2(rate * g_frame_scale_sq, damping * g_frame_scale_sq, m, &vars->body, 1);
 }
 
 /* ---- Fred, the inventor in the sewers ---- */
@@ -1074,8 +1075,8 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 /* KEPT: the game reaches these two through bases that are not theirs. */
 #define HAS_RARITANIUM special_items_base[316] /* gSpecialItems[1] */
 #define HAS_PERSUADER gHavePersuader[0]
-#define GOT_PERSUADER race_gates_base[14] /* items_acquired[ITEM_PERSUADER] */
-extern unsigned char race_gates_base[];
+#define GOT_PERSUADER items_acquired_from_21[14] /* items_acquired[ITEM_PERSUADER] */
+extern unsigned char items_acquired_from_21[];
 extern unsigned char special_items_base[];
 
 
@@ -1102,7 +1103,7 @@ void fred_pokitaru_update(char *m) {
     FredVars *vars;
     struct Moby *moby;
     float rate;
-    float head_rate;
+    float damping;
     int tracking;
     float target[4];
     float eye[4];
@@ -1112,7 +1113,7 @@ void fred_pokitaru_update(char *m) {
     vars = (FredVars *)moby->pvars;
     attach_big_head_cheat_manipulator_to_matching_moby(m);
     if (moby->visible != 0) {
-        if (fast_vec_dist((char *)&moby->pos, camera_pos_b358) < 30.0f) {
+        if (fast_vec_dist((char *)&moby->pos, pokitaru_camera_pos) < 30.0f) {
             set_ground_height_band(m);
             moby->shadow_range = 24;
         }
@@ -1134,8 +1135,8 @@ void fred_pokitaru_update(char *m) {
                 set_hero_in_front_of_moby_after_scene(3.0f, m);
                 moby->state = FRED_TALKS;
             }
-            /* Says where Raritanium is, but only when the hero has not been here for 18 seconds. The record counts in
-               tens of seconds; 0 is never. */
+            /* Says where Raritanium is, but only when the hero has not been here for 8 to 18 seconds at 60 Hz. The
+               record counts in tens of seconds; 0 is never. */
             if (HAS_RARITANIUM == 0 && HAS_PERSUADER == 0 &&
                 fast_vec_dist((char *)&moby->pos, &g_hero.motion.pos) < 4.0f) {
                 struct MoveUsage *hint;
@@ -1181,7 +1182,7 @@ void fred_pokitaru_update(char *m) {
             break;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     tracking = 0;
     if (moby->next_seq == 1) {
         char *hero_pos = &g_hero.motion.pos;
@@ -1199,8 +1200,7 @@ void fred_pokitaru_update(char *m) {
         }
         if (fast_dec_timer(&vars->idle_look_timer)) {
             float yaw;
-            vars->idle_look_timer =
-                truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
             yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->idle_target, 6.0f, yaw, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->idle_target, vars->idle_target, (char *)&moby->pos);
@@ -1208,7 +1208,7 @@ void fred_pokitaru_update(char *m) {
         if (vars->look_at_hero_timer != 0) {
             qcopy(target, &g_hero.motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(target, vars->idle_target);
         }
@@ -1235,8 +1235,8 @@ void fred_pokitaru_update(char *m) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
         vars->head.scale = 2.75f;
-    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(m, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 /* ---- Teleporters ---- */
@@ -1283,7 +1283,7 @@ enum TeleporterState {
 extern float g_hero_pos_z;
 extern int pokitaru_shown_help_message MACRO_ADDR;
 extern unsigned char hero_hidden NOT_SDA; /* Hero.hide_hero */
-extern unsigned char menu_item_enabled_73 NOT_SDA; /* gSpecialItems[POKITARU_WAS_IN_SEWERS] */
+extern unsigned char special_item_pokitaru_was_in_sewers NOT_SDA; /* gSpecialItems[POKITARU_WAS_IN_SEWERS] */
 extern float pokitaru_teleporter_accel SDATA(pokitaru_teleporter_accel);
 extern float pokitaru_teleporter_decel SDATA(pokitaru_teleporter_decel);
 extern float pokitaru_teleporter_max_speed SDATA(pokitaru_teleporter_max_speed);
@@ -1310,7 +1310,7 @@ void teleporter_318_update(struct Moby *moby) {
                 arms[i] = CreateMoby(MOBY_CLASS_TELEPORTER_PART);
                 arms[i]->draw_dist = 64;
                 arms[i]->visible = 1;
-                arms[i]->spawn_frame = hero->moby->spawn_frame;
+                arms[i]->light = hero->moby->light;
                 arms[i]->flags = moby->flags;
                 arm = arms[i];
                 qcopy(&arm->pos, &moby->pos);
@@ -1415,7 +1415,7 @@ void teleporter_318_update(struct Moby *moby) {
             break;
         case TELEPORTER_RECEIVES:
             if (g_hero_pos_z < SEWER_TOP_Z)
-                menu_item_enabled_73 = 1;
+                special_item_pokitaru_was_in_sewers = 1;
             /* BUG: on the way back each part uses the velocity of the other one. It does no harm: both are 0 by then
                (assumed). */
             if (vars->ring_radius < TELEPORTER_RING_RADIUS) {
@@ -1555,7 +1555,7 @@ void restore_teleporter_visibility_and_collision(char *moby) {
 
 /* Vars of the moby that watches it. The level has one, without a model. */
 struct HeroPathVars {
-    s32 path; /* 0x00 in l11_paths, -1 none */
+    s32 path; /* 0x00 in pokitaru_paths, -1 none */
 };
 
 enum HeroPathState { HERO_PATH_STARTS = 0, HERO_PATH_WORKS = 1 };
@@ -1666,14 +1666,14 @@ void pokitaru_boat_update(Moby *m) {
             m->draw_dist = 255;
             if (m->next_seq != BOAT_ANIM_LIES)
                 MobyBlendAnimation(m, BOAT_ANIM_LIES, 0, 1);
-            deck = l11_paths[vars->deck_path];
-            shape = l11_paths[vars->deck_shape];
+            deck = pokitaru_paths[vars->deck_path];
+            shape = pokitaru_paths[vars->deck_shape];
             matrix_from_basis_rows(w.to_boat, &m->rot_row0);
             for (i = 0; i < deck->count; i++) {
                 FastVecSub(&offset, &deck->points[i], &m->pos);
                 transform_vector(&shape->points[i], &offset, w.to_boat);
             }
-            vars->path = l11_paths[vars->route];
+            vars->path = pokitaru_paths[vars->route];
             qcopy(&m->pos, &vars->path->points[0]);
             vars->next_point = 1;
             m->state = BOAT_WAITS;
@@ -1692,7 +1692,7 @@ void pokitaru_boat_update(Moby *m) {
             int n;
             if (vars->goes_to_end == 0)
                 break;
-            path = l11_paths[vars->route];
+            path = pokitaru_paths[vars->route];
             vars->path = path;
             n = path->count;
             qcopy(&m->pos, &path->points[n - 2]);
@@ -1774,8 +1774,8 @@ void pokitaru_boat_update(Moby *m) {
                 follow_camera_set_distance(boat_camera_distance, 0.003f, 0);
                 follow_camera_set_height(boat_camera_height, 0.003f);
             }
-            shape = l11_paths[vars->deck_shape];
-            deck = l11_paths[vars->deck_path];
+            shape = pokitaru_paths[vars->deck_shape];
+            deck = pokitaru_paths[vars->deck_path];
             for (i = 0; i < deck->count; i++) {
                 transform_vector_by_basis(&deck->points[i], &shape->points[i], &m->rot_row0);
                 FastVecAdd(&deck->points[i], &deck->points[i], &m->pos);
@@ -1846,7 +1846,7 @@ int try_start_pokitaru_boat(unsigned char *moby) {
 }
 
 
-extern int level_frame_r __asm__("D_L11_0015F6B0") MACRO_ADDR;
+extern int pokitaru_frame_count_r __asm__("D_L11_0015F6B0") MACRO_ADDR;
 
 /* Turns the four rotors of the boat (joints 0 to 3), and blows bubbles out behind them while it is in the water.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -1876,9 +1876,9 @@ void update_pokitaru_boat_rotors_and_bubbles(struct Moby *moby) {
             build_axis_rotation_quaternion(&vars->rotor[i].quat, 0, vars->rotor_angle[i]);
         }
     }
-    if (vec_distance_xy(&moby->pos, camera_pos_b358) > 38.0f)
+    if (vec_distance_xy(&moby->pos, pokitaru_camera_pos) > 38.0f)
         return;
-    if (moby->state == BOAT_WAITS && (level_frame_r & 1))
+    if (moby->state == BOAT_WAITS && (pokitaru_frame_count_r & 1))
         return;
     if (!(moby->pos.z < 224.5f))
         return;
@@ -1908,7 +1908,8 @@ int is_boat_at_end(unsigned char *arg) {
     return ((Moby *)arg)->state == BOAT_AT_END;
 }
 
-/* Puts a boat to the last point but one of its route, where it ends, for a hero who was there before. */
+/* Puts a boat to the last point but one of its route, turned to the last one, where a ride ends: for a hero who was
+   there before. */
 void send_boat_to_end(Moby *arg) {
     ((PokitaruBoatVars *)arg->pvars)->goes_to_end = 1;
 }
@@ -1979,35 +1980,43 @@ typedef struct BridgeProgress {
 extern void update_child_set_poses(void *);
 
 
-extern Moby *l11_three_per_side_child_mobys[6]; /* the arches */
-extern Moby *child_sets_second_mobys[4] MACRO_ADDR; /* the struts */
-extern Moby *child_sets_third_mobys[4] MACRO_ADDR; /* the hangers */
-extern Moby *child_sets_fourth_mobys[4] MACRO_ADDR; /* the plates */
+extern Moby *building_bridge_arch_mobys[6]; /* the arches */
+extern Moby *building_bridge_second_mobys[4] MACRO_ADDR; /* the struts */
+extern Moby *building_bridge_third_mobys[4] MACRO_ADDR; /* the hangers */
+extern Moby *building_bridge_fourth_mobys[4] MACRO_ADDR; /* the plates */
 extern float pokitaru_fade_level MACRO_ADDR; /* how dark the screen is, 0 to 1 */
 
 /* How far each part is, 0 to 1: the arches, the struts (odd and even ones), the hangers (odd and even), the plates and
    the camera. The ones below are how fast. */
-extern float l11_child_set_fold_rotation_x_progress SDATA(l11_child_set_fold_rotation_x_progress);
-extern float child_sets_left_swing_progress SDATA(child_sets_left_swing_progress);
-extern float l11_even_source_child_rotation_x_progress SDATA(l11_even_source_child_rotation_x_progress);
-extern float child_sets_odd_turn_progress SDATA(child_sets_odd_turn_progress);
-extern float l11_even_attached_child_rotation_y_progress SDATA(l11_even_attached_child_rotation_y_progress);
-extern float l11_final_child_axis0_spacing_progress SDATA(l11_final_child_axis0_spacing_progress);
-extern float l11_child_sets_camera_pose_blend_progress SDATA(l11_child_sets_camera_pose_blend_progress);
-extern float l11_child_set_fold_rotation_x_progress_step SDATA(l11_child_set_fold_rotation_x_progress_step);
-extern float l11_odd_source_child_rotation_x_progress_step SDATA(l11_odd_source_child_rotation_x_progress_step);
-extern float l11_even_source_child_rotation_x_progress_step SDATA(l11_even_source_child_rotation_x_progress_step);
-extern float l11_odd_attached_child_rotation_y_progress_step SDATA(l11_odd_attached_child_rotation_y_progress_step);
-extern float l11_even_attached_child_rotation_y_progress_step SDATA(l11_even_attached_child_rotation_y_progress_step);
-extern float l11_final_child_axis0_spacing_progress_step SDATA(l11_final_child_axis0_spacing_progress_step);
-extern float l11_child_sets_camera_pose_blend_progress_step SDATA(l11_child_sets_camera_pose_blend_progress_step);
+extern float building_bridge_fold_rotation_x_progress SDATA(building_bridge_fold_rotation_x_progress);
+extern float building_bridge_left_swing_progress SDATA(building_bridge_left_swing_progress);
+extern float building_bridge_even_source_child_rotation_x_progress
+    SDATA(building_bridge_even_source_child_rotation_x_progress);
+extern float building_bridge_odd_turn_progress SDATA(building_bridge_odd_turn_progress);
+extern float building_bridge_even_attached_child_rotation_y_progress
+    SDATA(building_bridge_even_attached_child_rotation_y_progress);
+extern float building_bridge_final_child_axis0_spacing_progress
+    SDATA(building_bridge_final_child_axis0_spacing_progress);
+extern float building_bridge_camera_pose_blend_progress SDATA(building_bridge_camera_pose_blend_progress);
+extern float building_bridge_fold_rotation_x_progress_step SDATA(building_bridge_fold_rotation_x_progress_step);
+extern float building_bridge_odd_source_child_rotation_x_progress_step
+    SDATA(building_bridge_odd_source_child_rotation_x_progress_step);
+extern float building_bridge_even_source_child_rotation_x_progress_step
+    SDATA(building_bridge_even_source_child_rotation_x_progress_step);
+extern float building_bridge_odd_attached_child_rotation_y_progress_step
+    SDATA(building_bridge_odd_attached_child_rotation_y_progress_step);
+extern float building_bridge_even_attached_child_rotation_y_progress_step
+    SDATA(building_bridge_even_attached_child_rotation_y_progress_step);
+extern float building_bridge_final_child_axis0_spacing_progress_step
+    SDATA(building_bridge_final_child_axis0_spacing_progress_step);
+extern float building_bridge_camera_pose_blend_progress_step SDATA(building_bridge_camera_pose_blend_progress_step);
 
 /* The bridge: waits for its lock, then shows in a scene how the parts come one after another. A player who saw it
    once can skip it with any button. */
 void self_building_bridge_update(Moby *moby) {
     BridgeVars *vars = (void *)moby->pvars;
-    float a[4];
-    float b[4];
+    float place[4];
+    float rot[4];
     int i, j, k, l;
     int m, n, o, p;
 
@@ -2016,70 +2025,70 @@ void self_building_bridge_update(Moby *moby) {
             moby->flags |= MOBY_HIDDEN;
             moby->visible = 0;
             moby->collision = 0;
-            l11_child_set_fold_rotation_x_progress = 0.0f;
-            child_sets_left_swing_progress = 0.0f;
-            l11_even_source_child_rotation_x_progress = 0.0f;
-            child_sets_odd_turn_progress = 0.0f;
-            l11_even_attached_child_rotation_y_progress = 0.0f;
-            l11_final_child_axis0_spacing_progress = 0.0f;
-            l11_child_sets_camera_pose_blend_progress = 0.0f;
+            building_bridge_fold_rotation_x_progress = 0.0f;
+            building_bridge_left_swing_progress = 0.0f;
+            building_bridge_even_source_child_rotation_x_progress = 0.0f;
+            building_bridge_odd_turn_progress = 0.0f;
+            building_bridge_even_attached_child_rotation_y_progress = 0.0f;
+            building_bridge_final_child_axis0_spacing_progress = 0.0f;
+            building_bridge_camera_pose_blend_progress = 0.0f;
             moby->command = 0;
             for (i = 0; i < 6; i++) {
                 Moby *part;
-                l11_three_per_side_child_mobys[i] = CreateMoby(BRIDGE_ARCH_CLASS);
-                l11_three_per_side_child_mobys[i]->draw_dist = 64;
-                l11_three_per_side_child_mobys[i]->visible = 1;
-                l11_three_per_side_child_mobys[i]->spawn_frame = g_hero.moby->spawn_frame;
-                part = l11_three_per_side_child_mobys[i];
+                building_bridge_arch_mobys[i] = CreateMoby(BRIDGE_ARCH_CLASS);
+                building_bridge_arch_mobys[i]->draw_dist = 64;
+                building_bridge_arch_mobys[i]->visible = 1;
+                building_bridge_arch_mobys[i]->light = g_hero.moby->light;
+                part = building_bridge_arch_mobys[i];
                 qcopy(&part->pos, &moby->pos);
                 qcopy(&part->rot, &moby->rot);
                 part->flags |= MOBY_HIDDEN;
-                l11_three_per_side_child_mobys[i]->visible = 0;
-                l11_three_per_side_child_mobys[i]->collision = 0;
+                building_bridge_arch_mobys[i]->visible = 0;
+                building_bridge_arch_mobys[i]->collision = 0;
             }
             for (j = 0; j < 4; j++) {
                 Moby *part;
-                child_sets_second_mobys[j] = CreateMoby(BRIDGE_STRUT_CLASS);
-                child_sets_second_mobys[j]->draw_dist = 64;
-                child_sets_second_mobys[j]->visible = 1;
-                child_sets_second_mobys[j]->spawn_frame = g_hero.moby->spawn_frame;
-                part = child_sets_second_mobys[j];
+                building_bridge_second_mobys[j] = CreateMoby(BRIDGE_STRUT_CLASS);
+                building_bridge_second_mobys[j]->draw_dist = 64;
+                building_bridge_second_mobys[j]->visible = 1;
+                building_bridge_second_mobys[j]->light = g_hero.moby->light;
+                part = building_bridge_second_mobys[j];
                 qcopy(&part->pos, &moby->pos);
                 qcopy(&part->rot, &moby->rot);
                 part->flags |= MOBY_HIDDEN;
-                child_sets_second_mobys[j]->visible = 0;
-                child_sets_second_mobys[j]->collision = 0;
+                building_bridge_second_mobys[j]->visible = 0;
+                building_bridge_second_mobys[j]->collision = 0;
             }
             for (k = 0; k < 4; k++) {
                 Moby *part;
-                child_sets_third_mobys[k] = CreateMoby(BRIDGE_HANGER_CLASS);
-                child_sets_third_mobys[k]->draw_dist = 64;
-                child_sets_third_mobys[k]->visible = 1;
-                child_sets_third_mobys[k]->spawn_frame = g_hero.moby->spawn_frame;
-                part = child_sets_third_mobys[k];
+                building_bridge_third_mobys[k] = CreateMoby(BRIDGE_HANGER_CLASS);
+                building_bridge_third_mobys[k]->draw_dist = 64;
+                building_bridge_third_mobys[k]->visible = 1;
+                building_bridge_third_mobys[k]->light = g_hero.moby->light;
+                part = building_bridge_third_mobys[k];
                 qcopy(&part->pos, &moby->pos);
                 qcopy(&part->rot, &moby->rot);
                 part->flags |= MOBY_HIDDEN;
-                child_sets_third_mobys[k]->visible = 0;
-                child_sets_third_mobys[k]->collision = 0;
+                building_bridge_third_mobys[k]->visible = 0;
+                building_bridge_third_mobys[k]->collision = 0;
             }
             for (l = 0; l < 4; l++) {
                 Moby *part;
                 BridgePlateVars *plate;
-                child_sets_fourth_mobys[l] = CreateMoby(BRIDGE_PLATE_CLASS);
-                child_sets_fourth_mobys[l]->draw_dist = 64;
-                child_sets_fourth_mobys[l]->visible = 1;
-                child_sets_fourth_mobys[l]->spawn_frame = g_hero.moby->spawn_frame;
-                part = child_sets_fourth_mobys[l];
+                building_bridge_fourth_mobys[l] = CreateMoby(BRIDGE_PLATE_CLASS);
+                building_bridge_fourth_mobys[l]->draw_dist = 64;
+                building_bridge_fourth_mobys[l]->visible = 1;
+                building_bridge_fourth_mobys[l]->light = g_hero.moby->light;
+                part = building_bridge_fourth_mobys[l];
                 qcopy(&part->pos, &moby->pos);
                 qcopy(&part->rot, &moby->rot);
                 part->flags |= MOBY_HAS_BLOCKS;
-                plate = (void *)child_sets_fourth_mobys[l]->pvars;
+                plate = (void *)building_bridge_fourth_mobys[l]->pvars;
                 plate->blocks.ride = &plate->ride;
                 plate->ride.flags |= MOBY_RIDE_LEDGE;
-                child_sets_fourth_mobys[l]->flags |= MOBY_HIDDEN;
-                child_sets_fourth_mobys[l]->visible = 0;
-                child_sets_fourth_mobys[l]->collision = 0;
+                building_bridge_fourth_mobys[l]->flags |= MOBY_HIDDEN;
+                building_bridge_fourth_mobys[l]->visible = 0;
+                building_bridge_fourth_mobys[l]->collision = 0;
             }
             update_child_set_poses(moby);
             moby->state = BRIDGE_WAITS;
@@ -2094,99 +2103,104 @@ void self_building_bridge_update(Moby *moby) {
             pokitaru_fade_level = vars->fade;
             if (pokitaru_fade_level >= 1.0f) {
                 moby->state = BRIDGE_IS_BUILT;
-                qcopy(a, &((Moby *)((char *)pokitaru_mobys + (vars->lock << 8)))->pos);
-                a[2] += 5.0f;
-                a[2] = probe_ground_height(a, 0, 0.5f);
-                clear_u64_value(b);
-                b[2] = fast_atan2(moby->pos.x - a[0], moby->pos.y - a[1]);
-                place_hero(a, b, HERO_STATE_STAND_STILL, 1);
+                qcopy(place, &((Moby *)((char *)pokitaru_mobys + (vars->lock << 8)))->pos);
+                place[2] += 5.0f;
+                place[2] = probe_ground_height(place, 0, 0.5f);
+                clear_vector(rot);
+                rot[2] = fast_atan2(moby->pos.x - place[0], moby->pos.y - place[1]);
+                place_hero(place, rot, HERO_STATE_STAND_STILL, 1);
                 pose_camera_start(&pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].rot,
                                   1, 0, 0);
                 for (m = 0; m < 6; m++) {
-                    l11_three_per_side_child_mobys[m]->flags &= ~MOBY_HIDDEN;
-                    l11_three_per_side_child_mobys[m]->visible = 1;
-                    l11_three_per_side_child_mobys[m]->collision = l11_three_per_side_child_mobys[m]->pclass->collision;
+                    building_bridge_arch_mobys[m]->flags &= ~MOBY_HIDDEN;
+                    building_bridge_arch_mobys[m]->visible = 1;
+                    building_bridge_arch_mobys[m]->collision = building_bridge_arch_mobys[m]->pclass->collision;
                 }
                 for (n = 0; n < 4; n++) {
-                    child_sets_second_mobys[n]->flags &= ~MOBY_HIDDEN;
-                    child_sets_second_mobys[n]->visible = 1;
-                    child_sets_second_mobys[n]->collision = child_sets_second_mobys[n]->pclass->collision;
+                    building_bridge_second_mobys[n]->flags &= ~MOBY_HIDDEN;
+                    building_bridge_second_mobys[n]->visible = 1;
+                    building_bridge_second_mobys[n]->collision = building_bridge_second_mobys[n]->pclass->collision;
                 }
                 for (o = 0; o < 4; o++) {
-                    child_sets_third_mobys[o]->flags &= ~MOBY_HIDDEN;
-                    child_sets_third_mobys[o]->visible = 1;
-                    child_sets_third_mobys[o]->collision = child_sets_third_mobys[o]->pclass->collision;
+                    building_bridge_third_mobys[o]->flags &= ~MOBY_HIDDEN;
+                    building_bridge_third_mobys[o]->visible = 1;
+                    building_bridge_third_mobys[o]->collision = building_bridge_third_mobys[o]->pclass->collision;
                 }
                 for (p = 0; p < 4; p++) {
-                    child_sets_fourth_mobys[p]->flags &= ~MOBY_HIDDEN;
-                    child_sets_fourth_mobys[p]->visible = 1;
-                    child_sets_fourth_mobys[p]->collision = child_sets_fourth_mobys[p]->pclass->collision;
+                    building_bridge_fourth_mobys[p]->flags &= ~MOBY_HIDDEN;
+                    building_bridge_fourth_mobys[p]->visible = 1;
+                    building_bridge_fourth_mobys[p]->collision = building_bridge_fourth_mobys[p]->pclass->collision;
                 }
                 Moby_PlaySound(0, 0, moby);
             }
             break;
         case BRIDGE_IS_BUILT:
-            if (l11_child_set_fold_rotation_x_progress < 1.0f) {
-                ApproachWithVelocity(&l11_child_set_fold_rotation_x_progress,
-                                     &l11_child_set_fold_rotation_x_progress_step, 1.0f, g_frame_time_sq,
+            if (building_bridge_fold_rotation_x_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_fold_rotation_x_progress,
+                                     &building_bridge_fold_rotation_x_progress_step, 1.0f, g_frame_time_sq,
                                      g_frame_time_sq, g_frame_time);
             }
-            if (l11_child_set_fold_rotation_x_progress > 0.9f && child_sets_left_swing_progress == 0.0f) {
+            if (building_bridge_fold_rotation_x_progress > 0.9f && building_bridge_left_swing_progress == 0.0f) {
                 Moby_PlaySound(1, 0, moby);
             }
-            if (l11_child_set_fold_rotation_x_progress > 0.9f && child_sets_left_swing_progress < 1.0f) {
-                ApproachWithVelocity(&child_sets_left_swing_progress, &l11_odd_source_child_rotation_x_progress_step,
-                                     1.0f, g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
+            if (building_bridge_fold_rotation_x_progress > 0.9f && building_bridge_left_swing_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_left_swing_progress,
+                                     &building_bridge_odd_source_child_rotation_x_progress_step, 1.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
-            if (child_sets_left_swing_progress > 0.5f && l11_even_source_child_rotation_x_progress == 0.0f) {
+            if (building_bridge_left_swing_progress > 0.5f &&
+                building_bridge_even_source_child_rotation_x_progress == 0.0f) {
                 Moby_PlaySound(1, 0, moby);
             }
-            if (child_sets_left_swing_progress > 0.5f && l11_even_source_child_rotation_x_progress < 1.0f) {
-                ApproachWithVelocity(&l11_even_source_child_rotation_x_progress,
-                                     &l11_even_source_child_rotation_x_progress_step, 1.0f, g_frame_time_sq * 2.0f,
-                                     g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
+            if (building_bridge_left_swing_progress > 0.5f &&
+                building_bridge_even_source_child_rotation_x_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_even_source_child_rotation_x_progress,
+                                     &building_bridge_even_source_child_rotation_x_progress_step, 1.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
-            if (child_sets_left_swing_progress >= 1.0f && child_sets_odd_turn_progress < 1.0f) {
-                ApproachWithVelocity(&child_sets_odd_turn_progress, &l11_odd_attached_child_rotation_y_progress_step,
-                                     1.0f, g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
+            if (building_bridge_left_swing_progress >= 1.0f && building_bridge_odd_turn_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_odd_turn_progress,
+                                     &building_bridge_odd_attached_child_rotation_y_progress_step, 1.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
-            if (l11_even_source_child_rotation_x_progress >= 1.0f &&
-                l11_even_attached_child_rotation_y_progress < 1.0f) {
-                ApproachWithVelocity(&l11_even_attached_child_rotation_y_progress,
-                                     &l11_even_attached_child_rotation_y_progress_step, 1.0f, g_frame_time_sq * 2.0f,
-                                     g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
+            if (building_bridge_even_source_child_rotation_x_progress >= 1.0f &&
+                building_bridge_even_attached_child_rotation_y_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_even_attached_child_rotation_y_progress,
+                                     &building_bridge_even_attached_child_rotation_y_progress_step, 1.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 2.0f, g_frame_time * 2.0f);
             }
-            if (l11_even_attached_child_rotation_y_progress > 0.9f && l11_final_child_axis0_spacing_progress < 1.0f) {
-                ApproachWithVelocity(&l11_final_child_axis0_spacing_progress,
-                                     &l11_final_child_axis0_spacing_progress_step, 1.0f, g_frame_time_sq * 2.0f,
-                                     g_frame_time_sq * 4.0f, g_frame_time * 2.0f);
+            if (building_bridge_even_attached_child_rotation_y_progress > 0.9f &&
+                building_bridge_final_child_axis0_spacing_progress < 1.0f) {
+                ApproachWithVelocity(&building_bridge_final_child_axis0_spacing_progress,
+                                     &building_bridge_final_child_axis0_spacing_progress_step, 1.0f,
+                                     g_frame_time_sq * 2.0f, g_frame_time_sq * 4.0f, g_frame_time * 2.0f);
             }
             update_child_set_poses(moby);
             if (((BridgeProgress *)gSpecialItems)->is_built != 0 && pad0_pressed != 0) {
                 moby->command = 1;
             }
-            if (l11_final_child_axis0_spacing_progress < 1.0f && moby->command == 0) {
+            if (building_bridge_final_child_axis0_spacing_progress < 1.0f && moby->command == 0) {
                 ApproachValue(&vars->fade, 0.0f, g_frame_time * 4.0f);
             } else {
                 ApproachValue(&vars->fade, 1.0f, g_frame_time * 4.0f);
             }
             pokitaru_fade_level = vars->fade;
-            ApproachWithVelocity(&l11_child_sets_camera_pose_blend_progress,
-                                 &l11_child_sets_camera_pose_blend_progress_step, 1.0f, g_frame_time_sq * 0.2f,
+            ApproachWithVelocity(&building_bridge_camera_pose_blend_progress,
+                                 &building_bridge_camera_pose_blend_progress_step, 1.0f, g_frame_time_sq * 0.2f,
                                  g_frame_time_sq * 0.2f, g_frame_time * 0.2f);
-            lerp_vector(a, &pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].pos,
-                        l11_child_sets_camera_pose_blend_progress);
-            lerp_vector(b, &pokitaru_cuboids[vars->first_camera].rot, &pokitaru_cuboids[vars->last_camera].rot,
-                        l11_child_sets_camera_pose_blend_progress);
-            set_camera_position(a);
-            set_camera_rotation(b);
+            lerp_vector(place, &pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].pos,
+                        building_bridge_camera_pose_blend_progress);
+            lerp_vector(rot, &pokitaru_cuboids[vars->first_camera].rot, &pokitaru_cuboids[vars->last_camera].rot,
+                        building_bridge_camera_pose_blend_progress);
+            set_camera_position(place);
+            set_camera_rotation(rot);
             if (vars->fade >= 1.0f) {
-                l11_child_set_fold_rotation_x_progress = 1.0f;
-                child_sets_left_swing_progress = 1.0f;
-                l11_even_source_child_rotation_x_progress = 1.0f;
-                child_sets_odd_turn_progress = 1.0f;
-                l11_even_attached_child_rotation_y_progress = 1.0f;
-                l11_final_child_axis0_spacing_progress = 1.0f;
+                building_bridge_fold_rotation_x_progress = 1.0f;
+                building_bridge_left_swing_progress = 1.0f;
+                building_bridge_even_source_child_rotation_x_progress = 1.0f;
+                building_bridge_odd_turn_progress = 1.0f;
+                building_bridge_even_attached_child_rotation_y_progress = 1.0f;
+                building_bridge_final_child_axis0_spacing_progress = 1.0f;
                 update_child_set_poses(moby);
                 moby->state = BRIDGE_SCREEN_LIGHTENS;
                 pose_camera_end(3);
@@ -2203,15 +2217,18 @@ void self_building_bridge_update(Moby *moby) {
             break;
     }
 }
-extern float child_sets_height_offset SDATA(child_sets_height_offset); /* -14 */
-extern float child_set_child_axis2_offset_length_gp SDATA(child_set_child_axis2_offset_length_gp); /* 22 */
-extern float child_sets_side_offset SDATA(child_sets_side_offset); /* -6 */
-extern float child_set_fold_rotation_x_degrees_gp SDATA(child_set_fold_rotation_x_degrees_gp); /* 90 */
-extern float child_sets_tilt_deg SDATA(child_sets_tilt_deg); /* 30 */
-extern float attached_child_source_axis2_offset_length_gp SDATA(attached_child_source_axis2_offset_length_gp);
-extern float attached_child_source_axis1_offset_length_gp SDATA(attached_child_source_axis1_offset_length_gp);
-extern float attached_child_rotation_y_degrees_gp SDATA(attached_child_rotation_y_degrees_gp); /* -240 */
-extern float child_sets_slider_height SDATA(child_sets_slider_height); /* -0.2 */
+extern float building_bridge_height_offset SDATA(building_bridge_height_offset); /* -14 */
+extern float building_bridge_child_axis2_offset_length SDATA(building_bridge_child_axis2_offset_length); /* 22 */
+extern float building_bridge_side_offset SDATA(building_bridge_side_offset); /* -6 */
+extern float building_bridge_fold_rotation_x_degrees SDATA(building_bridge_fold_rotation_x_degrees); /* 90 */
+extern float building_bridge_tilt_deg SDATA(building_bridge_tilt_deg); /* 30 */
+extern float building_bridge_attached_child_source_axis2_offset_length
+    SDATA(building_bridge_attached_child_source_axis2_offset_length);
+extern float building_bridge_attached_child_source_axis1_offset_length
+    SDATA(building_bridge_attached_child_source_axis1_offset_length);
+extern float building_bridge_attached_child_rotation_y_degrees
+    SDATA(building_bridge_attached_child_rotation_y_degrees); /* -240 */
+extern float building_bridge_slider_height SDATA(building_bridge_slider_height); /* -0.2 */
 
 /* Places the parts of the bridge for how far each of them is. Arches and struts stand on a circle round a line below
    the bridge; the first half of each is one side, the second half the other. */
@@ -2227,73 +2244,80 @@ void update_child_set_poses(void *mv) {
 
     for (i = 0; i < 6; i++) {
         int side = (i >= 3) ? 1 : -1;
-        float angle = (float)(i % 3) * DEG(30) -
-                      (child_set_fold_rotation_x_degrees_gp * (1.0f - l11_child_set_fold_rotation_x_progress) + 30.0f) *
-                          DEG_TO_RAD;
-        qcopy_nc(&l11_three_per_side_child_mobys[i]->rot, &m->rot);
+        float angle =
+            (float)(i % 3) * DEG(30) -
+            (building_bridge_fold_rotation_x_degrees * (1.0f - building_bridge_fold_rotation_x_progress) + 30.0f) *
+                DEG_TO_RAD;
+        qcopy_nc(&building_bridge_arch_mobys[i]->rot, &m->rot);
         {
-            float yaw = FastAddRots(l11_three_per_side_child_mobys[i]->rot.z, (float)side * DEG(90));
-            float tilt = child_sets_tilt_deg;
-            l11_three_per_side_child_mobys[i]->rot.z = yaw;
-            l11_three_per_side_child_mobys[i]->rot.y = tilt * DEG_TO_RAD;
+            float yaw = FastAddRots(building_bridge_arch_mobys[i]->rot.z, (float)side * DEG(90));
+            float tilt = building_bridge_tilt_deg;
+            building_bridge_arch_mobys[i]->rot.z = yaw;
+            building_bridge_arch_mobys[i]->rot.y = tilt * DEG_TO_RAD;
         }
-        l11_three_per_side_child_mobys[i]->rot.x = angle;
-        euler_rotation_basis(&l11_three_per_side_child_mobys[i]->rot_row0, &l11_three_per_side_child_mobys[i]->rot);
-        clear_u64_value(&v);
+        building_bridge_arch_mobys[i]->rot.x = angle;
+        euler_rotation_basis(&building_bridge_arch_mobys[i]->rot_row0, &building_bridge_arch_mobys[i]->rot);
+        clear_vector(&v);
         vec_scale_to_length(&v, &m->rot_row0, 14.0f);
-        v.z += child_sets_height_offset;
+        v.z += building_bridge_height_offset;
         FastVecAdd(&v, &v, &m->pos);
-        vec_scale_to_length(&a, &l11_three_per_side_child_mobys[i]->rot_row2, child_set_child_axis2_offset_length_gp);
-        vec_scale_to_length(&b, &m->rot_row1, (float)side * child_sets_side_offset);
+        vec_scale_to_length(&a, &building_bridge_arch_mobys[i]->rot_row2, building_bridge_child_axis2_offset_length);
+        vec_scale_to_length(&b, &m->rot_row1, (float)side * building_bridge_side_offset);
         FastVecAdd(&a, &a, &b);
         FastVecAdd(&a, &a, &v);
-        qcopy_nc(&l11_three_per_side_child_mobys[i]->pos, &a);
-        moby_build_matrix(l11_three_per_side_child_mobys[i]);
+        qcopy_nc(&building_bridge_arch_mobys[i]->pos, &a);
+        moby_build_matrix(building_bridge_arch_mobys[i]);
     }
     /* The struts come up with the arches, 15 degrees between them, and then lie down. */
     for (j = 0; j < 4; j++) {
         int side = (j >= 2) ? 1 : -1;
         int lean = (j & 1) ? -1 : 1;
-        float angle = (float)(j % 2) * DEG(30) -
-                      (child_set_fold_rotation_x_degrees_gp * (1.0f - l11_child_set_fold_rotation_x_progress) + 15.0f) *
-                          DEG_TO_RAD;
+        float angle =
+            (float)(j % 2) * DEG(30) -
+            (building_bridge_fold_rotation_x_degrees * (1.0f - building_bridge_fold_rotation_x_progress) + 15.0f) *
+                DEG_TO_RAD;
         float turn;
-        qcopy_nc(&child_sets_second_mobys[j]->rot, &m->rot);
+        qcopy_nc(&building_bridge_second_mobys[j]->rot, &m->rot);
         {
-            float yaw = FastAddRots(child_sets_second_mobys[j]->rot.z, (float)side * DEG(90));
-            float tilt = child_sets_tilt_deg;
-            child_sets_second_mobys[j]->rot.z = yaw;
-            child_sets_second_mobys[j]->rot.y = tilt * DEG_TO_RAD;
+            float yaw = FastAddRots(building_bridge_second_mobys[j]->rot.z, (float)side * DEG(90));
+            float tilt = building_bridge_tilt_deg;
+            building_bridge_second_mobys[j]->rot.z = yaw;
+            building_bridge_second_mobys[j]->rot.y = tilt * DEG_TO_RAD;
         }
-        child_sets_second_mobys[j]->rot.x = angle;
-        euler_rotation_basis(&child_sets_second_mobys[j]->rot_row0, &child_sets_second_mobys[j]->rot);
-        clear_u64_value(&v);
+        building_bridge_second_mobys[j]->rot.x = angle;
+        euler_rotation_basis(&building_bridge_second_mobys[j]->rot_row0, &building_bridge_second_mobys[j]->rot);
+        clear_vector(&v);
         vec_scale_to_length(&v, &m->rot_row0, 14.0f);
-        v.z += child_sets_height_offset;
+        v.z += building_bridge_height_offset;
         FastVecAdd(&v, &v, &m->pos);
-        vec_scale_to_length(&a, &child_sets_second_mobys[j]->rot_row2, child_set_child_axis2_offset_length_gp);
-        vec_scale_to_length(&b, &m->rot_row1, (float)side * child_sets_side_offset);
+        vec_scale_to_length(&a, &building_bridge_second_mobys[j]->rot_row2, building_bridge_child_axis2_offset_length);
+        vec_scale_to_length(&b, &m->rot_row1, (float)side * building_bridge_side_offset);
         FastVecAdd(&a, &a, &b);
         FastVecAdd(&a, &a, &v);
-        qcopy(&child_sets_second_mobys[j]->pos, &a);
+        qcopy(&building_bridge_second_mobys[j]->pos, &a);
         turn = FastSubRots((float)lean * DEG(15), DEG(80));
-        turn = turn * ((lean == -1) ? child_sets_left_swing_progress : l11_even_source_child_rotation_x_progress);
+        turn = turn * ((lean == -1) ? building_bridge_left_swing_progress
+                                    : building_bridge_even_source_child_rotation_x_progress);
         turn = FastAddRots(turn, DEG(80));
-        child_sets_second_mobys[j]->rot.x = FastAddRots(child_sets_second_mobys[j]->rot.x, turn);
-        moby_build_matrix(child_sets_second_mobys[j]);
+        building_bridge_second_mobys[j]->rot.x = FastAddRots(building_bridge_second_mobys[j]->rot.x, turn);
+        moby_build_matrix(building_bridge_second_mobys[j]);
     }
     /* Each hanger turns at the end of its strut. */
     for (n = 0; n < 4; n++) {
         float progress;
-        vec_scale_to_length(&v, &child_sets_second_mobys[n]->rot_row2, attached_child_source_axis2_offset_length_gp);
-        vec_scale_to_length(&a, &child_sets_second_mobys[n]->rot_row1, attached_child_source_axis1_offset_length_gp);
+        vec_scale_to_length(&v, &building_bridge_second_mobys[n]->rot_row2,
+                            building_bridge_attached_child_source_axis2_offset_length);
+        vec_scale_to_length(&a, &building_bridge_second_mobys[n]->rot_row1,
+                            building_bridge_attached_child_source_axis1_offset_length);
         FastVecAdd(&v, &v, &a);
-        FastVecAdd(&child_sets_third_mobys[n]->pos, &child_sets_second_mobys[n]->pos, &v);
-        qcopy(&child_sets_third_mobys[n]->rot, &child_sets_second_mobys[n]->rot);
-        progress = (n & 1) ? child_sets_odd_turn_progress : l11_even_attached_child_rotation_y_progress;
-        child_sets_third_mobys[n]->rot.y = FastAddRots(child_sets_third_mobys[n]->rot.y,
-                                                       -(attached_child_rotation_y_degrees_gp * DEG_TO_RAD) * progress);
-        moby_build_matrix(child_sets_third_mobys[n]);
+        FastVecAdd(&building_bridge_third_mobys[n]->pos, &building_bridge_second_mobys[n]->pos, &v);
+        qcopy(&building_bridge_third_mobys[n]->rot, &building_bridge_second_mobys[n]->rot);
+        progress =
+            (n & 1) ? building_bridge_odd_turn_progress : building_bridge_even_attached_child_rotation_y_progress;
+        building_bridge_third_mobys[n]->rot.y =
+            FastAddRots(building_bridge_third_mobys[n]->rot.y,
+                        -(building_bridge_attached_child_rotation_y_degrees * DEG_TO_RAD) * progress);
+        moby_build_matrix(building_bridge_third_mobys[n]);
     }
     /* Two plates from each end meet in the middle, 14 in front of the bridge's moby. */
     for (q = 0; q < 4; q++) {
@@ -2303,16 +2327,16 @@ void update_child_set_poses(void *mv) {
         if (q >= 2) {
             side = 1.0f;
         }
-        distance = (float)(q & 1) * 7.5f + 3.75f + (1.0f - l11_final_child_axis0_spacing_progress) * 13.25f;
+        distance = (float)(q & 1) * 7.5f + 3.75f + (1.0f - building_bridge_final_child_axis0_spacing_progress) * 13.25f;
         if (20.0f < distance) {
             distance = 20.0f;
         }
         distance *= side;
         vec_scale_to_length(&v, &m->rot_row0, distance + 14.0f);
-        v.z = child_sets_slider_height;
-        FastVecAdd(&child_sets_fourth_mobys[q]->pos, &v, &m->pos);
-        qcopy_nc(&child_sets_fourth_mobys[q]->rot, &m->rot);
-        moby_build_matrix(child_sets_fourth_mobys[q]);
+        v.z = building_bridge_slider_height;
+        FastVecAdd(&building_bridge_fourth_mobys[q]->pos, &v, &m->pos);
+        qcopy_nc(&building_bridge_fourth_mobys[q]->rot, &m->rot);
+        moby_build_matrix(building_bridge_fourth_mobys[q]);
     }
 }
 
@@ -2346,10 +2370,10 @@ enum FanBridgeState {
 };
 
 extern void update_child_grid_poses(struct Moby *);
-extern int child_grid_fade_start_word SDATA(child_grid_fade_start_word); /* only written */
-extern float child_grid_camera_accel SDATA(child_grid_camera_accel);
-extern float child_grid_camera_decel SDATA(child_grid_camera_decel);
-extern float child_grid_camera_max_speed SDATA(child_grid_camera_max_speed);
+extern int fan_bridge_cleared_word SDATA(fan_bridge_cleared_word); /* only written */
+extern float fan_bridge_camera_accel SDATA(fan_bridge_camera_accel);
+extern float fan_bridge_camera_decel SDATA(fan_bridge_camera_decel);
+extern float fan_bridge_camera_max_speed SDATA(fan_bridge_camera_max_speed);
 
 /* The fan bridge: waits for its button and shows in a scene how it comes out. When the button was pressed on an
    earlier visit it is out from the start. */
@@ -2382,7 +2406,7 @@ void fan_bridge_update(char *m) {
                     *slot = plate;
                     plate->draw_dist = 64;
                     (*slot)->visible = 1;
-                    (*slot)->spawn_frame = hero->moby->spawn_frame;
+                    (*slot)->light = hero->moby->light;
                     (*slot)->flags = moby->flags;
                     placed = *slot;
                     qcopy(&placed->pos, &moby->pos);
@@ -2398,7 +2422,7 @@ void fan_bridge_update(char *m) {
             if (button->command == BUTTON_PRESSED) {
                 moby->state = FAN_BRIDGE_SCENE_STARTS;
                 vars->fade = -1.0f;
-                child_grid_fade_start_word = 0;
+                fan_bridge_cleared_word = 0;
                 Moby_PlaySound(0, 0, (int)m);
             } else if (button->command == BUTTON_PRESSED_BEFORE) {
                 vars->progress = 1.0f;
@@ -2429,14 +2453,14 @@ void fan_bridge_update(char *m) {
             break;
         case FAN_BRIDGE_TURNS_OUT:
             distance = g_frame_time_sq;
-            accel = child_grid_camera_accel * distance;
-            decel = child_grid_camera_decel * distance;
-            max_speed = child_grid_camera_max_speed * g_frame_time;
+            accel = fan_bridge_camera_accel * distance;
+            decel = fan_bridge_camera_decel * distance;
+            max_speed = fan_bridge_camera_max_speed * g_frame_time;
             vars->last_progress = vars->progress;
             ApproachWithVelocity(&vars->progress, &vars->progress_velocity, 1.0f, accel, decel, max_speed);
             lerp_vector(&pos, &pokitaru_cuboids[vars->first_camera].pos, &pokitaru_cuboids[vars->last_camera].pos,
                         vars->progress);
-            clear_u64_value(&rot);
+            clear_vector(&rot);
             rot.x = FastSubRots(pokitaru_cuboids[vars->last_camera].rot.f[0],
                                 pokitaru_cuboids[vars->first_camera].rot.f[0]) *
                     vars->progress;
@@ -2482,9 +2506,9 @@ void fan_bridge_update(char *m) {
     update_child_grid_poses(moby);
 }
 
-extern float child_grid_row_offset SDATA(child_grid_row_offset); /* 7: from the middle to the fans, along the bridge */
-extern float child_grid_side_offset SDATA(child_grid_side_offset); /* 7: the same to the side */
-extern float child_grid_child_offset SDATA(child_grid_child_offset); /* 10: from the middle of a fan to a plate */
+extern float fan_bridge_row_offset SDATA(fan_bridge_row_offset); /* 7: from the middle to the fans, along the bridge */
+extern float fan_bridge_side_offset SDATA(fan_bridge_side_offset); /* 7: the same to the side */
+extern float fan_bridge_child_offset SDATA(fan_bridge_child_offset); /* 10: from the middle of a fan to a plate */
 
 /* Places the plates for FanBridgeVars.progress. The plates of a fan are 15 degrees apart over a quarter of a circle; a
    fan that is in has all six plates on one place. The first two fans turn by 180 degrees; a plate that is past 45
@@ -2508,8 +2532,8 @@ void update_child_grid_poses(struct Moby *m) {
 
     vars = m->pvars;
     plates = ((FanBridgeVars *)vars)->plates;
-    vec_scale_to_length(&along, &m->rot_row0, (child_grid_row_offset));
-    vec_scale_to_length(&across, &m->rot_row1, (child_grid_side_offset));
+    vec_scale_to_length(&along, &m->rot_row0, (fan_bridge_row_offset));
+    vec_scale_to_length(&across, &m->rot_row1, (fan_bridge_side_offset));
     progress = ((FanBridgeVars *)vars)->progress;
     first_turn = 90.0f - progress * 180.0f;
     if (first_turn < -90.0f) {
@@ -2550,7 +2574,7 @@ void update_child_grid_poses(struct Moby *m) {
             }
             plates[row][col]->rot.z = FastAddRots(plates[row][col]->rot.z, angle);
             euler_rotation_basis(&plates[row][col]->rot_row0, &plates[row][col]->rot);
-            vec_scale_to_length(&v, &plates[row][col]->rot_row1, -(child_grid_child_offset));
+            vec_scale_to_length(&v, &plates[row][col]->rot_row1, -(fan_bridge_child_offset));
             if (row & 1) {
                 FastVecAdd(&v, &v, &across);
             } else {
@@ -2585,25 +2609,25 @@ extern char pokitaru_pool_tile_overflow_msg[];
 #elif defined(VERSION_PAL_V1)
 #define water_tile_places D_E1_L11_001DA640
 #else
-#define water_tile_places pokitaru_pool_tile_tex
+#define water_tile_places pokitaru_pool_tile_places
 #endif
 extern int water_tile_places[][4];
-extern float water_light_heading_reference[];
+extern float pokitaru_directional_lights[];
 extern PoolTile *pokitaru_pool_draw_tiles MACRO_ADDR;
-extern int (*l11_water_tile_binding_record_base)[4] MACRO_ADDR;
+extern int (*pokitaru_pool_draw_places)[4] MACRO_ADDR;
 extern int pokitaru_pool_draw_count MACRO_ADDR;
-extern float pokitaru_pool_draw_fixed_scale MACRO_ADDR;
-extern float pokitaru_pool_draw_max_255 MACRO_ADDR;
-extern float pokitaru_pool_draw_param_48 MACRO_ADDR;
-extern int pokitaru_pool_draw_cleared_word MACRO_ADDR;
+extern float pokitaru_water_fog_far_dist MACRO_ADDR;
+extern float pokitaru_water_fog_near_intensity MACRO_ADDR;
+extern float pokitaru_water_fog_far_intensity MACRO_ADDR;
+extern int pokitaru_water_fog_near_dist MACRO_ADDR;
 /* The colour of what is under water. KEPT: bytes, declared as ints for the same code. */
-extern int pokitaru_water_tint_r MACRO_ADDR;
-extern int pokitaru_water_tint_g MACRO_ADDR;
-extern int pokitaru_water_tint_b MACRO_ADDR;
-extern int pokitaru_water_tint_a MACRO_ADDR;
-extern int pokitaru_water_tint2_r MACRO_ADDR;
-extern int pokitaru_water_tint2_g MACRO_ADDR;
-extern int pokitaru_water_tint2_b MACRO_ADDR;
+extern int pokitaru_underwater_screen_tint_r MACRO_ADDR;
+extern int pokitaru_underwater_screen_tint_g MACRO_ADDR;
+extern int pokitaru_underwater_screen_tint_b MACRO_ADDR;
+extern int pokitaru_underwater_screen_tint_a MACRO_ADDR;
+extern int pokitaru_water_fog_red MACRO_ADDR;
+extern int pokitaru_water_fog_green MACRO_ADDR;
+extern int pokitaru_water_fog_blue MACRO_ADDR;
 extern float pokitaru_camera_pos_z;
 
 extern void render_level_11_water_grids(void);
@@ -2621,13 +2645,13 @@ void water_tile_update(struct Moby *m) {
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
     /* In the sewers. The sea sets the colour for the rest of the level (pokitaru_ocean_update). */
     if (pokitaru_camera_pos_z <= 180.0f) {
-        *(unsigned char *)&pokitaru_water_tint_r = 0;
-        *(unsigned char *)&pokitaru_water_tint_g = 40;
-        *(unsigned char *)&pokitaru_water_tint_b = 48;
-        *(unsigned char *)&pokitaru_water_tint_a = 64;
-        *(unsigned char *)&pokitaru_water_tint2_r = 0;
-        *(unsigned char *)&pokitaru_water_tint2_g = 40;
-        *(unsigned char *)&pokitaru_water_tint2_b = 48;
+        *(unsigned char *)&pokitaru_underwater_screen_tint_r = 0;
+        *(unsigned char *)&pokitaru_underwater_screen_tint_g = 40;
+        *(unsigned char *)&pokitaru_underwater_screen_tint_b = 48;
+        *(unsigned char *)&pokitaru_underwater_screen_tint_a = 64;
+        *(unsigned char *)&pokitaru_water_fog_red = 0;
+        *(unsigned char *)&pokitaru_water_fog_green = 40;
+        *(unsigned char *)&pokitaru_water_fog_blue = 48;
     }
 #endif
     switch (m->state) {
@@ -2661,7 +2685,7 @@ void water_tile_update(struct Moby *m) {
                 look->step_y = 1.0f;
                 look->unk_18 = 0.9f;
                 look->wave_rate = 0.1f;
-                angle = fast_atan2(water_light_heading_reference[4], water_light_heading_reference[5]);
+                angle = fast_atan2(pokitaru_directional_lights[4], pokitaru_directional_lights[5]);
                 look->light_x = FastCos(angle) * 0.57735f;
                 look->light_y = FastSin(angle) * 0.57735f;
                 look->light_z = -0.57735f;
@@ -2670,12 +2694,12 @@ void water_tile_update(struct Moby *m) {
                 look->second_alpha = 28;
                 look->alpha = 64;
                 pokitaru_pool_draw_tiles = WATER_TILES;
-                l11_water_tile_binding_record_base = water_tile_places;
+                pokitaru_pool_draw_places = water_tile_places;
                 pokitaru_pool_draw_count = POKITARU_WATER_TILES;
-                pokitaru_pool_draw_fixed_scale = 32768.0f;
-                pokitaru_pool_draw_max_255 = 255.0f;
-                pokitaru_pool_draw_param_48 = 48.0f;
-                pokitaru_pool_draw_cleared_word = 0;
+                pokitaru_water_fog_far_dist = 32768.0f;
+                pokitaru_water_fog_near_intensity = 255.0f;
+                pokitaru_water_fog_far_intensity = 48.0f;
+                pokitaru_water_fog_near_dist = 0;
             }
             WATER_TILES[vars->tile].x = m->pos.x;
             WATER_TILES[vars->tile].y = m->pos.y;
@@ -2839,7 +2863,7 @@ void sewer_door_update(unsigned char *m) {
             other = (struct Moby *)CreateMoby(MOBY_CLASS_SEWER_DOOR);
             other->visible = 1;
             other->draw_dist = 64;
-            other->spawn_frame = moby->spawn_frame;
+            other->light = moby->light;
             other->flags = moby->flags;
             qcopy(&other->pos, &moby->pos);
             qcopy(&other->rot, &moby->rot);
@@ -2857,7 +2881,7 @@ void sewer_door_update(unsigned char *m) {
             break;
         case SEWER_DOOR_SHUT:
             lock = POKITARU_MOBY(vars->lock);
-            if (lock->oclass == MOBY_CLASS_TRESSPASSER_PAD && lock->state == TRESPASSER_PAD_IS_OPEN) {
+            if (lock->oclass == MOBY_CLASS_TRESPASSER_PAD && lock->state == TRESPASSER_PAD_IS_OPEN) {
                 goto open;
             }
             if (lock->oclass == MOBY_CLASS_FLOOR_BUTTON && lock->command != 0) {
@@ -2932,7 +2956,7 @@ void seesaw_platform_update(struct Moby *m) {
         vars->spin = vars->spin + change;
         if (absolute_float(m->rot.y) > seesaw_slip_angle_deg * DEG_TO_RAD &&
             (u32)g_hero.state.control_mode <= HERO_MODE_RUN) {
-            Hero_TrySetMoveStateL11(HERO_STATE_FALL, 1);
+            l11_HeroEnterMoveState(HERO_STATE_FALL, 1);
         }
     }
     m->rot.y = FastAddRots(m->rot.y, vars->spin);
@@ -2953,8 +2977,8 @@ enum CurvedGateState { CURVED_GATE_STARTS = 0, CURVED_GATE_SHUT = 1, CURVED_GATE
 
 #define CURVED_GATE_ANGLE DEG(60) /* how far it turns */
 
-extern unsigned char menu_item_enabled_79 NOT_SDA; /* gSpecialItems[POKITARU_CURVED_GATE_IS_OPEN] */
-extern int level_frame SDATA(level_frame);
+extern unsigned char special_item_pokitaru_curved_gate_open NOT_SDA; /* gSpecialItems[POKITARU_CURVED_GATE_IS_OPEN] */
+extern int pokitaru_frame_count SDATA(pokitaru_frame_count);
 
 /* The gate turns aside when its lock is pressed. When that is so in the first frames of the level, it was opened on an
    earlier visit and stands open at once. */
@@ -2970,8 +2994,8 @@ void curved_gate_update(char *m) {
             break;
         case CURVED_GATE_SHUT:
             if (is_pack_lock_pressed(&pokitaru_mobys[vars->lock])) {
-                if (level_frame > 10) {
-                    menu_item_enabled_79 = state; /* 1 */
+                if (pokitaru_frame_count > 10) {
+                    special_item_pokitaru_curved_gate_open = state; /* 1 */
                     moby->state = CURVED_GATE_OPENS;
                     Moby_PlaySound(0, 0, (int)moby);
                 } else {
@@ -3256,7 +3280,7 @@ struct Moby *spawn_ship_pickup_child(struct Moby *crate) {
 }
 
 
-extern char owner_linked_moby_hit_fmt[];
+extern char parachute_hit_fmt[];
 
 void func_L11_00311318_r(struct Moby *m, unsigned char *vars, float *health) __asm__("func_L11_00311318");
 
@@ -3270,7 +3294,7 @@ void func_L11_00311318_r(struct Moby *m, unsigned char *vars, float *health) {
     if (m->state != PARACHUTE_GOES) {
         hit = (struct HitMessage *)MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
         if (hit != 0) {
-            STUB_printf(owner_linked_moby_hit_fmt, m->oclass, float_to_double(hit->damage));
+            STUB_printf(parachute_hit_fmt, m->oclass, float_to_double(hit->damage));
         }
         switch (ComputeHitResponse(m, hit, health, 0, &result, 0, 0, HIT_WEIGHT_OF_TARGET)) {
             case HIT_KILLS:
@@ -3369,7 +3393,7 @@ typedef struct PsytcopusVars {
     TargetLock lock; /* 0x0D0 */
     u8 pad_120[16];
     s32 follows_path; /* 0x130 0 in all of the level (measured) */
-    s32 path; /* 0x134 then this one, in l11_paths */
+    s32 path; /* 0x134 then this one, in pokitaru_paths */
     s32 unk_138; /* 0x138 a path too (measured); not read here */
     s32 area_path; /* 0x13C it does not aim at what is outside, and dies when a hit throws it out */
     f32 range; /* 0x140 */
@@ -3410,8 +3434,8 @@ enum PsytcopusAnim {
 extern int truncate_float_to_s32_r2(float) __asm__("func_001FA898");
 extern float SteerAngleWithVelocity_r2(float *p, float a, float *v, float b, float c,
                                        float d) __asm__("func_L00_0025CE58");
-extern float psytcopus_spawn_offset_forward SDATA(psytcopus_spawn_offset_forward); /* 2: to its sphere */
-extern float psytcopus_spawn_offset_up SDATA(psytcopus_spawn_offset_up); /* 1 */
+extern float psytcopus_sphere_offset_forward SDATA(psytcopus_sphere_offset_forward); /* 2: to its sphere */
+extern float psytcopus_sphere_offset_up SDATA(psytcopus_sphere_offset_up); /* 1 */
 
 /* A Psytcopus: stands at its place, turns to the target, and throws an energy sphere at it while it is within 24 and
    on its piece of land. */
@@ -3424,7 +3448,7 @@ void psytcopus_update(Moby *moby) {
     handle_psytcopus_hits(moby);
     target = vars->lock.moby;
     apply_big_head_cheat(2.5f, moby, 0, &vars->head);
-    if (moby->visible != 0 && fast_vec_dist(&moby->pos, camera_pos_b358) < 28.0f) {
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, pokitaru_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 22;
     }
@@ -3442,7 +3466,7 @@ void psytcopus_update(Moby *moby) {
             }
             if (vars->follows_path != 0) {
                 moby->state = PSYTCOPUS_ON_PATH;
-                qcopy(&moby->pos, l11_paths[vars->path]->points);
+                qcopy(&moby->pos, pokitaru_paths[vars->path]->points);
                 break;
             }
             moby->state = PSYTCOPUS_WATCHES;
@@ -3469,9 +3493,9 @@ void psytcopus_update(Moby *moby) {
                 &moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
                 &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360), g_frame_time * DEG(360));
             if (moby_anim_passes_frame(moby, 15.0f)) {
-                vec_scale_to_length(v, &moby->rot_row0, psytcopus_spawn_offset_forward);
+                vec_scale_to_length(v, &moby->rot_row0, psytcopus_sphere_offset_forward);
                 FastVecAdd(v, v, &moby->pos);
-                v[2] = v[2] + psytcopus_spawn_offset_up;
+                v[2] = v[2] + psytcopus_sphere_offset_up;
                 vars->sphere = spawn_energy_sphere(moby, v, 5);
                 break;
             }
@@ -3510,7 +3534,7 @@ void psytcopus_update(Moby *moby) {
         case PSYTCOPUS_IS_HIT:
             moved = step_moby_motion(moby, &vars->knock);
             if (moved & KNOCK_OVER) {
-                LevelPath *area = l11_paths[vars->area_path];
+                LevelPath *area = pokitaru_paths[vars->area_path];
                 if (point_in_path_xy(&moby->pos, area->points, area->count)) {
                     moby->state = PSYTCOPUS_WATCHES;
                     if (moby->next_seq != PSYTCOPUS_ANIM_STAND) {
@@ -3545,7 +3569,10 @@ extern float psytcopus_death_knockback_base_horizontal_speed_gp
     SDATA(psytcopus_death_knockback_base_horizontal_speed_gp);
 
 /* One of the small functions that count as this one (weapon_hud_and_counters.c): it only calls DeleteMoby. */
-extern void call_through_wrapper(struct Moby *);
+/* The level has several functions that only call another one, all with one symbol. The one that this file calls is
+   for DeleteMoby. */
+#define delete_level_moby call_through_wrapper
+extern void delete_level_moby(struct Moby *);
 extern int truncate_float_to_s32_r3(float) __asm__("func_001FA898");
 
 /* The part of each frame that is the same in all states of a Psytcopus: keeps the energy sphere in its hands, takes
@@ -3563,9 +3590,9 @@ void handle_psytcopus_hits(Moby *moby) {
     fast_dec_timer(&vars->hit_timer);
     moby->scale = moby->pclass->scale * psytcopus_scale_factor;
     if (vars->sphere != 0) {
-        vec_scale_to_length(&v, &moby->rot_row0, psytcopus_spawn_offset_forward);
+        vec_scale_to_length(&v, &moby->rot_row0, psytcopus_sphere_offset_forward);
         FastVecAdd(&v, &v, &moby->pos);
-        v.f[2] = v.f[2] + psytcopus_spawn_offset_up;
+        v.f[2] = v.f[2] + psytcopus_sphere_offset_up;
         hold_energy_sphere(vars->sphere, &v);
     }
     damage = 0.0f;
@@ -3605,7 +3632,7 @@ void handle_psytcopus_hits(Moby *moby) {
                 moby->state = PSYTCOPUS_IS_HIT;
                 vars->fade.color[0] = 120;
                 if (vars->sphere != 0) {
-                    call_through_wrapper(vars->sphere);
+                    delete_level_moby(vars->sphere);
                     vars->sphere = 0;
                 }
                 vars->hit_timer = vars->hit_timer + scale_ticks(60);
@@ -3626,7 +3653,7 @@ void handle_psytcopus_hits(Moby *moby) {
                 moby->state = PSYTCOPUS_DIES;
                 vars->fade.color[0] = 240;
                 if (vars->sphere != 0) {
-                    call_through_wrapper(vars->sphere);
+                    delete_level_moby(vars->sphere);
                     vars->sphere = 0;
                 }
                 SetDeathBits(moby, 0, -1);
@@ -3640,8 +3667,8 @@ void handle_psytcopus_hits(Moby *moby) {
     moby->hit_slot = MOBY_NO_HIT;
     StepColorFade(moby, &vars->fade);
     vars->range = 24.0f;
-    if (FindNearestEligibleMoby(24.0f, moby, &vars->lock, 0, 0, l11_paths[vars->area_path]->points,
-                                l11_paths[vars->area_path]->count) != LOCK_NONE) {
+    if (FindNearestEligibleMoby(24.0f, moby, &vars->lock, 0, 0, pokitaru_paths[vars->area_path]->points,
+                                pokitaru_paths[vars->area_path]->count) != LOCK_NONE) {
         if (vars->range < vec_distance_xy(&moby->pos, &vars->lock.pos) ||
             3.0f < absolute_float(moby->pos.z - vars->lock.pos.f[2])) {
             vars->lock.result = LOCK_NONE;

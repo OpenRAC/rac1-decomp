@@ -226,7 +226,7 @@ struct MenuTextItem {
         s32 value; /* page, close value, level or language */
         struct {
             u16 lo; /* action 6: menu_system.action_value */
-            s16 hi; /* action 6: menu_action_messages index, 0 = none */
+            s16 hi; /* action 6: map_point_mobys index, 0 = none */
         } half;
     } param; /* 0x4 */
     s16 subtext; /* 0x8: second line text id, 0 = none */
@@ -465,11 +465,11 @@ struct MenuScreen {
         struct MenuSaveSlotData save; /* saving_data_menu, update_menu_save_at_end */
         struct MenuItemSlotsData slots; /* update_menu_item_slots */
         struct MenuCycleData cycle; /* update_menu_cycle_selection */
-        struct MenuTextListData list; /* draw_menu_text_list, fun_0021abf8 */
-        struct MenuStreamData stream; /* fun_0021fdc8, fun_0021f990 */
-        struct MenuItemPreviewData preview; /* update_item_preview_moby */
-        struct MenuLabelData label; /* fun_0021a328 */
-        struct MenuPromptData prompt; /* draw_prompt_box, fun_00221a48 */
+        struct MenuTextListData list; /* draw_menu_text_list, update_menu_entry_actions */
+        struct MenuStreamData stream; /* update_menu_resource_stream, update_menu_stream_image */
+        struct MenuItemPreviewData preview; /* update_ammo_preview_moby */
+        struct MenuLabelData label; /* draw_menu_label */
+        struct MenuPromptData prompt; /* draw_prompt_box, enter_menu_prompt */
         struct MenuTextBoxData textbox; /* draw_menu_credits, update_menu_credits */
     } data; /* 0x30 */
 };
@@ -576,7 +576,7 @@ struct MenuGridCell {
     s16 frame; /* 0x2: first frame */
     s16 kind; /* 0x4: 0 = item (owned: item_available[id]), else special item (gSpecialItems[id]) */
     s16 id; /* 0x6: item id */
-    s16 stream_entry; /* 0x8: stream entry shown for this cell (fun_0021fdc8) */
+    s16 stream_entry; /* 0x8: stream entry shown for this cell (update_menu_resource_stream) */
 };
 
 typedef struct MenuGridCell MenuGridCell;
@@ -586,7 +586,8 @@ typedef struct PanelMobyPvars {
     Vec4 frame_vectors[4]; /* 0x00..0x40: corner vectors */
     f32 width; /* 0x40 */
     f32 height; /* 0x44 */
-    u8 pad_48[8];
+    s32 noise_active; /* 0x48: the noise shows now (draw_menu_panel_glass) */
+    s32 noise_time; /* 0x4C */
     s32 screen_x; /* 0x50 */
     s32 screen_y; /* 0x54 */
     s32 projected_width; /* 0x58 */

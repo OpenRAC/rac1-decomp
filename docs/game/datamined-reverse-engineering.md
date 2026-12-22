@@ -12,7 +12,7 @@ The addresses are those in the executable. Each level lays the same strings out 
 |---|---|---|
 | `hud.cpp` | `0x0015F7B8` | passed to the allocator with line 277 (`0x115`): the HUD |
 | `loaders.cpp` | `0x0015FC70` | passed to the allocator with line 571 (`0x23B`): loading a level |
-| `map.cpp` | `0x0015FE18` | the map |
+| `map.cpp` | `0x0015FE28` | the map |
 | `/usr/local/989snd/ee/989snd.c` | `0x00153D78` | the sound library ([sound_driver.md](sound_driver.md)) |
 
 There is no such string for the camera. `Camera_CollPrimTest WARNING! - grid out of bounds! (RAR)` at `0x001E7A50` names
@@ -20,7 +20,7 @@ a function of it.
 
 ## 2. States of the memory card menu
 
-The table of names is at `D_001A04C0`, the names at `0x0015FE78` and `0x001E83F0`. In the C they are `enum CardMenuState`
+The table of names is at `0x001A04D0`, the names at `0x0015FE78` and `0x001E83F0`. In the C they are `enum CardMenuState`
 (`include/enums/card_menu.h`); [ui.md](ui.md#the-memory-card) says what each does. The names in the executable:
 
 ```c

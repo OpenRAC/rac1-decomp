@@ -5,8 +5,8 @@
    rest. In a race the rocket launcher stays in hand while there are rockets. The body of hero_switch_item, for every
    level: see hero_features.h. */
     int changed;
-    int flag6;
-    int flag4;
+    int puts_on_mask;       /* the O2 Mask goes on by itself: chosen_items does not change */
+    int puts_on_hydro_pack; /* the same for the Hydro-Pack */
     unsigned char st;
 
     if (i == 0) {
@@ -24,14 +24,14 @@
 #if HERO_HAS_HOVERBOARD
             if (g->state.control_mode != HERO_MODE_HOVERBOARD || g->race_ammo == 0)
 #endif
-                g->force_slot0_item8 = 1;
+                g->force_wrench = 1;
         }
     }
 #if HERO_HAS_HOVERBOARD
     {
         Hero *g = &g_hero;
         if (g->items[0].item_id == ITEM_DEVASTATOR_36 && g->state.control_mode != HERO_MODE_HOVERBOARD) {
-            g->force_slot0_item8 = 1;
+            g->force_wrench = 1;
         }
     }
 #endif
@@ -49,21 +49,21 @@
     {
         Hero *g = &g_hero;
         if (g->item_use_locked != 0 && i == 0) {
-            if (g->force_slot0_item8 == 0 || g->items[0].item_id == ITEM_WRENCH) {
-                g->force_slot0_item8 = 0;
+            if (g->force_wrench == 0 || g->items[0].item_id == ITEM_WRENCH) {
+                g->force_wrench = 0;
                 return;
             }
         }
     }
     changed = 0;
     {
-        if ((g_controller_state.pressed & PAD_SQUARE) || g_hero.force_slot0_item8 != 0) {
+        if ((g_controller_state.pressed & PAD_SQUARE) || g_hero.force_wrench != 0) {
             if (i == 0) {
                 int v;
                 Hero *g = &g_hero;
                 v = g->items[0].item_id;
                 if (v != ITEM_WRENCH) {
-                    if (g->force_slot0_item8 != 0 && v != 0 && v != ITEM_HOLOGUISE) {
+                    if (g->force_wrench != 0 && v != 0 && v != ITEM_HOLOGUISE) {
                         g->saved_item[0] = v;
                     }
                     g_hero.selected_item[i] = ITEM_WRENCH;
@@ -121,7 +121,7 @@
             }
         }
     }
-    flag6 = 0;
+    puts_on_mask = 0;
     if (i == 2) {
         Hero *g = &g_hero;
         Hero *h;
@@ -135,7 +135,7 @@
                     item_available[ITEM_O2_MASK] != 0) {
                     int v;
                     h->pending_item[i] = ITEM_O2_MASK;
-                    flag6 = 1;
+                    puts_on_mask = 1;
                     v = ITEM_SLOT(h, i).item_id;
                     if (v != 0) {
                         h->saved_item[i] = v;
@@ -148,7 +148,7 @@
             g->restore_item[2] = 1;
         }
     }
-    flag4 = 0;
+    puts_on_hydro_pack = 0;
     if (i == 3) {
         Hero *g;
         if (is_hero_in_water_or_dying() || g_hero.state.current == HERO_STATE_WATER_JUMP) {
@@ -158,7 +158,7 @@
                 v = g->items[3].item_id;
                 if (v != ITEM_HYDRO_PACK && item_available[ITEM_HYDRO_PACK] != 0) {
                     g->saved_item[3] = v;
-                    flag4 = 1;
+                    puts_on_hydro_pack = 1;
                     g->pending_item[3] = ITEM_HYDRO_PACK;
                 }
             }
@@ -209,7 +209,7 @@
             if (Hero_CanUseGadget()) {
                 int v;
                 if (g->vehicle_toggle_timer == 0) {
-                    allocate_hero_voice_for_entry(24, 0);
+                    play_hero_sound(24, 0);
                     g->vehicle_toggle_timer = 18;
                     g->scale_sequence_step = 1;
                 }
@@ -217,7 +217,7 @@
                 g->selected_item[i] = *s;
                 v = chosen_item_ids[i];
                 chosen_item_ids[i] = *s;
-                g_game_language[1] = v;
+                quick_swap_item = v;
             }
             g_hero.pending_item[i] = 0;
         }
@@ -239,13 +239,13 @@
                     Hero *h;
                     int u;
                     if (i == 0 && g->pending_item[0] != ITEM_DEVASTATOR_36 && g->items[0].item_id != ITEM_WRENCH) {
-                        g_game_language[1] = chosen_item_ids[0];
+                        quick_swap_item = chosen_item_ids[0];
                     }
                     h = &g_hero;
                     u = h->pending_item[i];
                     h->selected_item[i] = u;
-                    if (u != ITEM_DEVASTATOR_36 && (flag6 == 0 || u != ITEM_O2_MASK) &&
-                        (flag4 == 0 || u != ITEM_HYDRO_PACK)) {
+                    if (u != ITEM_DEVASTATOR_36 && (puts_on_mask == 0 || u != ITEM_O2_MASK) &&
+                        (puts_on_hydro_pack == 0 || u != ITEM_HYDRO_PACK)) {
                         chosen_item_ids[i] = u;
                     }
                     if (i == 0) {
@@ -302,7 +302,7 @@
             char *s = (char *)k + i * sizeof(HeroItemSlot);
             ((Hero *)s)->items[0].thrown = 0;
             k->pending_item[i] = 0;
-            k->force_slot0_item8 = 0;
+            k->force_wrench = 0;
             if (k->hand_anim_slot[0] != 0) {
                 k->hand_anim_slot[0]->releasing = 1;
             }

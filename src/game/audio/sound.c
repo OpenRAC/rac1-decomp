@@ -164,7 +164,7 @@ void initialize_gameplay_sound_system(void) {
 }
 
 extern s32 camera_is_underwater[];
-extern f32 sound_water_height_threshold[];
+extern f32 hero_water_surface_z[];
 extern char camera_rows[] __asm__("D_00187390");
 extern s32 g_game_mode MACRO_ADDR;
 extern s32 boot_level_active MACRO_ADDR;
@@ -198,7 +198,7 @@ typedef struct {
 #define SET_PITCH 8
 #define SET_PITCH_BEND 16
 
-#define PITCH_UNDER_WATER 1524 /* lower: 1524 / 1536 of an octave (assumed) */
+#define PITCH_UNDER_WATER 1524 /* lower: 12 semitones of 127 steps, an octave (assumed) */
 #define VOICE_MIN_VOLUME 32 /* softer sounds do not play */
 #define OCCLUSION_HEARD_HALF 18 /* up to so many blocked tests of 36, a sound keeps its volume */
 
@@ -259,7 +259,7 @@ s32 func_0022DD68_r(void) {
     underwater = camera_is_underwater[0];
     water_height = 0.0f;
     if (underwater != 0) {
-        water_height = sound_water_height_threshold[0];
+        water_height = hero_water_surface_z[0];
     }
     snd_FlushSoundCommands();
 
@@ -469,7 +469,7 @@ s32 func_0022DD68_r(void) {
                 if ((g_game_mode == GAME_MODE_PLAY || g_game_mode == GAME_MODE_CUTSCENE) && boot_level_active == 0) {
                     voice_pool.voices[slot_index].occlusion_history_position =
                         (voice_pool.voices[slot_index].occlusion_history_position + 1) % OCCLUSION_TESTS;
-                    /* Active sources test every other frame; other voices every fourth. */
+                    /* Voices that loop test every other frame, the others every fourth. */
                     {
                         s32 test_now = (slot_index ^ world_update_time) & 1;
                         if (!(voice_pool.voices[slot_index].flags & VOICE_LOOPS)) {
@@ -616,7 +616,7 @@ typedef struct {
 } VoicePositionRecord;
 extern Hero g_hero;
 extern VoicePositionRecord voice_positions[]; /* voice_pool.voices[].position */
-extern u8 voices_bytes[] __asm__("D_0013E6C0"); /* voice_pool.voices */
+extern u8 voice_pool_voices_b[] __asm__("D_0013E6C0"); /* voice_pool.voices */
 
 #define VOICES_FOR_ALL 26 /* the last four are for the hero */
 
@@ -682,7 +682,7 @@ find_free_slot:
     }
     slot = (VoicePoolWindow *)((u8 *)&voice_pool + slot_index * sizeof(SoundVoice));
     slot->voice.definition = definition;
-    slot->voice.source_value = (u16)definition->number;
+    slot->voice.number = (u16)definition->number;
     slot->voice.sound = -1;
     slot->voice.volume = volume;
     slot->voice.moby = 0;
@@ -707,14 +707,15 @@ copy_explicit_position:
     goto calculate_volume;
 clear_position:
     flags |= VOICE_FULL_VOLUME | VOICE_NO_PAN;
-    clear_u64_value(&voice_positions[slot_index].value);
+    clear_vector(&voice_positions[slot_index].value);
 calculate_volume:
     if (flags & VOICE_FULL_VOLUME) {
         goto commit_if_audible;
     }
     volume_offset = slot_index * sizeof(SoundVoice);
-    result = calculate_voice_volume_r((SoundVoice *)(voices_bytes + volume_offset),
-                                      (Vec4f *)(voices_bytes + volume_offset + (int)&((SoundVoice *)0)->position));
+    result =
+        calculate_voice_volume_r((SoundVoice *)(voice_pool_voices_b + volume_offset),
+                                 (Vec4f *)(voice_pool_voices_b + volume_offset + (int)&((SoundVoice *)0)->position));
     goto check_calculated_volume;
 commit_if_audible:
     result = volume;
@@ -778,7 +779,7 @@ int Moby_PlaySound(int sound, int flags, Moby *moby) {
 extern VoiceDefinition *level_sound_defs MACRO_ADDR;
 
 /* As Moby_PlaySound, with one of the sounds that all levels have. */
-int allocate_voice_for_bank_entry(int sound, int flags, Moby *moby) {
+int Moby_PlayCommonSound(int sound, int flags, Moby *moby) {
     int voice;
 
     if (sound >= bank_sound_count) {
@@ -796,7 +797,7 @@ int allocate_voice_for_bank_entry(int sound, int flags, Moby *moby) {
 extern int level_sound_def_count MACRO_ADDR;
 
 /* As Moby_PlaySound, with one of the sounds of this level, which come after those of all levels. */
-int allocate_voice_for_group_entry(int level_sound, int flags, Moby *moby) {
+int Moby_PlayLevelSound(int level_sound, int flags, Moby *moby) {
     int sound;
     int voice;
     VoicePoolRow *row;
@@ -842,7 +843,7 @@ extern s32 snd_FlushSoundCommands_r() __asm__("func_0012DDC0");
 extern s32 snd_StopAllSounds();
 extern s32 snd_release_command_batches_r() __asm__("func_0012EC40");
 
-/* Stops all sounds and frees their voices. Music and speech go on.
+/* Stops all sounds and frees their voices. Music and speech have music_Stop.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/audio/voices/sound_stop_all_sounds.c, sound_stop_all_sounds. */
 void sound_StopAllSounds(void) {

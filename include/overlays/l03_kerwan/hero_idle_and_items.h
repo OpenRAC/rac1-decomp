@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HeroL03_SetMoveState(int, int);
+extern int l03_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L03_KERWAN_HERO_IDLE_AND_ITEMS_H */

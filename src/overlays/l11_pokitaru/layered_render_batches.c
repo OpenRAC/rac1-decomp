@@ -36,12 +36,12 @@ enum PoolTexture {
 };
 
 /* How strong each picture is, 128 is 1 */
-extern int layered_effect_texture_2c_fixed_alpha SDATA(layered_effect_texture_2c_fixed_alpha);
-extern int layered_effect_texture_2a_pair_zero_fixed_alpha SDATA(layered_effect_texture_2a_pair_zero_fixed_alpha);
-extern int layered_effect_texture_2b_fixed_alpha SDATA(layered_effect_texture_2b_fixed_alpha);
-extern int layered_effect_texture_29_fixed_alpha_scale MACRO_ADDR;
-extern int layered_effect_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
-extern int l11_layered_effect_texture_29_distance_fade_alpha MACRO_ADDR;
+extern int green_pool_texture_2c_fixed_alpha SDATA(green_pool_texture_2c_fixed_alpha);
+extern int green_pool_texture_2a_pair_zero_fixed_alpha SDATA(green_pool_texture_2a_pair_zero_fixed_alpha);
+extern int green_pool_texture_2b_fixed_alpha SDATA(green_pool_texture_2b_fixed_alpha);
+extern int green_pool_texture_29_fixed_alpha_scale MACRO_ADDR;
+extern int green_pool_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
+extern int green_pool_texture_29_distance_fade_alpha MACRO_ADDR;
 
 /* Draws the one pool: a draw callback of green_pool_update. */
 void draw_level11_layered_effect_batches(void) {
@@ -49,32 +49,32 @@ void draw_level11_layered_effect_batches(void) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_COLOUR));
-    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2c_fixed_alpha << 32 | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_ALPHA, (long)green_pool_texture_2c_fixed_alpha << 32 | GS_BLEND_MIX);
     emit_level11_layered_effect_batches_with_pair_offset(0);
-    if (*(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha != 0) {
+    if (*(unsigned char *)&green_pool_texture_29_distance_fade_alpha != 0) {
         VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_RIPPLES));
-        VU1_addGSregister(GS_REG_ALPHA, (long)((layered_effect_texture_29_fixed_alpha_scale *
-                                                *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
+        VU1_addGSregister(GS_REG_ALPHA, (long)((green_pool_texture_29_fixed_alpha_scale *
+                                                *(unsigned char *)&green_pool_texture_29_distance_fade_alpha) >>
                                                8)
                                                 << 32 |
                                             GS_BLEND_ADD_FIXED);
         emit_level11_layered_effect_batches_with_pair_offset(1);
-        VU1_addGSregister(GS_REG_ALPHA, (long)((layered_effect_texture_29_fixed_alpha_scale *
-                                                *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha) >>
+        VU1_addGSregister(GS_REG_ALPHA, (long)((green_pool_texture_29_fixed_alpha_scale *
+                                                *(unsigned char *)&green_pool_texture_29_distance_fade_alpha) >>
                                                8)
                                                 << 32 |
                                             GS_BLEND_SUBTRACT_FIXED);
         emit_level11_layered_effect_batches_with_pair_offset(2);
     }
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_SHINE_1));
-    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2a_pair_zero_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)green_pool_texture_2a_pair_zero_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eight_entry_scrolled_texture_batch(0);
-    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2a_pair_one_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)green_pool_texture_2a_pair_one_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eight_entry_scrolled_texture_batch(1);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_SHINE_2));
-    VU1_addGSregister(GS_REG_ALPHA, (long)layered_effect_texture_2b_fixed_alpha << 32 | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, (long)green_pool_texture_2b_fixed_alpha << 32 | GS_BLEND_ADD);
     draw_eleven_entry_scrolled_texture_batch(0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
@@ -94,22 +94,26 @@ typedef struct TextureScroll {
 
 extern int truncate_float_to_s32(float);
 
-extern int layered_effect_half_gray_rgba_tables[];
-extern int layered_effect_half_gray_table_entry_counts[];
-extern int layered_effect_quarter_gray_rgba_tables[];
-extern int layered_effect_quarter_gray_table_entry_counts[];
-extern TextureScroll pokitaru_layered_scroll_entries[] MACRO_ADDR;
+extern int green_pool_half_gray_rgba_tables[];
+extern int green_pool_half_gray_vertex_counts[];
+extern int green_pool_quarter_gray_rgba_tables[];
+extern int green_pool_quarter_gray_vertex_counts[];
+extern TextureScroll green_pool_scroll_entries[] MACRO_ADDR;
 extern char l11_camera[];
-extern TextureScroll pokitaru_layered_uv_scroll[];
-extern TextureScroll pokitaru_layered_wobble_phase[] MACRO_ADDR;
-extern float pokitaru_layered_scroll_entries_b[] MACRO_ADDR;
-extern TextureScroll pokitaru_layered_2b_scroll[] MACRO_ADDR;
-extern float layered_effect_pos_y MACRO_ADDR;
-extern float layered_effect_position_z MACRO_ADDR;
-extern float layered_effect_bounds_radius MACRO_ADDR;
-extern int layered_effect_sine_output_pair[];
-extern int layered_effect_color_tables_initialized SDATA(layered_effect_color_tables_initialized);
-extern float layered_effect_position_x SDATA(layered_effect_position_x);
+extern TextureScroll green_pool_uv_scroll[];
+extern TextureScroll green_pool_wobble_phase[] MACRO_ADDR;
+extern float green_pool_scroll_entries_b[] MACRO_ADDR;
+extern TextureScroll green_pool_2b_scroll[] MACRO_ADDR;
+/* Each of the two mobys has its own functions for its scrolls. They have the same code with other tables, so the
+   project gives them one symbol: advance_scroll_offsets for the ripples, and these two for the pictures that shine. */
+#define advance_shine_1_scroll advance_scroll_entry
+#define advance_shine_2_scroll advance_scroll_entry
+extern float green_pool_center_y MACRO_ADDR;
+extern float green_pool_center_z MACRO_ADDR;
+extern float green_pool_bounds_radius MACRO_ADDR;
+extern int green_pool_sine_output_pair[];
+extern int green_pool_color_tables_initialized SDATA(green_pool_color_tables_initialized);
+extern float green_pool_center_x SDATA(green_pool_center_x);
 
 enum PoolState { WATER_STARTS = 0, WATER_MOVES = 1 };
 
@@ -128,115 +132,112 @@ void green_pool_update(Moby *moby) {
 
     switch (moby->state) {
         case WATER_STARTS:
-            if (layered_effect_color_tables_initialized == 0) {
-                scale_rgba_tables(&pokitaru_layered_mesh_colors, 4, &pokitaru_layered_mesh_vertex_counts, 0.7f, 1.0f,
-                                  0.9f, 0.5f, 1);
-                scale_rgba_tables(layered_effect_half_gray_rgba_tables, 11, layered_effect_half_gray_table_entry_counts,
-                                  0.5f, 0.5f, 0.5f, 1.0f, 1);
-                scale_rgba_tables(layered_effect_quarter_gray_rgba_tables, 8,
-                                  layered_effect_quarter_gray_table_entry_counts, 0.25f, 0.25f, 0.25f, 0.7f, 1);
-                layered_effect_color_tables_initialized = 1;
+            if (green_pool_color_tables_initialized == 0) {
+                scale_rgba_tables(&green_pool_mesh_colors, 4, &green_pool_mesh_vertex_counts, 0.7f, 1.0f, 0.9f, 0.5f,
+                                  1);
+                scale_rgba_tables(green_pool_half_gray_rgba_tables, 11, green_pool_half_gray_vertex_counts, 0.5f, 0.5f,
+                                  0.5f, 1.0f, 1);
+                scale_rgba_tables(green_pool_quarter_gray_rgba_tables, 8, green_pool_quarter_gray_vertex_counts, 0.25f,
+                                  0.25f, 0.25f, 0.7f, 1);
+                green_pool_color_tables_initialized = 1;
             }
             moby->state = WATER_MOVES;
             for (i = 0; i < SCROLLS; i++) {
-                pokitaru_layered_uv_scroll[i].x = 0.0f;
-                pokitaru_layered_uv_scroll[i].y = 0.0f;
-                pokitaru_layered_wobble_phase[0].x = 0.0f;
-                pokitaru_layered_wobble_phase[0].y = 0.0f;
+                green_pool_uv_scroll[i].x = 0.0f;
+                green_pool_uv_scroll[i].y = 0.0f;
+                green_pool_wobble_phase[0].x = 0.0f;
+                green_pool_wobble_phase[0].y = 0.0f;
             }
             for (i = 0; i < SHINE_SCROLLS; i++) {
-                pokitaru_layered_scroll_entries[i].x = 0.0f;
-                pokitaru_layered_scroll_entries_b[i * 2] = i * 0.4f;
+                green_pool_scroll_entries[i].x = 0.0f;
+                green_pool_scroll_entries_b[i * 2] = i * 0.4f;
             }
             for (i = 0; i < 1; i++) {
-                pokitaru_layered_2b_scroll[i].x = 0.0f;
-                pokitaru_layered_2b_scroll[i].y = i * 0.4f;
+                green_pool_2b_scroll[i].x = 0.0f;
+                green_pool_2b_scroll[i].y = i * 0.4f;
             }
             break;
         case WATER_MOVES:
             camera = (CameraSystem *)l11_camera;
             if (camera->pos.f[2] < SEWERS_TOP_Z)
                 break;
-            bounds[0] = layered_effect_position_x;
-            bounds[1] = layered_effect_pos_y;
-            bounds[2] = layered_effect_position_z;
-            bounds[3] = layered_effect_bounds_radius;
+            bounds[0] = green_pool_center_x;
+            bounds[1] = green_pool_center_y;
+            bounds[2] = green_pool_center_z;
+            bounds[3] = green_pool_bounds_radius;
             if (FastBSphereCheck((char *)bounds, 1000.0f) < 0)
                 break;
             if (!(camera->pos.f[2] > ABOVE_SEWERS_Z))
                 break;
-            to_camera[0] = layered_effect_position_x;
-            to_camera[1] = layered_effect_pos_y;
-            to_camera[2] = layered_effect_position_z;
+            to_camera[0] = green_pool_center_x;
+            to_camera[1] = green_pool_center_y;
+            to_camera[2] = green_pool_center_z;
             to_camera[3] = 1.0f;
             FastVecSub(to_camera, &camera->pos, to_camera);
             distance = FastVecLength(to_camera);
             if (distance <= POOL_RIPPLES_END) {
                 advance_scroll_offsets(0);
-                advance_wrapped_sine_pair(layered_effect_sine_output_pair, 0.52f, 0.62f, 0.06f,
-                                          pokitaru_layered_wobble_phase);
+                advance_wrapped_sine_pair(green_pool_sine_output_pair, 0.52f, 0.62f, 0.06f, green_pool_wobble_phase);
                 advance_scroll_offsets(2);
                 if (distance < POOL_RIPPLES_FULL) {
-                    *(unsigned char *)&l11_layered_effect_texture_29_distance_fade_alpha = 255;
+                    *(unsigned char *)&green_pool_texture_29_distance_fade_alpha = 255;
                 } else if (distance < POOL_RIPPLES_END) {
-                    *(char *)&l11_layered_effect_texture_29_distance_fade_alpha = truncate_float_to_s32(
+                    *(char *)&green_pool_texture_29_distance_fade_alpha = truncate_float_to_s32(
                         (1.0f - (distance - POOL_RIPPLES_FULL) / (POOL_RIPPLES_END - POOL_RIPPLES_FULL)) * 255.0f);
                 } else {
-                    *(char *)&l11_layered_effect_texture_29_distance_fade_alpha = 0;
+                    *(char *)&green_pool_texture_29_distance_fade_alpha = 0;
                 }
             }
-            /* Twice, so scroll 0 moves twice as fast as its rate says; scroll 1 moves once. */
-            advance_scroll_entry(0);
-            advance_scroll_entry(0);
-            advance_scroll_entry(1);
+            advance_shine_2_scroll(0);
+            advance_shine_1_scroll(0);
+            advance_shine_1_scroll(1);
             AddDrawCallback(draw_level11_layered_effect_batches, moby);
             break;
     }
 }
 
-extern char l11_distance_faded_effect_uv_offsets[];
-extern int render_batch_pair_sources[];
-extern int distance_faded_effect_batch_vertex_counts[];
-extern int render_batch_triplet_sources[];
-extern int distance_faded_effect_batch_color_tables[];
+extern char green_falls_uv_offsets[];
+extern int green_falls_batch_uv_tables[];
+extern int green_falls_batch_vertex_counts[];
+extern int green_falls_batch_position_tables[];
+extern int green_falls_batch_color_tables[];
 
 /* Draws all strips of the pools and falls, with the texture that is set moved by scroll `scroll`. */
 void emit_render_batches_with_pair_offset(int scroll) {
     int i;
     for (i = 0; i < 17; i++) {
-        add_uv_scroll_offset(pokitaru_faded_scrolled_uvs, render_batch_pair_sources[i],
-                             distance_faded_effect_batch_vertex_counts[i],
-                             l11_distance_faded_effect_uv_offsets + scroll * 8);
-        draw_env_overlay_mesh(distance_faded_effect_batch_vertex_counts[i], render_batch_triplet_sources[i],
-                              distance_faded_effect_batch_color_tables[i], pokitaru_faded_scrolled_uvs, 1);
+        add_uv_scroll_offset(green_falls_scrolled_uvs, green_falls_batch_uv_tables[i],
+                             green_falls_batch_vertex_counts[i], green_falls_uv_offsets + scroll * 8);
+        draw_env_overlay_mesh(green_falls_batch_vertex_counts[i], green_falls_batch_position_tables[i],
+                              green_falls_batch_color_tables[i], green_falls_scrolled_uvs, 1);
     }
 }
 
-extern int oil_tanker_render_batch_pair_sources[];
-extern int oil_tanker_render_batch_vertex_counts[];
-extern int oil_tanker_render_batch_triplet_sources[];
-extern int oil_tanker_render_batch_color_tables[];
-extern TextureScroll pokitaru_faded_scroll_entries[] MACRO_ADDR;
+extern int green_falls_texture_2a_batch_uv_tables[];
+extern int green_falls_texture_2a_batch_vertex_counts[];
+extern int green_falls_texture_2a_batch_position_tables[];
+extern int green_falls_texture_2a_batch_color_tables[];
+extern TextureScroll green_falls_scroll_entries[] MACRO_ADDR;
 
 /* As emit_render_batches_with_pair_offset, with the meshes for the first shining picture (these tables have nothing to
    do with the oil tankers). */
 void emit_oil_tanker_render_batches_with_pair_offset(int scroll) {
     int i;
     for (i = 0; i < 9; i++) {
-        add_uv_scroll_offset(pokitaru_faded_scrolled_uvs, oil_tanker_render_batch_pair_sources[i],
-                             oil_tanker_render_batch_vertex_counts[i], &pokitaru_faded_scroll_entries[scroll]);
-        draw_env_overlay_mesh(oil_tanker_render_batch_vertex_counts[i], oil_tanker_render_batch_triplet_sources[i],
-                              oil_tanker_render_batch_color_tables[i], pokitaru_faded_scrolled_uvs, 1);
+        add_uv_scroll_offset(green_falls_scrolled_uvs, green_falls_texture_2a_batch_uv_tables[i],
+                             green_falls_texture_2a_batch_vertex_counts[i], &green_falls_scroll_entries[scroll]);
+        draw_env_overlay_mesh(green_falls_texture_2a_batch_vertex_counts[i],
+                              green_falls_texture_2a_batch_position_tables[i],
+                              green_falls_texture_2a_batch_color_tables[i], green_falls_scrolled_uvs, 1);
     }
 }
 
-extern int distance_faded_effect_fade_alpha MACRO_ADDR;
-extern int distance_faded_effect_texture_29_fixed_alpha_scale MACRO_ADDR;
-extern int distance_faded_effect_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
-extern int distance_faded_effect_texture_2c_fixed_alpha_gp SDATA(distance_faded_effect_texture_2c_fixed_alpha_gp);
-extern int distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp
-    SDATA(distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp);
-extern int distance_faded_effect_texture_2b_fixed_alpha_gp SDATA(distance_faded_effect_texture_2b_fixed_alpha_gp);
+extern int green_falls_fade_alpha MACRO_ADDR;
+extern int green_falls_texture_29_fixed_alpha_scale MACRO_ADDR;
+extern int green_falls_texture_2a_pair_one_fixed_alpha MACRO_ADDR;
+extern int green_falls_texture_2c_fixed_alpha SDATA(green_falls_texture_2c_fixed_alpha);
+extern int green_falls_texture_2a_pair_zero_fixed_alpha SDATA(green_falls_texture_2a_pair_zero_fixed_alpha);
+extern int green_falls_texture_2b_fixed_alpha SDATA(green_falls_texture_2b_fixed_alpha);
 
 /* Of MOBY_CLASS_DISTANCE_FADED_EFFECT_1919 */
 typedef struct PoolFallsVars {
@@ -253,7 +254,7 @@ void draw_level11_distance_faded_effect_batches(Moby *m) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     camera = l11_camera;
     if (((CameraSystem *)camera)->pos.f[2] > 255.0f ||
         is_point_in_cuboid(&((CameraSystem *)camera)->pos, vars->cuboids[0]) ||
@@ -263,45 +264,44 @@ void draw_level11_distance_faded_effect_batches(Moby *m) {
     }
     if (inside) {
         VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_COLOUR));
-        VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2c_fixed_alpha_gp << 32) | GS_BLEND_MIX);
+        VU1_addGSregister(GS_REG_ALPHA, ((long)green_falls_texture_2c_fixed_alpha << 32) | GS_BLEND_MIX);
         emit_render_batches_with_pair_offset(0);
     }
-    if (*(unsigned char *)&distance_faded_effect_fade_alpha != 0 && inside) {
+    if (*(unsigned char *)&green_falls_fade_alpha != 0 && inside) {
         VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_RIPPLES));
-        VU1_addGSregister(GS_REG_ALPHA, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
-                                                 *(unsigned char *)&distance_faded_effect_fade_alpha) >>
-                                                8)
-                                         << 32) |
-                                            GS_BLEND_ADD_FIXED);
+        VU1_addGSregister(
+            GS_REG_ALPHA,
+            ((long)((green_falls_texture_29_fixed_alpha_scale * *(unsigned char *)&green_falls_fade_alpha) >> 8)
+             << 32) |
+                GS_BLEND_ADD_FIXED);
         emit_render_batches_with_pair_offset(1);
-        VU1_addGSregister(GS_REG_ALPHA, ((long)((distance_faded_effect_texture_29_fixed_alpha_scale *
-                                                 *(unsigned char *)&distance_faded_effect_fade_alpha) >>
-                                                8)
-                                         << 32) |
-                                            GS_BLEND_SUBTRACT_FIXED);
+        VU1_addGSregister(
+            GS_REG_ALPHA,
+            ((long)((green_falls_texture_29_fixed_alpha_scale * *(unsigned char *)&green_falls_fade_alpha) >> 8)
+             << 32) |
+                GS_BLEND_SUBTRACT_FIXED);
         emit_render_batches_with_pair_offset(2);
     }
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_SHINE_1));
-    VU1_addGSregister(GS_REG_ALPHA,
-                      ((long)distance_faded_effect_texture_2a_pair_zero_fixed_alpha_gp << 32) | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, ((long)green_falls_texture_2a_pair_zero_fixed_alpha << 32) | GS_BLEND_ADD);
     emit_oil_tanker_render_batches_with_pair_offset(0);
-    VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2a_pair_one_fixed_alpha << 32) | GS_BLEND_ADD);
+    VU1_addGSregister(GS_REG_ALPHA, ((long)green_falls_texture_2a_pair_one_fixed_alpha << 32) | GS_BLEND_ADD);
     emit_oil_tanker_render_batches_with_pair_offset(1);
     if (inside) {
         VU1_addGSregister(GS_REG_TEX0, GetEffectTex(WATER_TEXTURE_SHINE_2));
-        VU1_addGSregister(GS_REG_ALPHA, ((long)distance_faded_effect_texture_2b_fixed_alpha_gp << 32) | GS_BLEND_ADD);
+        VU1_addGSregister(GS_REG_ALPHA, ((long)green_falls_texture_2b_fixed_alpha << 32) | GS_BLEND_ADD);
         queue_oil_tanker_front_texture_2b_batches(0);
     }
 }
-extern TextureScroll distance_faded_effect_sine_phases[] MACRO_ADDR;
-extern float pokitaru_faded_scroll_entries_b[] MACRO_ADDR;
-extern TextureScroll pokitaru_faded_2b_scroll[] MACRO_ADDR;
-extern float distance_faded_effect_position_y MACRO_ADDR;
-extern float distance_faded_effect_position_z MACRO_ADDR;
-extern float distance_faded_effect_bounds_radius MACRO_ADDR;
-extern int distance_faded_effect_sine_output_pair[];
-extern int distance_faded_effect_color_tables_initialized SDATA(distance_faded_effect_color_tables_initialized);
-extern float distance_faded_effect_position_x SDATA(distance_faded_effect_position_x);
+extern TextureScroll green_falls_sine_phases[] MACRO_ADDR;
+extern float green_falls_scroll_entries_b[] MACRO_ADDR;
+extern TextureScroll green_falls_2b_scroll[] MACRO_ADDR;
+extern float green_falls_center_y MACRO_ADDR;
+extern float green_falls_center_z MACRO_ADDR;
+extern float green_falls_bounds_radius MACRO_ADDR;
+extern int green_falls_sine_output_pair[];
+extern int green_falls_color_tables_initialized SDATA(green_falls_color_tables_initialized);
+extern float green_falls_center_x SDATA(green_falls_center_x);
 
 #define FALLS_RIPPLES_FULL 80.0f
 #define FALLS_RIPPLES_END 100.0f
@@ -317,65 +317,65 @@ void green_falls_update(Moby *moby) {
 
     switch (moby->state) {
         case WATER_STARTS:
-            if (distance_faded_effect_color_tables_initialized == 0) {
-                scale_rgba_tables(distance_faded_effect_batch_color_tables, 17,
-                                  distance_faded_effect_batch_vertex_counts, 0.7f, 1.0f, 0.9f, 0.5f, 1);
-                scale_rgba_tables(oil_tanker_front_texture_2b_batch_color_tables, 5,
-                                  oil_tanker_front_texture_2b_batch_vertex_counts, 0.5f, 0.5f, 0.5f, 1.0f, 1);
-                scale_rgba_tables(oil_tanker_render_batch_color_tables, 9, oil_tanker_render_batch_vertex_counts, 0.25f,
-                                  0.25f, 0.25f, 0.7f, 1);
-                distance_faded_effect_color_tables_initialized = 1;
+            if (green_falls_color_tables_initialized == 0) {
+                scale_rgba_tables(green_falls_batch_color_tables, 17, green_falls_batch_vertex_counts, 0.7f, 1.0f, 0.9f,
+                                  0.5f, 1);
+                scale_rgba_tables(green_falls_texture_2b_batch_color_tables, 5,
+                                  green_falls_texture_2b_batch_vertex_counts, 0.5f, 0.5f, 0.5f, 1.0f, 1);
+                scale_rgba_tables(green_falls_texture_2a_batch_color_tables, 9,
+                                  green_falls_texture_2a_batch_vertex_counts, 0.25f, 0.25f, 0.25f, 0.7f, 1);
+                green_falls_color_tables_initialized = 1;
             }
             moby->state = WATER_MOVES;
             for (i = 0; i < SCROLLS; i++) {
-                ((TextureScroll *)l11_distance_faded_effect_uv_offsets)[i].x = 0.0f;
-                ((TextureScroll *)l11_distance_faded_effect_uv_offsets)[i].y = 0.0f;
-                distance_faded_effect_sine_phases[0].x = 0.0f;
-                distance_faded_effect_sine_phases[0].y = 0.0f;
+                ((TextureScroll *)green_falls_uv_offsets)[i].x = 0.0f;
+                ((TextureScroll *)green_falls_uv_offsets)[i].y = 0.0f;
+                green_falls_sine_phases[0].x = 0.0f;
+                green_falls_sine_phases[0].y = 0.0f;
             }
             for (i = 0; i < SHINE_SCROLLS; i++) {
-                pokitaru_faded_scroll_entries[i].x = 0.0f;
-                pokitaru_faded_scroll_entries_b[i * 2] = i * 0.4f;
+                green_falls_scroll_entries[i].x = 0.0f;
+                green_falls_scroll_entries_b[i * 2] = i * 0.4f;
             }
             for (i = 0; i < 1; i++) {
-                pokitaru_faded_2b_scroll[i].x = 0.0f;
-                pokitaru_faded_2b_scroll[i].y = i * 0.4f;
+                green_falls_2b_scroll[i].x = 0.0f;
+                green_falls_2b_scroll[i].y = i * 0.4f;
             }
             break;
         case WATER_MOVES:
             camera = (CameraSystem *)l11_camera;
             if (!(camera->pos.f[2] < SEWERS_TOP_Z)) {
-                bounds[0] = distance_faded_effect_position_x;
-                bounds[1] = distance_faded_effect_position_y;
-                bounds[2] = distance_faded_effect_position_z;
-                bounds[3] = distance_faded_effect_bounds_radius;
+                bounds[0] = green_falls_center_x;
+                bounds[1] = green_falls_center_y;
+                bounds[2] = green_falls_center_z;
+                bounds[3] = green_falls_bounds_radius;
                 if (FastBSphereCheck((char *)bounds, 1000.0f) >= 0) {
                     if (camera->pos.f[2] > ABOVE_SEWERS_Z) {
-                        to_camera[0] = distance_faded_effect_position_x;
-                        to_camera[1] = distance_faded_effect_position_y;
-                        to_camera[2] = distance_faded_effect_position_z;
+                        to_camera[0] = green_falls_center_x;
+                        to_camera[1] = green_falls_center_y;
+                        to_camera[2] = green_falls_center_z;
                         to_camera[3] = 1.0f;
                         FastVecSub(to_camera, &camera->pos, to_camera);
                         distance = FastVecLength(to_camera);
                         if (distance <= FALLS_RIPPLES_END) {
                             advance_scroll_offsets(0);
-                            advance_wrapped_sine_pair(distance_faded_effect_sine_output_pair, 0.52f, 0.62f, 0.06f,
-                                                      distance_faded_effect_sine_phases);
+                            advance_wrapped_sine_pair(green_falls_sine_output_pair, 0.52f, 0.62f, 0.06f,
+                                                      green_falls_sine_phases);
                             advance_scroll_offsets(2);
                             if (distance < FALLS_RIPPLES_FULL) {
-                                *(unsigned char *)&distance_faded_effect_fade_alpha = 255;
+                                *(unsigned char *)&green_falls_fade_alpha = 255;
                             } else if (distance < FALLS_RIPPLES_END) {
-                                *(char *)&distance_faded_effect_fade_alpha =
+                                *(char *)&green_falls_fade_alpha =
                                     truncate_float_to_s32((1.0f - (distance - FALLS_RIPPLES_FULL) /
                                                                       (FALLS_RIPPLES_END - FALLS_RIPPLES_FULL)) *
                                                           255.0f);
                             } else {
-                                *(char *)&distance_faded_effect_fade_alpha = 0;
+                                *(char *)&green_falls_fade_alpha = 0;
                             }
                         }
-                        advance_scroll_entry(0);
-                        advance_scroll_entry(0);
-                        advance_scroll_entry(1);
+                        advance_shine_2_scroll(0);
+                        advance_shine_1_scroll(0);
+                        advance_shine_1_scroll(1);
                         AddDrawCallback((void (*)(void))draw_level11_distance_faded_effect_batches, moby);
                     }
                 }

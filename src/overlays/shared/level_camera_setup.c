@@ -58,7 +58,7 @@ void setup_level_cameras(void) {
     vec_scale_to_length(up, &hero->moby->rot_row2, 1.0f);
     qcopy(&cameras2->follow.up_target, up);
     qcopy(&cameras2->follow.up_target_prev, up);
-    clear_u64_value(cameras2->follow.up_vel);
+    clear_vector(cameras2->follow.up_vel);
     qcopy(&cameras2->follow.hero_prev, &hero->motion.pos);
     {
         float yaw = hero->motion.rot.f[2];

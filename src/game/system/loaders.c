@@ -219,7 +219,7 @@ extern EffectTexture effect_texture_definitions[];
 extern short log2dim_s(int) __asm__("func_001F9968");
 
 /* Makes a short row for each texture of the effects. Adapted from Lombyte's project (GPL-3.0) for PAL. */
-void unpack_point_records(int *rows, int count) {
+void unpack_effect_texture_rows(int *rows, int count) {
     int palette;
     int image;
     int width;
@@ -311,7 +311,6 @@ extern char hud_bank5_stash_comment[];
 
 /* Loads the pictures of the HUD. Bank 0 goes to the memory of the GS, 1 stays in the main memory, and 2, 3 and 4 are
    kept packed until something needs them.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: ui/hud/load_hud_banks.c, load_hud_banks.
    Adapted from Lombyte's project (GPL-3.0) for PAL: ui/hud/load_hud_banks.c, load_hud_banks. */
 void LoadHudBanks(void) {
     CommonArchive *archive;
@@ -448,8 +447,6 @@ extern u64 alternate_special_material_template_r[3] __asm__("D_0019E7D8");
 
 /* Writes the registers for a texture: TEX1, CLAMP, TEX0 and MIPTBP1, each with a word between that stays as it is.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/rendering/build_indexed_resident_render_packet.c, build_indexed_resident_render_packet.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/rendering/build_indexed_resident_render_packet.c, build_indexed_resident_render_packet. */
 void build_indexed_resident_render_packet(u64 *packet, LevelTexture *row, s32 lod_constant, s32 filter, s32 clamp_x,
                                           s32 clamp_y, s32 texture) {
@@ -534,7 +531,7 @@ extern long alternate_special_material_template[];
 #define DUMMY_TEX0 0x80000004CC007FFBL /* 8 by 8 pixels at the end of the memory */
 
 /* As build_indexed_resident_render_packet, for a texture that has its registers ready (resident_material_templates):
-   only the filter of TEX1 changes.
+   of TEX1 only the number of levels comes from there, and CLAMP is made here.
    KEPT: the templates are read before the test of the number. */
 void SetUpVisGifViewer(long *packet, int lod_constant, int filter, int clamp_x, int clamp_y, int texture) {
     long tex0 = resident_material_templates[texture * 3];
@@ -635,7 +632,7 @@ void upload_texture_images(int data, int count, LevelImage *list) {
 }
 
 /* Makes the offsets in an animation of a class into addresses. */
-void relocate_asset_entry_pointers(MobyClass *pclass, int number) {
+void relocate_moby_sequence(MobyClass *pclass, int number) {
     AnimSeq *seq;
     int *frame;
     int i;
@@ -844,7 +841,7 @@ void register_moby_class(void *pclass, int textures, int class_textures, int ocl
         assign_moby_class_data(oclass);
         resident_moby_class_count = resident_moby_class_count + 1;
     } else {
-        resident_class_original_field_2c[slot] = ((MobyClassFile *)pclass)->callbacks;
+        resident_class_file_callbacks[slot] = ((MobyClassFile *)pclass)->callbacks;
         assign_moby_class_data(oclass);
         resident_moby_class_count = resident_moby_class_count + 1;
         prepare_resident_class_render_data(pclass, textures, class_textures, oclass);
@@ -1039,8 +1036,6 @@ extern s32 truncate_float_to_s32(f32);
 /* Puts a class of shrubs in the next free slot: its offsets become addresses, and its textures become registers of
    the GS. Its flat picture may be a texture too, or it takes the last of the templates.
    Adapted from Lombyte's project (GPL-3.0): src/rendering/register_shrub_render_class.c, register_shrub_render_class
-   (US 0x203B08).
-   Adapted from Lombyte's project (GPL-3.0): src/rendering/register_shrub_render_class.c, register_shrub_render_class
    (US 0x203B08). */
 void register_shrub_render_class(ShrubClass *shrub, LevelTexture *textures, MapQuad *class_textures, FlatPicture *flat,
                                  s32 class_id) {
@@ -1071,13 +1066,13 @@ void register_shrub_render_class(ShrubClass *shrub, LevelTexture *textures, MapQ
 
     packed_flat = (FlatPicturePacket *)shrub->flat_picture;
     if (packed_flat != 0) {
-        s32 clamp_x;
-        s32 clamp_y;
+        s32 lod_constant;
+        s32 filter;
 
         flat_packet = (FlatPicturePacket *)((s32)packed_flat + (s32)shrub);
         shrub->flat_picture = (f32 *)flat_packet;
-        clamp_x = flat_packet->tex1.parts[0];
-        clamp_y = flat_packet->tex1.parts[1];
+        lod_constant = flat_packet->tex1.parts[0];
+        filter = flat_packet->tex1.parts[1];
         if (flat != 0) {
             s32 width_units[4];
             s32 width_log2;
@@ -1111,7 +1106,7 @@ void register_shrub_render_class(ShrubClass *shrub, LevelTexture *textures, MapQ
             level_block_2 = flat->level_blocks[1] + first_block;
             level_block_3 = flat->level_blocks[2] + first_block;
             flat_packet->tex1.value =
-                (s64)(((u64)(level_count - 1) << 2) | ((u64)1 << 5) | ((u64)clamp_y << 6)) | ((s64)clamp_x << 32);
+                (s64)(((u64)(level_count - 1) << 2) | ((u64)1 << 5) | ((u64)filter << 6)) | ((s64)lod_constant << 32);
             flat_packet->tex0.value =
                 (s64)((u64)((s64)block | ((s64)width_units[0] << 14) | ((s64)GS_PIXELS_8 << 20) |
                             ((s64)width_log2 << 26)) |
@@ -1138,8 +1133,8 @@ void register_shrub_render_class(ShrubClass *shrub, LevelTexture *textures, MapQ
             template_slot = template_index * 3;
             template_tex1 = resident_material_templates_r[template_slot + 1];
             template_mip = resident_material_templates_r[template_slot + 2];
-            filter_bits = ((u64)clamp_y << 6) | GS_TEX1_SMOOTH_NEAR;
-            tex1 = (template_tex1 & GS_TEX1_LEVELS) | filter_bits | ((u64)clamp_x << 32);
+            filter_bits = ((u64)filter << 6) | GS_TEX1_SMOOTH_NEAR;
+            tex1 = (template_tex1 & GS_TEX1_LEVELS) | filter_bits | ((u64)lod_constant << 32);
             flat_packet->tex0.value = template_tex0;
             flat_packet->miptbp1 = template_mip;
             flat_packet->tex1.value = tex1;
@@ -1266,7 +1261,7 @@ typedef struct TfragTexturePacket {
     s32 pad40[4]; /* 0x40, then ALPHA */
 } TfragTexturePacket;
 
-/* The low half of a row. */
+/* A register of the GS in a list: its value and its number. */
 typedef struct PacketRow {
     long value;
     long reg;
@@ -1362,7 +1357,7 @@ extern int submit_audio_stream_io_request(int, int, int);
 
 #define LEVEL_CHUNK_OFFSET 96 /* where the file starts behind level_root; the first word says so */
 
-/* Starts to read a file that is needed while a level loads, to the end of the memory. */
+/* Starts to read the file that comes in place of a level when space_load_level is below 0, to the end of the memory. */
 int load_level_chunk_from_disc(void) {
     DiscTable *files = &disc_table;
     int size = ((files->level_chunk.size << SECTOR_LOG2) + LEVEL_CHUNK_OFFSET + 4087) & ~4095U;
@@ -1384,15 +1379,15 @@ extern u8 memory_end[] __asm__("D_1FF8000");
 extern void store_handle_callback();
 
 extern void snd_StopAllSounds();
-extern s32 Stream_SubmitRead_r(void *, u32, u32) __asm__("func_002175C8");
+extern s32 submit_audio_stream_io_request_r(void *, u32, u32) __asm__("func_002175C8");
 
 extern s32 sce_cd_get_error_r() __asm__("func_00121930");
 
 /* One step of the load of a level (enum LevelLoadStage); returns 1 when all is there. It never waits, so that the
-   flight goes on. After an error, or when the disc does not answer for 12 seconds, the disc turns slower and the
-   last file is read again. The files go to the end of the memory, and the program of the new level unpacks them.
+   flight goes on. After an error, or when a read takes more than 720 frames (12 seconds at 60 Hz), the disc turns
+   slower and the last file is read again. The files go to the end of the memory, and the program of the new level
+   unpacks them.
    The sounds of the new level take the place of the old ones.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/state/fun_00204428.c, service_level_archive_load. */
 s32 service_level_archive_load(void) {
     s32 stage;
@@ -1402,7 +1397,7 @@ s32 service_level_archive_load(void) {
     s32 bytes;
     s32 level_sectors;
     s32 common_sectors;
-    u8 *sound;
+    u8 *gameplay;
     u8 *level;
     u8 *common_start;
     s32 level_index;
@@ -1416,7 +1411,7 @@ s32 service_level_archive_load(void) {
                 cd_read_slowdown_applied = cd_read_spindle_speed;
                 retry_stage = level_archive_load_state.stage - 1;
                 cd_read_spindle_speed = 0;
-                if ((u16)retry_stage <= LEVEL_LOAD_SOUND) {
+                if ((u16)retry_stage <= LEVEL_LOAD_GAMEPLAY) {
                     level_archive_load_state.stage = retry_stage;
                 }
                 sce_cd_break();
@@ -1429,7 +1424,7 @@ s32 service_level_archive_load(void) {
             cd_read_slowdown_applied = 1;
             retry_stage = level_archive_load_state.stage - 1;
             cd_read_spindle_speed = 0;
-            if ((u16)retry_stage <= LEVEL_LOAD_SOUND) {
+            if ((u16)retry_stage <= LEVEL_LOAD_GAMEPLAY) {
                 level_archive_load_state.stage = retry_stage;
             }
         }
@@ -1438,36 +1433,38 @@ s32 service_level_archive_load(void) {
     switch (stage) {
         case LEVEL_LOAD_COMMON:
             if (pal_mode != 0) {
-                bytes = SECTOR_BYTES(disc_table.sound_archive_alt.size);
+                bytes = SECTOR_BYTES(disc_table.gameplay_archive_alt.size);
             } else {
-                bytes = SECTOR_BYTES(disc_table.sound_archive.size);
+                bytes = SECTOR_BYTES(disc_table.gameplay_archive.size);
             }
             level_sectors = disc_table.level_archives[level_index].size;
-            sound = memory_end - bytes;
+            gameplay = memory_end - bytes;
             bytes = SECTOR_BYTES(level_sectors);
-            level = sound - bytes;
+            level = gameplay - bytes;
             common_sectors = disc_table.shared_archive.size;
             bytes = SECTOR_BYTES(common_sectors);
             common_start = level - bytes;
             common_sector = disc_table.shared_archive.sector;
             level_archive_load_state.level = level;
-            level_archive_load_state.sound = sound;
+            level_archive_load_state.gameplay = gameplay;
             level_archive_load_state.shared = (CommonArchive *)common_start;
-            Stream_SubmitRead_r(common_start, common_sector, common_sectors);
+            submit_audio_stream_io_request_r(common_start, common_sector, common_sectors);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
         case LEVEL_LOAD_LEVEL:
-            Stream_SubmitRead_r(level_archive_load_state.level, disc_table.level_archives[level_index].sector,
-                                disc_table.level_archives[level_index].size);
+            submit_audio_stream_io_request_r(level_archive_load_state.level,
+                                             disc_table.level_archives[level_index].sector,
+                                             disc_table.level_archives[level_index].size);
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
-        case LEVEL_LOAD_SOUND:
+        case LEVEL_LOAD_GAMEPLAY:
             if (pal_mode != 0) {
-                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table.sound_archive_alt.sector,
-                                    disc_table.sound_archive_alt.size);
+                submit_audio_stream_io_request_r(level_archive_load_state.gameplay,
+                                                 disc_table.gameplay_archive_alt.sector,
+                                                 disc_table.gameplay_archive_alt.size);
             } else {
-                Stream_SubmitRead_r(level_archive_load_state.sound, disc_table.sound_archive.sector,
-                                    disc_table.sound_archive.size);
+                submit_audio_stream_io_request_r(level_archive_load_state.gameplay, disc_table.gameplay_archive.sector,
+                                                 disc_table.gameplay_archive.size);
             }
             level_archive_load_state.stage = level_archive_load_state.stage + 1;
             break;
@@ -1535,7 +1532,7 @@ typedef struct SceneChunkFile {
     int actors[1]; /* 0x14 SceneActor */
 } SceneChunkFile;
 
-/* An actor: its class, its places (three for each half frame), and an animation. */
+/* An actor: its class, its places (one for every second frame), and an animation. */
 typedef struct SceneActor {
     int oclass; /* 0x00 */
     int unk_04[2]; /* 0x04 from the disc; nothing reads them */
@@ -1606,9 +1603,9 @@ void update_world_object_animation(void *unused) {
             moby->lod_dist = 255;
             moby->collision = 0;
             if (g_hero.moby == 0) {
-                moby->spawn_frame = 0x38383800000000;
+                moby->light = 0x38383800000000;
             } else {
-                moby->spawn_frame = g_hero.moby->spawn_frame;
+                moby->light = g_hero.moby->light;
             }
             if (moby->pclass->metal_part_count) {
                 moby->metal_dist = 24;
@@ -1706,7 +1703,7 @@ void select_world_object_resource_tables(int oclass, int buffer) {
     slot = resident_class_slot_by_id[oclass];
     classes = moby_class_resources;
     classes[slot] = pclass;
-    resident_class_original_field_2c[slot] = pclass->callbacks;
+    resident_class_file_callbacks[slot] = pclass->callbacks;
     ((void (*)(void *, void *, void *, int))prepare_resident_class_render_data)(
         pclass, resident_indexed_textures, class_material_maps[active_class_resource_index], oclass);
     resource = active_class_resource_index;

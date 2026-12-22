@@ -84,6 +84,8 @@
 #include "structs/moby_ride.h"
 #include "structs/path.h"
 #include "enums/ground_type.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
 
 extern Hero g_hero;
 extern unsigned char saved_mission_state[]; /* 16 missions for each level */
@@ -294,7 +296,7 @@ void kill_hero_in_rail_electricity(Moby *moby) {
         hit.damage = 100.0f;
         hit.has_push = 1;
         hit.source = moby;
-        clear_u64_value(&hit);
+        clear_vector(&hit);
         hit.push.f[2] = 1.0f;
         hit.push.f[3] = HIT_PUSH_MARK;
         hit.kind = HIT_KIND_FIRE;
@@ -336,8 +338,8 @@ typedef char swing_shuttle_vars_size[(0x220 == sizeof(SwingShuttleVars)) ? 1 : -
 #define SHUTTLE_PLACES_TARGET 12345
 #define SHUTTLE_SLOW_SPEED 0.005f /* per frame; it is not scaled for 50 Hz, like the normal speed */
 
-extern LevelPath *l14_paths[];
-extern char shuttle_missing_target_error_format[];
+extern LevelPath *oltanis_paths[];
+extern char swing_shuttle_no_target_msg[];
 extern struct Moby *oltanis_mobys MACRO_ADDR;
 extern s32 swing_shuttle_slow_down_ticks MACRO_ADDR; /* 60 ticks */
 extern s32 swing_shuttle_speed_up_ticks MACRO_ADDR; /* 90 ticks */
@@ -386,13 +388,13 @@ void swing_shuttle_update_l14(struct Moby *m) {
     qcopy(&old_pos, &m->pos);
     qcopy(&old_rot, &m->rot);
     if (m->state == PATH_FOLLOWER_STARTS) {
-        qcopy(&m->pos, &l14_paths[vars->follow.walk.path_number]->points[0]);
+        qcopy(&m->pos, &oltanis_paths[vars->follow.walk.path_number]->points[0]);
         vars->rotor_angle = 0.0f;
         vars->voice = -1;
         vars->unk_206 = 0;
         AttachManipulator(m, 0, &vars->rotor);
         if (vars->target == -1) {
-            STUB_printf(shuttle_missing_target_error_format, (s16)m->save_id);
+            STUB_printf(swing_shuttle_no_target_msg, (s16)m->save_id);
             DeleteMoby(m);
             return;
         }
@@ -501,7 +503,7 @@ extern LevelCuboid *l14_cuboids MACRO_ADDR;
 extern int wind_push_fade_ticks SDATA(wind_push_fade_ticks); /* 30 ticks */
 extern float wind_drift_speed SDATA(wind_drift_speed); /* 20 metres per second */
 
-/* Wind: pushes the hero while he is in the air, or slides on ice, and has no Magneboots on. The push grows over
+/* Wind: pushes the hero while they are in the air, or slide on ice, and have no Magneboots on. The push grows over
    rise_ticks and ends over 30 ticks; 15 on normal ground or with the Magneboots. */
 void wind_control_update(Moby *m) {
     WindVars *vars = (WindVars *)m->pvars;
@@ -593,8 +595,8 @@ extern float wind_spark_size_max SDATA(wind_spark_size_max);
 /* Puts one dot of dust at the end of fx_area where the wind comes from, at a random place across it. It lives as long
    as it needs for the whole way.
    BUG: area_length is the whole length, and it starts that far from the middle and flies twice as far. Half of its
-   way is before the area and after it. (At 50 Hz it ends a sixth sooner: the speed is already per 1/50 second, and
-   scale_ticks shortens the life once more.)
+   way is before the area and after it. (At 50 Hz it flies only five sixths of that: the speed is already per 1/50
+   second, so the life is right without scale_ticks, which makes it shorter.)
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l14/gameplay/entities/002df080.c, FUN_L14_002eb388. */
 void initialize_wind_spark(struct Moby *m, int i, void *dir) {
@@ -696,7 +698,7 @@ void update_wind_sparks(struct Moby *m) {
         alpha++;
         i++;
     } while (i < WIND_SPARKS);
-    AddDrawCallback(draw_wind_sparks, m);
+    add_late_draw_callback(draw_wind_sparks, m);
 }
 
 #define TEX_WIND_SPARK 48
@@ -761,7 +763,7 @@ void draw_wind_sparks(struct Moby *m) {
 typedef struct PathMineVars {
     MobyBlocks blocks; /* 0x00 */
     MobyTargetInfo info; /* 0x20 */
-    s32 path; /* 0x60 row of l14_paths */
+    s32 path; /* 0x60 row of oltanis_paths */
     s32 point; /* 0x64 the piece of the path it is on */
     f32 point_distance; /* 0x68 on that piece */
     f32 direction; /* 0x6C 1 or -1, at random */
@@ -774,8 +776,8 @@ typedef char path_mine_vars_size[(0x90 == sizeof(PathMineVars)) ? 1 : -1];
 
 enum PathMineState { PATH_MINE_SETS_UP = 0, PATH_MINE_MOVES = 1 };
 
-extern char mine_missing_path_error_format[];
-extern char mine_empty_path_error_format[];
+extern char path_mine_no_path_msg[];
+extern char path_mine_empty_path_msg[];
 extern f32 path_mine_speed SDATA(path_mine_speed); /* 6 metres per second */
 extern f32 path_mine_glow_rate SDATA(path_mine_glow_rate); /* 3 degrees per frame */
 
@@ -798,13 +800,13 @@ void looping_path_mine_update(struct Moby *m) {
     switch (m->state) {
         case PATH_MINE_SETS_UP:
             if (vars->path == -1) {
-                STUB_printf(mine_missing_path_error_format, (s16)m->save_id);
+                STUB_printf(path_mine_no_path_msg, (s16)m->save_id);
                 DeleteMoby(m);
                 return;
             }
-            path = l14_paths[vars->path];
+            path = oltanis_paths[vars->path];
             if (path->count == 0) {
-                STUB_printf(mine_empty_path_error_format, (s16)m->save_id);
+                STUB_printf(path_mine_empty_path_msg, (s16)m->save_id);
                 DeleteMoby(m);
                 return;
             }
@@ -820,11 +822,11 @@ void looping_path_mine_update(struct Moby *m) {
             vars->spin[0] = random_float_between(DEG(3), DEG(6));
             vars->spin[1] = random_float_between(DEG(2), DEG(4));
             vars->spin[2] = random_float_between(DEG(1), DEG(2));
-            clear_u64_value(vars->velocity);
+            clear_vector(vars->velocity);
             vars->glow_phase = randf_sym(0.0f, DEG(180));
             break;
         case PATH_MINE_MOVES:
-            sample_path(l14_paths[vars->path], target, &vars->point, &vars->point_distance, 1,
+            sample_path(oltanis_paths[vars->path], target, &vars->point, &vars->point_distance, 1,
                         path_mine_speed * g_frame_time * vars->direction);
             Spring(&m->pos.x, &vars->velocity[0], target[0], 0.02f, 0.2f, 0.0f);
             Spring(&m->pos.y, &vars->velocity[1], target[1], 0.02f, 0.2f, 0.0f);
@@ -833,7 +835,7 @@ void looping_path_mine_update(struct Moby *m) {
             ComputeHitResponse(m, hit, &vars->info, 0, &response, 0, 0, 4);
             if ((response >= 2 && hit != 0 && ((Moby *)hit->source)->oclass != MOBY_CLASS_PATH_MINE) ||
                 g_hero.coll_hit_moby == (u8 *)m) {
-                clear_u64_value(&push);
+                clear_vector(&push);
                 Moby_PlaySound(0, 0, m);
                 if (g_hero.coll_hit_moby == (u8 *)m)
                     spawn_explosion(m, &push, &m->pos, 3.0f, 1.0f, 10, 20, 60, 3.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1,
@@ -863,12 +865,12 @@ typedef struct FlyingBoltVars {
     Vec4 velocity; /* 0x00 per frame */
     Vec4 origin; /* 0x10 */
     struct Moby *owner; /* 0x20 it does not hit this one */
-    s32 hits_mobys; /* 0x24 0: it only hits the level (assumed) */
+    s32 hits_level; /* 0x24 0: it only hits mobys (COLL_NO_LEVEL); 1 in the only call */
     u8 pad_28[8];
 } FlyingBoltVars;
 
 /* Creates a bolt at `pos` that flies with `velocity`; returns it, or 0. */
-char *spawn_flying_bolt(void *pos, float *velocity, int owner, int hits_mobys) {
+char *spawn_flying_bolt(void *pos, float *velocity, int owner, int hits_level) {
     Moby *m = CreateMoby(MOBY_CLASS_TURRET_BOLT);
     if (m) {
         FlyingBoltVars *vars;
@@ -885,15 +887,15 @@ char *spawn_flying_bolt(void *pos, float *velocity, int owner, int hits_mobys) {
         MobyBlendAnimation(m, 1, 0, scale_ticks(5));
         m->flags = 0x8 /* not known */ | MOBY_FADES;
         *(int *)&vars->owner = owner;
-        vars->hits_mobys = hits_mobys;
+        vars->hits_level = hits_level;
         m->alpha = 16;
         moby_build_matrix(m);
     }
     return m;
 }
 
-/* KEPT: the name InitDirectionalHitQuery is another address in this level's copy. */
-extern void InitDirectionalHitQuery_v(void *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
+/* KEPT: the name make_hit_descriptor is another address in this level's copy. */
+extern void make_hit_descriptor_v(void *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
 
 /* What the last collision test hit. */
 extern struct {
@@ -902,9 +904,9 @@ extern struct {
     u8 pad1C[4];
     Vec4 pos;
 } oltanis_coll_hit;
-extern char bolt_impact_reflection_normal[];
+extern char oltanis_coll_hit_normal[];
 
-/* A random vector, a little longer than `spark`, whose length for this frame is `speed`. */
+/* `dir` becomes `spark` plus the old `dir`, which is cut first to `k` times the length of `spark`. */
 #define SET_SPARK(k)                                              \
     vec_scale_to_length(&dir, &dir, FastVecLength(&spark) * (k)); \
     FastVecAdd(&dir, &spark, &dir)
@@ -937,10 +939,10 @@ void flying_bolt_update(struct Moby *m) {
     vec_set_length_xy(&push, &push, 1.0f);
     tries = 0;
     push.f[2] = 1.0f;
-    InitDirectionalHitQuery_v(&sent_hit, m, HIT_FROM_MOBY | HIT_HURTS_HERO, &push, 1.0f);
+    make_hit_descriptor_v(&sent_hit, m, HIT_FROM_MOBY | HIT_HURTS_HERO, &push, 1.0f);
     sent_hit.kind = HIT_KIND_SHOT;
     sent_hit.strength = 1;
-    mask = vars->hits_mobys == 0;
+    mask = vars->hits_level == 0;
     if (vec_distance_xy(&m->pos, &vars->origin) > 30.0f) {
         if (m->visible != 0) {
             for (i = 0; i < 3; i++) {
@@ -975,7 +977,7 @@ void flying_bolt_update(struct Moby *m) {
                 spark.f[1] = random_float_between(-1.0f, 1.0f);
                 spark.f[2] = random_float_between(-1.0f, 1.0f);
                 dir.q = spark.q;
-                reflect_vector(&spark, &vars->velocity, bolt_impact_reflection_normal);
+                reflect_vector(&spark, &vars->velocity, oltanis_coll_hit_normal);
                 SET_SPARK(0.5f);
                 vec_scale_to_length(&dir, &dir, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
                 spawn_fading_particle((char *)&m->pos, (char *)&dir, 0x7F2F4F6F,
@@ -1013,13 +1015,13 @@ enum LightningState {
 
 extern int g_current_level_index MACRO_ADDR;
 extern int oltanis_game_mode MACRO_ADDR;
-extern LevelState oltanis_collected_flags_base;
+extern LevelState oltanis_checkpoint_level_state;
 
 extern int lightning_arc_interval_remaining_frames_gp SDATA(lightning_arc_interval_remaining_frames_gp);
 extern int lightning_arc_interval_frames_gp SDATA(lightning_arc_interval_frames_gp); /* 180 ticks */
 extern int lightning_arc_initialized_gp SDATA(lightning_arc_initialized_gp); /* 0: the next one gets a new form */
 extern float lightning_displaced_endpoint_z_setting_gp SDATA(lightning_displaced_endpoint_z_setting_gp); /* 350 */
-extern float lightning_visibility_test_point_w_gp SDATA(lightning_visibility_test_point_w_gp); /* radius: 10 */
+extern float lightning_visibility_radius_gp SDATA(lightning_visibility_radius_gp); /* radius: 10 */
 extern float lightning_visibility_test_z_offset_gp SDATA(lightning_visibility_test_z_offset_gp); /* 10 */
 extern int lightning_arc_remaining_frames MACRO_ADDR;
 extern float lightning_arc_start_pos[] MACRO_ADDR; /* the point of the path; the flash is drawn from the other end */
@@ -1068,13 +1070,13 @@ void path_lightning_controller_update(Moby *m) {
     if (fast_dec_timer(&lightning_arc_interval_remaining_frames_gp) == 0)
         return;
     if (lightning_arc_initialized_gp == 0) {
-        LevelPath *path = l14_paths[vars->path];
+        LevelPath *path = oltanis_paths[vars->path];
         int i;
         int count = 0;
         for (i = 0; i < path->count && count < 5; i++) {
             qcopy(sphere, &path->points[i]);
             sphere[2] += lightning_visibility_test_z_offset_gp;
-            sphere[3] = lightning_visibility_test_point_w_gp;
+            sphere[3] = lightning_visibility_radius_gp;
             if (FastBSphereCheck(sphere, 255.0f) > 0) {
                 seen[count++] = i;
             }
@@ -1107,7 +1109,7 @@ extern int lightning_branch_starts[] MACRO_ADDR; /* the point of the main flash 
 /* The age of each point in frames; below 0 it is not there yet. KEPT: unsigned here, signed in
    draw_branched_lightning_arc: the code is lhu and lh. */
 extern unsigned short lightning_main_arc_point_ages[LIGHTNING_POINTS];
-extern unsigned short lightning_branch_point_timers[LIGHTNING_BRANCHES][LIGHTNING_BRANCH_POINTS];
+extern unsigned short lightning_branch_point_ages[LIGHTNING_BRANCHES][LIGHTNING_BRANCH_POINTS];
 
 extern int lightning_grow_ticks SDATA(lightning_grow_ticks); /* 10 until it reaches the ground */
 extern int lightning_arc_life_min SDATA(lightning_arc_life_min); /* 56 to 90 ticks in all */
@@ -1129,10 +1131,11 @@ extern char *lightning_arc_owner_moby MACRO_ADDR;
 void spawn_lightning_arc_particle_pairs(float *pos, int n);
 void draw_branched_lightning_arc();
 
-/* Lightning. The first time (lightning_arc_initialized_gp 0) it makes up the form: 40 points on the way down that
-   move 0 to 3 to one side at each step, and three branches of 16 pieces that begin at point 5 to 22 and go to the left
-   and the right in turn. Then, in each frame, the points get older; when it has grown, there is thunder, it flickers
-   once and fades out, and while it is bright, three pairs of sparks fly up from the ground in each frame. */
+/* Lightning. The first time (lightning_arc_initialized_gp 0) it makes up the form: 40 points on the way down that move
+   0 to 3 to one side at each step, and three branches of 16 pieces that begin at point 5 to 22 and go to the left and
+   the right in turn. Then, in each frame, the points get older; when it has grown, there is thunder, it flickers once
+   (if it lives longer than 60 ticks) and fades out, and while it is bright, three pairs of sparks fly up from the
+   ground in each frame. */
 void update_branched_lightning_arc(char *owner) {
     Vec4f delta;
     float length;
@@ -1189,7 +1192,7 @@ void update_branched_lightning_arc(char *owner) {
             int start = random_int_between(5, 22);
             int m;
             float (*pieces)[4] = lightning_branch_points[j];
-            u16 *ages = lightning_branch_point_timers[j];
+            u16 *ages = lightning_branch_point_ages[j];
             branch_starts[j] = start;
             ages[0] = lightning_main_arc_point_ages[start];
             pieces[0][0] = 0.0f;
@@ -1212,7 +1215,7 @@ void update_branched_lightning_arc(char *owner) {
                 }
                 lightning_branch_points[j][m][0] = piece * FastCos(angle);
                 lightning_branch_points[j][m][2] = piece * FastSin(angle);
-                lightning_branch_point_timers[j][m] = lightning_main_arc_point_ages[branch_starts[j] + m];
+                lightning_branch_point_ages[j][m] = lightning_main_arc_point_ages[branch_starts[j] + m];
             }
             side = -side;
         }
@@ -1235,9 +1238,9 @@ void update_branched_lightning_arc(char *owner) {
         scale_ticks(lightning_grow_ticks);
         for (j = 0; j < LIGHTNING_BRANCHES; j++) {
             for (n = 0; n < LIGHTNING_BRANCH_POINTS; n++) {
-                s16 new_age = ++lightning_branch_point_timers[j][n];
+                s16 new_age = ++lightning_branch_point_ages[j][n];
                 if (scale_ticks(lightning_grow_ticks) < new_age) {
-                    lightning_branch_point_timers[j][n] = scale_ticks(lightning_grow_ticks);
+                    lightning_branch_point_ages[j][n] = scale_ticks(lightning_grow_ticks);
                 }
             }
         }
@@ -1261,7 +1264,7 @@ void update_branched_lightning_arc(char *owner) {
                                                                     lightning_arc_inverse_fade_duration * -255.0f +
                                                                 255.0f);
             if (lightning_arc_sound_pending != 0) {
-                allocate_voice_for_group_entry(0, 0, owner);
+                Moby_PlayLevelSound(0, 0, owner);
                 lightning_arc_sound_pending = 0;
             }
             if (lightning_arc_alpha_fade[0] < 50) {
@@ -1270,7 +1273,7 @@ void update_branched_lightning_arc(char *owner) {
         } else {
             lightning_arc_alpha_fade[0] = 0;
         }
-        AddDrawCallback(draw_branched_lightning_arc, (struct Moby *)owner);
+        add_late_draw_callback(draw_branched_lightning_arc, (struct Moby *)owner);
     }
 }
 /* ABGR without alpha */
@@ -1410,7 +1413,7 @@ void draw_branched_lightning_arc(void) {
     qcopy(&to_world[2], &flash_to_world[2]);
     for (j = 0; j < LIGHTNING_BRANCHES; j++) {
         float grown;
-        short *all_ages = (short *)lightning_branch_point_timers;
+        short *all_ages = (short *)lightning_branch_point_ages;
         QuadCorner *all_pieces = lightning_branch_points;
         QuadCorner *first_piece;
 
@@ -1490,7 +1493,7 @@ void draw_branched_lightning_arc(void) {
 
 extern float lightning_arc_particle_speed_range_start_gp SDATA(lightning_arc_particle_speed_range_start_gp); /* 0.05 */
 extern float lightning_arc_particle_speed_range_end_gp SDATA(lightning_arc_particle_speed_range_end_gp); /* 0.5 */
-extern float lightning_spark_vel_scale SDATA(lightning_spark_vel_scale); /* how much they fall each frame */
+extern float lightning_spark_gravity SDATA(lightning_spark_gravity); /* how much they fall each frame */
 extern float lightning_arc_particle_scale_range_start_gp SDATA(lightning_arc_particle_scale_range_start_gp); /* 5 */
 extern float lightning_arc_particle_scale_range_end_gp SDATA(lightning_arc_particle_scale_range_end_gp); /* 20 */
 
@@ -1522,13 +1525,13 @@ void spawn_lightning_arc_particle_pairs(float *pos, int count) {
             pos[2] += randf_sym(0.0f, 0.15f);
             life = scale_ticks(60);
             particle = spawn_flare_particle(pos, life, size * 0.1f, size, 0x7F7F2020, 0, spin, velocity,
-                                            lightning_spark_vel_scale);
+                                            lightning_spark_gravity);
             if (particle != 0) {
                 particle->draw_range = truncate_float_to_s32(4.0f) + 112;
             }
             spin = -spin;
             particle = spawn_flare_particle(pos, scale_ticks(60), size * 0.07f, size * 0.7f, 0x7F7F7F7F, 1, spin,
-                                            velocity, lightning_spark_vel_scale);
+                                            velocity, lightning_spark_gravity);
             if (particle != 0) {
                 particle->draw_range = truncate_float_to_s32(4.0f) + 112;
             }
@@ -1543,7 +1546,7 @@ typedef struct CityLiftVars {
     MobyBlocks blocks; /* 0x000 */
     MobyTargetInfo info; /* 0x020 */
     MobyRide ride; /* 0x060 */
-    s32 city_path; /* 0x0A0 row of l14_paths */
+    s32 city_path; /* 0x0A0 row of oltanis_paths */
     s32 point; /* 0x0A4 the piece of the path it is on */
     f32 point_distance; /* 0x0A8 on that piece */
     f32 direction; /* 0x0AC 1 up, or at the top; -1 down, or at the bottom */
@@ -1565,11 +1568,11 @@ typedef struct CityLiftVars {
     s32 city_cuboid; /* 0x11C */
     s32 qwark_cuboid; /* 0x120 */
     s16 goes_to_qwark; /* 0x124 up from the bottom: the hero knows Qwark's place but has not bought the PDA */
-    s16 pitch; /* 0x126 of its sound, while it stops */
-    f32 pitch_velocity; /* 0x128 */
+    s16 volume; /* 0x126 of its sound, while it stops */
+    f32 volume_velocity; /* 0x128 */
     s32 voice; /* 0x12C -1 none */
-    s32 loop_pitch; /* 0x130 below 0: the default */
-    s32 clunk_pitch; /* 0x134 of the sound when the hero steps on it */
+    s32 loop_volume; /* 0x130 below 0: not set yet */
+    s32 clunk_volume; /* 0x134 of the sound when the hero steps on it */
     f32 glow_phase; /* 0x138 */
     u8 pad_13C[4];
 } CityLiftVars;
@@ -1609,13 +1612,11 @@ extern s32 level_moby_killed[][64]; /* a bit for each save id */
 #define MISSION_STATE(mission) saved_mission_state[(mission) + (g_current_level_index << 4)]
 #define KILLED_BITS_OF(id) (*(int *)((char *)level_moby_killed + (((id) >> 5) * 4 + (g_current_level_index << 8))))
 #define KILLED_BITS(save_id) KILLED_BITS_OF((short)(save_id))
-extern int path_mover_ride_sound_default_pitch;
-extern int path_mover_loop_sound_default_pitch;
 extern char *g_hero_ground_moby;
 
-/* Lift: takes the hero up or down when he steps on it, and waits where he is.
+/* Lift: takes the hero up or down when they step on it, and waits where they are.
    - Up it goes to the upper city, or to Qwark while goes_to_qwark is set.
-   - It glows while the hero is near, and brighter during the ride. Its sound goes down in pitch while it stops.
+   - It glows while the hero is near, and brighter during the ride. Its sound gets softer while it stops.
    - The hero cannot walk off during the ride (lay_city_lift_rail_path).
    Once the hero has ridden it up to Qwark, the first ride down ends at once: Moby.command is still
    LIFT_WAY_QWARK_FROM_TOP, so the block at the start puts it back to the top. When the hero steps off and on again, it
@@ -1631,13 +1632,13 @@ void city_lift_update(Moby *moby) {
     char old_pos[16];
     char old_rot[16];
     char step[16];
-    float pitch;
+    float volume;
 
     vars = (CityLiftVars *)moby->pvars;
     if (moby->state != CITY_LIFT_SETS_UP) {
         if (moby->command == LIFT_WAY_QWARK_FROM_TOP) {
             if (vars->direction < 0.0f) {
-                path = l14_paths[vars->qwark_path];
+                path = oltanis_paths[vars->qwark_path];
                 vars->direction = -vars->direction;
                 vars->point = LAST_PIECE(path);
                 vars->point_distance = path->points[vars->point].w;
@@ -1653,13 +1654,13 @@ void city_lift_update(Moby *moby) {
             moby->state = CITY_LIFT_WAITS;
             moby->command = LIFT_WAY_CITY;
             init_city_lift_paths(moby);
-            qcopy(&moby->pos, &l14_paths[vars->city_path]->points[0]);
+            qcopy(&moby->pos, &oltanis_paths[vars->city_path]->points[0]);
             qcopy(&moby->rot, vars->bottom_rot);
             {
                 /* Killed means here: the hero has bought the PDA (send_city_lift_to_city_for_good). */
                 unsigned short save_id = moby->save_id;
                 int id = (short)save_id;
-                if (oltanis_collected_flags_base.collected[id]) {
+                if (oltanis_checkpoint_level_state.collected[id]) {
                     vars->goes_to_qwark = 0;
                 } else if (((KILLED_BITS_OF(id) >> (save_id & 0x1F)) ^ 1) & 1) {
                     if (MISSION_STATE(vars->qwark_mission) != MISSION_DONE) {
@@ -1674,8 +1675,8 @@ void city_lift_update(Moby *moby) {
             moby->update_dist = 255;
             moby->glow_color = 0x80303030;
             vars->voice = -1;
-            vars->loop_pitch = -1;
-            vars->clunk_pitch = -1;
+            vars->loop_volume = -1;
+            vars->clunk_volume = -1;
             vars->glow_phase = 0.0f;
             break;
         case CITY_LIFT_WAITS:
@@ -1692,19 +1693,19 @@ void city_lift_update(Moby *moby) {
             cuboid = vars->city_cuboid;
             if (cuboid >= 0 && is_point_in_cuboid(hero_pos, cuboid) != 0) {
                 moby->command = LIFT_WAY_CITY;
-                vars->point = LAST_PIECE(l14_paths[vars->city_path]);
-                vars->point_distance = l14_paths[vars->city_path]->points[vars->point].w;
+                vars->point = LAST_PIECE(oltanis_paths[vars->city_path]);
+                vars->point_distance = oltanis_paths[vars->city_path]->points[vars->point].w;
                 vars->direction = 1.0f;
             }
             cuboid = vars->qwark_cuboid;
             if (cuboid >= 0 && is_point_in_cuboid(hero_pos, cuboid) != 0) {
                 moby->command = LIFT_WAY_QWARK;
-                vars->point = LAST_PIECE(l14_paths[vars->qwark_path]);
-                vars->point_distance = l14_paths[vars->qwark_path]->points[vars->point].w;
+                vars->point = LAST_PIECE(oltanis_paths[vars->qwark_path]);
+                vars->point_distance = oltanis_paths[vars->qwark_path]->points[vars->point].w;
                 vars->direction = 1.0f;
             }
             if (g_hero.ground_moby == moby && g_hero.frames_off_ground.s == 0) {
-                /* Not when he stands on it with his head down. US and PAL v1.00 do not look at that. */
+                /* Not when they stand on it with their head down. US and PAL v1.00 do not look at that. */
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
                 if (0.0f < FastVecDot(&moby->rot_row2, &g_hero.moby->rot_row2))
 #endif
@@ -1713,10 +1714,12 @@ void city_lift_update(Moby *moby) {
                     if (value < 1.0f) {
                         voice = Moby_PlaySound(1, 0, (int)moby);
                         if (voice >= 0) {
-                            if (vars->clunk_pitch < 0) {
-                                vars->clunk_pitch = path_mover_ride_sound_default_pitch;
+                            if (vars->clunk_volume < 0) {
+                                /* BUG: the volume that voice 1 has now, whatever it plays, and further down that
+                                   of voice 0. Sounds 1 and 0 of the moby are meant (assumed). */
+                                vars->clunk_volume = VOICE_ROW(1)->volume;
                             }
-                            Sound_SetPitchBend(voice, vars->clunk_pitch);
+                            Sound_SetVolume(voice, vars->clunk_volume);
                         }
                         direction = vars->direction;
                         if (direction == -1.0f) {
@@ -1736,18 +1739,18 @@ void city_lift_update(Moby *moby) {
         case CITY_LIFT_RIDES:
             if (voice_is_playing(moby, vars->voice) == 0) {
                 vars->voice = Moby_PlaySound(0, 4, (int)moby);
-                /* BUG: -1 is "no voice", and 0 is a voice like the others: that one keeps its own pitch. */
+                /* BUG: -1 is "no voice", and 0 is a voice like the others: that one keeps its own volume. */
                 if (vars->voice != 0) {
-                    if (vars->loop_pitch < 0) {
-                        vars->loop_pitch = path_mover_loop_sound_default_pitch;
+                    if (vars->loop_volume < 0) {
+                        vars->loop_volume = VOICE_ROW(0)->volume;
                     }
-                    Sound_SetPitchBend(vars->voice, vars->loop_pitch);
+                    Sound_SetVolume(vars->voice, vars->loop_volume);
                 }
             }
             moby->glow_color = FastTweenColor(moby->glow_color, 0x80808040, 0.1f);
             if (move_city_lift(moby) != 0) {
                 moby->state = CITY_LIFT_STOPS;
-                vars->pitch = vars->loop_pitch;
+                vars->volume = vars->loop_volume;
             }
             lay_city_lift_rail_path(moby);
             FastVecSub(step, &moby->pos, old_pos);
@@ -1759,15 +1762,15 @@ void city_lift_update(Moby *moby) {
                 if (voice_is_playing(moby, vars->voice) == 0) {
                     vars->voice = Moby_PlaySound(0, 4, (int)moby);
                 }
-                pitch = IntToFloat(vars->pitch);
+                volume = IntToFloat(vars->volume);
                 {
-                    float *pitch_place = &pitch;
-                    value = IntToFloat(vars->loop_pitch);
-                    Spring(pitch_place, &vars->pitch_velocity, value * 0.25f, 0.003f, 0.2f, 0.0f);
+                    float *volume_place = &volume;
+                    value = IntToFloat(vars->loop_volume);
+                    Spring(volume_place, &vars->volume_velocity, value * 0.25f, 0.003f, 0.2f, 0.0f);
                 }
-                vars->pitch = truncate_float_to_s32(pitch);
+                vars->volume = truncate_float_to_s32(volume);
                 if (vars->voice >= 0) {
-                    Sound_SetPitchBend(vars->voice, vars->pitch);
+                    Sound_SetVolume(vars->voice, vars->volume);
                 }
                 lay_city_lift_rail_path(moby);
             } else {
@@ -1777,7 +1780,7 @@ void city_lift_update(Moby *moby) {
                 vars->voice = -1;
                 voice = Moby_PlaySound(1, 0, (int)moby);
                 if (voice >= 0) {
-                    Sound_SetPitchBend(voice, vars->clunk_pitch / 3);
+                    Sound_SetVolume(voice, vars->clunk_volume / 3);
                 }
                 moby->state = CITY_LIFT_ARRIVED;
                 if (g_hero_ground_moby != moby) {
@@ -1821,8 +1824,8 @@ void init_city_lift_paths(struct Moby *m) {
         DeleteMoby(m);
         return;
     }
-    city_path = l14_paths[vars->city_path];
-    if (city_path->count == 0 || vars->rail_path == -1 || l14_paths[vars->rail_path]->count != LIFT_RAIL_POINTS) {
+    city_path = oltanis_paths[vars->city_path];
+    if (city_path->count == 0 || vars->rail_path == -1 || oltanis_paths[vars->rail_path]->count != LIFT_RAIL_POINTS) {
         DeleteMoby(m);
         return;
     }
@@ -1839,7 +1842,7 @@ void init_city_lift_paths(struct Moby *m) {
         city_path->points[i].w = length;
     }
 
-    path = l14_paths[vars->qwark_path];
+    path = oltanis_paths[vars->qwark_path];
     vars->qwark_length = 0.0f;
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
@@ -1870,11 +1873,11 @@ int move_city_lift(char *m) {
     float x_part;
     int at_end;
     if (lift->command == LIFT_WAY_CITY) {
-        path = l14_paths[vars->city_path];
+        path = oltanis_paths[vars->city_path];
         length = vars->city_length;
         qcopy(top_rot, &vars->city_rot);
     } else {
-        path = l14_paths[vars->qwark_path];
+        path = oltanis_paths[vars->qwark_path];
         length = vars->qwark_length;
         qcopy(top_rot, &vars->qwark_rot);
     }
@@ -1928,10 +1931,10 @@ void settle_city_lift(Moby *m) {
     float top_rot[4];
     LevelPath *path;
     if (m->command == LIFT_WAY_CITY) {
-        path = l14_paths[vars->city_path];
+        path = oltanis_paths[vars->city_path];
         qcopy(top_rot, &vars->city_rot);
     } else {
-        path = l14_paths[vars->qwark_path];
+        path = oltanis_paths[vars->qwark_path];
         qcopy(top_rot, &vars->qwark_rot);
     }
     if (vars->direction > 0.0f) {
@@ -1964,7 +1967,7 @@ void send_city_lift_to_city_for_good(Moby *m) {
     m->command = LIFT_WAY_CITY;
     ((CityLiftVars *)m->pvars)->goes_to_qwark = 0;
     level_moby_killed[g_current_level_index][(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
-    oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+    oltanis_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
 }
 
 /* The 11 points around the floor of the lift, in its own space */
@@ -1974,7 +1977,7 @@ extern float city_lift_rail_points[LIFT_RAIL_POINTS][4];
 void lay_city_lift_rail_path(Moby *moby) {
     CityLiftVars *vars = (CityLiftVars *)moby->pvars;
     char *local = city_lift_rail_points;
-    Vec4A *world = l14_paths[vars->rail_path]->points;
+    Vec4A *world = oltanis_paths[vars->rail_path]->points;
     int i = LIFT_RAIL_POINTS - 1;
     float one = 1.0f;
     struct Hero *hero;
@@ -2052,7 +2055,7 @@ Moby *find_taxi_at_stop_l14(char *, int);
 
 /* KEPT: the floats first in both; the order of the arguments decides the order of the code. */
 extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
-extern void SamplePathAt_r2(float, int *, int, void *, float *, int) __asm__("func_00215CA8");
+extern void sample_camera_path_r2(float, int *, int, void *, float *, int) __asm__("func_00215CA8");
 
 extern int oltanis_frame_count MACRO_ADDR;
 extern int oltanis_shown_help_message MACRO_ADDR;
@@ -2086,7 +2089,7 @@ void taxi_update_l14(Moby *moby) {
     OltanisTaxiVars *vars = (OltanisTaxiVars *)moby->pvars;
     float old_pos[4], old_rot[4], step[4], from_pos[4], to_pos[4], from_rot[4], to_rot[4], hero_offset[4];
     float to_taxi[16];
-    /* The literals stay in locals: this keeps the GCSE table size, and so the register order of moby->pos and
+    /* KEPT: the literals stay in locals: this keeps the GCSE table size, and so the register order of moby->pos and
        moby->rot, as in the matched code. */
     int ticks = 10;
     int button = PAD_TRIANGLE;
@@ -2094,7 +2097,7 @@ void taxi_update_l14(Moby *moby) {
     int flags = 0;
     qcopy(old_pos, &moby->pos);
     qcopy(old_rot, &moby->rot);
-    set_moby_dialogue_record_value(moby, (moby->flags ^ 1) & 1);
+    set_moby_map_point_state(moby, (moby->flags ^ 1) & 1);
     switch (moby->state) {
         case OLTANIS_TAXI_SETS_UP:
             vars->taxi.unk_B0 = -1;
@@ -2104,6 +2107,7 @@ void taxi_update_l14(Moby *moby) {
         case OLTANIS_TAXI_WAITS: {
             Hero *hero = &g_hero;
             if (hero->ground_moby == moby && hero->air_frames.s == 0) {
+                /* The matrix is 16 floats: it takes from_pos and the three after it. */
                 matrix_from_basis_rows(from_pos, &moby->rot_row0);
                 FastVecSub(hero_offset, hero->motion.pos.f, &moby->pos);
                 hero_offset[3] = 0;
@@ -2171,7 +2175,7 @@ void taxi_update_l14(Moby *moby) {
                                    &vars->taxi.blend_vel);
             qcopy_nc(from_pos, &STOP_CUBOID(vars, vars->taxi.start_stop).pos);
             qcopy_nc(from_rot, &STOP_CUBOID(vars, vars->taxi.start_stop).rot);
-            SamplePathAt_r2(0.0f, vars->taxi.path, loops, to_pos, to_rot, flags);
+            sample_camera_path_r2(0.0f, vars->taxi.path, loops, to_pos, to_rot, flags);
             BLEND_TAXI_POSE(vars->taxi.blend);
             if (1.0f <= vars->taxi.blend) {
                 vars->taxi.blend = 0.0f;
@@ -2324,19 +2328,19 @@ void select_taxi_route_l14(char *moby) {
 
     switch (vars->start_stop) {
         case OLTANIS_STOP_SHIP:
-            vars->path = l14_paths[vars->route[0]];
+            vars->path = oltanis_paths[vars->route[0]];
             vars->end_stop = OLTANIS_STOP_UPPER_CITY;
             break;
         case OLTANIS_STOP_UPPER_CITY:
-            vars->path = l14_paths[vars->route[1]];
+            vars->path = oltanis_paths[vars->route[1]];
             vars->end_stop = OLTANIS_STOP_SHIP;
             break;
         case OLTANIS_STOP_SHIP_2:
-            vars->path = l14_paths[vars->route[2]];
+            vars->path = oltanis_paths[vars->route[2]];
             vars->end_stop = OLTANIS_STOP_THIRD;
             break;
         case OLTANIS_STOP_THIRD:
-            vars->path = l14_paths[vars->route[3]];
+            vars->path = oltanis_paths[vars->route[3]];
             vars->end_stop = OLTANIS_STOP_SHIP;
             break;
         case OLTANIS_STOP_RACEWAY:
@@ -2354,7 +2358,7 @@ void select_taxi_route_l14(char *moby) {
     vars->path_accel = accel * inverse;
 }
 
-extern int moby_group_index_limit MACRO_ADDR;
+extern int oltanis_moby_group_count MACRO_ADDR;
 extern unsigned short *oltanis_moby_groups[];
 
 /* Returns the taxi of the same group that stands at `stop`, or 0. The one taxi here is in no group, so it is always 0.
@@ -2364,7 +2368,7 @@ Moby *find_taxi_at_stop_l14(char *moby, int stop) {
     struct Moby *mobys;
     int index;
 
-    if (((Moby *)moby)->group < moby_group_index_limit && (entry = oltanis_moby_groups[((Moby *)moby)->group]) != 0) {
+    if (((Moby *)moby)->group < oltanis_moby_group_count && (entry = oltanis_moby_groups[((Moby *)moby)->group]) != 0) {
         mobys = oltanis_mobys;
         do {
             index = *entry & 0x7FFF;
@@ -2462,7 +2466,7 @@ void qwark_oltanis_update(Moby *m) {
     switch (m->state) {
         case QWARK_SETS_UP: {
             unsigned short save_id;
-            if (oltanis_collected_flags_base.collected[(short)(save_id = m->save_id)] != 0 ||
+            if (oltanis_checkpoint_level_state.collected[(short)(save_id = m->save_id)] != 0 ||
                 (KILLED_BITS_VIA(save_id) >> (save_id & 0x1F)) & 1) {
                 DeleteMoby(m);
                 return;
@@ -2510,7 +2514,7 @@ void qwark_oltanis_update(Moby *m) {
             grant_inventory_item(ITEM_PDA, 1);
             send_city_lift_to_city_for_good(&oltanis_mobys[vars->lift]);
             KILLED_BITS_VIA(m->save_id) |= 1 << (m->save_id & 0x1F);
-            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+            oltanis_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
             memcard_Save(0, -1);
             DeleteMoby(m);
             return;
@@ -2544,7 +2548,7 @@ void qwark_oltanis_update(Moby *m) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
+                vars->look_timer = truncate_float_to_s32(scale_frames(ticks));
                 yaw = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(&vars->look_place, 6.0f, yaw, pitch);
@@ -2595,7 +2599,7 @@ typedef struct FighterVars {
     MobyTargetInfo info; /* 0x20 */
     s32 point; /* 0x60 the piece of the path it is on */
     f32 point_distance; /* 0x64 on that piece */
-    s32 path; /* 0x68 row of l14_paths */
+    s32 path; /* 0x68 row of oltanis_paths */
     s32 voice; /* 0x6C the engine, -1 none */
     f32 velocity[3]; /* 0x70 of the springs that move it */
     s32 away_timer; /* 0x7C until it comes back after it was shot down */
@@ -2635,7 +2639,7 @@ enum RocketStep { ROCKET_CARRIED = 0, ROCKET_FIRE_NOW = 1, ROCKET_FIRED = 2 };
 #define FIGHTER_SKILL_POINT 24 /* gSkillPoints: three fighters shot down */
 
 /* KEPT: the name SpawnExplosionFx is another address in this level's copy. */
-extern void SpawnExplosionFx_r(float, float, struct Moby *, void *, int) __asm__("func_L00_00260108");
+extern void spawn_small_explosion_r(float, float, struct Moby *, void *, int) __asm__("func_L00_00260108");
 extern int fighter_shot_down_count MACRO_ADDR;
 extern unsigned char gSkillPoints[];
 extern s32 enemy_fighter_respawn_delay SDATA(enemy_fighter_respawn_delay); /* 500 ticks */
@@ -2652,7 +2656,7 @@ void spawn_enemy_fighter_exhaust(struct Moby *m);
         fighter_shot_down_count = fighter_shot_down_count + 1;                        \
         if (fighter_shot_down_count >= 3 && gSkillPoints[FIGHTER_SKILL_POINT] == 0) { \
             gSkillPoints[FIGHTER_SKILL_POINT] = 1;                                    \
-            allocate_voice_for_bank_entry(1, 0, 0);                                   \
+            Moby_PlayCommonSound(1, 0, 0);                                            \
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);                         \
         }                                                                             \
     }
@@ -2669,7 +2673,7 @@ void enemy_fighter_update(struct Moby *moby) {
     if (hit && moby->state != FIGHTER_SHOT_DOWN) {
         COUNT_FIGHTER
         moby->state = FIGHTER_SHOT_DOWN;
-        SpawnExplosionFx_r(5.0f, 13.0f, moby, &moby->pos, -1);
+        spawn_small_explosion_r(5.0f, 13.0f, moby, &moby->pos, -1);
         moby->collision = 0;
         moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         voice = vars->voice;
@@ -2684,7 +2688,7 @@ void enemy_fighter_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            if (l14_paths[path_number]->count == 0) {
+            if (oltanis_paths[path_number]->count == 0) {
                 STUB_printf(enemy_fighter_path_unset_msg, (s16)moby->save_id);
                 DeleteMoby(moby);
                 return;
@@ -2701,7 +2705,7 @@ void enemy_fighter_update(struct Moby *moby) {
             break;
         case FIGHTER_SHOT_DOWN:
             if (fast_dec_timer(&vars->away_timer)) {
-                path = l14_paths[vars->path];
+                path = oltanis_paths[vars->path];
                 moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 moby->collision = moby->pclass->collision;
                 vars->away_timer = scale_ticks(enemy_fighter_respawn_delay);
@@ -2728,8 +2732,8 @@ extern f32 enemy_fighter_exhaust_ring_row0_offset_gp SDATA(enemy_fighter_exhaust
 extern s32 enemy_fighter_exhaust_paired_puff_color_gp SDATA(enemy_fighter_exhaust_paired_puff_color_gp);
 extern char oltanis_zero_vector[] MACRO_ADDR;
 
-/* What comes out of the two engines in each frame: two short blue lights, and three white ones that turn against each
-   other and last 2, 4 and 8 ticks.
+/* What comes out of each of the two engines in each frame: two short orange lights, and three white ones that turn
+   against each other and last 2, 4 and 8 ticks.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l14/gameplay/entities/002df080.c, FUN_L14_002fc3e8. */
 void spawn_enemy_fighter_exhaust(struct Moby *m) {
@@ -2826,7 +2830,7 @@ void spawn_enemy_fighter_exhaust(struct Moby *m) {
 /* Works out the length of each piece of the path and puts the fighter at its start, looking along it. */
 void initialize_flight_path_state(Moby *moby) {
     FighterVars *vars = (FighterVars *)moby->pvars;
-    LevelPath *path = l14_paths[vars->path];
+    LevelPath *path = oltanis_paths[vars->path];
     int i;
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
@@ -2853,7 +2857,7 @@ void advance_enemy_fighter_along_flight_path(char *m) {
     float target[3];
     float way[3];
     float yaw, lean, pitch;
-    sample_path((int)l14_paths[vars->path], (char *)target, (char *)&vars->point, (char *)&vars->point_distance, 1,
+    sample_path((int)oltanis_paths[vars->path], (char *)target, (char *)&vars->point, (char *)&vars->point_distance, 1,
                 enemy_fighter_path_step_rate_gp * g_frame_time);
     Spring(&moby->pos.x, &vars->velocity[0], target[0], enemy_fighter_flight_spring_strength_gp,
            enemy_fighter_flight_spring_damping_gp, 0.0f);
@@ -2904,7 +2908,7 @@ void statue_fighter_update(Moby *m) {
     unsigned short save_id;
 
     if (m->state == ROCKET_FIGHTER_SETS_UP &&
-        (oltanis_collected_flags_base.collected[(short)(save_id = m->save_id)] != 0 ||
+        (oltanis_checkpoint_level_state.collected[(short)(save_id = m->save_id)] != 0 ||
          (KILLED_BITS(save_id) >> (save_id & 0x1F)) & 1)) {
         delete_rocket_and_statue(&oltanis_mobys[vars->rocket]);
         DeleteMoby(m);
@@ -2930,7 +2934,7 @@ void statue_fighter_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (l14_paths[vars->path]->count == 0) {
+            if (oltanis_paths[vars->path]->count == 0) {
                 STUB_printf(enemy_fighter_921_path_unset_msg, (short)m->save_id);
                 DeleteMoby(m);
                 return;
@@ -2976,7 +2980,7 @@ void statue_fighter_update(Moby *m) {
                         if (yaw < DEG(28) && pitch < DEG(20) &&
                             coll_line(&l14_camera.pos, goal, COLL_NO_SHAPES | COLL_BOTH_SIDES, statue, 0) == 0) {
                             KILLED_BITS(m->save_id) |= 1 << (m->save_id & 0x1F);
-                            oltanis_moby_killed_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+                            oltanis_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
                             m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                             m->collision = m->pclass->collision;
                             rocket->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
@@ -3015,7 +3019,7 @@ void statue_fighter_update(Moby *m) {
             break;
         case ROCKET_FIGHTER_SHOT_DOWN:
             if (fast_dec_timer(&vars->away_timer) != 0) {
-                LevelPath *path = l14_paths[vars->path];
+                LevelPath *path = oltanis_paths[vars->path];
                 m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
                 m->collision = m->pclass->collision;
                 vars->away_timer = scale_ticks(statue_fighter_away_ticks);
@@ -3177,7 +3181,7 @@ int advance_rocket_strike_fighter_along_flight_path(char *m) {
     float lean;
     int at_end;
     /* It flies round and round only when rocket is below 0. */
-    at_end = sample_path(l14_paths[vars->path], target, &vars->point, &vars->point_distance,
+    at_end = sample_path(oltanis_paths[vars->path], target, &vars->point, &vars->point_distance,
                          (unsigned int)vars->rocket >> 31, rocket_strike_fighter_path_step_rate_gp * g_frame_time);
     if (vars->rocket != 0 && (at_end != 0 || oltanis_current_camera->id != CAMERA_ID_PATH)) {
         end_path_camera(vars->camera);

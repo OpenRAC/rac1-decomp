@@ -28,7 +28,7 @@ extern char tie_texture_overflow_message[];
    and the tag that DrawTies kept free at the start jumps to it and back. */
 void DmaTieTextures(void) {
     int *tag = (int *)g_render_packet_cursor;
-    int size;
+    int end; /* of the textures in the memory of the GS */
 
     g_render_packet_cursor += 16;
     ((int *)tie_tex_dma_tag_slot)[0] = DMA_NEXT;
@@ -36,13 +36,13 @@ void DmaTieTextures(void) {
     ((int *)tie_tex_dma_tag_slot)[2] = 0;
     ((int *)tie_tex_dma_tag_slot)[3] = 0;
     if (draw_config[DRAW_CONFIG_TIE_LIGHT] != 0 && draw_config[DRAW_CONFIG_TIES] != 0) {
-        size = BuildTieTextureDma(g_gs_texture_allocation_cursor);
+        end = BuildTieTextureDma(g_gs_texture_allocation_cursor);
         VU1_texFlush();
-        if (size > TEXTURE_MEMORY) {
+        if (end > TEXTURE_MEMORY) {
             STUB_printf(tie_texture_overflow_message);
         }
-        if (max_tie_texture_dma_size < size) {
-            max_tie_texture_dma_size = size;
+        if (max_tie_texture_dma_size < end) {
+            max_tie_texture_dma_size = end;
         }
     }
     ((int *)g_render_packet_cursor)[0] = DMA_NEXT;
@@ -95,8 +95,8 @@ extern void PatchTieGifs(void);
 extern char tie_gif_patch_list_saved[];
 extern char tie_tex_remap_table_saved[];
 
-/* Puts the places of the textures in the registers of the first half of the ties, keeps the lists of it for
-   DrawTies_2, and puts them in again for the second half. */
+/* Puts the places of the textures in the registers of both halves of the ties: first of the second half, whose lists
+   are still there, then of the first half, with the lists that DrawTies_2 kept. */
 void patch_tie_gifs_both_halves(void) {
     PatchTieGifs();
     FastMemCopy(tie_gif_patch_list, tie_gif_patch_list_saved, TIE_CLASSES_LIST);

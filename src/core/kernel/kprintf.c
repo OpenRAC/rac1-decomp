@@ -115,6 +115,8 @@ extern void kprintf(const char *, ...);
    double_to_u64, then ftoi = kprintf_ftoi) and prints it as "0.%d",
    followed by the exponent as "e+%d" or "e%d" (%d supplies the '-' for
    a negative exponent itself).
+   BUG: double_to_u64 gives a whole number, but kprintf_ftoi takes the bits of
+   a double. Such a small number is 0 there, so the digits are always "0.0".
 
    The magnitude is checked, then rescaled, in nested `if (v < 0.1)
    { while (v < 0.1) ... }`: retail keeps a separate 0.1 for each. Its
@@ -150,16 +152,13 @@ void printfloat(double v) {
     }
 }
 
-/* _printf: the SDK libc formatter behind printf/sprintf: walks fmt, takes
-   each argument from the 8-byte slots at ap and writes characters through
-   the output hook at kprintf_putchar_hook, with interrupts held off around it.
-   Adapted from Lombyte's project (GPL-3.0): src/sdk/debug/printf_impl.c, _printf. */
-
 extern s32 disable_interrupts(void);
-extern s32 EnableInterrupts_A0A0(void) __asm__("func_0011D9A8");
+extern s32 enable_interrupts_A0A0(void) __asm__("func_0011D9A8");
 extern void printfloat_A0A0(double) __asm__("func_00119F38");
 
-/* The printf of the kernel library: formats FMT and sends each character to kprintf_putchar_hook. */
+/* _printf: the printf of the kernel library, behind kprintf and scePrintf: walks FMT, takes each argument from the
+   8-byte slots at AP and sends each character to kprintf_putchar_hook, with interrupts off meanwhile.
+   Adapted from Lombyte's project (GPL-3.0): src/sdk/debug/printf_impl.c, _printf. */
 int kprintf_format(const char *fmt, va_list ap) {
     char buf[32];
     char *pad;
@@ -357,7 +356,7 @@ int kprintf_format(const char *fmt, va_list ap) {
         }
     }
     if (ie != 0) {
-        EnableInterrupts_A0A0();
+        enable_interrupts_A0A0();
     }
 }
 
@@ -394,8 +393,8 @@ typedef struct {
 } Hnd;
 /* The state of the SIF command layer (sif_cmd_data). */
 typedef struct {
-    void *pktbuf; /* 0x00: the send buffer */
-    void *cmdbuf; /* 0x04: the receive buffer */
+    void *pktbuf; /* 0x00: the receive buffer */
+    void *cmdbuf; /* 0x04: a second buffer; only stored */
     int iopbuf; /* 0x08: the IOP's receive buffer */
     void *sys_handlers; /* 0x0C */
     int nr_sys_handlers; /* 0x10 */
@@ -445,7 +444,7 @@ extern int add_dmac_handler(int, void *, int);
 extern void enable_dmac_atomic(int);
 extern void sif_cmd_intr_handler(void);
 extern unsigned char sif_cmd_receive_buffer[];
-extern unsigned char sif_cmd_send_buffer[];
+extern unsigned char sif_cmd_second_buffer[];
 extern CmdData sif_cmd_data;
 extern Hnd sif_system_handlers[];
 extern CmdPkt sif_init_packet;
@@ -461,7 +460,7 @@ void sceSifInitCmd(void) {
     }
     sif_cmd_init_done = 1;
     t6 = (unsigned)sif_cmd_receive_buffer | UNCACHED_SEGMENT;
-    t5 = (unsigned)sif_cmd_send_buffer | UNCACHED_SEGMENT;
+    t5 = (unsigned)sif_cmd_second_buffer | UNCACHED_SEGMENT;
     sif_cmd_data.pktbuf = (void *)t6;
     sif_cmd_data.cmdbuf = (void *)t5;
     sif_cmd_data.iopbuf = 0;
@@ -652,8 +651,9 @@ extern void sif_rpc_request_bind(void *, void *);
 extern void sif_rpc_request_call(void *, void *);
 extern void sif_rpc_request_rdata(void *, void *);
 
-/* sceSifInitRpc: once, set up the RPC tables and command handlers, then
-   tell the IOP (SIF_SYSREG_RPCINIT) and wait for it. Adapted from
+/* sceSifInitRpc: once, set up the RPC tables and command handlers. Unless
+   SIF_SYSREG_RPCINIT is set already, then tell the IOP (SIF_CMD_INIT_CMD),
+   wait for its answer and set that register. Adapted from
    Lombyte's project (GPL-3.0) for PAL. */
 void sceSifInitRpc(int mode) {
     int *packet;
@@ -704,9 +704,9 @@ void sceSifExitRpc(void) {
 extern int disable_interrupts(void);
 extern void enable_interrupts(void);
 
-/* _rpc_get_packet: takes a free packet of the table, with interrupts off, and gives it the next id; id 1 is followed
-   by 2 even when the count wraps past 0. Returns 0 when every packet is in use. I is set after the interrupt call,
-   and ID has an assignment in each arm, as in retail. */
+/* _rpc_get_packet: takes a free packet of the table, with interrupts off, and gives it the next id. When the
+   count wraps and the id is 1, the id after it is 3. Returns 0 when every packet is in use. I is set after
+   the interrupt call, and ID has an assignment in each arm, as in retail. */
 void *get_available_rpc_packet(void *rpc_data) {
     SifRpcData *a = rpc_data;
     int n;
@@ -948,11 +948,11 @@ extern s32 create_semaphore();
 extern s32 wait_semaphore();
 extern s32 sceSifSendCmd();
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/sdk/rpc/sce_sif_call_rpc.c, sceSifCallRpc. */
 extern s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 send_buf, s32 send_size,
                            s32 recv_buf, s32 recv_size, s32 end_func, s32 end_data) __asm__("func_0011B4C8");
-/* sceSifCallRpc: sends call RPC_NUMBER to the server of CLIENT; waits for the answer unless MODE asks not to. */
+/* sceSifCallRpc: sends call RPC_NUMBER to the server of CLIENT; waits for the answer unless MODE asks not to.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/sdk/rpc/sce_sif_call_rpc.c, sceSifCallRpc. */
 s32 func_0011B4C8_r(struct SifRpcClient *client, s32 rpc_number, s32 mode, s32 send_buf, s32 send_size, s32 recv_buf,
                     s32 recv_size, s32 end_func, s32 end_data) {
     s32 semaphore_parameters[6];
@@ -1138,7 +1138,9 @@ extern s32 fs_double_buffered[];
 extern u8 fs_receive_buffers[];
 extern void *libc_memcpy(void *, const void *, u32);
 
-/* Called at the end of a file read: copies the parts of the read that the IOP sent apart (not 64-byte aligned). */
+/* Called when the IOP is done with a file call: copies the result to the caller, and what the call gives back. For a
+   read that is only its two ends that are not 64-byte aligned, which the IOP sent apart. Then it signals `ret`, the
+   semaphore of the call; a negative one is of a call that nobody waits for, and only its place in the list is freed. */
 void fs_receive_handler(s32 *arg) {
     FsRcvHead h;
     FsRcvHead *src;
@@ -1360,11 +1362,11 @@ struct FsOpenRequest {
     s32 slot;
 };
 extern s32 FsResetState_r[] __asm__("D_0012FD94");
-extern s32 fs_iob_sema_r[] __asm__("D_0012FDA0");
+extern s32 fio_iob_sema_r[] __asm__("D_0012FDA0");
 extern struct FsOpenRequest fs_rpc_send_buffer_r __asm__("D_00156980");
-extern u8 fs_rpc_receive_buffer_r[] __asm__("D_001575C0");
-extern struct SifFileSlot fs_iob_table_r[] __asm__("D_00157E80");
-extern u8 fs_rpc_client_r[] __asm__("D_00158080");
+extern u8 fio_rpc_result_r[] __asm__("D_001575C0");
+extern struct SifFileSlot fio_iob_r[] __asm__("D_00157E80");
+extern u8 fio_rpc_client_r[] __asm__("D_00158080");
 extern s32 create_semaphore_r(SemaParam *) __asm__("func_00118C70");
 extern s32 delete_semaphore_r2(s32) __asm__("func_00118C80");
 extern s32 fs_call_sema_signal_r(void) __asm__("func_0011BC70");
@@ -1415,7 +1417,7 @@ s32 sceOpen(const u8 *path, s32 flags, ...) {
     if (path_index == 1024) {
         request->path[1023] = 0;
     }
-    slot_index = file_slot - fs_iob_table_r;
+    slot_index = file_slot - fio_iob_r;
     request->flags = (s32)(flags & 0x6FFFFFFF);
     request->mode = mode;
     semaphore_parameters.max_count = 1;
@@ -1426,13 +1428,12 @@ s32 sceOpen(const u8 *path, s32 flags, ...) {
     request->result = &result;
     request->completion_semaphore = completion_semaphore;
     request->result_size = 4;
-    if (sif_call_rpc(fs_rpc_client_r, FIO_OPEN, 0, &fs_rpc_send_buffer_r, 0x418, fs_rpc_receive_buffer_r, 4, 0, 0) <
-        0) {
+    if (sif_call_rpc(fio_rpc_client_r, FIO_OPEN, 0, &fs_rpc_send_buffer_r, 0x418, fio_rpc_result_r, 4, 0, 0) < 0) {
         delete_semaphore_r2(completion_semaphore);
         fs_call_sema_signal_r();
         return -0xB;
     }
-    return_value = *(u32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
+    return_value = *(u32 *)((u32)fio_rpc_result_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r();
     if (return_value == 0) {
         delete_semaphore_r2(completion_semaphore);
@@ -1441,14 +1442,14 @@ s32 sceOpen(const u8 *path, s32 flags, ...) {
     wait_semaphore(completion_semaphore);
     delete_semaphore_r2(completion_semaphore);
     if (result < 0) {
-        wait_semaphore(fs_iob_sema_r[0]);
+        wait_semaphore(fio_iob_sema_r[0]);
         file_slot->flags = 0;
-        signal_semaphore(fs_iob_sema_r[0]);
+        signal_semaphore(fio_iob_sema_r[0]);
         return result;
     }
     return_value = slot_index;
-    wait_semaphore(fs_iob_sema_r[0]);
-    slot_mutex = fs_iob_sema_r[0];
+    wait_semaphore(fio_iob_sema_r[0]);
+    slot_mutex = fio_iob_sema_r[0];
     file_slot->fd = result;
     file_slot->flags = (s32)(file_slot->flags | flags);
     signal_semaphore(slot_mutex);
@@ -1530,11 +1531,11 @@ struct FsSeekRequest {
 };
 extern struct FsSeekRequest fs_rpc_send_buffer_r2 __asm__("D_00156980");
 extern volatile s32 fio_async_semas[];
-extern s32 fs_iob_sema_2_r[] __asm__("D_0012FDA4");
+extern s32 fio_async_table_sema_r[] __asm__("D_0012FDA4");
 struct SifClient {
     u8 pad[40];
 };
-extern struct SifClient fs_rpc_client_r2 __asm__("D_00158080");
+extern struct SifClient fio_rpc_client_r2 __asm__("D_00158080");
 extern s32 fs_call_sema_wait_r2(s32) __asm__("func_0011BC40");
 extern s32 fs_call_sema_signal_r2(void) __asm__("func_0011BC70");
 extern s32 create_semaphore_r2(SemaParam *) __asm__("func_00118C70");
@@ -1569,7 +1570,7 @@ s32 sceLseek(s32 fd, s32 offset, s32 origin) {
     request->fd = file_slot->fd;
     request->offset = offset;
     request->origin = origin;
-    request->slot = file_slot - fs_iob_table_r;
+    request->slot = file_slot - fio_iob_r;
     semaphore_parameters.max_count = 1;
     semaphore_parameters.init_count = 0;
     semaphore_parameters.option = 0;
@@ -1578,7 +1579,7 @@ s32 sceLseek(s32 fd, s32 offset, s32 origin) {
     request->result_size = 4;
     fs_rpc_send_buffer_r2.completion_semaphore = completion_semaphore;
     if ((s16)flags & 0x8000) {
-        wait_semaphore(fs_iob_sema_2_r[0]);
+        wait_semaphore(fio_async_table_sema_r[0]);
         for (async_index = 0; async_index < 32; async_index++) {
             volatile s32 *async_semaphores = fio_async_semas;
 
@@ -1589,15 +1590,14 @@ s32 sceLseek(s32 fd, s32 offset, s32 origin) {
                 break;
             }
         }
-        signal_semaphore(fs_iob_sema_2_r[0]);
+        signal_semaphore(fio_async_table_sema_r[0]);
     }
-    if (sif_call_rpc(&fs_rpc_client_r2, FIO_LSEEK, 0, &fs_rpc_send_buffer_r2, 0x1C, fs_rpc_receive_buffer_r, 4, 0, 0) <
-        0) {
+    if (sif_call_rpc(&fio_rpc_client_r2, FIO_LSEEK, 0, &fs_rpc_send_buffer_r2, 0x1C, fio_rpc_result_r, 4, 0, 0) < 0) {
         delete_semaphore_r3(completion_semaphore);
         fs_call_sema_signal_r2();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
+    rpc_result = *(s32 *)((u32)fio_rpc_result_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r2();
     if (rpc_result == 0) {
         delete_semaphore_r3(completion_semaphore);
@@ -1656,7 +1656,7 @@ s32 sceRead(s32 fd, void *buffer, s32 length) {
     }
     request->fd = file_slot->fd;
     semaphore_parameters.max_count = 1;
-    request->slot = file_slot - fs_iob_table_r;
+    request->slot = file_slot - fio_iob_r;
     request->buffer = buffer;
     request->length = length;
     semaphore_parameters.init_count = 0;
@@ -1666,7 +1666,7 @@ s32 sceRead(s32 fd, void *buffer, s32 length) {
     request->result_size = 4;
     fs_rpc_send_buffer_r3.completion_semaphore = completion_semaphore;
     if ((s16)flags & 0x8000) {
-        wait_semaphore(fs_iob_sema_2_r[0]);
+        wait_semaphore(fio_async_table_sema_r[0]);
         for (async_index = 0; async_index < 32; async_index++) {
             volatile s32 *async_semaphores = fio_async_semas;
 
@@ -1677,19 +1677,18 @@ s32 sceRead(s32 fd, void *buffer, s32 length) {
                 break;
             }
         }
-        signal_semaphore(fs_iob_sema_2_r[0]);
+        signal_semaphore(fio_async_table_sema_r[0]);
     }
     if (!(flags & 0x20000000)) {
         sceSifWriteBackDCache(buffer, length);
     }
     sceSifWriteBackDCache(request, 0x20);
-    if (sif_call_rpc(&fs_rpc_client_r2, FIO_READ, 0, &fs_rpc_send_buffer_r3, 0x20, fs_rpc_receive_buffer_r, 4, 0, 0) <
-        0) {
+    if (sif_call_rpc(&fio_rpc_client_r2, FIO_READ, 0, &fs_rpc_send_buffer_r3, 0x20, fio_rpc_result_r, 4, 0, 0) < 0) {
         delete_semaphore_r4(completion_semaphore);
         fs_call_sema_signal_r3();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
+    rpc_result = *(s32 *)((u32)fio_rpc_result_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r3();
     if (rpc_result == 0) {
         delete_semaphore_r4(completion_semaphore);
@@ -1754,7 +1753,7 @@ s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
     }
     request->fd = file_slot->fd;
     semaphore_parameters.max_count = 1;
-    request->slot = file_slot - fs_iob_table_r;
+    request->slot = file_slot - fio_iob_r;
     request->length = length;
     request->buffer = buffer;
     semaphore_parameters.init_count = 0;
@@ -1764,7 +1763,7 @@ s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
     request->result_size = 4;
     fs_rpc_send_buffer_r4.completion_semaphore = completion_semaphore;
     if ((s16)flags & 0x8000) {
-        wait_semaphore(fs_iob_sema_2_r[0]);
+        wait_semaphore(fio_async_table_sema_r[0]);
         for (async_index = 0; async_index < 32; async_index++) {
             volatile s32 *async_semaphores = fio_async_semas;
 
@@ -1775,7 +1774,7 @@ s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
                 break;
             }
         }
-        signal_semaphore(fs_iob_sema_2_r[0]);
+        signal_semaphore(fio_async_table_sema_r[0]);
     }
     if (((u32)buffer & 0xF) == 0) {
         prefix_length = 0;
@@ -1794,13 +1793,12 @@ s32 sceWrite(s32 fd, u8 *buffer, s32 length) {
     for (prefix_index = 0; prefix_index < prefix_length; prefix_index++) {
         request->prefix[prefix_index] = buffer[prefix_index];
     }
-    if (sif_call_rpc(&fs_rpc_client_r2, FIO_WRITE, 0, &fs_rpc_send_buffer_r4, 0x30, fs_rpc_receive_buffer_r, 4, 0, 0) <
-        0) {
+    if (sif_call_rpc(&fio_rpc_client_r2, FIO_WRITE, 0, &fs_rpc_send_buffer_r4, 0x30, fio_rpc_result_r, 4, 0, 0) < 0) {
         delete_semaphore_r5(completion_semaphore);
         fs_call_sema_signal_r4();
         return -11;
     }
-    rpc_result = *(s32 *)((u32)fs_rpc_receive_buffer_r | UNCACHED_SEGMENT);
+    rpc_result = *(s32 *)((u32)fio_rpc_result_r | UNCACHED_SEGMENT);
     fs_call_sema_signal_r4();
     if (rpc_result == 0) {
         delete_semaphore_r5(completion_semaphore);

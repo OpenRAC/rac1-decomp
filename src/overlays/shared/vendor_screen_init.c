@@ -30,15 +30,15 @@ extern Hero g_hero;
 extern VendorState vendor_screen_state_storage;
 extern CutsceneState novalis_cutscene_state;
 extern char novalis_hero_scale_manipulator[];
-extern int vendor_relocation_offsets[]; /* LevelMemory: 1 and 2 are the two draw lists */
+extern int novalis_resource_buffers[]; /* LevelMemory: 1 and 2 are the two draw lists */
 extern int item_scenes[]; /* the scene of each item */
 extern ItemDef novalis_item_defs[];
 extern int novalis_skip_frame MACRO_ADDR;
 extern int novalis_game_mode MACRO_ADDR;
 extern float novalis_fade_level MACRO_ADDR;
-extern int relocated_address_base MACRO_ADDR; /* the size of a draw list */
+extern int novalis_vu_chain_buffer_size MACRO_ADDR; /* the size of a draw list */
 extern int novalis_white_fade_level SDATA(novalis_white_fade_level);
-extern char vendor_camera_local_position_offset;
+extern char vendor_item_scene_local_offset;
 
 /* As in start_vendor_exit_cutscene: the scene gets this much of the memory of each draw list, and this sound. */
 #define VENDOR_SCENE_MEMORY 0x40000
@@ -69,26 +69,26 @@ void start_giver_scene(Moby *giver, int item) {
     scene_pos = &vendor->scene_pos;
     reset_hud_and_suspend_weapon_updates();
     clear_active_help_record();
-    l01_hero_set_state(HERO_STATE_CUTSCENE, 1);
+    l01_HeroEnterMoveState(HERO_STATE_CUTSCENE, 1);
     hero->item_use_locked = 1;
     hero->hide_hero = 1;
     hide_hero_and_items();
     /* The scene plays on the ground beside the giver. */
-    transform_vector_by_basis(scene_pos, &vendor_camera_local_position_offset, &giver->rot_row0);
+    transform_vector_by_basis(scene_pos, &vendor_item_scene_local_offset, &giver->rot_row0);
     FastVecAdd(scene_pos, scene_pos, &giver->pos);
     vendor->scene_pos.f[2] = probe_ground_height(scene_pos, 0, 0.5f);
-    clear_u64_value(&vendor->scene_rot);
+    clear_vector(&vendor->scene_rot);
     vendor->scene_rot.f[2] = FastAddRots(giver->rot.z, -DEG(90));
     euler_rotation_basis(vendor->scene_axes, &vendor->scene_rot);
     FastMemSet(cutscene, 0, 448);
     FastMemSet(novalis_hero_scale_manipulator, 0, 64);
     select_level_vu_chain();
-    offset = relocated_address_base - VENDOR_SCENE_MEMORY;
-    cutscene->memory = vendor_relocation_offsets[1] + offset;
+    offset = novalis_vu_chain_buffer_size - VENDOR_SCENE_MEMORY;
+    cutscene->memory = novalis_resource_buffers[1] + offset;
     scene = item_scenes[item];
-    cutscene->memory2 = vendor_relocation_offsets[2] + offset;
+    cutscene->memory2 = novalis_resource_buffers[2] + offset;
     novalis_fade_level = 1.0f;
-    relocated_address_base = offset;
+    novalis_vu_chain_buffer_size = offset;
     novalis_white_fade_level = 0;
     clear_hero_item_slot(0, 0);
     hero->pending_item[0] = item;

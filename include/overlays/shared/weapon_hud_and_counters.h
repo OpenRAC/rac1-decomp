@@ -7,6 +7,11 @@
 #include "structs/hud.h"
 
 extern int call_through_wrapper(float, int, int);
+/* A level has five to seven functions that only call another one. They differ only in the address of the call, so the
+   project counts them as one function and gives them one symbol. These names say which one the game calls; the byte
+   check cannot tell them apart. */
+#define update_text_hud call_through_wrapper /* Hud_UpdateCounter: the update function of an element */
+#define tween_color call_through_wrapper /* FastTweenColor(part, end, start) */
 extern void hud_frame(HudElement *, int, int, int, int, int);
 extern void Hud_UpdateCounter(HudElement *);
 extern void unlink_hud_bank(int);
@@ -28,6 +33,9 @@ extern void init_hud_bubbles(HudElement *);
 extern int hud_keep_visible(int, int);
 extern int hud_corner_from_anchor(HudElement *, int *, int *);
 extern void update_hud_bubbles(HudElement *);
+/* The one of the Morph-o-Ray meter: it calls update_hud_counter_at_once in place of Hud_UpdateCounter. That is the only
+   difference, so the two have one symbol, and the byte check cannot tell them apart. */
+#define update_hud_bubbles_at_once update_hud_bubbles
 extern void init_level_runtime_state(void);
 extern void init_bolt_hud(HudElement *);
 extern void init_quick_select(HudElement *);

@@ -7,7 +7,7 @@ LINKER_REMNANT("asm/overlays", func_L01_0026FFC0);
 
 /* Sets the two heights of a moby to 0.2 below and above `value`, which is the ground under it (assumed: they limit
    where its shadow falls). */
-void set_range_centered_on_value(char *arg, float value) {
+void set_moby_height_range_around(char *arg, float value) {
     ((Moby *)arg)->height_min = value - 0.2f;
     ((Moby *)arg)->height_max = value + 0.2f;
 }

@@ -56,7 +56,7 @@ void update_box_emitter(SoundUpdater *m) {
     reach[0] = m->reach;
     reach[1] = m->reach;
     reach[2] = m->reach;
-    FastVecSub(way, camera_pos, &m->box.pos);
+    FastVecSub(way, novalis_camera_pos, &m->box.pos);
     way[3] = 0;
     transform_vector_by_basis(at, way, m->box.inverse);
     transform_vector_by_basis(reach_at, reach, m->box.inverse);
@@ -103,7 +103,7 @@ void update_box_emitter(SoundUpdater *m) {
             }
         }
         if (vars->voice != -1) {
-            Sound_SetPitchBend(vars->voice, volume);
+            Sound_SetVolume(vars->voice, volume);
             transform_vector_by_basis(way, at, m->box.axis);
             FastVecAdd(way, way, &m->box.pos);
             qcopy(voice_positions + vars->voice * sizeof(SoundVoice), way);
@@ -169,10 +169,10 @@ void update_underwater_sound(SoundUpdater *m) {
     int voice = vars->voice;
     VoicePoolRow *row;
     int plays;
-    qcopy(voice_positions + voice * sizeof(SoundVoice), camera_pos);
+    qcopy(voice_positions + voice * sizeof(SoundVoice), novalis_camera_pos);
     row = (VoicePoolRow *)(voice_positions - 144 + voice * sizeof(SoundVoice)); /* VOICE_ROW(voice) */
     plays = (SoundUpdater *)row->owner_context == m && row->state != VOICE_FREE;
-    if (*(int *)(camera_pos + 0x254) != 0) { /* CameraSystem.underwater; camera_pos is at 0x140 of it */
+    if (*(int *)(novalis_camera_pos + 0x254) != 0) { /* CameraSystem.underwater; novalis_camera_pos is at 0x140 of it */
         if (!plays) {
             vars->voice =
                 play_voice(vars->sound, VOICE_NO_PAN | VOICE_FULL_VOLUME | VOICE_LOOPS, (int)m, VOICE_MAX_VOLUME);

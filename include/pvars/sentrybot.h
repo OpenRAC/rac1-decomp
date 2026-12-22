@@ -85,7 +85,7 @@ typedef struct SentrybotVars {
     u8 next_state; /* 0x15C after the animation */
     u8 next_anim; /* 0x15D */
     u8 decoy_count; /* 0x15E not 0: a Decoy fooled it; 2: the hero was lost then */
-    u8 woke; /* 0x15F 1: SENTRYBOT_WAKES is over */
+    u8 woke; /* 0x15F 1: SENTRYBOT_WAKES has begun, or is over */
     Vec3f home_pos; /* 0x160 */
     f32 home_yaw; /* 0x16C */
     f32 turn_start; /* 0x170 yaw before it turned */

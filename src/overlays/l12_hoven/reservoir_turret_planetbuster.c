@@ -66,6 +66,7 @@
 #include "data/level_12.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
+#include "overlays/shared/draw_lists.h"
 
 extern char gSkillPoints[];
 extern Hero g_hero;
@@ -116,7 +117,7 @@ extern int water_reservoir_transition_frames SDATA(water_reservoir_transition_fr
 extern float water_reservoir_spray_spread SDATA(water_reservoir_spray_spread);
 extern int water_reservoir_drop_color SDATA(water_reservoir_drop_color);
 extern float water_reservoir_level_speed SDATA(water_reservoir_level_speed); /* 6 metres per second */
-extern int l12_water_reservoir_spark_table_selector SDATA(l12_water_reservoir_spark_table_selector);
+extern int l12_water_reservoir_drop_texture SDATA(l12_water_reservoir_drop_texture);
 extern float drop_size_min SDATA(D_L12_00161A60);
 extern float drop_size_max SDATA(D_L12_00161A64);
 extern int drop_first_ticks SDATA(D_L12_00161A68);
@@ -192,7 +193,7 @@ void water_reservoir_update(Moby *moby) {
                 end_velocity[3] = random_float_between(drop_size_min, drop_size_max);
                 PartType02Spawn(start, velocity, end_velocity, water_reservoir_drop_color, water_reservoir_drop_color,
                                 drop_first_ticks, scale_ticks(drop_ticks), drop_last_ticks,
-                                l12_water_reservoir_spark_table_selector);
+                                l12_water_reservoir_drop_texture);
             }
         }
         if ((moby->command & RESERVOIR_EMPTY) && vars->timer == 0) {
@@ -449,7 +450,7 @@ void hoven_hints_and_skill_point_update(Moby *m) {
         unsigned char *skill_points = gSkillPoints;
         if (skill_points[ANKLEBITER_SKILL_POINT] == 0) {
             skill_points[ANKLEBITER_SKILL_POINT] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
     }
@@ -519,7 +520,7 @@ typedef struct ArcVars {
     Vec4f point[ARCS][ARC_POINTS]; /* 0x0000 of each arc, in the space of the moby: x goes to the other one */
     Vec4f velocity[ARCS][ARC_POINTS]; /* 0x1180 */
     s32 timer[ARCS]; /* 0x2300 until the arc starts again as a straight line */
-    s32 path; /* 0x2310 of l12_paths: it swings between the first two points */
+    s32 path; /* 0x2310 of hoven_paths: it swings between the first two points */
     s32 other; /* 0x2314 of hoven_mobys, -1 none */
     f32 swing; /* 0x2318 an angle */
     s32 unk_231C; /* 0x231C only written */
@@ -527,25 +528,23 @@ typedef struct ArcVars {
     f32 distance; /* 0x2324 to the other one */
     f32 swing_rate; /* 0x2328 degrees per second */
     s32 points; /* 0x232C how many of ARC_POINTS it uses */
-    s32 cuboid; /* 0x2330 nothing is there while the camera is in there, -1 none */
+    s32 cuboid; /* 0x2330 no arcs, and they hurt nobody, while the camera is in there, -1 none */
 } ArcVars;
 
 enum ArcState { ARC_STARTS = 0, ARC_WORKS = 1 };
 
 /* How the arcs are turned: 0 the other way round, for the other light, and 1 not turned, for this light */
-extern float oscillating_link_strip_transform_rotations[][4];
-extern float target_link_strip_uvs[][2];
-extern float oscillating_link_strip_quad_vertex_offsets[][4];
-extern int oscillating_link_strip_reset_ticks MACRO_ADDR; /* 45: how long an arc lasts */
-extern int oscillating_link_strip_fade_pivot_ticks MACRO_ADDR; /* 22: it is the brightest then */
-extern int oscillating_link_strip_blend_minuend_color_selector
-    SDATA(oscillating_link_strip_blend_minuend_color_selector);
-extern int oscillating_link_strip_blend_subtrahend_color_selector
-    SDATA(oscillating_link_strip_blend_subtrahend_color_selector);
-extern int oscillating_link_strip_blend_alpha_factor_selector SDATA(oscillating_link_strip_blend_alpha_factor_selector);
-extern int oscillating_link_strip_blend_addend_color_selector SDATA(oscillating_link_strip_blend_addend_color_selector);
-extern int oscillating_link_strip_fade_source_color SDATA(oscillating_link_strip_fade_source_color);
-extern int oscillating_link_strip_fade_target_color SDATA(oscillating_link_strip_fade_target_color);
+extern float electric_arc_copy_rotations[][4];
+extern float electric_arc_uvs[][2];
+extern float electric_arc_corner_offsets[][4];
+extern int electric_arc_life_ticks MACRO_ADDR; /* 45: how long an arc lasts */
+extern int electric_arc_fade_out_ticks MACRO_ADDR; /* 22: it is the brightest then */
+extern int electric_arc_blend_a SDATA(electric_arc_blend_a);
+extern int electric_arc_blend_b SDATA(electric_arc_blend_b);
+extern int electric_arc_blend_c SDATA(electric_arc_blend_c);
+extern int electric_arc_blend_d SDATA(electric_arc_blend_d);
+extern int electric_arc_color SDATA(electric_arc_color);
+extern int electric_arc_color_ends SDATA(electric_arc_color_ends);
 extern float electric_arc_tex_u_step SDATA(electric_arc_tex_u_step);
 extern float electric_arc_tex_scroll SDATA(electric_arc_tex_scroll);
 extern float electric_arc_tex_scroll_speed SDATA(electric_arc_tex_scroll_speed); /* textures per second */
@@ -574,7 +573,7 @@ void draw_electric_arcs(Moby *moby) {
     for (i = 0; i < 2; i++) {
         float *m = matrix[i];
 
-        euler_to_matrix(m, oscillating_link_strip_transform_rotations[i]);
+        euler_to_matrix(m, electric_arc_copy_rotations[i]);
         multiply_matrix(m, turn, m);
         if (!(i & 1) && vars->other != -1) {
             qcopy(origin, &hoven_mobys[vars->other].pos);
@@ -586,9 +585,8 @@ void draw_electric_arcs(Moby *moby) {
         m[15] = 1.0f;
     }
     quad[1].tex0 = GetEffectTex(ARC_TEXTURE);
-    quad[1].alpha = ALPHA_SELECTORS(
-        oscillating_link_strip_blend_minuend_color_selector, oscillating_link_strip_blend_subtrahend_color_selector,
-        oscillating_link_strip_blend_alpha_factor_selector, oscillating_link_strip_blend_addend_color_selector);
+    quad[1].alpha =
+        ALPHA_SELECTORS(electric_arc_blend_a, electric_arc_blend_b, electric_arc_blend_c, electric_arc_blend_d);
     quad[1].tex1 = GS_TEX1_SMOOTH;
     quad[1].clamp = GS_CLAMP_REPEAT;
     {
@@ -596,19 +594,19 @@ void draw_electric_arcs(Moby *moby) {
         int c;
 
         for (c = 0; c < 4; c++) {
-            *v = target_link_strip_uvs[c][1];
+            *v = electric_arc_uvs[c][1];
             v += 2;
         }
     }
     for (arc = 0; arc < ARCS; arc++) {
-        if (oscillating_link_strip_fade_pivot_ticks < vars->timer[arc]) {
-            brightness = IntToFloat(vars->timer[arc] - oscillating_link_strip_fade_pivot_ticks) /
-                         IntToFloat(oscillating_link_strip_reset_ticks - oscillating_link_strip_fade_pivot_ticks);
+        if (electric_arc_fade_out_ticks < vars->timer[arc]) {
+            brightness = IntToFloat(vars->timer[arc] - electric_arc_fade_out_ticks) /
+                         IntToFloat(electric_arc_life_ticks - electric_arc_fade_out_ticks);
         } else {
-            brightness = 1.0f - IntToFloat(vars->timer[arc]) / IntToFloat(oscillating_link_strip_fade_pivot_ticks);
+            brightness = 1.0f - IntToFloat(vars->timer[arc]) / IntToFloat(electric_arc_fade_out_ticks);
         }
-        quad[1].color[0] = quad[1].color[1] = quad[1].color[2] = quad[1].color[3] = FastTweenColor(
-            oscillating_link_strip_fade_source_color, oscillating_link_strip_fade_target_color, brightness);
+        quad[1].color[0] = quad[1].color[1] = quad[1].color[2] = quad[1].color[3] =
+            FastTweenColor(electric_arc_color, electric_arc_color_ends, brightness);
         u = 0.0f;
         for (j = 0; j < vars->points - 1; j++) {
             u = u + electric_arc_tex_u_step;
@@ -616,11 +614,10 @@ void draw_electric_arcs(Moby *moby) {
                 u = u - 1.0f;
             }
             for (k = 0; k < 4; k++) {
-                quad[1].uv[k][0] = target_link_strip_uvs[k][0] + u + electric_arc_tex_scroll;
+                quad[1].uv[k][0] = electric_arc_uvs[k][0] + u + electric_arc_tex_scroll;
             }
             for (n = 0; n < 4; n++) {
-                FastVecAdd(quad[1].corner[n], oscillating_link_strip_quad_vertex_offsets[n],
-                           &vars->point[arc][j + (n >> 1)]);
+                FastVecAdd(quad[1].corner[n], electric_arc_corner_offsets[n], &vars->point[arc][j + (n >> 1)]);
             }
             for (side = 0; side < 2; side++) {
                 draw_world_quad(&quad[1], matrix[side], 0);
@@ -656,7 +653,7 @@ void update_electric_arcs(struct Moby *moby) {
                     float length;
                     float index;
                     float speed;
-                    clear_u64_value(point);
+                    clear_vector(point);
                     point_count = (float)vars->points;
                     length = vars->distance;
                     index = (float)i;
@@ -679,7 +676,7 @@ void update_electric_arcs(struct Moby *moby) {
                     point += 4;
                 } while (number < vars->points - 1);
             }
-            *(int *)(timers + (arc << 2)) = oscillating_link_strip_reset_ticks;
+            *(int *)(timers + (arc << 2)) = electric_arc_life_ticks;
         } else {
             for (i = 1; i < vars->points - 1; i++) {
                 float *place = (float *)((char *)vars + arc * sizeof(vars->point[0]) + i * 16);
@@ -712,8 +709,8 @@ void electric_arc_light_update(Moby *moby) {
     }
     switch (moby->state) {
         case ARC_STARTS:
-            oscillating_link_strip_fade_pivot_ticks = 22;
-            oscillating_link_strip_reset_ticks = 45;
+            electric_arc_fade_out_ticks = 22;
+            electric_arc_life_ticks = 45;
             vars->unk_231C = -1;
             vars->timer[1] = 11;
             vars->timer[2] = 23;
@@ -726,7 +723,7 @@ void electric_arc_light_update(Moby *moby) {
                 fast_atan2(hoven_mobys[vars->other].pos.x - moby->pos.x, hoven_mobys[vars->other].pos.y - moby->pos.y);
             vars->distance = fast_vec_dist(&moby->pos, (char *)hoven_mobys + (vars->other << 8) + 16);
             vars->swing = FastAddRots(vars->swing, vars->swing_rate * DEG_TO_RAD * g_frame_time);
-            path = l12_paths[vars->path];
+            path = hoven_paths[vars->path];
             t = FastSin(vars->swing);
             if (DEG(90) < vars->swing && vars->swing < DEG(180)) {
                 t = 2.0f - t;
@@ -848,17 +845,17 @@ extern float hoven_turret_yaw_acceleration_rate SDATA(hoven_turret_yaw_accelerat
 extern float hoven_turret_pitch_acceleration_rate SDATA(hoven_turret_pitch_acceleration_rate); /* 180 */
 extern float hoven_turret_yaw_braking_rate SDATA(hoven_turret_yaw_braking_rate); /* 360 */
 extern float hoven_turret_pitch_braking_rate SDATA(hoven_turret_pitch_braking_rate); /* 720 */
-extern float hoven_turret_firing_offset_rate SDATA(hoven_turret_firing_offset_rate); /* 50: the speed of its rockets */
+extern float hoven_turret_shot_speed SDATA(hoven_turret_shot_speed); /* 50: the speed of its rockets */
 extern float hoven_turret_destruction_view_offset_distance_min SDATA(hoven_turret_destruction_view_offset_distance_min);
 extern float hoven_turret_destruction_view_offset_distance_max SDATA(hoven_turret_destruction_view_offset_distance_max);
 
-extern void set_level_state_flag_88_v(void *) __asm__("func_L08_00315068");
+extern void snap_scripted_camera_to_pose_v(void *) __asm__("func_L08_00315068");
 
 /* Puts the camera into the turret; it looks where the guns point. */
 void update_hoven_turret_camera(Moby *moby) {
     float place[8]; /* the place, then the angles */
     HovenTurretVars *vars = (HovenTurretVars *)moby->pvars;
-    set_level_state_flag_88_v(moby);
+    snap_scripted_camera_to_pose_v(moby);
     transform_vector_by_basis(place, &hoven_turret_camera_local_offset, &moby->rot_row0);
     FastVecAdd(place, place, &moby->pos);
     set_camera_position(place);
@@ -982,7 +979,7 @@ void hoven_turret_update(Moby *moby) {
                     if (moby->next_seq != TURRET_ANIM_MANNED) {
                         MobySetAnimation(moby, TURRET_ANIM_MANNED, 0);
                     }
-                    HeroL12_SetMoveState(HERO_STATE_RIDE, 1);
+                    l12_HeroEnterMoveState(HERO_STATE_RIDE, 1);
                     update_hoven_turret_camera(moby);
                     vars->health = TURRET_HEALTH;
                     moby->hit_slot = MOBY_NO_HIT;
@@ -998,7 +995,7 @@ void hoven_turret_update(Moby *moby) {
             g_hero.collision_off_frames = scale_ticks(120);
             g_hero.invulnerable_frames = scale_ticks(120);
             if (hoven_game_mode != GAME_MODE_CUTSCENE && planetbuster_death_cam_active == 0) {
-                AddDrawCallback(draw_hoven_turret_hud, moby);
+                add_late_draw_callback(draw_hoven_turret_hud, moby);
             }
             update_hoven_turret_target_alignment_timer(moby);
             if (fast_dec_timer(&vars->hit_timer)) {
@@ -1103,7 +1100,7 @@ void hoven_turret_update(Moby *moby) {
 
                     MobyBlendAnimation(moby, vars->gun == 1 ? TURRET_ANIM_SHOOT_RIGHT : TURRET_ANIM_SHOOT_LEFT, 0, 1);
                     yaw = FastAddRots(moby->rot.z, DEG(90));
-                    BuildSphericalOffset(velocity, hoven_turret_firing_offset_rate * g_frame_time, yaw, vars->pitch);
+                    BuildSphericalOffset(velocity, hoven_turret_shot_speed * g_frame_time, yaw, vars->pitch);
                     if (vars->gun == 1) {
                         vars->gun = 0;
                         moby_point_position(moby, 2, muzzle);
@@ -1148,7 +1145,7 @@ void hoven_turret_update(Moby *moby) {
             }
             break;
         case TURRET_DESTROYED:
-            AddDrawCallback(draw_hoven_turret_destruction_fade, moby);
+            add_late_draw_callback(draw_hoven_turret_destruction_fade, moby);
             if (FastDecTimer(&vars->explosion_timer)) {
                 AlignedVec place;
                 float distance;
@@ -1193,7 +1190,7 @@ void hoven_turret_update(Moby *moby) {
 
 extern long GetEffectTex_r2(int) __asm__("func_001F4868");
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
-extern void draw_geometry_quad_5188_v(void *, void *, void *, long, int) __asm__("func_L02_0020BF88");
+extern void draw_screen_quad_v(void *, void *, void *, long, int) __asm__("func_L02_0020BF88");
 
 /* The HUD of the turret: on the left below the middle a round frame, in it a dial of 32 pieces for its health; and
    round the middle of the picture two needles. Places and sizes are in dots, from the middle of the picture. Texture
@@ -1296,7 +1293,7 @@ void draw_hoven_turret_hud(Moby *moby) {
         xyz[2] += CORNER_X(hoven_turret_hud_gauge_center_x);
         xyz[3] += CORNER_Y(hoven_turret_hud_gauge_center_y * 16.0f);
         xyz[3] += CORNER_X(hoven_turret_hud_gauge_center_x);
-        draw_geometry_quad_5188_v(xyz, uv, color, texture, 1);
+        draw_screen_quad_v(xyz, uv, color, texture, 1);
     }
     texture = GetEffectTex_r2(DIAL_TEXTURE);
     uv[0] = hoven_turret_hud_health_dial_vertex_0_uv;
@@ -1333,7 +1330,7 @@ void draw_hoven_turret_hud(Moby *moby) {
         xyz[2] += CORNER_X(hoven_turret_hud_gauge_center_x + (float)x0);
         xyz[3] += CORNER_Y(hoven_turret_hud_gauge_center_y * 16.0f);
         xyz[3] += CORNER_X(hoven_turret_hud_gauge_center_x);
-        draw_geometry_quad_5188_v(xyz, uv, color, texture, 1);
+        draw_screen_quad_v(xyz, uv, color, texture, 1);
     }
     if (scale_ticks(TURRET_AIM_TICKS / 2) < vars->aim_ticks) {
         c = FastTweenColor(0x5000FFFF, 0x500000FF,
@@ -1353,13 +1350,13 @@ void draw_hoven_turret_hud(Moby *moby) {
     NEEDLE_CORNER(1, moby->rot.z * 4.0f, DEG(90))
     NEEDLE_CORNER(2, moby->rot.z * 4.0f, -DEG(90))
     NEEDLE_CORNER(3, moby->rot.z * 4.0f, DEG(180))
-    draw_geometry_quad_5188_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_yaw_indicator_texture_index), 1);
+    draw_screen_quad_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_yaw_indicator_texture_index), 1);
     START_CORNERS
     NEEDLE_CORNER(0, vars->pitch * 8.0f, 0.0f)
     NEEDLE_CORNER(1, vars->pitch * 8.0f, DEG(90))
     NEEDLE_CORNER(2, vars->pitch * 8.0f, -DEG(90))
     NEEDLE_CORNER(3, vars->pitch * 8.0f, DEG(180))
-    draw_geometry_quad_5188_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_pitch_indicator_texture_index), 1);
+    draw_screen_quad_v(xyz, uv, color, GetEffectTex(hoven_turret_hud_pitch_indicator_texture_index), 1);
 }
 
 /* The picture goes red in the last 80 ticks before the hero starts again. */
@@ -1394,8 +1391,8 @@ enum MineAnim { MINE_ANIM_SHUT = 0, MINE_ANIM_OPENS = 1, MINE_ANIM_OPEN = 2 }; /
 #define MINE_SPEED 5.75f /* metres per second */
 
 extern int coll_sphere_mobys_v(void *, int, struct Moby *, void *, float) __asm__("func_L00_001F2BE8");
-extern void jet_animate_v(float, struct Moby *) __asm__("func_L00_0025B040");
-extern struct Moby *hit_moby;
+extern void add_ground_shadow_v(float, struct Moby *) __asm__("func_L00_0025B040");
+extern struct Moby *hoven_coll_hit_moby;
 
 /* A homing mine: it comes out of its spawner, rises for half a second, flies to its target, half a metre above the
    ground. It bursts when it touches something, and any hit but one of another mine destroys it.
@@ -1481,8 +1478,8 @@ void HovenHomingMineUpdate(struct Moby *moby) {
                 make_hit_descriptor(&hit_info, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, 1.0f, &push);
                 qcopy(&middle, &moby->pos);
                 middle.f[2] += 0.4f;
-                if (!coll_sphere_mobys_v(&middle, COLL_BOTH_SIDES, moby, &hit_info, 0.4f) || hit_moby == 0 ||
-                    hit_moby->oclass == MOBY_CLASS_MINE_1269 || hit_moby == moby->parent) {
+                if (!coll_sphere_mobys_v(&middle, COLL_BOTH_SIDES, moby, &hit_info, 0.4f) || hoven_coll_hit_moby == 0 ||
+                    hoven_coll_hit_moby->oclass == MOBY_CLASS_MINE_1269 || hoven_coll_hit_moby == moby->parent) {
                     qcopy(&middle, &moby->pos);
                     middle.f[2] += 0.35f;
                     if (coll_sphere_v(&middle, 0, moby, 0.35f))
@@ -1498,7 +1495,7 @@ void HovenHomingMineUpdate(struct Moby *moby) {
             DeleteMoby(moby);
             return;
     }
-    jet_animate_v(1.0f, moby);
+    add_ground_shadow_v(1.0f, moby);
 }
 
 /* ---- The Planetbuster ---- */
@@ -1527,7 +1524,7 @@ typedef struct PlanetbusterVars {
     Vec4f spin[SHIP_PARTS + 1]; /* 0x450 per frame; w: how fast a barrel turns downwards */
     f32 gravity[SHIP_PARTS + 1]; /* 0x570 per frame */
     u8 pad_5B8[8];
-    s32 path; /* 0x5C0 of l12_paths */
+    s32 path; /* 0x5C0 of hoven_paths */
     s32 pad_5C4;
     f32 bob_angle; /* 0x5C8 it goes up and down a little */
     f32 bob; /* 0x5CC */
@@ -1547,9 +1544,9 @@ typedef struct PlanetbusterVars {
     f32 camera_way; /* 0x610 0 to 1 */
     f32 camera_velocity; /* 0x614 */
     f32 rest_z; /* 0x618 */
-    s32 far_up_cuboid; /* 0x61C like up_cuboid, but 19 metres, and only for a hero below SHIP_LOW_Z */
+    s32 far_up_cuboid; /* 0x61C like up_cuboid, but 19 metres; for a hero below SHIP_LOW_Z or in up_cuboid */
     s32 far_up_timer; /* 0x620 and for 90 ticks after that */
-    s32 hidden_cuboid; /* 0x624 nothing of it is there while the camera is in here */
+    s32 hidden_cuboid; /* 0x624 while it waits, it is not drawn when the camera is in here */
     s32 up_cuboid; /* 0x628 10 metres */
     f32 rise_velocity; /* 0x62C */
 } PlanetbusterVars;
@@ -1926,7 +1923,7 @@ void initialize_planetbuster_maximus_detached_part_motion(struct Moby *moby, int
 
 /* Where the ship itself is while it falls, and where it would be without that (its state goes on) */
 extern Vec4f planetbuster_fall_pos MACRO_ADDR; /* x -1: it does not fall yet */
-extern Vec4f planetbuster_maximus_detached_owner_rotation MACRO_ADDR;
+extern Vec4f planetbuster_fall_rot MACRO_ADDR;
 extern Vec4f planetbuster_path_pos MACRO_ADDR;
 extern Vec4f planetbuster_path_rot MACRO_ADDR;
 
@@ -1956,12 +1953,12 @@ void update_planetbuster_maximus_detached_parts(char *m) {
             f = planetbuster_fall_pos.x;
             if (f == -1.0f) {
                 qcopy(&planetbuster_fall_pos, &part->pos);
-                qcopy(&planetbuster_maximus_detached_owner_rotation, &part->rot);
+                qcopy(&planetbuster_fall_rot, &part->rot);
             }
             qcopy(&planetbuster_path_pos, &part->pos);
             qcopy(&planetbuster_path_rot, &part->rot);
             qcopy(&part->pos, &planetbuster_fall_pos);
-            qcopy(&part->rot, &planetbuster_maximus_detached_owner_rotation);
+            qcopy(&part->rot, &planetbuster_fall_rot);
             f = part->pos.z;
         } else {
             f = part->pos.z;
@@ -1996,7 +1993,7 @@ void update_planetbuster_maximus_detached_parts(char *m) {
         }
         if (i == last) {
             qcopy(&planetbuster_fall_pos, &part->pos);
-            qcopy(&planetbuster_maximus_detached_owner_rotation, &part->rot);
+            qcopy(&planetbuster_fall_rot, &part->rot);
         }
         moby_build_matrix(part);
     }
@@ -2047,29 +2044,26 @@ void update_planetbuster_maximus_glow_color(char *m) {
 }
 
 extern int planetbuster_engaged MACRO_ADDR; /* 1 from when the ship flies off until it is gone */
-extern int hoven_cutscene_active MACRO_ADDR;
-extern float planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees
-    SDATA(planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees); /* 35 degrees per second */
-extern float planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees
-    SDATA(planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees); /* 30 */
+extern int hoven_letterbox_enabled MACRO_ADDR;
+extern float planetbuster_sway_phase_rate SDATA(planetbuster_sway_phase_rate); /* 35 degrees per second */
+extern float planetbuster_sway_direction_rate SDATA(planetbuster_sway_direction_rate); /* 30 */
 extern float planetbuster_sway_amplitude SDATA(planetbuster_sway_amplitude); /* 2 degrees */
 
 extern void MobySpringTurn_v(char *moby, float target, float *vel, float k, float d,
                              float max) __asm__("func_L00_002592B0");
 
-extern unsigned char mission_state[][16] __asm__("D_0014C150");
+extern unsigned char saved_mission_state_v[][16] __asm__("D_0014C150");
 
 #define SHIP_LOW_Z 52.0f /* below this the hero is on the ground of the level, and the ship stays higher */
 #define SHIP_END_YAW 3.0543261f /* 175 degrees: with its side to the turret (assumed) */
 #define SCENE_SHIP_FALLS 7
 
 /* The ship goes up and down a little, and leans to all sides. */
-#define SHIP_BOBS                                                                                               \
-    bob_moby(0.7f, g_frame_time *DEG(70), moby, &vars->bob, &vars->bob_angle);                                  \
-    wobble_moby(                                                                                                \
-        moby, (char *)&vars->sway_a, (char *)&vars->sway_b, planetbuster_sway_amplitude,                        \
-        planetbuster_maximus_rotation_oscillation_common_factor_phase_rate_degrees * DEG_TO_RAD * g_frame_time, \
-        planetbuster_maximus_rotation_oscillation_component_mix_phase_rate_degrees * DEG_TO_RAD * g_frame_time);
+#define SHIP_BOBS                                                                                \
+    bob_moby(0.7f, g_frame_time *DEG(70), moby, &vars->bob, &vars->bob_angle);                   \
+    wobble_moby(moby, (char *)&vars->sway_a, (char *)&vars->sway_b, planetbuster_sway_amplitude, \
+                planetbuster_sway_phase_rate * DEG_TO_RAD * g_frame_time,                        \
+                planetbuster_sway_direction_rate * DEG_TO_RAD * g_frame_time);
 
 /* The ship with the Planetbuster. It waits over the start of its path, higher while the hero is below it; when the hero
    comes near the turret it flies along the path and fights. When its health is 0 the camera shows how it falls to
@@ -2086,7 +2080,7 @@ void planetbuster_ship_update(char *m) {
     switch (moby->state) {
         case SHIP_STARTS:
             planetbuster_engaged = 0;
-            if (mission_state[g_current_level_index][moby->mission] == MISSION_DONE) {
+            if (saved_mission_state_v[g_current_level_index][moby->mission] == MISSION_DONE) {
                 int i;
                 for (i = 0; i < SHIP_PARTS; i++) {
                     int id = PART(i)->moby;
@@ -2101,7 +2095,7 @@ void planetbuster_ship_update(char *m) {
                 int j;
                 planetbuster_defeated = 0;
                 capture_linked_moby_relative_transforms(moby, vars->part, SHIP_PARTS);
-                path = l12_paths[vars->path];
+                path = hoven_paths[vars->path];
                 qcopy(&moby->pos, &path->points[0]);
                 vars->rest_z = moby->pos.z;
                 moby->rot.z = fast_atan2(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
@@ -2177,7 +2171,7 @@ void planetbuster_ship_update(char *m) {
             int next;
             float yaw;
             SHIP_BOBS
-            path = l12_paths[vars->path];
+            path = hoven_paths[vars->path];
             if (vars->path_point < path->count - 11) {
                 ApproachValue(&vars->speed, g_frame_time * 8.0f, g_frame_time_sq * 10.0f);
             } else {
@@ -2222,7 +2216,7 @@ void planetbuster_ship_update(char *m) {
                         moby->command = FALL_CAMERA_MOVES;
                         set_camera_position(&hoven_cuboids[vars->first_camera].pos);
                         set_camera_rotation(&hoven_cuboids[vars->first_camera].rot);
-                        hoven_cutscene_active = 1;
+                        hoven_letterbox_enabled = 1;
                         planetbuster_death_cam_active = 1;
                         break;
                     case FALL_CAMERA_MOVES:
@@ -2232,7 +2226,7 @@ void planetbuster_ship_update(char *m) {
                                                  g_frame_time * 0.4f);
                             lerp_vector(v, &hoven_cuboids[vars->first_camera].pos,
                                         &hoven_cuboids[vars->last_camera].pos, vars->camera_way);
-                            clear_u64_value(angles);
+                            clear_vector(angles);
                             angles[0] = FastSubRots(hoven_cuboids[vars->last_camera].rot.f[0],
                                                     hoven_cuboids[vars->first_camera].rot.f[0]) *
                                         vars->camera_way;
@@ -2251,7 +2245,7 @@ void planetbuster_ship_update(char *m) {
                             set_camera_rotation(angles);
                         } else {
                             moby->command = FALL_IS_OVER;
-                            hoven_cutscene_active = 0;
+                            hoven_letterbox_enabled = 0;
                             pose_camera_end(3);
                         }
                         break;
@@ -2370,7 +2364,7 @@ void spawn_next_homing_mine(char *m) {
     mine->lod_dist = 255;
     mine->hit_slot = MOBY_NO_HIT;
     mine->collision = mine_class->collision;
-    mine->spawn_frame = moby->spawn_frame;
+    mine->light = moby->light;
     moby_build_matrix(mine);
     mine->parent = moby;
     for (i = 0; i < 14; i++) {
@@ -2664,7 +2658,7 @@ extern int hoven_scrolling_second_layer_fixed_alpha MACRO_ADDR;
 void draw_hoven_scrolling_texture_layers(Moby *moby) {
     ScrollingWaterVars *vars = (ScrollingWaterVars *)moby->pvars;
     int i;
-    font_queue_vu_state();
+    queue_strip_vu_state();
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(127));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
@@ -2697,7 +2691,7 @@ extern float overlay_scroll_rate_x[2] SDATA(D_L12_00162158);
 extern float hoven_scrolling_clipped_uv_scroll_rates[] MACRO_ADDR;
 extern float frame_delta_time MACRO_ADDR;
 extern int *hoven_scrolling_color_tables[];
-extern int hoven_scrolling_color_table_entry_counts[];
+extern int hoven_scrolling_vertex_counts[];
 
 /* Moves `scroll` on and keeps it between -1 and 1. */
 #define MOVE_SCROLL(scroll, rate)        \
@@ -2718,8 +2712,8 @@ void hoven_scrolling_water_update(Moby *moby) {
     switch (moby->state) {
         case WATER_STARTS:
             if (layer_colors_are_scaled == 0) {
-                scale_rgba_tables(hoven_scrolling_color_tables, 5, hoven_scrolling_color_table_entry_counts, 0.1f, 0.5f,
-                                  0.4f, 0.5f, 1);
+                scale_rgba_tables(hoven_scrolling_color_tables, 5, hoven_scrolling_vertex_counts, 0.1f, 0.5f, 0.4f,
+                                  0.5f, 1);
                 scale_rgba_tables(hoven_scrolling_clipped_vertex_color_tables, CUBOID_MESHES,
                                   hoven_scrolling_clipped_vertex_counts, 0.1f, 0.6f, 0.4f, 0.5f, 1);
                 layer_colors_are_scaled = 1;
@@ -2739,7 +2733,7 @@ void hoven_scrolling_water_update(Moby *moby) {
             }
             MOVE_SCROLL(hoven_overlay_uv_scroll[0], overlay_scroll_rate_x[0])
             MOVE_SCROLL(hoven_overlay_uv_scroll[1], hoven_scrolling_clipped_uv_scroll_rates[1])
-            AddDrawCallback(draw_hoven_scrolling_texture_layers, moby);
+            add_draw_callback_before_shrubs(draw_hoven_scrolling_texture_layers, moby);
             break;
     }
 }

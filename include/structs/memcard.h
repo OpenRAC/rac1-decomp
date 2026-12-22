@@ -121,14 +121,14 @@ enum CardWholeSaveStep { WHOLE_STEP_OPEN = 0, WHOLE_STEP_WRITE = 1, WHOLE_STEP_C
 #define MC_WRITE 2
 #define MC_CREATE 0x200
 
-/* sce_mc results */
+/* What the memory card answers (sceMcRes... in libmc). A card that is not there gives -10 or less. */
 #define MC_NEW_CARD -1 /* formatted, but not the one of the last call */
 #define MC_NO_FORMAT -2
 #define MC_FULL -3
 #define MC_NOT_FOUND -4
-#define MC_NO_CARD -5
+#define MC_DENIED -5
 #define MC_NOT_EMPTY -6
-#define MC_DENIED -7
+#define MC_TOO_MANY_OPEN -7
 
 #define CARD_TYPE_PS2 2 /* McCard.type */
 
@@ -161,12 +161,12 @@ enum CardError {
     CARD_ERROR_CREATE = 13,
     CARD_ERROR_DELETE_NO_FORMAT = 14,
     CARD_ERROR_DELETE_NOT_FOUND = 15,
-    CARD_ERROR_DELETE_NO_CARD = 16,
+    CARD_ERROR_DELETE_DENIED = 16,
     CARD_ERROR_DELETE_NOT_EMPTY = 17,
     CARD_ERROR_DELETE = 18,
     CARD_ERROR_LOAD_NO_SLOT = 19, /* no save chosen */
-    CARD_ERROR_LOAD_DENIED = 20,
-    CARD_ERROR_LOAD_NO_CARD = 21,
+    CARD_ERROR_LOAD_TOO_MANY_OPEN = 20,
+    CARD_ERROR_LOAD_DENIED = 21,
     CARD_ERROR_LOAD_OPEN_NOT_FOUND = 22,
     CARD_ERROR_LOAD_OPEN_FULL = 23,
     CARD_ERROR_LOAD_NO_FORMAT = 24,
@@ -175,8 +175,8 @@ enum CardError {
     CARD_ERROR_LOAD_PART = 27, /* only a part was read */
     CARD_ERROR_LOAD = 28,
     CARD_ERROR_SAVE_NO_SLOT = 29,
-    CARD_ERROR_SAVE_DENIED = 30,
-    CARD_ERROR_SAVE_NO_CARD = 31,
+    CARD_ERROR_SAVE_TOO_MANY_OPEN = 30,
+    CARD_ERROR_SAVE_DENIED = 31,
     CARD_ERROR_SAVE_OPEN_NOT_FOUND = 32,
     CARD_ERROR_SAVE_OPEN_FULL = 33,
     CARD_ERROR_SAVE_NO_FORMAT = 34,
@@ -191,8 +191,8 @@ enum CardError {
     CARD_ERROR_WHOLE_OPEN = 43,
     CARD_ERROR_WHOLE_CLOSE = 44,
     CARD_ERROR_WHOLE = 45,
-    CARD_ERROR_SIZES_DENIED = 10000, /* these are for the sizes at the start of the first save */
-    CARD_ERROR_SIZES_NO_CARD = 10001,
+    CARD_ERROR_SIZES_TOO_MANY_OPEN = 10000, /* these are for the sizes at the start of the first save */
+    CARD_ERROR_SIZES_DENIED = 10001,
     CARD_ERROR_SIZES_OPEN_NOT_FOUND = 10002,
     CARD_ERROR_SIZES_OPEN_FULL = 10003,
     CARD_ERROR_SIZES_NOT_FOUND = 10004,

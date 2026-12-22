@@ -55,7 +55,8 @@ extern s32 truncate_float_to_s32(f32);
 extern s32 frame_size[];
 extern s32 pal_mode MACRO_ADDR;
 extern char hud_counter_decimal_format[];
-/* All numbers here are in the data: 8 and 8 steps, x 24 and 480, no colour and pink, a bar 48 or 70 wide. */
+/* All numbers here are in the data: 8 and 8 steps, x 24 and 480, light blue from alpha 0 to
+   128, a bar 48 or 70 wide. */
 extern s32 aridia_hud_counter_open_steps SDATA(aridia_hud_counter_open_steps);
 extern s32 aridia_hud_counter_text_fade_steps SDATA(aridia_hud_counter_text_fade_steps);
 extern s32 l02_hud_counter_left_anchor_x SDATA(l02_hud_counter_left_anchor_x);
@@ -162,9 +163,9 @@ s32 draw_hud_counter(HudElement *hud) {
 extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 
-/* Draws the sky of this level, and turns the depth test on again after it. KEPT: it asks for the level, though only
-   Aridia has this code; the other way never runs there. */
-void Sky_DrawLevel02(void) {
+/* Draws the sky of this level, then sets the depth and alpha tests for what comes after it. KEPT: it asks for the
+   level, though only Aridia has this code; the other way never runs there. */
+void l02_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_ARIDIA) {
         draw_four_sky_shells_with_animated_particles();

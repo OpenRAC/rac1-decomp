@@ -187,7 +187,7 @@ extern void draw_map_screen_overlay();
 extern void reset_pause_memory_card_state();
 extern void draw_map_screen_layers();
 extern void Pause_PageInput();
-extern void DrawMissionsMenu();
+extern void draw_map_button_hints();
 extern void enter_menu_mission_list();
 extern void update_menu_mission_list();
 extern void MissionMenu_DrawObjectives();
@@ -988,41 +988,41 @@ u8 gSpecialItems[8] DATA_SECTION(D_0013D490) = {0};
 
 u32 D_0013D498[4] DATA_SECTION(D_0013D498) = {0};
 
-u8 menu_item_enabled_12[4] DATA_SECTION(D_0013D4A8) = {0};
+u8 special_item_kerwan_place_reached[4] DATA_SECTION(D_0013D4A8) = {0};
 
-u8 menu_item_enabled_16 DATA_SECTION(D_0013D4AC) = 0;
+u8 special_item_eudora_lock_1_open DATA_SECTION(D_0013D4AC) = 0;
 
-u8 menu_item_enabled_17 DATA_SECTION(D_0013D4AD) = 0;
+u8 special_item_eudora_lock_2_open DATA_SECTION(D_0013D4AD) = 0;
 
-u8 menu_item_enabled_18 DATA_SECTION(D_0013D4AE) = 0;
+u8 special_item_eudora_crank_1_done DATA_SECTION(D_0013D4AE) = 0;
 
 u8 D_0013D4AF DATA_SECTION(D_0013D4AF) = 0;
 
-u32 menu_item_enabled_20[4] DATA_SECTION(D_0013D4B0) = {0};
+u32 blarg_lift_reached[4] DATA_SECTION(D_0013D4B0) = {0};
 
-u32 menu_item_enabled_36[7] DATA_SECTION(D_0013D4C0) = {0};
+u32 special_item_batalia_gate_0_open[7] DATA_SECTION(D_0013D4C0) = {0};
 
-u8 menu_item_enabled_64 DATA_SECTION(D_0013D4DC) = 0;
+u8 special_item_orxon_door_0_opened DATA_SECTION(D_0013D4DC) = 0;
 
-u8 menu_item_enabled_65 DATA_SECTION(D_0013D4DD) = 0;
+u8 special_item_orxon_door_1_opened DATA_SECTION(D_0013D4DD) = 0;
 
-u8 menu_item_enabled_66 DATA_SECTION(D_0013D4DE) = 0;
+u8 special_item_orxon_door_2_opened DATA_SECTION(D_0013D4DE) = 0;
 
-u8 menu_item_enabled_67 DATA_SECTION(D_0013D4DF) = 0;
+u8 special_item_orxon_door_3_opened DATA_SECTION(D_0013D4DF) = 0;
 
-u8 menu_item_enabled_68[5] DATA_SECTION(D_0013D4E0) = {0};
+u8 special_item_orxon_gate_open[5] DATA_SECTION(D_0013D4E0) = {0};
 
-u8 menu_item_enabled_73 DATA_SECTION(D_0013D4E5) = 0;
+u8 special_item_pokitaru_was_in_sewers DATA_SECTION(D_0013D4E5) = 0;
 
-u8 menu_item_enabled_74 DATA_SECTION(D_0013D4E6) = 0;
+u8 special_item_pokitaru_bridge_built DATA_SECTION(D_0013D4E6) = 0;
 
-u8 menu_item_enabled_75 DATA_SECTION(D_0013D4E7) = 0;
+u8 special_item_pokitaru_sewer_door_0_open DATA_SECTION(D_0013D4E7) = 0;
 
-u32 menu_item_enabled_76[4] DATA_SECTION(D_0013D4E8) = {0};
+u32 special_item_pokitaru_sewer_door_1_open[4] DATA_SECTION(D_0013D4E8) = {0};
 
 u8 D_0013D4F8[23] DATA_SECTION(D_0013D4F8) = {0};
 
-u8 menu_item_enabled_115 DATA_SECTION(D_0013D50F) = 0;
+u8 special_item_veldin2_red_lock_down DATA_SECTION(D_0013D50F) = 0;
 
 u8 gSkillPoints[32] DATA_SECTION(D_0013D510) = {0};
 
@@ -1064,15 +1064,15 @@ u8 voice_pool[80] DATA_SECTION(D_0013E650) = {0};
 
 u8 D_0013E6A0[32] DATA_SECTION(D_0013E6A0) = {0};
 
-u8 voice_volume_records[16] DATA_SECTION(D_0013E6C0) = {0};
+u8 voice_pool_voices[16] DATA_SECTION(D_0013E6C0) = {0};
 
-u8 path_mover_loop_sound_default_pitch[8] DATA_SECTION(D_0013E6D0) = {0};
+u8 voice_0_volume[8] DATA_SECTION(D_0013E6D0) = {0};
 
 u8 D_0013E6D8[8] DATA_SECTION(D_0013E6D8) = {0};
 
 u8 voice_positions[96] DATA_SECTION(D_0013E6E0) = {0};
 
-u8 path_mover_ride_sound_default_pitch[3216] DATA_SECTION(D_0013E740) = {0};
+u8 voice_1_volume[3216] DATA_SECTION(D_0013E740) = {0};
 
 u8 D_0013F3D0[128] DATA_SECTION(D_0013F3D0) = {0};
 
@@ -1474,7 +1474,7 @@ u32 sound_volume DATA_SECTION(D_0015EEF0) =
 
 int aridia_skill_ship_kills DATA_SECTION(D_0015EEF4) = {0};
 
-s32 eudora_skill_snow_plow_hits DATA_SECTION(D_0015EEF8) = {0};
+s32 eudora_ships_shot_down DATA_SECTION(D_0015EEF8) = {0};
 
 int gaspar_skill_ship_kills DATA_SECTION(D_0015EEFC) = {0};
 
@@ -1600,13 +1600,13 @@ s32 level_texture_payload_address DATA_SECTION(D_0015F560) = {0};
 
 u32 draw_callback_count DATA_SECTION(D_0015F564) = 0;
 
-int font_quad_count DATA_SECTION(D_0015F578) = {0};
+int fading_piece_count DATA_SECTION(D_0015F578) = {0};
 
 u32 D_0015F57C DATA_SECTION(D_0015F57C) = 0;
 
 u32 D_0015F580 DATA_SECTION(D_0015F580) = 0;
 
-u32 fog_color_red DATA_SECTION(D_0015F584) = 0;
+u32 level_fog DATA_SECTION(D_0015F584) = 0;
 
 float fog_near_distance DATA_SECTION(D_0015F588) = {0};
 
@@ -1687,7 +1687,7 @@ u32 resident_moby_class_count[2] DATA_SECTION(D_00160000) = {0};
 
 s32 resident_indexed_texture_count[3] DATA_SECTION(D_00160008) = {0};
 
-int resident_object_pool DATA_SECTION(D_00160018) = {0};
+int moby_instances DATA_SECTION(D_00160018) = {0};
 
 u32 moby_instance_end DATA_SECTION(D_0016001C) = 0;
 
@@ -1697,7 +1697,7 @@ u32 g_moby_vars[2] DATA_SECTION(D_00160028) = {0};
 
 u32 occl_fog_count[2] DATA_SECTION(D_00160030) = {0};
 
-int moby_word_fill_table_bytes DATA_SECTION(D_00160038) = {0};
+int moby_glow_table_bytes DATA_SECTION(D_00160038) = {0};
 
 int moby_shadows_enabled DATA_SECTION(D_0016003C) = {0};
 
@@ -1754,7 +1754,7 @@ float direction_perpendicular DATA_SECTION(D_00160480) = {0};
 
 float direction_scaled DATA_SECTION(D_00160490) = {0};
 
-s32 graphics_setup_word[2] DATA_SECTION(D_001604A0) = {0};
+s32 shadow_outline_line_count[2] DATA_SECTION(D_001604A0) = {0};
 
 u32 D_001604A8[2] DATA_SECTION(D_001604A8) = {0};
 
@@ -1864,7 +1864,7 @@ u32 D_00161078[] DATA_SECTION(D_00161078) = {
 
 int D_00161290 DATA_SECTION(D_00161290) = {0};
 
-int occl_cell_count DATA_SECTION(D_00161298) = {0};
+int water_box_count DATA_SECTION(D_00161298) = {0};
 
 int local_surface_region_enabled DATA_SECTION(D_0016129C) = {0};
 
@@ -2274,7 +2274,7 @@ u32 resident_class_slot_by_id[1744] DATA_SECTION(D_001B3E40) = {0};
 
 u8 D_001B5980[896] DATA_SECTION(D_001B5980) = {0};
 
-int resident_class_original_field_2c[224] DATA_SECTION(D_001B6500) = {0};
+int resident_class_file_callbacks[224] DATA_SECTION(D_001B6500) = {0};
 
 u32 D_001B7A00[24] DATA_SECTION(D_001B7A00) = {0};
 
@@ -2726,7 +2726,7 @@ void *D_001CF938[] DATA_SECTION(D_001CF938) = {
 };
 
 void *D_001CF9A0[] DATA_SECTION(D_001CF9A0) = {
-    Pause_PageInput, DrawMissionsMenu, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    Pause_PageInput, draw_map_button_hints, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 };
 
 #include "data_inc/D_001CFA80.refs"
@@ -3974,7 +3974,7 @@ u32 D_001D52C8[] DATA_SECTION(D_001D52C8) = {
 #include "data_inc/D_001D52C8.inc"
 };
 
-int pause_current_action_list[42] DATA_SECTION(D_001D5F78) = {0};
+int menu_system_next_page[42] DATA_SECTION(D_001D5F78) = {0};
 
 u32 preview_request_address_base[2] DATA_SECTION(D_001D6218) = {0};
 
@@ -4012,11 +4012,11 @@ u32 space_ship_trail_emitter_offsets[] DATA_SECTION(D_001D9D40) = {
 #include "data_inc/D_001D9D40.inc"
 };
 
-u32 space_ship_companion_a_offset[] DATA_SECTION(D_001DA010) = {
+u32 space_ship_ratchet_places[] DATA_SECTION(D_001DA010) = {
 #include "data_inc/D_001DA010.inc"
 };
 
-u32 space_ship_companion_b_offset[] DATA_SECTION(D_001DA040) = {
+u32 space_ship_clank_places[] DATA_SECTION(D_001DA040) = {
 #include "data_inc/D_001DA040.inc"
 };
 
@@ -4212,7 +4212,7 @@ u32 camera_sample_line_format[] DATA_SECTION(D_001E7B10) = {
 #include "data_inc/D_001E7B10.inc"
 };
 
-u32 camera_sample_alt_line_format[] DATA_SECTION(D_001E7B30) = {
+u32 camera_sample_start_format[] DATA_SECTION(D_001E7B30) = {
 #include "data_inc/D_001E7B30.inc"
 };
 

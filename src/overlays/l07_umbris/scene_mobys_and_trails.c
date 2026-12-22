@@ -35,8 +35,8 @@ extern s32 g_current_level_index MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 extern u8 saved_mission_state[];
 extern u8 umbris_mission_state_at_load[];
-extern s32 umbris_indicator_states[];
-extern Moby *level_mobys MACRO_ADDR;
+extern s32 umbris_map_filter_unlocked_flags[];
+extern Moby *umbris_mobys MACRO_ADDR;
 
 /* Classes that enums/moby_class.h does not have. The names say what they do in the code. */
 #define MUSHROOM_PIECE_CLASS MOBY_CLASS_MUSHROOM_PIECE_1652 /* and the two after it */
@@ -60,7 +60,7 @@ enum RiserState {
 typedef struct RiserVars {
     f32 home[3]; /* 0x00 */
     f32 way; /* 0x0C how far it is from the other end; only set from RISER_GOES on */
-    s32 trigger; /* 0x10 the moby in level_mobys that it looks at, -1 none: the boss */
+    s32 trigger; /* 0x10 the moby in umbris_mobys that it looks at, -1 none: the boss */
     s32 go_state; /* 0x14 Moby.state of that when it goes: SNAGGLEBEAST_DIES */
     s32 return_state; /* 0x18 and when it comes back: 0, which the boss never has again */
     f32 offset[3]; /* 0x1C to the other end, in its own directions */
@@ -68,7 +68,7 @@ typedef struct RiserVars {
     f32 return_speed; /* 0x2C */
     s32 move_sound; /* 0x30 of its own class, -1 none */
     s32 stop_sound; /* 0x34 */
-    s32 indicator; /* 0x38 in umbris_indicator_states: 1 while it is away; -1 none */
+    s32 indicator; /* 0x38 in umbris_map_filter_unlocked_flags: 1 while it is away; -1 none */
     s32 goes_when_done; /* 0x3C where it is when its mission was done before the level was loaded: 1 away, 0 home */
 } RiserVars;
 
@@ -108,14 +108,14 @@ void boss_riser_update(Moby *moby) {
         case RISER_STARTS:
             qcopy(vars->home, &moby->pos);
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             moby->state = RISER_IS_HOME;
             vars->way = 0;
             return;
         case RISER_IS_HOME:
             if (must_stay)
                 return;
-            if (!must_go && vars->trigger != -1 && (trigger = &level_mobys[vars->trigger]) != 0 &&
+            if (!must_go && vars->trigger != -1 && (trigger = &umbris_mobys[vars->trigger]) != 0 &&
                 trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED && trigger->state != vars->go_state)
                 return;
             step.q = 0;
@@ -129,7 +129,7 @@ void boss_riser_update(Moby *moby) {
             moby->state = RISER_GOES;
             break;
         case RISER_GOES:
-            if (must_stay || (!must_go && vars->trigger != -1 && (trigger = &level_mobys[vars->trigger]) != 0 &&
+            if (must_stay || (!must_go && vars->trigger != -1 && (trigger = &umbris_mobys[vars->trigger]) != 0 &&
                               trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                               trigger->state == vars->return_state)) {
                 if (vars->move_sound != -1)
@@ -152,7 +152,7 @@ void boss_riser_update(Moby *moby) {
             FastVecAdd(&moby->pos, vars->home, &way);
             vars->way = 0;
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 1;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 1;
             moby->state = RISER_IS_AWAY;
             /* BUG: it asks for stop_sound and plays move_sound. */
             if (vars->stop_sound != -1)
@@ -160,7 +160,7 @@ void boss_riser_update(Moby *moby) {
             return;
         case RISER_IS_AWAY:
             if (!must_stay &&
-                (must_go || vars->trigger == -1 || (trigger = &level_mobys[vars->trigger]) == 0 ||
+                (must_go || vars->trigger == -1 || (trigger = &umbris_mobys[vars->trigger]) == 0 ||
                  trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED || trigger->state != vars->return_state))
                 return;
             vars->way = 0;
@@ -170,7 +170,7 @@ void boss_riser_update(Moby *moby) {
             break;
         case RISER_RETURNS:
             if (!must_stay &&
-                (must_go || vars->trigger == -1 || (trigger = &level_mobys[vars->trigger]) == 0 ||
+                (must_go || vars->trigger == -1 || (trigger = &umbris_mobys[vars->trigger]) == 0 ||
                  trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED || trigger->state == vars->go_state)) {
                 if (vars->move_sound != -1)
                     Moby_PlaySound(vars->move_sound, 0, (int)moby);
@@ -195,7 +195,7 @@ void boss_riser_update(Moby *moby) {
             if (vars->move_sound != -1)
                 Moby_PlaySound(vars->stop_sound, 0, (int)moby);
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             moby->state = RISER_IS_HOME;
             break;
         case RISER_IS_OFF:
@@ -217,7 +217,7 @@ enum SwingGateState {
 
 /* Vars of the gate (MOBY_CLASS_UMBRIS_SWING_GATE), one in the level */
 typedef struct SwingGateVars {
-    s32 trigger; /* 0x00 a moby in level_mobys, -1 none: the one with the scenes (data) */
+    s32 trigger; /* 0x00 a moby in umbris_mobys, -1 none: the one with the scenes (data) */
     s32 fall_state; /* 0x04 Moby.state of that when it lets the gate go: SCENES_FIGHT_STARTS */
     s32 pull_state; /* 0x08 and when it pulls it back: 0, which that never has again */
     f32 gravity; /* 0x0C 4.2 */
@@ -241,7 +241,7 @@ void swing_gate_update_l07(Moby *moby) {
                 vars->speed = 0;
                 break;
             case GATE_IS_HELD:
-                if (vars->trigger != -1 && (trigger = level_mobys + vars->trigger) != 0 &&
+                if (vars->trigger != -1 && (trigger = umbris_mobys + vars->trigger) != 0 &&
                     trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state != vars->fall_state) {
                     return;
@@ -258,7 +258,7 @@ void swing_gate_update_l07(Moby *moby) {
             case GATE_SWINGS:
                 vars->speed = FastAddRots(vars->speed, FastCos(moby->rot.y) * (vars->gravity * g_frame_time));
                 moby->rot.y = FastAddRots(moby->rot.y, vars->speed);
-                trigger = level_mobys + vars->trigger;
+                trigger = umbris_mobys + vars->trigger;
                 vars->speed = vars->speed * vars->damping;
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED) {
                     if (trigger->state != vars->pull_state) {
@@ -268,7 +268,7 @@ void swing_gate_update_l07(Moby *moby) {
                 }
                 break;
             case GATE_IS_PULLED:
-                if (vars->trigger == -1 || (trigger = level_mobys + vars->trigger) == 0 ||
+                if (vars->trigger == -1 || (trigger = umbris_mobys + vars->trigger) == 0 ||
                     trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED ||
                     trigger->state == vars->fall_state) {
                     Moby_PlaySound(0, 0, (int)moby);
@@ -314,7 +314,7 @@ typedef struct AmmoSpawnerVars {
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* The messages of the game's own debug builds */
 extern char equalizer_ammo_spawner_missing_trigger_message[], ammo_spawner_deleted_fmt[], ammo_spawner_place_fmt[];
@@ -322,11 +322,13 @@ extern char equalizer_ammo_spawn_counts_format[], equalizer_ammo_batch_reduced_f
 extern LevelPath *umbris_paths[];
 extern VendorItemPrice umbris_item_prices[];
 extern int umbris_ammo_items SDATA(umbris_arena_ammo_items); /* Bomb Glove, Blaster, Glove of Doom, and -1 */
-extern Moby *level_mobys_r __asm__("D_L07_00160058") MACRO_ADDR;
+extern Moby *umbris_mobys_r __asm__("D_L07_00160058") MACRO_ADDR;
 
 /* The ammo spawner: once, when the hero comes in, it puts ammo for three weapons on a path round the arena, not within
    12 of the boss. Whoever has less than the full ammo gets what is missing, and at least a quarter of the most.
-   Each weapon starts at a random place, and the next piece lies between 2 and a tenth of the path farther. */
+   Each weapon starts at a random distance along the path. The next piece lies that same distance farther than the last
+   one, and between 2 and a tenth of the path more: sample_path goes on from the last place, and `distance` is not set
+   back (most likely not meant). */
 void equalizer_ammo_spawner_update(Moby *moby) {
     AmmoSpawnerVars *vars = (AmmoSpawnerVars *)moby->pvars;
     float pos[3];
@@ -404,11 +406,11 @@ void equalizer_ammo_spawner_update(Moby *moby) {
                         rest = amount - piece;
                         found = 0;
                         do {
-                            Spline_AdvanceByDistance_v(path, pos, &point, (float *)&point_distance, distance, 1);
+                            sample_path_v(path, pos, &point, (float *)&point_distance, distance, 1);
                             if (vars->keep_away == -1) {
                                 found = 1;
                             } else if (clear_distance <
-                                       vec_distance_xy((float *)&level_mobys_r[vars->keep_away].pos, pos)) {
+                                       vec_distance_xy((float *)&umbris_mobys_r[vars->keep_away].pos, pos)) {
                                 found = 1;
                             } else {
                                 distance = distance + step;
@@ -556,7 +558,7 @@ void mushroom_update(char *self) {
                 stump->draw_dist = 255;
                 qcopy(&stump->pos, pos);
                 qcopy(&stump->rot, rot);
-                *(long *)&stump->spawn_frame = *(long *)&((Moby *)self)->spawn_frame; /* the same light */
+                *(long *)&stump->light = *(long *)&((Moby *)self)->light;
                 moby_build_matrix(stump);
             }
             DeleteMoby(self);
@@ -597,7 +599,7 @@ void robot_head_update(char *self) {
                 rest->draw_dist = 255;
                 qcopy(&rest->pos, &((Moby *)self)->pos);
                 qcopy(&rest->rot, &((Moby *)self)->rot);
-                *(long *)&rest->spawn_frame = *(long *)&((Moby *)self)->spawn_frame;
+                *(long *)&rest->light = *(long *)&((Moby *)self)->light;
                 moby_build_matrix(rest);
             }
             DeleteMoby(self);
@@ -642,12 +644,12 @@ void seashell_update(unsigned char *self) {
 /* ---- Trails of the scenes ---- */
 
 extern float scene_trail_velocity_length SDATA(scene_trail_velocity_length); /* 0.1 per frame */
-/* The sizes of the outer and the inner sparks: 150000 and 0, so there are no inner ones to see */
-extern float scene_trail_outer_spark_size SDATA(scene_trail_outer_spark_size);
-extern float scene_trail_inner_spark_size SDATA(scene_trail_inner_spark_size);
+/* The sizes of the orange and the white flames: 150000 and 0, so there are no white ones to see */
+extern float umbris_scene_flame_orange_size SDATA(umbris_scene_flame_orange_size);
+extern float umbris_scene_flame_white_size SDATA(umbris_scene_flame_white_size);
 
-/* Trails of sparks in the two scenes of the boss (MOBY_CLASS_UMBRIS_SCENE_TRAILS): from three joints of an actor, away
-   from the three behind them (assumed: the jets of something that flies). */
+/* Engine flames in the two scenes of the boss (MOBY_CLASS_UMBRIS_SCENE_TRAILS): at three joints of an actor, away
+   from three other joints (assumed: the engines of something that flies). */
 void cutscene_joint_trails_update_l07(Moby *moby) {
     switch (moby->state) {
         case SCENE_EFFECT_STARTS:
@@ -672,20 +674,20 @@ void cutscene_joint_trails_update_l07(Moby *moby) {
                     moby_point_position(source, 3, back_0);
                     FastVecSub(velocity_0, nozzle_0, back_0);
                     vec_scale_to_length(velocity_0, velocity_0, scene_trail_velocity_length);
-                    spawn_engine_flame(nozzle_0, nozzle_0, velocity_0, scene_trail_outer_spark_size,
-                                       scene_trail_inner_spark_size);
+                    spawn_engine_flame(nozzle_0, nozzle_0, velocity_0, umbris_scene_flame_orange_size,
+                                       umbris_scene_flame_white_size);
                     moby_point_position(source, 1, nozzle_1);
                     moby_point_position(source, 4, back_1);
                     FastVecSub(velocity_1, nozzle_1, back_1);
                     vec_scale_to_length(velocity_1, velocity_1, scene_trail_velocity_length);
-                    spawn_engine_flame(nozzle_1, nozzle_1, velocity_1, scene_trail_outer_spark_size,
-                                       scene_trail_inner_spark_size);
+                    spawn_engine_flame(nozzle_1, nozzle_1, velocity_1, umbris_scene_flame_orange_size,
+                                       umbris_scene_flame_white_size);
                     moby_point_position(source, 2, nozzle_2);
                     moby_point_position(source, 5, back_2);
                     FastVecSub(velocity_2, nozzle_2, back_2);
                     vec_scale_to_length(velocity_2, velocity_2, scene_trail_velocity_length);
-                    spawn_engine_flame(nozzle_2, nozzle_2, velocity_2, scene_trail_outer_spark_size,
-                                       scene_trail_inner_spark_size);
+                    spawn_engine_flame(nozzle_2, nozzle_2, velocity_2, umbris_scene_flame_orange_size,
+                                       umbris_scene_flame_white_size);
                 }
             }
             break;

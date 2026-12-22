@@ -82,8 +82,8 @@ Triangle.
 
 ## Lifts
 
-Four lifts go straight up (mobys 8, 390, 391, 392) and one turns half around on its way (moby 934, 259.8 to 310 m,
-data). All work alike:
+Four lifts go straight up (mobys 8, 390, 391, 392) and one turns over by 180 degrees on its way (moby 934,
+259.8 to 310 m, data). All work alike:
 
 - The hero stands on it: a camera beside the hero takes over in about a second, then it goes to its other end. It waits
   there until the hero has got off.
@@ -187,9 +187,10 @@ Sixteen, with 2 health. A commando stands and turns to its target. It walks at 4
 
 ## Hovering Blarg fighters (101)
 
-Six. One waits, in some cases hidden, until a target is near and in its area. Then it flies to its place, if it has one,
-and fires a rocket each second. The rocket hangs at a joint of the fighter until it is launched, flies straight, and
-does 1 damage. A drone of the Drone Device stops it.
+Six. One waits until a target is near and in its area. If it has a place of its own to attack from, it first goes there.
+BUG: only up or down, as its x and y are put back to its home each frame. Then it fires a rocket each second.
+The rocket hangs at a joint of the fighter until it is launched, flies straight, and does 1 damage. A drone of
+the Drone Device stops it.
 
 ## Poison vessels (1261)
 

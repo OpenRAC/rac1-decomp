@@ -238,9 +238,9 @@ extern int lvl_vu_chain_buffer_size_base[] MACRO_ADDR; /* [1] is lvl_vu_chain_bu
 extern char lvl_resource_buffers[];
 extern char cutscene_state[];
 extern int pal_mode MACRO_ADDR;
-extern int memcard_last_save_slot MACRO_ADDR;
-/* For each ship: the frame of the scene where the way back starts. BUG: scale_ticks makes it 1.2 times as many at
-   50 Hz, where the scene has fewer (assumed). */
+extern int memcard_last_save_level MACRO_ADDR;
+/* For each ship: the frame of the scene where the way back starts, at 60 Hz. scale_ticks makes that the frame at 50 Hz,
+   where a scene has 1.2 times fewer. */
 extern short ship_exit_scene_frames;
 
 /* The player chose level LEVEL on the map in the ship. The same level: the ship lands again, from the place in the
@@ -279,7 +279,7 @@ void prepare_target_level_transition(int level) {
         scene->camera_frame = scene->frame % chunk_frames;
     } else {
         memcard_Save(0, level);
-        memcard_last_save_slot = level; /* the name is wrong: it holds a level */
+        memcard_last_save_level = level;
         flight->stage = SPACE_FLIGHT_LEAVES;
         flight->timer = -1;
     }
@@ -288,7 +288,7 @@ void prepare_target_level_transition(int level) {
 extern SpaceFlight level_render_state_r __asm__("D_0013E130");
 extern int g_current_level_index MACRO_ADDR;
 extern u8 level_available_base NOT_SDA; /* level_available[LEVEL_KERWAN] */
-extern u8 level_14_entry_transition_gate[]; /* gSpecialItems[SPECIAL_ITEM_OLTANIS_SAW_ARRIVAL] */
+extern u8 special_item_oltanis_saw_arrival[]; /* gSpecialItems[SPECIAL_ITEM_OLTANIS_SAW_ARRIVAL] */
 
 void start_ship_scene(s32);
 
@@ -309,7 +309,7 @@ void prepare_level_entry_transition(void) {
     }
     if (level != LEVEL_VELDIN1) {
         if (level == LEVEL_OLTANIS) {
-            if (level_14_entry_transition_gate[0] == 0)
+            if (special_item_oltanis_saw_arrival[0] == 0)
                 goto no_landing;
         }
         if (level < LEVEL_COUNT + 1) /* always */
@@ -331,11 +331,11 @@ landing:
     start_ship_scene(SPACE_FLIGHT_LANDS);
 }
 
-extern QuadCorner variant_effect_quad_offsets[]; /* for each ship: where its flames are; w is their size */
-extern QuadCorner variant_effect_quad_offsets_1[];
-extern QuadCorner variant_effect_quad_offsets_2[];
-extern float variant_effect_quad_uvs[];
-extern QuadCorner variant_effect_quad_corners[];
+extern QuadCorner ship_flame_offsets[]; /* for each ship: where its flames are; w is their size */
+extern QuadCorner ship_flame_offsets_1[];
+extern QuadCorner ship_flame_offsets_2[];
+extern float ship_flame_uvs[];
+extern QuadCorner ship_flame_corners[];
 extern int ship_flame_counts SDATA(ship_flame_counts); /* how many flames each ship has */
 void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 
@@ -354,18 +354,18 @@ void draw_ship_flames(Moby *moby) {
     QuadCorner pos;
     QuadCorner *flames;
     int flame, point, corner;
-    flames = variant_effect_quad_offsets;
+    flames = ship_flame_offsets;
     if (level_render_state_r.ship_model == SHIP_MODEL_RED)
-        flames = variant_effect_quad_offsets_1;
+        flames = ship_flame_offsets_1;
     else if (level_render_state_r.ship_model == SHIP_MODEL_PURPLE)
-        flames = variant_effect_quad_offsets_2;
+        flames = ship_flame_offsets_2;
     quad.tex0 = GetEffectTex(TEXTURE_FLAME);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.alpha = GS_BLEND_FIXED(128) | GS_BLEND_ADD;
     quad.clamp = 0;
     for (point = 0; point < 4; point++) {
-        quad.uv[point][0] = ((float (*)[2])variant_effect_quad_uvs)[point][0];
-        quad.uv[point][1] = ((float (*)[2])variant_effect_quad_uvs)[point][1];
+        quad.uv[point][0] = ((float (*)[2])ship_flame_uvs)[point][0];
+        quad.uv[point][1] = ((float (*)[2])ship_flame_uvs)[point][1];
     }
     FastVecScale_v(1.0f / 1024.0f, &pos, moby);
     for (flame = 0; flame < ((&ship_flame_counts))[level_render_state_r.ship_model]; flame++) {
@@ -380,7 +380,7 @@ void draw_ship_flames(Moby *moby) {
             color = (brightness << 24) | FLAME_COLOR_PURPLE;
         for (corner = 0; corner < 4; corner++) {
             quad.color[corner] = color;
-            FastVecScale_v(size, &quad.corner[corner], &variant_effect_quad_corners[corner]);
+            FastVecScale_v(size, &quad.corner[corner], &ship_flame_corners[corner]);
             FastVecAdd(&quad.corner[corner], &quad.corner[corner], &flames[flame]);
             transform_vector_by_basis(&quad.corner[corner], &quad.corner[corner], &level_render_state_r.ship->rot_row0);
             FastVecAdd(&quad.corner[corner], &quad.corner[corner], &pos);

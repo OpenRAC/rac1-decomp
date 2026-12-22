@@ -6,9 +6,9 @@
     s32 found_segment;
     f32 found_frac;
     s32 i;
-    Vec4 *p = &pos;
+    Vec4 *place = &pos;
 
-    p->q = from->q;
+    place->q = from->q;
     for (i = 0; i < level_rail_count; i++) {
         if (skip != 0 && level_rails[i].spline == skip)
             continue;
@@ -16,15 +16,15 @@
             continue;
         if (level_rails[i].spline->count == 0)
             continue;
-        if (fast_vec_dist(&level_rails[i], p) > level_rails[i].sphere.f[3])
+        if (fast_vec_dist(&level_rails[i], place) > level_rails[i].sphere.f[3])
             continue;
-        if (!find_nearest_path_point(level_rails[i].spline, p, point, &found_segment, &found_frac, level_rails[i].loops,
-                                     12.0f, 10.0f, 0.0f))
+        if (!find_nearest_path_point(level_rails[i].spline, place, point, &found_segment, &found_frac,
+                                     level_rails[i].loops, 12.0f, 10.0f, 0.0f))
             continue;
 #if HERO_HAS_GRIND
         {
-            /* How far the point may be to the side, and up or down: less on the ground, more just after the hero
-               left a rail. */
+            /* How far the point may be to the side, and up or down: less on the ground, more while rail_catch_grace
+               runs, which the rail junctions of Veldin 2 keep up. */
             f32 distance_limit = 0.9f;
             f32 height_limit = 1.5f;
             f32 distance;
@@ -36,15 +36,15 @@
                 height_limit = 10.0f;
                 distance_limit += 0.5f;
             }
-            distance = vec_distance_xy(p, point);
-            height = absolute_float(p->f[2] - point->f[2]);
+            distance = vec_distance_xy(place, point);
+            height = absolute_float(place->f[2] - point->f[2]);
             if (!(distance < distance_limit && height < height_limit))
                 continue;
         }
 #else
-        if (!(vec_distance_xy(p, point) < 1.7f))
+        if (!(vec_distance_xy(place, point) < 1.7f))
             continue;
-        if (!(absolute_float(p->f[2] - point->f[2]) < 1.5f))
+        if (!(absolute_float(place->f[2] - point->f[2]) < 1.5f))
             continue;
 #endif
         *rail = level_rails[i].spline;

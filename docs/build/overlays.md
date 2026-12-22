@@ -79,6 +79,24 @@ A shared or level function is named `func_LNN_XXXXXXXX`: its address
 *canonical level*. `places` lists every level and address where it occurs;
 one level can hold the same code at several addresses (tiny stubs).
 
+### Twins under one symbol
+
+Because the address fields are masked, one level can hold two functions that
+do different things and still count as one: they call another function, read
+another variable, or use another offset of a variable that `lui` names. Such
+twins share one symbol. The byte check cannot see which of them the C means,
+so a wrong name there never shows up as a difference. To know what a level
+calls, read the address in its own code.
+
+Where the symbol's name would be false, the C uses an alias, a `#define` with
+a true name for the same symbol. Aliases that more than one file needs are in
+`include/overlays/shared/`: `draw_lists.h` (the four lists of draw
+callbacks), `frame_counts.h`, `sound_playback.h` (volume and pitch),
+`weapon_hud_and_counters.h`, `follow_camera.h`, `textured_grid.h`. In a level
+`scale_ticks` multiplies with `inv_frame_scale`; the function of that name in
+the main program multiplies with `frame_scale`. `src/game/` is checked against
+the main program, where each twin has an address and a symbol of its own.
+
 Data referenced from overlay code is named by address in the canonical
 level: `D_LNN_XXXXXXXX` for addresses in the replaced `main` range
 (0x15F000 and up), and the executable's own `D_XXXXXXXX` / `func_XXXXXXXX`

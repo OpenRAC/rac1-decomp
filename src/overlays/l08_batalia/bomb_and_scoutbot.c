@@ -7,6 +7,7 @@
 #include "include_asm.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/smoke_puff_projectiles.h"
@@ -25,6 +26,7 @@
 #include "game/audio/sound.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "game/ui/hud.h"
+#include "overlays/shared/twin_names.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "overlays/shared/move_control_and_clear_path.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
@@ -39,6 +41,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/candidate_adjacency_masks.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/textured_grid.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "structs/moby_anim.h"
@@ -74,8 +77,8 @@ extern char level_bolts[];
 extern char saved_mission_state[];
 extern char gSpecialItems[];
 
-#define BATALIA_PATH(n) ((LevelPath *)l08_paths[n])
-#define BATALIA_CUBOID(n) (&((LevelCuboid *)batalia_scene_points)[n])
+#define BATALIA_PATH(n) ((LevelPath *)batalia_paths[n])
+#define BATALIA_CUBOID(n) (&((LevelCuboid *)batalia_cuboids)[n])
 
 /* A list of the mobys of a group: their numbers, the last one with the top bit set. */
 #define GROUP_MOBY_NUMBER 0x7FFF
@@ -201,11 +204,11 @@ void bolt_pickup_update(Moby *moby) {
                         value = FastVecLength(reflected) - bolt_pickup_bounce_loss;
                         vec_scale_to_length(vars->velocity, reflected, value < 0.0f ? 0.0f : value);
                     } else {
-                        clear_u64_value(vars->velocity);
+                        clear_vector(vars->velocity);
                         qcopy(pos, &batalia_coll_hit.point);
                         pos[2] = pos[2] + bolt_pickup_radius;
                         if (batalia_coll_hit.moby == 0) {
-                            clear_u64_value(vars->velocity);
+                            clear_vector(vars->velocity);
                             moby->state = BOLT_PICKUP_WAITS;
                         }
                     }
@@ -220,7 +223,7 @@ void bolt_pickup_update(Moby *moby) {
         case BOLT_PICKUP_WAITS:
             taken = 0;
             moby->rot.z = FastAddRots(moby->rot.z, vars->spin);
-            /* On a rail his feet and hips count, else his place and reach. */
+            /* On a rail their feet and hips count, else their place and reach. */
             if (g_hero.state.control_mode == HERO_MODE_GRIND) {
                 if (vec_distance_xy(g_hero.joint9_world_pos.f, &moby->pos) < 0.5f)
                     taken = 1;
@@ -340,7 +343,7 @@ extern float bomb_downward_acceleration_gp SDATA(bomb_downward_acceleration_gp);
 
 /* Update of a bomb of the bomb throwers. It falls and, with BOMB_BOUNCES, bounces with 0.4 of its speed and in a
    direction that is a little random, until it is slow; then it lies for 2 seconds. A moby that it touches, or 3
-   seconds without a bounce, make it explode.
+   seconds without another bounce, make it explode.
    Either blast hits what is within 1, for 1 damage. */
 void batalia_thrown_bomb_update(Moby *moby) {
     BombWork work;
@@ -437,7 +440,7 @@ void batalia_thrown_bomb_update(Moby *moby) {
                             life = scale_ticks(120);
                             vars->timer = life;
                             vars->fade_rate = 254.0f / (float)life;
-                            clear_u64_value(&vars->velocity);
+                            clear_vector(&vars->velocity);
                         }
                     } else {
                         moby->state = THROWN_BOMB_BLAST_BIG;
@@ -470,7 +473,7 @@ void batalia_thrown_bomb_update(Moby *moby) {
             work.hit.source = moby;
             work.hit.flags = HIT_FROM_BLAST | HIT_HURTS_HERO;
             work.hit.damage = 1.0f;
-            clear_u64_value(&work.hit);
+            clear_vector(&work.hit);
             work.hit.has_push = 0;
             coll_sphere_mobys_v(&moby->pos, 1.0f, COLL_BOTH_SIDES, moby, &work.hit);
             spawn_explosion(moby, batalia_zero_vec, 0, 0.0f, 0.0f, 7, 10, 20, 3.0f, 1.7f, 4.0f, 1.0f, -1, 7.0f, 0, 7,
@@ -484,7 +487,7 @@ void batalia_thrown_bomb_update(Moby *moby) {
             work.hit.source = moby;
             work.hit.flags = HIT_FROM_BLAST | HIT_HURTS_HERO;
             work.hit.damage = 1.0f;
-            clear_u64_value(&work.hit);
+            clear_vector(&work.hit);
             work.hit.has_push = 0;
             coll_sphere_mobys_v(p, 1.0f, COLL_BOTH_SIDES, moby, &work.hit);
             spawn_small_explosion(moby, p, -1, 0.5f, 13.0f);
@@ -546,16 +549,16 @@ enum BomberTankState {
 
 
 extern char special_items_base[] NOT_SDA;
-extern unsigned char menu_item_enabled_25[] NOT_SDA;
+extern unsigned char special_item_blarg_trespasser_used[] NOT_SDA;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
 extern char help_stats_base[] NOT_SDA;
 /* The same bytes by the names that retail reaches them with. */
-#define SPECIAL_ITEM_FLAG(n) (menu_item_enabled_25[(n) - 37])
+#define SPECIAL_ITEM_FLAG(n) (special_item_blarg_trespasser_used[(n) - 37])
 #define ITEM_OWNED(item) (gHaveHeliPack[(item) - ITEM_HELI_PACK])
 #define HELP_SHOWN(record) (((MoveUsage *)(help_stats_base + 845))[record].count)
-extern int l08_paths[];
-extern const float bomber_tank_vars_b58_init SDATA(bomber_tank_vars_b58_init);
-extern float bomber_tank_vars_b5a_init SDATA(bomber_tank_vars_b5a_init);
+extern int batalia_paths[];
+extern const float batalia_tank_look_range SDATA(batalia_tank_look_range);
+extern float batalia_tank_look_height SDATA(batalia_tank_look_height);
 extern float batalia_bomber_tank_shot_speed SDATA(batalia_bomber_tank_shot_speed);
 
 extern int truncate_float_to_s32(float);
@@ -569,9 +572,9 @@ extern Moby *spawn_bomber_tank_bomb(Moby *owner, void *pos, float *velocity);
 
 /* Update of a bomber tank. It drives round its path, and fires bombs from two barrels while its target is within
    20; from 22 on it stops that.
-   Two of the four are not there at first. One appears when a bolt crank was turned all the way. The other two (the
-   ones with wall_piece) break through a wall when the hero comes near; that is remembered, and after it they drive
-   about at once. */
+   Three of the four are not there at first. One appears when a bolt crank was turned all the way. The other two (the
+   ones with wall_piece) break through a wall when a target comes into their area_path; that is remembered, and after
+   it they drive about at once. */
 void bomber_tank_update(Moby *moby) {
     float old_pos[4];
     float old_rot[4];
@@ -600,7 +603,7 @@ void bomber_tank_update(Moby *moby) {
                 vars->tracks[0]->update_dist = 64;
                 vars->tracks[0]->draw_dist = 64;
                 vars->tracks[0]->visible = 1;
-                vars->tracks[0]->spawn_frame = g_hero.moby->spawn_frame;
+                vars->tracks[0]->light = g_hero.moby->light;
                 vars->tracks[0]->flags = MOBY_TAKES_HITS;
                 p = vars->tracks[0];
                 qcopy(&p->pos, &moby->pos);
@@ -614,7 +617,7 @@ void bomber_tank_update(Moby *moby) {
                 vars->tracks[1]->update_dist = 64;
                 vars->tracks[1]->draw_dist = 64;
                 vars->tracks[1]->visible = 1;
-                vars->tracks[1]->spawn_frame = g_hero.moby->spawn_frame;
+                vars->tracks[1]->light = g_hero.moby->light;
                 vars->tracks[1]->flags = MOBY_MIRRORED | MOBY_TAKES_HITS;
                 p = vars->tracks[1];
                 qcopy(&p->pos, &moby->pos);
@@ -659,7 +662,7 @@ void bomber_tank_update(Moby *moby) {
                 if (moby->next_seq != TANK_ANIM_DRIVES)
                     MobyBlendAnimation(moby, TANK_ANIM_DRIVES, 0, 0);
             }
-            clear_u64_value(&vars->info.velocity);
+            clear_vector(&vars->info.velocity);
             vars->info.wrench_sound = 0;
             vars->info.weight = 3;
             vars->info.aim_height = 3.0f;
@@ -667,11 +670,11 @@ void bomber_tank_update(Moby *moby) {
             vars->info.radius = 12;
             vars->info.morph = MORPH_ALLOWED;
             vars->info.flags |= MOBY_INFO_HARD;
-            clear_u64_value(&vars->info.velocity);
+            clear_vector(&vars->info.velocity);
             vars->turret_pitch = 0.0f;
             vars->turret_yaw = moby->rot.z;
-            vars->info.look_range = truncate_float_to_s32(bomber_tank_vars_b58_init);
-            vars->info.look_height = truncate_float_to_s32(bomber_tank_vars_b5a_init * 8.0f /* in eighths */);
+            vars->info.look_range = truncate_float_to_s32(batalia_tank_look_range);
+            vars->info.look_height = truncate_float_to_s32(batalia_tank_look_height * 8.0f /* in eighths */);
             break;
         case TANK_DRIVES:
             advance_bomber_tank_along_path(moby, vars->path);
@@ -851,7 +854,7 @@ void update_bomber_tank_damage_and_aim(Moby *moby) {
                 qcopy(pos, &moby->pos);
                 pos[2] += 3.0f;
                 vars->color_fade.color[0] = 250;
-                clear_u64_value(&vars->turret.scale);
+                clear_vector(&vars->turret.scale);
                 spawn_explosion(moby, &vars->info.velocity, pos, 0.0f, 0.0f, 20, 8, 20, 4.0f, 2.0f, 9.0f, 1.0f, -1,
                                 15.0f, 1, one, -1, 0);
                 SpawnBreakFragment(moby, 1728, (float *)&moby->pos, (float *)&moby->rot, 0, 0, 0.0f, batalia_zero_vec,
@@ -886,7 +889,7 @@ void update_bomber_tank_damage_and_aim(Moby *moby) {
                             unsigned char *skill_points = gSkillPoints;
                             if (skill_points[SKILL_POINT_SAND_MOUSE_TANKS] == 0) {
                                 skill_points[SKILL_POINT_SAND_MOUSE_TANKS] = one;
-                                allocate_voice_for_bank_entry(1, 0, 0);
+                                Moby_PlayCommonSound(1, 0, 0);
                                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                             }
                         }
@@ -1031,18 +1034,18 @@ void advance_bomber_tank_along_path(Moby *moby, int path_number) {
     if (g_frame_time * 0.1f < speed) {
         if (voice_is_playing(moby, vars->engine_voice) == 0) {
             vars->engine_voice = Moby_PlaySound(1, VOICE_LOOPS, moby);
-            Sound_SetPitchBend(vars->engine_voice, 1);
+            Sound_SetVolume(vars->engine_voice, 1);
         } else if (VOICE_ROW(vars->engine_voice)->volume < VOICE_MAX_VOLUME) {
-            Sound_SetPitchBend(vars->engine_voice,
-                               VOICE_ROW(vars->engine_voice)->volume + VOICE_MAX_VOLUME / scale_ticks(60));
+            Sound_SetVolume(vars->engine_voice,
+                            VOICE_ROW(vars->engine_voice)->volume + VOICE_MAX_VOLUME / scale_ticks(60));
         }
     } else if (voice_is_playing(moby, vars->engine_voice) != 0) {
         if (VOICE_ROW(vars->engine_voice)->volume < 256) {
             Sound_StopSlot(vars->engine_voice);
             vars->engine_voice = -1;
         } else {
-            Sound_SetPitchBend(vars->engine_voice,
-                               VOICE_ROW(vars->engine_voice)->volume - VOICE_MAX_VOLUME / scale_ticks(60));
+            Sound_SetVolume(vars->engine_voice,
+                            VOICE_ROW(vars->engine_voice)->volume - VOICE_MAX_VOLUME / scale_ticks(60));
         }
     }
 }
@@ -1110,21 +1113,21 @@ void spawn_bomber_tank_joint_particles(Moby *moby, int joint, int count) {
         }
         velocity_start[3] = tank_smoke_size_start;
         velocity_end[3] = tank_smoke_size_end;
-        in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)tank_smoke_in_ticks, (float)tank_smoke_in_ticks * 1.2f)));
-        mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)tank_smoke_mid_ticks, (float)tank_smoke_mid_ticks * 1.2f)));
-        out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)tank_smoke_out_ticks, (float)tank_smoke_out_ticks * 1.5f)));
+        in_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between((float)tank_smoke_in_ticks, (float)tank_smoke_in_ticks * 1.2f)));
+        mid_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between((float)tank_smoke_mid_ticks, (float)tank_smoke_mid_ticks * 1.2f)));
+        out_ticks = truncate_float_to_s32(
+            scale_frames(random_float_between((float)tank_smoke_out_ticks, (float)tank_smoke_out_ticks * 1.5f)));
         PartType02Spawn(joint_pos, velocity_start, velocity_end, tank_smoke_color_start, tank_smoke_color_end, in_ticks,
                         mid_ticks, out_ticks, -1);
     }
 }
 extern char *batalia_mobys MACRO_ADDR;
 extern short *batalia_moby_groups[];
-extern int available_moby_slot_count MACRO_ADDR;
-extern char *batalia_scene_points MACRO_ADDR;
-extern CameraSystem batalia_player_camera_r __asm__("D_L08_00167500");
+extern int batalia_free_moby_slot_count MACRO_ADDR;
+extern char *batalia_cuboids MACRO_ADDR;
+extern CameraSystem l08_camera_r __asm__("D_L08_00167500");
 
 /* The pieces of the wall that two tanks stand behind: 11 classes, all with flying_piece_update */
 #define FIRST_WALL_PIECE_CLASS 588
@@ -1158,7 +1161,7 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
         return;
     index = *entry & GROUP_MOBY_NUMBER;
     other = ((Moby *)batalia_mobys + index);
-    for (i = 0; i < 40 && available_moby_slot_count >= 50; i++) {
+    for (i = 0; i < 40 && batalia_free_moby_slot_count >= 50; i++) {
         Moby *rubble;
         if (random_integer_below(255) & 1)
             rubble = CreateMoby(RUBBLE_CLASS_A);
@@ -1179,7 +1182,7 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
             transform_vector(velocity, velocity, BATALIA_CUBOID(vars->debris_cuboid));
             qcopy(&rubble->pos, velocity);
             yaw = random_float_between(-DEG(15), DEG(15));
-            clear_u64_value(pivot);
+            clear_vector(pivot);
             center[0] = FastCos(yaw) * (g_frame_time * 15.0f);
             center[1] = FastSin(yaw) * (g_frame_time * 15.0f);
             center[2] = 0.0f;
@@ -1245,8 +1248,8 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
                         break;
                 }
                 if (FastDiffRots(fast_atan2(velocity[0], velocity[1]),
-                                 fast_atan2(batalia_player_camera_r.pos.f[0] - moby->pos.x,
-                                            batalia_player_camera_r.pos.f[1] - moby->pos.y)) < DEG(15)) {
+                                 fast_atan2(l08_camera_r.pos.f[0] - moby->pos.x, l08_camera_r.pos.f[1] - moby->pos.y)) <
+                    DEG(15)) {
                     launch_flying_piece(other, moby, velocity, pivot,
                                         truncate_float_to_s32(random_float_between(10.0f, 20.0f)));
                 } else {
@@ -1254,7 +1257,7 @@ void scatter_bomber_tank_linked_debris(Moby *moby) {
                                         truncate_float_to_s32(random_float_between(30.0f, 45.0f)));
                 }
             } else if ((short)oclass == WALL_CLEARER_CLASS) {
-                clear_u64_value(velocity);
+                clear_vector(velocity);
                 spawn_explosion(other, velocity, &other->pos, 0.0f, 0.0f, 50, 60, 60, 12.0f, 8.0f, 9.0f, 1.0f, -1,
                                 15.0f, 1, 1, -1, 0);
                 DeleteMoby(other);
@@ -1300,8 +1303,8 @@ LINKER_REMNANT("asm/overlays", func_L08_002DB438);
 extern Hero g_hero_r2 __asm__("D_0013F450");
 extern short water_is_set_up SDATA(D_L08_00161A00);
 /* A TexturedGrid (trespasser_pad_and_background_ships.c). It starts with its place, and WATER_Z is how high it is. */
-extern float water_entry_plane_data[4];
-#define WATER_Z water_entry_plane_data[2]
+extern float batalia_water_grid[4];
+#define WATER_Z batalia_water_grid[2]
 #define WATER_IS_SET_UP (*(int *)&water_is_set_up)
 
 /* The water of the level, one flat grid at height 15. Draws it, and makes a splash when the hero falls
@@ -1318,12 +1321,12 @@ void water_surface_update(Moby *moby) {
 
     if (WATER_IS_SET_UP == 0) {
         WATER_IS_SET_UP = 1;
-        prepare_scaled_table_with_byte_128(water_entry_plane_data, 0.6666667f);
+        prepare_scaled_table_with_byte_128(batalia_water_grid, 0.6666667f);
     }
-    AddDrawCallback(register_audio_stream_callback, moby);
+    AddDrawCallback(draw_grid_of_level, moby);
     if (g_current_level_index_r != LEVEL_BATALIA)
         return;
-    /* Only in the frame in which he goes through the surface. */
+    /* Only in the frame in which they go through the surface. */
     if (!(g_hero_r2.motion.pos.f[2] < WATER_Z))
         return;
     if (!(WATER_Z <= g_hero_r2.motion.pos.f[2] - g_hero_r2.motion.displacement.f[2]))
@@ -1355,7 +1358,7 @@ void water_surface_update(Moby *moby) {
         turn_speed = i == 0 ? 2.0f : -2.0f;
         ring = (Particle *)spawn_splash_particle(&velocity, batalia_zero_vec, &WATER_Z, size, turn_speed);
         if (ring)
-            ring->timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(30.0f, 60.0f)));
+            ring->timer = truncate_float_to_s32(scale_frames(random_float_between(30.0f, 60.0f)));
     }
 }
 
@@ -1363,8 +1366,9 @@ extern float line_puff_initial_z_velocity_range_end_gp SDATA(line_puff_initial_z
 extern float line_puff_position_jitter_range_end_gp SDATA(line_puff_position_jitter_range_end_gp);
 extern u16 line_puff_duration_frames_gp;
 
-/* A line of `count` puffs of smoke from one place to another, size0 at one end and size1 at the other, and a spark
-   at each end. Nothing found calls it. BUG: the puffs live line_puff_duration_frames_gp, which is 0 (data).
+/* A line of `count` puffs of smoke from one place to another, and a spark at each end. Nothing found calls it.
+   BUG: size0 and size1 are most likely the sizes at the two ends, but the step between them is added once, not once
+   for each puff, so all have size0. And the puffs live line_puff_duration_frames_gp, which is 0 (data).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l08/gameplay/entities/002b8228.c, FUN_L08_002da3f0. */
 void spawn_particle_line_effect(Moby *moby, void *from, void *to, int count, f32 size0, f32 size1) {
@@ -1443,7 +1447,7 @@ typedef struct BombThrowerVars {
     s16 fade_alpha; /* 0x132 Moby.alpha when the fade starts */
     s32 walk_timer; /* 0x134 after 4 seconds on the way it takes another bush */
     u8 pad_138[40];
-    Manip head; /* 0x160 for the cheat with big heads (assumed) */
+    Manip head; /* 0x160 for the cheat with big heads */
 } BombThrowerVars;
 
 /* Moby.state */
@@ -1482,8 +1486,8 @@ enum BombThrowerAnim {
 
 /* The bush that a bomb thrower goes to next, from the free ones in its group. Of those towards the hero (less than 90
    degrees off the way to them) it is the one farthest to a side. Of the others it is the one nearest to 16 away: the
-   nearest that is farther, or the farthest that is nearer. The later of the two kinds in the group counts. Returns 0
-   when none is free.
+   nearest that is farther, or the farthest that is nearer. One of the others that is better by this than the choice so
+   far takes its place, and then none towards the hero counts any more. Returns 0 when none is free.
    KEPT: `hero`, read again for each bush. */
 Moby *select_blarg_bombthrower_waypoint(Moby *moby) {
     short *entry = batalia_moby_groups[moby->group];
@@ -1537,19 +1541,20 @@ extern int FindNearestTargetMoby_v(Moby *, float, TargetLock *) __asm__("func_L0
 extern void MobySpringTurn_v(float, Moby *, float *, float, float, float) __asm__("func_L00_002592B0");
 
 extern float batalia_camera_pos[];
-extern CameraSystem batalia_player_camera_c __asm__("D_L08_00167500");
-extern int batalia_bombthrower_scale SDATA(batalia_bombthrower_scale);
-extern int l08_bombthrower_fade_interpolation_divisor_gp SDATA(l08_bombthrower_fade_interpolation_divisor_gp);
+extern CameraSystem l08_camera_c __asm__("D_L08_00167500");
+extern int batalia_bombthrower_head_joint SDATA(batalia_bombthrower_head_joint);
+extern int l08_bombthrower_fade_ticks SDATA(l08_bombthrower_fade_ticks);
 extern float l08_bombthrower_death_horizontal_knockback_speed_gp
     SDATA(l08_bombthrower_death_horizontal_knockback_speed_gp);
 extern float l08_bombthrower_death_vertical_knockback_speed_gp SDATA(l08_bombthrower_death_vertical_knockback_speed_gp);
 extern float batalia_bombthrower_walk_speed_max SDATA(batalia_bombthrower_walk_speed_max);
-extern float l08_bombthrower_throw_timing_speed_gp SDATA(l08_bombthrower_throw_timing_speed_gp);
+extern float l08_bombthrower_throw_flight_ticks SDATA(l08_bombthrower_throw_flight_ticks);
 extern float l08_bombthrower_aim_shortening_rate_gp SDATA(l08_bombthrower_aim_shortening_rate_gp);
 
-/* Update of a bomb thrower. It runs from bush to bush of its group. In one it hides until its target is between 8
-   and 20 away and near the middle of the picture (or a Taunter calls it), comes out, throws a bomb and runs on. In
-   a bush weapons cannot aim at it, and nothing hits it.
+/* Update of a bomb thrower. It runs to a bush of its group. There it hides until its target is between 8 and 20 away
+   and near the middle of the picture (or a Taunter calls it), comes out, throws a bomb and goes back in. It takes
+   another bush after a hit, after 4 seconds on the way, and when the target is less than 6 away or it is out of the
+   picture as it comes out. In a bush weapons cannot aim at it, and nothing hits it.
    The bomb flies for one and a half seconds and is aimed 2 short of the target, at a place 3 to 10 away.
    Hits of less than 1 damage only make it flash.
    KEPT: the comma in the test of the camera, and the assignments in tests. */
@@ -1566,7 +1571,7 @@ void blarg_bombthrower_update(Moby *moby) {
     Moby *old_bush;
 
     damage = 0.0f;
-    apply_big_head_cheat_v(moby, batalia_bombthrower_scale, 3.0f, &vars->head);
+    apply_big_head_cheat_v(moby, batalia_bombthrower_head_joint, 3.0f, &vars->head);
     if (moby->visible != 0) {
         if (fast_vec_dist(&moby->pos, batalia_camera_pos) < 29.0f) {
             set_ground_height_band(moby);
@@ -1579,11 +1584,10 @@ void blarg_bombthrower_update(Moby *moby) {
         moby->flags |= MOBY_HAS_SHADOW;
     }
     if (moby->state == THROWER_FADES) {
-        float fade_ticks = IntToFloat(l08_bombthrower_fade_interpolation_divisor_gp);
+        float fade_ticks = IntToFloat(l08_bombthrower_fade_ticks);
         int alpha = vars->fade_alpha;
         moby->alpha = truncate_float_to_s32(
-            (float)alpha +
-            (float)-alpha * ((float)(l08_bombthrower_fade_interpolation_divisor_gp - vars->fade_timer) / fade_ticks));
+            (float)alpha + (float)-alpha * ((float)(l08_bombthrower_fade_ticks - vars->fade_timer) / fade_ticks));
         spawn_puffs_along_edges(moby);
         return;
     }
@@ -1654,7 +1658,7 @@ void blarg_bombthrower_update(Moby *moby) {
             vars->walk.max_speed = batalia_bombthrower_walk_speed_max * g_frame_time;
             vars->info.look_range = truncate_float_to_s32(17.0f);
             vars->info.look_height = truncate_float_to_s32(10.4f /* in eighths */);
-            clear_u64_value(&vars->info.velocity);
+            clear_vector(&vars->info.velocity);
             vars->bush = select_blarg_bombthrower_waypoint(moby);
             vars->bush->command = BUSH_TAKEN;
             vars->timer = scale_ticks(180);
@@ -1665,7 +1669,7 @@ void blarg_bombthrower_update(Moby *moby) {
             vars->walk_timer = scale_ticks(240);
             break;
         case THROWER_RUNS:
-            ClassifyTargetInCone(moby, &vars->walk, (float *)&vars->bush->pos, (char *)&vars->info.velocity);
+            walk_moby_to_place(moby, &vars->walk, (float *)&vars->bush->pos, (char *)&vars->info.velocity);
             if (fast_vec_dist(&moby->pos, &vars->bush->pos) < 3.0f) {
                 if (FastDiffRots(moby->rot.z, fast_atan2(vars->bush->pos.x - moby->pos.x,
                                                          vars->bush->pos.y - moby->pos.y)) < DEG(15)) {
@@ -1701,7 +1705,7 @@ void blarg_bombthrower_update(Moby *moby) {
             }
             break;
         case THROWER_GOES_IN:
-            ClassifyTargetInCone(moby, &vars->walk, (float *)&vars->bush->pos, (char *)&vars->info.velocity);
+            walk_moby_to_place(moby, &vars->walk, (float *)&vars->bush->pos, (char *)&vars->info.velocity);
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(vars->bush, 1 /* shakes (assumed) */, 0, scale_ticks(6));
                 qcopy(&moby->pos, &vars->bush->pos);
@@ -1721,7 +1725,7 @@ void blarg_bombthrower_update(Moby *moby) {
             MobySpringTurn_v(fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y), moby,
                              &vars->turn_velocity, 0.02f, 0.3f, 0.2f);
             if (dist < 20.0f && 8.0f < dist && fast_dec_timer(&vars->timer) != 0) {
-                CameraSystem *cam = &batalia_player_camera_c;
+                CameraSystem *cam = &l08_camera_c;
                 if (FastDiffRots(cam->rot.f[2], fast_atan2(moby->pos.x - cam->pos.f[0], moby->pos.y - cam->pos.f[1])) <
                     DEG(32)) {
                     goto attack;
@@ -1746,12 +1750,12 @@ void blarg_bombthrower_update(Moby *moby) {
             pos[2] = 0.0f;
             FastVecAdd(pos, pos, &vars->bush->pos);
             if (0.2f < vec_distance_xy(&moby->pos, pos)) {
-                ClassifyTargetInCone(moby, &vars->walk, pos, (char *)&vars->info.velocity);
+                walk_moby_to_place(moby, &vars->walk, pos, (char *)&vars->info.velocity);
             }
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 CameraSystem *cam;
                 if (vec_distance_xy(&moby->pos, &target->pos) < 6.0f ||
-                    (cam = &batalia_player_camera_c,
+                    (cam = &l08_camera_c,
                      DEG(32) < FastDiffRots(cam->rot.f[2],
                                             fast_atan2(moby->pos.x - cam->pos.f[0], moby->pos.y - cam->pos.f[1])))) {
                     old_bush = vars->bush;
@@ -1782,7 +1786,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 FastVecSub(aim, &target->pos, &moby->pos);
                 aim[2] = 0.0f;
                 distance = FastVecLength(aim);
-                frames_speed = distance / scale_by_frame_scale_sq(l08_bombthrower_throw_timing_speed_gp);
+                frames_speed = distance / scale_frames(l08_bombthrower_throw_flight_ticks);
                 distance = distance - (l08_bombthrower_aim_shortening_rate_gp * frames_speed + 2.0f);
                 if (10.0f < distance) {
                     distance = 10.0f;
@@ -1854,7 +1858,7 @@ void blarg_bombthrower_update(Moby *moby) {
                 moby->state = THROWER_FADES;
                 moby->collision = 0;
                 vars->fade_alpha = 40;
-                vars->fade_timer = l08_bombthrower_fade_interpolation_divisor_gp;
+                vars->fade_timer = l08_bombthrower_fade_ticks;
                 spawn_puffs_along_edges(moby);
                 DeleteMoby(moby);
                 return;
@@ -1908,8 +1912,8 @@ enum ShuttleStop { SHUTTLE_AT_SHIP = 0, SHUTTLE_AT_CITY = 1, SHUTTLE_AT_DESERTER
 #define SHUTTLE_HELP_OWNER 10
 
 extern int batalia_game_mode MACRO_ADDR;
-extern HelpState l08_shuttle_departure_lock; /* the help window of the level */
-extern int batalia_help_message_selector MACRO_ADDR; /* who shows a help message now */
+extern HelpState batalia_help_popup_state; /* the help window of the level */
+extern int batalia_shown_help_message MACRO_ADDR; /* who shows a help message now */
 extern int pad_globals_base[] NOT_SDA;
 #define PAD_PRESSED pad_globals_base[2433] /* PadState.pressed */
 
@@ -1950,7 +1954,7 @@ void batalia_shuttle_update(Moby *moby) {
     build_quaternion_from_axis_rotations(&vars->rotor.quat, &vars->rotor_rot);
     switch (moby->state) {
         case SHUTTLE_STARTS:
-            clear_u64_value(&vars->rotor_rot);
+            clear_vector(&vars->rotor_rot);
             if (vars->city_path == -1) {
                 qcopy(&vars->base_pos, &moby->pos);
                 qcopy(&vars->base_rot, &moby->rot);
@@ -1967,13 +1971,13 @@ void batalia_shuttle_update(Moby *moby) {
         case SHUTTLE_WAITS: {
             Hero *hero = &g_hero;
             if (hero->ground_moby == moby) {
-                if (l08_shuttle_departure_lock.state == HELP_CLOSED && l08_shuttle_departure_lock.pending == -1) {
+                if (batalia_help_popup_state.state == HELP_CLOSED && batalia_help_popup_state.pending == -1) {
                     qcopy(inside, &hero->motion.pos);
                     push_point_out_of_path_v(vars->rail_path, inside, 0.5f, inside);
                     if (fast_vec_dist(&hero->motion.pos, inside) < 0.001f) {
                         try_set_shuttle_departure_help_message(moby);
                         if ((PAD_PRESSED & PAD_TRIANGLE) && hero->air_frames.s == 0 &&
-                            batalia_help_message_selector == SHUTTLE_HELP_OWNER) {
+                            batalia_shown_help_message == SHUTTLE_HELP_OWNER) {
                             moby->state = SHUTTLE_FLIES;
                         }
                     }
@@ -2234,7 +2238,8 @@ typedef struct BombStep {
 /* What flies out of the explosion */
 enum TankBombDebris { TANK_BOMB_SMOKE = 0, TANK_BOMB_NOTHING = 1, TANK_BOMB_SPARK = 2, TANK_BOMB_FIRE = 3 };
 
-/* Update of the bomb of a tank: it falls until something but the tank is in its way, then explodes. That hits what
+/* Update of the bomb of a tank: it falls until something but the tank is in its way, or for 5 seconds, then explodes.
+   That hits what
    is within 1 for 1 damage, and throws up 50 pieces: smoke, sparks and fire. A quarter of them is left out
    (TANK_BOMB_NOTHING).
    KEPT: one variable for the place of the bomb and the speed of a piece, a local with the name of the global for
@@ -2292,7 +2297,7 @@ void bomber_tank_bomb_update(Moby *moby) {
             step.hit.source = bomb;
             step.hit.flags = HIT_FROM_BLAST | HIT_HURTS_HERO;
             step.hit.damage = 1.0f;
-            clear_u64_value(step.hit.push);
+            clear_vector(step.hit.push);
             step.hit.has_push = 0;
             coll_sphere_mobys_v(&bomb->pos, 1.0f, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, bomb, &step.hit);
             Moby_PlaySound(0, 0, bomb);
@@ -2333,9 +2338,8 @@ void bomber_tank_bomb_update(Moby *moby) {
                     } break;
                     case TANK_BOMB_FIRE: {
                         int color, color_end, alpha;
-                        /* here this name calls one that mixes two colours (assumed) */
-                        color = call_through_wrapper(random_float_between(0.25f, 1.0f), 0x7f000000, 0x7f182030);
-                        color_end = call_through_wrapper(random_float_between(0.5f, 1.0f), 0, 0x5f5f5f);
+                        color = tween_color(random_float_between(0.25f, 1.0f), 0x7f000000, 0x7f182030);
+                        color_end = tween_color(random_float_between(0.5f, 1.0f), 0, 0x5f5f5f);
                         radius = random_float_between(0.0f, 1.0f) * g_frame_time_r3;
                         BuildSphericalOffset(pos, radius, angle, random_angle_radians());
                         radius = random_float_between(150000.0f, 200000.0f);
@@ -2364,25 +2368,24 @@ void bomber_tank_bomb_update(Moby *moby) {
 #define ROCKET_DAMAGE 60 /* to the cannon */
 
 extern CameraSystem l08_camera;
-extern unsigned int batalia_mobys_last MACRO_ADDR;
+extern unsigned int batalia_mobys_end MACRO_ADDR;
 extern float rocket_configured_heading_speed_base_gp SDATA(rocket_configured_heading_speed_base_gp);
 extern float rocket_guidance_velocity_correction_limit_gp SDATA(rocket_guidance_velocity_correction_limit_gp);
 extern float rocket_route_speed_gp SDATA(rocket_route_speed_gp);
 extern float rocket_target_hit_distance_gp SDATA(rocket_target_hit_distance_gp);
 extern float rocket_effect_radial_speed_range_end_gp SDATA(rocket_effect_radial_speed_range_end_gp);
 extern int rocket_guidance_effect_frame_count_gp SDATA(rocket_guidance_effect_frame_count_gp);
-extern float rocket_guidance_effect_velocity_w_gp SDATA(rocket_guidance_effect_velocity_w_gp);
-extern float rocket_guidance_effect_auxiliary_vector_w_gp SDATA(rocket_guidance_effect_auxiliary_vector_w_gp);
-extern int rocket_guidance_effect_initial_color_gp SDATA(rocket_guidance_effect_initial_color_gp);
-extern int rocket_guidance_effect_second_color_gp SDATA(rocket_guidance_effect_second_color_gp);
+extern float rocket_guidance_effect_size_gp SDATA(rocket_guidance_effect_size_gp);
+extern float rocket_guidance_effect_size_gain_gp SDATA(rocket_guidance_effect_size_gain_gp);
+extern int rocket_guidance_effect_start_color_gp SDATA(rocket_guidance_effect_start_color_gp);
+extern int rocket_guidance_effect_end_color_gp SDATA(rocket_guidance_effect_end_color_gp);
 
 /* Update of the guided rockets.
    Two stand in the level and wait for the hero. Then they fly along a path into something and break it: one the
    shuttle that is scenery, one a wall. An entry of gSpecialItems keeps that, and on a later visit the group is gone
    at once.
    Those that the ships fire at the cannon turn round it first, 70 away, until they are at their place; then they
-   grow and fly into it, for 60 of its 200 health. Any hit of the hero or a blast destroys a rocket, but not on its
-   path.
+   grow and fly into it, for 60 of its 200 health. Nearly any hit destroys a rocket, but not on its path.
    KEPT: the group walked with a goto; the calls that copy a vector to itself. */
 void GuidedRocketUpdate(Moby *moby) {
     float target[4], delta[4], accel[4], effect[4], aux[4];
@@ -2440,13 +2443,13 @@ void GuidedRocketUpdate(Moby *moby) {
             vec_scale_to_length(aux, &moby->rot_row1, radius * FastSin(angle));
             FastVecAdd(effect, effect, aux);
             qcopy(aux, aux);
-            effect[3] = rocket_guidance_effect_velocity_w_gp;
-            aux[3] = rocket_guidance_effect_auxiliary_vector_w_gp;
+            effect[3] = rocket_guidance_effect_size_gp;
+            aux[3] = rocket_guidance_effect_size_gain_gp;
             life = scale_ticks(rocket_guidance_effect_frame_count_gp);
-            size = truncate_float_to_s32(rocket_guidance_effect_velocity_w_gp);
-            size_gain = truncate_float_to_s32(rocket_guidance_effect_auxiliary_vector_w_gp);
-            spawn_growing_spark_particle(&moby->pos, effect, rocket_guidance_effect_initial_color_gp,
-                                         rocket_guidance_effect_second_color_gp, life, size, size_gain, 1);
+            size = truncate_float_to_s32(rocket_guidance_effect_size_gp);
+            size_gain = truncate_float_to_s32(rocket_guidance_effect_size_gain_gp);
+            spawn_growing_spark_particle(&moby->pos, effect, rocket_guidance_effect_start_color_gp,
+                                         rocket_guidance_effect_end_color_gp, life, size, size_gain, 1);
             return;
         }
         case ROCKET_ATTACKS: {
@@ -2468,7 +2471,7 @@ void GuidedRocketUpdate(Moby *moby) {
             moby->rot.z = fast_atan2(vars->info.velocity.x, vars->info.velocity.y);
             if (fast_vec_dist(&moby->pos, &vars->cannon->pos) < rocket_target_hit_distance_gp) {
                 cannon->health -= ROCKET_DAMAGE;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 Moby_PlaySound(0, 0, moby);
                 moby->state = ROCKET_EXPLODES;
             }
@@ -2478,13 +2481,13 @@ void GuidedRocketUpdate(Moby *moby) {
             vec_scale_to_length(aux, &moby->rot_row1, radius * FastSin(angle));
             FastVecAdd(effect, effect, aux);
             qcopy(aux, aux);
-            effect[3] = rocket_guidance_effect_velocity_w_gp;
-            aux[3] = rocket_guidance_effect_auxiliary_vector_w_gp;
+            effect[3] = rocket_guidance_effect_size_gp;
+            aux[3] = rocket_guidance_effect_size_gain_gp;
             life = scale_ticks(rocket_guidance_effect_frame_count_gp);
-            size = truncate_float_to_s32(rocket_guidance_effect_velocity_w_gp);
-            size_gain = truncate_float_to_s32(rocket_guidance_effect_auxiliary_vector_w_gp);
-            spawn_growing_spark_particle(&moby->pos, effect, rocket_guidance_effect_initial_color_gp,
-                                         rocket_guidance_effect_second_color_gp, life, size, size_gain, 1);
+            size = truncate_float_to_s32(rocket_guidance_effect_size_gp);
+            size_gain = truncate_float_to_s32(rocket_guidance_effect_size_gain_gp);
+            spawn_growing_spark_particle(&moby->pos, effect, rocket_guidance_effect_start_color_gp,
+                                         rocket_guidance_effect_end_color_gp, life, size, size_gain, 1);
             return;
         }
         case ROCKET_WAITS:
@@ -2557,7 +2560,7 @@ void GuidedRocketUpdate(Moby *moby) {
                 if (other->state < MOBY_GONE - 1 /* it is there */ && other != moby) {
                     unsigned short oclass = other->oclass;
                     if ((unsigned int)(oclass - FIRST_GATE_PIECE_CLASS) < GATE_PIECE_CLASSES) {
-                        clear_u64_value(accel);
+                        clear_vector(accel);
                         switch ((short)(other->oclass - FIRST_GATE_PIECE_CLASS)) {
                             case 0:
                                 *(VecQuad *)aux = (VecQuad)0;
@@ -2623,7 +2626,7 @@ void GuidedRocketUpdate(Moby *moby) {
                         }
                     } else if ((short)oclass == MOBY_CLASS_SHUTTLE_424) {
                         has_shuttle = 1;
-                        clear_u64_value(accel);
+                        clear_vector(accel);
                         spawn_explosion(other, accel, &other->pos, 0.0f, 0.0f, 50, 60, 60, 12.0f, 8.0f, 9.0f, 1.0f, -1,
                                         15.0f, 1, 1, -1, 0);
                         DeleteMoby(other);
@@ -2659,7 +2662,7 @@ void GuidedRocketUpdate(Moby *moby) {
             return;
         case ROCKET_EXPLODES:
             /* not for one that the level placed (assumed) */
-            if (batalia_mobys_last < (unsigned int)moby)
+            if (batalia_mobys_end < (unsigned int)moby)
                 spawn_explosion(moby, &vars->info.velocity, &moby->pos, 0.0f, 0.0f, 15, 10, 10, 3.0f, 2.0f, 9.0f, 1.0f,
                                 -1, 15.0f, 1, 1, -1, 0);
             DeleteMoby(moby);
@@ -2752,7 +2755,7 @@ void spawn_rocket_explosion_and_debris(void *rocket, int cuboid, int count, int 
             piece->draw_dist = 64;
             piece->visible = 1;
             piece->update_dist = 64;
-            piece->spawn_frame = moby->spawn_frame;
+            piece->light = moby->light;
             piece->rot.x = random_angle_radians();
             piece->rot.y = random_angle_radians();
             piece->rot.z = random_angle_radians();
@@ -2762,7 +2765,7 @@ void spawn_rocket_explosion_and_debris(void *rocket, int cuboid, int count, int 
             pos[3] = 1.0f;
             transform_vector(pos, pos, BATALIA_CUBOID(cuboid));
             qcopy(&piece->pos, pos);
-            clear_u64_value(pivot);
+            clear_vector(pivot);
             FastVecSub(velocity, pos, &moby->pos);
             vec_set_length_xy(velocity, velocity, random_float_between(g_frame_time * 12.0f, g_frame_time * 15.0f));
             velocity[2] = random_float_between(g_frame_time * 6.0f, g_frame_time * 18.0f);
@@ -2787,7 +2790,7 @@ typedef struct SmallFighterVars {
 enum SmallFighterState { FIGHTER_STARTS = 0, FIGHTER_FLIES = 1, FIGHTER_FALLS = 2 };
 
 extern void spawn_small_fighter_fire(Moby *moby, float *old_pos);
-extern float batalia_path_mover_speed SDATA(batalia_path_mover_speed);
+extern float batalia_small_fighter_speed SDATA(batalia_small_fighter_speed);
 extern int hero_current_state;
 
 /* Update of a small fighter: it flies round a path with a trail of fire. One hit makes it explode and fall, and it
@@ -2810,7 +2813,7 @@ void small_fighter_update(Moby *moby) {
             {
                 float length = fast_vec_dist(&path->points[0], &path->points[1]);
                 fast_vec_dist(&path->points[0], &path->points[path->count - 1]);
-                vars->step = batalia_path_mover_speed * g_frame_time / length;
+                vars->step = batalia_small_fighter_speed * g_frame_time / length;
                 vars->progress = vars->progress * (float)path->count;
                 vars->bob = randf_sym(0.0f, 5.0f);
             }
@@ -2866,7 +2869,7 @@ void small_fighter_update(Moby *moby) {
     if (MobyGetHitMessage(moby, HIT_FROM_MOBY, 0) != 0 && moby->state != FIGHTER_FALLS) {
         if (hero_current_state == HERO_STATE_RIDE && gSkillPoints[SKILL_POINT_FIGHTER] == 0) {
             gSkillPoints[SKILL_POINT_FIGHTER] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         FastVecSub(step, &moby->pos, old_pos);
@@ -2883,21 +2886,21 @@ void small_fighter_update(Moby *moby) {
 }
 
 
-extern float moby_motion_spark_first_displacement_scale_gp SDATA(moby_motion_spark_first_displacement_scale_gp);
-extern float moby_motion_spark_second_displacement_scale_gp SDATA(moby_motion_spark_second_displacement_scale_gp);
-extern float moby_motion_spark_jitter_magnitude_range_end_gp SDATA(moby_motion_spark_jitter_magnitude_range_end_gp);
-extern int moby_motion_spark_frame_count_random_span_gp SDATA(moby_motion_spark_frame_count_random_span_gp);
-extern int moby_motion_spark_second_frame_count_base_gp SDATA(moby_motion_spark_second_frame_count_base_gp);
-extern int moby_motion_spark_third_frame_count_base_gp SDATA(moby_motion_spark_third_frame_count_base_gp);
-extern float moby_motion_spark_frame_count_variation_extent_gp SDATA(moby_motion_spark_frame_count_variation_extent_gp);
-extern float moby_motion_spark_first_vector_w_range_start_gp SDATA(moby_motion_spark_first_vector_w_range_start_gp);
-extern float moby_motion_spark_first_vector_w_range_end_gp SDATA(moby_motion_spark_first_vector_w_range_end_gp);
-extern float moby_motion_spark_second_vector_w_range_start_gp SDATA(moby_motion_spark_second_vector_w_range_start_gp);
-extern float moby_motion_spark_second_vector_w_range_end_gp SDATA(moby_motion_spark_second_vector_w_range_end_gp);
-extern int moby_motion_spark_initial_color_start_gp SDATA(moby_motion_spark_initial_color_start_gp);
-extern int moby_motion_spark_initial_color_end_gp SDATA(moby_motion_spark_initial_color_end_gp);
-extern int moby_motion_spark_second_color_start_gp SDATA(moby_motion_spark_second_color_start_gp);
-extern int moby_motion_spark_second_color_end_gp SDATA(moby_motion_spark_second_color_end_gp);
+extern float small_fighter_fire_start_speed_scale SDATA(small_fighter_fire_start_speed_scale);
+extern float small_fighter_fire_end_speed_scale SDATA(small_fighter_fire_end_speed_scale);
+extern float small_fighter_fire_jitter_max SDATA(small_fighter_fire_jitter_max);
+extern int small_fighter_fire_in_ticks SDATA(small_fighter_fire_in_ticks);
+extern int small_fighter_fire_mid_ticks SDATA(small_fighter_fire_mid_ticks);
+extern int small_fighter_fire_out_ticks SDATA(small_fighter_fire_out_ticks);
+extern float small_fighter_fire_ticks_variation SDATA(small_fighter_fire_ticks_variation);
+extern float small_fighter_fire_start_size_min SDATA(small_fighter_fire_start_size_min);
+extern float small_fighter_fire_start_size_max SDATA(small_fighter_fire_start_size_max);
+extern float small_fighter_fire_end_size_min SDATA(small_fighter_fire_end_size_min);
+extern float small_fighter_fire_end_size_max SDATA(small_fighter_fire_end_size_max);
+extern int small_fighter_fire_start_color_a SDATA(small_fighter_fire_start_color_a);
+extern int small_fighter_fire_start_color_b SDATA(small_fighter_fire_start_color_b);
+extern int small_fighter_fire_end_color_a SDATA(small_fighter_fire_end_color_a);
+extern int small_fighter_fire_end_color_b SDATA(small_fighter_fire_end_color_b);
 
 /* The fire behind a small fighter: one particle from its engine, which goes on with a part of the speed of the
    fighter. The colours, sizes and times are random within the ranges above. */
@@ -2916,30 +2919,24 @@ void spawn_small_fighter_fire(Moby *moby, float *old_pos) {
     engine[2] = 0.3f;
     transform_vector_by_basis(pos, engine, &moby->rot_row0);
     FastVecAdd(pos, pos, &moby->pos);
-    FastVecScale(velocity_start, step, moby_motion_spark_first_displacement_scale_gp);
-    FastVecScale(velocity_end, step, moby_motion_spark_second_displacement_scale_gp);
-    random_vector(jitter, 0.0f, moby_motion_spark_jitter_magnitude_range_end_gp * g_frame_time);
+    FastVecScale(velocity_start, step, small_fighter_fire_start_speed_scale);
+    FastVecScale(velocity_end, step, small_fighter_fire_end_speed_scale);
+    random_vector(jitter, 0.0f, small_fighter_fire_jitter_max * g_frame_time);
     FastVecAdd(velocity_end, velocity_end, jitter);
-    velocity_start[3] = random_float_between(moby_motion_spark_first_vector_w_range_start_gp,
-                                             moby_motion_spark_first_vector_w_range_end_gp);
-    velocity_end[3] = random_float_between(moby_motion_spark_second_vector_w_range_start_gp,
-                                           moby_motion_spark_second_vector_w_range_end_gp);
-    color_start = FastTweenColor(moby_motion_spark_initial_color_start_gp, moby_motion_spark_initial_color_end_gp,
+    velocity_start[3] = random_float_between(small_fighter_fire_start_size_min, small_fighter_fire_start_size_max);
+    velocity_end[3] = random_float_between(small_fighter_fire_end_size_min, small_fighter_fire_end_size_max);
+    color_start = FastTweenColor(small_fighter_fire_start_color_a, small_fighter_fire_start_color_b,
                                  random_float_between(0.0f, 1.0f));
-    color_end = FastTweenColor(moby_motion_spark_second_color_start_gp, moby_motion_spark_second_color_end_gp,
+    color_end = FastTweenColor(small_fighter_fire_end_color_a, small_fighter_fire_end_color_b,
                                random_float_between(0.0f, 1.0f));
-    in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-        (float)moby_motion_spark_frame_count_random_span_gp * random_float_between(0.0f, 1.0f) + 1.0f));
-    mid_ticks = truncate_float_to_s32(
-        scale_by_frame_scale_sq((float)moby_motion_spark_second_frame_count_base_gp *
-                                (random_float_between(-moby_motion_spark_frame_count_variation_extent_gp,
-                                                      moby_motion_spark_frame_count_variation_extent_gp) +
-                                 1.0f)));
-    out_ticks = truncate_float_to_s32(
-        scale_by_frame_scale_sq((float)moby_motion_spark_third_frame_count_base_gp *
-                                (random_float_between(-moby_motion_spark_frame_count_variation_extent_gp,
-                                                      moby_motion_spark_frame_count_variation_extent_gp) +
-                                 1.0f)));
+    in_ticks = truncate_float_to_s32(
+        scale_frames((float)small_fighter_fire_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
+    mid_ticks = truncate_float_to_s32(scale_frames(
+        (float)small_fighter_fire_mid_ticks *
+        (random_float_between(-small_fighter_fire_ticks_variation, small_fighter_fire_ticks_variation) + 1.0f)));
+    out_ticks = truncate_float_to_s32(scale_frames(
+        (float)small_fighter_fire_out_ticks *
+        (random_float_between(-small_fighter_fire_ticks_variation, small_fighter_fire_ticks_variation) + 1.0f)));
     fire =
         PartType02Spawn(pos, velocity_start, velocity_end, color_start, color_end, in_ticks, mid_ticks, out_ticks, -1);
     if (fire != 0) {

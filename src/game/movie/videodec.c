@@ -20,7 +20,7 @@ extern int mpegNodata(void *, void *, void *);
 extern int mpeg_stop_dma(void);
 extern int mpeg_restart_video_dma(void);
 extern int get_mpeg_timestamp(int, char *);
-extern void movie_reset(void *) __asm__("func_0023E000");
+extern void videoDecReset_r(void *) __asm__("func_0023E000");
 
 /* What sce_mpeg_add_callback asks for (the numbers are those of the library). */
 enum MpegCallback { MPEG_ERROR = 0, MPEG_NO_DATA = 1, MPEG_STOP_DMA = 2, MPEG_RESTART_DMA = 3, MPEG_TIME_STAMP = 5 };
@@ -34,7 +34,7 @@ int videoDecCreate(char *dec, unsigned char *data, int size, void *input, void *
     sce_mpeg_add_callback(dec, MPEG_STOP_DMA, (int)mpeg_stop_dma, 0);
     sce_mpeg_add_callback(dec, MPEG_RESTART_DMA, (int)mpeg_restart_video_dma, 0);
     sce_mpeg_add_callback(dec, MPEG_TIME_STAMP, (int)get_mpeg_timestamp, 0);
-    movie_reset(dec);
+    videoDecReset_r(dec);
     viBufCreate(&((VideoDec *)dec)->input, input, tags, count, stamps, stamp_count);
     return 1;
 }
@@ -58,7 +58,7 @@ void videoDecEndPut(VideoDec *dec, int size) {
     viBufEndPut(&dec->input, size);
 }
 
-/* Starts from new. */
+/* The movie runs (again). */
 void videoDecReset(VideoDec *dec) {
     dec->state = VIDEO_RUNS;
 }
@@ -124,7 +124,7 @@ typedef struct PutSpans {
 } PutSpans;
 extern EndCode video_dec_flush_code;
 
-extern void movie_end_put(void *, int) __asm__("func_0023DFE0");
+extern void videoDecEndPut_r(void *, int) __asm__("func_0023DFE0");
 
 /* Nothing comes from the disc any more: adds the code for the end of a movie. Returns 0 when there is no room yet. */
 int videoDecFlush(VideoDec *dec) {
@@ -137,7 +137,7 @@ int videoDecFlush(VideoDec *dec) {
         unsigned char *first = (unsigned char *)UNCACHED(spans.first);
         unsigned char *second = (unsigned char *)UNCACHED(spans.second);
         int copied = cpy2area(first, spans.firstSize, second, spans.secondSize, &marker, 4, 0, 0);
-        movie_end_put(&decoder_state->video, copied);
+        videoDecEndPut_r(&decoder_state->video, copied);
     }
     viBufFlush(&dec->input);
     if (dec->state == VIDEO_RUNS)
@@ -158,7 +158,8 @@ int videoDecIsFlushed(VideoDec *dec) {
 }
 
 extern int sceMpegGetPicture(VideoDec *);
-/* The thread that unpacks the pictures. Waits until all of them are shown. */
+/* The thread that unpacks the pictures. Waits until all of them are shown or the movie is stopped, and then says that
+   it is done (VIDEO_DONE). */
 void videoDecMain(VideoDec *dec) {
     viBufReset(&dec->input);
     voBufReset(&decoder_state->output);
@@ -168,7 +169,7 @@ void videoDecMain(VideoDec *dec) {
     videoDecSetState(dec, VIDEO_DONE);
 }
 
-extern MovieState *movie_state_gp SDATA(D_0016130C);
+extern MovieState *decoder_state_gp SDATA(D_0016130C);
 extern char mpeg_get_picture_decode_error_message[], decode_thread_aborted_message[];
 
 extern int sce_mpeg_get_picture(void *, void *, int);
@@ -203,7 +204,7 @@ int sceMpegGetPicture(VideoDec *dec) {
                 }
                 movie = decoder_state;
             } else {
-                movie = movie_state_gp;
+                movie = decoder_state_gp;
             }
             voBufIncCount(&movie->output);
         }

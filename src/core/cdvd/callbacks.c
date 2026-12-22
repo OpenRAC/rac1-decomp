@@ -77,24 +77,24 @@ extern volatile int native_cd_last_command_state;
 extern volatile int cd_callback_thread_id_v __asm__("D_001313D4");
 extern volatile int cd_callback_sema_v __asm__("D_001313E0");
 extern volatile int cd_ncmd_sema_v __asm__("D_001313E8");
-extern volatile int cd_ncmd_busy_v __asm__("D_001313F0");
+extern volatile int cd_read_pending_v __asm__("D_001313F0");
 extern void *volatile cd_user_callback_v __asm__("D_00159840");
 
-/* _sceCd_cd_callback: called by the SIF when the IOP ends an N command, whose number is in *RESULT. Lets the next
+/* _sceCd_cd_callback: ends the N command whose number is in *RESULT; cd_read_end_callback calls it. Lets the next
    command in and, when the game has set a callback, wakes the thread that runs it. */
 void cd_ncmd_callback(int *result) {
     cd_callback_num_v = *result;
     native_cd_last_command_state = cd_callback_num_v;
     if (cd_callback_num_v == 11) {
         cd_callback_num_v = 0;
-        cd_ncmd_busy_v = 0;
+        cd_read_pending_v = 0;
         return;
     }
     i_signal_semaphore(cd_ncmd_sema_v);
     if (cd_callback_thread_id_v != 0 && cd_user_callback_v != 0) {
         i_signal_semaphore(cd_callback_sema_v);
     } else {
-        cd_ncmd_busy_v = 0;
+        cd_read_pending_v = 0;
     }
     cd_callback_num_v = 0;
 }
@@ -132,7 +132,7 @@ extern int cd_callback_sema;
 extern volatile s32 cd_callback_sema_r[] __asm__("D_001313E0");
 extern s32 cd_ncmd_sema_r[] __asm__("D_001313E8");
 extern s32 cd_scmd_sema_r[] __asm__("D_001313EC");
-extern volatile s32 cd_ncmd_busy_r[] __asm__("D_001313F0");
+extern volatile s32 cd_read_pending_r[] __asm__("D_001313F0");
 extern s32 create_semaphore_r(SemaParam *) __asm__("func_00118C70");
 
 /* cmd_sem_init: unless both command semaphores already exist, create them
@@ -154,7 +154,7 @@ void cd_sema_init(void) {
     cd_scmd_sema_r[0] = create_semaphore_r((cd_ncmd_sema_r[0] = create_semaphore_r(&sema)) ? &sema : &sema);
     sema.init_count = 0;
     cd_callback_sema_r[0] = create_semaphore_r(&sema);
-    cd_ncmd_busy_r[0] = 0;
+    cd_read_pending_r[0] = 0;
 }
 
 extern int cd_callback_thread_id;
@@ -300,7 +300,7 @@ int cd_ncmd_disk_ready(void) {
 extern char cd_sync_wait_debug_message[];
 
 /* sceCdSync: waits until the N command (a read) has ended. MODE 0 waits, 1 only asks: 1 while it is still running, 0
-   when done. (Its symbol says sync_s, but it looks at the N commands.) */
+   when done. */
 int sce_cd_sync(int mode) {
     if (mode == 0) {
         if (cd_debug > 0) {
@@ -499,12 +499,12 @@ struct sceSifClientData {
     void *para; /* 0x20 */
     void *serve; /* 0x24: server bound by sceSifBindRpc; 0 until bound */
 };
-extern s32 cd_debug_level_r[] __asm__("D_001313D0");
+extern s32 cd_debug_r[] __asm__("D_001313D0");
 extern volatile s32 cd_scmd_sema_r2[] __asm__("D_001313EC");
 extern s32 cd_disk_ready_rpc_bound[];
 extern struct sceSifClientData cd_disk_ready_rpc_client;
 extern s32 cd_disk_ready_send_buffer[];
-extern u8 cd_scmd_recv_buffer_r[] __asm__("D_001325C0");
+extern u8 cd_scmd_result_r[] __asm__("D_001325C0");
 extern u8 cd_disk_ready_entry_message[];
 extern u8 cd_disk_ready_bind_error_message[];
 extern u8 cd_disk_ready_completion_message[];
@@ -516,14 +516,15 @@ extern void sceSifInitRpc();
 extern void sceSifWriteBackDCache();
 
 /* libcdvd disk-ready query (the sceCdDiskReady pattern): take the S-command semaphore, bind the disk-ready server
-   once, send mode and return the server's status word. Mode 8 reports -1 on failure, every other mode 6.
+   once, send mode and return the server's status word. A failure gives 6, in mode 8 -1 (but 6 when
+   the semaphore is taken).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/fun_00121190.c, FUN_00121190. */
 s32 sce_cd_disk_ready(s32 mode) {
     s32 response;
     s32 spin;
 
-    if (cd_debug_level_r[0] > 0) {
+    if (cd_debug_r[0] > 0) {
         scePrintf(cd_disk_ready_entry_message);
     }
     cd_sema_init_r();
@@ -541,7 +542,7 @@ s32 sce_cd_disk_ready(s32 mode) {
     if (cd_disk_ready_rpc_bound[0] < 0) {
         for (;;) {
             if (sceSifBindRpc(&cd_disk_ready_rpc_client, CDVD_SERVER_DISK_READY, 0) < 0) {
-                if (cd_debug_level_r[0] > 0) {
+                if (cd_debug_r[0] > 0) {
                     scePrintf(cd_disk_ready_bind_error_message);
                 }
                 for (spin = 0x100000; spin != -1; spin--) {
@@ -558,18 +559,17 @@ s32 sce_cd_disk_ready(s32 mode) {
     }
     cd_disk_ready_send_buffer[0] = mode;
     sceSifWriteBackDCache(cd_disk_ready_send_buffer, 4);
-    if (sif_call_rpc(&cd_disk_ready_rpc_client, 0, 0, cd_disk_ready_send_buffer, 4, cd_scmd_recv_buffer_r, 4, 0, 0) <
-        0) {
+    if (sif_call_rpc(&cd_disk_ready_rpc_client, 0, 0, cd_disk_ready_send_buffer, 4, cd_scmd_result_r, 4, 0, 0) < 0) {
         signal_semaphore(cd_scmd_sema_r2[0]);
         if (mode == 8) {
             return -1;
         }
         return CDVD_NOT_READY;
     }
-    if (cd_debug_level_r[0] > 0) {
+    if (cd_debug_r[0] > 0) {
         scePrintf(cd_disk_ready_completion_message);
     }
-    response = *(s32 *)((u32)cd_scmd_recv_buffer_r | CDVD_UNCACHED);
+    response = *(s32 *)((u32)cd_scmd_result_r | CDVD_UNCACHED);
     signal_semaphore(cd_scmd_sema_r2[0]);
     return response;
 }

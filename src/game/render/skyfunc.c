@@ -30,7 +30,8 @@ extern u8 sky_shell_translation_r[] __asm__("D_00160560") MACRO_ADDR;
 
 extern void SkyDrawShell_r(s32) __asm__("func_0022C9A8");
 
-/* Draws the sky with five shells that turn around on their own: those further in turn faster and are larger. */
+/* Draws the sky with five shells that turn around on their own, one after the other: each turns faster than the one
+   before and is made less large (3 to 1.25 times). Shell 0 stands still. */
 void DrawSkyShellsScrolling(void) {
     f32 rot[4];
     f32 scale;
@@ -42,7 +43,7 @@ void DrawSkyShellsScrolling(void) {
 
     level_sky_effect_data->is_new = 0;
     set_identity_matrix(sky_matrix_r);
-    clear_u64_value(rot);
+    clear_vector(rot);
     for (i = 0; i < level_sky_effect_data->shell_count; i++) {
         shells = level_sky_effect_data->shells;
         turn = &shells[i]->turn;
@@ -92,7 +93,7 @@ void DrawSkyShellsScrolling(void) {
 }
 
 #define SKY_STARS 256
-#define SKY_WHITE_STARS 10 /* the last ones; they move over the whole sky */
+#define SKY_MOVING_STARS 10 /* the last ones; they move over the whole sky, and are red */
 #define SKY_RADIUS 50.0f
 #define SKY_STAR_BRIGHT 0x702020F0 /* the colours of a star that twinkles: red, with more or less alpha */
 #define SKY_STAR_DARK 0x202020F0
@@ -136,7 +137,7 @@ void draw_sky_and_stars(void) {
             flags = 0x48;
             base_color = 0x30505050;
             star = &level_sky_effect_data->stars[n];
-            if (n >= SKY_STARS - SKY_WHITE_STARS) {
+            if (n >= SKY_STARS - SKY_MOVING_STARS) {
                 star->is_spark = 0;
                 yaw_at = &star->u.place.yaw;
                 star->u.place.yaw = (s16)(rand() >> 16);
@@ -237,7 +238,7 @@ void draw_sky_shells(void) {
     SetupSkyGifPaging();
     level_sky_effect_data->is_new = 0;
     set_identity_matrix(&sky_matrix_r2);
-    clear_u64_value(rot);
+    clear_vector(rot);
     if (level_sky_effect_data->shell_count > 0) {
         do {
             scale = 1.0f;
@@ -379,8 +380,8 @@ void func_0022CA00_r(SkyShell *shell) {
     u8 is_seen[shell->part_count];
     s32 i;
     s32 data;
-    s32 corners;
     s32 faces;
+    s32 colors;
     s32 next;
 
     if (shell->part_count == 0) {
@@ -413,12 +414,12 @@ void func_0022CA00_r(SkyShell *shell) {
 
         if (is_seen[i] == 1) {
             data = (&sky_tile_spr_buffers)[1 - sky_part_buffer];
-            corners = data + shell->parts[i].corners;
             faces = data + shell->parts[i].faces;
-            /* KEPT: (&parts[i])->corners; as parts[i].corners the code is different. */
+            colors = data + shell->parts[i].colors;
+            /* KEPT: (&parts[i])->faces; as parts[i].faces the code is different. */
             if (sky_transform_vertices(data + shell->parts[i].vertices, SKY_POINTS, shell->parts[i].vertex_count,
-                                       (&shell->parts[i])->corners) == 0) {
-                sky_build_gif_textured(shell->parts[i].face_count, corners, faces, SKY_POINTS);
+                                       (&shell->parts[i])->faces) == 0) {
+                sky_build_gif_textured(shell->parts[i].face_count, faces, colors, SKY_POINTS);
             }
         }
     }
@@ -430,14 +431,14 @@ extern void sky_bsphere_check_r2(SkyPart *tiles, s32 count, u8 *visibility) __as
 extern s32 VU1_addGSregister_r3(s32, s64) __asm__("func_00234C98");
 
 void func_0022CC40_r(SkyShell *shell) __asm__("func_0022CC40");
-/* Draws a shell of the sky that has only colours, no textures. It is the last one, so the depths can be written again
-   after it. */
+/* Draws a shell of the sky that has only colours, no textures. After it the alpha test is on, and the depths are not
+   written, as the shells with textures need it (assumed). */
 void func_0022CC40_r(SkyShell *shell) {
     u8 is_seen[shell->part_count];
     s32 i;
     s32 data;
-    s32 corners;
     s32 faces;
+    s32 colors;
     s32 next;
 
     if (shell->part_count == 0) {
@@ -470,12 +471,12 @@ void func_0022CC40_r(SkyShell *shell) {
 
         if (is_seen[i] == 1) {
             data = (&sky_tile_spr_buffers)[1 - sky_part_buffer];
-            corners = data + shell->parts[i].corners;
             faces = data + shell->parts[i].faces;
-            /* KEPT: (&parts[i])->corners; as parts[i].corners the code is different. */
+            colors = data + shell->parts[i].colors;
+            /* KEPT: (&parts[i])->faces; as parts[i].faces the code is different. */
             if (sky_transform_vertices(data + shell->parts[i].vertices, SKY_POINTS, shell->parts[i].vertex_count,
-                                       (&shell->parts[i])->corners) == 0) {
-                sky_build_gif_gouraud(shell->parts[i].face_count, corners, faces, SKY_POINTS);
+                                       (&shell->parts[i])->faces) == 0) {
+                sky_build_gif_gouraud(shell->parts[i].face_count, faces, colors, SKY_POINTS);
             }
         }
     }

@@ -1,8 +1,8 @@
 /* Looks for a wall ahead with two rays, one at 0.37 and one near the feet, and takes the speed into it out of the
    velocity, so that the hero slides along it. A wall is steeper than 50 degrees, or slippery ground
    (GROUND_SLIPPERY, GROUND_SLIPPERY_NO_LEDGE) at the feet. The rays go the way the hero moves, or with use_facing
-   set the way they face. Not with the Magneboots at work. Clank is smaller, so his upper ray is a little lower and
-   shorter. The body of clip_hero_velocity_against_probed_surfaces, for every level: see hero_features.h. */
+   set the way they face. Not with the Magneboots at work. Clank is smaller, so his rays start a little lower and are
+   about half as long. The body of clip_hero_velocity_against_probed_surfaces, for every level: see hero_features.h. */
     Vec4 high_start;
     Vec4 high_end;
     Vec4 low_start;

@@ -64,7 +64,7 @@ extern Moby *pokitaru_mobys MACRO_ADDR;
 
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern int level_frame MACRO_ADDR;
+extern int pokitaru_frame_count MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 
@@ -121,33 +121,33 @@ LINKER_REMNANT("asm/overlays", func_L11_002C99E0);
 
 /* ---- Raritanium ---- */
 
-extern u8 l11_proximity_removal_flag[];
-extern char pokitaru_pickup_message_buffer[];
+extern u8 special_item_raritanium[];
+extern char pokitaru_banner_text[];
 extern char raritanium_acquired_text[];
-extern int proximity_removal_frame_count MACRO_ADDR;
+extern int pokitaru_banner_frames_left MACRO_ADDR;
 
 /* Raritanium: the hero picks it up by coming close, and a message says so for three seconds.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_002c8830.c, FUN_L11_002cb790. */
 void raritanium_pickup_update(Moby *m) {
     if (fast_vec_dist(&m->pos, hero_pos) < 2.0f) {
-        l11_proximity_removal_flag[0] = 1;
-        sprintf(pokitaru_pickup_message_buffer, raritanium_acquired_text);
-        proximity_removal_frame_count = scale_ticks(180);
+        special_item_raritanium[0] = 1;
+        sprintf(pokitaru_banner_text, raritanium_acquired_text);
+        pokitaru_banner_frames_left = scale_ticks(180);
         DeleteMoby(m);
     }
 }
 
 /* ---- Missiles and shots ---- */
 
-extern Moby *target_search_moby_list_head MACRO_ADDR;
+extern Moby *pokitaru_updated_mobys MACRO_ADDR;
 
 /* The creature that is easiest to hit from `pos` with a missile that looks along `rot`, 0 none. It must be closer than
    `range` over the ground, and not further off to the side or up and down than `max_yaw` and `max_pitch`. */
 Moby *select_homing_missile_target(float *pos, float *rot, float max_yaw, float max_pitch, float range) {
     Moby *best = 0;
     char *other_pos;
-    Moby *other = target_search_moby_list_head;
+    Moby *other = pokitaru_updated_mobys;
     float best_score = 10.0f;
     while (other != 0) {
         if ((other->flags & MOBY_IS_TARGET) && other != 0 && other->pclass != 0 &&
@@ -244,7 +244,7 @@ void fighter_jet_missile_update(Moby *m) {
     m->scale += (m->pclass->scale - m->scale) * 0.1f;
     qcopy(old_pos, &m->pos);
     /* not all missiles look for a target in the same frame */
-    if (level_frame % 6 == (((char *)m - (char *)pokitaru_mobys) >> 8) % 6)
+    if (pokitaru_frame_count % 6 == (((char *)m - (char *)pokitaru_mobys) >> 8) % 6)
         vars->target = 0;
     m->alpha = truncate_float_to_s32(vars->size * 24.0f);
     copy_xyz_089d0(target_pos, vars->target_pos);
@@ -336,8 +336,8 @@ Moby *spawn_blarg_ship_shot(Moby *owner, float *way, float *pos, float range, fl
 }
 
 /* KEPT: colours, a number of ticks, a size and a factor, declared as shorts. */
-extern short projectile_trail_color_a, projectile_trail_color_b, projectile_trail_life_ticks,
-    l11_projectile_trail_initial_particle_scalar, projectile_trail_speed_scale;
+extern short blarg_ship_shot_trail_color_a, blarg_ship_shot_trail_color_b, blarg_ship_shot_trail_life_ticks,
+    blarg_ship_shot_trail_size, blarg_ship_shot_trail_speed_scale;
 
 /* The shot of a Blarg ship: flies on and leaves a trail of particles. When it hits something it bursts into five
    sparks; when its time is over it shrinks away. */
@@ -359,13 +359,13 @@ void blarg_ship_shot_update(Moby *m) {
     pos = (char *)&m->pos;
     qcopy(old_pos, pos);
     /* A particle of the trail: near the shot, in a colour between the two. */
-    color = FastTweenColor(*(int *)&projectile_trail_color_a, *(int *)&projectile_trail_color_b,
+    color = FastTweenColor(*(int *)&blarg_ship_shot_trail_color_a, *(int *)&blarg_ship_shot_trail_color_b,
                            random_float_between(0.0f, 1.0f));
     random_vector(trail_pos, 0.0f, 0.1f);
     FastVecAdd(trail_pos, trail_pos, pos);
-    FastVecScale(trail_way, &vars->velocity, *(float *)&projectile_trail_speed_scale);
-    spawn_fading_particle(trail_pos, trail_way, color, scale_ticks(*(int *)&projectile_trail_life_ticks),
-                          (float)*(int *)&l11_projectile_trail_initial_particle_scalar);
+    FastVecScale(trail_way, &vars->velocity, *(float *)&blarg_ship_shot_trail_speed_scale);
+    spawn_fading_particle(trail_pos, trail_way, color, scale_ticks(*(int *)&blarg_ship_shot_trail_life_ticks),
+                          (float)*(int *)&blarg_ship_shot_trail_size);
     FastVecAdd(pos, pos, &vars->velocity);
     make_hit_descriptor(&hit, m, HIT_FROM_MOBY, vars->damage, &vars->velocity);
     if (coll_line(old_pos, pos, 0, vars->owner, &hit)) {
@@ -383,8 +383,8 @@ void blarg_ship_shot_update(Moby *m) {
     }
 }
 
-extern u8 *rocket_smoke_texture[]; /* the pictures of each kind of effect */
-extern Vec4 rocket_impact_effect_origin; /* CollisionHit.point */
+extern u8 *pokitaru_part_type_textures[]; /* the pictures of each kind of effect */
+extern Vec4 pokitaru_coll_hit_point; /* CollisionHit.point */
 
 /* The rocket: leaves smoke and sparks, and points at its target in every frame; one that lost its target flies straight
    on. It explodes when it hits something, and is simply gone when its time is over. */
@@ -405,7 +405,7 @@ void rocket_1034_update(Moby *m) {
     vec_scale_to_length(&offset, &vars->velocity, -random_float_between(g_frame_time * 0.1f, g_frame_time));
     FastVecAdd(&velocity, &velocity, &offset);
     spawn_cloud_particle(&m->pos, &velocity, scale_ticks(6), 127, 0xB0B0B0, 3, 40000.0f, 1000.0f, 1.0f, -0.0004f, 0.0f);
-    pictures = rocket_smoke_texture;
+    pictures = pokitaru_part_type_textures;
     /* three puffs of smoke along the way of this frame */
     for (fraction = 0.0f; fraction < 1.0f; fraction += 1.0f / 3.0f) {
         struct PartBase *smoke;
@@ -451,8 +451,8 @@ void rocket_1034_update(Moby *m) {
     moby_point_position(m, 1, &tip);
     if (coll_line(&old_pos, &tip, 0, vars->owner, 0)) {
         /* A blast at the place that it hit. */
-        spawn_explosion(m, vars, &rocket_impact_effect_origin, 2.0f, 10.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1,
-                        20.0f, 0, 1, -1, 0);
+        spawn_explosion(m, vars, &pokitaru_coll_hit_point, 2.0f, 10.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1, 20.0f, 0,
+                        1, -1, 0);
         DeleteMoby(m);
         return;
     }
@@ -482,9 +482,9 @@ typedef struct TexturePoint {
     f32 u, v;
 } TexturePoint;
 
-extern ViewParams render_fog_context;
+extern ViewParams pokitaru_view_params;
 
-extern char ocean_strip_orientation_basis[];
+extern char pokitaru_camera_matrix[];
 
 extern float pokitaru_ocean_height MACRO_ADDR;
 extern Vec3f l11_ocean_strip_vertex_positions[];
@@ -493,7 +493,8 @@ extern TexturePoint l11_ocean_strip_vertex_uvs[];
 extern Vec3f l11_ocean_wave_grid_vertex_positions[];
 extern int pokitaru_water_sheet_colors[];
 extern TexturePoint l11_ocean_wave_grid_vertex_uvs[];
-extern float wave_speed[2] SDATA(D_L11_00161E88); /* how often the picture of each layer fits in two cells */
+extern float pokitaru_wave_texture_scale[2]
+    SDATA(D_L11_00161E88); /* how often the picture of each layer fits in two cells */
 extern TexturePoint wave_offset[] MACRO_ADDR; /* how far each layer has moved, -1 to 1 */
 
 #define WAVE_LAYERS 2
@@ -502,11 +503,13 @@ extern TexturePoint wave_offset[] MACRO_ADDR; /* how far each layer has moved, -
 #define MAX_WAVE_VERTICES 64
 
 /* One corner of a square with waves. */
-#define WAVE_VERTEX(n, px, py, tx, ty)                                                                                \
-    l11_ocean_wave_grid_vertex_uvs[n].u = (tx) / (vars->cell_size * 2.0f) * wave_speed[layer] + wave_offset[layer].u; \
-    l11_ocean_wave_grid_vertex_uvs[n].v = (ty) / (vars->cell_size * 2.0f) * wave_speed[layer] + wave_offset[layer].v; \
-    l11_ocean_wave_grid_vertex_positions[n].x = px + l11_camera.pos.f[0] + 1.0f;                                      \
-    l11_ocean_wave_grid_vertex_positions[n].y = py + l11_camera.pos.f[1] + 1.0f;                                      \
+#define WAVE_VERTEX(n, px, py, tx, ty)                                                               \
+    l11_ocean_wave_grid_vertex_uvs[n].u =                                                            \
+        (tx) / (vars->cell_size * 2.0f) * pokitaru_wave_texture_scale[layer] + wave_offset[layer].u; \
+    l11_ocean_wave_grid_vertex_uvs[n].v =                                                            \
+        (ty) / (vars->cell_size * 2.0f) * pokitaru_wave_texture_scale[layer] + wave_offset[layer].v; \
+    l11_ocean_wave_grid_vertex_positions[n].x = px + l11_camera.pos.f[0] + 1.0f;                     \
+    l11_ocean_wave_grid_vertex_positions[n].y = py + l11_camera.pos.f[1] + 1.0f;                     \
     l11_ocean_wave_grid_vertex_positions[n].z = pokitaru_ocean_height;
 
 /* Draws the sea: a strip that gets wider and changes its colour with the distance, the haze that stands at its far
@@ -522,8 +525,8 @@ void draw_pokitaru_ocean(Moby *m) {
     Vec4f right_edge;
     WorldQuad haze __attribute__((aligned(16)));
     OceanVars *vars = (OceanVars *)m->pvars;
-    float fog_near = render_fog_context.fog_near_intensity;
-    float fog_far = render_fog_context.fog_far_intensity;
+    float fog_near = pokitaru_view_params.fog_near_intensity;
+    float fog_far = pokitaru_view_params.fog_far_intensity;
     int i;
     int layer;
     int near_color;
@@ -534,26 +537,26 @@ void draw_pokitaru_ocean(Moby *m) {
     float y;
 
     if (g_hero.state.current != HERO_STATE_VISIBOMB && pokitaru_render_setup_packet_default == 0) {
-        render_fog_context.fog_near_intensity = 255.0f;
-        render_fog_context.fog_far_intensity = 249.9f;
+        pokitaru_view_params.fog_near_intensity = 255.0f;
+        pokitaru_view_params.fog_far_intensity = 249.9f;
     }
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(50));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(22));
-    font_queue_vu_state();
+    queue_strip_vu_state();
     /* The way ahead and to the right, level with the ground. */
     ahead.x = 1.0f;
     ahead.y = 0.0f;
     ahead.z = 0.0f;
     ahead.w = 1.0f;
-    transform_vector_by_basis(&ahead, &ahead, ocean_strip_orientation_basis);
+    transform_vector_by_basis(&ahead, &ahead, pokitaru_camera_matrix);
     side.x = 0.0f;
     side.y = 1.0f;
     side.z = 0.0f;
     side.w = 1.0f;
-    transform_vector_by_basis(&side, &side, ocean_strip_orientation_basis);
+    transform_vector_by_basis(&side, &side, pokitaru_camera_matrix);
     ahead.z = 0.0f;
     vec_scale_to_length(&ahead, &ahead, 1.0f);
     side.z = 0.0f;
@@ -571,7 +574,7 @@ void draw_pokitaru_ocean(Moby *m) {
     FastVecAdd(&corner[3], &v0, &v1);
     for (i = 0; i < 4; i++) {
         Vec4f *p = &corner[i];
-        FastVecAdd(p, p, camera_pos_b358);
+        FastVecAdd(p, p, pokitaru_camera_pos);
         p->z = pokitaru_ocean_height;
     }
     /* The strip: six lines across, one every fifth of the way. */
@@ -677,21 +680,21 @@ void draw_pokitaru_ocean(Moby *m) {
         }
     }
     /* The fog as it was. */
-    render_fog_context.fog_near_intensity = fog_near;
-    render_fog_context.fog_far_intensity = fog_far;
+    pokitaru_view_params.fog_near_intensity = fog_near;
+    pokitaru_view_params.fog_far_intensity = fog_far;
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
 /* Moby.state of the sea. */
 enum OceanState { OCEAN_STARTS = 0, OCEAN_MOVES = 1 };
 
-extern u8 pokitaru_water_tint_r[] MACRO_ADDR;
-extern u8 pokitaru_water_tint_g[] MACRO_ADDR;
-extern u8 pokitaru_water_tint_b[] MACRO_ADDR;
-extern u8 pokitaru_water_tint_a[] MACRO_ADDR;
-extern u8 pokitaru_water_tint2_r[] MACRO_ADDR;
-extern u8 pokitaru_water_tint2_g[] MACRO_ADDR;
-extern u8 pokitaru_water_tint2_b[] MACRO_ADDR;
+extern u8 pokitaru_underwater_screen_tint_r[] MACRO_ADDR;
+extern u8 pokitaru_underwater_screen_tint_g[] MACRO_ADDR;
+extern u8 pokitaru_underwater_screen_tint_b[] MACRO_ADDR;
+extern u8 pokitaru_underwater_screen_tint_a[] MACRO_ADDR;
+extern u8 pokitaru_water_fog_red[] MACRO_ADDR;
+extern u8 pokitaru_water_fog_green[] MACRO_ADDR;
+extern u8 pokitaru_water_fog_blue[] MACRO_ADDR;
 #ifdef VERSION_PAL_V1
 extern Vec4 pokitaru_ocean_last_camera_pos SDATA(D_E1_L11_001627C0);
 #else
@@ -725,20 +728,20 @@ void ocean_pokitaru_update(Moby *m) {
             wave_offset[i].u = 0.0f;
             wave_offset[i].v = 0.0f;
         }
-        qcopy(&pokitaru_ocean_last_camera_pos, camera_pos_b358);
+        qcopy(&pokitaru_ocean_last_camera_pos, pokitaru_camera_pos);
         pokitaru_ocean_base_height = vars->height;
         return;
     }
 #ifndef VERSION_PAL_V1
     /* High up the water tint is turquoise. */
     if (180.0f < l11_camera.pos.f[2]) {
-        pokitaru_water_tint_r[0] = 40;
-        pokitaru_water_tint_g[0] = 144;
-        pokitaru_water_tint_b[0] = 144;
-        pokitaru_water_tint2_g[0] = 144;
-        pokitaru_water_tint2_r[0] = 40;
-        pokitaru_water_tint_a[0] = 64;
-        pokitaru_water_tint2_b[0] = 144;
+        pokitaru_underwater_screen_tint_r[0] = 40;
+        pokitaru_underwater_screen_tint_g[0] = 144;
+        pokitaru_underwater_screen_tint_b[0] = 144;
+        pokitaru_water_fog_green[0] = 144;
+        pokitaru_water_fog_red[0] = 40;
+        pokitaru_underwater_screen_tint_a[0] = 64;
+        pokitaru_water_fog_blue[0] = 144;
     }
 #endif
     FastVecSub(moved, &l11_camera.pos, &pokitaru_ocean_last_camera_pos);
@@ -748,7 +751,8 @@ void ocean_pokitaru_update(Moby *m) {
     }
     for (i = 0; i < WAVE_LAYERS; i++) {
         /* Against the way of the camera. */
-        FastVecScale(shift, moved, (wave_speed[i] + wave_speed[i]) / (vars->cell_size * 5.0f));
+        FastVecScale(shift, moved,
+                     (pokitaru_wave_texture_scale[i] + pokitaru_wave_texture_scale[i]) / (vars->cell_size * 5.0f));
         /* (BUG, harmless: the second test was meant to be < -1; like this it is done for every value but 1.) */
         if (1.0f < shift[0] || shift[0] < 1.0f) {
             shift[0] = shift[0] - IntToFloat(truncate_float_to_s32(shift[0]));
@@ -773,9 +777,9 @@ void ocean_pokitaru_update(Moby *m) {
     }
 #ifdef VERSION_PAL_V1
     pokitaru_ocean_height =
-        pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame % 360) * 0.017444445f - 3.14f) * 0.25f;
+        pokitaru_ocean_base_height + FastSin(IntToFloat(pokitaru_frame_count % 360) * 0.017444445f - 3.14f) * 0.25f;
 #else
-    tide = pokitaru_ocean_base_height + FastSin(IntToFloat(level_frame % 360) * 0.017444445f - 3.14f) * 0.25f;
+    tide = pokitaru_ocean_base_height + FastSin(IntToFloat(pokitaru_frame_count % 360) * 0.017444445f - 3.14f) * 0.25f;
     ocean_area_on = 1;
     ocean_area_x = 512.0f;
     ocean_area_y = 512.0f;
@@ -827,9 +831,9 @@ void Group_CopyZToTableSlots(Moby *m) {
 
 
 extern u8 gHaveHeliPack[]; /* [1]: the Thruster-Pack */
-extern CheckpointState l11_thruster_pack_lock_restore_state; /* checkpoint_level_state */
-extern CheckpointState l11_thruster_pack_lock_activation_state; /* current_level_state */
-extern u8 pokitaru_mission_group_state[]; /* by mission: 255 is done, in this visit */
+extern CheckpointState pokitaru_checkpoint_level_state; /* checkpoint_level_state */
+extern CheckpointState pokitaru_current_level_state; /* current_level_state */
+extern u8 pokitaru_mission_state_at_load[]; /* by mission: 255 is done, in this visit */
 
 typedef struct HelpRecordTable {
     MoveUsage row[200];
@@ -849,8 +853,9 @@ typedef struct HelpRecordTable {
     }
 
 /* A switch for the power slam of the Thruster-Pack: goes down for good when the hero slams onto it. While the hero
-   stands near and does nothing it gives a hint: that they need the pack, or how it is done. Each hint comes
-   only when the hero was away for 18 seconds: the time starts again each frame that they stand near. */
+   stands near and does nothing it gives a hint: that they need the pack, or how it is done. Each hint comes only when
+   the hero was away for 8 to 18 seconds at 60 Hz (last_time counts in tens): the time starts again each frame that they
+   stand near. */
 void thruster_pack_lock_update(Moby *m) {
     char *vars = (char *)m->pvars;
 
@@ -862,7 +867,7 @@ void thruster_pack_lock_update(Moby *m) {
             ((MobyTargetInfo *)(vars + 32))->flags |= MOBY_INFO_NO_WALK_GROUND;
             /* Pressed before: it stays down. */
             if (level == LEVEL_POKITARU && m->mission != MISSION_NONE) {
-                if (l11_thruster_pack_lock_restore_state.mobys.killed[(short)m->save_id] != 0 ||
+                if (pokitaru_checkpoint_level_state.mobys.killed[(short)m->save_id] != 0 ||
                     ((*(int *)(VIA_BASE(level_moby_killed) + (((short)m->save_id >> 5) * 4 + (level << 8))) >>
                       (m->save_id & 31)) &
                      1)) {
@@ -883,13 +888,13 @@ void thruster_pack_lock_update(Moby *m) {
                 if (g_current_level_index == LEVEL_POKITARU && m->mission != MISSION_NONE) {
                     int mission;
                     int row;
-                    l11_thruster_pack_lock_activation_state.mobys.killed[(short)m->save_id] = m->mission + 2;
+                    pokitaru_current_level_state.mobys.killed[(short)m->save_id] = m->mission + 2;
                     mission = m->mission;
                     row = mission & 255;
                     if (mission == 255 ||
-                        (pokitaru_mission_group_state[row] != 255 &&
+                        (pokitaru_mission_state_at_load[row] != 255 &&
                          (VIA_BASE(saved_mission_state))[row + (g_current_level_index << 4)] == MISSION_DONE)) {
-                        l11_thruster_pack_lock_restore_state.mobys.killed[(short)m->save_id] = mission + 2;
+                        pokitaru_checkpoint_level_state.mobys.killed[(short)m->save_id] = mission + 2;
                     }
                 }
                 m->state = LOCK_PRESSED;
@@ -1142,11 +1147,11 @@ typedef struct JetVars {
 
 extern float ship_cruise_speed SDATA(ship_cruise_speed); /* the normal speed of the jet */
 /* What each of the flames looks like. KEPT: declared as shorts. */
-extern short first_position_particle_config;
-extern short second_position_particle_config;
-extern short third_position_particle_config;
-extern short extra_scattered_joint_particle_config;
-extern short extra_joint_position_particle_config;
+extern short jet_first_flame;
+extern short jet_second_flame;
+extern short jet_third_flame;
+extern short jet_side_flame;
+extern short jet_last_flame;
 
 /* One flame: shorter when the jet is slower than normal, longer with the boost. */
 #define FLAME(pos, longer, config)                                                                      \
@@ -1179,26 +1184,26 @@ void emit_jet_flames(Moby *m, JetVars *jet) {
         add_random_offset_to_vector_xyz(first, jet->boost * 0.02f + 0.02f);
         add_random_offset_to_vector_xyz(second, jet->boost * 0.02f + 0.02f);
         add_random_offset_to_vector_xyz(third, jet->boost * 0.01f + 0.02f);
-        FLAME(first, 2.0f, first_position_particle_config)
-        FLAME(second, 3.0f, second_position_particle_config)
-        FLAME(third, 4.0f, third_position_particle_config)
+        FLAME(first, 2.0f, jet_first_flame)
+        FLAME(second, 3.0f, jet_second_flame)
+        FLAME(third, 4.0f, jet_third_flame)
         if (jet->boost > 0.5f) {
             add_random_offset_to_vector_xyz(first, jet->boost * 0.02f + 0.01f);
             add_random_offset_to_vector_xyz(second, jet->boost * 0.02f + 0.01f);
             add_random_offset_to_vector_xyz(third, jet->boost * 0.01f + 0.01f);
-            FLAME(first, 2.0f, first_position_particle_config)
-            FLAME(second, 3.0f, second_position_particle_config)
-            FLAME(third, 4.0f, third_position_particle_config)
-            FLAME(first, 2.0f, extra_scattered_joint_particle_config)
-            FLAME(pos, 3.0f, extra_joint_position_particle_config)
+            FLAME(first, 2.0f, jet_first_flame)
+            FLAME(second, 3.0f, jet_second_flame)
+            FLAME(third, 4.0f, jet_third_flame)
+            FLAME(first, 2.0f, jet_side_flame)
+            FLAME(pos, 3.0f, jet_last_flame)
         }
     }
 }
 
 /* ---- Blarg ships and oil tankers ---- */
 
-extern float moby_trail_length SDATA(moby_trail_length);
-extern float trail_quad_texture_coordinates[][2];
+extern float blarg_ship_trail_length SDATA(blarg_ship_trail_length);
+extern float blarg_ship_trail_uvs[][2];
 
 #define TRAIL_POINTS 16
 #define TRAIL_TEXTURE 19
@@ -1219,9 +1224,9 @@ void draw_linked_moby_trails(Moby *m) {
         return;
     }
     if (gCheats[CHEAT_LONG_TRAILS] != 0) {
-        moby_trail_length = 16.0f;
+        blarg_ship_trail_length = 16.0f;
     } else {
-        moby_trail_length = 5.0f;
+        blarg_ship_trail_length = 5.0f;
     }
 
     for (i = 0; i < TRAIL_POINTS; i++) {
@@ -1232,12 +1237,12 @@ void draw_linked_moby_trails(Moby *m) {
         quad->clamp = GS_CLAMP_REPEAT;
         quad->alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
         /* a new point comes every fourth frame; in between the colours move on */
-        shift = IntToFloat((level_frame + 3) & 3) / (moby_trail_length * 4.0f);
+        shift = IntToFloat((pokitaru_frame_count + 3) & 3) / (blarg_ship_trail_length * 4.0f);
         for (j = 0; j < 4; j++) {
             behind = (j >> 1) - 1;
-            quads[i].uv[j][0] = trail_quad_texture_coordinates[j][0];
-            quads[i].uv[j][1] = trail_quad_texture_coordinates[j][1];
-            t = IntToFloat(i - behind) / moby_trail_length + shift;
+            quads[i].uv[j][0] = blarg_ship_trail_uvs[j][0];
+            quads[i].uv[j][1] = blarg_ship_trail_uvs[j][1];
+            t = IntToFloat(i - behind) / blarg_ship_trail_length + shift;
             if (1.0f < t) {
                 t = 1.0f;
             } else if (t < 0.0f) {
@@ -1301,9 +1306,9 @@ void update_moby_trail_points(Moby *m) {
     float left[4];
     float right[4];
     int frame;
-    if ((level_frame & 3) == 0) {
+    if ((pokitaru_frame_count & 3) == 0) {
         int count;
-        float length = moby_trail_length;
+        float length = blarg_ship_trail_length;
         count = vars->trail_count;
         vars->trail_head = (vars->trail_head + 1) % TRAIL_POINTS;
         if ((float)count < length) {
@@ -1324,7 +1329,7 @@ void update_moby_trail_points(Moby *m) {
     right[2] = 0.3f;
     transform_vector_by_basis(right, right, &m->rot_row0);
     FastVecAdd(&vars->trail[1][vars->trail_head], right, &m->pos);
-    frame = level_frame;
+    frame = pokitaru_frame_count;
     vars->trail[1][vars->trail_head].f[3] = 1.0f;
     if (frame != 0) {
         /* The ships of the group share this number. */
@@ -1365,7 +1370,7 @@ void update_moby_hit_stats_and_state(Moby *m) {
             ((Moby *)message->source)->oclass == MOBY_CLASS_VISIBOMB_MISSILE) {
             if (++skill_point_18_kill_count >= 3 && gSkillPoints[SKILL_POINT_BLARG_SHIPS] == 0) {
                 gSkillPoints[SKILL_POINT_BLARG_SHIPS] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -1394,7 +1399,7 @@ void update_moby_hit_stats_and_state(Moby *m) {
     }
 }
 
-extern LevelPath *l11_paths[];
+extern LevelPath *pokitaru_paths[];
 
 /* Moves a Blarg ship along its path: it looks the way that the path goes, with the turn from one piece to the next
    spread over the whole piece, and flies beside the path, at side_distance. */
@@ -1408,7 +1413,7 @@ void update_moby_path_transform(Moby *m) {
     float step[4];
     float unused_speed;
     BlargShipVars *vars = (BlargShipVars *)m->pvars;
-    LevelPath *path = l11_paths[vars->path];
+    LevelPath *path = pokitaru_paths[vars->path];
     int point = vars->point;
     int count;
     float yaw, next_yaw, pitch, distance;
@@ -1417,7 +1422,7 @@ void update_moby_path_transform(Moby *m) {
     count = path->count;
     qcopy(to, &path->points[(point + 1) % count]);
     qcopy(next, &path->points[(point + 2) % count]);
-    clear_u64_value(rot);
+    clear_vector(rot);
     /* The turn of this piece and of the next one, mixed by how far it is on the piece. */
     yaw = fast_atan2(from[0] - to[0], from[1] - to[1]);
     next_yaw = fast_atan2(to[0] - next[0], to[1] - next[1]);
@@ -1448,21 +1453,21 @@ void update_moby_path_transform(Moby *m) {
     FastVecAdd(&m->pos, &m->pos, step);
 }
 
-extern int oil_tanker_front_texture_2b_batch_pair_sources[];
-extern int oil_tanker_front_texture_2b_batch_triplet_sources[];
-extern IntPair pokitaru_faded_2b_scroll[] MACRO_ADDR;
+extern int green_falls_texture_2b_batch_uv_tables[];
+extern int green_falls_texture_2b_batch_position_tables[];
+extern IntPair green_falls_2b_scroll[] MACRO_ADDR;
 
 #define TANKER_BATCHES 5
 
 /* Draws the part of the oil tankers whose texture moves: five pieces, each with its texture points moved on by row
-   `scroll` of pokitaru_faded_2b_scroll. */
+   `scroll` of green_falls_2b_scroll. */
 void queue_oil_tanker_front_texture_2b_batches(int scroll) {
     int i;
     for (i = 0; i < TANKER_BATCHES; i++) {
-        add_uv_scroll_offset(pokitaru_faded_scrolled_uvs, oil_tanker_front_texture_2b_batch_pair_sources[i],
-                             oil_tanker_front_texture_2b_batch_vertex_counts[i], &pokitaru_faded_2b_scroll[scroll]);
-        draw_env_overlay_mesh(oil_tanker_front_texture_2b_batch_vertex_counts[i],
-                              oil_tanker_front_texture_2b_batch_triplet_sources[i],
-                              oil_tanker_front_texture_2b_batch_color_tables[i], pokitaru_faded_scrolled_uvs, 1);
+        add_uv_scroll_offset(green_falls_scrolled_uvs, green_falls_texture_2b_batch_uv_tables[i],
+                             green_falls_texture_2b_batch_vertex_counts[i], &green_falls_2b_scroll[scroll]);
+        draw_env_overlay_mesh(green_falls_texture_2b_batch_vertex_counts[i],
+                              green_falls_texture_2b_batch_position_tables[i],
+                              green_falls_texture_2b_batch_color_tables[i], green_falls_scrolled_uvs, 1);
     }
 }

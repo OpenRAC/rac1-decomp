@@ -9,7 +9,7 @@ enum MissionCondition {
     MISSION_IF_LEVEL_OPEN = 1,
     MISSION_IF_HAS_ITEM = 2,
     MISSION_IF_GOT_ITEM = 3, /* items_acquired */
-    MISSION_IF_POINT_CHANGED = 4, /* a row of level_object_states */
+    MISSION_IF_POINT_CHANGED = 4, /* a row of global_map_points */
     MISSION_IF_POINT_DONE = 5,
     MISSION_IF_SPECIAL_ITEM = 6,
     MISSION_IF_FUNCTION = 7,

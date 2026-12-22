@@ -39,8 +39,8 @@
         slope[2] = 0;
         slope[3] = 0;
         LANDING_TURN = 0;
-        angle = IntToFloat(level_frame_counter % scale_ticks(180));
-        frames = scale_by_frame_scale_sq(180.0f);
+        angle = IntToFloat(level_frame_count % scale_ticks(180));
+        frames = scale_frames(180.0f);
         angle *= DEG(360);
         turned = FastNormalizeAngle(angle / frames);
         if (second)

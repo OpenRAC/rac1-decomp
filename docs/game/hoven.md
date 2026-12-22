@@ -86,7 +86,7 @@ it. The shots of other troopers do nothing to it.
 
 - **Blarg helicopters (326).** Three come when the hero is in their cuboid, five while the hero is in the turret
   (data). One comes along its path, shoots four times, goes to the other end of a second path and shoots again. A hit
-  pushes it back for a second. The Devastator always destroys it.
+  pushes it back for a second. The Devastator and the turret always destroy it.
 - **For the turret.** They come back after they burst. The more often the hero has tried, the later they come the
   first time and the less they shoot.
 - **Small helicopters (336).** They fly round their paths. Any hit makes one burst; after 500 ticks it is back where
@@ -102,7 +102,8 @@ hero stands.
 
 The lights stand in pairs and swing between the first two points of their paths, face to face. One of the two has four
 arcs, which start straight and bend for 45 ticks, at different times. What hurts is the straight line between the two.
-Nothing is there while the hero is more than 64 away, or the camera in the cuboid of the light (61 or 62, data).
+The arcs are off, and hurt nobody, while the hero is more than 64 away, or the camera in the cuboid of the light (61
+or 62, data).
 
 A barrier goes away when its timed pad (886) is done. Its mission is done then, so it stays away.
 

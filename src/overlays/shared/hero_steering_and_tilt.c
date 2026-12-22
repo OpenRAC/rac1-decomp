@@ -62,7 +62,7 @@ extern HeroSpeedStep hero_speed_steps[];
 
 extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 
-extern int allocate_hero_voice_for_entry(int, int);
+extern int play_hero_sound(int, int);
 
 extern int g_current_level_index MACRO_ADDR;
 
@@ -432,7 +432,7 @@ void compute_rotated_vector_angles(Vec4 *normal, float *angles) {
     angles[1] = -fast_atan2(local.f[2], local.f[0]);
 }
 
-extern float SpringAngle_v(char *, char *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v(char *, char *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
 
 typedef struct {
     Vec4 row[4];
@@ -480,8 +480,8 @@ void compute_hero_reference_tilt_rotation(Vec4 *up, HeroMatrix *matrix, float st
         rot.f[2] = angle;
         rot.f[0] = 0.0f;
     } else {
-        SpringAngle_v((char *)&step, (char *)&g_hero.motion.rot_spring_vel.f[1], 0, angle, stiffness, damping,
-                      max_speed);
+        spring_angle_v((char *)&step, (char *)&g_hero.motion.rot_spring_vel.f[1], 0, angle, stiffness, damping,
+                       max_speed);
         rot.f[0] = 0.0f;
         rot.f[2] = step;
     }
@@ -569,10 +569,10 @@ void update_hero_tilt(void) {
             }
             target[0] = 0.0f;
             target[1] = 0.0f;
-            SpringAngle_v((char *)&g_hero.motion.rot, (char *)&g_hero.motion.rot_spring_vel, 0, -target[0],
-                          g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
-            SpringAngle_v((char *)&g_hero.motion.rot.f[1], (char *)&g_hero.motion.rot_spring_vel.f[1], 0, -target[1],
-                          g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
+            spring_angle_v((char *)&g_hero.motion.rot, (char *)&g_hero.motion.rot_spring_vel, 0, -target[0],
+                           g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
+            spring_angle_v((char *)&g_hero.motion.rot.f[1], (char *)&g_hero.motion.rot_spring_vel.f[1], 0, -target[1],
+                           g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, g_frame_time * DEG(300));
             break;
         case HERO_GRAVITY_OPPOSITE_GROUND_NORMAL:
         case HERO_GRAVITY_TOWARD_REFERENCE_POINT:
@@ -596,7 +596,7 @@ void reduce_and_apply_hero_planar_velocity_addend(float decel) {
         set_gravity_relative_vector_length_xy(g_hero.motion.momentum.f, g_hero.motion.momentum.f, left);
         FastVecAdd(&g_hero.motion.velocity, &g_hero.motion.velocity, &g_hero.motion.momentum);
     } else {
-        clear_u64_value(&g_hero.motion.momentum);
+        clear_vector(&g_hero.motion.momentum);
     }
 }
 extern f32 g_frame_time_sq MACRO_ADDR;
@@ -636,7 +636,7 @@ void update_hero_planar_movement_velocity(void) {
         build_scaled_hero_move_impulse(0.7f, frame * zero);
         qcopy(&push, &g_hero.move_impulse);
         FastVecAdd(&wanted, &wanted, &g_hero.move_impulse);
-        clear_u64_value(&g_hero.move_impulse);
+        clear_vector(&g_hero.move_impulse);
     }
     /* 0 when the hero already moves that way, 1 when they move the other way. */
     against = -(g_hero.motion.velocity.f[0] * wanted.f[0] + g_hero.motion.velocity.f[1] * wanted.f[1]);
@@ -721,7 +721,7 @@ void update_hero_planar_movement_velocity(void) {
 
 /* Plays a sound of the hero. The Hologuise has no sounds of its own, so there it comes from Ratchet's moby, which is
    moved to the hero first. Returns the voice, -1 for none. */
-int allocate_hero_voice_for_entry(int sound, int flags) {
+int play_hero_sound(int sound, int flags) {
     if (g_hero.vehicle_mode == HERO_AS_HOLOGUISE) {
         Moby *moby = g_hero.own_moby;
         if (moby != 0) {
@@ -767,7 +767,7 @@ void update_hero_delayed_voice_requests(void) {
     for (i = 0; i < HERO_SOUND_SLOTS; i++) {
         if (FastDecTimer(&g_hero.delayed_sounds[i].delay) == TIMER_RAN_OUT) {
             g_hero.delayed_sounds[i].used = 0;
-            allocate_hero_voice_for_entry(g_hero.delayed_sounds[i].sound, g_hero.delayed_sounds[i].flags);
+            play_hero_sound(g_hero.delayed_sounds[i].sound, g_hero.delayed_sounds[i].flags);
         }
     }
 }
@@ -787,13 +787,13 @@ void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
     g_hero.air_frames.s = 1; /* as if in the air, until the ground is looked for */
     g_hero.attach_flags &= ~ATTACH_YAW;
     g_hero.platform_moby = 0;
-    clear_u64_value(&g_hero.motion.platform_delta);
-    clear_u64_value(&g_hero.motion.velocity);
-    clear_u64_value(&g_hero.motion.displacement);
-    clear_u64_value(&g_hero.motion.resolved_velocity);
-    clear_u64_value(&g_hero.motion.resolved_velocity_z);
-    clear_u64_value(&g_hero.motion.momentum);
-    clear_u64_value(&g_hero.motion.rot_spring_vel);
+    clear_vector(&g_hero.motion.platform_delta);
+    clear_vector(&g_hero.motion.velocity);
+    clear_vector(&g_hero.motion.displacement);
+    clear_vector(&g_hero.motion.resolved_velocity);
+    clear_vector(&g_hero.motion.resolved_velocity_z);
+    clear_vector(&g_hero.motion.momentum);
+    clear_vector(&g_hero.motion.rot_spring_vel);
     g_hero.motion.yaw_rate = 0.0f;
     g_hero.hover_active = 0;
     g_hero.vehicle_toggle_timer = 0;
@@ -815,7 +815,7 @@ void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
 /* Stops the hero at an edge: when there is no ground they can stand on where they will be in `frames` frames, or
    min_dist ahead if that is further. It is for attacks and the like: a stick held more than half lets them go over
    the edge, unless they attack, are carried, or walk on magnet ground. The ray goes from 0.3 above to 0.2 below
-   their feet, deeper for a gun in use and for Giant Clank; ground steeper than 50 degrees is no ground.
+   their feet, deeper for a blow of the Walloper and for Giant Clank; ground steeper than 50 degrees is no ground.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_00214658.c, FUN_L00_00217118. */
 void stop_hero_motion_without_forward_support(float frames, float min_dist) {
@@ -969,20 +969,20 @@ void launch_hero_wrench(void) {
     }
     g_hero.items[0].thrown = 1;
     if (aimed) {
-        allocate_hero_voice_for_entry(SOUND_AIMED_THROW, 0);
+        play_hero_sound(SOUND_AIMED_THROW, 0);
     }
     wrench->state = WRENCH_FLIES;
     vars = (WrenchVars *)wrench->pvars;
     if (g_hero.wall_probe_distance < 1.2f && DEG(38) < g_hero.wall_normal_pitch && !g_hero.wall_is_crate) {
         vars->near_wall = 1;
     }
-    clear_u64_value(&vars->direction);
+    clear_vector(&vars->direction);
     if (!aimed) {
         add_hero_forward_offset(&vars->direction, &vars->direction, 1.0f);
     } else {
         BuildSphericalOffset(&vars->direction, 1.0f, g_hero.aim_yaw, g_hero.aim_pitch);
     }
-    clear_u64_value(&rot);
+    clear_vector(&rot);
     euler_rotation_basis(basis, &rot);
     if (aimed) {
         rot.f[0] = gCameraLvl.rot.f[0];

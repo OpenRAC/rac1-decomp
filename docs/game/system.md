@@ -43,7 +43,7 @@ calls an empty function of `stub.c`.
 4. Plays the intro film.
 5. Shows a picture and loads the sounds of the menus.
 6. `transition_do_transition` (`ui/transition.c`) is the title screen: a flight through space behind the menu. It ends
-   when a level is chosen. After 25 seconds with no button it plays one of three films (`play_title_movie`).
+   when a level is chosen. After 25 seconds without the menu it plays one of three films (`play_title_movie`).
 7. `DoSpaceTransition` flies to that level.
 
 ## A frame in a level
@@ -51,7 +51,7 @@ calls an empty function of `stub.c`.
 `run_level_main_loop` does this for each frame:
 
 1. Sends the draw list that the last frame made to the GS, and begins a new one. So the picture is one frame late.
-2. Blurs the edges (`AA_BlurPass`) and switches the picture buffers.
+2. Blurs the picture (`AA_BlurPass`) and switches the picture buffers.
 3. Updates and draws, by `level_game_mode`, which is `g_game_mode` in the start program. The table with what each mode
    calls is in [gameplay.md](gameplay.md#game-modes).
 4. One step for the memory card and its menu.
@@ -94,7 +94,7 @@ Files hold offsets where the game needs addresses. The functions of `loaders.c` 
 | `register_shrub_render_class` | a class of shrubs |
 | `initialize_tfrag_render_data` | the ground |
 | `relocate_sky_definition` | the sky |
-| `ParseParticleTexs`, `unpack_point_records` | textures of particles and effects |
+| `ParseParticleTexs`, `unpack_effect_texture_rows` | textures of particles and effects |
 | `update_world_object_animation` | 96 frames of a scene |
 
 A texture in a file is a number and a few settings. The loader writes the GS registers (TEX0, TEX1, CLAMP, MIPTBP1)
@@ -109,7 +109,7 @@ Three files make a level. The fields of `DiscTable` have names that do not fit t
 |---|---|---|
 | core | `shared_archive` | the program, the bank of sounds, the HUD, textures, classes, collision, sky (`CommonArchive`) |
 | ship | `level_archives[1]` to `[3]` | the ship that the hero has now |
-| gameplay | `sound_archive`, at 50 Hz `sound_archive_alt` | what stands in the level: mobys, ties, shrubs, paths, boxes, lights, help texts |
+| gameplay | `gameplay_archive`, at 50 Hz `gameplay_archive_alt` | what stands in the level: mobys, ties, shrubs, paths, boxes, lights, help texts |
 
 **During the flight** `service_level_archive_load` is called once a frame and never waits. Its steps (`enum
 LevelLoadStage`): read the core file, the ship and the gameplay file to the end of the memory; stop the old sounds,

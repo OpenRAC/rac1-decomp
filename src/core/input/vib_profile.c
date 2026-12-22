@@ -22,9 +22,9 @@ typedef struct {
 
 extern int sceDbcReceiveData_v(int, Mode125218, int *, int) __asm__("func_00124A70");
 
-/* sceVibGetProfile: which vibration motors the controller at PORT has; PROFILE gets the answer from libdbc. The fields
-   of the mode word are 64-bit and the struct is passed by value. */
-int sce_vib_get_profile(int port, int profile) {
+/* sceVibGetProfile: which vibration motors the controller of SOCKET has; PROFILE gets the answer from libdbc. The
+   fields of the mode word are 64-bit and the struct is passed by value. */
+int sce_vib_get_profile(int socket, int profile) {
     Mode125218 m;
     int out;
     int r;
@@ -33,7 +33,7 @@ int sce_vib_get_profile(int port, int profile) {
     m.b = 2;
     m.c = 3;
     m.d = 1;
-    r = sceDbcReceiveData_v(port, m, &out, profile);
+    r = sceDbcReceiveData_v(socket, m, &out, profile);
     if (r >= 0) {
         return out;
     }

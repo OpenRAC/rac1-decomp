@@ -9,7 +9,7 @@ void textured_grid_update_l14(Moby *moby) {
             moby->update_dist = 255;
             break;
         case MOBY_RUNS:
-            AddDrawCallback(register_audio_stream_callback, moby);
+            AddDrawCallback(draw_grid_of_level, moby);
             break;
     }
 }

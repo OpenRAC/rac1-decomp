@@ -16,7 +16,7 @@ typedef struct VoicePoolRow {
     u8 flags;
     u8 pad76[2];
     void *definition;
-    u16 source_value;
+    u16 number; /* of the sound in the bank; only written */
     s16 linked_index;
     s32 volume;
     s32 pitch_bend;
@@ -81,7 +81,7 @@ typedef struct SoundVoice {
     u8 flags; /* 0x05 enum VoiceFlags */
     u8 pad06[2];
     struct VoiceDefinition *definition; /* 0x08 */
-    u16 source_value; /* 0x0C */
+    u16 number; /* 0x0C: of the sound in the bank; only written */
     s16 sound; /* 0x0E as Moby.loop_sound */
     s32 volume; /* 0x10 */
     s32 pitch_bend;

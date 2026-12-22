@@ -19,12 +19,12 @@ She has 30 health. The meter on screen shows it times 16.
 2. **Entry.** Both iris doors close, the bridge panels slide away, and she falls in and roars. The camera goes from before her to behind the hero.
 3. **Chase.** She chases for 20 seconds, then circles for 6, roars, and starts again. She goes on with this after each stage below.
 4. **20 health: the frogs.** Black picture, a scene in which she roars, and her frogs fall into the arena. She circles, across from the hero, until all frogs are dead for good. A frog that died comes back while it has lives left.
-5. **10 health: the snappers.** The same with two snappers, and the hero is put back to his place.
+5. **10 health: the snappers.** The same with two snappers, and the hero is put back to their place.
 6. **Death.** She dies when her health is gone. She breaks into seven pieces. The door to Fred opens and the bridge panels come back. The door by which the hero came in opens in the next scene, and then she is deleted.
 
 While a stage change is under way her health cannot fall below 20 or 10, so no hit can skip a stage. After it she has 19.9 or 9.9, so that rounding cannot start the same stage again (assumed).
 
-`fade_timer` has two uses. With `fades_out` set it counts down the ticks until the scene starts: 30 for a stage, 10 for the entry, and the picture goes black in the last 10. Without it, it counts up to 10 while the picture comes back, and a stage can only start when that is over. A bug of the game: the way back divides by 10 at every frame rate, but the timer goes to 12 at 50 frames a second, so the level ends at -0.2 there (seen in game code).
+`fade_timer` has two uses. With `fades_out` set it counts down the ticks until the scene starts: 30 for a stage, 10 for the entry, and the picture goes black in the last 10. Without it, it counts up to 10 while the picture comes back, and a stage can only start when that is over. A bug of the game: the way back divides by 10 at every frame rate, but the timer goes to 8 at 50 frames a second, so the level ends at 0.2 there (seen in game code).
 
 ### Attack
 
@@ -64,8 +64,8 @@ SETUP, WAITS, FALLS_IN, CALLS_FROGS, FROG_STAGE, CALLS_SNAPPERS, SNAPPER_STAGE, 
 | 0x0E0, 0x0E8 | turn velocity, speed |
 | 0x0EC | path that is the border of the arena |
 | 0x0F0, 0x0F4 | groups of the frogs and the snappers |
-| 0x0F8 | cuboid of the hero: his place in the scenes, and where he starts again after her death |
-| 0x0FC, 0x100 | the door by which he comes in, the door to Fred |
+| 0x0F8 | cuboid of the hero: their place in the scenes, and where they start again after her death |
+| 0x0FC, 0x100 | the door by which they come in, the door to Fred |
 | 0x104 | group of the bridge panels |
 | 0x108 | path that the hero cannot leave in the fight, -1 none |
 | 0x10C, 0x110 | HUD element, value of the meter |
@@ -85,11 +85,11 @@ Other ways to start (seen in game code):
 
 - One that hides cannot be hurt. When the hero enters its cuboid it jumps to another cuboid, which is its home from then on.
 - One that is awake from the start wakes in the first frames of the level and stands at its home.
-- A guard stands still, turns to the hero and bites when he is within 4 units. No hit throws it. The level has one (measured).
+- A guard stands still, turns to the hero and bites when they are within 4 units. No hit throws it. The level has one (measured).
 
 The Taunter calls the snappers for 3 to 4 seconds. Then they also come to where they cannot reach it, and stand at the border.
 
-A hit throws it back, then it backs off for half a second and bites. If it lands outside its border it is deleted. For the Alien Queen that counts as dead, but it gives no bolts and is there again on the next visit, because only a kill is recorded (seen in game code). Snappers do not hurt each other, but while they walk they push what stands in their way. The gas of a vent hurts them too, whether the hero wears his mask or not.
+A hit throws it back, then it backs off for half a second and bites. If it lands outside its border it is deleted. For the Alien Queen that counts as dead, but it gives no bolts and is there again on the next visit, because only a kill is recorded (seen in game code). Snappers do not hurt each other, but while they walk they hurt other mobys that stand in their way (not the hero). The gas of a vent hurts them too, whether the hero wears his mask or not.
 
 States (`SNAPPER_*`): SETUP, SLEEPS, WAKES, HIDES, LEAVES_HIDING, JUMPS, AT_HOME, SEES_TARGET, CHASES, FOLLOWS_TAUNTER, AT_BORDER, BITES, GOES_HOME, BACKS_OFF, THROWN, GUARDS, GUARD_BITES, DIES. State 18 (`MOBY_STATE_ASLEEP`) is not its own and has nothing to do with SLEEPS: `moby_group_sleep` hides a whole group with it, and `moby_group_wake` brings the group back at SETUP.
 

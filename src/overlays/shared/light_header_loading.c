@@ -24,11 +24,12 @@ void use_height_map(char *data) {
     height_map_data = data;
 }
 
-/* A ball with a picture on it. */
+/* A piece of the level with a texture that fades out far away. It has a sphere around it, and its points are in the
+   file behind its texture. draw_fading_piece_packets (src/game/render/drawquad.c) draws the same kind. */
 typedef struct TexturedSphere {
     Vec4f sphere; /* 0x00 centre and radius */
-    f32 range; /* 0x10 how far it can be seen, for each unit of the radius (assumed) */
-    s32 alpha; /* 0x14 */
+    f32 range; /* 0x10 from this distance on it fades out, over 16 units */
+    s32 alpha; /* 0x14 0 to 255, 0: not seen; bit 31: may need to be cut (prepare_textured_sphere_draws) */
     s64 tex0; /* 0x18 */
 } TexturedSphere;
 

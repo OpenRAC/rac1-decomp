@@ -10,7 +10,7 @@ void update_hero_and_equipped_item_glows(void) {
         if (summoner != 0 && ((summoner->flags ^ MOBY_HIDDEN) & MOBY_HIDDEN)) {
             for (i = 0; i < 2; i++) {
                 moby_point_position(summoner, i, &v);
-                HeroDrawQueue_Add_r(&v, 0x301EAA1E, 0.057f, 0.15f);
+                enqueue_hero_glow_quad_r(&v, 0x301EAA1E, 0.057f, 0.15f);
             }
         }
     }
@@ -52,7 +52,7 @@ void update_hero_and_equipped_item_glows(void) {
             g <<= 8;
             col |= g;
             col |= x1;
-            HeroDrawQueue_Add_r(&v, col, 0.15f, 0.1f);
+            enqueue_hero_glow_quad_r(&v, col, 0.15f, 0.1f);
             break;
         }
         case ITEM_PYROCITOR:
@@ -83,7 +83,7 @@ void update_hero_and_equipped_item_glows(void) {
                     a = 32;
                 col = (a << 24) | bs | gs | r;
                 moby_point_position(item, 1, &v);
-                HeroDrawQueue_Add_r(&v, col, 0.15f, 0.04f);
+                enqueue_hero_glow_quad_r(&v, col, 0.15f, 0.04f);
             }
             break;
         case ITEM_TESLA_CLAW: {
@@ -137,7 +137,7 @@ void update_hero_and_equipped_item_glows(void) {
             g <<= 8;
             col |= g;
             col |= x1;
-            HeroDrawQueue_Add_r(&v, col, 0.17f, 0.1f);
+            enqueue_hero_glow_quad_r(&v, col, 0.17f, 0.1f);
             break;
         }
         case ITEM_VISIBOMB: {
@@ -149,7 +149,7 @@ void update_hero_and_equipped_item_glows(void) {
                 c5 = 0x281414D2;
             item->glow_color = FastTweenColor(item->glow_color, c5, frame_scale_r * 0.05f);
             moby_point_position(item, 0, &v);
-            HeroDrawQueue_Add_r(&v, item->glow_color, 0.1f, 0.03f);
+            enqueue_hero_glow_quad_r(&v, item->glow_color, 0.1f, 0.03f);
             break;
         }
     }

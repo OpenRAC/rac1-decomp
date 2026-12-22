@@ -19,10 +19,10 @@
  * Used only inside newlib.
  */
 
-int _write_r(int *errOut, void *a, void *b, void *c) {
+int _write_r(int *errOut, void *fd, void *buf, void *len) {
     int r;
     SbrkErrno = 0;
-    r = libc_glue_write(a, b, c);
+    r = libc_glue_write(fd, buf, len);
     if (r == -1 && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }

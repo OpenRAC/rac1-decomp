@@ -24,7 +24,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_pool_layout.unk_18 = 0.9f;
                 rilgar_pool_layout.wave_rate = 0.1f;
                 /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
-                heading = fast_atan2(l05_water_light_heading_source.x, l05_water_light_heading_source.y);
+                heading = fast_atan2(rilgar_directional_lights.x, rilgar_directional_lights.y);
                 rilgar_pool_layout.light_x = FastCos(heading) * 0.57735002f;
                 rilgar_pool_layout.light_y = FastSin(heading) * 0.57735002f;
                 rilgar_pool_layout.light_z = -0.57735002f;
@@ -32,23 +32,23 @@ void WaterSurfaceUpdate(Moby *moby) {
                 rilgar_pool_layout.second_texture = 42;
                 rilgar_pool_layout.second_alpha = 28;
                 rilgar_pool_layout.alpha = 64;
-                rilgar_water_patches = l05_water_grids;
-                rilgar_water_patch_position_table = rilgar_water_patch_positions;
-                rilgar_water_patch_count = WATER_TILES;
-                rilgar_zone_tint2_red[0] = 0;
-                rilgar_zone_tint2_green[0] = 11;
-                rilgar_zone_tint2_blue[0] = 62;
-                rilgar_water_ripple_params_0 = 0;
-                rilgar_water_ripple_params_1 = 20480.0f;
-                rilgar_water_ripple_params_2 = 255.0f;
-                rilgar_water_ripple_params_3 = 26.0f;
+                rilgar_pool_draw_tiles = l05_water_grids;
+                rilgar_pool_draw_places = rilgar_pool_tile_places;
+                rilgar_pool_draw_count = WATER_TILES;
+                rilgar_water_fog_red[0] = 0;
+                rilgar_water_fog_green[0] = 11;
+                rilgar_water_fog_blue[0] = 62;
+                rilgar_water_fog_near_dist = 0;
+                rilgar_water_fog_far_dist = 20480.0f;
+                rilgar_water_fog_near_intensity = 255.0f;
+                rilgar_water_fog_far_intensity = 26.0f;
                 for (i = 0; i < WATER_TILES; i++) {
-                    pool_bind_tile(&l05_water_grids[i], rilgar_water_patch_positions[i]);
+                    pool_bind_tile(&l05_water_grids[i], rilgar_pool_tile_places[i]);
                     /* BUG: sets tile 0 each time, not tile i. Each tile's own moby sets it anyway, below. */
                     l05_water_grids[vars->tile].blocks = rilgar_water_tile_blocks[vars->tile];
                 }
                 for (j = 0; j < WATER_TILES; j++) {
-                    record_grid_entry_neighbor_indices(j);
+                    find_rilgar_water_tile_neighbors(j);
                 }
             }
             moby->draw_dist = 0;
@@ -112,8 +112,8 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->low_z, rilgar_water_gate_accel * g_frame_time_sq,
-                    rilgar_water_gate_accel * g_frame_time_sq, rilgar_water_gate_max_speed * g_frame_time);
+                    &moby->pos.z, &vars->z_velocity, vars->low_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 synchronize_group_water_heights(moby);
             }
             moby->command = WATER_IS_LOW;
@@ -130,8 +130,8 @@ void WaterSurfaceUpdate(Moby *moby) {
             }
             if (vars->moves != 0) {
                 ApproachWithVelocity(
-                    &moby->pos.z, &vars->z_velocity, vars->high_z, rilgar_water_gate_accel * g_frame_time_sq,
-                    rilgar_water_gate_accel * g_frame_time_sq, rilgar_water_gate_max_speed * g_frame_time);
+                    &moby->pos.z, &vars->z_velocity, vars->high_z, rilgar_pool_water_accel * g_frame_time_sq,
+                    rilgar_pool_water_accel * g_frame_time_sq, rilgar_pool_water_max_speed * g_frame_time);
                 synchronize_group_water_heights(moby);
             }
             if (random_integer_below(200) == 0) {
@@ -188,7 +188,7 @@ void WaterSurfaceUpdate(Moby *moby) {
             synchronize_group_water_heights(moby);
             rilgar_flood_water_z = moby->pos.z;
             {
-                Vec4 checkpoint; /* a place on his way */
+                Vec4 checkpoint; /* a place on their way */
 
                 checkpoint.q = 0;
                 checkpoint.f[0] = 211.0f;
@@ -197,7 +197,7 @@ void WaterSurfaceUpdate(Moby *moby) {
                 if (fast_vec_dist(checkpoint.f, &((Hero *)VIA_BASE(g_hero))->motion.pos) < 6.0f) {
                     if (rilgar_flood_checkpoint_reached == 0) {
                         rilgar_flood_checkpoint_reached = 1;
-                        /* The last stage is the fastest. If that is to help him or to press him is not known. */
+                        /* The last stage is the fastest. If that is to help them or to press them is not known. */
                         if (moby->pos.z > rilgar_flood_skip_height) {
                             rilgar_flood_stage = LAST_FLOOD_STAGE;
                         }
@@ -236,8 +236,8 @@ void WaterSurfaceUpdate(Moby *moby) {
             AddDrawCallback(DrawRipplePatches, moby);
         }
         if (vars->tile == rilgar_water_override_patch) {
-            l05_water_grids[vars->tile].blocks = rilgar_water_override_value;
-            rilgar_water_tile_blocks[vars->tile] = rilgar_water_override_value;
+            l05_water_grids[vars->tile].blocks = rilgar_water_override_blocks;
+            rilgar_water_tile_blocks[vars->tile] = rilgar_water_override_blocks;
         }
     }
 }

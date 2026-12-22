@@ -21,7 +21,7 @@ extern float scale_by_one_minus_random_squared(float);
 void generate_random_scaled_vector2(float *out, float radius) {
     float angle = random_angle_radians();
     float distance = scale_by_one_minus_random_squared(radius);
-    clear_u64_value(out);
+    clear_vector(out);
     out[0] = FastCos(angle) * distance;
     out[1] = FastSin(angle) * distance;
 }

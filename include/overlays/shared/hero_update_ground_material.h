@@ -18,7 +18,7 @@ extern void l01_set_hero_idle_state_for_vehicle_mode(void);
 extern void l01_play_hero_footstep(int a0, int a1, int a2);
 extern void l01_update_hero_locomotion_state(void);
 extern int l01_probe_hero_ledge_edge(float *, float *);
-extern void update_hero_blink_and_gold_weapon_tint(void);
+extern void l01_update_hero_color_and_item_tint(void);
 extern void l01_apply_hero_ground_effects(void);
 extern void l01_check_ledge_grab(void);
 

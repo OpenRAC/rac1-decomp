@@ -1,5 +1,5 @@
 /* One function that switches a whole group of mobys on or off. Gemlik (level 13) uses it for the parts of its fighter
-   jet scenes (turrets_and_fighter_jet.c). Starts at 0x00266060. */
+   jet scenes (turrets_and_fighter_jet.c), Kalebo (level 16) in gadgetron_ceo_and_env_maps.c. Starts at 0x00266060. */
 #include "common.h"
 #include "structs/moby.h"
 #include "include_asm.h"

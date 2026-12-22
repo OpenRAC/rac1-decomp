@@ -100,9 +100,9 @@ extern int gBolts MACRO_ADDR;
 
 extern int dialog_text_hud_item SDATA(dialog_text_hud_item); /* the element with the text, not the bolts; -1 none */
 extern s32 DialogRequest_Init(Moby *, DialogState *);
-extern s32 level_frame_counter MACRO_ADDR;
-extern MapPoint level_object_states[];
-extern char race_gates_base[];
+extern s32 level_frame_count MACRO_ADDR;
+extern MapPoint global_map_points[];
+extern char items_acquired_from_21[];
 
 #define DIALOG_NEVER_STARTS 255 /* DialogState.starts_itself */
 #define DIALOG_HERO_MAX_TURN 1.5700000524520874f /* DEG(90): the hero must look at the moby */
@@ -114,7 +114,7 @@ extern char race_gates_base[];
    Some talks start without the button. Returns 1 when the talk started. */
 int Npc_TryStartDialog(Moby *moby, DialogState *dialog) {
     extern float fast_vec_dist(void *, void *);
-    extern s32 get_dialogue_entry(Moby *);
+    extern s32 get_moby_map_point(Moby *);
     struct Hero *hero = &g_hero;
     SceneTrigger *trigger;
     DialogStep *step;
@@ -162,12 +162,12 @@ int Npc_TryStartDialog(Moby *moby, DialogState *dialog) {
     show_dialog_step(moby, dialog, 0); /* the text, and another step when the hero has what this one asks for */
 #endif
     trigger = &active_scene_trigger;
-    if (level_frame_counter < trigger->wait_until)
+    if (level_frame_count < trigger->wait_until)
         return 0;
     if (dialog->starts_itself != 0 || (pad0_pressed & PAD_TRIANGLE) != 0) {
         /* the place of the talk is known from now on */
-        point = get_dialogue_entry(moby);
-        points = (MapPoint *)VIA_BASE(level_object_states);
+        point = get_moby_map_point(moby);
+        points = (MapPoint *)VIA_BASE(global_map_points);
         point_state = &points->state;
         point_state += point * (sizeof(MapPoint) / sizeof(s32));
         if (*point_state == 0)
@@ -203,7 +203,7 @@ int Npc_TryStartDialog(Moby *moby, DialogState *dialog) {
     /* the element with the text; it goes when it is not kept for 10 frames */
     if (hud_keep_visible(dialog_text_hud_item, DIALOG_TEXT_FRAMES)) {
         dialog_text_hud_item = show_hud_element(HUD_SLOT_TEXT, 0, (void *)init_hud_counter_short,
-                                                (void *)call_through_wrapper, (void *)draw_text_hud, 0, 0);
+                                                (void *)update_text_hud, (void *)draw_text_hud, 0, 0);
     }
     {
         /* Show the bolts of the player when the step costs some. */
@@ -219,9 +219,10 @@ int Npc_TryStartDialog(Moby *moby, DialogState *dialog) {
 
 extern s32 g_current_level_index MACRO_ADDR;
 
-/* Finds the place of a moby in dialogue_entry_ids, among those of the level. Returns -1 when it has nothing to say,
-   and 0 when the number of the level is out of range. KEPT: the callers pass one argument, the definition takes two. */
-s32 get_dialogue_entry(s32 moby, s32 unused) {
+/* Finds the place of a moby in level_point_mobys, among those of the level. That is its row of
+   global_map_points and, if it talks, of l00_moby_dialogue_entry_lists. Returns -1 when it is not there, and 0 when
+   the number of the level is out of range. KEPT: the callers pass one argument, the definition takes two. */
+s32 get_moby_map_point(s32 moby, s32 unused) {
     s32 level = g_current_level_index;
     s32 first;
     s32 end;
@@ -229,10 +230,10 @@ s32 get_dialogue_entry(s32 moby, s32 unused) {
     if ((u32)level >= LEVEL_COUNT) {
         return 0;
     }
-    first = dialogue_entry_level_starts[level];
-    end = dialogue_entry_level_starts[level + 1];
+    first = level_point_starts[level];
+    end = level_point_starts[level + 1];
     for (i = first; i < end; i++) {
-        if (dialogue_entry_ids[i] == moby) {
+        if (level_point_mobys[i] == moby) {
             return i;
         }
     }
@@ -241,19 +242,19 @@ s32 get_dialogue_entry(s32 moby, s32 unused) {
 
 /* Not a function: the end of the one before it. */
 INCLUDE_ASM("asm/overlays", func_L00_0026763C);
-extern int get_dialogue_entry(int, int);
+extern int get_moby_map_point(int, int);
 
-/* Stores the state of the mission place that belongs to a moby that talks.
+/* Stores the state of the row of global_map_points that belongs to a moby, if it has one.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/audio_streaming_00266298.c, FUN_L00_00266858. */
-void set_moby_dialogue_record_value(int moby, int state) {
-    int point = get_dialogue_entry(moby, state);
+void set_moby_map_point_state(int moby, int state) {
+    int point = get_moby_map_point(moby, state);
     if (point != -1) {
-        level_object_states[point].state = state;
+        global_map_points[point].state = state;
     }
 }
 
 extern DialogStep *l00_moby_dialogue_entry_lists[];
-extern s32 get_dialogue_entry_r(void *) __asm__("func_L00_00267618");
+extern s32 get_moby_map_point_r(void *) __asm__("func_L00_00267618");
 
 /* Sets up the talk with a moby: at its first step, or behind it when the hero has been there already. Returns its place
    in the list of talks, or -1 when it has nothing to say.
@@ -264,7 +265,7 @@ s32 DialogRequest_Init(Moby *moby, DialogState *dialog) {
     unsigned long flags;
     DialogStep *steps;
 
-    i = get_dialogue_entry_r(moby);
+    i = get_moby_map_point_r(moby);
     if (i == -1) {
         return -1;
     }
@@ -272,12 +273,12 @@ s32 DialogRequest_Init(Moby *moby, DialogState *dialog) {
         return -1;
     }
     dialog->is_set_up = 1;
-    dialog->step_since = level_frame_counter;
+    dialog->step_since = level_frame_count;
     dialog->last_step = -1;
     dialog->step = 0;
     steps = l00_moby_dialogue_entry_lists[i];
     dialog->steps = steps;
-    if (level_object_states[i].state != 0 && steps->need == DIALOG_NEEDS_NOTHING) {
+    if (global_map_points[i].state != 0 && steps->need == DIALOG_NEEDS_NOTHING) {
         dialog->step = steps->after;
     }
     /* dialog->steps[dialog->step].flags. KEPT: how far the flags are in the step as a variable of its own. */

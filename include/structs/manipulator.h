@@ -4,8 +4,8 @@
 #include "common.h"
 #include "structs/vector.h"
 
-/* Turns, stretches or moves one joint of a moby after its animation (func_00211808 does it). AttachManipulator puts it
-   into the list at Moby.manips. */
+/* Turns, stretches or moves one joint of a moby after its animation (eval_marked_moby_joints does it).
+   AttachManipulator puts it into the list at Moby.manips. */
 typedef struct Manip {
     u8 joint; /* 0x00 */
     u8 attached; /* 0x01 */

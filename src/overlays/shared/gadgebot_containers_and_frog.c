@@ -27,7 +27,7 @@
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "asm_functions/shared_levels.h"
 #include "data/executable.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/math/fastfunc.h"
 #include "overlays/shared/candidate_adjacency_masks.h"
 #include "overlays/shared/moby_ground_collision.h"
@@ -63,6 +63,7 @@
 #include "enums/game_mode.h"
 #include "overlays/shared/nanotech_ball_and_suck_cannon.h"
 #include "overlays/shared/gadgebot_containers_and_frog.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/checkpoint.h"
 #include "enums/ground_type.h"
 extern char level_moby_killed[];
@@ -156,7 +157,7 @@ Moby *spawn_gadgebot_spawn_container(Moby *owner) {
         *(int *)&moby->rot.x = 0;
         *(int *)&moby->rot.y = 0;
         moby->rot.z = owner->rot.z;
-        moby->spawn_frame = owner->spawn_frame;
+        moby->light = owner->light;
         moby->flags |= MOBY_IS_TARGET;
         qcopy(&moby->pos, &owner->pos);
         moby_build_matrix(moby);
@@ -193,7 +194,7 @@ void gadgebot_spawn_container_update(Moby *moby) {
                 destroy_gadgebot_spawn_container(moby, hit);
             }
             if (moby->visible != 0) {
-                AddDrawCallback(draw_gadgebot_spawn_container, moby);
+                add_late_draw_callback(draw_gadgebot_spawn_container, moby);
             }
             break;
         case CONTAINER_BROKEN:
@@ -336,7 +337,7 @@ Moby *spawn_gadgebot_pad(Moby *owner) {
         *(int *)&moby->rot.x = 0;
         *(int *)&moby->rot.y = 0;
         moby->rot.z = owner->rot.z;
-        moby->spawn_frame = owner->spawn_frame;
+        moby->light = owner->light;
         moby->parent = owner;
         qcopy(&moby->pos, &owner->pos);
         moby_build_matrix(moby);
@@ -387,13 +388,13 @@ enum FrogAnim {
 
 extern int l06_frog_updates_disabled SDATA(l06_frog_updates_disabled);
 extern int frog_look_turn_count SDATA(frog_look_turn_count);
-extern short blarg_frog_pvars_d0_table; /* SuckRecord.anims */
-extern int level_game_mode_q MACRO_ADDR;
-extern int blarg_shuttle_at_warship MACRO_ADDR;
+extern short blarg_frog_suck_anims; /* SuckRecord.anims */
+extern int blarg_game_mode MACRO_ADDR;
+extern int blarg_rotated_map_transform_enabled MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern CollisionHit blarg_coll_hit;
 extern LevelPath *blarg_paths[];
-extern Moby *level_mobys_q MACRO_ADDR;
+extern Moby *blarg_mobys MACRO_ADDR;
 extern f32 blarg_zero_vec[] MACRO_ADDR;
 extern u8 hero_vehicle_mode[];
 extern int truncate_float_to_s32(float);
@@ -407,8 +408,8 @@ extern void frog_spawn_death_sparks(Moby *, Vec4 *);
 extern void frog_spawn_fire_sparks(Moby *);
 /* The headers have these with other types or another order. */
 extern void InitKnockback_r(void *, void *, int, int, int, float) __asm__("func_L00_0025D5B0");
-extern void collect_mobies_in_sphere_at_moby_point_v(void *, int, int, float, float, float, int, int,
-                                                     int) __asm__("func_L00_0025AA20");
+extern void hit_mobys_around_moby_point_v(void *, int, int, float, float, float, int, int,
+                                          int) __asm__("func_L00_0025AA20");
 extern int FindNearestEligibleMoby_v(void *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
 extern int coll_sphere_r(void *, float, int, void *) __asm__("func_L00_001F10E0");
 extern int process_moby_suck_cannon_suction_r(Moby *, void *, void *) __asm__("func_L00_002DCDA8");
@@ -431,7 +432,7 @@ void frog_update(Moby *m) {
     if (l06_frog_updates_disabled != 0) {
         return;
     }
-    mode = level_game_mode_q;
+    mode = blarg_game_mode;
     if (mode == GAME_MODE_CUTSCENE && ((m->flags ^ MOBY_HIDDEN) & MOBY_HIDDEN)) {
         d->hidden_by_scene = 1;
         m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
@@ -440,7 +441,7 @@ void frog_update(Moby *m) {
         m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
     }
     if (m->state != FROG_IN_SUCK_CANNON) {
-        if (blarg_shuttle_at_warship != 0) {
+        if (blarg_rotated_map_transform_enabled != 0) {
             if (d->second_visit == 0) {
                 return;
             }
@@ -481,7 +482,7 @@ void frog_update(Moby *m) {
             d->knock.radius = 512;
             d->edge_dist = edge_dist;
             d->glow_angle = random_angle_radians();
-            d->suck.anims = (u8 *)&blarg_frog_pvars_d0_table;
+            d->suck.anims = (u8 *)&blarg_frog_suck_anims;
             d->info.wrench_sound = 1;
             if (d->in_crate != 0) {
                 Moby *crate;
@@ -492,7 +493,7 @@ void frog_update(Moby *m) {
                     DeleteMoby(m);
                     return;
                 }
-                crate->spawn_frame = m->spawn_frame;
+                crate->light = m->light;
                 d->crate->flags |= MOBY_TAKES_HITS | MOBY_NO_UPDATE;
                 {
                     Moby *placed = d->crate;
@@ -710,7 +711,7 @@ void frog_update(Moby *m) {
                 g_hero.state.current != HERO_STATE_CLANK_ATTACK) {
                 vec_scale_to_length(A, &m->rot_row0, (d->speed + d->speed) * g_frame_time);
                 move_frog_with_collision_resolution(m, A, 1, FROG_RADIUS, FROG_RADIUS);
-                collect_mobies_in_sphere_at_moby_point_v(m, 0, 1, 0.333f, 1.0f, 1.0f, 0, 1, 0);
+                hit_mobys_around_moby_point_v(m, 0, 1, 0.333f, 1.0f, 1.0f, 0, 1, 0);
                 return;
             }
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && vec_distance_xy(&m->pos, &target->pos) > FROG_BITE_DIST) {
@@ -744,7 +745,7 @@ void frog_update(Moby *m) {
                 if (m->next_seq != FROG_ANIM_STANDS) {
                     MobyBlendAnimation(m, FROG_ANIM_STANDS, 0, scale_ticks(10));
                 }
-                d->suck.state = 0;
+                d->suck.state = SUCK_FREE;
             }
             break;
     }
@@ -822,7 +823,7 @@ void update_frog_health_respawn_and_target(Moby *moby) {
     moby->glow_color =
         FastTweenColor((frog_glow_color_start_gp), (frog_glow_color_end_gp), (FastSin(vars->glow_angle) + 1.0f) * 0.5f);
     if (vars->info.taunter != 0) {
-        vars->taunt_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->taunt_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         vars->info.taunter = 0;
     }
     FastDecTimer(&vars->taunt_timer);
@@ -832,7 +833,7 @@ void update_frog_health_respawn_and_target(Moby *moby) {
         vars->sight_now = vars->sight;
     }
     if (vars->prey != -1) {
-        Moby *target = &level_mobys_q[vars->prey];
+        Moby *target = &blarg_mobys[vars->prey];
         vars->lock.result = LOCK_DECOY;
         vars->lock.moby = target;
         qcopy(&vars->lock.pos, &target->pos);
@@ -903,7 +904,7 @@ void frog_probe_ground(Moby *moby) {
     coll_line(above, below, COLL_NO_SHAPES, 0, 0);
 }
 
-extern char blarg_collision_hit_point[];
+extern char blarg_coll_hit_point[];
 extern char blarg_coll_resolved_pos[];
 
 /*
@@ -928,7 +929,7 @@ void move_frog_with_collision_resolution(Moby *moby, void *step, int use_path, f
     FastVecAdd(to, &moby->pos, middle);
 
     if (radius < FastVecLength(step) && coll_line(from, to, 0, (int)moby, 0) != 0) {
-        qcopy(to, blarg_collision_hit_point);
+        qcopy(to, blarg_coll_hit_point);
         FastVecSub(&moby->pos, to, middle);
     }
     for (i = 0; i < 6; i++) {
@@ -990,26 +991,26 @@ void frog_break_crate(Moby *moby) {
     DeleteMoby(vars->crate);
     vars->crate = 0;
 }
-extern s32 moby_spark_burst_count_gp SDATA(moby_spark_burst_count_gp);
-extern s32 moby_sparks_per_burst_gp SDATA(moby_sparks_per_burst_gp);
-extern f32 moby_spark_burst_position_jitter_bound_gp SDATA(moby_spark_burst_position_jitter_bound_gp);
-extern f32 moby_spark_position_jitter_bound_gp SDATA(moby_spark_position_jitter_bound_gp);
-extern f32 moby_spark_velocity_jitter_bound_gp SDATA(moby_spark_velocity_jitter_bound_gp);
-extern f32 moby_spark_horizontal_speed_range_start_gp SDATA(moby_spark_horizontal_speed_range_start_gp);
-extern f32 moby_spark_horizontal_speed_range_end_gp SDATA(moby_spark_horizontal_speed_range_end_gp);
-extern f32 moby_spark_vertical_speed_range_start_gp SDATA(moby_spark_vertical_speed_range_start_gp);
-extern f32 moby_spark_vertical_speed_range_end_gp SDATA(moby_spark_vertical_speed_range_end_gp);
-extern f32 moby_spark_vertical_velocity_correction_scale_gp SDATA(moby_spark_vertical_velocity_correction_scale_gp);
+extern s32 frog_death_spark_burst_count SDATA(frog_death_spark_burst_count);
+extern s32 frog_death_sparks_per_burst SDATA(frog_death_sparks_per_burst);
+extern f32 frog_death_spark_burst_position_jitter_bound SDATA(frog_death_spark_burst_position_jitter_bound);
+extern f32 frog_death_spark_position_jitter_bound SDATA(frog_death_spark_position_jitter_bound);
+extern f32 frog_death_spark_velocity_jitter_bound SDATA(frog_death_spark_velocity_jitter_bound);
+extern f32 frog_death_spark_horizontal_speed_min SDATA(frog_death_spark_horizontal_speed_min);
+extern f32 frog_death_spark_horizontal_speed_max SDATA(frog_death_spark_horizontal_speed_max);
+extern f32 frog_death_spark_vertical_speed_min SDATA(frog_death_spark_vertical_speed_min);
+extern f32 frog_death_spark_vertical_speed_max SDATA(frog_death_spark_vertical_speed_max);
+extern f32 frog_death_spark_gravity SDATA(frog_death_spark_gravity);
 extern f32 blarg_frog_spark_start_size SDATA(blarg_frog_spark_start_size);
 extern f32 blarg_frog_spark_end_size SDATA(blarg_frog_spark_end_size);
-extern s32 moby_spark_first_color_range_start_gp SDATA(moby_spark_first_color_range_start_gp);
-extern s32 moby_spark_second_color_range_start_gp SDATA(moby_spark_second_color_range_start_gp);
-extern s32 moby_spark_first_color_range_end_gp SDATA(moby_spark_first_color_range_end_gp);
-extern s32 moby_spark_second_color_range_end_gp SDATA(moby_spark_second_color_range_end_gp);
-extern s32 moby_spark_first_frame_count_base_gp SDATA(moby_spark_first_frame_count_base_gp);
-extern s32 moby_spark_second_frame_count_base_gp SDATA(moby_spark_second_frame_count_base_gp);
-extern s32 moby_spark_third_frame_count_base_gp SDATA(moby_spark_third_frame_count_base_gp);
-extern f32 moby_spark_push_scale_range_end_gp SDATA(moby_spark_push_scale_range_end_gp);
+extern s32 frog_death_spark_start_color_a SDATA(frog_death_spark_start_color_a);
+extern s32 frog_death_spark_end_color_a SDATA(frog_death_spark_end_color_a);
+extern s32 frog_death_spark_start_color_b SDATA(frog_death_spark_start_color_b);
+extern s32 frog_death_spark_end_color_b SDATA(frog_death_spark_end_color_b);
+extern s32 frog_death_spark_in_ticks_base SDATA(frog_death_spark_in_ticks_base);
+extern s32 frog_death_spark_out_ticks_base SDATA(frog_death_spark_out_ticks_base);
+extern s32 frog_death_spark_random_ticks_base SDATA(frog_death_spark_random_ticks_base);
+extern f32 frog_death_spark_push_scale_max SDATA(frog_death_spark_push_scale_max);
 
 /* Throws bursts of sparks from around a frog that dies: each burst goes its own way up and a bit along `dir`, and its
    sparks have their own sizes, colours and times.
@@ -1021,7 +1022,7 @@ void frog_spawn_death_sparks(Moby *moby, Vec4 *dir) {
     int i;
     int j;
 
-    for (i = 0; i < moby_spark_burst_count_gp; i++) {
+    for (i = 0; i < frog_death_spark_burst_count; i++) {
         float angle;
         float speed;
         float rise;
@@ -1030,20 +1031,18 @@ void frog_spawn_death_sparks(Moby *moby, Vec4 *dir) {
         origin = &moby->pos;
         dst = &pos;
         qcopy_nc(dst, origin);
-        add_random_offset_to_vector_xyz(&pos, moby_spark_burst_position_jitter_bound_gp);
+        add_random_offset_to_vector_xyz(&pos, frog_death_spark_burst_position_jitter_bound);
         pos.f[2] += 0.25f;
         angle = random_angle_radians();
-        speed =
-            random_float_between(moby_spark_horizontal_speed_range_start_gp, moby_spark_horizontal_speed_range_end_gp);
-        rise = random_float_between(moby_spark_vertical_speed_range_start_gp, moby_spark_vertical_speed_range_end_gp);
-        FastVecScale(&vel, dir, random_float_between(0.0f, moby_spark_push_scale_range_end_gp) * g_frame_time);
+        speed = random_float_between(frog_death_spark_horizontal_speed_min, frog_death_spark_horizontal_speed_max);
+        rise = random_float_between(frog_death_spark_vertical_speed_min, frog_death_spark_vertical_speed_max);
+        FastVecScale(&vel, dir, random_float_between(0.0f, frog_death_spark_push_scale_max) * g_frame_time);
         vel.f[0] += FastCos(angle) * (speed * g_frame_time);
         vel.f[1] += FastSin(angle) * (speed * g_frame_time);
         vel.f[2] += rise * g_frame_time;
         qcopy(&accel, &vel);
-        accel.f[2] -= moby_spark_vertical_velocity_correction_scale_gp * g_frame_time_sq *
-                      (float)scale_ticks(moby_spark_second_frame_count_base_gp);
-        for (j = 0; j < moby_sparks_per_burst_gp; j++) {
+        accel.f[2] -= frog_death_spark_gravity * g_frame_time_sq * (float)scale_ticks(frog_death_spark_out_ticks_base);
+        for (j = 0; j < frog_death_sparks_per_burst; j++) {
             float size = random_float_between(0.5f, 1.5f);
             int color0;
             int color1;
@@ -1052,18 +1051,17 @@ void frog_spawn_death_sparks(Moby *moby, Vec4 *dir) {
             float n;
             vel.f[3] = size * blarg_frog_spark_start_size;
             accel.f[3] = size * blarg_frog_spark_end_size;
-            add_random_offset_to_vector_xyz(&pos, moby_spark_position_jitter_bound_gp);
-            add_random_offset_to_vector_xyz(&accel, moby_spark_velocity_jitter_bound_gp * g_frame_time);
-            color0 = FastTweenColor(moby_spark_first_color_range_start_gp, moby_spark_first_color_range_end_gp,
+            add_random_offset_to_vector_xyz(&pos, frog_death_spark_position_jitter_bound);
+            add_random_offset_to_vector_xyz(&accel, frog_death_spark_velocity_jitter_bound * g_frame_time);
+            color0 = FastTweenColor(frog_death_spark_start_color_a, frog_death_spark_start_color_b,
                                     random_float_between(0.0f, 1.0f));
-            color1 = FastTweenColor(moby_spark_second_color_range_start_gp, moby_spark_second_color_range_end_gp,
+            color1 = FastTweenColor(frog_death_spark_end_color_a, frog_death_spark_end_color_b,
                                     random_float_between(0.0f, 1.0f));
-            life = scale_ticks(moby_spark_first_frame_count_base_gp);
-            fade = scale_ticks(moby_spark_second_frame_count_base_gp);
-            n = (float)moby_spark_third_frame_count_base_gp;
+            life = scale_ticks(frog_death_spark_in_ticks_base);
+            fade = scale_ticks(frog_death_spark_out_ticks_base);
+            n = (float)frog_death_spark_random_ticks_base;
             PartType02Spawn(&pos, &vel, &accel, color0, color1, life, fade,
-                            truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(n * 0.5f, n * 2.5f))),
-                            -1);
+                            truncate_float_to_s32(scale_frames(random_float_between(n * 0.5f, n * 2.5f))), -1);
         }
     }
 }
@@ -1094,8 +1092,8 @@ void frog_spawn_fire_sparks(Moby *moby) {
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/00297d10.c, FUN_L06_002ea5e0. */
 int update_moby_grab_state(Moby *moby, void *position, void *target) {
-    int r = process_moby_suck_cannon_suction_r(moby, position, target);
-    if (r != 0) {
+    int pulled = process_moby_suck_cannon_suction_r(moby, position, target);
+    if (pulled != 0) {
         if (moby->state == FROG_WANDERS || moby->state == FROG_CHASES || moby->state == FROG_BITES ||
             moby->state == FROG_GOES_HOME || moby->state == FROG_IN_SUCK_CANNON) {
             if (moby->state != FROG_IN_SUCK_CANNON) {
@@ -1103,7 +1101,7 @@ int update_moby_grab_state(Moby *moby, void *position, void *target) {
                 moby->state = FROG_IN_SUCK_CANNON;
             }
         } else {
-            r = 0;
+            pulled = 0;
         }
     } else if (moby->state == FROG_IN_SUCK_CANNON) {
         moby->state = FROG_WANDERS;
@@ -1111,14 +1109,15 @@ int update_moby_grab_state(Moby *moby, void *position, void *target) {
             MobyBlendAnimation(moby, FROG_ANIM_STANDS, 0, scale_ticks(10));
         }
     }
-    return r;
+    return pulled;
 }
 
-/* It goes into the cannon, or is fired. The class has this function for both, so the arguments of the call go on as
-   they came: for the shot these are the velocity, the target and how far above its place to aim. */
-int frog_suck_store(Moby *moby, void *v, void *t, float h) {
-    int r = store_moby_in_suck_cannon(moby, v, t, h);
-    if (r != 0) {
+/* It goes into the cannon. The class has a second function for when it is fired, which differs only in what it calls
+   (launch_suck_cannon_projectile), so the project gives them one symbol. The arguments go on as they came: for the shot
+   these are the velocity, the target and how far above its place to aim. */
+int frog_suck_store(Moby *moby, void *muzzle_or_velocity, void *cannon_or_target, float height) {
+    int done = store_moby_in_suck_cannon(moby, muzzle_or_velocity, cannon_or_target, height);
+    if (done != 0) {
         if (moby->state != FROG_IN_SUCK_CANNON) {
             moby->command = moby->state;
             moby->state = FROG_IN_SUCK_CANNON;
@@ -1129,7 +1128,7 @@ int frog_suck_store(Moby *moby, void *v, void *t, float h) {
             MobyBlendAnimation(moby, FROG_ANIM_STANDS, 0, scale_ticks(10));
         }
     }
-    return r;
+    return done;
 }
 
 /* The cannon lets go of it. It stays FROG_IN_SUCK_CANNON until it has fallen down.
@@ -1173,9 +1172,9 @@ extern unsigned char gCheats[] MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern float gadgebot_position_snapshot_z_offset_gp SDATA(gadgebot_position_snapshot_z_offset_gp);
+extern float gadgebot_lamp_z_offset SDATA(gadgebot_lamp_z_offset);
 extern Moby *blarg_coll_hit_moby;
-extern GadgebotCommandStats l06_gadgebot_command_stats;
+extern GadgebotCommandStats blarg_hud_state;
 
 extern void update_gadgebot_glow_effects(Moby *);
 extern void assign_gadgebot_attack_targets(void);
@@ -1183,16 +1182,17 @@ extern void select_nearest_gadgebot_interaction_target(Moby *);
 /* The headers have these with other types or another order. */
 extern void MobySpringTurn_v(void *moby, float target, float *vel, float k, float d,
                              float max) __asm__("func_L00_002592B0");
-extern void InitDirectionalHitQuery_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
-extern char *spawn_source_attached_fading_effect_particle_v(float, void *, int, int, int) __asm__("func_L00_0026E940");
-extern void PartType53Spawn_v(void *, int, float, float, int, int, int, float, void *) __asm__("func_L00_00272F00");
+extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
+extern char *spawn_glow_on_moby_particle_v(float, void *, int, int, int) __asm__("func_L00_0026E940");
+extern void spawn_flare_particle_v(void *, int, float, float, int, int, int, float,
+                                   void *) __asm__("func_L00_00272F00");
 
 /*
  * The Gadgebot (MOBY_CLASS_GADGEBOT_857). It waits in a container until something breaks that, then follows Clank
  * and does what the hero chooses in the menu of the triangle button (GadgebotOrder). On its way it stays inside of
  * the edges of its places. It does not follow the hero through a door that is still shut for it. A hit of an enemy
- * throws it: it explodes, and a new one stands where it started, not in a container. After the mission it is not
- * there any more.
+ * throws it: it explodes, and then stands where it started, not in a container. After the mission it is not there any
+ * more.
  */
 void GadgebotUpdate(Moby *moby) {
     float moved[4];
@@ -1228,7 +1228,7 @@ void GadgebotUpdate(Moby *moby) {
                 takes_orders = 1;
             }
             if (takes_orders) {
-                l06_gadgebot_command_stats.in_range++;
+                blarg_hud_state.in_range++;
                 switch (gadgebot_command_chosen[0]) {
                     case GADGEBOT_ORDER_FOLLOW:
                         if (moby->state != GADGEBOT_FOLLOWS) {
@@ -1328,11 +1328,11 @@ void GadgebotUpdate(Moby *moby) {
                     }
                 }
                 if (gCheats[CHEAT_BIG_HEAD_CLANK] != 0) {
-                    gadgebot_position_snapshot_z_offset_gp = 0.35f;
+                    gadgebot_lamp_z_offset = 0.35f;
                     d->walk.radius = 375;
                 } else {
                     d->walk.radius = 300;
-                    gadgebot_position_snapshot_z_offset_gp = 0.27f;
+                    gadgebot_lamp_z_offset = 0.27f;
                 }
                 moby->flags = (moby->flags & ~(MOBY_HIDDEN | MOBY_NO_ANIM)) | MOBY_IS_TARGET;
                 moby->collision = moby->pclass->collision;
@@ -1402,7 +1402,7 @@ void GadgebotUpdate(Moby *moby) {
                 }
                 door_id = &d->stop_doors[j];
                 volume = &d->stop_volumes[j];
-                door = &level_mobys_q[*door_id];
+                door = &blarg_mobys[*door_id];
                 if (door->oclass == MOBY_CLASS_LAB_DOOR && door->state != LAB_DOOR_OPEN &&
                     is_point_in_cuboid(&g_hero.moby->pos, *volume) != 0 &&
                     is_point_in_cuboid(&moby->pos, *volume) == 0) {
@@ -1625,7 +1625,7 @@ void GadgebotUpdate(Moby *moby) {
                             v70[0] = FastCos(moby->rot.z);
                             v70[1] = FastSin(moby->rot.z);
                             v70[2] = 0.0f;
-                            InitDirectionalHitQuery_v(v40, moby, HIT_FROM_MOBY, v70, 2.0f);
+                            make_hit_descriptor_v(v40, moby, HIT_FROM_MOBY, v70, 2.0f);
                             record_moby_hit(d->target, v40);
                         }
                     }
@@ -1729,8 +1729,7 @@ void GadgebotUpdate(Moby *moby) {
             moby->pos.y = v40[1] + d->device->pos.y;
             if (radius < 1.0f) {
                 moby->scale = moby->pclass->scale * radius;
-                spawn_source_attached_fading_effect_particle_v((1.0f - radius) * 0.5f * 210000.0f, moby, 0x3000407F,
-                                                               scale_ticks(2), 3);
+                spawn_glow_on_moby_particle_v((1.0f - radius) * 0.5f * 210000.0f, moby, 0x3000407F, scale_ticks(2), 3);
             }
             if (moby->visible != 0) {
                 update_gadgebot_glow_effects(moby);
@@ -1767,8 +1766,8 @@ void GadgebotUpdate(Moby *moby) {
                     green_alpha = (green << 8) | 0x7F000000;
                     start_size = size * 0.07f;
                     end_size = size * 0.7f;
-                    PartType53Spawn_v(v50, life, start_size, end_size, (blue << 16) | green_alpha | red, 0,
-                                      random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, v40);
+                    spawn_flare_particle_v(v50, life, start_size, end_size, (blue << 16) | green_alpha | red, 0,
+                                           random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, v40);
                 }
                 return;
             }
@@ -1783,7 +1782,7 @@ void GadgebotUpdate(Moby *moby) {
         float max_speed;
 
         qcopy(lamp, &moby->pos);
-        lamp[2] += gadgebot_position_snapshot_z_offset_gp + 0.02f;
+        lamp[2] += gadgebot_lamp_z_offset + 0.02f;
         qcopy(v40, &moby->pos);
         speed = d->walk.speed;
         max_speed = d->walk.max_speed;
@@ -1900,8 +1899,9 @@ void GadgebotUpdate(Moby *moby) {
     d->pos_now.q = *(VecQuad *)&moby->pos;
 }
 
-/* How bad a target is for a Gadgebot, the lower the better: how far away, how far it has to turn for it, how far it is
-   from where the camera looks, and worse when it is not on the screen. Nothing calls it with the state THROWN. */
+/* How bad a target is for a Gadgebot, the lower the better: how far away, how far it has to turn for it, how far the
+   way to it is turned from the way the camera looks, and worse when it is not on the screen. Nothing calls it with the
+   state THROWN. */
 float score_gadgebot_target_candidate(Moby *gadgebot, Moby *target, int state) {
     float score = vec_distance_xy(&gadgebot->pos, &target->pos);
     CameraSystem *camera = &l06_camera;
@@ -1920,7 +1920,7 @@ float score_gadgebot_target_candidate(Moby *gadgebot, Moby *target, int state) {
     return score;
 }
 
-extern Moby *blarg_moby_list[];
+extern Moby *blarg_active_mobies[];
 
 #define MOST_GADGEBOTS 50
 #define MOST_TARGETS 50
@@ -1949,7 +1949,7 @@ void assign_gadgebot_attack_targets(void) {
     bot_count = 0;
     {
         Moby *bot;
-        for (i = 0; (bot = blarg_moby_list[i]) != 0; i++) {
+        for (i = 0; (bot = blarg_active_mobies[i]) != 0; i++) {
             if (bot->oclass == MOBY_CLASS_GADGEBOT_857 && bot->state == GADGEBOT_ATTACKS &&
                 bot->command != ATTACK_HITS && bot_count != MOST_GADGEBOTS) {
                 Moby *target = GADGEBOT(bot)->target;
@@ -1967,7 +1967,7 @@ void assign_gadgebot_attack_targets(void) {
         int j;
         d->candidate_count = 0;
         j = 0;
-        if ((target = blarg_moby_list[j]) != 0) {
+        if ((target = blarg_active_mobies[j]) != 0) {
             do {
                 int k;
                 float range;
@@ -2018,7 +2018,7 @@ void assign_gadgebot_attack_targets(void) {
                         d->candidate_count = GADGEBOT_CANDIDATES;
                     }
                 }
-            } while ((target = blarg_moby_list[++j]) != 0);
+            } while ((target = blarg_active_mobies[++j]) != 0);
         }
     }
 
@@ -2174,7 +2174,7 @@ void select_nearest_gadgebot_interaction_target(Moby *moby) {
             get_next_moby_in_group(&member, (int)member, 0, 0);
         }
     } else {
-        next = blarg_moby_list;
+        next = blarg_active_mobies;
         while ((thing = *next) != 0) {
             if (IS_USABLE(thing)) {
                 if (IS_USABLE_NEAR(moby, thing, best)) {
@@ -2193,10 +2193,10 @@ void select_nearest_gadgebot_interaction_target(Moby *moby) {
 }
 
 /*
- * One thing that a Gadgebot may use, when it is within 1 of it. A Bot-Port moves it to its exit, with sparks at both
- * ends: those that come out stand around the exit, 60 degrees apart, and stay there. A Bot-Device takes it in
- * (GADGEBOT_PULLED_IN), but not with `only_ports`. Always returns 0; the result is in *used (GadgebotInteraction).
- * BUG: the first sparks get their way over the ground from an array that is not set yet.
+ * One thing that a Gadgebot may use, when it is within 1 of it (of the place 1 in front of a Bot-Device). A Bot-Port
+ * moves it to its exit, with sparks at both ends: those that come out stand around the exit, 60 degrees apart, and stay
+ * there. A Bot-Device takes it in (GADGEBOT_PULLED_IN), but not with `only_ports`. Always returns 0; the result is in
+ * *used (GadgebotInteraction). BUG: the first sparks get their way over the ground from an array that is not set yet.
  */
 int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby *thing, int only_ports, int *used) {
     float middle[4];
@@ -2261,11 +2261,11 @@ int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby 
                 ahead[2] = length;
                 life = scale_ticks(random_int_between(15, 30));
                 green_alpha = (green << 8) | 0x7F000000;
-                PartType53Spawn_v(spark, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
-                                  random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, ahead);
+                spawn_flare_particle_v(spark, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
+                                       random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, ahead);
             }
 
-            exit = &level_mobys_q[port->exit];
+            exit = &blarg_mobys[port->exit];
             turn = FastNormalizeAngle(IntToFloat(number) * 60.0f * DEG_TO_RAD);
             ahead[0] = FastCos(FastAddRots(exit->rot.z, turn));
             ahead[1] = FastSin(FastAddRots(exit->rot.z, turn));
@@ -2295,8 +2295,8 @@ int process_gadgebot_interaction_candidate(Moby *moby, GadgebotVars *vars, Moby 
                 spark[2] = length;
                 life = scale_ticks(random_int_between(15, 30));
                 green_alpha = (green << 8) | 0x7F000000;
-                PartType53Spawn_v(spark_2, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
-                                  random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, spark);
+                spawn_flare_particle_v(spark_2, life, size * 0.07f, size * 0.7f, (blue << 16) | green_alpha | red, 0,
+                                       random_integer_below(2) ? 1 : -1, g_frame_time_sq * 15.0f, spark);
             }
 
             moby->state = GADGEBOT_STAYS;
@@ -2362,7 +2362,7 @@ int func_L06_002F4720_r(Moby *moby, int only_ports) {
             get_next_moby_in_group(&search.thing, (int)search.thing, 0, 0);
         }
     } else {
-        next = blarg_moby_list;
+        next = blarg_active_mobies;
         thing = *next;
         while (thing != 0) {
             moby_ref = &moby; /* KEPT: the code reads it from memory in each round */
@@ -2416,7 +2416,7 @@ void select_hero_or_gadgebot_target(Moby *moby, Moby **current, f32 range) {
     if (gadgebot_target_cache_frame_gp != blarg_frame_count) {
         gadgebot_target_cache_frame_gp = blarg_frame_count;
         cached_gadgebot_target_count_gp = 0;
-        for (i = 0; (m = blarg_moby_list[i]) != 0; i++) {
+        for (i = 0; (m = blarg_active_mobies[i]) != 0; i++) {
             if (m->oclass == MOBY_CLASS_GADGEBOT_857 && m->state >= GADGEBOT_WANDERS && m->state != GADGEBOT_THROWN) {
                 s32 count = cached_gadgebot_target_count_gp;
                 cached_gadgebot_target_count_gp = count + 1;
@@ -2581,7 +2581,7 @@ void update_gadgebot_glow_effects(Moby *moby) {
 /* ---- Iris door ---- */
 
 extern float iris_door_turn_acceleration_degrees SDATA(iris_door_turn_acceleration_degrees);
-extern float rotation_group_angular_deceleration_degrees_gp SDATA(rotation_group_angular_deceleration_degrees_gp);
+extern float iris_door_turn_deceleration_degrees SDATA(iris_door_turn_deceleration_degrees);
 extern float iris_door_turn_speed_degrees SDATA(iris_door_turn_speed_degrees);
 /* 0: a door without an opener opens when the hero comes near. Nothing known changes it. */
 extern float iris_door_hero_cannot_open SDATA(iris_door_hero_cannot_open);
@@ -2616,7 +2616,7 @@ void iris_door_update(Moby *m) {
                 d->blades[i]->update_dist = 64;
                 d->blades[i]->draw_dist = 64;
                 d->blades[i]->visible = 1;
-                d->blades[i]->spawn_frame = m->spawn_frame;
+                d->blades[i]->light = m->light;
                 d->blades[i]->flags = m->flags;
                 qcopy_nc(&d->blades[i]->pos, &m->pos);
                 qcopy_nc(&d->blades[i]->rot, &m->rot);
@@ -2637,14 +2637,14 @@ void iris_door_update(Moby *m) {
             if (m->command == 0) {
                 opens = 0;
                 if (d->opener >= 0) {
-                    if (level_mobys_q[d->opener].oclass == MOBY_CLASS_SHUTTLE_1448) {
-                        if (vec_distance_xy(&g_hero.motion.pos, &level_mobys_q[d->opener].pos) < IRIS_SHUTTLE_RANGE) {
+                    if (blarg_mobys[d->opener].oclass == MOBY_CLASS_SHUTTLE_1448) {
+                        if (vec_distance_xy(&g_hero.motion.pos, &blarg_mobys[d->opener].pos) < IRIS_SHUTTLE_RANGE) {
                             opens = 1;
                         }
-                    } else if (level_mobys_q[d->opener].oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_RED) {
-                        opens = level_mobys_q[d->opener].command != 0;
+                    } else if (blarg_mobys[d->opener].oclass == MOBY_CLASS_THRUSTER_PACK_LOCK_RED) {
+                        opens = blarg_mobys[d->opener].command != 0;
                     } else {
-                        opens = level_mobys_q[d->opener].state >= 3;
+                        opens = blarg_mobys[d->opener].state >= 3;
                     }
                 } else {
                     if (vec_distance_xy(&m->pos, &g_hero.motion.pos) < IRIS_HERO_RANGE &&
@@ -2678,7 +2678,7 @@ void iris_door_update(Moby *m) {
         case IRIS_BLADE_OPENS:
             SteerAngleWithVelocity(&d->turn, &d->turn_velocity, IRIS_OPEN_ANGLE,
                                    iris_door_turn_acceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
-                                   rotation_group_angular_deceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   iris_door_turn_deceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_speed_degrees * DEG_TO_RAD * g_frame_time);
             m->rot.x = FastSubRots(d->shut_roll, d->turn);
             if (d->turn >= IRIS_OPEN_ANGLE) {
@@ -2695,7 +2695,7 @@ void iris_door_update(Moby *m) {
         case IRIS_BLADE_SHUTS:
             SteerAngleWithVelocity(&d->turn, &d->turn_velocity, 0.0f,
                                    iris_door_turn_acceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
-                                   rotation_group_angular_deceleration_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                                   iris_door_turn_deceleration_degrees * DEG_TO_RAD * g_frame_time_sq,
                                    iris_door_turn_speed_degrees * DEG_TO_RAD * g_frame_time);
             m->rot.x = FastSubRots(d->shut_roll, d->turn);
             if (d->turn <= 0.0f) {
@@ -2725,7 +2725,7 @@ typedef struct SphereHolderVars {
     Moby *sphere; /* 0x40 */
 } SphereHolderVars;
 
-extern int energy_sphere_holder_completion_bits[];
+extern int blarg_moby_killed[];
 extern void initialize_energy_sphere_holder_vars(Moby *);
 extern void update_energy_sphere_holder_beam_effects(Moby *);
 
@@ -2756,7 +2756,7 @@ void energy_sphere_holder_update(Moby *m) {
             sphere->update_dist = 64;
             sphere->visible = 1;
             sphere->draw_dist = 64;
-            sphere->spawn_frame = m->spawn_frame;
+            sphere->light = m->light;
             sphere->flags = m->flags | (MOBY_TAKES_HITS | MOBY_IS_TARGET);
             qcopy(&sphere->pos, &m->pos);
             sphere->rot.x = random_angle_radians();
@@ -2767,7 +2767,7 @@ void energy_sphere_holder_update(Moby *m) {
             m->state = HOLDER_HAS_SPHERE;
             initialize_energy_sphere_holder_vars(m);
             KILLED_WORD(m) &= ~KILLED_BIT(m);
-            energy_sphere_holder_completion_bits[(short)m->save_id >> 5] &= ~KILLED_BIT(m);
+            blarg_moby_killed[(short)m->save_id >> 5] &= ~KILLED_BIT(m);
             break;
         case HOLDER_HAS_SPHERE: {
             HitMessage *hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
@@ -2779,7 +2779,7 @@ void energy_sphere_holder_update(Moby *m) {
                 m->command = 1;
                 m->state = HOLDER_IS_EMPTY;
                 KILLED_WORD(m) |= KILLED_BIT(m);
-                energy_sphere_holder_completion_bits[(short)m->save_id >> 5] |= KILLED_BIT(m);
+                blarg_moby_killed[(short)m->save_id >> 5] |= KILLED_BIT(m);
             } else {
                 update_energy_sphere_holder_beam_effects(m);
             }
@@ -2788,7 +2788,7 @@ void energy_sphere_holder_update(Moby *m) {
     }
 }
 
-/* Sets the rings of light behind the sphere to a start, each with its own spin and size. */
+/* Sets the rings of light behind the sphere to a start, each with its own spin; two are bigger. */
 void initialize_energy_sphere_holder_vars(Moby *moby) {
     float *vars = (float *)moby->pvars; /* KEPT: SphereHolderVars as one array; by field the code is different */
     int *timer;
@@ -2817,14 +2817,14 @@ void initialize_energy_sphere_holder_vars(Moby *moby) {
 
 extern int energy_sphere_holder_beam_color_start_gp SDATA(energy_sphere_holder_beam_color_start_gp);
 extern int energy_sphere_holder_beam_color_end_gp SDATA(energy_sphere_holder_beam_color_end_gp);
-extern int energy_sphere_holder_beam_particle_variant_flag_gp SDATA(energy_sphere_holder_beam_particle_variant_flag_gp);
+extern int energy_sphere_holder_beam_blends_gp SDATA(energy_sphere_holder_beam_blends_gp);
 extern int energy_sphere_holder_beam_texture_index_gp SDATA(energy_sphere_holder_beam_texture_index_gp);
 extern int energy_sphere_holder_spark_color_gp SDATA(energy_sphere_holder_spark_color_gp);
 extern float energy_sphere_holder_spark_size_scale_gp SDATA(energy_sphere_holder_spark_size_scale_gp);
 extern int energy_sphere_holder_spark_lifetime_frames_gp SDATA(energy_sphere_holder_spark_lifetime_frames_gp);
 
 /* Draws the four rings of light a bit behind the sphere, one after the other. In every fourth frame a spark flies from
-   above or from below into the sphere. The gold bolt and the Infobot have the same rings. */
+   above or from below through the sphere. The gold bolt and the Infobot have the same rings. */
 void update_energy_sphere_holder_beam_effects(Moby *m) {
     float pos[4];
     float step[4];
@@ -2852,8 +2852,8 @@ void update_energy_sphere_holder_beam_effects(Moby *m) {
         color = FastTweenColor(energy_sphere_holder_beam_color_start_gp, energy_sphere_holder_beam_color_end_gp,
                                absolute_float(0.5f - progress));
         spawn_timed_sprite_particle(pos, color, truncate_float_to_s32(d->ring_turn[i]),
-                                    energy_sphere_holder_beam_texture_index_gp,
-                                    energy_sphere_holder_beam_particle_variant_flag_gp, 2, 0, d->ring_size[i]);
+                                    energy_sphere_holder_beam_texture_index_gp, energy_sphere_holder_beam_blends_gp, 2,
+                                    0, d->ring_size[i]);
         FastVecAdd(pos, pos, step);
     }
     if ((blarg_frame_count & 3) == 3 && m->visible != 0) {
@@ -2861,7 +2861,7 @@ void update_energy_sphere_holder_beam_effects(Moby *m) {
         if (blarg_frame_count & 4) {
             side = -1.0f;
         }
-        clear_u64_value(from);
+        clear_vector(from);
         from[2] += side * 0.9f;
         vec_scale_to_length(way, from, -2.0f / (float)scale_ticks(energy_sphere_holder_spark_lifetime_frames_gp));
         FastVecAdd(from, from, &m->pos);
@@ -2922,7 +2922,7 @@ void respawn_volume_update(Moby *moby) {
                 FadeToBlack(scale_ticks(10));
                 count_hero_death();
             } else if (who->state.current != HERO_STATE_FATAL_FALL) {
-                HeroL06_TrySetMoveState(HERO_STATE_FATAL_FALL, 1);
+                l06_HeroEnterMoveState(HERO_STATE_FATAL_FALL, 1);
             }
         }
     }
@@ -2996,8 +2996,7 @@ void energy_sphere_update(Moby *moby) {
     }
 }
 
-extern void spawn_moving_hero_relative_alpha_fade_particle_v(void *, float, void *, int, int, int,
-                                                             int) __asm__("func_L00_00273F80");
+extern void spawn_fading_glow_particle_v(void *, float, void *, int, int, int, int) __asm__("func_L00_00273F80");
 extern float energy_sphere_destruction_speed_range_start_gp SDATA(energy_sphere_destruction_speed_range_start_gp);
 extern float energy_sphere_destruction_speed_range_end_gp SDATA(energy_sphere_destruction_speed_range_end_gp);
 extern float energy_sphere_destruction_scale_range_start_gp SDATA(energy_sphere_destruction_scale_range_start_gp);
@@ -3036,7 +3035,6 @@ void spawn_energy_sphere_destruction_particles(Moby *moby) {
         }
         life = l06_energy_sphere_destruction_particle_lifetime;
         angle = random_integer_below(255);
-        spawn_moving_hero_relative_alpha_fade_particle_v(&moby->pos, size, velocity, color, life, (unsigned char)angle,
-                                                         0);
+        spawn_fading_glow_particle_v(&moby->pos, size, velocity, color, life, (unsigned char)angle, 0);
     }
 }

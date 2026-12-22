@@ -39,7 +39,7 @@
 #include "asm_functions/shared_levels.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/hero_mapped_animations.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "game/system/stub.h"
@@ -52,6 +52,7 @@
 #include "overlays/l01_novalis/hero_idle_and_items.h"
 #include "overlays/shared/moby_context_table.h"
 #include "overlays/shared/visibomb_and_pyrocitor.h"
+#include "overlays/shared/frame_counts.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
 #include "enums/cheat.h"
@@ -106,7 +107,7 @@ extern f32 frame_time_sq_gp SDATA(g_frame_time_sq);
 
 extern void ApproachValue_r(float *, float, float) __asm__("func_00214D28");
 extern s32 find_nearest_path_point(void *, void *, void *, s32 *, f32 *, s32, f32, f32, f32);
-extern s32 Spline_AdvanceByDistance_r(void *, void *, s32 *, f32 *, s32, f32) __asm__("func_L00_0025E860");
+extern s32 sample_path_r(void *, void *, s32 *, f32 *, s32, f32) __asm__("func_L00_0025E860");
 extern f32 Spring(f32 *value, f32 target, f32 *speed, f32 accel, f32 decel, f32 max);
 
 /* Paths over slippery ground. While the hero slides (HERO_MODE_SLIDE) the nearest path takes them along: it gives them
@@ -167,7 +168,7 @@ void slide_path_update(struct Moby *moby) {
     if (best_path == 0) {
         return;
     }
-    at_end = Spline_AdvanceByDistance_r(best_path, &place, &best_piece, &best_along, 0, 0.3f);
+    at_end = sample_path_r(best_path, &place, &best_piece, &best_along, 0, 0.3f);
     if (vars->range < best) {
         return;
     }
@@ -241,7 +242,7 @@ typedef struct EmitterStart {
     int cuboid; /* 0x08 the hero and the camera must be in it */
 } EmitterStart;
 
-extern int cutscene_active MACRO_ADDR;
+extern int novalis_letterbox_enabled MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float novalis_cpu_frame_load MACRO_ADDR;
 extern Moby *novalis_mobys MACRO_ADDR;
@@ -256,8 +257,8 @@ extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 enum ExplosiveShotState { EXPLOSIVE_SHOT_FLIES = 0, EXPLOSIVE_SHOT_IS_THERE = 1 };
 
 /* The shot flies to its target with a trail of fire and smoke, and explodes there. The explosion only hits things in a
-   scene (cutscene_active): then it breaks a piece of the bridge. Outside of scenes it is just light and smoke, and it
-   starts the emitters of falling rocks near the hero. In a scene it makes fewer and smaller particles. */
+   scene (novalis_letterbox_enabled): then it breaks a piece of the bridge. Outside of scenes it is just light and
+   smoke, and it starts the emitters of falling rocks near the hero. In a scene it makes fewer and smaller particles. */
 void explosive_projectile_update(Moby *moby) {
     Vec4 old_pos; /* not used */
     Vec4 a;
@@ -276,14 +277,14 @@ void explosive_projectile_update(Moby *moby) {
     float dist;
     float near;
     div = 2;
-    if (cutscene_active != 0) {
+    if (novalis_letterbox_enabled != 0) {
         div = 4;
     }
     vars = (ExplosiveShotVars *)moby->pvars;
     qcopy(&old_pos, &moby->pos);
     FastVecAdd(&moby->pos, &moby->pos, vars);
     len = FastVecLength(vars);
-    for (i = 0; cutscene_active != 0 ? i < 2 : i < 4; i++) {
+    for (i = 0; novalis_letterbox_enabled != 0 ? i < 2 : i < 4; i++) {
         Vec4A b = {random_float_between(-1.0f, 1.0f), random_float_between(-1.0f, 1.0f),
                    random_float_between(-1.0f, 1.0f)};
         {
@@ -310,18 +311,18 @@ void explosive_projectile_update(Moby *moby) {
     }
     if (moby->state != EXPLOSIVE_SHOT_FLIES) {
         size = 8.0f;
-        camera_distance = fast_vec_dist(camera_pos, &moby->pos);
-        if (cutscene_active != 0) {
+        camera_distance = fast_vec_dist(novalis_camera_pos, &moby->pos);
+        if (novalis_letterbox_enabled != 0) {
             size = 4.0f;
         }
         FastVecScale(vars, vars, -0.55f);
-        if (cutscene_active != 0) {
+        if (novalis_letterbox_enabled != 0) {
             HitInfo hit;
             {
                 hit.source = moby;
                 hit.flags = HIT_FROM_BLAST | HIT_HURTS_HERO;
                 hit.damage = 0.0f;
-                clear_u64_value(&hit);
+                clear_vector(&hit);
                 hit.has_push = 0;
                 coll_sphere_mobys(1.0f, &moby->pos, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, (void *)g_hero.moby, &hit);
                 if (novalis_coll_hit_moby != 0 && novalis_coll_hit_moby->oclass >= MOBY_CLASS_BRIDGE_PIECE_1 &&
@@ -332,9 +333,9 @@ void explosive_projectile_update(Moby *moby) {
                 }
             }
         }
-        dist = fast_vec_dist(&moby->pos, camera_pos);
+        dist = fast_vec_dist(&moby->pos, novalis_camera_pos);
         k = 5;
-        if (cutscene_active != 0) {
+        if (novalis_letterbox_enabled != 0) {
             k = 2;
         }
         if (dist < IntToFloat(k) * 2.0f) {
@@ -385,15 +386,15 @@ void explosive_projectile_update(Moby *moby) {
             spawn_glow_particle(moby, &moby->pos, vars, 30.0f, scale_ticks(20), 127, 127, 0, 48);
             spawn_glow_particle(moby, &moby->pos, vars, 15.0f, scale_ticks(19), 255, 255, 255, 32);
         }
-        for (q = 0; cutscene_active != 0 ? q < 10 : q < 40; q++) {
+        for (q = 0; novalis_letterbox_enabled != 0 ? q < 10 : q < 40; q++) {
             Vec4A b = {random_float_between(-1.0f, 1.0f), random_float_between(-1.0f, 1.0f),
                        random_float_between(-1.0f, 1.0f)};
             float sp = random_float_between(10.0f, 40.0f) * g_frame_time;
             float sz;
-            vec_scale_to_length(&b, &b, cutscene_active != 0 ? sp * 0.2f : sp);
+            vec_scale_to_length(&b, &b, novalis_letterbox_enabled != 0 ? sp * 0.2f : sp);
             sz = 105000.0f;
             FastVecAdd(&b, &b, vars);
-            if (cutscene_active != 0) {
+            if (novalis_letterbox_enabled != 0) {
                 sz = 21000.0f;
             }
             spawn_falling_spark_particle(&moby->pos, &b, 0x4F007FFF, 0x1F00007F, sz,
@@ -411,11 +412,11 @@ void explosive_projectile_update(Moby *moby) {
             }
         }
         for (r = 0; r < 4; r++) {
-            if (cutscene_active == 0 && vars->emitters[r] != -1) {
+            if (novalis_letterbox_enabled == 0 && vars->emitters[r] != -1) {
                 if (novalis_mobys[vars->emitters[r]].oclass == MOBY_CLASS_DEBRIS_EMITTER) {
                     EmitterStart *e = (EmitterStart *)novalis_mobys[vars->emitters[r]].pvars;
                     if (e->rest_timer == 0 && e->timer == 0 && is_point_in_cuboid(&g_hero.motion.pos, e->cuboid) != 0 &&
-                        is_point_in_cuboid(camera_pos, e->cuboid) != 0) {
+                        is_point_in_cuboid(novalis_camera_pos, e->cuboid) != 0) {
                         e->timer = scale_ticks(random_int_between(60, 180));
                     }
                 }
@@ -483,7 +484,7 @@ struct Moby *spawn_debris_moby(Vec4f *pos, Vec4f *vel, s32 oclass, s32 life, s32
         vars->full_life = life;
         vars->scale = scale;
         vars->spin = s;
-        vars->ghost_timer = truncate_float_to_s32_r2(scale_by_frame_scale_sq(ghost_seconds * 60.0f));
+        vars->ghost_timer = truncate_float_to_s32_r2(scale_frames(ghost_seconds * 60.0f));
         vars->fades = fades;
         vars->gravity = gravity * 9.8f * g_frame_time_sq_r;
         moby_build_matrix_r(m);
@@ -582,8 +583,8 @@ void debris_piece_update(struct Moby *m) {
 extern int novalis_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState novalis_cutscene_state;
-extern Manip novalis_big_head_cheat_manipulator;
-#define big_head novalis_big_head_cheat_manipulator
+extern Manip novalis_big_head_manipulator;
+#define big_head novalis_big_head_manipulator
 
 /* In a scene, gives Qwark a big head. */
 void attach_cutscene_fixed_scale_manipulator(void) {
@@ -591,14 +592,14 @@ void attach_cutscene_fixed_scale_manipulator(void) {
         int i;
         for (i = 0; i < novalis_cutscene_state.moby_count; i++) {
             Moby *moby = novalis_cutscene_state.mobys[i];
-            short c = moby->oclass;
-            if (c == MOBY_CLASS_QWARK_RILGAR || c == MOBY_CLASS_QWARK_UMBRIS) {
-                Manip *q = &big_head;
-                if (q->attached == 0) {
-                    AttachManipulator(moby, 0, q);
-                    q->scale.f[0] = 2.1f;
-                    q->scale.f[1] = 2.1f;
-                    q->scale.f[2] = 2.1f;
+            short oclass = moby->oclass;
+            if (oclass == MOBY_CLASS_QWARK_RILGAR || oclass == MOBY_CLASS_QWARK_UMBRIS) {
+                Manip *manip = &big_head;
+                if (manip->attached == 0) {
+                    AttachManipulator(moby, 0, manip);
+                    manip->scale.f[0] = 2.1f;
+                    manip->scale.f[1] = 2.1f;
+                    manip->scale.f[2] = 2.1f;
                 }
             }
         }
@@ -678,8 +679,8 @@ void camera_scene_trigger_update(Moby *m) {
             hero_pos = (char *)&g_hero.motion.pos;
             if (is_point_in_cuboid(hero_pos, vars->volume) == 0 && m->command != CAMERA_TRIGGER_STARTS)
                 break;
-            qcopy(from_pos, camera_pos);
-            qcopy(from_rot, camera_pos + 16);
+            qcopy(from_pos, novalis_camera_pos);
+            qcopy(from_rot, novalis_camera_pos + 16);
             if (vars->hero_place == -1) {
                 place_hero(hero_pos, hero_pos + 16, HERO_STATE_STAND_STILL, 1); /* where they are */
             } else {
@@ -692,7 +693,7 @@ void camera_scene_trigger_update(Moby *m) {
                 LevelCuboid *place = &novalis_cuboids_c[vars->camera_place];
                 pose_camera_start(&place->pos, &place->rot, 0, 0, 0);
             }
-            cutscene_active = 1;
+            novalis_letterbox_enabled = 1;
             m->state = SCENE_TRIGGER_PLAYS;
             m->command = CAMERA_TRIGGER_STARTS;
             {
@@ -711,7 +712,7 @@ void camera_scene_trigger_update(Moby *m) {
                     pose_camera_end(0);
                 }
                 l01_set_hero_idle_state_for_vehicle_mode();
-                cutscene_active = 0;
+                novalis_letterbox_enabled = 0;
                 m->state = SCENE_TRIGGER_DONE;
                 m->command = 0;
             } else {
@@ -742,14 +743,14 @@ void attach_cutscene_big_head_manipulator(char *moby_) {
         int i;
         for (i = 0; i < novalis_cutscene_state.moby_count; i++) {
             Moby *moby = novalis_cutscene_state.mobys[i];
-            short c = moby->oclass;
-            if (c == ((Moby *)moby_)->oclass || c == MOBY_CLASS_MAYOR_NOVALIS) {
-                Manip *q = &big_head;
-                if (q->attached == 0) {
-                    AttachManipulator(moby, 0, q);
-                    q->scale.f[0] = cutscene_big_head_scale_gp;
-                    q->scale.f[1] = cutscene_big_head_scale_gp;
-                    q->scale.f[2] = cutscene_big_head_scale_gp;
+            short oclass = moby->oclass;
+            if (oclass == ((Moby *)moby_)->oclass || oclass == MOBY_CLASS_MAYOR_NOVALIS) {
+                Manip *manip = &big_head;
+                if (manip->attached == 0) {
+                    AttachManipulator(moby, 0, manip);
+                    manip->scale.f[0] = cutscene_big_head_scale_gp;
+                    manip->scale.f[1] = cutscene_big_head_scale_gp;
+                    manip->scale.f[2] = cutscene_big_head_scale_gp;
                 }
             }
         }
@@ -781,8 +782,8 @@ typedef struct PlumberVars {
     s32 unk_44; /* 0x44 set to 0 at the start; nothing here reads it */
     u8 pad48[4];
     s32 checkpoint; /* 0x4C box where the hero comes back after they talked, -1 none */
-    JointTurn body; /* 0x50 */
-    JointTurn head; /* 0xD0 */
+    JointTurn head; /* 0x50 joint 0: the cheat for big heads makes this one bigger */
+    JointTurn body; /* 0xD0 joint 1 */
     Vec4 look_target; /* 0x150 looks at this place when not at the hero */
     u8 pad160[4];
     s32 look_at_hero_timer; /* 0x164 runs while the hero moves near, and 2 seconds after */
@@ -795,8 +796,8 @@ extern char plumber_name_novalis[]; /* "Water Pump Worker" */
 extern char plumber_name_batalia[]; /* "Big Turret Guy" */
 extern char plumber_default_dialogue_name[]; /* "Mystery 774" */
 extern float g_frame_scale_sq MACRO_ADDR;
-extern unsigned char race_gates_base[];
-extern Hero hero_F7700 __asm__("D_0013F450");
+extern unsigned char items_acquired_from_21[];
+extern Hero g_hero_v __asm__("D_0013F450");
 
 /* The plumber. On Novalis they give the coordinates of Aridia: that saves the game, and they are gone from then on. The
    part for Batalia is not in use: the plumber there has a function of their own (the_plumber_batalia_update). While
@@ -805,7 +806,7 @@ void the_plumber_update(Moby *m) {
     Moby *plumber_moby = m;
     PlumberVars *plumber_vars = (PlumberVars *)plumber_moby->pvars;
     float rate;
-    float head_rate;
+    float damping;
     int tracking;
     float s_target[4];
     float s_eye[4];
@@ -815,7 +816,7 @@ void the_plumber_update(Moby *m) {
         return;
     attach_cutscene_big_head_manipulator(m);
     if (plumber_moby->visible != 0) {
-        if (fast_vec_dist(&plumber_moby->pos, camera_pos) < 32.0f) {
+        if (fast_vec_dist(&plumber_moby->pos, novalis_camera_pos) < 32.0f) {
             set_ground_height_band(plumber_moby);
             plumber_moby->shadow_range = 26;
         }
@@ -861,7 +862,7 @@ void the_plumber_update(Moby *m) {
                     unlock_planet(LEVEL_ARIDIA);
                     queue_planet_unlock_message(LEVEL_ARIDIA);
                     plumber_moby->state = PLUMBER_LEAVES;
-                    save_moby_bytes(&plumber_moby->state, 1, plumber_moby, 1, novalis_saved_moby_bytes);
+                    save_moby_bytes(&plumber_moby->state, 1, plumber_moby, 1, novalis_current_moby_states);
                     memcard_Save(0, -1);
                 }
             }
@@ -878,7 +879,7 @@ void the_plumber_update(Moby *m) {
         case PLUMBER_TALKS_BATALIA:
             if (novalis_game_mode != GAME_MODE_CUTSCENE) {
                 if (plumber_vars->dialog.unk_06 == PLUMBER_STEP_ASKS_BATALIA) {
-                    Hero *h = &hero_F7700;
+                    Hero *h = &g_hero_v;
                     h->motion.pos.f[0] = 130.5f;
                     h->motion.pos.f[1] = 299.5f;
                     h->motion.pos.f[2] = 46.0f;
@@ -892,10 +893,10 @@ void the_plumber_update(Moby *m) {
             break;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     tracking = 0;
     if (plumber_moby->next_seq == 0) {
-        char *hero_position = (char *)&hero_F7700.motion.pos;
+        char *hero_position = (char *)&g_hero_v.motion.pos;
         Hero *hero_aim_view;
         tracking = 1;
         if (vec_distance_xy(&plumber_moby->pos, hero_position) < PLUMBER_SEES &&
@@ -909,21 +910,20 @@ void the_plumber_update(Moby *m) {
                 fast_dec_timer(&plumber_vars->look_at_hero_timer);
         } else if (plumber_vars->look_at_hero_timer != 0) {
             plumber_vars->look_at_hero_timer = 0;
-            qcopy(&plumber_vars->look_target, hero_F7700.motion.body_center.f);
+            qcopy(&plumber_vars->look_target, g_hero_v.motion.body_center.f);
         }
         if (fast_dec_timer(&plumber_vars->look_timer)) {
             float heading;
-            plumber_vars->look_timer =
-                truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            plumber_vars->look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(plumber_moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&plumber_vars->look_target, PLUMBER_LOOK_DISTANCE, heading,
                                  random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&plumber_vars->look_target, &plumber_vars->look_target, &plumber_moby->pos);
         }
         if (plumber_vars->look_at_hero_timer != 0) {
-            qcopy(s_target, hero_F7700.motion.body_center.f);
+            qcopy(s_target, g_hero_v.motion.body_center.f);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(s_target, &plumber_vars->look_target);
         }
@@ -944,16 +944,16 @@ void the_plumber_update(Moby *m) {
             pitch = DEG(30);
         else if (pitch < -DEG(30))
             pitch = -DEG(30);
-        plumber_vars->body.yaw = yaw * 0.5f;
         plumber_vars->head.yaw = yaw * 0.5f;
-        plumber_vars->body.pitch = pitch * 1.25f;
+        plumber_vars->body.yaw = yaw * 0.5f;
+        plumber_vars->head.pitch = pitch * 1.25f;
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-        plumber_vars->body.scale = PLUMBER_HEAD_SCALE;
-    update_joint_turn(m, &plumber_vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(m, &plumber_vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+        plumber_vars->head.scale = PLUMBER_HEAD_SCALE;
+    update_joint_turn(m, &plumber_vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, &plumber_vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
-extern char gHeroPos_r[] __asm__("D_0013F4D0");
+extern char hero_pos_r[] __asm__("D_0013F4D0");
 extern s32 level_moby_killed[][64];
 
 /* ---- Checkpoint (805) */
@@ -1000,7 +1000,7 @@ void checkpoint_update(struct Moby *moby) {
             return;
         }
     }
-    if (is_point_in_cuboid(gHeroPos_r, vars->volume)) {
+    if (is_point_in_cuboid(hero_pos_r, vars->volume)) {
         if (vars->hero_inside == 0) {
             entered = 1;
         }
@@ -1023,7 +1023,7 @@ void checkpoint_update(struct Moby *moby) {
             novalis_current_level_state.mobys.killed[(s16)moby->save_id] = 0;
             novalis_checkpoint_level_state.mobys.killed[(s16)moby->save_id] = 0;
             level_moby_killed[g_current_level_index_r][(s16)moby->save_id >> 5] &= ~(entered << (moby->save_id & 0x1F));
-            moby_killed[(s16)moby->save_id >> 5] &= ~(entered << (moby->save_id & 0x1F));
+            novalis_moby_killed[(s16)moby->save_id >> 5] &= ~(entered << (moby->save_id & 0x1F));
         }
     } else {
         vars->used = 0;
@@ -1064,7 +1064,7 @@ extern int truncate_float_to_s32(float);
 #define NOISE_TILE 32 /* pixels */
 
 /* Covers the picture with noise, stronger the longer the missile is outside of its zones. In the game it is switched
-   off (visibomb_outside_zone_overlay_enabled_gp). */
+   off (novalis_visibomb_render_override_active). */
 void draw_visibomb_outside_zone_overlay(char *moby) {
     VisibombZoneVars *vars = (VisibombZoneVars *)((Moby *)moby)->pvars;
     int row_count;
@@ -1106,9 +1106,9 @@ void draw_visibomb_outside_zone_overlay(char *moby) {
     }
 }
 
-extern Moby *novalis_moby_list MACRO_ADDR;
+extern Moby *novalis_updated_mobys MACRO_ADDR;
 
-extern int visibomb_outside_zone_overlay_enabled_gp SDATA(visibomb_outside_zone_overlay_enabled_gp);
+extern int novalis_visibomb_render_override_active SDATA(novalis_visibomb_render_override_active);
 extern int point_in_path_xy(void *, void *, int);
 
 /* Ends the Visibomb's missile after it was outside of all its zones for 1.5 seconds. A zone is a path with a lowest and
@@ -1125,7 +1125,7 @@ void visibomb_limits_update(char *m) {
     if (g_hero.state.current != HERO_STATE_VISIBOMB)
         goto fail;
     {
-        for (candidate_moby = novalis_moby_list; candidate_moby != 0; candidate_moby = candidate_moby->next) {
+        for (candidate_moby = novalis_updated_mobys; candidate_moby != 0; candidate_moby = candidate_moby->next) {
             if (candidate_moby->oclass == MOBY_CLASS_VISIBOMB_MISSILE) {
                 target_moby = candidate_moby;
                 break;
@@ -1158,8 +1158,8 @@ void visibomb_limits_update(char *m) {
         } while ((int)zone < (int)(vars->zones + VISIBOMB_ZONES));
     }
     if (vars->frames_outside > 0) {
-        if (visibomb_outside_zone_overlay_enabled_gp != 0) {
-            AddDrawCallback(draw_visibomb_outside_zone_overlay, m);
+        if (novalis_visibomb_render_override_active != 0) {
+            add_late_draw_callback(draw_visibomb_outside_zone_overlay, m);
         }
         if (scale_ticks(VISIBOMB_OUTSIDE_TICKS) < vars->frames_outside) {
             terminate_visibomb_missile(target_moby, target_moby->pvars);
@@ -1198,8 +1198,8 @@ typedef struct GoldBoltVars {
 } GoldBoltVars;
 
 extern u8 gold_bolts_collected_r[] __asm__("D_0014BFC0");
-extern s32 novalis_banner_display_ticks_r __asm__("D_L01_0015F720") MACRO_ADDR;
-extern s32 cutscene_active_r __asm__("D_L01_0015F504") MACRO_ADDR;
+extern s32 novalis_banner_frames_left_r __asm__("D_L01_0015F720") MACRO_ADDR;
+extern s32 novalis_letterbox_enabled_r __asm__("D_L01_0015F504") MACRO_ADDR;
 extern float gold_bolt_scale_factor SDATA(gold_bolt_scale_factor);
 extern float l01_gold_bolt_bobbing_height_offset_gp SDATA(l01_gold_bolt_bobbing_height_offset_gp);
 extern float l01_gold_bolt_bobbing_amplitude_gp SDATA(l01_gold_bolt_bobbing_amplitude_gp);
@@ -1211,7 +1211,7 @@ extern int gold_bolt_sparkle_chance SDATA(gold_bolt_sparkle_chance); /* 1 in so 
 
 /* The headers have these with other types or another order. */
 extern int Moby_PlaySound_r(int, int, void *) __asm__("func_0022ED80");
-extern void set_moby_animation_r(Moby *, s32, s32, s32) __asm__("func_00213DE0");
+extern void MobyBlendAnimation_r(Moby *, s32, s32, s32) __asm__("func_00213DE0");
 extern void set_hero_animation_r(f32, s32, s32) __asm__("func_L00_00232C10");
 
 void initialize_gold_bolt_glow_rings(Moby *moby);
@@ -1265,20 +1265,20 @@ void gold_bolt_update(Moby *moby) {
             if (!random_integer_below(gold_bolt_sparkle_chance)) {
                 spawn_gold_bolt_particles(moby);
             }
-            if (!(vec_distance_xy(&moby->pos, &hero_F7700.motion.pos) < GOLD_BOLT_REACH)) {
+            if (!(vec_distance_xy(&moby->pos, &g_hero_v.motion.pos) < GOLD_BOLT_REACH)) {
                 return;
             }
-            if (!(absolute_float(moby->pos.z - hero_F7700.motion.pos.f[2]) < GOLD_BOLT_REACH_Z)) {
+            if (!(absolute_float(moby->pos.z - g_hero_v.motion.pos.f[2]) < GOLD_BOLT_REACH_Z)) {
                 return;
             }
-            if (hero_F7700.health.hp == 0) {
+            if (g_hero_v.health.hp == 0) {
                 return;
             }
-            if (hero_F7700.vehicle_mode != HERO_AS_HOLOGUISE && hero_F7700.vehicle_mode != 0) {
+            if (g_hero_v.vehicle_mode != HERO_AS_HOLOGUISE && g_hero_v.vehicle_mode != 0) {
                 return;
             }
             if (vars->no_scene != 0) {
-                novalis_banner_display_ticks_r = scale_ticks(180);
+                novalis_banner_frames_left_r = scale_ticks(180);
                 queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
                 gold_bolts_collected_r[vars->number + g_current_level_index_r * GOLD_BOLTS_PER_LEVEL] = 1;
                 memcard_Save(0, -1);
@@ -1291,10 +1291,10 @@ void gold_bolt_update(Moby *moby) {
             hero_pos.y = FastSin(vars->home.w) * 2.5f;
             hero_pos.z = 0.0f;
             FastVecAdd(&hero_pos, &hero_pos, &vars->home);
-            clear_u64_value(&hero_rot);
+            clear_vector(&hero_rot);
             hero_rot.z = FastAddRots(vars->home.w, DEG(180));
             FadeToBlack(scale_ticks(10));
-            if (hero_F7700.vehicle_mode == HERO_AS_HOLOGUISE) {
+            if (g_hero_v.vehicle_mode == HERO_AS_HOLOGUISE) {
                 l01_exit_hero_vehicle_mode();
             }
             place_hero(&hero_pos, &hero_rot, HERO_STATE_STAND_STILL, 0);
@@ -1307,29 +1307,29 @@ void gold_bolt_update(Moby *moby) {
             eye.y += FastSin(FastAddRots(vars->home.w, DEG(90))) * 4.0f;
             FastVecAdd(&eye, &eye, &vars->home);
             eye.z += 1.0f;
-            clear_u64_value(&eye_rot);
+            clear_vector(&eye_rot);
             eye_rot.z = FastSubRots(vars->home.w, DEG(90));
             pose_camera_start(&eye, &eye_rot, 1, 0, 0);
             set_camera_position(&eye);
             set_camera_rotation(&eye_rot);
-            qcopy(&moby->pos, &hero_F7700.motion.pos);
-            qcopy(&moby->rot, &hero_F7700.motion.rot);
+            qcopy(&moby->pos, &g_hero_v.motion.pos);
+            qcopy(&moby->rot, &g_hero_v.motion.rot);
             if (moby->next_seq != GOLD_BOLT_ANIM_TAKEN) {
-                set_moby_animation_r(moby, GOLD_BOLT_ANIM_TAKEN, 0, 0);
+                MobyBlendAnimation_r(moby, GOLD_BOLT_ANIM_TAKEN, 0, 0);
             }
             set_hero_animation_r(0.0f, HERO_ANIM_HOLDS_GOLD_BOLT, 0);
             if (gCheats[CHEAT_MIRRORED_HERO]) {
                 moby->flags |= MOBY_MIRRORED;
             }
-            hero_F7700.hide_item = 1;
-            cutscene_active_r = 1;
+            g_hero_v.hide_item = 1;
+            novalis_letterbox_enabled_r = 1;
             moby->state = GOLD_BOLT_TAKEN;
             vars->timer = scale_ticks(60);
             return;
         case GOLD_BOLT_TAKEN:
             update_gold_bolt_pickup_camera(moby);
-            qcopy(&moby->pos, &hero_F7700.motion.pos);
-            qcopy(&moby->rot, &hero_F7700.motion.rot);
+            qcopy(&moby->pos, &g_hero_v.motion.pos);
+            qcopy(&moby->rot, &g_hero_v.motion.rot);
             if (moby->seq == GOLD_BOLT_ANIM_TAKEN) {
                 update_gold_bolt_visuals(moby);
                 if (!random_integer_below(10)) {
@@ -1337,7 +1337,7 @@ void gold_bolt_update(Moby *moby) {
                 }
                 if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                     if (moby->next_seq != GOLD_BOLT_ANIM_GONE) {
-                        set_moby_animation_r(moby, GOLD_BOLT_ANIM_GONE, 0, 0);
+                        MobyBlendAnimation_r(moby, GOLD_BOLT_ANIM_GONE, 0, 0);
                     }
                     moby->visible = 0;
                     moby->flags |= MOBY_HIDDEN;
@@ -1346,17 +1346,17 @@ void gold_bolt_update(Moby *moby) {
                     }
                 }
             }
-            h = &hero_F7700;
+            h = &g_hero_v;
             if (h->anim_flags & MOBY_ANIM_LOOPED) {
                 set_hero_animation_r(scale_ticks(30), 0, 0);
             }
             if (moby->seq != GOLD_BOLT_ANIM_GONE || !fast_dec_timer(&vars->timer)) {
                 return;
             }
-            novalis_banner_display_ticks_r = scale_ticks(180);
+            novalis_banner_frames_left_r = scale_ticks(180);
             queue_dialogue_message(TEXT_GOT_GOLD_BOLT, -1);
             gold_bolts_collected_r[vars->number + g_current_level_index_r * GOLD_BOLTS_PER_LEVEL] = 1;
-            cutscene_active_r = 0;
+            novalis_letterbox_enabled_r = 0;
             place_hero(&h->motion.pos, &h->motion.rot, HERO_STATE_IDLE, 0);
             pose_camera_end(0);
             memcard_Save(0, -1);
@@ -1388,7 +1388,7 @@ void update_gold_bolt_visuals(Moby *moby) {
     }
 }
 
-/* Sets the glowing rings to a start, each with its own spin and size.
+/* Sets the glowing rings to a start, each with its own spin; two are bigger.
    (start_infobot_sparkles in crates_and_veldin_ship.c is the same for the Infobot.) */
 void initialize_gold_bolt_glow_rings(Moby *moby) {
     Moby *gold_bolt = moby;
@@ -1418,7 +1418,7 @@ void initialize_gold_bolt_glow_rings(Moby *moby) {
 
 extern int gold_bolt_glow_ring_tween_start_color_gp SDATA(gold_bolt_glow_ring_tween_start_color_gp);
 extern int gold_bolt_glow_ring_tween_end_color_gp SDATA(gold_bolt_glow_ring_tween_end_color_gp);
-extern int gold_bolt_glow_ring_particle_use_flags_44_gp SDATA(gold_bolt_glow_ring_particle_use_flags_44_gp);
+extern int gold_bolt_glow_ring_blends_gp SDATA(gold_bolt_glow_ring_blends_gp);
 extern int gold_bolt_glow_ring_particle_texture_index_gp SDATA(gold_bolt_glow_ring_particle_texture_index_gp);
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
@@ -1444,7 +1444,7 @@ void update_gold_bolt_glow_rings(Moby *m) {
         if (1.0f < scale)
             scale = 1.0f;
     }
-    FastVecSub(dir, camera_pos, pos);
+    FastVecSub(dir, novalis_camera_pos, pos);
     vec_scale_to_length(dir, dir, -0.3f);
     vec_scale_to_length(step, dir, 0.1f);
     FastVecAdd(dir, dir, pos);
@@ -1469,8 +1469,8 @@ void update_gold_bolt_glow_rings(Moby *m) {
         color = FastTweenColor(gold_bolt_glow_ring_tween_start_color_gp, gold_bolt_glow_ring_tween_end_color_gp,
                                absolute_float(0.5f - t));
         spawn_timed_sprite_particle(dir, color, truncate_float_to_s32_r(turn[i]),
-                                    gold_bolt_glow_ring_particle_texture_index_gp,
-                                    gold_bolt_glow_ring_particle_use_flags_44_gp, 2, 0, size[i] * scale);
+                                    gold_bolt_glow_ring_particle_texture_index_gp, gold_bolt_glow_ring_blends_gp, 2, 0,
+                                    size[i] * scale);
         FastVecAdd(dir, dir, step);
     }
 }
@@ -1504,7 +1504,7 @@ void update_gold_bolt_pickup_camera(Moby *m) {
         eye[2] = 0;
         FastVecAdd(eye, eye, &g->motion.pos);
         eye[2] = eye[2] + 1.0f;
-        clear_u64_value(eye_rot);
+        clear_vector(eye_rot);
         eye_rot[2] = FastAddRots(ang, 3.14159f);
         eye_rot[1] = k * -0.17f;
     } else {
@@ -1537,28 +1537,29 @@ void spawn_gold_bolt_particles(Moby *m) {
     float pos[4];
     float vel[4];
     float extra[4];
-    float t;
+    float frame_time;
     int i;
-    int c;
-    int c2;
+    int first_life;
+    int life;
     if (m->state == GOLD_BOLT_WAITS) {
         FastVecScale(pos, &m->bsphere, 1.0f / 1024.0f);
     } else {
         moby_point_position(m, 0, pos);
     }
-    t = g_frame_time;
-    random_vector(vel, gold_bolt_particle_initial_speed_min_gp * t, gold_bolt_particle_initial_speed_max_gp * t);
-    c = gold_bolt_particle_lifetime_gp;
-    spawn_fading_glow_particle(pos, vel, gold_bolt_particle_initial_color_gp, c, random_integer_below(255) & 0xFF, 0,
-                               gold_bolt_particle_initial_scale_gp);
+    frame_time = g_frame_time;
+    random_vector(vel, gold_bolt_particle_initial_speed_min_gp * frame_time,
+                  gold_bolt_particle_initial_speed_max_gp * frame_time);
+    first_life = gold_bolt_particle_lifetime_gp;
+    spawn_fading_glow_particle(pos, vel, gold_bolt_particle_initial_color_gp, first_life,
+                               random_integer_below(255) & 0xFF, 0, gold_bolt_particle_initial_scale_gp);
     for (i = 2; i >= 0; i--) {
-        t = g_frame_time;
-        random_vector(extra, gold_bolt_particle_velocity_jitter_speed_min_gp * t,
-                      gold_bolt_particle_velocity_jitter_speed_max_gp * t);
+        frame_time = g_frame_time;
+        random_vector(extra, gold_bolt_particle_velocity_jitter_speed_min_gp * frame_time,
+                      gold_bolt_particle_velocity_jitter_speed_max_gp * frame_time);
         FastVecAdd(vel, vel, extra);
-        c2 = gold_bolt_particle_lifetime_gp;
-        spawn_fading_glow_particle(pos, vel, gold_bolt_particle_loop_color_gp, c2, random_integer_below(255) & 0xFF, 0,
-                                   gold_bolt_particle_loop_scale_gp);
+        life = gold_bolt_particle_lifetime_gp;
+        spawn_fading_glow_particle(pos, vel, gold_bolt_particle_loop_color_gp, life, random_integer_below(255) & 0xFF,
+                                   0, gold_bolt_particle_loop_scale_gp);
     }
 }
 
@@ -1590,8 +1591,8 @@ typedef struct TeleporterVars {
     u8 pad_0C[4];
     s32 message; /* 0x10 number of the text in the table of the level */
     Moby *parts[TELEPORTER_PARTS]; /* 0x14 */
-    f32 raised; /* 0x20 0 to 1: the parts move out... */
-    f32 tilted; /* 0x24 0 to 1: ...and then lean outward */
+    f32 raised; /* 0x20 0 to 1: the parts slide out and a bit up... */
+    f32 tilted; /* 0x24 0 to 1: ...and then turn up by 60 degrees */
     f32 raise_vel; /* 0x28 */
     f32 tilt_vel; /* 0x2C */
     s32 unk_30; /* 0x30 only set to -1 */
@@ -1608,7 +1609,7 @@ void activate_teleporter_and_record_state(Moby *moby) {
     unsigned char group;
     *(int *)(VIA_BASE(level_moby_killed) + (((short)moby->save_id >> 5) * 4 + level_offset)) |=
         1 << (moby->save_id & 0x1F);
-    moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+    novalis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
     group = moby->group;
     if (group != 255)
         set_moby_list_state((char *)group, 1);
@@ -1621,7 +1622,7 @@ extern unsigned char hero_hidden[] NOT_SDA;
 extern float teleporter_child_motion_acceleration_gp SDATA(teleporter_child_motion_acceleration_gp);
 extern float teleporter_child_motion_deceleration_gp SDATA(teleporter_child_motion_deceleration_gp);
 extern float teleporter_child_motion_max_speed_gp SDATA(teleporter_child_motion_max_speed_gp);
-extern int novalis_help_message_selector SDATA(novalis_help_message_selector);
+extern int novalis_shown_help_message SDATA(novalis_shown_help_message);
 
 void place_teleporter_parts(Moby *moby);
 void try_set_teleporter_help_message(Moby *moby);
@@ -1632,7 +1633,7 @@ void show_teleporter_and_children(Moby *moby);
 /* The header has this with other types. */
 extern void MobySphereHitDirectional(int, float, void *, int, float, float, int, int, int);
 
-/* The teleporter. The hero stands on it and presses Triangle; its three parts move up and lean out, a ring of light
+/* The teleporter. The hero stands on it and presses Triangle; its three parts slide out and turn up, a ring of light
    gets small around the hero, and they come out of the other teleporter, which then closes. One that is hidden comes
    out when the hero is in its box, and stays from then on. As it opens it pushes away what is near. */
 void teleporter_update(Moby *moby) {
@@ -1673,7 +1674,7 @@ void teleporter_update(Moby *moby) {
                 parts[i] = (Moby *)CreateMoby(MOBY_CLASS_TELEPORTER_PART);
                 parts[i]->draw_dist = 64;
                 parts[i]->visible = 1;
-                *(long *)&parts[i]->spawn_frame = *(long *)&g->moby->spawn_frame;
+                *(long *)&parts[i]->light = *(long *)&g->moby->light;
                 parts[i]->flags = moby->flags;
                 part = parts[i];
                 qcopy(&part->pos, &moby->pos);
@@ -1751,7 +1752,7 @@ void teleporter_update(Moby *moby) {
                                      teleporter_child_motion_acceleration_gp * g_frame_time_sq,
                                      teleporter_child_motion_deceleration_gp * g_frame_time_sq,
                                      teleporter_child_motion_max_speed_gp * g_frame_time);
-            } else if (novalis_help_message_selector != HELP_SLOT_TELEPORTER || !(data->raised > 0.25f)) {
+            } else if (novalis_shown_help_message != HELP_SLOT_TELEPORTER || !(data->raised > 0.25f)) {
                 if (hero_pose == 2) { /* there */
                     data->ring_radius = TELEPORTER_RING_RADIUS;
                     moby->state = TELEPORTER_TAKES_HERO;
@@ -1767,23 +1768,23 @@ void teleporter_update(Moby *moby) {
                 AddDrawCallback(draw_teleporter_ring_l01, moby);
                 ApproachValue(&data->ring_radius, 0.0f, g_frame_time * 4.0f);
             } else {
-                Moby *t = &novalis_mobys[data->target];
-                TeleporterVars *td = (TeleporterVars *)t->pvars;
-                float v[4];
-                qcopy(v, &t->pos);
-                v[2] += 0.2f;
-                place_hero(v, &t->rot, HERO_STATE_IDLE, 1);
+                Moby *target = &novalis_mobys[data->target];
+                TeleporterVars *target_data = (TeleporterVars *)target->pvars;
+                float arrival[4];
+                qcopy(arrival, &target->pos);
+                arrival[2] += 0.2f;
+                place_hero(arrival, &target->rot, HERO_STATE_IDLE, 1);
                 hero_hidden[0] = 1; /* Hero.hide_hero */
                 if (data->music_track != -1 && data->music_arg != -1) {
                     request_music_track(data->music_track, data->music_arg);
                 }
-                t->state = TELEPORTER_CLOSES;
-                td->ring_radius = 0.0f;
-                td->raise_vel = 0.0f;
-                td->tilt_vel = 0.0f;
-                td->raised = 1.0f;
-                td->tilted = 1.0f;
-                Moby_PlaySound(1, 0, (int)t);
+                target->state = TELEPORTER_CLOSES;
+                target_data->ring_radius = 0.0f;
+                target_data->raise_vel = 0.0f;
+                target_data->tilt_vel = 0.0f;
+                target_data->raised = 1.0f;
+                target_data->tilted = 1.0f;
+                Moby_PlaySound(1, 0, (int)target);
                 moby->state = TELEPORTER_WAITS;
                 data->raised = 0.0f;
                 data->tilted = 0.0f;
@@ -1795,8 +1796,8 @@ void teleporter_update(Moby *moby) {
             break;
         case TELEPORTER_CLOSES:
         case TELEPORTER_CLOSES_ALONE:
-            /* The two speeds are mixed up here. After it was opened they are 0; when the hero stops it halfway they
-               are not, and go in the wrong way round. */
+            /* The two speeds are mixed up here. Where the hero comes out they are 0; where the hero left while it
+               opened they still are the last ones of the opening, and go in the wrong way round. */
             if (data->ring_radius < TELEPORTER_RING_RADIUS) {
                 AddDrawCallback(draw_teleporter_ring_l01, moby);
                 ApproachValue(&data->ring_radius, TELEPORTER_RING_RADIUS, g_frame_time * 4.0f);
@@ -1878,11 +1879,11 @@ void try_set_teleporter_help_message(Moby *moby) {
             break;
     }
 }
-extern short moby_radius_ring_blend_minuend_selector_gp, teleporter_ring_alpha_b,
-    moby_radius_ring_blend_alpha_factor_selector_gp, moby_radius_ring_blend_addend_selector_gp,
-    moby_radius_ring_texture_index_gp, moby_radius_ring_vertex_color_gp;
-extern float moby_radius_ring_center_z_gp SDATA(moby_radius_ring_center_z_gp);
-extern float moby_radius_ring_quad_uvs[];
+extern short novalis_teleporter_ring_blend_minuend_selector, teleporter_ring_alpha_b,
+    novalis_teleporter_ring_blend_alpha_factor_selector, novalis_teleporter_ring_blend_addend_selector,
+    novalis_teleporter_ring_texture_index, novalis_teleporter_ring_vertex_color;
+extern float novalis_teleporter_ring_center_z SDATA(novalis_teleporter_ring_center_z);
+extern float novalis_teleporter_ring_quad_uvs[];
 extern unsigned char hero_hidden_q __asm__("D_001414F5") NOT_SDA;
 
 extern long GetEffectTex_v(int) __asm__("func_001F4868");
@@ -1903,17 +1904,17 @@ void draw_teleporter_ring_l01(Moby *moby) {
     vars = (TeleporterVars *)moby->pvars;
     copy_matrix_rotation(matrix, &moby->rot_row0);
     qcopy(pos, &moby->pos);
-    quad.tex0 = GetEffectTex_v(*(int *)&moby_radius_ring_texture_index_gp);
-    quad.alpha = (long)*(int *)&moby_radius_ring_blend_minuend_selector_gp |
+    quad.tex0 = GetEffectTex_v(*(int *)&novalis_teleporter_ring_texture_index);
+    quad.alpha = (long)*(int *)&novalis_teleporter_ring_blend_minuend_selector |
                  ((long)*(int *)&teleporter_ring_alpha_b << 2) |
-                 ((long)*(int *)&moby_radius_ring_blend_alpha_factor_selector_gp << 4) |
-                 ((long)*(int *)&moby_radius_ring_blend_addend_selector_gp << 6) | (0x8000L << 24);
+                 ((long)*(int *)&novalis_teleporter_ring_blend_alpha_factor_selector << 4) |
+                 ((long)*(int *)&novalis_teleporter_ring_blend_addend_selector << 6) | (0x8000L << 24);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = 0;
     for (i = 0; i < 4; i++) {
-        quad.uv[i][0] = moby_radius_ring_quad_uvs[i * 2];
-        quad.uv[i][1] = moby_radius_ring_quad_uvs[i * 2 + 1];
-        quad.color[i] = *(int *)&moby_radius_ring_vertex_color_gp;
+        quad.uv[i][0] = novalis_teleporter_ring_quad_uvs[i * 2];
+        quad.uv[i][1] = novalis_teleporter_ring_quad_uvs[i * 2 + 1];
+        quad.color[i] = *(int *)&novalis_teleporter_ring_vertex_color;
     }
     half_height = 0.1f;
     if (vars->ring_radius < RING_GROWS_BELOW) {
@@ -1944,9 +1945,9 @@ void draw_teleporter_ring_l01(Moby *moby) {
             p[1] = FastSin(a) * vars->ring_radius;
             p[2] = 0.0f;
             if (k++ & 1) {
-                p[2] = moby_radius_ring_center_z_gp + half_height + p[2];
+                p[2] = novalis_teleporter_ring_center_z + half_height + p[2];
             } else {
-                p[2] = moby_radius_ring_center_z_gp - half_height + p[2];
+                p[2] = novalis_teleporter_ring_center_z - half_height + p[2];
             }
             p[3] = 1.0f;
             p += 4;
@@ -2011,7 +2012,7 @@ typedef struct FlickeringLightVars {
     s32 owner; /* 0x84 number of a moby: the light goes when that one is gone, -1 none */
 } FlickeringLightVars;
 
-extern PointLight point_light_slot_parameters[];
+extern PointLight novalis_point_lights[];
 
 enum FlickeringLightState { FLICKERING_LIGHT_STARTS = 0, FLICKERING_LIGHT_WORKS = 1 };
 
@@ -2059,10 +2060,10 @@ void flickering_point_light_update(Moby *m) {
             return;
     }
 
-    distance = vec_distance_xy(&m->pos, camera_pos);
+    distance = vec_distance_xy(&m->pos, novalis_camera_pos);
     active = distance < vars->seen_from ? 1.0f : 0.0f;
     if (active != 0.0f && vars->volume != -1) {
-        if (!is_point_in_cuboid(camera_pos, vars->volume))
+        if (!is_point_in_cuboid(novalis_camera_pos, vars->volume))
             active = 0.0f;
     }
     i = vars->owner;
@@ -2120,7 +2121,7 @@ void flickering_point_light_update(Moby *m) {
             return;
         }
         {
-            PointLight *light = point_light_slot_parameters + slot;
+            PointLight *light = novalis_point_lights + slot;
             qcopy(&light->pos, &m->pos);
             light->pos.w = vars->radius;
             qcopy(light, &vars->color);
@@ -2135,10 +2136,10 @@ void flickering_point_light_update(Moby *m) {
 }
 /* ---- Glow of a burning piece */
 
-extern Vec4 l01_moby_offset_quad_source_corners[4];
+extern Vec4 burning_piece_glow_corners[4];
 extern Vec4 hero_gravity_dir[];
-extern f32 moby_quad_c0_offset_scale_gp SDATA(moby_quad_c0_offset_scale_gp);
-extern f32 moby_quad_e0_offset_scale_gp SDATA(moby_quad_e0_offset_scale_gp);
+extern f32 burning_piece_glow_offset_x SDATA(burning_piece_glow_offset_x);
+extern f32 burning_piece_glow_offset_z SDATA(burning_piece_glow_offset_z);
 extern s64 GetEffectTex_v(s32) __asm__("func_001F4868");
 
 /* Draws a glow that looks at the camera, a bit away from the moby (burning_piece_update of Novalis, for the pieces of
@@ -2162,10 +2163,10 @@ void draw_burning_piece_glow(Moby *m) {
 
     i = 3;
     one = 1.0f;
-    q0 = l01_moby_offset_quad_source_corners[0].q;
-    q1 = l01_moby_offset_quad_source_corners[1].q;
-    q2 = l01_moby_offset_quad_source_corners[2].q;
-    q3 = l01_moby_offset_quad_source_corners[3].q;
+    q0 = burning_piece_glow_corners[0].q;
+    q1 = burning_piece_glow_corners[1].q;
+    q2 = burning_piece_glow_corners[2].q;
+    q3 = burning_piece_glow_corners[3].q;
     local.src_corner[0].q = q0;
     local.src_corner[1].q = q1;
     local.src_corner[2].q = q2;
@@ -2183,12 +2184,12 @@ void draw_burning_piece_glow(Moby *m) {
     local.quad.uv[3][0] = one;
     local.quad.uv[3][1] = one;
 
-    FastVecScale(&local.basis.offset, &m->rot_row0, (moby_quad_c0_offset_scale_gp));
-    FastVecScale(&local.basis.partial, &m->rot_row2, (moby_quad_e0_offset_scale_gp));
+    FastVecScale(&local.basis.offset, &m->rot_row0, (burning_piece_glow_offset_x));
+    FastVecScale(&local.basis.partial, &m->rot_row2, (burning_piece_glow_offset_z));
     FastVecAdd(&local.basis.offset, &local.basis.offset, &local.basis.partial);
     src = &local.basis.mat0;
     FastVecAdd(&local.basis.point, &local.basis.offset, &m->pos);
-    FastVecSub(src, camera_pos, &local.basis.point);
+    FastVecSub(src, novalis_camera_pos, &local.basis.point);
     vec_scale_to_length(src, src, one);
     dst = &local.basis.mat1;
     FastVecCross(dst, src, hero_gravity_dir);
@@ -2241,7 +2242,7 @@ char *spawn_sandmouse_projectile(char *owner, char *pos_, float target_yaw, floa
         shot->update_dist = 255;
         shot->draw_dist = 127;
         shot->visible = 1;
-        *(long *)&shot->spawn_frame = *(long *)&((Moby *)owner)->spawn_frame;
+        *(long *)&shot->light = *(long *)&((Moby *)owner)->light;
         shot->rot.y = start_pitch;
         shot->rot.z = start_yaw;
         *(int *)&shot->rot.x = 0;
@@ -2307,7 +2308,7 @@ void sandmouse_shot_update(Moby *m) {
     FastVecAdd(pos, pos, &offset);
     if (m->pos.x < 2.0f || m->pos.x > 1021.0f || m->pos.y < 2.0f || m->pos.y > 1021.0f || m->pos.z < 2.0f ||
         m->pos.z > 1021.0f || m->pos.x < 0.0f || m->pos.y < 0.0f || m->pos.z < 0.0f ||
-        vec_distance_xy(pos, camera_pos) > 64.0f) {
+        vec_distance_xy(pos, novalis_camera_pos) > 64.0f) {
         DeleteMoby(m);
         return;
     }
@@ -2315,7 +2316,7 @@ void sandmouse_shot_update(Moby *m) {
     hit.flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
     hit.damage = 0.5f;
     hit.has_push = 1;
-    FastVecSub(&hit.push, pos, gHeroPos_r);
+    FastVecSub(&hit.push, pos, hero_pos_r);
     vec_set_length_xy(&hit.push, &hit.push, 1.0f);
     hit.push.f[2] = 1.0f;
     hit.push.f[3] = HIT_PUSH_MARK;
@@ -2401,7 +2402,7 @@ void compute_sandmouse_follow_goal(void *unused, SandmouseVars *vars) {
     FastVecAdd(&vars->goal, &vars->goal, &g->motion.pos);
     vars->goal.f[2] = vars->goal.f[2] + 1.0f;
 }
-extern Moby *l01_sandmouse_projectile_target_candidates[];
+extern Moby *novalis_active_mobies[];
 extern char novalis_coll_hit_r[] __asm__("D_L01_00174340");
 extern void *get_moby_target_info_lvl(void *);
 extern float sandmouse_projectile_target_range_gp SDATA(sandmouse_projectile_target_range_gp);
@@ -2424,7 +2425,7 @@ void *select_sandmouse_projectile_target(void *moby, void *from, void *reference
     s32 i;
     struct Moby *candidate_moby;
 
-    for (i = 0; (candidate_moby = l01_sandmouse_projectile_target_candidates[i]) != 0; i++) {
+    for (i = 0; (candidate_moby = novalis_active_mobies[i]) != 0; i++) {
         CollisionHit *collision_hit = (CollisionHit *)novalis_coll_hit_r;
         Hero *hero_ptr = &g_hero;
         f32 *hp;
@@ -2688,7 +2689,7 @@ extern int sandmouse_fade_particle_color_high_byte_gp SDATA(sandmouse_fade_parti
 extern f32 sandmouse_dust_accel SDATA(sandmouse_dust_accel);
 
 extern void MobySpringTurn(void *, f32, void *, f32, f32, f32);
-extern int ClassifyTargetInCone(void *, void *, void *, void *);
+extern int walk_moby_to_place(void *, void *, void *, void *);
 extern void add_ground_shadow(void *, f32);
 
 extern void set_hero_animation_v(f32, int, int) __asm__("func_L00_00232C10");
@@ -2697,7 +2698,7 @@ extern void add_random_offset_to_vector_xyz(void *, f32);
 
 extern Moby *sandmouse_grab_moby;
 extern int g_current_level_index MACRO_ADDR;
-extern Camera *novalis_camera_moby;
+extern Camera *novalis_current_camera;
 
 #define HOUSE (novalis_mobys + vars->house)
 #define BIG_HEAD_SCALE 2.1f
@@ -2838,7 +2839,7 @@ void sandmouse_update(Moby *m) {
                         h->items[2].moby->state = SUMMONER_MOUSE_COMES;
                     }
                     sandmouse_grab_moby = m;
-                    l01_hero_set_state(HERO_STATE_STAND_STILL_31, 0);
+                    l01_HeroEnterMoveState(HERO_STATE_STAND_STILL_31, 0);
                     set_hero_animation_v((float)scale_ticks(6), 0, 0);
                     if (vars->house != -1) {
                         HOUSE->command = HOUSE_OPEN;
@@ -2896,7 +2897,7 @@ void sandmouse_update(Moby *m) {
                 MobySpringTurn(m, ang, &sand_mouse_move_ctl.walk.turn_velocity, g_frame_time_sq * DEG(360),
                                g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
                 vars->velocity.f[2] = 0;
-                r = ClassifyTargetInCone(m, &sand_mouse_move_ctl, vars, &vars->velocity);
+                r = walk_moby_to_place(m, &sand_mouse_move_ctl, vars, &vars->velocity);
             }
             if ((r & (WALK_BLOCKED | WALK_ARRIVED)) != 0 || fast_vec_dist(&m->pos, vars) < 0.25f) {
                 if (m->next_seq != SANDMOUSE_ANIM_WAIT) {
@@ -2921,7 +2922,7 @@ void sandmouse_update(Moby *m) {
                 vars->voice = Moby_PlaySound(1, VOICE_LOOPS, (int)m);
             }
         }
-            l01_hero_set_state(HERO_STATE_IDLE, 1);
+            l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
             m->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             if (vars->house != -1) {
                 HOUSE->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
@@ -2949,7 +2950,7 @@ void sandmouse_update(Moby *m) {
                 struct Hero *h = &g_hero;
                 if (h->items[2].moby != 0 && h->items[2].item_id == ITEM_SONIC_SUMMONER &&
                     h->state.control_mode != HERO_MODE_HOVERBOARD && h->state.control_mode != HERO_MODE_DYING &&
-                    h->vehicle_mode == 0 && novalis_camera_moby->id != CAMERA_ID_RACE_INTRO &&
+                    h->vehicle_mode == 0 && novalis_current_camera->id != CAMERA_ID_RACE_INTRO &&
                     fast_dec_timer(&vars->follow_timer) == 0 && vars->shots < sandmouse_projectile_count_limit_gp) {
                     compute_sandmouse_follow_goal(m, vars);
                     update_sandmouse_hover_movement(m, vars);
@@ -3052,7 +3053,7 @@ enum RailCameraKind {
     RAIL_CAMERA_SAME_PIECE = 0, /* the path has a piece for each piece of the rail */
     RAIL_CAMERA_NEAREST = 1, /* `offset` from the place on the path that is the nearest to the hero */
     RAIL_CAMERA_KEYS = 2, /* pairs of points say where the camera is when the hero is at a place of the rail */
-    RAIL_CAMERA_NEAREST_START = 3 /* as NEAREST, for either way; starts and ends with a straight blend */
+    RAIL_CAMERA_NEAREST_START = 3 /* as NEAREST, for either way; the next camera starts with a straight blend */
 };
 
 /* CameraInfo of camera 3. */
@@ -3065,7 +3066,7 @@ typedef struct RailCameraInfo {
     s32 rail_keys; /* 0x2C path of the points on the rail; w is look_ahead from there, 0 as it is */
     s32 kind; /* 0x30 enum RailCameraKind */
     s16 ready; /* 0x34 the keys are worked out */
-    s16 starts_ahead; /* 0x36 1: the camera is on the side that the path goes to, and goes backwards */
+    s16 starts_ahead; /* 0x36 1: the camera began on the side that the path goes to; `offset` counts -4 times then */
     f32 offset; /* 0x38 along the path */
 } RailCameraInfo;
 
@@ -3097,7 +3098,7 @@ typedef struct RailCameraTarget {
     u8 pad50[16];
 } RailCameraTarget;
 typedef struct RailCameraOffset {
-    f32 distance; /* 0x00 this and the next are only set: they do nothing here */
+    f32 distance; /* 0x00 all of these are only set: they do nothing here */
     f32 unk_04; /* 0x04 0.5 */
     u8 pad08[8];
     f32 height; /* 0x10 */
@@ -3162,7 +3163,7 @@ extern s32 find_nearest_path_point(void *, void *, void *, s32 *, f32 *, s32, f3
 void rail_camera_reset(Camera *cam) {
     Vec4 at;
     s32 point;
-    f32 t;
+    f32 along_or_length;
     RailCameraInfo *info = RAIL_CAMERA_INFO(novalis_camera_descriptors_r, cam);
     CameraSwitchPart *switch_part;
     RailCameraTarget *target;
@@ -3193,16 +3194,16 @@ void rail_camera_reset(Camera *cam) {
     state->unk_1C = 0;
     state->unk_20 = 0.0005f;
     state->unk_24 = 0;
-    clear_u64_value(state);
+    clear_vector(state);
     view = &RAIL_CAMERA_STATE(cam)->view;
     view->stiffness = 0.01f;
     view->unk_24 = 0.3f;
     view->unk_28 = 0.2f;
     view->unk_2C = 0;
-    clear_u64_value(view);
+    clear_vector(view);
     side = &RAIL_CAMERA_STATE(cam)->side;
-    clear_u64_value(side);
-    clear_u64_value(&side->velocity);
+    clear_vector(side);
+    clear_vector(&side->velocity);
     side->offset = 3.0f;
     side->unk_30 = 0.003f;
     side->stiffness = 0.1f;
@@ -3221,7 +3222,7 @@ void rail_camera_reset(Camera *cam) {
         rail_keys = (LevelPath *)novalis_paths[info->rail_keys];
         info->ready = 1;
         for (i = 0; i < camera_keys->count; i++) {
-            find_nearest_path_point(path, &camera_keys->points[i], &at, &point, &t, 0, 20.0f, 5.0f, 0.0f);
+            find_nearest_path_point(path, &camera_keys->points[i], &at, &point, &along_or_length, 0, 20.0f, 5.0f, 0.0f);
             KEY_VALUE(camera_keys->points[i]) = camera_keys->points[i].w;
             KEY_POINT(camera_keys->points[i]) = point;
         }
@@ -3232,16 +3233,16 @@ void rail_camera_reset(Camera *cam) {
             if (n < 0) {
                 n += path->count;
             }
-            t = 0.0f;
+            along_or_length = 0.0f;
             for (k = 0; k < n; k++) {
                 /* BUG: this has i for k, so it adds the length of one piece n times. */
-                t += path->points[(j + i) % path->count].w;
+                along_or_length += path->points[(j + i) % path->count].w;
             }
-            KEY_LENGTH(camera_keys->points[i]) = t;
+            KEY_LENGTH(camera_keys->points[i]) = along_or_length;
             prev = i;
         }
         for (i = 0; i < rail_keys->count; i++) {
-            find_nearest_path_point(rail, &rail_keys->points[i], &at, &point, &t, 0, 20.0f, 5.0f, 0.0f);
+            find_nearest_path_point(rail, &rail_keys->points[i], &at, &point, &along_or_length, 0, 20.0f, 5.0f, 0.0f);
             KEY_VALUE(rail_keys->points[i]) = rail_keys->points[i].w;
             KEY_POINT(rail_keys->points[i]) = point;
         }
@@ -3252,12 +3253,12 @@ void rail_camera_reset(Camera *cam) {
             if (n < 0) {
                 n += rail->count;
             }
-            t = 0.0f;
+            along_or_length = 0.0f;
             for (k = 0; k < n; k++) {
                 /* BUG: as above. */
-                t += rail->points[(j + i) % rail->count].w;
+                along_or_length += rail->points[(j + i) % rail->count].w;
             }
-            KEY_LENGTH(rail_keys->points[i]) = t;
+            KEY_LENGTH(rail_keys->points[i]) = along_or_length;
             prev = i;
         }
     }
@@ -3266,7 +3267,7 @@ void rail_camera_reset(Camera *cam) {
 
 extern CameraDef *novalis_camera_descriptors MACRO_ADDR;
 extern LevelRail *novalis_rails MACRO_ADDR;
-extern float camera_basis_reference_direction[];
+extern float novalis_camera_view_up_axis[];
 extern int sample_path(void *, void *, int *, float *, float, int);
 extern float Cam_InterpValues(float a, float b, float *p, float c, float d, float e);
 
@@ -3443,7 +3444,7 @@ void rail_camera_update(Camera *cam) {
         hero_along = g_hero.rail_seg_frac;
         sample_path(g_hero.rail_spline, goal, &hero_seg, &hero_along, look_ahead, 1);
     }
-    vec_scale_to_length(up, camera_basis_reference_direction, target->look_height);
+    vec_scale_to_length(up, novalis_camera_view_up_axis, target->look_height);
     FastVecAdd(point, up, goal);
     FastVecSub(look, point, &cam->pos);
     len = FastVecLength(look);
@@ -3465,12 +3466,12 @@ void rail_camera_update(Camera *cam) {
     rotate_vector_around_axis(cam, cam->type_data, dir, rot);
     vec_scale_to_length(cam->type_data, cam, 1.0f);
     vec_scale_to_length(cam, cam, 1.0f);
-    FastVecCross(&cam->basis[1], cam, camera_basis_reference_direction);
+    FastVecCross(&cam->basis[1], cam, novalis_camera_view_up_axis);
     vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
     FastVecCross(&cam->basis[2], &cam->basis[1], cam);
 }
 
-extern Camera *novalis_camera_init_source;
+extern Camera *novalis_previous_camera;
 
 /* When camera 3 becomes the current one: it starts with the view of the camera before, measures the pieces of its
    path, and for RAIL_CAMERA_NEAREST_START sees on which side of the hero it is.
@@ -3478,7 +3479,7 @@ extern Camera *novalis_camera_init_source;
    src/overlays/shared/gameplay/vendor/0030b618.c, FUN_L01_00315de0. */
 void rail_camera_activate(Camera *cam) {
     CameraDef *defs = novalis_camera_descriptors;
-    Camera *src = novalis_camera_init_source;
+    Camera *src = novalis_previous_camera;
     RailCameraInfo *info = RAIL_CAMERA_INFO(defs, cam);
     Vec4 at, delta, to_camera;
     s32 seg;
@@ -3532,11 +3533,11 @@ void rail_camera_activate(Camera *cam) {
 void rail_camera_exit(Camera *cam) {
     RailCameraInfo *info = RAIL_CAMERA_INFO(novalis_camera_descriptors_r, cam);
 
-    if (hero_F7700.camera_id == cam->id) {
+    if (g_hero_v.camera_id == cam->id) {
         if (info->rail < 0) {
             return;
         }
-        if (hero_F7700.rail_spline == novalis_rails_r[info->rail].spline && hero_F7700.rail_off_frames == 0) {
+        if (g_hero_v.rail_spline == novalis_rails_r[info->rail].spline && g_hero_v.rail_off_frames == 0) {
             return;
         }
     }
@@ -3551,7 +3552,7 @@ void rail_camera_exit(Camera *cam) {
 
 /* Sets how the pose camera (id 5) starts and ends its next move: fast or slow (elevator_update). */
 void set_pose_camera_ease_slopes(float start_slope, float end_slope) {
-    Camera *current = novalis_camera_moby;
+    Camera *current = novalis_current_camera;
     Camera *cam;
     PoseCameraMove *move;
     if (current->id != CAMERA_ID_POSE)

@@ -311,7 +311,10 @@ an explicitly noreordered instruction. The last restriction preserves
 `sceCdBreak`'s failure arm. Store handling in older SDK objects remains
 unchanged; applying load-slot behavior globally would break other members.
 
-Reproduce the independent original-assembler comparison with:
+Reproduce the independent original-assembler comparison with the commands
+below. `toolchain/host-runners/` is a local folder and not in this
+repository; it holds a 32-bit QEMU runner and its libraries. Where the host
+runs i386 programs itself, leave out the first line.
 
 ```sh
 . toolchain/host-runners/env.sh

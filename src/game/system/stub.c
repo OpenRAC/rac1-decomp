@@ -1,8 +1,9 @@
 /*
  * Functions of the original that are empty in the disc build. The game still calls them: STUB_printf where the
- * authors printed a message, Profile_Mark between the parts of a frame (assumed: a time measurement), and the
- * others where only the levels do something. In the level programs most of these places have real code (space.c,
- * camera.c and draw.c call them).
+ * authors printed a message, Profile_Mark between the parts of a frame of a level (assumed: a time measurement), and
+ * the others where only the levels do something. Profile_Mark is also what is left of calls that had another purpose:
+ * some give it a camera, or two places in the level. In the level programs most of these places have real code
+ * (space.c, camera.c and draw.c call them).
  *
  * stub.cpp in the original source; text 0x1E9730-0x1E9808. Name and boundary from the NTSC split of this game,
  * mapped to PAL by matching function sizes (docs/history/decomp-progress.md). Compiled as C for now.

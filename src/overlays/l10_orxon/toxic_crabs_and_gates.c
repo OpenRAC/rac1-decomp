@@ -62,6 +62,7 @@
 #include "structs/target_info.h"
 #include "structs/target_lock.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
 
 extern unsigned char gSkillPoints[];
 extern unsigned char gSpecialItems[];
@@ -91,7 +92,7 @@ typedef struct ToxicCrabVars {
     f32 speed; /* 0x1A4 per second */
     s32 wait_timer; /* 0x1A8 frames */
     s32 taunted_timer; /* 0x1AC frames for which it sees farther, after a Taunter */
-    s32 area_path; /* 0x1B0 it only sees a target inside this path, place in l10_paths */
+    s32 area_path; /* 0x1B0 it only sees a target inside this path, place in orxon_paths */
     s32 stands; /* 0x1B4 it does not sleep, but stands there */
     s32 longest_wait; /* 0x1B8 frames before it starts to chase */
     s32 energy_sphere; /* 0x1BC its group wakes when this moby is gone: place in orxon_mobys, -1 none */
@@ -150,11 +151,11 @@ enum ToxicCrabAnim {
     }
 
 extern Moby *orxon_mobys MACRO_ADDR;
-extern LevelPath *l10_paths[];
+extern LevelPath *orxon_paths[];
 extern unsigned char hero_vehicle_mode NOT_SDA;
 extern unsigned char saved_mission_state[] NOT_SDA;
 extern int g_current_level_index MACRO_ADDR;
-#define GROUND_HIT ((CollisionHit *)ground_hit)
+#define GROUND_HIT ((CollisionHit *)orxon_coll_hit)
 /* KEPT: &mobys[place], but the code works out the place before the address. */
 #define MOBY_AT(mobys, place) ((Moby *)((int)((place) * sizeof(Moby)) + (int)(mobys)))
 #define KILLED_WORD(id) (*(int *)((char *)&level_moby_killed + (((short)(id) >> 5) * 4 + (g_current_level_index << 8))))
@@ -285,8 +286,7 @@ void toxic_crab_update(Moby *m) {
         case CRAB_WAKES:
             if (m->next_seq == CRAB_ANIM_SLEEP) {
                 if (vars->wait_timer == 0) {
-                    vars->wait_timer =
-                        truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(0.0f, 20.0f)));
+                    vars->wait_timer = truncate_float_to_s32(scale_frames(random_float_between(0.0f, 20.0f)));
                 } else if (fast_dec_timer(&vars->wait_timer)) {
                     if (vars->stands != 0) {
                         BLEND_TO(m, CRAB_ANIM_STAND, 0, 10);
@@ -377,7 +377,7 @@ void toxic_crab_update(Moby *m) {
                     dir[0] = FastCos(m->rot.z) * 2.0f;
                     dir[1] = FastSin(m->rot.z) * 2.0f;
                     dir[2] = 0.0f;
-                    clear_u64_value(out);
+                    clear_vector(out);
                     {
                         float from2[4];
                         float to2[4];
@@ -731,7 +731,7 @@ extern int l10_toxic_crab_particle_group_count SDATA(l10_toxic_crab_particle_gro
     l10_toxic_crab_particles_per_group SDATA(l10_toxic_crab_particles_per_group);
 extern float l10_toxic_crab_particle_group_position_jitter SDATA(l10_toxic_crab_particle_group_position_jitter),
     l10_toxic_crab_particle_position_jitter SDATA(l10_toxic_crab_particle_position_jitter),
-    l10_toxic_crab_particle_adjusted_velocity_jitter SDATA(l10_toxic_crab_particle_adjusted_velocity_jitter),
+    l10_toxic_crab_particle_end_velocity_jitter SDATA(l10_toxic_crab_particle_end_velocity_jitter),
     l10_toxic_crab_particle_speed_lower_bound SDATA(l10_toxic_crab_particle_speed_lower_bound),
     l10_toxic_crab_particle_speed_upper_bound SDATA(l10_toxic_crab_particle_speed_upper_bound),
     l10_toxic_crab_particle_rise_lower_bound SDATA(l10_toxic_crab_particle_rise_lower_bound),
@@ -744,9 +744,9 @@ extern int l10_toxic_crab_particle_start_color_a SDATA(l10_toxic_crab_particle_s
     l10_toxic_crab_particle_end_color_a SDATA(l10_toxic_crab_particle_end_color_a),
     l10_toxic_crab_particle_start_color_b SDATA(l10_toxic_crab_particle_start_color_b),
     l10_toxic_crab_particle_end_color_b SDATA(l10_toxic_crab_particle_end_color_b),
-    l10_toxic_crab_particle_life_frames SDATA(l10_toxic_crab_particle_life_frames),
-    l10_toxic_crab_particle_fade_frames SDATA(l10_toxic_crab_particle_fade_frames),
-    l10_toxic_crab_particle_random_duration_base SDATA(l10_toxic_crab_particle_random_duration_base);
+    l10_toxic_crab_particle_in_ticks SDATA(l10_toxic_crab_particle_in_ticks),
+    l10_toxic_crab_particle_mid_ticks SDATA(l10_toxic_crab_particle_mid_ticks),
+    l10_toxic_crab_particle_out_ticks_base SDATA(l10_toxic_crab_particle_out_ticks_base);
 
 /* The splash of a crab that bursts: groups of drops that fly out in random directions, with half its own speed. */
 void emit_moby_particles(void *crab) {
@@ -794,7 +794,7 @@ void emit_moby_particles(void *crab) {
         own.z = 0.0f;
         FastVecAdd(&velocity, &velocity, &own);
         qcopy(&end_velocity, &velocity);
-        ticks = scale_ticks((l10_toxic_crab_particle_fade_frames));
+        ticks = scale_ticks((l10_toxic_crab_particle_mid_ticks));
         end_velocity.z =
             end_velocity.z - ((l10_toxic_crab_particle_vertical_velocity_drop_scale)*g_frame_time_sq) * (float)ticks;
         for (j = 0; j < (l10_toxic_crab_particles_per_group); j++) {
@@ -802,19 +802,18 @@ void emit_moby_particles(void *crab) {
             velocity.w = part * toxic_crab_debris_start_size;
             end_velocity.w = part * toxic_crab_debris_end_size;
             add_random_offset_to_vector_xyz(&place, (l10_toxic_crab_particle_position_jitter));
-            add_random_offset_to_vector_xyz(&end_velocity,
-                                            (l10_toxic_crab_particle_adjusted_velocity_jitter)*g_frame_time);
+            add_random_offset_to_vector_xyz(&end_velocity, (l10_toxic_crab_particle_end_velocity_jitter)*g_frame_time);
             part = random_float_between(0.0f, 1.0f);
             start_color =
                 FastTweenColor((l10_toxic_crab_particle_start_color_a), (l10_toxic_crab_particle_start_color_b), part);
             part = random_float_between(0.0f, 1.0f);
             end_color =
                 FastTweenColor((l10_toxic_crab_particle_end_color_a), (l10_toxic_crab_particle_end_color_b), part);
-            life_ticks = scale_ticks((l10_toxic_crab_particle_life_frames));
-            fade_ticks = scale_ticks((l10_toxic_crab_particle_fade_frames));
-            part = random_float_between((float)(l10_toxic_crab_particle_random_duration_base) * 0.5f,
-                                        (float)(l10_toxic_crab_particle_random_duration_base) * 2.5f);
-            part = scale_by_frame_scale_sq(part);
+            life_ticks = scale_ticks((l10_toxic_crab_particle_in_ticks));
+            fade_ticks = scale_ticks((l10_toxic_crab_particle_mid_ticks));
+            part = random_float_between((float)(l10_toxic_crab_particle_out_ticks_base) * 0.5f,
+                                        (float)(l10_toxic_crab_particle_out_ticks_base) * 2.5f);
+            part = scale_frames(part);
             duration = truncate_float_to_s32(part);
             PartType02Spawn(&place, &velocity, &end_velocity, start_color, end_color, life_ticks, fade_ticks, duration,
                             -1);
@@ -824,10 +823,10 @@ void emit_moby_particles(void *crab) {
 
 
 /* KEPT: these types and this order of the arguments; the shared prototype gives other code. */
-extern void HeadingFromVector_r(void *, float *, void *, void *) __asm__("func_L00_0025BBA0");
+extern void split_hit_push_r(void *, float *, void *, void *) __asm__("func_L00_0025BBA0");
 
 extern float toxic_crab_hit_gravity SDATA(toxic_crab_hit_gravity);
-extern Vec4 orxon_ground_hit_normal; /* GROUND_HIT->normal */
+extern Vec4 orxon_coll_hit_normal; /* GROUND_HIT->normal */
 
 /* Takes the hits on a toxic crab and picks its target. While the hero attacks with the Walloper, and half a second
    after that, a hit takes at most 2 of its 5 health. No damage comes from: another crab, a hit through a wall, and
@@ -859,7 +858,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
     }
     if (vars->info.taunter != 0) {
         activate_waiting_moby_group_members(m);
-        vars->taunted_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->taunted_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         vars->info.taunter = 0;
     }
     fast_dec_timer(&vars->taunted_timer);
@@ -875,7 +874,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
                 unsigned char *skill_points = gSkillPoints;
                 if (skill_points[SKILL_POINT_ORXON_FORCE_FIELD] == 0) {
                     skill_points[SKILL_POINT_ORXON_FORCE_FIELD] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
@@ -923,7 +922,7 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
                 FastVecSub(&delta, &to, &from);
                 way.q = delta.q;
                 vec_scale_to_length(&way, &way, 1.0f);
-                vec_scale_to_length(&normal, &orxon_ground_hit_normal, 1.0f);
+                vec_scale_to_length(&normal, &orxon_coll_hit_normal, 1.0f);
                 if (0.5f < absolute_float(FastVecDot(&way, &normal))) {
                     damage = 0.0f;
                     response = HIT_IGNORED;
@@ -954,23 +953,23 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
                 vars->knock.top_anim_time = 8.0f;
                 vars->knock.land_anim_time = 10.0f;
                 from.q = hit->push.q;
-                HeadingFromVector_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                split_hit_push_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
                 InitKnockback_b(m, &vars->knock, CRAB_ANIM_THROWN, 1, 0, yaw);
                 vars->color_fade.color[0] = 250;
                 StartColorFade(m, &vars->color_fade);
                 break;
             case HIT_THROWS_UP:
             case HIT_THROWS_FAR: {
-                float s;
+                float distance;
                 m->state = CRAB_IS_THROWN;
                 vars->info.hurt_timer = scale_ticks(60);
                 vars->knock.gravity = toxic_crab_hit_gravity * g_frame_time_sq;
-                s = g_hero.vehicle_mode == HERO_AS_CLANK ? 1.0f : 3.0f;
-                set_knockback_arc(&vars->knock, s, 0.5f);
+                distance = g_hero.vehicle_mode == HERO_AS_CLANK ? 1.0f : 3.0f;
+                set_knockback_arc(&vars->knock, distance, 0.5f);
                 vars->knock.top_anim_time = 3.5f;
                 vars->knock.land_anim_time = 7.0f;
                 from.q = hit->push.q;
-                HeadingFromVector_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
+                split_hit_push_r(&from, &yaw, &vars->knock.speed, &vars->knock.rise_speed);
                 InitKnockback_b(m, &vars->knock, CRAB_ANIM_THROWN, 1, 0, fast_atan2(hit->push.f[0], hit->push.f[1]));
                 vars->color_fade.color[0] = 250;
                 StartColorFade(m, &vars->color_fade);
@@ -1017,8 +1016,8 @@ void update_toxic_crab_hit_reactions_and_targeting(void *crab) {
         FindNearestTargetMoby(m, &vars->lock, vars->sight_now);
         vars->lock.result = LOCK_NONE;
     } else {
-        FindNearestEligibleMoby(vars->sight_now, m, &vars->lock, 0, 0, l10_paths[vars->area_path]->points,
-                                l10_paths[vars->area_path]->count);
+        FindNearestEligibleMoby(vars->sight_now, m, &vars->lock, 0, 0, orxon_paths[vars->area_path]->points,
+                                orxon_paths[vars->area_path]->count);
     }
     if (m->state != CRAB_SLEEPS && vars->lock.result == LOCK_NONE) {
         vars->lost_frames++;
@@ -1058,7 +1057,7 @@ float compute_toxic_crab_group_approach_angle(Moby *moby) {
     place[1] = FastSin(angle) * 2.0f;
     place[2] = 0.0f;
     FastVecAdd(place, place, &g_hero.motion.pos);
-    entry = moby_group_member_lists[moby->group];
+    entry = orxon_moby_groups[moby->group];
     if (entry != 0) {
         do {
             int other = *(unsigned short *)entry & 0x7FFF;
@@ -1079,7 +1078,7 @@ float compute_toxic_crab_group_approach_angle(Moby *moby) {
 }
 /* ---- Blarg saucers */
 
-/* Vars of a saucer. Paths are places in l10_paths, cuboids places in l10_cuboids. */
+/* Vars of a saucer. Paths are places in orxon_paths, cuboids places in orxon_cuboids. */
 typedef struct SaucerVars {
     MobyBlocks blocks; /* 0x000 */
     MobyTargetInfo info; /* 0x020 */
@@ -1134,30 +1133,31 @@ enum SaucerAnim {
 #define SAUCER_HEALTH 9.0f
 #define SAUCER_SIGHT 101.0f
 #define SAUCER_SPEED 8.0f /* per second */
-#define FRAMES(seconds) truncate_float_to_s32(scale_by_frame_scale_sq((seconds) * 60.0f))
+#define FRAMES(seconds) truncate_float_to_s32(scale_frames((seconds) * 60.0f))
 
 
 extern char blarg_ship_missing_path_error_format[];
-extern Moby *blarg_ship_locked_target; /* the target of the saucers; they fire only at this one */
+extern Moby *orxon_coll_hit_moby; /* orxon_coll_hit.moby: what the last collision test hit */
 extern int orxon_blarg_ship_start_timer_ticks SDATA(orxon_blarg_ship_start_timer_ticks);
 extern float blarg_ship_rocket_speed SDATA(blarg_ship_rocket_speed),
     blarg_ship_fire_anim_speed SDATA(blarg_ship_fire_anim_speed);
 extern float frame_scale MACRO_ADDR;
-extern HelpState orxon_help_state;
+extern HelpState orxon_help_popup_state;
 extern unsigned char gHaveHeliPack[]; /* item_available[ITEM_HELI_PACK] */
 #define HAS_ITEM(item) (gHaveHeliPack[(item) - ITEM_HELI_PACK] != 0)
-#define HINT_CAN_SHOW (orxon_help_state.state == HELP_CLOSED && orxon_help_state.pending == -1)
+#define HINT_CAN_SHOW (orxon_help_popup_state.state == HELP_CLOSED && orxon_help_popup_state.pending == -1)
 
 extern void update_blarg_ship_hit_reactions_and_targeting(Moby *m);
 
 /* KEPT: these types and this order of the arguments; the shared prototype gives other code. */
-extern char *create_rocket_v(void *vel, void *pos, int a, int b, int c, float scale) __asm__("func_L10_002CD578");
+extern char *spawn_rocket_with_target_v(void *vel, void *pos, int a, int b, int c,
+                                        float scale) __asm__("func_L10_002CD578");
 
 /* A Blarg saucer. It waits hidden at the first point of its path until its target enters its cuboid, flies the path,
    and then a second one, at whose end it stays. Meanwhile it fires rockets from two barrels in turn for 5 seconds and
-   pauses for 3.5 (times from its vars). It aims at the place where Clank will be 20 ticks later. It fires only at
-   blarg_ship_locked_target, and only the code for Clank sets that: at Ratchet it seems never to fire (assumed). When
-   the hero gets to the cuboid at the end it flies off. */
+   pauses for 3.5 (times from its vars). It aims at the place where Clank will be 20 ticks later. It fires only when the
+   last collision test hit its target: at Ratchet that is the line to him, so nothing may be in between; for Clank the
+   code writes the target there itself. When the hero gets to the cuboid at the end it flies off. */
 void BlargShipUpdate(Moby *m) {
     SaucerVars *vars = (SaucerVars *)m->pvars;
     Moby *target;
@@ -1185,7 +1185,7 @@ void BlargShipUpdate(Moby *m) {
             vars->info.wrench_sound = 0;
             vars->pitch_velocity = 0.0f;
             m->draw_dist = 127;
-            qcopy(&m->pos, &l10_paths[vars->path_in]->points[0]);
+            qcopy(&m->pos, &orxon_paths[vars->path_in]->points[0]);
             vars->start_timer = scale_ticks(orxon_blarg_ship_start_timer_ticks);
             m->collision = 0;
             m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
@@ -1219,13 +1219,13 @@ void BlargShipUpdate(Moby *m) {
                 MobyBlendAnimation(m, SAUCER_ANIM_FLY, 0, scale_ticks(20));
             }
             m->pos.z += g_frame_time * 4.0f;
-            if (fast_vec_dist(&m->pos, &l10_paths[vars->path_in]->points[0]) < 0.5f) {
+            if (fast_vec_dist(&m->pos, &orxon_paths[vars->path_in]->points[0]) < 0.5f) {
                 m->state = SAUCER_FLIES_IN;
                 BLEND_TO(m, SAUCER_ANIM_FLY, 0, 10);
             }
             break;
         case SAUCER_FLIES_IN:
-            qcopy(&aim, &l10_paths[vars->path_in]->points[vars->point]);
+            qcopy(&aim, &orxon_paths[vars->path_in]->points[vars->point]);
             yaw = fast_atan2(aim.f[0] - m->pos.x, aim.f[1] - m->pos.y);
             MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
             pitch = fast_atan2(vec_distance_xy(&m->pos, &target->pos), target->pos.z - m->pos.z);
@@ -1235,7 +1235,7 @@ void BlargShipUpdate(Moby *m) {
             FastVecAdd(&m->pos, &m->pos, &vars->velocity);
             if (FastVecLength(&way) < 0.5f) {
                 int next = vars->point + 1;
-                if (next < l10_paths[vars->path_in]->count) {
+                if (next < orxon_paths[vars->path_in]->count) {
                     vars->point = next;
                 } else {
                     vars->point = 0;
@@ -1261,7 +1261,7 @@ void BlargShipUpdate(Moby *m) {
                     aim.f[2] = probe_ground_height(&aim, 0, 0.5f);
                 }
                 aim.f[2] += 0.2f;
-                blarg_ship_locked_target = target;
+                orxon_coll_hit_moby = target;
             }
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
             MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
@@ -1271,7 +1271,7 @@ void BlargShipUpdate(Moby *m) {
                 BLEND_TO(m, SAUCER_ANIM_FIRE, 0, 6);
                 m->anim_speed = blarg_ship_fire_anim_speed;
             }
-            if (m->seq == SAUCER_ANIM_FIRE && vars->lock.result != LOCK_NONE && blarg_ship_locked_target == target) {
+            if (m->seq == SAUCER_ANIM_FIRE && vars->lock.result != LOCK_NONE && orxon_coll_hit_moby == target) {
                 int first = moby_anim_passes_frame(m, 1.0f);
                 int second = moby_anim_passes_frame(m, 16.0f);
                 if (first || second) {
@@ -1280,10 +1280,10 @@ void BlargShipUpdate(Moby *m) {
                     add_vectors(&unused, &muzzle, &way);
                     FastVecSub(&way, &aim, &muzzle);
                     vec_scale_to_length(&way, &way, blarg_ship_rocket_speed * g_frame_time);
-                    FastVecScale(&burst, &way, scale_by_frame_scale_sq(3.0f));
+                    FastVecScale(&burst, &way, scale_frames(3.0f));
                     add_vectors(&unused, &burst, &muzzle);
                     spawn_gun_smoke(m, &burst, 0);
-                    create_rocket_v(&way, &muzzle, (int)m, (int)target, scale_ticks(300), 1.0f);
+                    spawn_rocket_with_target_v(&way, &muzzle, (int)m, (int)target, scale_ticks(300), 1.0f);
                 }
             } else if (m->seq == SAUCER_ANIM_FIRE && m->next_seq != SAUCER_ANIM_FLY) {
                 MobyBlendAnimation(m, SAUCER_ANIM_FLY, 0, scale_ticks(10));
@@ -1293,13 +1293,13 @@ void BlargShipUpdate(Moby *m) {
                 m->state = SAUCER_PAUSES;
                 vars->timer = FRAMES(vars->pause_time);
             }
-            qcopy(&way, &l10_paths[vars->path_round]->points[vars->point]);
+            qcopy(&way, &orxon_paths[vars->path_round]->points[vars->point]);
             FastVecSub(&muzzle, &way, &m->pos);
             ClampVectorLength(&muzzle, g_frame_time * SAUCER_SPEED);
             FastVecAdd(&m->pos, &m->pos, &muzzle);
             if (FastVecLength(&muzzle) < g_frame_time) {
                 int next = vars->point + 1;
-                if (next < l10_paths[vars->path_round]->count) {
+                if (next < orxon_paths[vars->path_round]->count) {
                     vars->point = next;
                 }
             }
@@ -1321,7 +1321,7 @@ void BlargShipUpdate(Moby *m) {
                     aim.f[2] = probe_ground_height(&aim, 0, 0.5f);
                 }
                 aim.f[2] += 0.2f;
-                blarg_ship_locked_target = target;
+                orxon_coll_hit_moby = target;
             }
             yaw = fast_atan2(target->pos.x - m->pos.x, target->pos.y - m->pos.y);
             MobySpringTurn(m, &vars->yaw_velocity, yaw, 0.02f, 0.3f, g_frame_time * DEG(720));
@@ -1333,13 +1333,13 @@ void BlargShipUpdate(Moby *m) {
                 m->state = SAUCER_FIRES;
                 vars->timer = FRAMES(vars->fire_time);
             }
-            qcopy(&way, &l10_paths[vars->path_round]->points[vars->point]);
+            qcopy(&way, &orxon_paths[vars->path_round]->points[vars->point]);
             FastVecSub(&muzzle, &way, &m->pos);
             ClampVectorLength(&muzzle, g_frame_time * SAUCER_SPEED);
             FastVecAdd(&m->pos, &m->pos, &muzzle);
             if (FastVecLength(&muzzle) < g_frame_time) {
                 int next = vars->point + 1;
-                if (next < l10_paths[vars->path_round]->count) {
+                if (next < orxon_paths[vars->path_round]->count) {
                     vars->point = next;
                 }
             }
@@ -1474,7 +1474,7 @@ done:
             if (vars->lock.moby == 0) {
                 vars->lock.result = LOCK_NONE;
             } else {
-                area = l10_paths[vars->area_path];
+                area = orxon_paths[vars->area_path];
                 if (!point_in_path_xy(&vars->lock.moby->pos, area->points, area->count)) {
                     vars->lock.moby = 0;
                     vars->lock.result = LOCK_NONE;
@@ -1484,7 +1484,7 @@ done:
                 }
             }
         } else {
-            LevelPath *area = l10_paths[vars->area_path];
+            LevelPath *area = orxon_paths[vars->area_path];
             if (FindNearestEligibleMoby(SAUCER_SIGHT, m, &vars->lock, 0, 0, area->points, area->count) != LOCK_NONE &&
                 m->visible == 0) {
                 vars->lock.result = LOCK_NONE;
@@ -1501,7 +1501,7 @@ done:
 /* ---- Vents */
 
 extern float puff_speed_min SDATA(orxon_vent_puff_speed_min), puff_speed_max SDATA(orxon_vent_puff_speed_max),
-    puff_gravity SDATA(directional_particle_gravity_gp);
+    puff_gravity SDATA(orxon_vent_puff_gravity);
 extern int vent_spark_percent SDATA(orxon_vent_spark_percent), puff_color_a SDATA(orxon_vent_puff_color_a),
     puff_color_b SDATA(orxon_vent_puff_color_b);
 
@@ -1557,7 +1557,7 @@ void directional_particle_emitter_update(Moby *moby) {
         }
         color = FastTweenColor(puff_color_a, puff_color_b, random_float_between(0.5f, 1.0f));
         end_color = FastTweenColor(puff_color_b, puff_color_b & 0xFF000000, random_float_between(0.25f, 0.5f));
-        spawn_ember_particle(&pos, &velocity, truncate_float_to_s32(scale_by_frame_scale_sq(vars->life * 60.0f)), size,
+        spawn_ember_particle(&pos, &velocity, truncate_float_to_s32(scale_frames(vars->life * 60.0f)), size,
                              vars->floor_z, puff_gravity * g_frame_time_sq, color, end_color, is_spark);
     }
 }
@@ -1580,7 +1580,7 @@ enum NanotechVendorState { NANOTECH_SELLS = 0, NANOTECH_IN_SCENE = 1 };
 
 extern int orxon_game_mode MACRO_ADDR; /* enum GameMode */
 extern int gBolts MACRO_ADDR;
-extern int hero_max_health SDATA(hero_max_health), dialogue_message_duration SDATA(dialogue_message_duration);
+extern int hero_max_health SDATA(hero_max_health), orxon_banner_frames_left SDATA(orxon_banner_frames_left);
 extern unsigned char special_items_base[]; /* 315 before gSpecialItems */
 
 /* The text after a purchase: for the Ultra Nanotech when the hero has it, else for the Premium Nanotech. */
@@ -1609,7 +1609,7 @@ void nanotech_upgrade_vendor_update(Moby *m) {
                 if (vec_distance_xy(&moby->pos, &hero->motion.pos) < 4.0f) {
                     if (vars->wait_timer == 0) {
                         if (orxon_game_mode != GAME_MODE_CUTSCENE) {
-                            set_moby_dialogue_record_value(moby, 1);
+                            set_moby_map_point_state(moby, 1);
                             special_items = gSpecialItems;
                             /* BUG: > in both tests: a hero with exactly the price cannot buy. */
                             if (special_items[SPECIAL_ITEM_PREMIUM_NANOTECH] == 0) {
@@ -1655,7 +1655,7 @@ void nanotech_upgrade_vendor_update(Moby *m) {
             if (orxon_game_mode != GAME_MODE_CUTSCENE) {
                 memcard_Save(0, -1);
                 queue_dialogue_message(nanotech_text(), -1);
-                dialogue_message_duration = 180;
+                orxon_banner_frames_left = 180;
                 vars->wait_timer = scale_ticks(240);
                 moby->state = NANOTECH_SELLS;
             }
@@ -1665,7 +1665,7 @@ void nanotech_upgrade_vendor_update(Moby *m) {
 
 /* ---- Hints */
 
-/* Vars of the moby with the hints. Cuboids are places in l10_cuboids, mobys places in orxon_mobys. */
+/* Vars of the moby with the hints. Cuboids are places in orxon_cuboids, mobys places in orxon_mobys. */
 typedef struct OrxonHintVars {
     s32 tiptoe_cuboid; /* 0x00 */
     s32 nanotech_cuboid; /* 0x04 */
@@ -1684,10 +1684,10 @@ typedef struct OrxonHintVars {
 #define HERO_IS_CALM \
     ((unsigned int)g_hero.state.control_mode <= HERO_MODE_RUN || g_hero.state.control_mode == HERO_MODE_NO_CONTROL)
 
-extern Moby *l10_conditional_help_moby_list_head MACRO_ADDR; /* the mobys to update, by Moby.next */
+extern Moby *orxon_updated_mobys MACRO_ADDR; /* the mobys to update, by Moby.next */
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int hero_is_at_sniper_place SDATA(hero_at_screamer_skill_point);
-extern unsigned char race_gates_base[]; /* 21 after items_acquired */
+extern unsigned char items_acquired_from_21[]; /* 21 after items_acquired */
 
 /* The Helpdesk hints of Orxon: tiptoe past sleeping enemies, the two Nanotechs, Magneboots are too small for Clank,
    the Devastator against saucers, and how Gadgebots use ports and devices. It also keeps note of whether the hero
@@ -1724,8 +1724,8 @@ void help_hints_update_l10(Moby *m) {
                     }
                 }
             }
-            if (orxon_game_mode == GAME_MODE_PLAY && race_gates_base[ITEM_MAGNEBOOTS - 21] != 0 && HINT_CAN_SHOW &&
-                help_records[HELP_RECORD_MAGNEBOOTS_TOO_SMALL].count == 0) {
+            if (orxon_game_mode == GAME_MODE_PLAY && items_acquired_from_21[ITEM_MAGNEBOOTS - 21] != 0 &&
+                HINT_CAN_SHOW && help_records[HELP_RECORD_MAGNEBOOTS_TOO_SMALL].count == 0) {
                 help_request(HELP_MAGNEBOOTS_TOO_SMALL, HELP_RECORD_MAGNEBOOTS_TOO_SMALL);
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->saucers_cuboid) != 0 && HERO_IS_CALM &&
@@ -1734,7 +1734,7 @@ void help_hints_update_l10(Moby *m) {
                 help_request(HELP_DEVASTATOR_FOR_SAUCERS, HELP_RECORD_DEVASTATOR_FOR_SAUCERS);
             }
             has_gadgebot = 0;
-            for (moby = l10_conditional_help_moby_list_head; moby != 0; moby = moby->next) {
+            for (moby = orxon_updated_mobys; moby != 0; moby = moby->next) {
                 if (moby->oclass == MOBY_CLASS_GADGEBOT_857 && moby->state != GADGEBOT_IS_AWAY) {
                     has_gadgebot = 1;
                 }
@@ -1763,8 +1763,8 @@ void help_hints_update_l10(Moby *m) {
             if (orxon_mobys[vars->bot_device_door].state == LAB_DOOR_IS_OPEN) {
                 break;
             }
-            /* Not at the first time, only when they come back: 18 seconds after last_time, which counts in units of 10
-               seconds and is set again while they stay here. */
+            /* Not at the first time, only when they come back after 8 to 18 seconds at 60 Hz: last_time counts in units
+               of 10 seconds and is set again while they stay here. */
             if (help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE_ORXON].count != 0) {
                 since = scale_ticks(gameplay_event_frame_count) -
                         help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE_ORXON].last_time * USAGE_TIME_UNIT;
@@ -1794,7 +1794,7 @@ void help_hints_update_l10(Moby *m) {
     }
 }
 
-extern CheckpointState l10_save_state; /* checkpoint_level_state of the level */
+extern CheckpointState orxon_checkpoint_level_state; /* checkpoint_level_state of the level */
 
 /* The word with the bit of a moby among those that are gone for good, and whether that bit is set */
 #define IS_KILLED(id) ((KILLED_WORD(id) >> ((id) & 0x1F)) & 1)
@@ -1856,7 +1856,7 @@ starts: {
     int signed_id; /* KEPT: the same number twice */
     id = moby->save_id;
     signed_id = (short)id;
-    if (l10_save_state.mobys.killed[(short)id] != 0 ||
+    if (orxon_checkpoint_level_state.mobys.killed[(short)id] != 0 ||
         ((*(int *)((char *)&level_moby_killed + ((signed_id >> 5) * 4 + (g_current_level_index << 8))) >> (id & 31)) &
          1) != 0) {
         moby->state = GUN_IS_DONE;
@@ -1879,7 +1879,7 @@ fires: {
     Moby *third;
     id = moby->save_id;
     signed_id = (short)id;
-    if (l10_save_state.mobys.killed[(short)id] != 0 ||
+    if (orxon_checkpoint_level_state.mobys.killed[(short)id] != 0 ||
         ((*(int *)((char *)&level_moby_killed + ((signed_id >> 5) * 4 + (g_current_level_index << 8))) >> (id & 31)) &
          1) != 0) {
         moby->state = GUN_IS_DONE;
@@ -1993,7 +1993,7 @@ deletes_left:
                      (((int)((unsigned int)id << 16) >> 21) * 4 + (g_current_level_index << 8)));
     *killed |= 1 << (id & 31);
     id = moby->save_id;
-    orxon_moby_killed[(int)((unsigned int)id << 16) >> 21] |= 1 << (id & 31);
+    orxon_session_moby_killed[(int)((unsigned int)id << 16) >> 21] |= 1 << (id & 31);
     return;
 }
 }
@@ -2035,7 +2035,8 @@ void gate_1_update(Moby *moby) {
             moby->update_dist = 255;
             if (hero_vehicle_mode == HERO_AS_RATCHET) {
                 id = moby->save_id;
-                if (l10_save_state.mobys.killed[(short)id] == 0 && ((LEVEL_KILLED(id) >> (id & 31)) & 1) == 0) {
+                if (orxon_checkpoint_level_state.mobys.killed[(short)id] == 0 &&
+                    ((LEVEL_KILLED(id) >> (id & 31)) & 1) == 0) {
                     vars->closed_angle = moby->rot.y;
                     moby->state = PART_GATE_IS_SHUT;
                     return;
@@ -2049,7 +2050,8 @@ void gate_1_update(Moby *moby) {
                 goto open;
             }
             id = moby->save_id;
-            if (l10_save_state.mobys.killed[(short)id] != 0 || ((LEVEL_KILLED(id) >> (id & 31)) & 1) != 0) {
+            if (orxon_checkpoint_level_state.mobys.killed[(short)id] != 0 ||
+                ((LEVEL_KILLED(id) >> (id & 31)) & 1) != 0) {
             open:
                 moby->rot.y = FastAddRots(moby->rot.y, -SWING_GATE_ANGLE);
                 moby->state = PART_GATE_IS_OPEN;
@@ -2064,15 +2066,15 @@ void gate_1_update(Moby *moby) {
             id = moby->save_id;
             LEVEL_KILLED(id) |= 1 << (id & 31);
             id = moby->save_id;
-            orxon_moby_killed[(short)id >> 5] |= 1 << (id & 31);
+            orxon_session_moby_killed[(short)id >> 5] |= 1 << (id & 31);
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->cuboid)) {
                 start_path_camera(vars->camera);
             }
-            vars->timer = truncate_float_to_s32(scale_by_frame_scale_sq(PART_GATE_TIME));
+            vars->timer = truncate_float_to_s32(scale_frames(PART_GATE_TIME));
             moby->state = PART_GATE_OPENS;
             return;
         case PART_GATE_OPENS:
-            moby->rot.y = FastAddRots(moby->rot.y, -SWING_GATE_ANGLE / scale_by_frame_scale_sq(PART_GATE_TIME));
+            moby->rot.y = FastAddRots(moby->rot.y, -SWING_GATE_ANGLE / scale_frames(PART_GATE_TIME));
             if (fast_dec_timer(&vars->timer)) {
                 moby->state = PART_GATE_IS_OPEN;
             }
@@ -2083,7 +2085,7 @@ void gate_1_update(Moby *moby) {
                 return;
             }
             id = moby->save_id;
-            if (l10_save_state.mobys.killed[(short)id] != 0) {
+            if (orxon_checkpoint_level_state.mobys.killed[(short)id] != 0) {
                 return;
             }
             if ((((LEVEL_KILLED(id) >> (id & 31)) ^ 1) & 1) == 0) { /* KEPT: the bit is set */
@@ -2124,7 +2126,8 @@ void gate_2_update(Moby *m) {
         case PART_GATE_STARTS:
             m->update_dist = 255;
             vars->closed = (*(Vec4A *)&m->pos);
-            if (hero_vehicle_mode != HERO_AS_RATCHET || l10_save_state.mobys.killed[(short)m->save_id] != 0 ||
+            if (hero_vehicle_mode != HERO_AS_RATCHET ||
+                orxon_checkpoint_level_state.mobys.killed[(short)m->save_id] != 0 ||
                 ((*(int *)(KILLED_BASE + KILLED_WORD_OF(m)) >> (m->save_id & 0x1F)) & 1) != 0) {
                 way[0] = FastCos(FastAddRots(m->rot.z, DEG(180))) * LIFT_GATE_WAY;
                 way[1] = FastSin(FastAddRots(m->rot.z, DEG(180))) * LIFT_GATE_WAY;
@@ -2141,7 +2144,8 @@ void gate_2_update(Moby *m) {
             break;
         case PART_GATE_IS_SHUT: {
             unsigned char *killed;
-            if (hero_vehicle_mode != HERO_AS_RATCHET || l10_save_state.mobys.killed[(short)m->save_id] != 0 ||
+            if (hero_vehicle_mode != HERO_AS_RATCHET ||
+                orxon_checkpoint_level_state.mobys.killed[(short)m->save_id] != 0 ||
                 ((*(int *)((killed = KILLED_BASE) + KILLED_WORD_OF(m)) >> (m->save_id & 0x1F)) & 1) != 0) {
                 /* BUG: open now, but it is put at the place where it is shut. */
                 (*(Vec4A *)&m->pos) = vars->closed;
@@ -2155,22 +2159,22 @@ void gate_2_update(Moby *m) {
                 }
                 /* KEPT: `state` is 1 here. */
                 *(int *)(killed + KILLED_WORD_OF(m)) |= state << (m->save_id & 0x1F);
-                orxon_moby_killed[(short)m->save_id >> 5] |= state << (m->save_id & 0x1F);
+                orxon_session_moby_killed[(short)m->save_id >> 5] |= state << (m->save_id & 0x1F);
                 if (vars->camera > 0) {
                     start_path_camera(vars->camera);
                 }
-                vars->timer = truncate_float_to_s32(scale_by_frame_scale_sq(PART_GATE_TIME));
+                vars->timer = truncate_float_to_s32(scale_frames(PART_GATE_TIME));
                 m->state = PART_GATE_OPENS;
             }
             break;
         }
         case PART_GATE_OPENS:
             way[0] = FastCos(FastAddRots(m->rot.z, DEG(180))) * LIFT_GATE_WAY *
-                     IntToFloat(truncate_float_to_s32(scale_by_frame_scale_sq(PART_GATE_TIME)) - vars->timer) /
-                     scale_by_frame_scale_sq(PART_GATE_TIME);
+                     IntToFloat(truncate_float_to_s32(scale_frames(PART_GATE_TIME)) - vars->timer) /
+                     scale_frames(PART_GATE_TIME);
             way[1] = FastSin(FastAddRots(m->rot.z, DEG(180))) * LIFT_GATE_WAY *
-                     IntToFloat(truncate_float_to_s32(scale_by_frame_scale_sq(PART_GATE_TIME)) - vars->timer) /
-                     scale_by_frame_scale_sq(PART_GATE_TIME);
+                     IntToFloat(truncate_float_to_s32(scale_frames(PART_GATE_TIME)) - vars->timer) /
+                     scale_frames(PART_GATE_TIME);
             way[2] = 0.0f;
             FastVecAdd(&pos, &vars->closed, way);
             (*(Vec4A *)&m->pos) = pos;
@@ -2180,7 +2184,8 @@ void gate_2_update(Moby *m) {
             break;
         case PART_GATE_IS_OPEN:
             /* Shut again when it was open only for Clank and the player is Ratchet now. */
-            if (hero_vehicle_mode == HERO_AS_RATCHET && l10_save_state.mobys.killed[(short)m->save_id] == 0 &&
+            if (hero_vehicle_mode == HERO_AS_RATCHET &&
+                orxon_checkpoint_level_state.mobys.killed[(short)m->save_id] == 0 &&
                 (((*(int *)(KILLED_BASE + KILLED_WORD_OF(m)) >> (m->save_id & 0x1F)) ^ 1) & 1)) {
                 (*(Vec4A *)&m->pos) = vars->closed;
                 m->state = PART_GATE_STARTS;
@@ -2194,7 +2199,7 @@ void gate_2_update(Moby *m) {
 /* Vars of an emitter: one source at the moby, or one at each point of a path */
 typedef struct EmitterVars {
     s32 sort; /* 0x00 enum EmitterSort */
-    s32 path; /* 0x04 place in l10_paths, -1: at the moby */
+    s32 path; /* 0x04 place in orxon_paths, -1: at the moby */
     s16 timers[32]; /* 0x08 of each source: frames until the next particle */
     s16 bursts[32]; /* 0x48 of each source: frames that are left of a burst; below 0 of a pause */
     f32 ground_height; /* 0x88 the z of the ground below the moby, for drips. For a path it is in w of its points. */
@@ -2209,7 +2214,8 @@ enum EmitterState { EMITTER_STARTS = 0, EMITTER_SPARKS = 1, EMITTER_DRIPS = 2, E
 
 extern void emit_burst_spark_particle(void *, short *, short *);
 /* KEPT: emit_falling_drip_particle with the height first; the order shows in the code. */
-extern void emit_drip(float height, void *pos, short *timer, short *burst) __asm__("func_L10_002EBDC8");
+extern void emit_falling_drip_particle_v(float height, void *pos, short *timer,
+                                         short *burst) __asm__("func_L10_002EBDC8");
 extern void emit_timed_smoke_particle(void *, short *);
 
 /* Sparks, drips or smoke, from one place or from up to 32 points of a path. For drips it first finds the ground below
@@ -2224,7 +2230,7 @@ void configurable_particle_emitter_update(Moby *m) {
                     break;
                 case EMITS_DRIPS:
                     if (vars->path != -1) {
-                        LevelPath *path = l10_paths[vars->path];
+                        LevelPath *path = orxon_paths[vars->path];
                         Vec4A *point = path->points;
                         int count = path->count;
                         if (count > EMITTER_MAX_SOURCES) {
@@ -2253,7 +2259,7 @@ void configurable_particle_emitter_update(Moby *m) {
             if (vars->path == -1) {
                 emit_burst_spark_particle(&m->pos, &vars->timers[0], &vars->bursts[0]);
             } else {
-                LevelPath *path = l10_paths[vars->path];
+                LevelPath *path = orxon_paths[vars->path];
                 int count = path->count;
                 if (count > EMITTER_MAX_SOURCES) {
                     count = EMITTER_MAX_SOURCES;
@@ -2275,9 +2281,9 @@ void configurable_particle_emitter_update(Moby *m) {
             break;
         case EMITTER_DRIPS:
             if (vars->path == -1) {
-                emit_drip(vars->ground_height, &m->pos, &vars->timers[0], &vars->bursts[0]);
+                emit_falling_drip_particle_v(vars->ground_height, &m->pos, &vars->timers[0], &vars->bursts[0]);
             } else {
-                LevelPath *path = l10_paths[vars->path];
+                LevelPath *path = orxon_paths[vars->path];
                 int count = path->count;
                 if (count > EMITTER_MAX_SOURCES) {
                     count = EMITTER_MAX_SOURCES;
@@ -2289,7 +2295,7 @@ void configurable_particle_emitter_update(Moby *m) {
                     Vec4A *point = path->points;
                     int left = count;
                     do {
-                        emit_drip(*height, point, timer, burst);
+                        emit_falling_drip_particle_v(*height, point, timer, burst);
                         height += 4;
                         ++burst;
                         ++timer;
@@ -2303,7 +2309,7 @@ void configurable_particle_emitter_update(Moby *m) {
             if (vars->path == -1) {
                 emit_timed_smoke_particle(&m->pos, &vars->timers[0]);
             } else {
-                LevelPath *path = l10_paths[vars->path];
+                LevelPath *path = orxon_paths[vars->path];
                 int count = path->count;
                 if (count > EMITTER_MAX_SOURCES) {
                     count = EMITTER_MAX_SOURCES;
@@ -2326,21 +2332,17 @@ void configurable_particle_emitter_update(Moby *m) {
 
 
 /* The sparks. Speeds and the spread are per second, times and pauses in frames; the two colours of a pair are mixed. */
-extern float spark_start_speed_z SDATA(burst_spark_vertical_vector_z_scale_gp),
-    spark_spread SDATA(burst_spark_random_vector_radius_scale_gp),
-    spark_end_speed_z SDATA(burst_spark_random_vector_z_bias_scale_gp),
-    spark_start_size_min SDATA(burst_spark_vertical_vector_fourth_component_min_gp),
-    spark_start_size_max SDATA(burst_spark_vertical_vector_fourth_component_max_gp),
-    spark_end_size_min SDATA(burst_spark_random_vector_fourth_component_min_gp),
-    spark_end_size_max SDATA(burst_spark_random_vector_fourth_component_max_gp),
-    spark_time_spread SDATA(orxon_spark_time_spread);
+extern float spark_start_speed_z SDATA(orxon_spark_start_rise_speed_gp),
+    spark_spread SDATA(orxon_spark_end_spread_speed_gp), spark_end_speed_z SDATA(orxon_spark_end_rise_speed_gp),
+    spark_start_size_min SDATA(orxon_spark_start_size_min_gp),
+    spark_start_size_max SDATA(orxon_spark_start_size_max_gp), spark_end_size_min SDATA(orxon_spark_end_size_min_gp),
+    spark_end_size_max SDATA(orxon_spark_end_size_max_gp), spark_time_spread SDATA(orxon_spark_time_spread);
 extern int spark_pause_min SDATA(orxon_spark_pause_ticks_min), spark_pause_max SDATA(orxon_spark_pause_ticks_max),
     spark_burst_min SDATA(orxon_spark_burst_ticks_min), spark_burst_max SDATA(orxon_spark_burst_ticks_max),
-    spark_in_time SDATA(orxon_spark_time1), spark_mid_time SDATA(orxon_spark_time2),
-    spark_out_time SDATA(orxon_spark_time3), spark_start_color_a SDATA(l10_burst_spark_initial_color_from),
-    spark_start_color_b SDATA(l10_burst_spark_initial_color_to),
-    spark_end_color_a SDATA(l10_burst_spark_second_color_from),
-    spark_end_color_b SDATA(l10_burst_spark_second_color_to), spark_interval_min SDATA(orxon_spark_interval_min),
+    spark_in_time SDATA(orxon_spark_in_ticks), spark_mid_time SDATA(orxon_spark_mid_ticks),
+    spark_out_time SDATA(orxon_spark_out_ticks), spark_start_color_a SDATA(orxon_spark_start_color_a),
+    spark_start_color_b SDATA(orxon_spark_start_color_b), spark_end_color_a SDATA(orxon_spark_end_color_a),
+    spark_end_color_b SDATA(orxon_spark_end_color_b), spark_interval_min SDATA(orxon_spark_interval_min),
     spark_interval_max SDATA(orxon_spark_interval_max);
 
 /* Sparks in bursts: `burst` counts up to 0 during a pause and then down through a burst, in which a spark comes each
@@ -2373,7 +2375,7 @@ void emit_burst_spark_particle(void *pos, short *timer, short *burst) {
     if (!FastDecTimer(timer)) {
         return;
     }
-    clear_u64_value(&velocity);
+    clear_vector(&velocity);
     velocity.z = spark_start_speed_z * g_frame_time;
     random_vector(&end_velocity, 0.0f, spark_spread * g_frame_time);
     end_velocity.z += spark_end_speed_z * g_frame_time;
@@ -2392,15 +2394,14 @@ void emit_burst_spark_particle(void *pos, short *timer, short *burst) {
 
 
 /* The smoke, with the same sort of numbers */
-extern float smoke_start_speed_z SDATA(orxon_smoke_start_speed_z), smoke_spread SDATA(orxon_smoke_jitter),
+extern float smoke_start_speed_z SDATA(orxon_smoke_start_speed_z), smoke_spread SDATA(orxon_smoke_end_spread_speed),
     smoke_end_speed_z SDATA(orxon_smoke_end_speed_z), smoke_start_size_min SDATA(orxon_smoke_start_size_min),
     smoke_start_size_max SDATA(orxon_smoke_start_size_max), smoke_end_size_min SDATA(orxon_smoke_end_size_min),
     smoke_end_size_max SDATA(orxon_smoke_end_size_max), smoke_time_spread SDATA(orxon_smoke_time_spread);
-extern int smoke_in_time SDATA(orxon_smoke_time1), smoke_mid_time SDATA(orxon_smoke_time2),
-    smoke_out_time SDATA(orxon_smoke_time3), smoke_start_color_a SDATA(l10_timed_spark_initial_color_from),
-    smoke_start_color_b SDATA(l10_timed_spark_initial_color_to),
-    smoke_end_color_a SDATA(l10_timed_spark_second_color_from),
-    smoke_end_color_b SDATA(l10_timed_spark_second_color_to), smoke_interval_min SDATA(orxon_smoke_interval_min),
+extern int smoke_in_time SDATA(orxon_smoke_in_ticks), smoke_mid_time SDATA(orxon_smoke_mid_ticks),
+    smoke_out_time SDATA(orxon_smoke_out_ticks), smoke_start_color_a SDATA(orxon_smoke_start_color_a),
+    smoke_start_color_b SDATA(orxon_smoke_start_color_b), smoke_end_color_a SDATA(orxon_smoke_end_color_a),
+    smoke_end_color_b SDATA(orxon_smoke_end_color_b), smoke_interval_min SDATA(orxon_smoke_interval_min),
     smoke_interval_max SDATA(orxon_smoke_interval_max);
 
 /* Smoke: one puff each time `timer` is over, within 32 of the camera, and less outside the view. */
@@ -2422,7 +2423,7 @@ void emit_timed_smoke_particle(void *pos, short *timer) {
     if (!FastDecTimer(timer)) {
         return;
     }
-    clear_u64_value(&velocity);
+    clear_vector(&velocity);
     velocity.z = smoke_start_speed_z * g_frame_time;
     random_vector(&end_velocity, 0.0f, smoke_spread * g_frame_time);
     end_velocity.z += smoke_end_speed_z * g_frame_time;
@@ -2440,26 +2441,17 @@ void emit_timed_smoke_particle(void *pos, short *timer) {
 }
 
 /* The drips */
-extern float drip_time_spread SDATA(height_adjusted_spark_frame_count_scale_spread_gp),
-    drip_gravity SDATA(height_adjusted_spark_vector_z_adjustment_scale_gp),
-    drip_fall_time_scale SDATA(height_adjusted_spark_height_derived_frame_count_scale_gp),
-    drip_spread SDATA(height_adjusted_spark_random_vector_radius_scale_gp),
-    drip_start_size_min SDATA(height_adjusted_spark_first_vector_fourth_component_min_gp),
-    drip_start_size_max SDATA(height_adjusted_spark_first_vector_fourth_component_max_gp),
-    drip_end_size_min SDATA(height_adjusted_spark_random_vector_fourth_component_min_gp),
-    drip_end_size_max SDATA(height_adjusted_spark_random_vector_fourth_component_max_gp);
-extern int drip_pause_min SDATA(height_adjusted_spark_pause_duration_min_gp),
-    drip_pause_max SDATA(height_adjusted_spark_pause_duration_max_gp), drip_burst_min SDATA(orxon_drip_burst_ticks_min),
-    drip_burst_max SDATA(height_adjusted_spark_active_duration_max_gp),
-    drip_in_time SDATA(height_adjusted_spark_base_frame_count_gp),
-    drip_out_time SDATA(height_adjusted_spark_base_third_frame_count_gp),
-    drip_start_color_a SDATA(l10_height_adjusted_spark_initial_color_from),
-    drip_start_color_b SDATA(l10_height_adjusted_spark_initial_color_to),
-    drip_end_color_a SDATA(l10_height_adjusted_spark_second_color_from),
-    drip_end_color_b SDATA(l10_height_adjusted_spark_second_color_to),
-    drip_texture SDATA(l10_height_adjusted_spark_lookup_index_and_flags),
-    drip_interval_min SDATA(height_adjusted_spark_timer_reset_min_gp),
-    drip_interval_max SDATA(height_adjusted_spark_timer_reset_max_gp);
+extern float drip_time_spread SDATA(orxon_drip_time_spread_gp), drip_gravity SDATA(orxon_drip_gravity_gp),
+    drip_fall_time_scale SDATA(orxon_drip_fall_time_scale_gp), drip_spread SDATA(orxon_drip_spread_speed_gp),
+    drip_start_size_min SDATA(orxon_drip_start_size_min_gp), drip_start_size_max SDATA(orxon_drip_start_size_max_gp),
+    drip_end_size_min SDATA(orxon_drip_end_size_min_gp), drip_end_size_max SDATA(orxon_drip_end_size_max_gp);
+extern int drip_pause_min SDATA(orxon_drip_pause_ticks_min_gp), drip_pause_max SDATA(orxon_drip_pause_ticks_max_gp),
+    drip_burst_min SDATA(orxon_drip_burst_ticks_min), drip_burst_max SDATA(orxon_drip_burst_ticks_max_gp),
+    drip_in_time SDATA(orxon_drip_in_ticks_gp), drip_out_time SDATA(orxon_drip_out_ticks_gp),
+    drip_start_color_a SDATA(orxon_drip_start_color_a), drip_start_color_b SDATA(orxon_drip_start_color_b),
+    drip_end_color_a SDATA(orxon_drip_end_color_a), drip_end_color_b SDATA(orxon_drip_end_color_b),
+    drip_texture SDATA(orxon_drip_texture), drip_interval_min SDATA(orxon_drip_interval_min_gp),
+    drip_interval_max SDATA(orxon_drip_interval_max_gp);
 
 /* Drips in bursts, as emit_burst_spark_particle. BUG: a drip lives as long as it takes to
    fall `height`, but the caller gives the z of the ground there, not how far it is below (assumed). */
@@ -2494,7 +2486,7 @@ void emit_falling_drip_particle(void *pos, short *timer, short *burst, float hei
     out_time = truncate_float_to_s32((float)drip_out_time * scale);
     fall_time = truncate_float_to_s32(square_root((height + height) / (drip_gravity * g_frame_time_sq)) *
                                       drip_fall_time_scale * scale);
-    clear_u64_value(&velocity);
+    clear_vector(&velocity);
     random_vector(&end_velocity, 0.0f, drip_spread * g_frame_time);
     end_velocity.z -= drip_gravity * g_frame_time_sq * (float)fall_time;
     velocity.w = random_float_between(drip_start_size_min, drip_start_size_max);
@@ -2507,7 +2499,7 @@ void emit_falling_drip_particle(void *pos, short *timer, short *burst, float hei
 }
 /* ---- Small things */
 
-extern CutsceneState l10_level_mode_dispatch_data;
+extern CutsceneState orxon_cutscene_state;
 
 /* Effects of the cutscenes of Orxon: sparks around the Infobot in scenes 3, 5, 6 and 7. */
 void infobot_sparks_update_l10(Moby *m) {
@@ -2518,9 +2510,9 @@ void infobot_sparks_update_l10(Moby *m) {
             break;
         case MOBY_RUNS:
             if (orxon_game_mode == GAME_MODE_CUTSCENE) {
-                if (l10_level_mode_dispatch_data.scene == 3 || l10_level_mode_dispatch_data.scene == 5 ||
-                    l10_level_mode_dispatch_data.scene == 6 || l10_level_mode_dispatch_data.scene == 7) {
-                    int scene = l10_level_mode_dispatch_data.scene;
+                if (orxon_cutscene_state.scene == 3 || orxon_cutscene_state.scene == 5 ||
+                    orxon_cutscene_state.scene == 6 || orxon_cutscene_state.scene == 7) {
+                    int scene = orxon_cutscene_state.scene;
                     int actor; /* which one is the Infobot */
                     actor = 0;
                     if (scene == 3) {
@@ -2530,7 +2522,7 @@ void infobot_sparks_update_l10(Moby *m) {
                     } else if (scene == 7) {
                         actor = 3;
                     }
-                    spawn_infobot_glow(l10_level_mode_dispatch_data.mobys[actor]);
+                    spawn_infobot_glow(orxon_cutscene_state.mobys[actor]);
                 }
             }
             break;
@@ -2544,7 +2536,7 @@ enum PropState { PROP_STARTS = 0, PROP_STANDS = 1, PROP_BREAKS = 2 };
 #define BROKEN_PROP_CLASS 1857
 #define BROKEN_WALL_TOP_CLASS 1921
 
-/* Something that breaks into pieces at the first hit: a sound, bolts, twelve pieces. */
+/* Something that breaks into pieces at the first hit: a sound, bolts, up to twelve pieces. */
 void shattering_prop_update_l10(Moby *m) {
     int is_hit = 0;
     HitMessage *hit = MobyGetHitMessage(m, HIT_FROM_MOBY, 0);
@@ -2606,7 +2598,7 @@ Moby *spawn_destruction_replacement_moby(Moby *wall) {
         *(int *)&moby->rot.x = 0;
         *(int *)&moby->rot.y = 0;
         moby->rot.z = wall->rot.z;
-        moby->spawn_frame = wall->spawn_frame; /* the light on it */
+        moby->light = wall->light;
         qcopy(&moby->pos, &wall->pos);
         moby->pos.z = 59.0f;
         moby_build_matrix(moby);

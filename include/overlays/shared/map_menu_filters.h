@@ -7,6 +7,6 @@
 
 extern int ensure_menu_cache_entry(int);
 extern void map_world_to_uv(float, float, void *, void *, int);
-extern void store_current_level_table_value(int, int);
+extern void set_map_point_moby(int, int);
 
 #endif /* OVERLAYS_SHARED_MAP_MENU_FILTERS_H */

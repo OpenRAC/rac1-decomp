@@ -106,7 +106,7 @@ extern s32 g_current_level_index MACRO_ADDR;
 #define ORBIT_BLEND_FRAMES 40
 
 /* Makes next_camera the current one. How the view gets there comes from what the old camera asked for
-   (transition_state) or else from the new one's row (info->blend_kind); without either it is a cut. Level copy of
+   (transition_state) and from the new one's row (info->blend_kind); without either it is a cut. Level copy of
    switch_active_camera_record. Adapted from Lombyte's project (GPL-3.0) for PAL: src/textbin/fun_001ebf10.c,
    switch_active_camera_record. */
 void SwitchCamera(Camera *next_camera) {
@@ -216,6 +216,10 @@ void SwitchCamera(Camera *next_camera) {
     previous_position[2] = position->z;
 }
 
+/* Calls the exit hook of a camera's type, as Camera_Exit does in the main program. It differs from the level's
+   Camera_runSetupToNewCam only in the offset of the hook, so the two have one symbol. */
+#define Camera_ExitLvl Camera_runSetupToNewCam
+
 /* Picks this frame's camera from the slots, switches to it if it changed, and updates it. Level copy of
    UpdateAllCameras. */
 int UpdateAllCamerasLvl(void) {
@@ -226,8 +230,7 @@ int UpdateAllCamerasLvl(void) {
     float *pos;
     float *prev_pos;
 
-    /* This runs the exit hook: in level code the two hook wrappers share one name (docs/game/camera.md, section 1). */
-    Camera_runSetupToNewCam(best);
+    Camera_ExitLvl(best);
     /* Each winner has to be beaten by the next one, so the slot order settles ties. */
     for (i = 0; i < CAMERA_SLOT_COUNT; i++) {
         if (level_camera_present_flags[i] != 0) {
@@ -410,7 +413,7 @@ void Camera_PickCollisionMasksLvl(void) {
 INCLUDE_ASM("asm/overlays", func_L00_001ED380);
 INCLUDE_ASM("asm/overlays", func_L00_001ED3D4);
 extern int level_game_mode MACRO_ADDR;
-extern int vendor_menu_field_40;
+extern int vendor_menu_is_portable;
 extern unsigned char gCheats[] MACRO_ADDR;
 
 /* The whole camera update, once per frame: the hero's movement (update_camera_tracking_state), the cameras, a running
@@ -424,7 +427,7 @@ void Camera_UpdateFrame(void) {
     /* With the vendor open the camera changes with a cut, and when it was opened with the PDA it does not move at
        all. */
     if (level_game_mode == GAME_MODE_VENDOR) {
-        if (vendor_menu_field_40 != 0) {
+        if (vendor_menu_is_portable != 0) {
             return;
         }
         {
@@ -547,7 +550,7 @@ int compute_spherical_offset_from_positions(float *polar, float *pos, float *ori
 extern void FastVecSub_3(float *, float *, float *) __asm__("func_001F9BF0");
 
 extern int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
-extern AlignedVec coll_hit_position;
+extern AlignedVec level_coll_resolved_pos;
 extern int gCamSphereMaskLvl SDATA(gCamSphereMaskLvl);
 
 /* Moves the view from its last position to pos in steps of 0.9 times the radius, so that a sphere of that size cannot
@@ -579,7 +582,7 @@ void resolve_camera_movement_collisions(float *pos, float radius) {
     divide_vector_xyz(step, step, IntToFloat(steps));
     qcopy(pos, start);
     for (i = 0; i < steps; i++) {
-        pushed = coll_hit_position;
+        pushed = level_coll_resolved_pos;
         FastVecAdd(pos, pos, step);
         hero = &g_hero;
         /* Each hit pushes the sphere out, which can push it into another wall; six tries at most. */

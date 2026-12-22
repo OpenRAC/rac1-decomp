@@ -108,7 +108,7 @@ typedef struct HudIconAnim {
     s32 frame; /* 0x04 the frame that shows now */
     s16 x_offset; /* 0x08 added to the place of the picture */
     s16 y_offset;
-    s32 start; /* 0x0C level_frame_counter when it started */
+    s32 start; /* 0x0C level_frame_count when it started */
 } HudIconAnim;
 
 struct HudElement;

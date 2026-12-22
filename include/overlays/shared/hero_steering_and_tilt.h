@@ -6,7 +6,7 @@
 #include "common.h"
 
 extern void adjust_hero_pose_targets_from_motion(void);
-extern int allocate_hero_voice_for_entry(int, int);
+extern int play_hero_sound(int, int);
 extern void compute_hero_reference_tilt_rotation(void *, void *, float, float, float, void *);
 extern void compute_rotated_vector_angles(void *, void *);
 extern void emit_wrench_hit_sparks(int, int);

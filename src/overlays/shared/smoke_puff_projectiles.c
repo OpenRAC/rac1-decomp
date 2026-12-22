@@ -251,7 +251,7 @@ void *spawn_gun(void *owner, void *pos) {
         *(int *)&m->rot.x = 0;
         *(int *)&m->rot.y = 0;
         m->rot.z = ((Moby *)owner)->rot.z;
-        m->spawn_frame = ((Moby *)owner)->spawn_frame;
+        m->light = ((Moby *)owner)->light;
         qcopy(&m->pos, p);
         moby_build_matrix(m);
     }

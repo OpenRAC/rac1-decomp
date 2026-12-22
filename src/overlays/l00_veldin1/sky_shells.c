@@ -145,7 +145,7 @@ void apply_level_specific_cutscene_moby_effects(void) {
         smoker = cutscene_state.mobys[3];
         if (smoker != 0) {
             for (n = 0; n < 4; n++) {
-                clear_u64_value(velocity);
+                clear_vector(velocity);
                 moby_point_position(smoker, n % 2, pos);
                 yaw = random_angle_radians();
                 pitch = random_angle_radians();

@@ -7,16 +7,16 @@
 #include "asm_functions/shared_levels.h"
 
 /* The help message that shows for some time: its text id, the frames that are left, and its HUD element (-1 none). */
-extern int timed_hud_visible MACRO_ADDR;
-extern int timed_hud_frames_left MACRO_ADDR;
+extern int shown_help_message MACRO_ADDR;
+extern int help_message_frames_left MACRO_ADDR;
 extern int timed_hud_handle MACRO_ADDR;
 
 /* Takes the timed help message away if it is the one with this number. Returns 1 when it did. */
 int remove_help_message_for_selector(int message) {
-    if (timed_hud_visible == message) {
+    if (shown_help_message == message) {
         if (timed_hud_handle != -1) {
-            timed_hud_frames_left = 0;
-            timed_hud_visible = 0;
+            help_message_frames_left = 0;
+            shown_help_message = 0;
             remove_hud_item(timed_hud_handle);
             timed_hud_handle = -1;
             return 1;

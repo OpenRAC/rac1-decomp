@@ -25,7 +25,7 @@
 #include "asm_functions/executable.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "game/moby/mobyfunc.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "game/render/vuchain.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
@@ -59,7 +59,7 @@
 extern Hero g_hero;
 extern u8 hero_pos[]; /* g_hero.motion.pos */
 extern CameraSystem gCameraLvl;
-extern float g_debug_camera[]; /* gCameraLvl.pos */
+extern float level_camera_pos[]; /* gCameraLvl.pos */
 extern u32 pad_held[]; /* [0]: the buttons */
 extern MoveUsage item_usage[]; /* by ItemId */
 extern u8 hero_globals_base[] NOT_SDA; /* gold_weapon_purchased[ITEM_TESLA_CLAW] */
@@ -68,7 +68,7 @@ extern PointLight level_point_lights[];
 extern u8 gSkillPoints[];
 
 extern CollisionHit coll_hit_result;
-extern Vec4 collision_hit_point; /* coll_hit_result.point */
+extern Vec4 level_coll_hit_point; /* coll_hit_result.point */
 extern Vec4 coll_hit_normal; /* coll_hit_result.normal */
 extern Moby *g_coll_hit_moby; /* coll_hit_result.moby */
 
@@ -79,7 +79,8 @@ extern int g_current_level_index MACRO_ADDR;
 extern char veldin1_zero_vec[] MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
-extern void PartType53Spawn_v(void *, int, int, int, int, void *, float, float, float) __asm__("func_L00_00272F00");
+extern void spawn_flare_particle_v(void *, int, int, int, int, void *, float, float,
+                                   float) __asm__("func_L00_00272F00");
 
 #define HIT_MOBY ((Moby *)coll_hit_result.moby)
 
@@ -123,7 +124,7 @@ extern float tesla_beam_side_amplitude_phase_step SDATA(tesla_beam_side_amplitud
 extern int tesla_color SDATA(tesla_color);
 extern float tesla_spark_speed SDATA(tesla_spark_speed);
 
-extern void InitDirectionalHitQuery_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
+extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
 extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
 
 /* ---- Beam of the Tesla Claw ---- */
@@ -133,27 +134,27 @@ extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("fun
 #define HIT_FROM_TESLA (HIT_FROM_MOBY | HIT_ELECTRIC) /* HitInfo.flags of the beam */
 
 /* target_delta = the way from the camera to the target, over the ground. */
-#define AWAY_FROM_CAMERA(the_target)                               \
-    FastVecSub(&target_delta, &(the_target)->pos, g_debug_camera); \
-    target_delta.f[2] = 0.0f;                                      \
+#define AWAY_FROM_CAMERA(the_target)                                 \
+    FastVecSub(&target_delta, &(the_target)->pos, level_camera_pos); \
+    target_delta.f[2] = 0.0f;                                        \
     vec_scale_to_length(&target_delta, &target_delta, 1.0f);
 
 /* Hits a target and pushes it along target_delta. Then no new hit for five steps of
    ammo, one step if it had only 1 health. */
-#define HIT_TARGET(hit, the_target, wait)                                             \
-    target_delta.f[3] = HIT_PUSH_MARK;                                                \
-    InitDirectionalHitQuery_v(&(hit), m, HIT_FROM_TESLA, &target_delta, gold + 2.0f); \
-    (hit).kind = HIT_KIND_FIRE;                                                       \
-    (hit).strength = 3;                                                               \
-    (hit).source_class = m->oclass;                                                   \
-    record_moby_hit(the_target, &(hit));                                              \
-    {                                                                                 \
-        MobyTargetInfo *info;                                                         \
-        int ticks = 5;                                                                \
-        info = (MobyTargetInfo *)get_moby_target_info_lvl(the_target);                \
-        if (info && info->max_health == 1)                                            \
-            ticks = 1;                                                                \
-        wait = scale_ticks(ticks);                                                    \
+#define HIT_TARGET(hit, the_target, wait)                                         \
+    target_delta.f[3] = HIT_PUSH_MARK;                                            \
+    make_hit_descriptor_v(&(hit), m, HIT_FROM_TESLA, &target_delta, gold + 2.0f); \
+    (hit).kind = HIT_KIND_FIRE;                                                   \
+    (hit).strength = 3;                                                           \
+    (hit).source_class = m->oclass;                                               \
+    record_moby_hit(the_target, &(hit));                                          \
+    {                                                                             \
+        MobyTargetInfo *info;                                                     \
+        int ticks = 5;                                                            \
+        info = (MobyTargetInfo *)get_moby_target_info_lvl(the_target);            \
+        if (info && info->max_health == 1)                                        \
+            ticks = 1;                                                            \
+        wait = scale_ticks(ticks);                                                \
     }
 
 /* KEPT: a HitInfo without what comes after has_push. */
@@ -166,8 +167,8 @@ typedef struct TeslaHit {
     int has_push;
 } TeslaHit;
 
-/* KEPT: coll_hit_result.moby, as it is found from collision_hit_point. */
-#define BEFORE_HIT_POINT (*(int *)((char *)&collision_hit_point - 8))
+/* KEPT: coll_hit_result.moby, as it is found from level_coll_hit_point. */
+#define BEFORE_HIT_POINT (*(int *)((char *)&level_coll_hit_point - 8))
 
 /* KEPT: the height of the same point of the thinner beam, 20 points further. */
 #define SIDE_POINT_Z (*(float *)((char *)&beam[point] + 328))
@@ -282,7 +283,8 @@ void update_tesla_beam(Moby *m) {
             Moby_PlaySound(1, 0, m);
         }
     }
-    /* The beam must be long enough to go by the first one to the second one. */
+    /* The beam must be long enough to go by the first one to the second one. (With a first target from before, `best`
+       is `second` itself: then only the way from the claw to it counts.) */
     if (second && gold) {
         best_distance = fast_vec_dist(vars, &best->pos);
         if (best_distance < tesla_beam_length) {
@@ -312,8 +314,8 @@ void update_tesla_beam(Moby *m) {
     else
         tesla_color = 0x7F2020;
     /* What is at the claw itself is hit too. */
-    clear_u64_value(&camera_direction);
-    InitDirectionalHitQuery_v(&hit, m, HIT_FROM_TESLA, &camera_direction, gold + 2.0f);
+    clear_vector(&camera_direction);
+    make_hit_descriptor_v(&hit, m, HIT_FROM_TESLA, &camera_direction, gold + 2.0f);
     hit.kind = HIT_KIND_FIRE;
     hit.strength = 1;
     hit.source_class = m->oclass;
@@ -441,7 +443,7 @@ void update_tesla_beam(Moby *m) {
                                    COLL_BOTH_SIDES, m, 0);
         } else
             continue;
-        FastVecSub(&camera_direction, &beam[point], g_debug_camera);
+        FastVecSub(&camera_direction, &beam[point], level_camera_pos);
         camera_direction.f[2] = 0.0f;
         length = FastVecLength(&camera_direction);
         if (length == 0.0f)
@@ -467,11 +469,11 @@ void update_tesla_beam(Moby *m) {
                 }
             }
             if (hit_result) {
-                qcopy(&beam[point], &collision_hit_point);
+                qcopy(&beam[point], &level_coll_hit_point);
                 vars->point_count = point;
-                qcopy(&vars->end, &collision_hit_point);
+                qcopy(&vars->end, &level_coll_hit_point);
                 /* The level, or a moby that counts as such (assumed): the target is lost. */
-                if (!BEFORE_HIT_POINT || test_moby_linked_record_word8(BEFORE_HIT_POINT)) {
+                if (!BEFORE_HIT_POINT || moby_has_collision_triangles(BEFORE_HIT_POINT)) {
                     vars->target = 0;
                     vars->may_change = 0;
                 }
@@ -523,7 +525,7 @@ void update_tesla_beam(Moby *m) {
             FastVecAdd(&TESLA_ARCS[i][1], &effects.first.origin, &target_delta);
             sign = 1.0f;
             for (corner = 2; corner < 5; corner++) {
-                FastVecSub(&effects.first.hit0, &TESLA_ARCS[i][-1] + corner, g_debug_camera);
+                FastVecSub(&effects.first.hit0, &TESLA_ARCS[i][-1] + corner, level_camera_pos);
                 phase = random_float_between(DEG(10), DEG(55)) * sign;
                 sign = -sign;
                 rotate_vector_around_axis(&target_delta, &target_delta, &effects.first.hit0, phase);
@@ -551,7 +553,8 @@ void update_tesla_beam(Moby *m) {
             ((short *)&tesla_arc_alpha_0)[i] = truncate_float_to_s32((1.0f - distance) * 32.0f);
         }
     }
-    /* Sparks at the claw: a coloured one and a smaller white one, up and to the side; then one at the end. */
+    /* Sparks at the claw: a coloured one and a smaller white one, between 30 degrees up and 60 down, and to the side;
+       then one at the end. */
     angle = randf_sym(DEG(30), DEG(60));
     phase = random_float_between(-DEG(30), DEG(60));
     FastVecScale(&target_delta, &direction, tesla_spark_speed * frame_scale);
@@ -674,11 +677,11 @@ void draw_tesla_glow(Moby *m) {
     quad.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = GS_CLAMP_REPEAT;
-    FastVecSub(&view[3], g_debug_camera, pos);
+    FastVecSub(&view[3], level_camera_pos, pos);
     vec_scale_to_length(&view[3], &view[3], 0.3f);
     FastVecAdd(&view[3], &view[3], pos);
     view[3].f[3] = 1.0f;
-    FastVecSub(&view[0], g_debug_camera, &view[3]);
+    FastVecSub(&view[0], level_camera_pos, &view[3]);
     vec_scale_to_length(&view[0], &view[0], 1.0f);
     FastVecCross(&view[1], &view[0], &g_hero.gravity_dir);
     vec_scale_to_length(&view[1], &view[1], -1.0f);
@@ -730,7 +733,7 @@ Moby *spawn_trailing_flame(Moby *parent) {
         m->alpha = 80;
         m->state = 0;
         vars->parent = parent;
-        clear_u64_value(&m->rot);
+        clear_vector(&m->rot);
         *(MobyRow *)&m->rot_row0 = *(MobyRow *)&parent->rot_row0;
         *(MobyRow *)&m->rot_row1 = *(MobyRow *)&parent->rot_row1;
         *(MobyRow *)&m->rot_row2 = *(MobyRow *)&parent->rot_row2;
@@ -802,7 +805,7 @@ extern int walloper_fade_in_timer MACRO_ADDR;
 extern int walloper_fade_out_timer MACRO_ADDR;
 extern float walloper_brightness MACRO_ADDR;
 extern float walloper_arc_step SDATA(walloper_arc_step);
-extern float held_weapon_tesla_walloper_factor;
+extern float hero_joint_ease_11_scale;
 
 #define ARC(i) ((float (*)[4])(walloper_arc_points + (i) * WALLOPER_ARC_SIZE))
 
@@ -826,10 +829,10 @@ void walloper_update(Moby *m) {
     int n;
     int any;
 
-    /* Not in animation 130 of the hero. (What that is, is not known: nothing here starts it. Nor is it known who reads
-       the factor.) */
+    /* Not in animation 130 of the hero. (What that is, is not known: nothing here starts it.) The number is the
+       scale of record 11 of hero_joint_eases. */
     if (hero->moby->next_seq != 130) {
-        held_weapon_tesla_walloper_factor = 0.1f;
+        hero_joint_ease_11_scale = 0.1f;
     }
     switch (m->state) {
         case WALLOPER_STARTS:
@@ -900,7 +903,7 @@ void walloper_update(Moby *m) {
                 side = 1.0f;
                 for (k = 1; k < WALLOPER_ARC_POINTS; k++) {
                     float angle;
-                    FastVecSub(axis, walloper_arc_previous_points[i].point[k - 1], g_debug_camera);
+                    FastVecSub(axis, walloper_arc_previous_points[i].point[k - 1], level_camera_pos);
                     angle = random_float_between(DEG(10), DEG(45)) * side;
                     side = -side;
                     rotate_vector_around_axis(way, way, axis, angle);
@@ -931,7 +934,7 @@ void walloper_update(Moby *m) {
                 walloper_arc_alphas[i] = 0;
         }
     }
-    AddDrawCallback(draw_walloper_effect, m);
+    add_late_draw_callback(draw_walloper_effect, m);
 }
 
 extern float walloper_arc_outer_half_width SDATA(walloper_arc_outer_half_width);
@@ -1015,7 +1018,7 @@ void draw_walloper_glow(Moby *m) {
     quad.color[2] = color;
     quad.color[1] = color;
     quad.color[0] = color;
-    FastVecSub(way, g_debug_camera, pos);
+    FastVecSub(way, level_camera_pos, pos);
     vec_scale_to_length(to_camera, way, 1.0f);
     FastVecCross(view[1], to_camera, &g_hero.gravity_dir);
     vec_scale_to_length(view[1], view[1], -1.0f);
@@ -1040,7 +1043,7 @@ extern float morphoray_aim_angle SDATA(morphoray_aim_angle); /* degrees */
 
 /* Looks for the target of the Morph-o-Ray: the nearest creature that is close enough to the beam, which starts at
    `pos`; one right in front of the hero comes first. Turns `yaw` and `pitch` to it. Returns it, or 0. With a wall
-   between the hero and `pos` there is no target, and `pos` goes back to that wall. */
+   between the hero and `pos` there is no target. (The place on that wall only goes to a copy of `pos`.) */
 Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, float *pitch) {
     float start[4] __attribute__((aligned(16)));
     float end[4] __attribute__((aligned(16)));
@@ -1068,7 +1071,7 @@ Moby *select_morphoray_target_and_adjust_aim(Moby *m, float *pos, float *yaw, fl
     collision = coll_line(end, pos, COLL_NO_SHAPES | COLL_MOVES, blocker, 0);
     best[0] = 0;
     if (collision) {
-        qcopy(pos, &collision_hit_point);
+        qcopy(pos, &level_coll_hit_point);
         return 0;
     }
     i = 0;
@@ -1256,9 +1259,9 @@ void morphoray_update(Moby *m) {
                     if (vars->full_health <= 1.0f) {
                         vars->health_left = 0.0f;
                     }
-                    vars->meter =
-                        show_hud_element(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles, update_hud_bubbles,
-                                         draw_morphoray_hud_meter, &morphoray_meter, METER_FULL);
+                    vars->meter = show_hud_element(HUD_SLOT_AIR, HUD_ICON_MORPHORAY_METER, init_hud_bubbles,
+                                                   update_hud_bubbles_at_once, draw_morphoray_hud_meter,
+                                                   &morphoray_meter, METER_FULL);
                 }
             }
             {
@@ -1278,7 +1281,7 @@ void morphoray_update(Moby *m) {
             if (g_current_level_index == LEVEL_RILGAR && vars->target->oclass == MOBY_CLASS_EXTERMITANK &&
                 ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] == 0) {
                 ((SkillPoints *)gSkillPoints)->done[SKILL_POINT_CHICKEN_TANK] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
             spawn_morphoray_chicken(vars->target);
@@ -1430,18 +1433,19 @@ extern Vec4A morphoray_ring_vertices[RAY_NODES][RING_POINTS];
 extern void draw_morphoray_beam(Moby *);
 
 /* A spark at the end of one of the rails, half of the time: in its colour, and a smaller white one on top. */
-#define RAIL_SPARK(rail, color)                                                                                    \
-    if (random_integer_below(2) == 0) {                                                                            \
-        qcopy(&tmp, &(rail)[RAY_NODES - 1]);                                                                       \
-        PartType53Spawn_v(&tmp, scale_ticks(30), color, 0, sign, veldin1_zero_vec, size * 0.1f, size, 0.003f);     \
-        sign = -sign;                                                                                              \
-        PartType53Spawn_v(&tmp, scale_ticks(30), 0x7F7F7F7F, 1, sign, veldin1_zero_vec, size * 0.07f, size * 0.7f, \
-                          0.003f);                                                                                 \
+#define RAIL_SPARK(rail, color)                                                                                     \
+    if (random_integer_below(2) == 0) {                                                                             \
+        qcopy(&tmp, &(rail)[RAY_NODES - 1]);                                                                        \
+        spawn_flare_particle_v(&tmp, scale_ticks(30), color, 0, sign, veldin1_zero_vec, size * 0.1f, size, 0.003f); \
+        sign = -sign;                                                                                               \
+        spawn_flare_particle_v(&tmp, scale_ticks(30), 0x7F7F7F7F, 1, sign, veldin1_zero_vec, size * 0.07f,          \
+                               size * 0.7f, 0.003f);                                                                \
     }
 
 /* A frame of the beam of the Morph-o-Ray. Its nodes lag behind, the more the further they are from the weapon, and bend
    to the target; around each node goes a ring, which makes the tube, and on two sides of it the two rails, which turn.
-   Sparks fly from both ends, and now and then a pulse starts that flies along the beam and grows. */
+   Sparks fly from the weapon, others stay at the far end, and now and then a pulse starts that flies along the beam and
+   grows. */
 void update_morphoray_beam(Moby *m) {
     Vec4A aim;
     Vec4A old;
@@ -1482,7 +1486,7 @@ void update_morphoray_beam(Moby *m) {
     reach = morphoray_range;
     if (vars->target == 0) {
         if (coll_line(vars, &end, COLL_MOVES | COLL_BOTH_SIDES, g_hero.moby, 0) != 0) {
-            reach = vec_distance_xy(&collision_hit_point, vars);
+            reach = vec_distance_xy(&level_coll_hit_point, vars);
         }
     } else {
         reach = vec_distance_xy(&vars->target->pos, vars);
@@ -1546,7 +1550,7 @@ void update_morphoray_beam(Moby *m) {
             }
         }
     }
-    AddDrawCallback(draw_morphoray_beam, m);
+    add_late_draw_callback(draw_morphoray_beam, m);
     size = random_float_between(0.1f, 2.0f);
     sign = random_integer_below(2);
     if (sign == 0) {
@@ -1564,6 +1568,7 @@ void update_morphoray_beam(Moby *m) {
             SparkColors colors;
             Vec4A velocity;
             Vec4A up;
+            int life;
 
             colors = morphoray_spark_colors;
             color = colors.color[random_integer_below(5)];
@@ -1571,12 +1576,12 @@ void update_morphoray_beam(Moby *m) {
             rotate_vector_around_axis(&velocity, &way, &g_hero.gravity_dir, randf_sym(0.0f, morphoray_spark_spread));
             FastVecCross(&up, &way, &g_hero.gravity_dir);
             rotate_vector_around_axis(&velocity, &velocity, &up, w);
-            n = truncate_float_to_s32(reach * 1.2f / (morphoray_spark_speed * frame_scale));
+            life = truncate_float_to_s32(reach * 1.2f / (morphoray_spark_speed * frame_scale));
             if (vars->target != 0) {
-                n = n * 3;
+                life = life * 3;
             }
-            spawn_glow_around_moby_particle(&tmp, n, color, 0, sign, &velocity, vars->target, size * 0.1f, size);
-            spawn_glow_around_moby_particle(&tmp, n, 0x7F7F7F7F, 1, -sign, &velocity, vars->target, size * 0.07f,
+            spawn_glow_around_moby_particle(&tmp, life, color, 0, sign, &velocity, vars->target, size * 0.1f, size);
+            spawn_glow_around_moby_particle(&tmp, life, 0x7F7F7F7F, 1, -sign, &velocity, vars->target, size * 0.07f,
                                             size * 0.7f);
         }
     }
@@ -1671,7 +1676,7 @@ extern int morphoray_rail_a_color SDATA(morphoray_rail_a_color);
 extern int morphoray_rail_b_color SDATA(morphoray_rail_b_color);
 extern float morphoray_rail_scroll SDATA(morphoray_rail_scroll);
 extern float morphoray_rail_scroll_speed SDATA(morphoray_rail_scroll_speed);
-extern VecQuad morphoray_ring_vertices_base[][RING_POINTS]; /* KEPT: morphoray_ring_vertices[-1] */
+extern VecQuad morphoray_previous_ring_vertices[][RING_POINTS]; /* KEPT: morphoray_ring_vertices[-1] */
 void draw_morphoray_rail_v(void *, int, int, int, float, float, float, int) __asm__("func_L00_002BF380");
 void draw_morphoray_pulses(void *);
 void draw_morphoray_glow(Moby *);
@@ -1729,12 +1734,12 @@ void draw_morphoray_beam(Moby *m) {
         for (j = 0; j < RING_POINTS; j++) {
             qcopy(&quad.corner[0], &RING_VERTICES[i][j]);
             qcopy(&quad.corner[1], &RING_VERTICES[i][(j + 1) % RING_POINTS]);
-            qcopy(&quad.corner[2], &morphoray_ring_vertices_base[i][j]);
-            qcopy(&quad.corner[3], &morphoray_ring_vertices_base[i][(j + 1) % RING_POINTS]);
+            qcopy(&quad.corner[2], &morphoray_previous_ring_vertices[i][j]);
+            qcopy(&quad.corner[3], &morphoray_previous_ring_vertices[i][(j + 1) % RING_POINTS]);
             FastVecSub(&edge1, &quad.corner[0], &quad.corner[1]);
             FastVecSub(&edge2, &quad.corner[2], &quad.corner[1]);
             FastVecCross(&normal, &edge2, &edge1);
-            FastVecSub(&to_face, &quad.corner[1], g_debug_camera);
+            FastVecSub(&to_face, &quad.corner[1], level_camera_pos);
             if (FastVecDot(&normal, &to_face) >= 0.0f) {
                 v_a += morphoray_ring_v_step;
                 v_b += morphoray_ring_v_step;
@@ -1881,7 +1886,7 @@ void draw_morphoray_glow(Moby *m) {
     quad.uv[3][1] = 1.0f;
     vec_scale_to_length(&way, &m->rot_row1, morphoray_glow_offset);
     FastVecAdd(&view[3], &morphoray_nodes[0], &way);
-    FastVecSub(&way, g_debug_camera, &view[3]);
+    FastVecSub(&way, level_camera_pos, &view[3]);
     vec_scale_to_length(&view[0], &way, 1.0f);
     FastVecCross(&view[1], &view[0], &g_hero.gravity_dir);
     vec_scale_to_length(&view[1], &view[1], -1.0f);
@@ -2076,7 +2081,7 @@ Moby *select_doom_bot_target(Moby *m, float *pos, float *rot, Moby *unused, int 
     return best;
 }
 
-/* The two ends of a line for a test: from `side` metres off the middle, `distance` metres on. */
+/* The two ends of a line for a test: from `radius` metres off the middle to `range` metres off it. */
 #define PROBE_LINE(yaw)                 \
     qcopy(&from, pos);                  \
     from.f[1] += FastSin(yaw) * radius; \
@@ -2157,7 +2162,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
             return wanted;
         }
         best = wanted;
-        best_distance = fast_vec_dist(&from, &collision_hit_point);
+        best_distance = fast_vec_dist(&from, &level_coll_hit_point);
         best_off = 0.0f;
         if (*clear < best_distance) {
             *clear = best_distance;
@@ -2184,7 +2189,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
                 *clear = 100.0f;
                 return arc;
             }
-            distance = fast_vec_dist(&from, &collision_hit_point);
+            distance = fast_vec_dist(&from, &level_coll_hit_point);
             if (best_distance < distance) {
                 best = arc;
                 best_distance = distance;
@@ -2212,7 +2217,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     PROBE_SIDE_LINE
     if (coll_line(&from, &to, COLL_MOVES, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
-            distance = fast_vec_dist(&from, &collision_hit_point);
+            distance = fast_vec_dist(&from, &level_coll_hit_point);
             best = FastAddRots(best, (range - distance) * DEG(180) / (range * 3.0f));
         }
     }
@@ -2220,7 +2225,7 @@ f32 select_moby_heading_by_collision_probes(Moby *m, Vec4 *pos, f32 yaw, f32 arc
     PROBE_SIDE_LINE
     if (coll_line(&from, &to, COLL_MOVES, m, 0) != 0) {
         if (!IS_PREY(g_coll_hit_moby)) {
-            distance = fast_vec_dist(&from, &collision_hit_point);
+            distance = fast_vec_dist(&from, &level_coll_hit_point);
             best = FastSubRots(best, (range - distance) * DEG(180) / (range * 3.0f));
         }
     }

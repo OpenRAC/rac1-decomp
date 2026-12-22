@@ -239,7 +239,7 @@ extern u8 tty_receive_packet[];
 
 extern s32 sceDeci2Open();
 extern void sceTtyHandler();
-/* Opens the TTY DECI2 endpoint and initializes its uncached packet headers. */
+/* Opens the TTY DECI2 endpoint and fills in the header of the packet it sends, through its uncached address. */
 s32 sceTtyInit(void) {
     TtyHandlerState *state = &tty_info;
     struct TtyPacket *p;

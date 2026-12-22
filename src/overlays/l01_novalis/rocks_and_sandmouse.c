@@ -26,7 +26,9 @@
 #include "structs/moby.h"
 #include "structs/vector.h"
 #include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/move_control_and_clear_path.h"
@@ -48,6 +50,7 @@
 #include "game/system/memcard.h"
 #include "overlays/shared/mine_bomb_and_debris.h"
 #include "overlays/shared/crates_and_veldin_ship.h"
+#include "overlays/shared/twin_names.h"
 #include "overlays/shared/water_pool_and_sand_mouse.h"
 #include "overlays/shared/gold_bolts_and_teleporters.h"
 #include "asm_functions/level_01.h"
@@ -88,7 +91,7 @@
 
 extern char gSpecialItems[];
 extern Hero g_hero;
-extern char camera_pos[];
+extern char novalis_camera_pos[];
 extern f32 g_frame_time MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 extern unsigned char help_stats_base[]; /* for VIA_BASE */
@@ -209,7 +212,7 @@ void fan_update(Moby *moby) {
     hit.source = moby;
     hit.flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
     hit.damage = 0;
-    clear_u64_value(&hit);
+    clear_vector(&hit);
     hit.has_push = 0;
     coll_sphere_mobys_v(&moby->pos, COLL_BOTH_SIDES, moby, &hit, 1.2f);
     if (vars->wanted_speed == vars->speed) {
@@ -231,11 +234,11 @@ void fan_update(Moby *moby) {
 /* ---- Pieces of a bridge (709, 710, 711) ---- */
 
 extern s32 level_moby_killed[][64];
-extern s32 moby_killed[];
+extern s32 novalis_moby_killed[];
 extern LevelState novalis_checkpoint_level_state;
 extern PieceClasses l01_bridge_piece_debris_oclass_choices;
 
-/* The bit of a moby in level_moby_killed (for the save file) and in moby_killed (for this visit). */
+/* The bit of a moby in level_moby_killed (for the save file) and in novalis_moby_killed (for this visit). */
 #define KILLED_BIT(moby) (1 << ((moby)->save_id & 0x1F))
 
 /* A piece of the bridge that the jet (688) shoots down. Only an explosive shot (686) breaks it, into 20 pieces, and it
@@ -275,7 +278,7 @@ void bridge_piece_update(Moby *moby) {
                                 0.05f, 1.0f, 1.0f, 0.75f, 0);
         }
         level_moby_killed[g_current_level_index][(s16)moby->save_id >> 5] |= 1 << ((s16)moby->save_id & 0x1F);
-        moby_killed[(s16)moby->save_id >> 5] |= 1 << ((s16)moby->save_id & 0x1F);
+        novalis_moby_killed[(s16)moby->save_id >> 5] |= 1 << ((s16)moby->save_id & 0x1F);
         DeleteMoby(moby);
     } else {
         moby->hit_slot = MOBY_NO_HIT; /* no hit */
@@ -291,7 +294,7 @@ typedef struct BirdbotShotVars {
     s32 timer; /* 0x14 frames left */
 } BirdbotShotVars;
 
-/* A birdbot shoots: a small red shot from pos, with a red and an orange light on it. yaw and pitch are not used.
+/* A birdbot shoots: a small shot from pos, with a red and an orange light on it. yaw and pitch are not used.
    Returns 0 when there is no free moby.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l01/unclassified_002f9810.c, FUN_L01_002fa068. */
 char *spawn_birdbot_projectile(Moby *owner, void *pos, void *velocity, float yaw, float pitch, int life) {
@@ -358,7 +361,7 @@ void spawn_explosion_effects(void *owner, void *where, s32 sound, f32 scale, f32
     /* KEPT: pos and inner have to be used through pointers. */
     pos_ptr = &pos;
     pos = *(Vec4 *)where;
-    clear_u64_value(&velocity);
+    clear_vector(&velocity);
     inner_ptr = &inner;
     for (i = 2; i >= 0; i--) {
         speed = random_float_between(8.0f, 10.0f) * g_frame_time;
@@ -419,12 +422,13 @@ void birdbot_projectile_update(Moby *moby) {
     zero = 0.0f;
     one = 1.0f;
     ten = 10.0f;
-    ticks_10 = scale_by_frame_scale_sq(ten);
-    ticks_100 = scale_by_frame_scale_sq(ten);
-    ticks_100 = ticks_100 * scale_by_frame_scale_sq(ten);
+    ticks_10 = scale_frames(ten);
+    ticks_100 = scale_frames(ten);
+    ticks_100 = ticks_100 * scale_frames(ten);
     vars->velocity.f[2] -= (ticks_10 * zero + one) * 2.0f / ticks_100;
     FastVecAdd(pos, pos, &vars->velocity);
-    if (moby->pos.x < zero || moby->pos.y < zero || moby->pos.z < zero || vec_distance_xy(pos, camera_pos) > 64.0f) {
+    if (moby->pos.x < zero || moby->pos.y < zero || moby->pos.z < zero ||
+        vec_distance_xy(pos, novalis_camera_pos) > 64.0f) {
         DeleteMoby(moby);
         return;
     }
@@ -466,7 +470,7 @@ extern void spawn_debris_moby_r(void *, void *, unsigned int, float, int, float,
                                 int) __asm__("func_L01_002F9908");
 
 /* The wall that hides a cave. An explosion breaks it for good into 500 puffs of dust and 100 pieces of rock, and sets
-   special item 14: what looks at that is not known. */
+   SPECIAL_ITEM_NOVALIS_CAVE_OPEN: what looks at that is not known. */
 void destroyable_cave_wall_update(char *moby) {
     struct Moby *wall = (struct Moby *)moby;
     Vec4 dust_vel_or_classes;
@@ -552,9 +556,9 @@ void destroyable_cave_wall_update(char *moby) {
 
     *(int *)(VIA_BASE(level_moby_killed) + ((((short)wall->save_id) >> 5) * 4 + (g_current_level_index << 8))) |=
         KILLED_BIT(wall);
-    moby_killed[((short)wall->save_id) >> 5] |= KILLED_BIT(wall);
+    novalis_moby_killed[((short)wall->save_id) >> 5] |= KILLED_BIT(wall);
     items = gSpecialItems;
-    items[14] = 1; /* not known */
+    items[14] = 1; /* SPECIAL_ITEM_NOVALIS_CAVE_OPEN */
     DeleteMoby(wall);
 }
 
@@ -562,7 +566,7 @@ void destroyable_cave_wall_update(char *moby) {
 
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState novalis_cutscene_state;
-extern Manip novalis_big_head_cheat_manipulator;
+extern Manip novalis_big_head_manipulator;
 
 /* With the cheat for big heads the mayor of Novalis has one in the scenes too: 2.75 times its size. */
 void apply_cutscene_big_head_cheat(void) {
@@ -571,7 +575,7 @@ void apply_cutscene_big_head_cheat(void) {
         for (i = 0; i < novalis_cutscene_state.moby_count; i++) {
             Moby *moby = novalis_cutscene_state.mobys[i];
             if (moby->oclass == MOBY_CLASS_MAYOR_NOVALIS) {
-                Manip *manip = &novalis_big_head_cheat_manipulator;
+                Manip *manip = &novalis_big_head_manipulator;
                 if (manip->attached == 0) {
                     AttachManipulator(moby, 0, manip);
                     manip->scale.f[0] = 2.75f;
@@ -620,8 +624,8 @@ typedef struct AgnoggShipVars {
 extern Moby *novalis_mobys MACRO_ADDR;
 extern LevelCuboid *novalis_cuboids MACRO_ADDR; /* the boxes of the level, not only for cameras */
 extern LevelState novalis_current_level_state;
-extern unsigned char novalis_mission_group_state[] MACRO_ADDR;
-extern char novalis_saved_moby_bytes[];
+extern unsigned char novalis_mission_state_at_load[] MACRO_ADDR;
+extern char novalis_current_moby_states[];
 
 #define MISSION_STATE(mission) (VIA_BASE(saved_mission_state))[(mission) + (g_current_level_index << 4)]
 
@@ -683,8 +687,8 @@ void agnogg_ship_update(Moby *moby) {
                         trigger = (void *)novalis_mobys[vars->camera_trigger].pvars;
                         trigger->duration = scale_ticks(420);
                         novalis_mobys[vars->camera_trigger].command = CAMERA_TRIGGER_STARTS;
-                        clear_u64_value(&novalis_cuboids[trigger->camera_cuboid].rot);
-                        clear_u64_value(&trigger->camera_rot);
+                        clear_vector(&novalis_cuboids[trigger->camera_cuboid].rot);
+                        clear_vector(&trigger->camera_rot);
                         novalis_cuboids[trigger->camera_cuboid].rot.f[1] =
                             -fast_atan2(vec_distance_xy(&novalis_cuboids[trigger->camera_cuboid].pos, &moby->pos),
                                         moby->pos.z - novalis_cuboids[trigger->camera_cuboid].pos.f[2]);
@@ -794,7 +798,7 @@ void agnogg_ship_update(Moby *moby) {
                 novalis_current_level_state.collected[(*(short *)&novalis_mobys[vars->camera_trigger].save_id)] =
                     novalis_mobys[vars->camera_trigger].mission + 2;
                 if (novalis_mobys[vars->camera_trigger].mission == MISSION_NONE ||
-                    (novalis_mission_group_state[novalis_mobys[vars->camera_trigger].mission] != MISSION_DONE &&
+                    (novalis_mission_state_at_load[novalis_mobys[vars->camera_trigger].mission] != MISSION_DONE &&
                      MISSION_STATE(novalis_mobys[vars->camera_trigger].mission) == MISSION_DONE)) {
                     novalis_checkpoint_level_state.collected[(*(short *)&novalis_mobys[vars->camera_trigger].save_id)] =
                         novalis_mobys[vars->camera_trigger].mission + 2;
@@ -808,9 +812,9 @@ void agnogg_ship_update(Moby *moby) {
                     novalis_mobys[vars->bridge_halves[0]].command = BRIDGE_COMES_DOWN;
                     novalis_mobys[vars->bridge_halves[1]].command = BRIDGE_COMES_DOWN;
                     save_moby_bytes(&novalis_mobys[vars->bridge_halves[0]].command, 1,
-                                    &novalis_mobys[vars->bridge_halves[0]], 1, novalis_saved_moby_bytes);
+                                    &novalis_mobys[vars->bridge_halves[0]], 1, novalis_current_moby_states);
                     save_moby_bytes(&novalis_mobys[vars->bridge_halves[1]].command, 1,
-                                    &novalis_mobys[vars->bridge_halves[1]], 1, novalis_saved_moby_bytes);
+                                    &novalis_mobys[vars->bridge_halves[1]], 1, novalis_current_moby_states);
                 }
             }
             mission_set_done(moby->mission);
@@ -912,8 +916,8 @@ enum PoolState { POOL_STARTS = 0, POOL_RUNS = 1 };
 
 extern PoolTile pool_tiles[];
 extern WaterLook pool_layout;
-extern f32 pool_sun[]; /* the light of the level: [4], [5] tell where it comes from */
-extern u8 pool_tile_tex[]; /* four numbers for each tile (pool_bind_tile) */
+extern f32 novalis_directional_lights[]; /* the light of the level: [4], [5] tell where it comes from */
+extern u8 novalis_pool_tile_places[]; /* four numbers for each tile (pool_bind_tile) */
 extern s32 pool_first[]; /* for each group: its first tile, */
 extern s32 pool_count[]; /* how many tiles, */
 extern s32 pool_odds[]; /* and in how many frames each tile gets a wave, on average */
@@ -922,23 +926,23 @@ extern Vec4 pool_drips[]; /* five places at the ceiling where drops start */
 extern u8 pool_bubble_order[]; /* 0 to 19, first the even ones, then the odd ones */
 extern s32 novalis_frame_count MACRO_ADDR;
 extern s32 pool_drip_timer SDATA(pool_drip_timer); /* frames until the next drop */
-extern PoolTile *pool_draw_tiles MACRO_ADDR;
-extern u8 *pool_draw_tex MACRO_ADDR;
-extern s32 pool_draw_count MACRO_ADDR;
+extern PoolTile *novalis_pool_draw_tiles MACRO_ADDR;
+extern u8 *novalis_pool_draw_places MACRO_ADDR;
+extern s32 novalis_pool_draw_count MACRO_ADDR;
 
 extern char *pool_drip(void *position, float scale);
 
-extern u8 novalis_water_tint_r[4] MACRO_ADDR;
-extern u8 novalis_water_tint_g[4] MACRO_ADDR;
-extern u8 novalis_water_tint_b[4] MACRO_ADDR;
-extern u8 water_tint[4] MACRO_ADDR;
-extern u8 novalis_water_tint2_r[4] MACRO_ADDR;
-extern u8 novalis_water_tint2_g[4] MACRO_ADDR;
-extern u8 novalis_water_tint2_b[4] MACRO_ADDR;
-extern f32 novalis_water_ripple_params_0 MACRO_ADDR;
-extern f32 novalis_water_ripple_params_1 MACRO_ADDR;
-extern f32 novalis_water_ripple_params_2 MACRO_ADDR;
-extern f32 novalis_water_ripple_params_3 MACRO_ADDR;
+extern u8 novalis_underwater_screen_tint_r[4] MACRO_ADDR;
+extern u8 novalis_underwater_screen_tint_g[4] MACRO_ADDR;
+extern u8 novalis_underwater_screen_tint_b[4] MACRO_ADDR;
+extern u8 novalis_underwater_screen_tint_a[4] MACRO_ADDR;
+extern u8 novalis_water_fog_red[4] MACRO_ADDR;
+extern u8 novalis_water_fog_green[4] MACRO_ADDR;
+extern u8 novalis_water_fog_blue[4] MACRO_ADDR;
+extern f32 novalis_water_fog_near_dist MACRO_ADDR;
+extern f32 novalis_water_fog_far_dist MACRO_ADDR;
+extern f32 novalis_water_fog_near_intensity MACRO_ADDR;
+extern f32 novalis_water_fog_far_intensity MACRO_ADDR;
 
 /* All pools with waves, in one moby. The first frame sets up the tiles. Then it draws the groups whose cuboid the
    camera is in, with small waves at random places, and picks the colour of the water. Groups 0 and 6 are caves where
@@ -990,7 +994,7 @@ void pool_tiles_and_effects_update(Moby *moby) {
                 layout->unk_18 = 0.9f;
                 layout->wave_rate = 0.1f;
                 /* 45 degrees down. 1 / sqrt(3): meant to be of length 1, but it is less (assumed). */
-                heading = fast_atan2(pool_sun[4], pool_sun[5]);
+                heading = fast_atan2(novalis_directional_lights[4], novalis_directional_lights[5]);
                 layout->light_x = FastCos(heading) * 0.57735f;
                 layout->light_y = FastSin(heading) * 0.57735f;
                 layout->light_z = -0.57735f;
@@ -999,14 +1003,14 @@ void pool_tiles_and_effects_update(Moby *moby) {
                 layout->second_alpha = 28;
                 layout->alpha = 64;
             }
-            pool_draw_count = POOL_TILES;
-            novalis_water_ripple_params_0 = zero;
-            tex = pool_tile_tex;
-            novalis_water_ripple_params_1 = 32768.0f;
-            novalis_water_ripple_params_2 = 255.0f;
-            novalis_water_ripple_params_3 = 48.0f;
-            pool_draw_tiles = pool_tiles;
-            pool_draw_tex = pool_tile_tex;
+            novalis_pool_draw_count = POOL_TILES;
+            novalis_water_fog_near_dist = zero;
+            tex = novalis_pool_tile_places;
+            novalis_water_fog_far_dist = 32768.0f;
+            novalis_water_fog_near_intensity = 255.0f;
+            novalis_water_fog_far_intensity = 48.0f;
+            novalis_pool_draw_tiles = pool_tiles;
+            novalis_pool_draw_places = novalis_pool_tile_places;
             for (t = 0; t < POOL_TILES; t++) {
                 pool_bind_tile(&pool_tiles[t], tex + t * 16);
             }
@@ -1026,7 +1030,7 @@ void pool_tiles_and_effects_update(Moby *moby) {
             group = -1;
             for (i = 0; i < POOL_GROUPS; i++) {
                 if (*(s32 *)((u8 *)cuboids + (i << 2)) == -1 ||
-                    is_point_in_cuboid(camera_pos, *(s32 *)((u8 *)cuboids + (i << 2))) == 0) {
+                    is_point_in_cuboid(novalis_camera_pos, *(s32 *)((u8 *)cuboids + (i << 2))) == 0) {
                     for (k = 0; k < pool_count[i]; k++) {
                         pool_tiles[pool_first[i] + k].blocks = 0;
                     }
@@ -1040,28 +1044,28 @@ void pool_tiles_and_effects_update(Moby *moby) {
                             f32 y = tiles[pool_first[i] + j].y + random_float_between(-4.0f, 4.0f);
 
                             ((void (*)(f32, f32, f32, f32, void *, s32, s32))pool_splash)(
-                                x, y, 1.0f, -0.05f, pool_draw_tiles + pool_first[i] + j, 1, 1);
+                                x, y, 1.0f, -0.05f, novalis_pool_draw_tiles + pool_first[i] + j, 1, 1);
                         }
                     }
                 }
             }
             if (group >= 0) {
                 if (group > 0 && group < 4) {
-                    novalis_water_tint_r[0] = 0;
-                    novalis_water_tint_g[0] = 40;
-                    novalis_water_tint_b[0] = 48;
-                    water_tint[0] = 64;
-                    novalis_water_tint2_r[0] = 0;
-                    novalis_water_tint2_g[0] = 40;
-                    novalis_water_tint2_b[0] = 48;
+                    novalis_underwater_screen_tint_r[0] = 0;
+                    novalis_underwater_screen_tint_g[0] = 40;
+                    novalis_underwater_screen_tint_b[0] = 48;
+                    novalis_underwater_screen_tint_a[0] = 64;
+                    novalis_water_fog_red[0] = 0;
+                    novalis_water_fog_green[0] = 40;
+                    novalis_water_fog_blue[0] = 48;
                 } else {
-                    novalis_water_tint_r[0] = 24;
-                    novalis_water_tint_g[0] = 48;
-                    novalis_water_tint_b[0] = 144;
-                    water_tint[0] = 48;
-                    novalis_water_tint2_r[0] = 24;
-                    novalis_water_tint2_g[0] = 48;
-                    novalis_water_tint2_b[0] = 144;
+                    novalis_underwater_screen_tint_r[0] = 24;
+                    novalis_underwater_screen_tint_g[0] = 48;
+                    novalis_underwater_screen_tint_b[0] = 144;
+                    novalis_underwater_screen_tint_a[0] = 48;
+                    novalis_water_fog_red[0] = 24;
+                    novalis_water_fog_green[0] = 48;
+                    novalis_water_fog_blue[0] = 144;
                 }
             }
             pool_flush(pool_tiles, POOL_TILES);
@@ -1148,7 +1152,7 @@ void green_mushroom_update(Moby *moby) {
             i = 0;
             do {
                 angle = (f32)i * DEG(90);
-                clear_u64_value(&piece_rot);
+                clear_vector(&piece_rot);
                 piece_rot.z = FastAddRots(angle, DEG(50));
                 piece_pos.x = FastCos(angle) * -0.57f * scale_ratio;
                 piece_pos.y = FastSin(angle) * -0.57f * scale_ratio;
@@ -1170,14 +1174,12 @@ void green_mushroom_update(Moby *moby) {
 
 #define RIPPLING_LAYERS 4
 
-/* It deletes nothing here: the function of this name that Novalis calls runs font_queue_vu_state, which gets the vector
-   unit ready to draw. */
 extern void call_through_wrapper(void *);
 
 extern ScrollLayer rippling_scroll_layers[];
 /* The moby comes in $a0 and is not used. */
 void draw_rippling_scroll_layers(void *moby) {
-    call_through_wrapper(moby);
+    prepare_strip_drawing(moby);
     update_and_draw_scrolling_overlay_layers(RIPPLING_LAYERS, rippling_scroll_layers);
 }
 
@@ -1275,7 +1277,7 @@ void sliding_door_half_update_l01(Moby *moby) {
             }
             break;
         case DOOR_OPENS:
-            vars->open += 1.0f / scale_by_frame_scale_sq(DOOR_TICKS);
+            vars->open += 1.0f / scale_frames(DOOR_TICKS);
             if (vars->open >= 1.0f) {
                 vars->open = 1.0f;
                 moby->state = DOOR_OPEN;
@@ -1284,7 +1286,7 @@ void sliding_door_half_update_l01(Moby *moby) {
         case DOOR_OPEN:
             farther = 1.1f; /* a little farther than for opening */
             if (vec_distance_xy(vars, &g_hero.motion.pos) > vars->radius * farther &&
-                vec_distance_xy(vars, camera_pos) > vars->radius * farther) {
+                vec_distance_xy(vars, novalis_camera_pos) > vars->radius * farther) {
                 moby->state = DOOR_CLOSES;
                 if (moby->oclass == MOBY_CLASS_DOOR_LEFT) {
                     Moby_PlaySound(0, 0, (int)moby);
@@ -1296,7 +1298,7 @@ void sliding_door_half_update_l01(Moby *moby) {
             if (vec_distance_xy(vars, hero_pos) < vars->radius && absolute_float(moby->pos.z - hero_pos->f[2]) < 2.0f) {
                 moby->state = DOOR_OPENS;
             } else {
-                vars->open -= 1.0f / scale_by_frame_scale_sq(DOOR_TICKS);
+                vars->open -= 1.0f / scale_frames(DOOR_TICKS);
                 if (vars->open <= 0.0f) {
                     vars->open = 0.0f;
                     moby->state = DOOR_CLOSED;
@@ -1381,7 +1383,7 @@ char *spawn_broken_pipe(char *owner) {
         moby->visible = 1;
         moby->state = 0;
         vars = (BrokenPipeVars *)moby->pvars;
-        *(unsigned long *)&moby->spawn_frame = *(unsigned long *)&((Moby *)owner)->spawn_frame;
+        *(unsigned long *)&moby->light = *(unsigned long *)&((Moby *)owner)->light;
         qcopy(&moby->pos, &((Moby *)owner)->pos);
         qcopy(&moby->rot, &((Moby *)owner)->rot);
         vars->voice = -1;
@@ -1433,7 +1435,7 @@ typedef struct DropVars {
 
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* Lets a drop fall from `position`. It gets smaller by `scale` and turns by up to 3.6 degrees a frame. */
+/* Lets a drop fall from `position`. It has `scale` times its normal size and turns by up to 3.6 degrees a frame. */
 char *pool_drip(void *position, float scale) {
     Moby *moby = CreateMoby(MOBY_CLASS_POOL_DROP);
     if (moby) {
@@ -1477,7 +1479,7 @@ void pool_drop_update(Moby *moby) {
             if (vars->landed == 0) {
                 Moby_PlaySound(0, 0, (int)moby);
             }
-            pool_splash(pool_draw_tiles, pool_draw_count, 1, moby->pos.x, moby->pos.y, 0.5f, -0.35f);
+            pool_splash(novalis_pool_draw_tiles, novalis_pool_draw_count, 1, moby->pos.x, moby->pos.y, 0.5f, -0.35f);
             {
                 float tick = g_frame_time;
                 float tick_squared = g_frame_time_sq;
@@ -1535,9 +1537,9 @@ extern s32 l01_beehive_spawn_attempt_limit SDATA(l01_beehive_spawn_attempt_limit
 /* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
 extern void InitKnockback_v(void *, void *, s32, s32, s32, f32) __asm__("func_L00_0025D5B0");
 
-/* When no enemy of its group is left except those that wait as AMOEBOID_SPARE, a beehive throws one of these out, away
-   from the hero, up to five times. What it throws are amoeboids (assumed: the variables and the states are theirs). In
-   the level no beehive has a group (data), so it does nothing.
+/* When no enemy of its group is left except those that wait as AMOEBOID_SPARE, a beehive lets one of these fall out,
+   up to five times: the knockback goes away from the hero, but its speeds are 0. What falls out are amoeboids
+   (assumed: the variables and the states are theirs). In the level no beehive has a group (data), so it does nothing.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/l01/unclassified_002f9810.c, FUN_L01_003021b8. */
 void beehive_update(Moby *moby) {
     BeehiveVars *vars = (BeehiveVars *)moby->pvars;
@@ -1593,7 +1595,7 @@ Moby *initialize_beehive_spawn_moby(Moby *owner) {
     vars = (AmoeboidVars *)spawned->pvars;
     spawned->update_dist = 128;
     spawned->draw_dist = 128;
-    spawned->spawn_frame = beehive->spawn_frame;
+    spawned->light = beehive->light;
     spawned->visible = 1;
     spawned->collision = spawned->pclass->collision;
     spawned->flags |= MOBY_IS_TARGET | 0x20;
@@ -1633,7 +1635,7 @@ void draw_pulsing_scroll_layers(void *moby) {
     float *mix_ptr;
     float mix;
     int i;
-    call_through_wrapper(moby);
+    prepare_strip_drawing(moby);
     update_and_draw_scrolling_overlay_layers(PULSING_LAYERS, l01_sine_modulated_scroll_layers);
     mix = FastSin((IntToFloat(novalis_frame_count & 63) - 32.0f) * 0.09817477f /* 2 pi / 64 */) * 0.5f + 0.5f;
     /* KEPT: from the last layer back to the first, 24 floats each. */
@@ -1655,9 +1657,6 @@ void pulsing_scroll_layers_update(unsigned char *moby) {
 /* ---- Help messages (1341) ---- */
 
 
-/* Rows of usage_stats that only this function uses (assumed). */
-
-
 typedef struct HelpHintVars {
     s32 unk_00[5]; /* 0x00 cuboids (assumed): 58, 61, 62, 59 and 60 in the level; nothing reads them */
     s32 unk_14; /* 0x14 only set to 0 */
@@ -1672,15 +1671,15 @@ typedef struct HelpHintVars {
     s32 map_cuboid; /* 0x3C */
 } HelpHintVars;
 
-#define HINT_CAN_SHOW (help_state.state == HELP_CLOSED && help_state.pending == -1)
+#define HINT_CAN_SHOW (novalis_help_popup_state.state == HELP_CLOSED && novalis_help_popup_state.pending == -1)
 
 extern unsigned char level_available[]; /* the player has the coordinates of the planet */
 extern MoveUsage usage_stats[];
 extern MoveUsage help_records[];
-extern HelpState help_state;
+extern HelpState novalis_help_popup_state;
 extern int novalis_look_stat_timer MACRO_ADDR; /* -1: looking around has been counted (assumed) */
 extern int novalis_look_stat_count MACRO_ADDR; /* how often the player looked around */
-extern Moby *novalis_moby_list MACRO_ADDR;
+extern Moby *novalis_updated_mobys MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int hero_max_health MACRO_ADDR;
 
@@ -1759,7 +1758,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
             if (help_records[HELP_RECORD_BOLT_CRANK].count < 2 &&
                 is_point_in_cuboid(&g_hero.motion.pos, vars->crank_cuboid) && g_hero.state.prev == HERO_STATE_CRANK &&
                 g_hero.state_timer == 0) {
-                for (crank = novalis_moby_list; crank != 0; crank = crank->next) {
+                for (crank = novalis_updated_mobys; crank != 0; crank = crank->next) {
                     if (crank->oclass == MOBY_CLASS_BOLT_CRANK &&
                         fast_vec_dist(&crank->pos, &g_hero.motion.pos) < 3.0f && *(f32 *)crank->pvars != 1.0f) {
                         vars->crank_tries++;
@@ -1787,7 +1786,7 @@ void HelpHintDirectorUpdate(Moby *moby) {
             } else {
                 vars->water_frames = 0;
             }
-            for (ball = novalis_moby_list; ball != 0; ball = ball->next) {
+            for (ball = novalis_updated_mobys; ball != 0; ball = ball->next) {
                 if (ball->oclass == MOBY_CLASS_NANOTECH_BALL && fast_vec_dist(&ball->pos, &g_hero.motion.pos) < 10.0f &&
                     HINT_CAN_SHOW && help_records[HELP_RECORD_NANOTECH_HURT].count == 0 &&
                     help_records[HELP_RECORD_NANOTECH].count == 0 && usage_stats[USAGE_NANOTECH_HINT].count == 0 &&
@@ -1833,7 +1832,7 @@ typedef struct GlowParticleData {
 #define GLOW_FADES_OUT_FROM_MAX 2
 
 /* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void PartType21Spawn_v(void *, void *, int, int, float, int, int) __asm__("func_L00_0026DA50");
+extern void spawn_spark_particle_v(void *, void *, int, int, float, int, int) __asm__("func_L00_0026DA50");
 
 /* A burning piece of a ship that was shot down. It flies, turns, falls, and leaves sparks and grey smoke. When it hits
    something, or after 200 ticks, it explodes; the explosion flies on the way it bounces. */
@@ -1851,7 +1850,7 @@ void burning_piece_update(struct Moby *moby) {
 
     vars = (BurningPieceVars *)moby->pvars;
     if (random_integer_below(2)) {
-        AddDrawCallback(draw_burning_piece_glow, moby);
+        add_late_draw_callback(draw_burning_piece_glow, moby);
     }
     FastVecAdd(&moby->pos, &moby->pos, vars);
     if (absolute_float(vars->vel.x) > burning_piece_drag_min_speed * frame_scale) {
@@ -1879,7 +1878,7 @@ void burning_piece_update(struct Moby *moby) {
             if (novalis_coll_hit.surface) {
                 reflect_vector(vars, vars, &novalis_coll_hit.normal);
             } else {
-                clear_u64_value(vars);
+                clear_vector(vars);
             }
         }
         spawn_explosion(moby, vars, &moby->pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, 0, 15.0f, 1, 1, -1,
@@ -1888,8 +1887,8 @@ void burning_piece_update(struct Moby *moby) {
         return;
     }
     size = random_float_between(0.5f, 1.5f) * 210000.0f;
-    PartType21Spawn_v(&moby->pos, novalis_zero_vec, 0x4F007FFF, 0x1FFFFFFF, size,
-                      random_int_between(scale_ticks(10), scale_ticks(20)), 1);
+    spawn_spark_particle_v(&moby->pos, novalis_zero_vec, 0x4F007FFF, 0x1FFFFFFF, size,
+                           random_int_between(scale_ticks(10), scale_ticks(20)), 1);
     alpha = 0x60000000;
     for (i = 0; i < 2; i++) {
         spin = random_integer_below(6);
@@ -1945,10 +1944,10 @@ char *spawn_burning_piece(char *src, void *dir, float scale) {
 
 enum CutsceneFxState { CUTSCENE_FX_STARTS = 0, CUTSCENE_FX_RUNS = 1 };
 
-extern Vec4 fx_prev_pos MACRO_ADDR; /* of the ship of scene 5, in the last frame */
+extern Vec4 novalis_crashing_ship_trail_prev_pos MACRO_ADDR; /* of the ship of scene 5, in the last frame */
 
 /* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern char *spawn_splash_v(float, float, void *, void *, void *) __asm__("func_L00_00272770");
+extern char *spawn_splash_particle_v(float, float, void *, void *, void *) __asm__("func_L00_00272770");
 
 /* What the cutscenes of the level need besides their animations, by scene and frame (docs/game/novalis.md has the
    list): sparks on the Infobot, a splash, the fire and the glass of the ships, and a crash. */
@@ -1995,9 +1994,9 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                     if (novalis_cutscene_state.frame >= scale_ticks(472) &&
                         novalis_cutscene_state.frame <= scale_ticks(537) && novalis_cutscene_state.mobys[0] != 0) {
                         moby_point_position(novalis_cutscene_state.mobys[0], 1, &pos_or_step);
-                        splash =
-                            spawn_splash_v(random_float_between(0.5f, 2.0f), random_integer_below(2) ? 2.0f : -2.0f,
-                                           &pos_or_step, (char *)novalis_zero_vec, &pos_or_step.f[2]);
+                        splash = spawn_splash_particle_v(random_float_between(0.5f, 2.0f),
+                                                         random_integer_below(2) ? 2.0f : -2.0f, &pos_or_step,
+                                                         (char *)novalis_zero_vec, &pos_or_step.f[2]);
                         if (splash != 0) {
                             ((Particle *)splash)->timer = scale_ticks(60);
                         }
@@ -2063,13 +2062,13 @@ void level01_cutscene_effects_update(struct Moby *moby) {
                         pos_or_step.q = 0;
                         moby_point_position(ship, 5, &drop_vel_or_pos);
                         if (novalis_cutscene_state.frame >= 2) {
-                            FastVecSub(&pos_or_step, &drop_vel_or_pos, &fx_prev_pos);
-                            qcopy(&fx_prev_pos, &drop_vel_or_pos);
+                            FastVecSub(&pos_or_step, &drop_vel_or_pos, &novalis_crashing_ship_trail_prev_pos);
+                            qcopy(&novalis_crashing_ship_trail_prev_pos, &drop_vel_or_pos);
                         } else {
-                            qcopy(&fx_prev_pos, &drop_vel_or_pos);
+                            qcopy(&novalis_crashing_ship_trail_prev_pos, &drop_vel_or_pos);
                         }
                         if (novalis_cutscene_state.frame == scale_ticks(118)) {
-                            clear_u64_value(&zero_or_pos_1);
+                            clear_vector(&zero_or_pos_1);
                             spawn_explosion(ship, &zero_or_pos_1, &drop_vel_or_pos, 0.0f, 0.0f, 3, 200, 200, 5.0f, 2.5f,
                                             9.0f, 1.0f, -1, 60.0f, 0, 60, -1, 0);
                             qcopy(&pos_2, &drop_vel_or_pos);
@@ -2157,7 +2156,7 @@ void generate_level01_environment_map_uvs(int vertex_count, char *normals, char 
         vertex_position.y = vert_list[i][1];
         vertex_position.z = vert_list[i][2];
         vertex_position.w = 1.0f;
-        FastVecSub(&eye, &vertex_position, camera_pos);
+        FastVecSub(&eye, &vertex_position, novalis_camera_pos);
         vec_scale_to_length(&eye, &eye, 1.0f);
         normal.x = -normal_list[i][0];
         normal.y = -normal_list[i][1];
@@ -2190,7 +2189,7 @@ void draw_glass_meshes(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     for (i = GLASS_MESHES - 1; i >= 0; i--) {
         generate_level01_environment_map_uvs(level01_environment_mesh_vertex_counts[GLASS_MESHES - 1 - i],
                                              level01_environment_mesh_normal_addresses[GLASS_MESHES - 1 - i],

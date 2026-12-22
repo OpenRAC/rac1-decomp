@@ -35,7 +35,7 @@ extern MoveUsage usage_stats[];
 
 extern int truncate_float_to_s32(float);
 
-extern int level_game_mode_q MACRO_ADDR;
+extern int blarg_game_mode MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
@@ -50,26 +50,27 @@ extern short blarg_hero_run_step_start_frames;
 extern short
     blarg_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey blarg_hero_state_d_jump_velocity_keys[];
-extern unsigned char blarg_hero_run_jump_land_anim_by_frame[];
+extern unsigned char blarg_hero_run_jump_anim_ids[];
 extern HeroAttack blarg_attack_records[];
-extern float level06_hero_animation_blend_curves[][25];
+extern float blarg_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int HeroL06_TrySetMoveState(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l06_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 6
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL06_TrySetMoveState
+#define HeroEnterMoveState l06_HeroEnterMoveState
 #define attack_records blarg_attack_records
-#define level_game_mode level_game_mode_q
-#define hero_anim_blend_curves level06_hero_animation_blend_curves
+#define level_game_mode blarg_game_mode
+#define hero_anim_blend_curves blarg_hero_anim_blend_curves
 #define hero_idle_sequence l06_hero_idle_sequence
-#define hero_run_jump_anim_ids blarg_hero_run_jump_land_anim_by_frame
+#define hero_run_jump_anim_ids blarg_hero_run_jump_anim_ids
 #define hero_run_step_start_frames blarg_hero_run_step_start_frames
 #define hero_state_d_jump_velocity_keys blarg_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys blarg_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l06_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer blarg_usage_event_timer
+#define look_stat_timer blarg_look_stat_timer
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -83,6 +84,6 @@ int HeroL06_TrySetMoveState(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
+#undef look_stat_timer
 #undef stick_target_v
 }

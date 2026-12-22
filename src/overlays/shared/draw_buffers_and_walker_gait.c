@@ -22,7 +22,7 @@
 
 /* ---- Copy of the screen ---- */
 
-/* The picture goes in pieces of 64 by 64 pixels of 32 bits, which are 0x4000 bytes, one page of the memory of the GS.
+/* The picture goes in pieces of 64 by 64 pixels of 32 bits, which are 0x4000 bytes, two pages of the memory of the GS.
    */
 #define SCREEN_PIECE 0x4000
 #define SCREEN_PIECE_SIDE 64
@@ -166,9 +166,9 @@ extern char walker_jump_distance_debug_format[];
         int frame = truncate_float_to_s32(d->anims[number]->back.from[leg] +                                     \
                                           d->anims[number]->back.span[leg] * 0.125f - d->anims[number]->start) % \
                     truncate_float_to_s32(d->anims[number]->length);                                             \
-        WalkAnim *a = d->anims[number];                                                                          \
-        int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)frame);                     \
-        MobyBlendAnimation(m, a->id, f, blend);                                                                  \
+        WalkAnim *gait_anim = d->anims[number];                                                                  \
+        int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], (float)frame);         \
+        MobyBlendAnimation(m, gait_anim->id, entry, blend);                                                      \
         reset_walker_leg_turns((char *)d);                                                                       \
         d->gait = new_gait;                                                                                      \
     }
@@ -180,7 +180,7 @@ extern char walker_jump_distance_debug_format[];
 #define WALK_WHEN 0.35f /* and walks again below that */
 
 /* Picks what the walker does next (WalkerRig.gait), from the speed and the yaw it is told, and from the height of the
-   ground where the next foot goes. Something changes only in the frame in which a leg comes down (`landed_now`:
+   ground where the next foot goes. Steps and jumps start only in the frame in which a leg comes down (`landed_now`:
    WALKER_LEG_* that are new in this frame). Then it knows whether a step comes, up or down, and with which leg; or it
    jumps, when that was asked for (WALKER_SHALL_JUMP). */
 void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, float yaw, float accel) {
@@ -191,9 +191,10 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
             d->ground_ahead = 0.0f;
             if (accel > 0.0008f && speed > d->anims[WALKER_ANIM_WALK]->speed * 1.35f) {
                 {
-                    WalkAnim *a = d->anims[WALKER_ANIM_RUN];
-                    int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)a->entry_frame);
-                    MobyBlendAnimation(m, a->id, f, 10);
+                    WalkAnim *gait_anim = d->anims[WALKER_ANIM_RUN];
+                    int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id],
+                                                                      (float)gait_anim->entry_frame);
+                    MobyBlendAnimation(m, gait_anim->id, entry, 10);
                     reset_walker_leg_turns((char *)d);
                 }
                 d->gait = WALKER_RUNS;
@@ -203,9 +204,10 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 d->walk_frames++;
                 if (d->walk_frames >= 4) {
                     {
-                        WalkAnim *a = d->anims[WALKER_ANIM_WALK];
-                        int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)a->entry_frame);
-                        MobyBlendAnimation(m, a->id, f, 10);
+                        WalkAnim *gait_anim = d->anims[WALKER_ANIM_WALK];
+                        int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id],
+                                                                          (float)gait_anim->entry_frame);
+                        MobyBlendAnimation(m, gait_anim->id, entry, 10);
                         reset_walker_leg_turns((char *)d);
                     }
                     d->gait = WALKER_WALKS;
@@ -260,9 +262,9 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                     blend = truncate_float_to_s32(10.0f / (speed / d->anims[WALKER_ANIM_RUN]->speed));
                     {
                         float at_frame = (float)entry;
-                        WalkAnim *a = d->anims[WALKER_ANIM_RUN];
-                        int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], at_frame);
-                        MobyBlendAnimation(m, a->id, f, blend);
+                        WalkAnim *gait_anim = d->anims[WALKER_ANIM_RUN];
+                        int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], at_frame);
+                        MobyBlendAnimation(m, gait_anim->id, entry, blend);
                         reset_walker_leg_turns((char *)d);
                     }
                     d->gait = WALKER_RUNS;
@@ -405,9 +407,10 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                                                                       d->anims[WALKER_ANIM_WALK]->back.span[1] * 0.5f -
                                                                       d->anims[WALKER_ANIM_WALK]->start) %
                                                 truncate_float_to_s32(d->anims[WALKER_ANIM_WALK]->length);
-                                    WalkAnim *a = d->anims[WALKER_ANIM_WALK];
-                                    int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)frame);
-                                    MobyBlendAnimation(m, a->id, f, blend);
+                                    WalkAnim *gait_anim = d->anims[WALKER_ANIM_WALK];
+                                    int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id],
+                                                                                      (float)frame);
+                                    MobyBlendAnimation(m, gait_anim->id, entry, blend);
                                     reset_walker_leg_turns((char *)d);
                                     d->gait = WALKER_WALKS;
                                 }
@@ -424,9 +427,10 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                                                                       d->anims[WALKER_ANIM_WALK]->back.span[0] * 0.5f -
                                                                       d->anims[WALKER_ANIM_WALK]->start) %
                                                 truncate_float_to_s32(d->anims[WALKER_ANIM_WALK]->length);
-                                    WalkAnim *a = d->anims[WALKER_ANIM_WALK];
-                                    int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)frame);
-                                    MobyBlendAnimation(m, a->id, f, blend);
+                                    WalkAnim *gait_anim = d->anims[WALKER_ANIM_WALK];
+                                    int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id],
+                                                                                      (float)frame);
+                                    MobyBlendAnimation(m, gait_anim->id, entry, blend);
                                     reset_walker_leg_turns((char *)d);
                                     d->gait = WALKER_WALKS;
                                 }
@@ -455,10 +459,10 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                                 truncate_float_to_s32(d->anims[WALKER_ANIM_WALK]->length);
                     }
                     {
-                        WalkAnim *a = d->anims[WALKER_ANIM_WALK];
+                        WalkAnim *gait_anim = d->anims[WALKER_ANIM_WALK];
                         float at_frame = (float)frame;
-                        int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], at_frame);
-                        MobyBlendAnimation(m, a->id, f, 10);
+                        int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], at_frame);
+                        MobyBlendAnimation(m, gait_anim->id, entry, 10);
                         reset_walker_leg_turns((char *)d);
                     }
                     d->gait = WALKER_WALKS;
@@ -513,14 +517,14 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 float len = (d->anims[WALKER_ANIM_LAND_0]->back.from[1] - d->anims[WALKER_ANIM_LAND_0]->start) * 2.0f;
                 if (t < len + 15.0f) {
                     int blend = truncate_float_to_s32(t - len) >> 1;
-                    WalkAnim *a;
-                    int f;
+                    WalkAnim *gait_anim;
+                    int entry;
                     if (blend < 0) {
                         blend = 0;
                     }
-                    a = d->anims[WALKER_ANIM_LAND_0];
-                    f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], 0.0f);
-                    MobyBlendAnimation(m, a->id, f, blend);
+                    gait_anim = d->anims[WALKER_ANIM_LAND_0];
+                    entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], 0.0f);
+                    MobyBlendAnimation(m, gait_anim->id, entry, blend);
                     reset_walker_leg_turns((char *)d);
                     d->gait = WALKER_LANDS_0;
                 }
@@ -544,14 +548,14 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 float len = (d->anims[WALKER_ANIM_LAND_1]->back.from[1] - d->anims[WALKER_ANIM_LAND_1]->start) * 2.0f;
                 if (t < len + 15.0f) {
                     int blend = truncate_float_to_s32(t - len) >> 1;
-                    WalkAnim *a;
-                    int f;
+                    WalkAnim *gait_anim;
+                    int entry;
                     if (blend < 0) {
                         blend = 0;
                     }
-                    a = d->anims[WALKER_ANIM_LAND_1];
-                    f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], 0.0f);
-                    MobyBlendAnimation(m, a->id, f, blend);
+                    gait_anim = d->anims[WALKER_ANIM_LAND_1];
+                    entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], 0.0f);
+                    MobyBlendAnimation(m, gait_anim->id, entry, blend);
                     reset_walker_leg_turns((char *)d);
                     d->gait = WALKER_LANDS_1;
                 }
@@ -563,9 +567,9 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                 float len = (d->anims[WALKER_ANIM_LAND_0]->back.from[1] - d->anims[WALKER_ANIM_LAND_0]->start) * 2.0f;
                 if (t < len + 15.0f) {
                     int blend = truncate_float_to_s32(t - len) >> 1;
-                    WalkAnim *a = d->anims[WALKER_ANIM_LAND_0];
-                    int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], 0.0f);
-                    MobyBlendAnimation(m, a->id, f, blend);
+                    WalkAnim *gait_anim = d->anims[WALKER_ANIM_LAND_0];
+                    int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], 0.0f);
+                    MobyBlendAnimation(m, gait_anim->id, entry, blend);
                     reset_walker_leg_turns((char *)d);
                     d->gait = WALKER_LANDS_0;
                 }
@@ -635,9 +639,9 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                                                   d->anims[WALKER_ANIM_RUN]->back.span[0] * 0.125f -
                                                   d->anims[WALKER_ANIM_RUN]->start) %
                             truncate_float_to_s32(d->anims[WALKER_ANIM_RUN]->length);
-                WalkAnim *a = d->anims[WALKER_ANIM_RUN];
-                int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)frame);
-                MobyBlendAnimation(m, a->id, f, blend);
+                WalkAnim *gait_anim = d->anims[WALKER_ANIM_RUN];
+                int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], (float)frame);
+                MobyBlendAnimation(m, gait_anim->id, entry, blend);
                 reset_walker_leg_turns((char *)d);
                 d->rise_speed = 0.0f;
                 d->gait = WALKER_RUNS;
@@ -660,9 +664,9 @@ void walker_update_gait(Moby *m, WalkerRig *d, int landed_now, float speed, floa
                                                   d->anims[WALKER_ANIM_RUN]->back.span[0] * 0.125f -
                                                   d->anims[WALKER_ANIM_RUN]->start) %
                             truncate_float_to_s32(d->anims[WALKER_ANIM_RUN]->length);
-                WalkAnim *a = d->anims[WALKER_ANIM_RUN];
-                int f = find_nearest_animation_sequence_entry(m->pclass->seqs[a->id], (float)frame);
-                MobyBlendAnimation(m, a->id, f, blend);
+                WalkAnim *gait_anim = d->anims[WALKER_ANIM_RUN];
+                int entry = find_nearest_animation_sequence_entry(m->pclass->seqs[gait_anim->id], (float)frame);
+                MobyBlendAnimation(m, gait_anim->id, entry, blend);
                 reset_walker_leg_turns((char *)d);
                 d->rise_speed = 0.0f;
                 d->gait = WALKER_RUNS;

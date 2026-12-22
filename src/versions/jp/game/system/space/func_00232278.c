@@ -27,7 +27,7 @@ void initialize_level_runtime(void) {
     gFade = 1.0f;
     g_hero_moby = 0;
     current_vu_chain = 0x100000;
-    space_load_in_progress_m = 0;
+    frame_drawing_stops_m = 0;
     white_fade_level = 0;
     InitMemSlots();
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
@@ -35,7 +35,7 @@ void initialize_level_runtime(void) {
     FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, 2048);
     FastMemSet(resident_class_material_maps, -1, 3584);
-    FastMemSet(resident_class_original_field_2c, 0, 224);
+    FastMemSet(resident_class_file_callbacks, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
@@ -72,7 +72,7 @@ void initialize_level_runtime(void) {
         class_row++;
     }
     level_texture_payload_address = data + archive->material_data;
-    unpack_point_records((s32)archive + archive->points, archive->point_count);
+    unpack_effect_texture_rows((s32)archive + archive->points, archive->point_count);
     {
         s32 particle_data_base = data + archive->particle_data;
         s32 particle_entries = (s32)archive + archive->particles;
@@ -95,16 +95,16 @@ void initialize_level_runtime(void) {
     FastMemZero16(point_light_data, 384);
     FastMemZero16(dir_lights, 1024);
     FastMemCopy(dir_lights, default_directional_light_template, 64);
-    resident_object_pool = memory;
+    moby_instances = memory;
     FastMemSet(memory, 0, 16384);
     memory += 16384;
-    moby_instance_end = resident_object_pool;
-    resident_object_pool[32] = MOBY_LIST_END;
+    moby_instance_end = moby_instances;
+    moby_instances[32] = MOBY_LIST_END;
     g_moby_vars = memory;
     memory += 8192;
     part_instance_pool = memory;
     part_slot_high_water = -1;
-    moby_instance_perm_end = resident_object_pool + 16128;
+    moby_instance_perm_end = moby_instances + 16128;
     part_slot_search_start = 0;
     part_active_count = 0;
     FastMemZero16(part_slot_bitmap, 512);

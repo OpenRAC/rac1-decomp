@@ -6,6 +6,6 @@
 #include "common.h"
 
 extern void begin_animated_frame_rendering(float, float, float, float, int, int, int, int, int, int, void *);
-extern void prepare_scaled_table_on_stack(float);
+extern void call_with_stack_grid(float);
 
 #endif /* OVERLAYS_L02_ARIDIA_SAND_SHARK_H */

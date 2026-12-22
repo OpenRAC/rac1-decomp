@@ -7,8 +7,8 @@
 
 extern unsigned char rilgar_big_head_manipulator[];
 extern char rilgar_camera_pos[];
-extern char *l05_paths[];
-extern float rilgar_player_camera_yaw;
-extern int rilgar_usage_event_timer SDATA(rilgar_usage_event_timer);
+extern char *rilgar_paths[];
+extern float rilgar_camera_yaw;
+extern int rilgar_look_stat_timer SDATA(rilgar_look_stat_timer);
 
 #endif /* DATA_LEVEL_05_H */

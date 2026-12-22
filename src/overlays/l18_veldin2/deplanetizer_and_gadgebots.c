@@ -62,8 +62,8 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern float veldin2_zero_vec[] MACRO_ADDR;
 extern int veldin2_frame_count MACRO_ADDR;
 extern int veldin2_game_mode MACRO_ADDR; /* GAME_MODE_CUTSCENE while a scene plays */
-extern Moby *l18_moby_list_head MACRO_ADDR;
-extern Moby *veldin2_moby_table MACRO_ADDR;
+extern Moby *veldin2_updated_mobys MACRO_ADDR;
+extern Moby *veldin2_mobys MACRO_ADDR;
 extern unsigned short *veldin2_moby_groups[]; /* numbers of mobys; the last one has bit 15 set */
 extern LevelPath *veldin2_paths[];
 #define GROUP_MOBY(entry) ((entry) & 0x7FFF)
@@ -97,26 +97,20 @@ extern int deplanetizer_flash_start_tick SDATA(deplanetizer_flash_start_tick); /
 extern int deplanetizer_flash_full_tick SDATA(deplanetizer_flash_full_tick); /* 365 */
 extern int deplanetizer_flash_end_tick SDATA(deplanetizer_flash_end_tick); /* 380 */
 /* The same for SCENE_TIME_IS_OVER. */
-extern int deplanetizer_state_7_glow_alpha_ramp_start_frame_gp
-    SDATA(deplanetizer_state_7_glow_alpha_ramp_start_frame_gp); /* 10 */
-extern int deplanetizer_state_7_glow_alpha_ramp_end_frame_gp
-    SDATA(deplanetizer_state_7_glow_alpha_ramp_end_frame_gp); /* 100 */
-extern int deplanetizer_state_7_three_quad_scale_ramp_start_frame_gp
-    SDATA(deplanetizer_state_7_three_quad_scale_ramp_start_frame_gp); /* 70 */
-extern int deplanetizer_state_7_three_quad_scale_ramp_end_frame_gp
-    SDATA(deplanetizer_state_7_three_quad_scale_ramp_end_frame_gp); /* 100 */
-extern int deplanetizer_state_7_camera_quad_start_frame_gp
-    SDATA(deplanetizer_state_7_camera_quad_start_frame_gp); /* 80 */
-extern int deplanetizer_state_7_camera_quad_scale_ramp_end_frame_gp
-    SDATA(deplanetizer_state_7_camera_quad_scale_ramp_end_frame_gp); /* 90 */
+extern int deplanetizer_time_over_glow_start_tick SDATA(deplanetizer_time_over_glow_start_tick); /* 10 */
+extern int deplanetizer_time_over_glow_end_tick SDATA(deplanetizer_time_over_glow_end_tick); /* 100 */
+extern int deplanetizer_time_over_beam_start_tick SDATA(deplanetizer_time_over_beam_start_tick); /* 70 */
+extern int deplanetizer_time_over_beam_end_tick SDATA(deplanetizer_time_over_beam_end_tick); /* 100 */
+extern int deplanetizer_time_over_flash_start_tick SDATA(deplanetizer_time_over_flash_start_tick); /* 80 */
+extern int deplanetizer_time_over_flash_full_tick SDATA(deplanetizer_time_over_flash_full_tick); /* 90 */
 
 /* What scene_effects_update works out for the drawing functions. */
 extern Moby *l18_deplanetizer_glow_moby MACRO_ADDR; /* the first part of the gun */
 extern int deplanetizer_glow_quad_alpha MACRO_ADDR; /* 0 to 255 */
 extern float deplanetizer_beam_length MACRO_ADDR; /* the length of the beam, metres */
-extern float deplanetizer_camera_quad_base_scale MACRO_ADDR; /* half the size of the flash, metres */
-extern float deplanetizer_camera_quad_scale_from SDATA(deplanetizer_camera_quad_scale_from); /* 0.1 */
-extern float deplanetizer_camera_quad_scale_to SDATA(deplanetizer_camera_quad_scale_to); /* 2 */
+extern float deplanetizer_flash_size MACRO_ADDR; /* half the size of the flash, metres */
+extern float deplanetizer_flash_start_size SDATA(deplanetizer_flash_start_size); /* 0.1 */
+extern float deplanetizer_flash_full_size SDATA(deplanetizer_flash_full_size); /* 2 */
 
 /* The sizes of the trails of actors 3 to 7 in SCENE_LAST_SLAM */
 typedef struct TrailSizes {
@@ -124,15 +118,15 @@ typedef struct TrailSizes {
 } TrailSizes;
 extern TrailSizes l18_deplanetizer_object_trail_base_radii;
 
-/* The gun beam of an actor in SCENE_END */
+/* The trail of an actor in SCENE_END */
 extern float deplanetizer_trail_prev_tip_a[] MACRO_ADDR; /* the two ends a frame ago */
 extern float deplanetizer_trail_prev_tip_b[] MACRO_ADDR;
 extern float deplanetizer_joint_trail_base_size_gp SDATA(deplanetizer_joint_trail_base_size_gp);
 
 /* The beam of the Morph-o-Ray, which one actor of SCENE_AFTER_GIANT_CLANK fires */
-extern float beam_effect_default_length MACRO_ADDR;
-extern int deplanetizer_beam_color_a MACRO_ADDR;
-extern int deplanetizer_beam_color_b MACRO_ADDR;
+extern float l18_morphoray_range MACRO_ADDR;
+extern int l18_morphoray_rail_a_color MACRO_ADDR;
+extern int l18_morphoray_rail_b_color MACRO_ADDR;
 
 /* The ring of sparks in SCENE_BEATEN */
 #define BURST_SPARKS 32
@@ -154,15 +148,15 @@ extern void draw_deplanetizer_beam(Moby *gun);
 #define ACTOR(n) veldin2_cutscene_state.mobys[n]
 
 /* The first part of the gun in the list of mobys. */
-#define FIND_GUN()                                                          \
-    {                                                                       \
-        Moby *found;                                                        \
-        for (found = l18_moby_list_head; found != 0; found = found->next) { \
-            if (found->oclass == MOBY_CLASS_DEPLANETIZER_GUN_PART_1435) {   \
-                l18_deplanetizer_glow_moby = found;                         \
-                break;                                                      \
-            }                                                               \
-        }                                                                   \
+#define FIND_GUN()                                                             \
+    {                                                                          \
+        Moby *found;                                                           \
+        for (found = veldin2_updated_mobys; found != 0; found = found->next) { \
+            if (found->oclass == MOBY_CLASS_DEPLANETIZER_GUN_PART_1435) {      \
+                l18_deplanetizer_glow_moby = found;                            \
+                break;                                                         \
+            }                                                                  \
+        }                                                                      \
     }
 
 /* An explosion on an actor, in the tick `tick` of the scene. */
@@ -173,7 +167,7 @@ extern void draw_deplanetizer_beam(Moby *gun);
             float pos[4];                                                                                             \
             float up[4];                                                                                              \
             moby_point_position(actor, 0, pos);                                                                       \
-            clear_u64_value(up);                                                                                      \
+            clear_vector(up);                                                                                         \
             up[2] = 1.0f;                                                                                             \
             spawn_explosion(actor, up, pos, 0.0f, 0.0f, 50, 25, 25, 8.0f, 4.0f, 9.0f, 1.0f, -1, 30.0f, 0, 15, -1, 0); \
         }                                                                                                             \
@@ -239,7 +233,7 @@ void scene_effects_update(Moby *moby) {
                     pos[1] = 454.163f;
                     pos[2] = 102.999f;
                     pos[3] = 1.0f;
-                    clear_u64_value(up);
+                    clear_vector(up);
                     up[2] = 1.0f;
                     spawn_explosion(moby, up, pos, 0.0f, 0.0f, 300, 200, 200, 12.0f, 6.0f, 9.0f, 1.0f, -1, 60.0f, 0, 60,
                                     -1, 0);
@@ -262,14 +256,13 @@ void scene_effects_update(Moby *moby) {
                     SCENE_FRAME < scale_ticks(deplanetizer_flash_end_tick)) {
                     AddDrawCallback(draw_deplanetizer_flash, ACTOR(0));
                     if (SCENE_FRAME >= scale_ticks(deplanetizer_flash_full_tick)) {
-                        deplanetizer_camera_quad_base_scale = 10.0f;
+                        deplanetizer_flash_size = 10.0f;
                     } else {
                         float part = IntToFloat(SCENE_FRAME - scale_ticks(deplanetizer_flash_start_tick));
                         part = part /
                                IntToFloat(scale_ticks(deplanetizer_flash_full_tick - deplanetizer_flash_start_tick));
-                        deplanetizer_camera_quad_base_scale =
-                            deplanetizer_camera_quad_scale_from +
-                            (deplanetizer_camera_quad_scale_to - deplanetizer_camera_quad_scale_from) * part;
+                        deplanetizer_flash_size = deplanetizer_flash_start_size +
+                                                  (deplanetizer_flash_full_size - deplanetizer_flash_start_size) * part;
                     }
                 }
             }
@@ -279,17 +272,19 @@ void scene_effects_update(Moby *moby) {
                 float dir[4];
                 if (veldin2_cutscene_state.scene == SCENE_TIME_IS_OVER) {
                     if (SCENE_FRAME == 1) {
-                        deplanetizer_glow_start_tick = deplanetizer_state_7_glow_alpha_ramp_start_frame_gp;
-                        deplanetizer_glow_end_tick = deplanetizer_state_7_glow_alpha_ramp_end_frame_gp;
-                        deplanetizer_beam_start_tick = deplanetizer_state_7_three_quad_scale_ramp_start_frame_gp;
-                        deplanetizer_beam_end_tick = deplanetizer_state_7_three_quad_scale_ramp_end_frame_gp;
-                        deplanetizer_flash_start_tick = deplanetizer_state_7_camera_quad_start_frame_gp;
-                        deplanetizer_flash_full_tick = deplanetizer_state_7_camera_quad_scale_ramp_end_frame_gp;
+                        deplanetizer_glow_start_tick = deplanetizer_time_over_glow_start_tick;
+                        deplanetizer_glow_end_tick = deplanetizer_time_over_glow_end_tick;
+                        deplanetizer_beam_start_tick = deplanetizer_time_over_beam_start_tick;
+                        deplanetizer_beam_end_tick = deplanetizer_time_over_beam_end_tick;
+                        deplanetizer_flash_start_tick = deplanetizer_time_over_flash_start_tick;
+                        deplanetizer_flash_full_tick = deplanetizer_time_over_flash_full_tick;
                         FIND_GUN()
                     }
                     /* BUG: the parts are worked out in frames as if they were ticks. That is the same at 60 frames per
-                       second; in PAL each effect starts a little below 0, and the glow and the beam do not get to their
-                       end. */
+                       second. At 50, where a time in ticks is five sixths as many frames, each part starts below 0 and
+                       ends too soon. The beam starts at -80 m, the wrong way from the mouth, and gets to 80 m, not 200.
+                       The alpha of the glow is below 0 for two frames, which shows as nearly full, and gets to 204, not
+                       255. The flash starts with a size of -2.4 and is full in frame 90, not 75. */
                     if (SCENE_FRAME >= scale_ticks(deplanetizer_glow_start_tick) &&
                         SCENE_FRAME < scale_ticks(deplanetizer_glow_end_tick)) {
                         float part = IntToFloat(SCENE_FRAME - deplanetizer_glow_start_tick);
@@ -308,13 +303,13 @@ void scene_effects_update(Moby *moby) {
                         SCENE_FRAME < scale_ticks(deplanetizer_flash_end_tick)) {
                         AddDrawCallback(draw_deplanetizer_flash, ACTOR(0));
                         if (SCENE_FRAME >= deplanetizer_flash_full_tick) {
-                            deplanetizer_camera_quad_base_scale = 10.0f;
+                            deplanetizer_flash_size = 10.0f;
                         } else {
                             float part = IntToFloat(SCENE_FRAME - deplanetizer_flash_start_tick);
                             part = part / IntToFloat(deplanetizer_flash_full_tick - deplanetizer_flash_start_tick);
-                            deplanetizer_camera_quad_base_scale =
-                                deplanetizer_camera_quad_scale_from +
-                                (deplanetizer_camera_quad_scale_to - deplanetizer_camera_quad_scale_from) * part;
+                            deplanetizer_flash_size =
+                                deplanetizer_flash_start_size +
+                                (deplanetizer_flash_full_size - deplanetizer_flash_start_size) * part;
                         }
                     }
                 }
@@ -369,12 +364,12 @@ void scene_effects_update(Moby *moby) {
                         color_b = 0x7F7F20;
                         beam->yaw = fast_atan2(moby->rot_row1.x, moby->rot_row1.y);
                         beam->pitch = fast_atan2(vector_length_xy(&moby->rot_row1), moby->rot_row1.z);
-                        length = beam_effect_default_length;
-                        beam_effect_default_length = 24.0f;
+                        length = l18_morphoray_range;
+                        l18_morphoray_range = 24.0f;
                         update_morphoray_beam(moby);
-                        beam_effect_default_length = length;
-                        deplanetizer_beam_color_a = color_a;
-                        deplanetizer_beam_color_b = color_b;
+                        l18_morphoray_range = length;
+                        l18_morphoray_rail_a_color = color_a;
+                        l18_morphoray_rail_b_color = color_b;
                     }
                 }
                 if (veldin2_cutscene_state.scene == SCENE_THIRD_ARENA ||
@@ -431,13 +426,13 @@ void scene_effects_update(Moby *moby) {
     quad.color[0] = colour;
 
 /* How the flash is turned and where, from the camera. */
-extern float deplanetizer_camera_quad_local_offset_x MACRO_ADDR;
+extern float deplanetizer_flash_cam_offset_x MACRO_ADDR;
 /* KEPT: volatile: retail writes these two in the order of the code. */
-extern volatile float l18_deplanetizer_camera_quad_local_offset_y MACRO_ADDR;
-extern volatile float deplanetizer_flare_cam_offset_z MACRO_ADDR;
-extern float deplanetizer_flare_cam_offset_w MACRO_ADDR;
-extern int deplanetizer_flare_outer_color SDATA(deplanetizer_flare_outer_color);
-extern int deplanetizer_flare_inner_color SDATA(deplanetizer_flare_inner_color);
+extern volatile float deplanetizer_flash_cam_offset_y MACRO_ADDR;
+extern volatile float deplanetizer_flash_cam_offset_z MACRO_ADDR;
+extern float deplanetizer_flash_cam_offset_w MACRO_ADDR;
+extern int deplanetizer_flash_outer_color SDATA(deplanetizer_flash_outer_color);
+extern int deplanetizer_flash_inner_color SDATA(deplanetizer_flash_inner_color);
 extern float veldin2_deplanetizer_quad_corners[4][4];
 
 /* Draws the flash in front of the camera: three pictures over each other, a metre ahead and a little up (down when the
@@ -451,15 +446,15 @@ void draw_deplanetizer_flash(void) {
     float height;
 
     if (SCENE_FRAME == scale_ticks(deplanetizer_flash_start_tick + 1)) {
-        deplanetizer_camera_quad_local_offset_x = 1.0f;
-        l18_deplanetizer_camera_quad_local_offset_y = 0.0f;
+        deplanetizer_flash_cam_offset_x = 1.0f;
+        deplanetizer_flash_cam_offset_y = 0.0f;
         if (veldin2_cutscene_state.scene == SCENE_TIME_IS_OVER) {
             height = -0.15f;
         } else {
             height = 0.15f;
         }
-        deplanetizer_flare_cam_offset_z = height;
-        deplanetizer_flare_cam_offset_w = 1.0f;
+        deplanetizer_flash_cam_offset_z = height;
+        deplanetizer_flash_cam_offset_w = 1.0f;
     }
     quad.tex0 = GetEffectTex(GLOW_TEXTURE);
     quad.tex1 = 0xFF9000000260;
@@ -467,7 +462,7 @@ void draw_deplanetizer_flash(void) {
     quad.clamp = GS_CLAMP_REPEAT;
     VU1_addGSregister(GS_REG_FBA, 0);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(0) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
-    transform_vector_by_basis(to_level[3], &deplanetizer_camera_quad_local_offset_x, l18_camera.matrix);
+    transform_vector_by_basis(to_level[3], &deplanetizer_flash_cam_offset_x, l18_camera.matrix);
     FastVecAdd(to_level[3], to_level[3], &l18_camera.pos);
     FastVecSub(to_level[0], to_level[3], &l18_camera.pos);
     vec_scale_to_length(to_level[0], to_level[0], 1.0f);
@@ -478,22 +473,22 @@ void draw_deplanetizer_flash(void) {
     vec_scale_to_length(to_level[1], to_level[1], 1.0f);
     FastVecCross(to_level[2], to_level[1], to_level[0]);
     FULL_TEXTURE(quad)
-    color = deplanetizer_flare_outer_color;
+    color = deplanetizer_flash_outer_color;
     ALL_CORNERS(quad, color)
     for (i = 0; i < 4; i++) {
-        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_flash_size);
         transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
     draw_world_quad(&quad, 0, 0);
-    color = deplanetizer_flare_inner_color;
+    color = deplanetizer_flash_inner_color;
     ALL_CORNERS(quad, color)
     for (i = 0; i < 4; i++) {
-        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.75f);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_flash_size * 0.75f);
         transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
     draw_world_quad(&quad, 0, 0);
     for (i = 0; i < 4; i++) {
-        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_camera_quad_base_scale * 0.5f);
+        FastVecScale(quad.corner[i], veldin2_deplanetizer_quad_corners[i], deplanetizer_flash_size * 0.5f);
         transform_vector(quad.corner[i], quad.corner[i], to_level);
     }
     draw_world_quad(&quad, 0, 0);
@@ -510,7 +505,8 @@ extern float deplanetizer_glow_quad_a_scale SDATA(deplanetizer_glow_quad_a_scale
 extern float deplanetizer_glow_quad_b_scale SDATA(deplanetizer_glow_quad_b_scale); /* 7 */
 
 /* Draws the glow in the mouth of the gun, turned to the camera: a white one of 8 m and an orange one of 14 m. In the
-   second frame of the effect it also works out where the mouth is, 45 m below the gun, for the beam as well.
+   second frame of the effect it also works out where the mouth is, 45 m below the gun (above it when
+   that is turned over), for the beam as well.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l18/gameplay/vendor/002f88e8.c, FUN_L18_002f9c20. */
 void draw_deplanetizer_glow(Moby *gun) {
@@ -564,7 +560,7 @@ extern float deplanetizer_beam_inner_half_width
     SDATA(deplanetizer_beam_inner_half_width); /* 2: half of its width, metres */
 extern float deplanetizer_beam_middle_half_width SDATA(deplanetizer_beam_middle_half_width); /* 2.5 */
 extern float deplanetizer_beam_outer_half_width SDATA(deplanetizer_beam_outer_half_width); /* 3 */
-extern float veldin2_streak_quad_corners[4][4]; /* x is 0 to 1 from the mouth on; z -1 or 1 across */
+extern float deplanetizer_beam_quad_corners[4][4]; /* x is -1 to 1 along the beam, 0 the mouth; z -1 or 1 across */
 
 /* One picture of the beam, as long as it is now. */
 #define DRAW_BEAM(shape, width)                                 \
@@ -580,7 +576,8 @@ extern float veldin2_streak_quad_corners[4][4]; /* x is 0 to 1 from the mouth on
     }                                                           \
     draw_world_quad(&quad, 0, 0);
 
-/* Draws the beam from the mouth of the gun straight down, turned round its length to the camera.
+/* Draws the beam, turned round its length to the camera: from the mouth of the gun down, or up when the gun is turned
+   over (SCENE_LAST_SLAM), and as far the other way, through the gun.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l18/gameplay/vendor/002f88e8.c, FUN_L18_002f9eb8. */
 void draw_deplanetizer_beam(Moby *gun) {
@@ -611,37 +608,37 @@ void draw_deplanetizer_beam(Moby *gun) {
     white = deplanetizer_glow_tint_a | 0xFF000000;
     FULL_TEXTURE(quad)
     ALL_CORNERS(quad, white)
-    DRAW_BEAM(veldin2_streak_quad_corners, deplanetizer_beam_inner_half_width)
+    DRAW_BEAM(deplanetizer_beam_quad_corners, deplanetizer_beam_inner_half_width)
 
     quad.color[3] = deplanetizer_glow_tint_b | 0x7F000000;
     quad.color[2] = quad.color[3];
     quad.color[1] = quad.color[3];
     quad.color[0] = quad.color[3];
-    DRAW_BEAM(veldin2_streak_quad_corners, deplanetizer_beam_middle_half_width)
+    DRAW_BEAM(deplanetizer_beam_quad_corners, deplanetizer_beam_middle_half_width)
 
     quad.color[3] = deplanetizer_glow_tint_b | 0x7F000000;
     quad.color[2] = quad.color[3];
     quad.color[1] = quad.color[3];
     quad.color[0] = quad.color[3];
-    DRAW_BEAM(veldin2_streak_quad_corners, deplanetizer_beam_outer_half_width)
+    DRAW_BEAM(deplanetizer_beam_quad_corners, deplanetizer_beam_outer_half_width)
 }
 
-/* One place of a trail, as spawn_engine_flame makes them but smaller and shorter: two purple glows of a quarter second
+/* One place of a trail, as spawn_engine_flame makes them but smaller and shorter: two orange glows of a quarter second
    at `near_pos` and three white ones of four ticks at `far_pos`. */
 void spawn_deplanetizer_gun_trail_effects(void *near_pos, void *far_pos, void *velocity, float near_size,
                                           float far_size) {
-    float purple_pos[4];
+    float orange_pos[4];
     float white_pos[4];
     int i;
     Particle *glow;
     int next_spin;
     int state, max_alpha; /* KEPT: set before the loop */
-    qcopy(purple_pos, near_pos);
+    qcopy(orange_pos, near_pos);
     qcopy(white_pos, far_pos);
     for (i = 1; i >= 0; i--) {
         DriftingGlowData *data;
         int spin = random_integer_below(16);
-        glow = spawn_drifting_glow_particle(purple_pos, 0.0f, 1.0f, 0.9f, random_integer_below(2) ? -spin : spin,
+        glow = spawn_drifting_glow_particle(orange_pos, 0.0f, 1.0f, 0.9f, random_integer_below(2) ? -spin : spin,
                                             velocity, near_size, 0x7F204080);
         data = (DriftingGlowData *)glow->data;
         if (glow) {
@@ -684,7 +681,7 @@ void deplanetizer_gun_part_update(Moby *moby) {
             moby->state = WAITS_FOR_SCENE;
             break;
         case WAITS_FOR_SCENE:
-            if (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_scene_number == SCENE_BEATEN) {
+            if (veldin2_game_mode == GAME_MODE_CUTSCENE && veldin2_cutscene_scene == SCENE_BEATEN) {
                 moby->flags |= MOBY_HIDDEN;
                 moby->visible = 0;
                 moby->rot.x = FastAddRots(moby->rot.x, DEG(180));
@@ -735,7 +732,7 @@ void arena_link_update(Moby *link) {
         if (made != 0) {
             made->draw_dist = link->draw_dist;
             vars->child->visible = 1;
-            vars->child->spawn_frame = link->spawn_frame;
+            vars->child->light = link->light;
             vars->child->scale *= link->scale / link->pclass->scale;
         }
     }
@@ -755,8 +752,8 @@ void tell_arena_links_piece_is_broken(int group, int value) {
     if (entries != 0) {
         unsigned short *entry = entries;
         do {
-            /* KEPT: not &veldin2_moby_table[number]: that adds the two the other way round */
-            Moby *moby = (Moby *)((GROUP_MOBY(entry[0]) << 8) + (int)veldin2_moby_table);
+            /* KEPT: not &veldin2_mobys[number]: that adds the two the other way round */
+            Moby *moby = (Moby *)((GROUP_MOBY(entry[0]) << 8) + (int)veldin2_mobys);
             if (moby->oclass == LINK_CLASS) {
                 moby->command = value;
             }
@@ -778,10 +775,8 @@ void remove_arena_link(Moby *link) {
 /* ---- A trail in the scenes (moby 1799) ---- */
 
 extern float cutscene_joint_trail_velocity_scale_gp SDATA(cutscene_joint_trail_velocity_scale_gp); /* 0.1 */
-extern float cutscene_joint_trail_first_spawn_particle_value_gp
-    SDATA(cutscene_joint_trail_first_spawn_particle_value_gp);
-extern float cutscene_joint_trail_second_spawn_particle_value_gp
-    SDATA(cutscene_joint_trail_second_spawn_particle_value_gp);
+extern float cutscene_joint_trail_orange_size_gp SDATA(cutscene_joint_trail_orange_size_gp);
+extern float cutscene_joint_trail_white_size_gp SDATA(cutscene_joint_trail_white_size_gp);
 
 /* A frame of it: in the scenes 0 to 3 actor 3 (actor 4 in SCENE_AFTER_GIANT_CLANK) leaves a trail at its joint 8,
    which goes away from joint 9: the flame of an engine (assumed). */
@@ -811,8 +806,8 @@ void cutscene_joint_trail_update(Moby *moby) {
                     moby_point_position(actor, 9, before);
                     FastVecSub(velocity, pos, before);
                     vec_scale_to_length(velocity, velocity, cutscene_joint_trail_velocity_scale_gp);
-                    spawn_engine_flame(pos, pos, velocity, cutscene_joint_trail_first_spawn_particle_value_gp,
-                                       cutscene_joint_trail_second_spawn_particle_value_gp);
+                    spawn_engine_flame(pos, pos, velocity, cutscene_joint_trail_orange_size_gp,
+                                       cutscene_joint_trail_white_size_gp);
                 }
             }
             break;
@@ -860,13 +855,13 @@ typedef struct GadgebotVars {
 /* SuckRecord.anims. KEPT: declared as one byte, not as an array: retail reaches it through $gp. */
 extern u8 gadgebot_suck_anims;
 extern float gadgebot_scale SDATA(gadgebot_scale); /* 1 */
-extern float gadgebot_sequence_2_start_frame_gp SDATA(gadgebot_sequence_2_start_frame_gp);
+extern float gadgebot_hit_anim_start_frame SDATA(gadgebot_hit_anim_start_frame);
 extern int gadgebot_glows_queued_frame SDATA(gadgebot_glows_queued_frame); /* the frame for which they are drawn */
 extern u8 gadgebot_start_metal_dist SDATA(gadgebot_start_metal_dist);
 extern int gadgebot_glow_color_from SDATA(gadgebot_glow_color_from); /* its lights go between these two */
 extern int gadgebot_glow_color_to SDATA(gadgebot_glow_color_to);
-extern float gadgebot_glow_spin_rate SDATA(gadgebot_glow_spin_rate); /* 400 degrees per second */
-extern float gadgebot_glow_spin_rate_attack SDATA(gadgebot_glow_spin_rate_attack); /* 800 */
+extern float gadgebot_glow_pulse_rate SDATA(gadgebot_glow_pulse_rate); /* 400 degrees per second */
+extern float gadgebot_glow_pulse_rate_attack SDATA(gadgebot_glow_pulse_rate_attack); /* 800 */
 extern float gadgebot_knock_gravity SDATA(gadgebot_knock_gravity); /* 10 */
 extern float gadgebot_knock_drag SDATA(gadgebot_knock_drag); /* 20 */
 extern float gadgebot_knock_speed SDATA(gadgebot_knock_speed); /* 15 */
@@ -952,7 +947,7 @@ void gadgebot_1906_update(Moby *moby) {
             if (distance < 1.5f) {
                 moby->state = GADGEBOT_HITS;
                 if (moby->next_seq != GADGEBOT_ANIM_HIT) {
-                    int frame = (int)gadgebot_sequence_2_start_frame_gp;
+                    int frame = (int)gadgebot_hit_anim_start_frame;
                     MobyBlendAnimation(moby, GADGEBOT_ANIM_HIT, frame, scale_ticks(5));
                 }
             }
@@ -1029,9 +1024,9 @@ void update_gadgebot_hits_and_target(Moby *moby) {
         gadgebot_glows_queued_frame = veldin2_frame_count;
         AddDrawCallback(draw_group_gadgebot_1906_joint_glows, moby);
     }
-    color_speed = gadgebot_glow_spin_rate;
+    color_speed = gadgebot_glow_pulse_rate;
     if (moby->state == GADGEBOT_HITS || moby->state == GADGEBOT_IS_THROWN_BACK) {
-        color_speed = gadgebot_glow_spin_rate_attack;
+        color_speed = gadgebot_glow_pulse_rate_attack;
     }
     vars->color_angle = FastAddRots(vars->color_angle, color_speed * DEG_TO_RAD * g_frame_time);
     moby->glow_color =
@@ -1141,7 +1136,7 @@ int throw_gadgebot(int group, void *from, void *to, float speed) {
     if (entry == 0)
         return 0;
     for (;;) {
-        moby = &veldin2_moby_table[GROUP_MOBY(*entry)];
+        moby = &veldin2_mobys[GROUP_MOBY(*entry)];
         if (moby->oclass == MOBY_CLASS_GADGEBOT_1906) {
             if (moby->state == GADGEBOT_IS_HIDDEN) {
                 GadgebotVars *vars = (GadgebotVars *)moby->pvars;
@@ -1171,7 +1166,7 @@ short count_gadgebots_out(int group) {
     Moby *table;
     if (entry == 0)
         return 0;
-    table = veldin2_moby_table;
+    table = veldin2_mobys;
     while (1) {
         Moby *moby = &table[GROUP_MOBY(entry[0])];
         if (moby->oclass == MOBY_CLASS_GADGEBOT_1906 && moby->state != GADGEBOT_IS_HIDDEN)
@@ -1216,7 +1211,7 @@ void draw_gadgebot_launch_glow_quad(Moby *moby) {
     width = 1.0f - vars->stretch + gadgebot_launch_glow_horizontal_scale_adjustment;
     qcopy(to_level[3], &moby->pos);
     to_level[3][2] -= gadgebot_launch_glow_z_offset;
-    clear_u64_value(to_level[2]);
+    clear_vector(to_level[2]);
     to_level[2][2] = height;
     FastVecSub(to_level[0], &l18_camera.pos, &moby->pos);
     FastVecCross(to_level[1], to_level[0], to_level[2]);
@@ -1235,7 +1230,7 @@ void draw_gadgebot_launch_glow_quad(Moby *moby) {
         quad.uv[i][0] = gadgebot_launch_glow_quad_uvs[i][0];
         quad.uv[i][1] = gadgebot_launch_glow_quad_uvs[i][1];
         corner = quad.corner[i];
-        clear_u64_value(corner);
+        clear_vector(corner);
         if (i & 1)
             corner[2] = 1.0f;
         else
@@ -1252,13 +1247,13 @@ void draw_gadgebot_launch_glow_quad(Moby *moby) {
 
 extern int gadgebot_joint_glow_alpha_gp SDATA(gadgebot_joint_glow_alpha_gp); /* 32 */
 
-/* Draws the lights of all gadgebots in the group of `moby`: three glows on each one that is out and not destroyed, at
-   its joints 2, 3 and 4. */
+/* Draws the lights of all gadgebots in the group of `moby`: three glows on each one that is out and
+   neither explodes nor is in the Suck Cannon, at its joints 2, 3 and 4. */
 void draw_group_gadgebot_1906_joint_glows(Moby *moby) {
     unsigned short *entry = veldin2_moby_groups[moby->group];
     if (entry != 0) {
         while (1) {
-            Moby *gadgebot = &veldin2_moby_table[GROUP_MOBY(entry[0])];
+            Moby *gadgebot = &veldin2_mobys[GROUP_MOBY(entry[0])];
             unsigned short *next = entry + 1;
             if (gadgebot->oclass == MOBY_CLASS_GADGEBOT_1906 && gadgebot->state != GADGEBOT_STARTS &&
                 gadgebot->state < GADGEBOT_EXPLODES) {
@@ -1277,8 +1272,10 @@ void draw_group_gadgebot_1906_joint_glows(Moby *moby) {
     }
 }
 
-/* SuckHooks.pull of a gadgebot: while the Suck Cannon has it, it does nothing else. */
-int gadgebot_suck_pull(Moby *moby, void *muzzle, Moby *cannon, float height) {
+/* SuckHooks.pull of a gadgebot: while the Suck Cannon has it, it does nothing else. Its hooks for storing and firing it
+   have the same code but call store_moby_in_suck_cannon and launch_suck_cannon_projectile, so the project counts the
+   three as one function. */
+int gadgebot_suck_take(Moby *moby, void *muzzle, Moby *cannon, float height) {
     int result = process_moby_suck_cannon_suction(moby, muzzle, cannon, height);
     if (result == SUCK_FREE) {
         if (moby->state == GADGEBOT_IN_SUCK_CANNON)

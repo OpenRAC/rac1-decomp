@@ -1,5 +1,5 @@
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it: water, magnet, ice, slippery and so
-   on. Then the states that such ground starts, as sinking, burning and falling to death. The body of
+   on. Then the states that such ground starts, as sliding, sinking, burning and freezing. The body of
    apply_hero_ground_effects, for every level: see hero_features.h. */
     int sound_class = g_hero.ground_sound_class;
     int ground = g_hero.ground_type;

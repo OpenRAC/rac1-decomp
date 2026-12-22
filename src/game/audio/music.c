@@ -23,7 +23,7 @@
 extern struct MusicStreamState cd_read_state;
 extern struct DiscTable disc_table;
 extern s32 g_game_language MACRO_ADDR;
-extern int voice_help_enabled __asm__("D_0015EF1C")
+extern int gHelpDeskVoice_v __asm__("D_0015EF1C")
     MACRO_ADDR; /* a byte; KEPT: as an int, for the address that retail uses */
 extern s32 dialogue_track_table_by_lang[][150]; /* by language: where the help voices are on the disc */
 extern struct MusicStreamChannel music_player_dialogue; /* cd_read_state.secondary */
@@ -141,7 +141,7 @@ void music_start_track_50000(int track, int flags, int volume) {
                                 (long)(unsigned int)&music->secondary);
 }
 
-/* Speech 40000 and up. */
+/* Speech and the sounds of the ship scenes, 40000 and up. */
 void music_start_track_40000(int track, int flags, int volume) {
     struct DiscTable *files = &disc_table;
     int i = track - 40000;
@@ -189,7 +189,7 @@ void music_start_help_voice(int track, int flags, int volume) {
     music->secondary.remaining_time = STREAM_TIME_UNKNOWN;
     music->secondary.volume = volume;
     music->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&voice_help_enabled ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
+    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&gHelpDeskVoice_v ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
                                 STREAM_FROM_CD | STREAM_START_PAUSED, music_secondary_start_callback,
                                 (long)(unsigned int)&music_player_dialogue);
 }
@@ -411,7 +411,7 @@ void music_StartTrackBody(int track, int flags, int volume) {
 __asm__(".section .text\n\tnop\n");
 
 /* Plays stream BRIDGE, the piece that leads from the music of now to music TRACK, in the third channel. Returns 0
-   when that is not free. */
+   when that is not free or there is no such stream. */
 int music_Transition(int track, int bridge, int flags, int volume) {
     struct MusicStreamState *music = &cd_read_state;
     struct DiscTable *files;

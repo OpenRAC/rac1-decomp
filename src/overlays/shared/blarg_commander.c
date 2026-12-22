@@ -63,14 +63,14 @@ void draw_textured_effect_list(void *objects, int count, int texture, int mirror
     l12_render_packet_cursor[2] = 0;
     l12_render_packet_cursor[3] = VIF_DIRECT(9);
     l12_render_packet_cursor += 4;
-    font_queue_vu_state();
+    queue_strip_vu_state();
     color = (int *)SCRATCHPAD;
     for (i = TEXTURED_OBJECT_MAX_CORNERS - 1; i >= 0; i--) {
         *color++ = TEXTURED_OBJECT_COLOR;
     }
     if (count > 0) {
         for (i = count; i != 0; i--) {
-            in_view = FastBSphereCheck(object, TEXTURED_OBJECT_RANGE); /* 0: all of it (assumed), -1: nothing */
+            in_view = FastBSphereCheck(object, TEXTURED_OBJECT_RANGE); /* 0: seen, but to be cut off, -1: not seen */
             if (in_view != -1) {
                 compute_reflection_env_uvs(object->count, object->places, object->normals, (SCRATCHPAD + 0x1000));
                 emit_textured_strip_packet(object->count, object->places, SCRATCHPAD, object->texture_places,
@@ -84,7 +84,7 @@ void draw_textured_effect_list(void *objects, int count, int texture, int mirror
 extern int hoven_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState hoven_cutscene_state;
-extern unsigned char l12_npc_big_head_manipulator[];
+extern unsigned char hoven_big_head_manipulator[];
 
 /* The cheat for big heads, in a cutscene: makes the head (joint 1) of the actor that stands in for a character bigger.
    The actor is found by the class of the character. There is one manipulator, so one head at a time. */
@@ -94,7 +94,7 @@ void apply_npc_big_head_cheat(Moby *npc) {
         for (i = 0; i < hoven_cutscene_state.moby_count; i++) {
             Moby *actor = hoven_cutscene_state.mobys[i];
             if (actor->oclass == npc->oclass) {
-                Manip *head = (Manip *)l12_npc_big_head_manipulator;
+                Manip *head = (Manip *)hoven_big_head_manipulator;
                 if (head->attached == 0) {
                     AttachManipulator((char *)actor, 1, head);
                     head->scale.f[0] = 2.75f;

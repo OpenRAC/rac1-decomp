@@ -161,7 +161,7 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 release_robosquawker_beam(vars);
                 moby->state = SQUAWKER_DROPS;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 moby->command = SQUAWKER_NO_COMMAND;
             } else if (vars->fly_path != -1) {
                 LevelPath *path;
@@ -217,7 +217,7 @@ void robosquawker_update(Moby *moby) {
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             /* it stops at a wall, and looks for another place */
             if (coll_sphere(1.2f, &way, 0, moby) != 0) {
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
             } else {
@@ -292,7 +292,7 @@ void robosquawker_update(Moby *moby) {
                     release_robosquawker_beam(vars);
                     qzero(&vars->info.velocity);
                     moby->state = SQUAWKER_DROPS;
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     moby->command = SQUAWKER_NO_COMMAND;
                 }
             }
@@ -304,10 +304,10 @@ void robosquawker_update(Moby *moby) {
 
             ground = probe_ground_height(&moby->pos, 288, 0.5f);
             ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
-            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             /* the animation starts 45 frames before it lands */
             if (moby->next_seq != SQUAWKER_ANIM_LAND &&
-                moby->pos.z - ground <= g_frame_time * 8.0f * scale_by_frame_scale_sq(45.0f) &&
+                moby->pos.z - ground <= g_frame_time * 8.0f * scale_frames(45.0f) &&
                 moby->next_seq != SQUAWKER_ANIM_LAND) {
                 MobyBlendAnimation(moby, SQUAWKER_ANIM_LAND, 0, scale_ticks(5));
             }
@@ -315,7 +315,7 @@ void robosquawker_update(Moby *moby) {
                 moby->pos.z = ground;
                 PICK_SIDE();
                 moby->state = SQUAWKER_CHASES;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
             break;
@@ -329,13 +329,13 @@ void robosquawker_update(Moby *moby) {
             } else {
                 ApproachValue(&vars->info.velocity.z, g_frame_time, g_frame_time_v[1] * 10.8f);
             }
-            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             moby->anim_speed = 6.0f - (moby->pos.z - ground) / 6.0f * 5.0f;
             if (ground + 6.0f <= moby->pos.z) {
                 moby->pos.z = ground + 6.0f;
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
             }
             update_robosquawker_beam(moby, vars);
             break;
@@ -580,7 +580,7 @@ void robosquawker_update(Moby *moby) {
 
             moby->flags &= ~MOBY_IS_TARGET;
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED)) {
-                clear_u64_value(&way);
+                clear_vector(&way);
                 ticks = (int)((float)scale_ticks(1) * 60.0f);
                 /* no more than three explosions in a second */
                 if (reserve_expired_frame_slot(D_E1_L13_00161330, 3, ticks) >= 0) {
@@ -650,7 +650,7 @@ void robosquawker_update(Moby *moby) {
             way.f[1] = FastSin(moby->rot.z) * (vars->speed * g_frame_time);
             way.f[2] = 0.0f;
             FastVecAdd(&place, &moby->pos, &way);
-            for (other = level13_moby_list_head; other != 0; other = other->next) {
+            for (other = gemlik_updated_mobys; other != 0; other = other->next) {
                 if (other == moby) {
                     continue;
                 }

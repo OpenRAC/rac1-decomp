@@ -171,13 +171,13 @@ arrays, and sets `no_buttons = no_direction = 1`. Runs while the device is not r
 - Stick roles: d-pad bits and the flick come from `analog[2..3]` (the movement stick), so `analog[2..3]` is the left
   stick and `analog[0..1]` the right one, as in the standard report.
 - Pressure order (inferred, standard report): right, left, up, down, triangle, circle, cross, square, L1, R1, L2, R2.
-- `analog_prev`: copy of `analog` after mirror negation, then re-negated like the `_unmasked` masks.
+- `analog_unmasked`: copy of `analog` after mirror negation, then re-negated like the `_unmasked` masks.
 
 ### Mirror option
 
 Flag byte `gCheatMirroredLevels` = `gCheats + 4`: the mirrored-levels cheat, not a pad setting. When set,
 `analog[0]`/`analog[2]` are negated and 0x8000/0x2000 swapped in `held`/`raw_held`; the `_unmasked` copies and
-`analog_prev` undo it.
+`analog_unmasked` undo it.
 
 ### Stick history and flick detector
 
@@ -231,7 +231,7 @@ A device state other than 1 clears input and resets to 0.
 | `gBolts` | bolts | names.tsv |
 | `hero_max_health` | max nanotech | names.tsv |
 | `g_game_mode`, in a level `level_game_mode` | what the game does now: `enum GameMode` ([gameplay.md](gameplay.md#game-modes)) | enums/game_mode.h |
-| `world_update_time` | frame counter used as the moby clock: `CreateMoby` reuses a slot only when it is >= the slot's `spawn_frame`, and `DeleteMoby` sets `spawn_frame = world_update_time + 2` | `src/game/moby/mobyfunc.c` |
+| `world_update_time` | frame counter used as the moby clock: `CreateMoby` reuses a slot only when it is >= the slot's `free_until`, and `DeleteMoby` sets `free_until = world_update_time + 2` | `src/game/moby/mobyfunc.c` |
 | `gSpecialItems` | special items and progress in the levels, `enum SpecialItem` in `include/enums/special_item.h` | names.tsv |
 | `gSkillPoints` | 30 skill-point flags, `enum SkillPoint` in `include/enums/skill_point.h` | names.tsv |
 | `gHaveHeliPack` .. `gHavePersuader` | a byte for each item that the player owns: rows of `item_available` | names.tsv |
@@ -239,12 +239,12 @@ A device state other than 1 clears input and resets to 0.
 | `mc_gamedata` / `mc_leveldata` | game save data blob / 20 level save records | names.tsv |
 | `level_moby_killed` | per-level save bits, indexed `[level][save_id >> 5]` | `Moby.save_id` comment |
 | `saved_mission_state` | per-level mission rows that `Moby.mission` indexes | `Moby.mission` comment |
-| `moby_instance_end` .. `moby_instance_perm_end` | the moby array (pool); `resident_object_pool` is the base used for the slot index, `g_moby_vars` the 0x80-byte-per-moby pvars area | `src/game/moby/mobyfunc.c` |
+| `moby_instance_end` .. `moby_instance_perm_end` | the moby array (pool); `moby_instances` is the base used for the slot index, `g_moby_vars` the 0x80-byte-per-moby pvars area | `src/game/moby/mobyfunc.c` |
 | `resident_moby_class_count` | number of registered moby classes (next class slot) | `src/game/system/loaders.c` |
 | `resident_class_slot_by_id[oClass]`, `resident_class_id_by_slot[slot]`, `moby_class_resources[slot]`, `moby_class_updates[slot]` | class tables: oClass -> slot (0xFF = not loaded), slot -> oClass, slot -> class header, slot -> update function | `src/game/system/loaders.c`, `src/game/moby/mobyutil.c` |
 
 The `collected`/`killed` tables that `save_id` indexes are in each level's own BSS, not a global (e.g.
-`novalis_checkpoint_level_state`, `l09_moby_collection_state`).
+`novalis_checkpoint_level_state`, `gaspar_checkpoint_level_state`).
 
 ## Addresses: PAL vs US
 

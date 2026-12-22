@@ -16,6 +16,6 @@ extern void initialize_moby_animation_blend(int, void *, int, int, int, int);
 extern void mission_set_done(int);
 extern void offset_moby_class_point_pairs(unsigned char *, int, int);
 extern void release_moby_animation_slot(void *, void *);
-extern void set_moby_local_table_entry(void *, int, void *, float, float);
+extern void set_moby_collision_capsule(void *, int, void *, float, float);
 
 #endif /* OVERLAYS_SHARED_MOBY_FRAME_PACKET_H */

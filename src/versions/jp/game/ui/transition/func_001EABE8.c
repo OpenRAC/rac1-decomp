@@ -37,7 +37,7 @@ void transition_load_wad(void) {
     FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, k_800);
     FastMemSet(resident_class_material_maps, -1, 3584);
-    FastMemSet(resident_class_original_field_2c, 0, 224);
+    FastMemSet(resident_class_file_callbacks, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
@@ -102,7 +102,7 @@ void transition_load_wad(void) {
     }
 
     level_texture_payload_address = (s32)(data + hdr->texture_payload);
-    unpack_point_records(((u8 *)hdr) + hdr->effect_textures, hdr->effect_texture_count);
+    unpack_effect_texture_rows(((u8 *)hdr) + hdr->effect_textures, hdr->effect_texture_count);
     /* KEPT: the locals, and offset again for a slot below; they give the order of the loads. */
     particle_images = data + hdr->particle_images;
     particle_textures = hdr->particle_textures;
@@ -143,14 +143,14 @@ void transition_load_wad(void) {
     for (k = 0; k < 1; k++) {
         load_help_message_group(k);
         j = 0;
-        if (title_help_state.count > 0) {
+        if (g_help_state_t.count > 0) {
             text = help_msgs_load;
             adj = ((s32)text) - 8;
             {
                 do {
                     text[j].text += adj;
                     j++;
-                } while (j < title_help_state.count);
+                } while (j < g_help_state_t.count);
             }
         }
     }

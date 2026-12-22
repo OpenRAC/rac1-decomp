@@ -55,6 +55,7 @@
 #include "overlays/l02_aridia/hero_idle_and_item_input.h"
 #include "overlays/shared/camera_modes_and_scripts.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/hero_mapped_animations.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
@@ -75,7 +76,7 @@ extern char hero_pos[];
 extern int mission_death_counts[];
 extern char voice_pool[];
 extern Moby *aridia_mobys MACRO_ADDR;
-extern LevelCuboid *l02_cuboids MACRO_ADDR;
+extern LevelCuboid *aridia_cuboids MACRO_ADDR;
 extern short *aridia_moby_groups[]; /* lists of places in aridia_mobys; the last one of a list is below 0 */
 extern int aridia_particle_count MACRO_ADDR; /* that are in the air now */
 
@@ -95,15 +96,15 @@ typedef int QuadWord __attribute__((mode(TI)));
 extern void prepare_scaled_table_with_byte_128_v(TexturedGrid *) __asm__("func_L02_002A52B0");
 
 /* Prepares the tables for drawing a TexturedGrid, with an alpha of 128, so that it can be seen. The sea calls it when
-   it starts, to set the size of its waves, and again after each time it was drawn.
+   it starts, to set the size of its waves.
    BUG: prepare_scaled_table_with_byte_128 also takes the scale of the waves, which is not given here. It is the float
-   that the caller had in the register: ocean_aridia_update sets it, draw_aridia_ocean_parts leaves what is there. */
-void prepare_scaled_table_on_stack(void) {
+   that the caller had in the register: ocean_aridia_update sets it. */
+void call_with_stack_grid(void) {
     TexturedGrid grid;
     prepare_scaled_table_with_byte_128_v(&grid);
 }
 
-extern char animated_frame_scratchpad_dma_source[];
+extern char aridia_textured_grid_scratchpad_index_table[];
 
 /* The start of the drawing of a surface with an animated picture: its fog, its picture for this frame, and the data
    for the VU program in the scratchpad. */
@@ -124,13 +125,13 @@ void begin_animated_frame_rendering(int fog_red, int fog_green, int fog_blue, in
     grid.alpha = 128;
     grid.packet = (u8 *)packet;
     build_interpolated_dma_packet(&grid);
-    write_spr_dma_channel(animated_frame_scratchpad_dma_source, (SCRATCHPAD + 10240), 248);
+    write_spr_dma_channel(aridia_textured_grid_scratchpad_index_table, (SCRATCHPAD + 10240), 248);
 }
 
 /* ---- Sand sharks: the dust they become ---- */
 
 extern float sand_shark_dust_rise_speed SDATA(sand_shark_dust_rise_speed);
-extern float sand_shark_dust_puff_size SDATA(sand_shark_dust_puff_size);
+extern float sand_shark_dust_puff_jitter SDATA(sand_shark_dust_puff_jitter);
 extern unsigned short sand_shark_dust_puff_ticks SDATA(sand_shark_dust_puff_ticks); /* 0 (data): they are gone
     the first time their update runs */
 
@@ -166,7 +167,7 @@ void emit_sand_shark_dust_puffs_along_segment(Moby *moby, float *a, float *b, in
         vel[0] = randf_sym(0.0f, 0.0025f);
         vel[1] = randf_sym(0.0f, 0.0025f);
         vel[2] = random_float_between(sand_shark_dust_rise_speed * 0.1f, sand_shark_dust_rise_speed);
-        part = spawn_drifting_glow_particle(pos, sand_shark_dust_puff_size, 1.0f, size_factor, spin, vel,
+        part = spawn_drifting_glow_particle(pos, sand_shark_dust_puff_jitter, 1.0f, size_factor, spin, vel,
                                             size_step + size_a * PART_SIZE_ONE, (alpha << 24) | grey);
         if (part != 0) {
             DriftingGlowData *data = (DriftingGlowData *)part->data;
@@ -185,7 +186,7 @@ void emit_sand_shark_dust_puffs_along_segment(Moby *moby, float *a, float *b, in
    sand_shark_dust_point_origin. */
 extern float sand_shark_dust_points[][4];
 extern short sand_shark_dust_point_origin; /* KEPT: a vector. `short` reads its address from $gp */
-extern float sand_shark_dust_endpoint_size_scale_gp SDATA(sand_shark_dust_endpoint_size_scale_gp);
+extern float sand_shark_dust_size_scale SDATA(sand_shark_dust_size_scale);
 
 /* Dust along the line from corner a to corner b of the moby. */
 void emit_sand_shark_dust_segment(Moby *moby, int a, int b, int count) {
@@ -204,8 +205,8 @@ void emit_sand_shark_dust_segment(Moby *moby, int a, int b, int count) {
     FastVecSub(to, to, &sand_shark_dust_point_origin);
     transform_vector_by_basis(to, to, &moby->rot_row0);
     FastVecAdd(to, to, &moby->pos);
-    emit_sand_shark_dust_puffs_along_segment(moby, from, to, count, point_a[3] * sand_shark_dust_endpoint_size_scale_gp,
-                                             point_b[3] * sand_shark_dust_endpoint_size_scale_gp);
+    emit_sand_shark_dust_puffs_along_segment(moby, from, to, count, point_a[3] * sand_shark_dust_size_scale,
+                                             point_b[3] * sand_shark_dust_size_scale);
 }
 extern int l02_sand_shark_dust_segment_0_1_puff_count SDATA(l02_sand_shark_dust_segment_0_1_puff_count);
 extern int l02_sand_shark_dust_segment_2_3_puff_count SDATA(l02_sand_shark_dust_segment_2_3_puff_count);
@@ -335,11 +336,11 @@ extern char sand_shark_no_path_fmt[];
 extern char sand_shark_empty_path_fmt[];
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern int frame_counter_ref MACRO_ADDR;
+extern int aridia_frame_count MACRO_ADDR;
 extern int aridia_mobys_m __asm__("D_L02_00160058") MACRO_ADDR;
 extern int sand_shark_updates_disabled SDATA(sand_shark_updates_disabled); /* 0 (data); nothing sets it */
-extern short sand_shark_spawn_d0_record; /* KEPT: its animations for the Suck Cannon; `short`: address from $gp */
-extern unsigned char sand_shark_vars_b58_init;
+extern short sand_shark_suck_anims; /* KEPT: its animations for the Suck Cannon; `short`: address from $gp */
+extern unsigned char sand_shark_look_range;
 extern float sand_shark_sink_depth SDATA(sand_shark_sink_depth);
 extern int sand_shark_puff_start_color SDATA(sand_shark_puff_start_color);
 extern int sand_shark_puff_end_color SDATA(sand_shark_puff_end_color);
@@ -404,7 +405,7 @@ void sand_shark_update(Moby *moby) {
             qcopy(&vars->start_pos, &moby->pos);
             vars->info.max_health = 1;
             vars->info.health = 1.0f;
-            vars->info.look_range = sand_shark_vars_b58_init;
+            vars->info.look_range = sand_shark_look_range;
             vars->info.look_anim = 1;
             vars->info.morph = MORPH_ALLOWED;
             vars->info.wrench_sound = 1;
@@ -417,7 +418,7 @@ void sand_shark_update(Moby *moby) {
             if (rand() & 1) {
                 moby->flags |= MOBY_MIRRORED;
             }
-            vars->suck.anims = (u8 *)&sand_shark_spawn_d0_record;
+            vars->suck.anims = (u8 *)&sand_shark_suck_anims;
             if (vars->jump_cuboids[0] >= 0) {
                 if (vars->first_nest == -1) {
                     DeleteMoby(moby);
@@ -634,7 +635,7 @@ void sand_shark_update(Moby *moby) {
             }
             moby->pos.z -= sand_shark_sink_depth;
             /* no dust when the level starts */
-            if (scale_ticks(10) < frame_counter_ref) {
+            if (scale_ticks(10) < aridia_frame_count) {
                 emit_sand_shark_radial_particles(v0, 6);
             }
             break;
@@ -1012,7 +1013,7 @@ void extend_group_sand_shark_timers(Moby *moby) {
             Moby *other = LEVEL_MOBY(GROUP_MOBY(*(unsigned short *)member));
             if (other->oclass == MOBY_CLASS_SAND_SHARK) {
                 SandSharkVars *vars = SHARK_VARS(other);
-                float ticks = scale_by_frame_scale_sq(random_float_between(240.0f, 300.0f));
+                float ticks = scale_frames(random_float_between(240.0f, 300.0f));
                 if ((float)vars->anger_timer < ticks) {
                     vars->anger_timer = truncate_float_to_s32_r(ticks);
                 }
@@ -1032,15 +1033,15 @@ extern float sand_shark_burst_spread_min SDATA(sand_shark_burst_spread_min),
     sand_shark_burst_spread_max SDATA(sand_shark_burst_spread_max);
 extern float sand_shark_burst_start_scale SDATA(sand_shark_burst_start_scale);
 extern float sand_shark_burst_end_scale SDATA(sand_shark_burst_end_scale);
-extern int sand_shark_burst_life_min SDATA(sand_shark_burst_life_min),
-    sand_shark_burst_life_max SDATA(sand_shark_burst_life_max);
-extern int sand_shark_burst_stage2_min SDATA(sand_shark_burst_stage2_min),
-    sand_shark_burst_stage2_max SDATA(sand_shark_burst_stage2_max);
-extern int sand_shark_burst_stage3_min SDATA(sand_shark_burst_stage3_min),
-    sand_shark_burst_stage3_max SDATA(sand_shark_burst_stage3_max);
-extern int l02_sand_shark_radial_particle_initial_color SDATA(l02_sand_shark_radial_particle_initial_color);
-extern int l02_sand_shark_radial_particle_secondary_color SDATA(l02_sand_shark_radial_particle_secondary_color);
-extern int l02_sand_shark_radial_particle_header_selector SDATA(l02_sand_shark_radial_particle_header_selector);
+extern int sand_shark_burst_in_ticks_min SDATA(sand_shark_burst_in_ticks_min),
+    sand_shark_burst_in_ticks_max SDATA(sand_shark_burst_in_ticks_max);
+extern int sand_shark_burst_mid_ticks_min SDATA(sand_shark_burst_mid_ticks_min),
+    sand_shark_burst_mid_ticks_max SDATA(sand_shark_burst_mid_ticks_max);
+extern int sand_shark_burst_out_ticks_min SDATA(sand_shark_burst_out_ticks_min),
+    sand_shark_burst_out_ticks_max SDATA(sand_shark_burst_out_ticks_max);
+extern int sand_shark_burst_start_color SDATA(sand_shark_burst_start_color);
+extern int sand_shark_burst_end_color SDATA(sand_shark_burst_end_color);
+extern int sand_shark_burst_texture SDATA(sand_shark_burst_texture);
 
 /* Throws `count` clouds of dust out of the ground to all sides: half as many while more than 1024 particles are in the
    air, a quarter from 1501 on. */
@@ -1065,7 +1066,7 @@ void emit_sand_shark_radial_particles(void *pos, int count) {
         from[2] = from[2] + random_float_between(-0.25f, -0.75f);
         from[0] = from[0] + random_float_between(-0.25f, 0.25f);
         from[1] = from[1] + random_float_between(-0.25f, 0.25f);
-        clear_u64_value(vel_start);
+        clear_vector(vel_start);
         vel_end[0] = FastCos(yaw) *
                      (random_float_between(sand_shark_burst_spread_min, sand_shark_burst_spread_max) * g_frame_time);
         vel_end[1] = FastSin(yaw) *
@@ -1076,14 +1077,13 @@ void emit_sand_shark_radial_particles(void *pos, int count) {
         vel_start[3] = sand_shark_burst_start_scale; /* the sizes go with the velocities (PartType02Spawn) */
         vel_end[3] = sand_shark_burst_end_scale;
         in_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_burst_life_min, (float)sand_shark_burst_life_max));
+            random_float_between((float)sand_shark_burst_in_ticks_min, (float)sand_shark_burst_in_ticks_max));
         mid_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_burst_stage2_min, (float)sand_shark_burst_stage2_max));
+            random_float_between((float)sand_shark_burst_mid_ticks_min, (float)sand_shark_burst_mid_ticks_max));
         out_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_burst_stage3_min, (float)sand_shark_burst_stage3_max));
-        PartType02Spawn(from, vel_start, vel_end, l02_sand_shark_radial_particle_initial_color,
-                        l02_sand_shark_radial_particle_secondary_color, in_ticks, mid_ticks, out_ticks,
-                        l02_sand_shark_radial_particle_header_selector);
+            random_float_between((float)sand_shark_burst_out_ticks_min, (float)sand_shark_burst_out_ticks_max));
+        PartType02Spawn(from, vel_start, vel_end, sand_shark_burst_start_color, sand_shark_burst_end_color, in_ticks,
+                        mid_ticks, out_ticks, sand_shark_burst_texture);
     }
 }
 
@@ -1096,15 +1096,15 @@ extern float sand_shark_trail_spread_min SDATA(sand_shark_trail_spread_min),
     sand_shark_trail_spread_max SDATA(sand_shark_trail_spread_max);
 extern float sand_shark_trail_start_scale SDATA(sand_shark_trail_start_scale);
 extern float sand_shark_trail_end_scale SDATA(sand_shark_trail_end_scale);
-extern int sand_shark_trail_life_min SDATA(sand_shark_trail_life_min),
-    sand_shark_trail_life_max SDATA(sand_shark_trail_life_max);
-extern int sand_shark_trail_stage2_min SDATA(sand_shark_trail_stage2_min),
-    sand_shark_trail_stage2_max SDATA(sand_shark_trail_stage2_max);
-extern int sand_shark_trail_stage3_min SDATA(sand_shark_trail_stage3_min),
-    sand_shark_trail_stage3_max SDATA(sand_shark_trail_stage3_max);
-extern int l02_sand_shark_single_particle_initial_color SDATA(l02_sand_shark_single_particle_initial_color);
-extern int l02_sand_shark_single_particle_secondary_color SDATA(l02_sand_shark_single_particle_secondary_color);
-extern int l02_sand_shark_single_particle_header_selector SDATA(l02_sand_shark_single_particle_header_selector);
+extern int sand_shark_trail_in_ticks_min SDATA(sand_shark_trail_in_ticks_min),
+    sand_shark_trail_in_ticks_max SDATA(sand_shark_trail_in_ticks_max);
+extern int sand_shark_trail_mid_ticks_min SDATA(sand_shark_trail_mid_ticks_min),
+    sand_shark_trail_mid_ticks_max SDATA(sand_shark_trail_mid_ticks_max);
+extern int sand_shark_trail_out_ticks_min SDATA(sand_shark_trail_out_ticks_min),
+    sand_shark_trail_out_ticks_max SDATA(sand_shark_trail_out_ticks_max);
+extern int sand_shark_trail_start_color SDATA(sand_shark_trail_start_color);
+extern int sand_shark_trail_end_color SDATA(sand_shark_trail_end_color);
+extern int sand_shark_trail_texture SDATA(sand_shark_trail_texture);
 
 /* One cloud of the trail over a shark that swims below; none while more than 1700 particles are in the air. */
 void emit_sand_shark_single_particle(void *pos) {
@@ -1122,7 +1122,7 @@ void emit_sand_shark_single_particle(void *pos) {
         from[2] = from[2] + random_float_between(0.125f, 0.0f);
         from[0] = from[0] + random_float_between(-0.125f, 0.125f);
         from[1] = from[1] + random_float_between(-0.125f, 0.125f);
-        clear_u64_value(vel_start);
+        clear_vector(vel_start);
         vel_end[0] = FastCos(yaw) *
                      (random_float_between(sand_shark_trail_spread_min, sand_shark_trail_spread_max) * g_frame_time);
         vel_end[1] = FastSin(yaw) *
@@ -1133,14 +1133,13 @@ void emit_sand_shark_single_particle(void *pos) {
         vel_start[3] = sand_shark_trail_start_scale;
         vel_end[3] = sand_shark_trail_end_scale;
         in_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_trail_life_min, (float)sand_shark_trail_life_max));
+            random_float_between((float)sand_shark_trail_in_ticks_min, (float)sand_shark_trail_in_ticks_max));
         mid_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_trail_stage2_min, (float)sand_shark_trail_stage2_max));
+            random_float_between((float)sand_shark_trail_mid_ticks_min, (float)sand_shark_trail_mid_ticks_max));
         out_ticks = truncate_float_to_s32_r(
-            random_float_between((float)sand_shark_trail_stage3_min, (float)sand_shark_trail_stage3_max));
-        PartType02Spawn(from, vel_start, vel_end, l02_sand_shark_single_particle_initial_color,
-                        l02_sand_shark_single_particle_secondary_color, in_ticks, mid_ticks, out_ticks,
-                        l02_sand_shark_single_particle_header_selector);
+            random_float_between((float)sand_shark_trail_out_ticks_min, (float)sand_shark_trail_out_ticks_max));
+        PartType02Spawn(from, vel_start, vel_end, sand_shark_trail_start_color, sand_shark_trail_end_color, in_ticks,
+                        mid_ticks, out_ticks, sand_shark_trail_texture);
     }
 }
 
@@ -1192,7 +1191,7 @@ void handle_sand_shark_damage_and_targeting(Moby *moby) {
        (FastDecTimer is 0 as long as it does). */
     if (vars->info.taunter != 0 ||
         (!FastDecTimer(&vars->calm_timer) && vec_distance_xy(&moby->pos, &g_hero.motion.pos) < 10.0f)) {
-        vars->anger_timer = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->anger_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 240.0f)));
     }
     vars->info.taunter = 0;
     if (FastDecTimer(&vars->anger_timer)) {
@@ -1331,21 +1330,21 @@ void begin_sand_shark_return_home_if_outside_path(Moby *moby) {
 
 extern void handle_constructorbot_damage_and_retargeting(Moby *moby);
 
-extern void InitDirectionalHitQuery_v(void *hit, Moby *source, int flags, void *push,
-                                      float damage) __asm__("func_L00_0025A8C0");
+extern void make_hit_descriptor_v(void *hit, Moby *source, int flags, void *push,
+                                  float damage) __asm__("func_L00_0025A8C0");
 
 /* KEPT: the arguments in the order of these calls, not of the definition (spawn_explosion). */
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
-extern LevelCuboid *l02_cuboids MACRO_ADDR;
+extern LevelCuboid *aridia_cuboids MACRO_ADDR;
 extern float aridia_zero_vec[] MACRO_ADDR;
 extern float constructorbot_attack_shot_nominal_length_gp SDATA(constructorbot_attack_shot_nominal_length_gp);
 extern float constructorbot_gravity_gp SDATA(constructorbot_gravity_gp);
 extern int aridia_bot_spray_color SDATA(aridia_bot_spray_color);
 extern int l02_constructorbot_wake_spray_frame_count_min SDATA(l02_constructorbot_wake_spray_frame_count_min);
 extern int l02_constructorbot_wake_spray_frame_count_max SDATA(l02_constructorbot_wake_spray_frame_count_max);
-extern float aridia_bot_spray_spread SDATA(aridia_bot_spray_spread);
+extern float aridia_bot_spray_max_speed SDATA(aridia_bot_spray_max_speed);
 
 /* Moby.state of a Constructorbot */
 enum ConstructorbotState {
@@ -1422,7 +1421,7 @@ typedef struct ConstructorbotVars {
 } ConstructorbotVars;
 typedef char constructorbot_vars_size[(sizeof(ConstructorbotVars) == 560) ? 1 : -1];
 
-#define BOT_POST(vars) (&l02_cuboids[(vars)->post].pos)
+#define BOT_POST(vars) (&aridia_cuboids[(vars)->post].pos)
 
 /* The Constructorbot: works or waits until the hero comes, walks to its post, and burns with its flame who is near
    that. It never goes after the hero: with nobody there it walks round the post. */
@@ -1457,7 +1456,7 @@ void constructorbot_update(Moby *moby) {
             vars->info.look_range = 15;
             vars->info.look_height = 8;
             vars->info.wrench_sound = 0;
-            *(long *)&moby->spawn_frame = *(long *)&g_hero.moby->spawn_frame; /* the same light */
+            *(long *)&moby->light = *(long *)&g_hero.moby->light;
             MoveCtl_Init(&vars->walk);
             speed = g_frame_time * 4.0f;
             vars->info.weight = 2;
@@ -1468,7 +1467,7 @@ void constructorbot_update(Moby *moby) {
             vars->walk.max_step_up = 2.0f;
             vars->walk.max_step_down = 2.0f;
             vars->info.health = 3.0f;
-            clear_u64_value(&vars->info.velocity);
+            clear_vector(&vars->info.velocity);
             reset_flame_shots(&vars->flame);
             switch (vars->start) {
                 case BOT_STARTS_AWAKE:
@@ -1533,7 +1532,7 @@ void constructorbot_update(Moby *moby) {
             }
             break;
         case BOT_GOES_TO_POST:
-            if (ClassifyTargetInCone(moby, &vars->walk, BOT_POST(vars), &vars->info.velocity) == WALK_ARRIVED) {
+            if (walk_moby_to_place(moby, &vars->walk, BOT_POST(vars), &vars->info.velocity) == WALK_ARRIVED) {
                 if (moby->next_seq != BOT_ANIM_STANDS) {
                     MobyBlendAnimation(moby, BOT_ANIM_STANDS, 0, scale_ticks(30));
                 }
@@ -1541,7 +1540,7 @@ void constructorbot_update(Moby *moby) {
             }
             break;
         case BOT_WANDERS:
-            if (ClassifyTargetInCone(moby, &vars->walk, &vars->wander_goal, &vars->info.velocity) &
+            if (walk_moby_to_place(moby, &vars->walk, &vars->wander_goal, &vars->info.velocity) &
                 (WALK_BLOCKED | WALK_ARRIVED)) {
                 if (moby->next_seq != BOT_ANIM_STANDS) {
                     MobyBlendAnimation(moby, BOT_ANIM_STANDS, 0, scale_ticks(10));
@@ -1588,8 +1587,8 @@ void constructorbot_update(Moby *moby) {
             break;
         case BOT_WORKS:
         case BOT_WORKS_2:
-            if (!(frame_counter_ref & 3) && moby->visible != 0) {
-                spark_speed = random_float_between(0.0f, aridia_bot_spray_spread) * g_frame_time;
+            if (!(aridia_frame_count & 3) && moby->visible != 0) {
+                spark_speed = random_float_between(0.0f, aridia_bot_spray_max_speed) * g_frame_time;
                 spark_yaw = random_angle_radians();
                 direction[0] = FastCos(spark_yaw) * spark_speed;
                 direction[1] = FastSin(spark_yaw) * spark_speed;
@@ -1650,7 +1649,7 @@ void constructorbot_update(Moby *moby) {
             fire_flame(&vars->flame, position, direction, constructorbot_attack_shot_nominal_length_gp);
             direction[3] = HIT_PUSH_MARK;
             direction[2] = 1.0f;
-            InitDirectionalHitQuery_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, direction, 1.0f);
+            make_hit_descriptor_v(&hit, moby, HIT_FROM_MOBY | HIT_HURTS_HERO, direction, 1.0f);
             hit.kind = HIT_KIND_FIRE;
             hit.strength = 1;
             *(s16 *)&hit.source_class = *(u16 *)&moby->oclass;
@@ -1878,7 +1877,7 @@ void ElevatorUpdate(Moby *moby) {
                     vars->voice = -1;
                 }
                 if (vec_distance_xy(pos, &g_hero.motion.pos) < 20.0f) {
-                    clear_u64_value(&offset);
+                    clear_vector(&offset);
                     if (moby->command) {
                         offset.f[2] = -1.0f;
                     } else {
@@ -1895,7 +1894,7 @@ void ElevatorUpdate(Moby *moby) {
                     }
                 }
                 if (g_hero.ground_moby == moby && g_hero.air_frames.s == 0) {
-                    clear_u64_value(&offset);
+                    clear_vector(&offset);
                     if (moby->command) {
                         offset.f[2] = -1.0f;
                     } else {
@@ -1910,7 +1909,7 @@ void ElevatorUpdate(Moby *moby) {
                 break;
             case ELEVATOR_WAITS:
                 if ((g_hero.ground_moby == moby && g_hero.air_frames.s == 0) || item_available_26 != 0) {
-                    clear_u64_value(&offset);
+                    clear_vector(&offset);
                     if (moby->command) {
                         offset.f[2] = -1.0f;
                     } else {
@@ -1939,7 +1938,7 @@ void ElevatorUpdate(Moby *moby) {
                         &moby->pos.z, &vars->speed, moby->pos.z, aridia_elevator_accel * 4.0f * g_frame_time_sq,
                         aridia_elevator_accel * 4.0f * g_frame_time_sq, aridia_elevator_max_speed * g_frame_time);
                 }
-                clear_u64_value(&offset);
+                clear_vector(&offset);
                 offset.f[2] = moved;
                 get_moby_ride_from_poses(&vars->ride, &offset, &moby->rot, &moby->rot);
                 if (offset.f[2] != 0.0f) {
@@ -1951,7 +1950,7 @@ void ElevatorUpdate(Moby *moby) {
                     vars->voice = -1;
                 }
                 if (moby->pos.z == vars->goal && (g_hero.ground_moby != moby || g_hero.air_frames.s != 0)) {
-                    clear_u64_value(&vars->ride.step);
+                    clear_vector(&vars->ride.step);
                     moby->state = ELEVATOR_RESTS;
                     break;
                 }
@@ -2050,7 +2049,7 @@ void DrawRotatingQuadRing(Moby *moby) {
     if (matrix.pos[2] < top) {
         period = RING_TICKS;
         do {
-            turn = (float)(frame_counter_ref % period) * RING_STEP;
+            turn = (float)(aridia_frame_count % period) * RING_STEP;
             way = -way;
             for (j = 0; (float)j < 360.0f / aridia_elevator_ring_quad_angle; j++) {
                 matrix.axis[0][0] = FastCos(
@@ -2092,13 +2091,13 @@ void bulldozer_update(Moby *moby) {
         case BULLDOZER_ANIM_TO_POSE_1:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(moby, BULLDOZER_ANIM_POSE_1, 0, 0);
-                moby->command = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+                moby->command = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 240.0f)));
             }
             break;
         case BULLDOZER_ANIM_TO_POSE_3:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(moby, BULLDOZER_ANIM_POSE_3, 0, 0);
-                moby->command = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+                moby->command = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 240.0f)));
             }
             break;
         case BULLDOZER_ANIM_POSE_1:
@@ -2145,7 +2144,7 @@ typedef struct SandSharkNestVars {
     ColorFade color_fade; /* 0x60 */
     Knockback knock; /* 0x70 */
     s32 unk_D0; /* 0xD0 -1 in the level; no code reads it */
-    s32 delay; /* 0xD4 frames from one shark to the next */
+    s32 delay; /* 0xD4 ticks from one shark to the next */
     s32 timer; /* 0xD8 until the next shark */
     s32 unk_DC; /* 0xDC the same */
     s32 counter; /* 0xE0 the moby (Skid) that counts it, -1 none */
@@ -2158,7 +2157,7 @@ typedef struct NestBoltTable {
 } NestBoltTable;
 
 /* A sand shark nest: throws dead sharks of its group out again, as long as it stands. The more often the hero died in
-   its mission, the longer it waits: 15 frames more for each death; more than 20 deaths count as 20. The sharks take
+   its mission, the longer it waits: 15 ticks more for each death; more than 20 deaths count as 20. The sharks take
    their bolts from it. */
 void sand_shark_nest_update(Moby *moby) {
     SandSharkNestVars *vars = (SandSharkNestVars *)moby->pvars;
@@ -2408,7 +2407,7 @@ void grab_crane_update(Moby *moby) {
         case GRAB_CRANE_ANIM_GOES:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(moby, GRAB_CRANE_ANIM_AT_END, 0, scale_ticks(5));
-                moby->command = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(60.0f, 180.0f)));
+                moby->command = truncate_float_to_s32_r(scale_frames(random_float_between(60.0f, 180.0f)));
             }
             break;
         case GRAB_CRANE_ANIM_AT_END:
@@ -2421,7 +2420,7 @@ void grab_crane_update(Moby *moby) {
         case GRAB_CRANE_ANIM_GOES_BACK:
             if (moby->anim_flags & MOBY_ANIM_LOOPED) {
                 MobyBlendAnimation(moby, GRAB_CRANE_ANIM_IS_BACK, 0, scale_ticks(5));
-                moby->command = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(60.0f, 180.0f)));
+                moby->command = truncate_float_to_s32_r(scale_frames(random_float_between(60.0f, 180.0f)));
             }
             break;
         case GRAB_CRANE_ANIM_IS_BACK:
@@ -2467,12 +2466,12 @@ extern float transport_pod_configured_rail_b_height_offset_gp SDATA(transport_po
 extern float transport_pod_rail_cycle_enabled_gp SDATA(transport_pod_rail_cycle_enabled_gp);
 extern float transport_pod_path_markers_enabled_gp SDATA(transport_pod_path_markers_enabled_gp);
 /* The arguments of pose_camera_set_springs, in order */
-extern float transport_pod_camera_param_1 SDATA(transport_pod_camera_param_1);
-extern float transport_pod_camera_param_2 SDATA(transport_pod_camera_param_2);
-extern float transport_pod_camera_param_3 SDATA(transport_pod_camera_param_3);
-extern float transport_pod_camera_param_4 SDATA(transport_pod_camera_param_4);
-extern float transport_pod_camera_param_5 SDATA(transport_pod_camera_param_5);
-extern float transport_pod_camera_param_6 SDATA(transport_pod_camera_param_6);
+extern float transport_pod_camera_pos_damping SDATA(transport_pod_camera_pos_damping);
+extern float transport_pod_camera_pos_stiffness SDATA(transport_pod_camera_pos_stiffness);
+extern float transport_pod_camera_pos_max_speed SDATA(transport_pod_camera_pos_max_speed);
+extern float transport_pod_camera_turn_damping SDATA(transport_pod_camera_turn_damping);
+extern float transport_pod_camera_turn_stiffness SDATA(transport_pod_camera_turn_stiffness);
+extern float transport_pod_camera_turn_max_speed SDATA(transport_pod_camera_turn_max_speed);
 typedef float FloatVec4[4] __attribute__((aligned(16)));
 
 /* The Transport Pod (MOBY_CLASS_TRANSPORT_POD). Moby.command says at which stop it is: 0 or 1. */
@@ -2535,7 +2534,7 @@ enum TransportPodStop { POD_AT_STOP_0 = 0, POD_AT_STOP_1 = 1 };
 #define TARGET_POSE_REACHED 2
 
 /* KEPT: the address is worked out in this order. */
-#define POD_STOP(n) ((LevelCuboid *)(((n) << 7) + (int)l02_cuboids))
+#define POD_STOP(n) ((LevelCuboid *)(((n) << 7) + (int)aridia_cuboids))
 #define POD_HATCH(n) ((Moby *)((char *)aridia_mobys + ((n) << 8)))
 #define HERO_POS ((float *)hero_pos)
 #define HERO_BASE ((struct Hero *)VIA_BASE(g_hero))
@@ -2575,14 +2574,14 @@ void transport_pod_update(Moby *moby) {
             vars->rail[0] = CreateMoby(MOBY_CLASS_TRANSPORT_POD_RAIL_1057);
             vars->rail[0]->draw_dist = 64;
             vars->rail[0]->visible = 1;
-            vars->rail[0]->spawn_frame = moby->spawn_frame;
+            vars->rail[0]->light = moby->light;
             vars->rail[0]->flags = moby->flags;
             qcopy_nc(&vars->rail[0]->pos, &moby->pos);
             qcopy_nc(&vars->rail[0]->rot, &moby->rot);
             vars->rail[1] = CreateMoby(MOBY_CLASS_TRANSPORT_POD_RAIL_1058);
             vars->rail[1]->draw_dist = 64;
             vars->rail[1]->visible = 1;
-            vars->rail[1]->spawn_frame = moby->spawn_frame;
+            vars->rail[1]->light = moby->light;
             vars->rail[1]->flags = moby->flags;
             qcopy_nc(&vars->rail[1]->pos, &moby->pos);
             qcopy_nc(&vars->rail[1]->rot, &moby->rot);
@@ -2640,7 +2639,7 @@ void transport_pod_update(Moby *moby) {
             break;
         case POD_WAITS:
             if (moby->command == POD_AT_STOP_0 &&
-                vec_distance_xy(HERO_POS, &l02_cuboids[vars->stop_1].pos) < POD_CALL_DISTANCE) {
+                vec_distance_xy(HERO_POS, &aridia_cuboids[vars->stop_1].pos) < POD_CALL_DISTANCE) {
                 qcopy(&moby->pos, &POD_STOP(vars->stop_1)->pos);
                 moby->pos.z -= POD_DEPTH;
                 vars->rail_offset[0] = -RAILS_CLOSED_DEPTH;
@@ -2650,7 +2649,7 @@ void transport_pod_update(Moby *moby) {
                 moby->command = POD_AT_STOP_1;
                 Moby_PlaySound(1, 0, (int)moby);
             } else if (moby->command == POD_AT_STOP_1 &&
-                       vec_distance_xy(HERO_POS, &l02_cuboids[vars->stop_0].pos) < POD_CALL_DISTANCE) {
+                       vec_distance_xy(HERO_POS, &aridia_cuboids[vars->stop_0].pos) < POD_CALL_DISTANCE) {
                 qcopy(&moby->pos, &POD_STOP(vars->stop_0)->pos);
                 moby->pos.z -= POD_DEPTH;
                 vars->rail_offset[0] = -RAILS_CLOSED_DEPTH;
@@ -2669,7 +2668,7 @@ void transport_pod_update(Moby *moby) {
                     vars->camera_point = (float)(ARIDIA_PATH(vars->path)->count - 1);
                     qcopy_nc(a, &POD_STOP(vars->stop_0)->rot);
                     qcopy(camera_pos, &ARIDIA_PATH(vars->path)->points[truncate_float_to_s32(vars->camera_point)]);
-                    clear_u64_value(camera_rot);
+                    clear_vector(camera_rot);
                     camera_rot[2] = fast_atan2(b[0] - camera_pos[0], b[1] - camera_pos[1]);
                     camera_rot[1] = -fast_atan2(vec_distance_xy(camera_pos, b), b[2] - camera_pos[2]);
                 } else {
@@ -2677,7 +2676,7 @@ void transport_pod_update(Moby *moby) {
                     vars->camera_point = 0.0f;
                     qcopy_nc(a, &POD_STOP(vars->stop_1)->rot);
                     qcopy(camera_pos, &ARIDIA_PATH(vars->path)->points[truncate_float_to_s32(vars->camera_point)]);
-                    clear_u64_value(camera_rot);
+                    clear_vector(camera_rot);
                     camera_rot[2] = fast_atan2(b[0] - camera_pos[0], b[1] - camera_pos[1]);
                     camera_rot[1] = -fast_atan2(vec_distance_xy(camera_pos, b), b[2] - camera_pos[2]);
                 }
@@ -2685,9 +2684,9 @@ void transport_pod_update(Moby *moby) {
                 vars->ride_timer = scale_ticks(180);
                 request_hero_target_pose(&moby->pos, 0, a[2]);
                 pose_camera_start(aridia_camera_pos, aridia_camera_pos + 16, POSE_CAMERA_ORBIT, scale_ticks(240), 0);
-                pose_camera_set_springs((transport_pod_camera_param_1), (transport_pod_camera_param_2),
-                                        (transport_pod_camera_param_3), (transport_pod_camera_param_4),
-                                        (transport_pod_camera_param_5), (transport_pod_camera_param_6));
+                pose_camera_set_springs((transport_pod_camera_pos_damping), (transport_pod_camera_pos_stiffness),
+                                        (transport_pod_camera_pos_max_speed), (transport_pod_camera_turn_damping),
+                                        (transport_pod_camera_turn_stiffness), (transport_pod_camera_turn_max_speed));
                 set_camera_position(camera_pos);
                 set_camera_rotation(camera_rot);
             }
@@ -2697,7 +2696,7 @@ void transport_pod_update(Moby *moby) {
             if (walk == TARGET_POSE_REACHED) {
                 moby->state = POD_CLOSES;
                 Moby_PlaySound(2, 0, (int)moby);
-                HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
+                l02_HeroEnterMoveState(HERO_STATE_STAND_STILL, 0);
             } else if (walk == TARGET_POSE_NONE) {
                 pose_camera_end(2);
                 moby->state = POD_WAITS_FOR_EXIT;
@@ -2727,12 +2726,12 @@ void transport_pod_update(Moby *moby) {
                     moby->command = POD_AT_STOP_1;
                     qcopy_nc(&moby->pos, &POD_STOP(vars->stop_1)->pos);
                     qcopy_nc(camera_pos, &POD_STOP(vars->stop_1)->rot); /* of the hero, here */
-                    FastVecSub(a, &l02_cuboids[vars->stop_1].pos, &l02_cuboids[vars->stop_0].pos);
+                    FastVecSub(a, &aridia_cuboids[vars->stop_1].pos, &aridia_cuboids[vars->stop_0].pos);
                 } else {
                     moby->command = POD_AT_STOP_0;
                     qcopy_nc(&moby->pos, &POD_STOP(vars->stop_0)->pos);
                     qcopy_nc(camera_pos, &POD_STOP(vars->stop_0)->rot);
-                    FastVecSub(a, &l02_cuboids[vars->stop_0].pos, &l02_cuboids[vars->stop_1].pos);
+                    FastVecSub(a, &aridia_cuboids[vars->stop_0].pos, &aridia_cuboids[vars->stop_1].pos);
                 }
                 moby->pos.z -= POD_DEPTH;
                 FastVecAdd(b, HERO_POS, a);
@@ -2752,7 +2751,7 @@ void transport_pod_update(Moby *moby) {
             sample_camera_path(ARIDIA_PATH(vars->path), 0, camera_pos, b, 0, vars->camera_point);
             qcopy(a, &moby->pos);
             a[2] += 8.0f;
-            clear_u64_value(b);
+            clear_vector(b);
             b[2] = fast_atan2(a[0] - camera_pos[0], a[1] - camera_pos[1]);
             b[1] = -fast_atan2(vec_distance_xy(camera_pos, a), a[2] - camera_pos[2]);
             set_camera_position(camera_pos);
@@ -2785,7 +2784,7 @@ void transport_pod_update(Moby *moby) {
                 }
                 moby->state = POD_WAITS_FOR_EXIT;
                 pose_camera_end(2);
-                HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
+                l02_HeroEnterMoveState(HERO_STATE_IDLE, 1);
             }
             break;
         case POD_RISES_SLOWLY:
@@ -2803,14 +2802,14 @@ void transport_pod_update(Moby *moby) {
             vars->rail[0] = CreateMoby(MOBY_CLASS_TRANSPORT_POD_RAIL_1057);
             vars->rail[0]->draw_dist = 64;
             vars->rail[0]->visible = 1;
-            vars->rail[0]->spawn_frame = moby->spawn_frame;
+            vars->rail[0]->light = moby->light;
             vars->rail[0]->flags = moby->flags;
             qcopy_nc(&vars->rail[0]->pos, &moby->pos);
             qcopy_nc(&vars->rail[0]->rot, &moby->rot);
             vars->rail[1] = CreateMoby(MOBY_CLASS_TRANSPORT_POD_RAIL_1058);
             vars->rail[1]->draw_dist = 64;
             vars->rail[1]->visible = 1;
-            vars->rail[1]->spawn_frame = moby->spawn_frame;
+            vars->rail[1]->light = moby->light;
             vars->rail[1]->flags = moby->flags;
             qcopy_nc(&vars->rail[1]->pos, &moby->pos);
             qcopy_nc(&vars->rail[1]->rot, &moby->rot);
@@ -2853,7 +2852,7 @@ void transport_pod_update(Moby *moby) {
     /* the hero rides with it, but not when it jumps to a stop: place_hero does that */
     FastVecAdd(step, step, &moby->pos);
     if (FastVecLength(step) > 4.0f) {
-        clear_u64_value(step);
+        clear_vector(step);
     }
     get_moby_ride_from_poses(&vars->ride, step, old_rot, &moby->rot);
 }
@@ -2949,7 +2948,7 @@ void crane_update(Moby *moby) {
                 }
                 vars->voice = -1;
                 Moby_PlaySound(1, 0, (int)moby);
-                moby->command = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+                moby->command = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 240.0f)));
             }
             break;
         case CRANE_AT_END_0:
@@ -3093,47 +3092,39 @@ void rocket_launcher_update(Moby *moby) {
                     MobyBlendAnimation(moby, 0, 0, 1);
                 }
                 moby->state = LAUNCHER_WAITS;
-                vars->wait_timer =
-                    truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(60.0f, 180.0f)));
+                vars->wait_timer = truncate_float_to_s32_r(scale_frames(random_float_between(60.0f, 180.0f)));
             }
             break;
     }
 }
 
-extern float rocket_launcher_shot_sound_distance_threshold_rate_gp
-    SDATA(rocket_launcher_shot_sound_distance_threshold_rate_gp);
-extern float rocket_launcher_shot_sound_0_scalar_full_distance_gp
-    SDATA(rocket_launcher_shot_sound_0_scalar_full_distance_gp);
-extern float rocket_launcher_shot_sound_0_scalar_zero_distance_gp
-    SDATA(rocket_launcher_shot_sound_0_scalar_zero_distance_gp);
-extern float rocket_launcher_shot_sound_1_scalar_zero_distance_gp
-    SDATA(rocket_launcher_shot_sound_1_scalar_zero_distance_gp);
-extern float rocket_launcher_shot_sound_1_scalar_full_distance_gp
-    SDATA(rocket_launcher_shot_sound_1_scalar_full_distance_gp);
+extern float rocket_launcher_shot_sound_speed_gp SDATA(rocket_launcher_shot_sound_speed_gp);
+extern float rocket_launcher_near_sound_full_distance_gp SDATA(rocket_launcher_near_sound_full_distance_gp);
+extern float rocket_launcher_near_sound_silent_distance_gp SDATA(rocket_launcher_near_sound_silent_distance_gp);
+extern float rocket_launcher_far_sound_silent_distance_gp SDATA(rocket_launcher_far_sound_silent_distance_gp);
+extern float rocket_launcher_far_sound_full_distance_gp SDATA(rocket_launcher_far_sound_full_distance_gp);
 
 /* The sound of a shot is heard later the further the camera is away: it goes 100 units a second, and has a start of
    100, so within that there is no delay. It waits while the hero has to stand still (a talk or a scene). It is mixed of
-   two, for near and for far.
-   BUG: the two numbers are volumes (the first goes from 1024 near to 0 at 200), but they are set as pitches. */
+   two, for near and for far: the volume of the first goes from 1024 near to 0 at 200. */
 void play_rocket_launcher_delayed_shot_sounds(Moby *moby) {
     RocketLauncherVars *vars = (RocketLauncherVars *)moby->pvars;
     float distance;
     int near_voice, far_voice, near_volume, far_volume;
     if (vars->sound_distance >= 0.0f) {
         distance = fast_vec_dist(aridia_camera_pos, &moby->pos);
-        vars->sound_distance += rocket_launcher_shot_sound_distance_threshold_rate_gp * g_frame_time;
+        vars->sound_distance += rocket_launcher_shot_sound_speed_gp * g_frame_time;
         if (distance < vars->sound_distance && hero_current_state != HERO_STATE_STAND_STILL) {
             near_voice = Moby_PlaySound(LAUNCHER_SOUND_SHOT_NEAR, VOICE_FULL_VOLUME, (int)moby);
             far_voice = Moby_PlaySound(LAUNCHER_SOUND_SHOT_FAR, VOICE_FULL_VOLUME, (int)moby);
-            near_volume =
-                truncate_float_to_s32_r((1.0f - (distance - rocket_launcher_shot_sound_0_scalar_full_distance_gp) /
-                                                    (rocket_launcher_shot_sound_0_scalar_zero_distance_gp -
-                                                     rocket_launcher_shot_sound_0_scalar_full_distance_gp)) *
-                                        1024.0f);
-            far_volume = truncate_float_to_s32_r(((distance - rocket_launcher_shot_sound_1_scalar_zero_distance_gp) /
-                                                  (rocket_launcher_shot_sound_1_scalar_full_distance_gp -
-                                                   rocket_launcher_shot_sound_1_scalar_zero_distance_gp)) *
-                                                 1024.0f);
+            near_volume = truncate_float_to_s32_r((1.0f - (distance - rocket_launcher_near_sound_full_distance_gp) /
+                                                              (rocket_launcher_near_sound_silent_distance_gp -
+                                                               rocket_launcher_near_sound_full_distance_gp)) *
+                                                  1024.0f);
+            far_volume = truncate_float_to_s32_r(
+                ((distance - rocket_launcher_far_sound_silent_distance_gp) /
+                 (rocket_launcher_far_sound_full_distance_gp - rocket_launcher_far_sound_silent_distance_gp)) *
+                1024.0f);
             if (near_volume > VOICE_MAX_VOLUME)
                 near_volume = VOICE_MAX_VOLUME;
             else if (near_volume < 0)
@@ -3142,8 +3133,8 @@ void play_rocket_launcher_delayed_shot_sounds(Moby *moby) {
                 far_volume = VOICE_MAX_VOLUME;
             else if (far_volume < 0)
                 far_volume = 0;
-            Sound_SetPitchBend(near_voice, near_volume);
-            Sound_SetPitchBend(far_voice, far_volume);
+            Sound_SetVolume(near_voice, near_volume);
+            Sound_SetVolume(far_voice, far_volume);
             vars->sound_distance = -1.0f;
         }
     }
@@ -3236,14 +3227,14 @@ enum TrespasserDoorState { PAD_DOOR_STARTS = 0, PAD_DOOR_IS_SHUT = 1, PAD_DOOR_O
 #define TRESPASSER_PAD_IS_SOLVED 4 /* Moby.state of the pad (assumed name) */
 #define MOBY_CLASS_575 575 /* not known; not on this level */
 
-/* A half of a door that a Trespasser pad opens (MOBY_CLASS_TRESSPASSER_DOOR1 and 2) */
+/* A half of a door that a Trespasser pad opens (MOBY_CLASS_TRESPASSER_DOOR1 and 2) */
 typedef struct TrespasserDoorVars {
     Vec4A shut_pos; /* 0x00 */
     s32 pad; /* 0x10 the moby of the pad, -1 none */
 } TrespasserDoorVars;
 
 /* The first half of the door: slides 2 to its side when the pad is solved. It makes the sounds for both. */
-void tresspasser_door1_update(Moby *moby) {
+void trespasser_door1_update(Moby *moby) {
     TrespasserDoorVars *vars = (TrespasserDoorVars *)moby->pvars;
     float goal[4];
     float step[4];
@@ -3256,7 +3247,7 @@ void tresspasser_door1_update(Moby *moby) {
             if (vars->pad >= 0) {
                 Moby *pad = (Moby *)((vars->pad << 8) + aridia_mobys_gp);
                 short oclass = pad->oclass;
-                if (oclass == MOBY_CLASS_TRESSPASSER_PAD || oclass == MOBY_CLASS_575) {
+                if (oclass == MOBY_CLASS_TRESPASSER_PAD || oclass == MOBY_CLASS_575) {
                     if (pad->state == TRESPASSER_PAD_IS_SOLVED) {
                         moby->state = PAD_DOOR_OPENS;
                         Moby_PlaySound(0, 0, (int)moby);
@@ -3279,7 +3270,7 @@ void tresspasser_door1_update(Moby *moby) {
 }
 
 /* The other half: slides to the other side, without sounds. */
-void tresspasser_door2_update(Moby *moby) {
+void trespasser_door2_update(Moby *moby) {
     TrespasserDoorVars *vars = (TrespasserDoorVars *)moby->pvars;
     switch (moby->state) {
         case PAD_DOOR_STARTS:
@@ -3291,7 +3282,7 @@ void tresspasser_door2_update(Moby *moby) {
             if (number >= 0) {
                 Moby *pad = (Moby *)((number << 8) + aridia_mobys_gp);
                 int oclass = pad->oclass;
-                if (oclass == MOBY_CLASS_TRESSPASSER_PAD || oclass == MOBY_CLASS_575) {
+                if (oclass == MOBY_CLASS_TRESPASSER_PAD || oclass == MOBY_CLASS_575) {
                     if (pad->state == TRESPASSER_PAD_IS_SOLVED)
                         moby->state = PAD_DOOR_OPENS;
                 }
@@ -3341,7 +3332,7 @@ void sandshark_egg_update(Moby *moby) {
     Moby *shark;
     switch (moby->state) {
         case EGG_FLIES:
-            clear_u64_value(velocity);
+            clear_vector(velocity);
             if (step_moby_motion(moby, &vars->knock) & KNOCK_HIT_GROUND) {
                 moby->state = EGG_HATCHES;
             }
@@ -3378,7 +3369,7 @@ extern unsigned char special_item_aridia_rocks_gone
     NOT_SDA; /* saved in the game: the rocks are gone (assumed: only that) */
 extern int rocks_debris_classes[]; /* no colours: the classes of the three pieces, 696 to 698 */
 extern int rocks_dust_initial_color SDATA(rocks_dust_initial_color);
-extern int rocks_dust_secondary_color SDATA(rocks_dust_secondary_color);
+extern int rocks_dust_end_color SDATA(rocks_dust_end_color);
 
 extern void spawn_debris_moby(void *, void *, unsigned int, float, int, float, float, float, int);
 
@@ -3446,7 +3437,7 @@ void rocks_update(Moby *moby) {
         vec_scale_to_length(v0, v0, speed);
         size = random_float_between(1.5f, 3.5f) * (float)PART_SIZE_ONE;
         life = scale_ticks(random_int_between(120, 240));
-        spawn_growing_particle(v1, v0, rocks_dust_initial_color, rocks_dust_secondary_color, size, life);
+        spawn_growing_particle(v1, v0, rocks_dust_initial_color, rocks_dust_end_color, size, life);
     }
 
     /* pieces: at v2, with v1 as their velocity */

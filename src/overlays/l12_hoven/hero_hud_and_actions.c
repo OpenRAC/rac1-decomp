@@ -29,6 +29,7 @@
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "structs/hero_speed_step.h"
@@ -58,14 +59,14 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float hoven_hero_fall_state_height MACRO_ADDR;
-extern int item_selector_hud_activation_blocked MACRO_ADDR;
-extern int l12_hero_run_start_frame MACRO_ADDR;
-extern int hoven_hero_double_tap_timer SDATA(hoven_hero_double_tap_timer);
+extern float hoven_death_height MACRO_ADDR;
+extern int hoven_shown_help_message MACRO_ADDR;
+extern int hoven_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int hoven_hero_hover_end_tap_timer SDATA(hoven_hero_hover_end_tap_timer);
 
-extern int hoven_look_release_reset_word;
+extern int hoven_render_setup_packet_default;
 extern struct HeroEase hoven_hero_joint_eases[];
-extern HeroIdleFidget l12_idle_fidget_entries[];
+extern HeroIdleFidget hoven_idle_fidgets[];
 extern ItemDef hoven_item_defs[];
 extern HeroAttack hoven_attack_records[];
 extern HeroSpeedStep hoven_hero_speed_steps[];
@@ -75,26 +76,26 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL12_UpdateStateTransitions(void) {
+void l12_hero_update_transitions(void) {
 #define HERO_LEVEL 12
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL12_SetMoveState
+#define HeroEnterMoveState l12_HeroEnterMoveState
 #define attack_records hoven_attack_records
 #define camera_yaw hoven_camera_yaw
 #define hero_check_damage l01_hero_check_damage
 #define hero_idle_sequence l12_hero_idle_sequence
 #define hero_joint_eases hoven_hero_joint_eases
-#define hero_run_step_start_frames_1 l12_hero_run_start_frame
+#define hero_run_step_start_frames_1 hoven_hero_run_step_start_frames_1
 #define hero_speed_steps hoven_hero_speed_steps
-#define idle_fidgets l12_idle_fidget_entries
+#define idle_fidgets hoven_idle_fidgets
 #define item_defs hoven_item_defs
-#define level_render_setup_packet_default hoven_look_release_reset_word
+#define level_render_setup_packet_default hoven_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible item_selector_hud_activation_blocked
-#define veldin1_hero_double_tap_timer hoven_hero_double_tap_timer
-#define veldin1_hero_fall_state_height hoven_hero_fall_state_height
+#define shown_help_message hoven_shown_help_message
+#define hero_hover_end_tap_timer hoven_hero_hover_end_tap_timer
+#define level_death_height hoven_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -111,14 +112,15 @@ void HeroL12_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef shown_help_message
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Hoven sky shells (three rotation speeds on level 12), then restores GS registers. */
-void DrawSkyL12(void) {
+/* Draws the sky of Hoven: shells 1, 2 and 3 turn, each twice as fast as the one before. For another level number
+   they would stand still. Then it sets the depth and alpha tests for what comes after the sky. */
+void l12_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_HOVEN) {
         draw_sky_shells_with_slow_medium_and_fast_rotation();

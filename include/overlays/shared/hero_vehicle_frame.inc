@@ -129,15 +129,15 @@
             get_moby_joint_matrix_in_level(g_hero.moby, 5, points);
             qcopy_nc(&g_hero.clank_pack_moby->pos, &points[12]);
             moby_build_matrix(g_hero.clank_pack_moby);
-            clear_u64_value(&points[16]);
+            clear_vector(&points[16]);
             points[18] = -g_hero.motion.rot.f[2];
             euler_to_matrix(unturn, &points[16]);
             multiply_matrix(points, points, unturn);
             copy_matrix3x4(&g_hero.clank_pack_moby->rot_row0, points);
-            g_hero.clank_pack_moby->spawn_frame = g_hero.moby->spawn_frame;
+            g_hero.clank_pack_moby->light = g_hero.moby->light;
             if (g_hero.state.current == HERO_STATE_CLANK_GLIDE) {
-                if (g_hero.clank_pack_moby->next_seq != CLANK_PACK_ANIM_LAND) {
-                    MobyBlendAnimation(g_hero.clank_pack_moby, CLANK_PACK_ANIM_LAND, 0, scale_ticks(10));
+                if (g_hero.clank_pack_moby->next_seq != CLANK_PACK_ANIM_GLIDE) {
+                    MobyBlendAnimation(g_hero.clank_pack_moby, CLANK_PACK_ANIM_GLIDE, 0, scale_ticks(10));
                 }
             } else if (g_hero.clank_pack_moby->next_seq != CLANK_PACK_ANIM_IDLE) {
                 MobyBlendAnimation(g_hero.clank_pack_moby, CLANK_PACK_ANIM_IDLE, 0, scale_ticks(17));
@@ -180,7 +180,7 @@
             period = scale_ticks(90);
         }
         period_f = IntToFloat(period);
-        phase = (float)(level_frame_counter % period) / period_f;
+        phase = (float)(level_frame_count % period) / period_f;
         phase = phase + phase;
         phase = phase * DEG(180);
         pulse = FastSin(phase + -DEG(180));
@@ -219,7 +219,7 @@
             item = g_hero.pending_item[0];
             if (item != 0 && item != ITEM_HOLOGUISE) {
                 if (g_hero.vehicle_toggle_timer == 0) {
-                    allocate_hero_voice_for_entry(SOUND_HOLOGUISE, 0);
+                    play_hero_sound(SOUND_HOLOGUISE, 0);
                     g_hero.vehicle_toggle_timer = HOLOGUISE_TOGGLE_FRAMES;
                     g_hero.scale_sequence_step = 1;
                 }
@@ -229,7 +229,7 @@
                 g_hero.pending_item[0] = 0;
                 if (magnet != 0 && g_hero.grounded_frames != 0 && HAVE_MAGNEBOOTS != 0 &&
                     g_hero.vehicle_toggle_timer == 0) {
-                    allocate_hero_voice_for_entry(SOUND_HOLOGUISE, 0);
+                    play_hero_sound(SOUND_HOLOGUISE, 0);
                     g_hero.vehicle_toggle_timer = HOLOGUISE_TOGGLE_FRAMES;
                     g_hero.scale_sequence_step = 1;
                 }

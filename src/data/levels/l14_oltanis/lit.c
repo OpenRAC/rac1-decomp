@@ -33,7 +33,7 @@ u32 D_L14_0015F3E8[] DATA_SECTION(D_L14_0015F3E8) = {
 #include "data_inc/l14/D_L14_0015F3E8.inc"
 };
 
-u32 path_camera_active[] DATA_SECTION(D_L14_0015F504) = {
+u32 oltanis_letterbox_enabled[] DATA_SECTION(D_L14_0015F504) = {
 #include "data_inc/l14/D_L14_0015F504.inc"
 };
 
@@ -49,17 +49,17 @@ u32 oltanis_frame_count[23] DATA_SECTION(D_L14_0015F6B0) = {0};
 
 u32 D_L14_0015F70C[3] DATA_SECTION(D_L14_0015F70C) = {0};
 
-u32 oltanis_hero_fall_state_height[] DATA_SECTION(D_L14_0015F718) = {
+u32 oltanis_death_height[] DATA_SECTION(D_L14_0015F718) = {
 #include "data_inc/l14/D_L14_0015F718.inc"
 };
 
-float oltanis_hero_double_tap_timer[] DATA_SECTION(D_L14_0015F758) = {
+float oltanis_hero_hover_end_tap_timer[] DATA_SECTION(D_L14_0015F758) = {
 #include "data_inc/l14/D_L14_0015F758.inc"
 };
 
 u32 oltanis_look_stat_timer DATA_SECTION(D_L14_0015F768) = 0;
 
-u32 l14_look_usage_event_count[] DATA_SECTION(D_L14_0015F76C) = {
+u32 oltanis_look_stat_count[] DATA_SECTION(D_L14_0015F76C) = {
 #include "data_inc/l14/D_L14_0015F76C.inc"
 };
 
@@ -67,7 +67,7 @@ u32 oltanis_hero_run_step_start_frames DATA_SECTION(D_L14_0015F7B8) =
 #include "data_inc/l14/D_L14_0015F7B8.inc"
     ;
 
-u32 l14_hero_run_start_frame[] DATA_SECTION(D_L14_0015F7BC) = {
+u32 oltanis_hero_run_step_start_frames_1[] DATA_SECTION(D_L14_0015F7BC) = {
 #include "data_inc/l14/D_L14_0015F7BC.inc"
 };
 
@@ -75,7 +75,7 @@ u32 oltanis_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L14_0015F7C8) = {
 #include "data_inc/l14/D_L14_0015F7C8.inc"
 };
 
-u32 race_paths[] DATA_SECTION(D_L14_0015F7EC) = {
+u32 oltanis_rails[] DATA_SECTION(D_L14_0015F7EC) = {
 #include "data_inc/l14/D_L14_0015F7EC.inc"
 };
 
@@ -239,9 +239,9 @@ u32 D_L14_00160040[] DATA_SECTION(D_L14_00160040) = {
 
 u32 oltanis_mobys DATA_SECTION(D_L14_00160098) = 0;
 
-u32 floating_mine_respawn_address_limit[6] DATA_SECTION(D_L14_0016009C) = {0};
+u32 oltanis_mobys_end[6] DATA_SECTION(D_L14_0016009C) = {0};
 
-u32 moby_group_index_limit[] DATA_SECTION(D_L14_001600B4) = {
+u32 oltanis_moby_group_count[] DATA_SECTION(D_L14_001600B4) = {
 #include "data_inc/l14/D_L14_001600B4.inc"
 };
 
@@ -719,11 +719,11 @@ float plasmabot_beam_bone_z_offset_gp DATA_SECTION(D_L14_00161580) =
 #include "data_inc/l14/D_L14_00161580.inc"
     ;
 
-float plasmabot_red_glow_camera_offset DATA_SECTION(D_L14_00161584) =
+float plasmabot_blue_light_camera_offset DATA_SECTION(D_L14_00161584) =
 #include "data_inc/l14/D_L14_00161584.inc"
     ;
 
-float plasmabot_red_glow_size DATA_SECTION(D_L14_00161588) =
+float plasmabot_blue_light_size DATA_SECTION(D_L14_00161588) =
 #include "data_inc/l14/D_L14_00161588.inc"
     ;
 
@@ -875,7 +875,7 @@ float hovertank_bomb_gravity DATA_SECTION(D_L14_00161630) =
 #include "data_inc/l14/D_L14_00161630.inc"
     ;
 
-char hovertank_bomb_initial_fade_timer_frames[4] DATA_SECTION(D_L14_00161634) =
+char hovertank_bomb_fuse_frames[4] DATA_SECTION(D_L14_00161634) =
 #include "data_inc/l14/D_L14_00161634.inc"
     ;
 
@@ -883,7 +883,7 @@ float hovertank_path_traversal_trigger_distance DATA_SECTION(D_L14_00161638) =
 #include "data_inc/l14/D_L14_00161638.inc"
     ;
 
-float hovertank_intro_exit_position_error_gain DATA_SECTION(D_L14_0016163C) =
+float hovertank_intro_exit_position_stiffness DATA_SECTION(D_L14_0016163C) =
 #include "data_inc/l14/D_L14_0016163C.inc"
     ;
 
@@ -891,9 +891,9 @@ float hovertank_position_velocity_damping DATA_SECTION(D_L14_00161640) =
 #include "data_inc/l14/D_L14_00161640.inc"
     ;
 
-u32 hovertank_position_snap_threshold_scale DATA_SECTION(D_L14_00161644) = 0;
+u32 hovertank_position_velocity_limit DATA_SECTION(D_L14_00161644) = 0;
 
-float hovertank_intro_exit_heading_error_gain DATA_SECTION(D_L14_00161648) =
+float hovertank_intro_exit_heading_stiffness DATA_SECTION(D_L14_00161648) =
 #include "data_inc/l14/D_L14_00161648.inc"
     ;
 
@@ -903,11 +903,11 @@ float hovertank_heading_velocity_damping DATA_SECTION(D_L14_0016164C) =
 
 u32 hovertank_heading_velocity_limit DATA_SECTION(D_L14_00161650) = 0;
 
-float hovertank_retrace_and_traversal_position_error_gain DATA_SECTION(D_L14_00161654) =
+float hovertank_retrace_and_traversal_position_stiffness DATA_SECTION(D_L14_00161654) =
 #include "data_inc/l14/D_L14_00161654.inc"
     ;
 
-u32 hovertank_retrace_and_traversal_heading_error_gain[] DATA_SECTION(D_L14_00161658) = {
+u32 hovertank_retrace_and_traversal_heading_stiffness[] DATA_SECTION(D_L14_00161658) = {
 #include "data_inc/l14/D_L14_00161658.inc"
 };
 
@@ -965,7 +965,7 @@ char level14_racer_path_follow_initial_timer_frames_gp[4] DATA_SECTION(D_L14_001
 #include "data_inc/l14/D_L14_00161B04.inc"
     ;
 
-float racer_path_lead_distance_gp DATA_SECTION(D_L14_00161B08) =
+float racer_start_distance_behind_hero_gp DATA_SECTION(D_L14_00161B08) =
 #include "data_inc/l14/D_L14_00161B08.inc"
     ;
 
@@ -973,39 +973,39 @@ u32 l14_racer_weapon_aim_duration_frames DATA_SECTION(D_L14_00161B0C) =
 #include "data_inc/l14/D_L14_00161B0C.inc"
     ;
 
-float weapon_aim_final_path_step DATA_SECTION(D_L14_00161B10) =
+float rail_racer_final_aim_step DATA_SECTION(D_L14_00161B10) =
 #include "data_inc/l14/D_L14_00161B10.inc"
     ;
 
-float muzzle_flash_joint_axis_offset DATA_SECTION(D_L14_00161B14) =
+float rail_racer_muzzle_flash_joint_axis_offset DATA_SECTION(D_L14_00161B14) =
 #include "data_inc/l14/D_L14_00161B14.inc"
     ;
 
-float muzzle_flash_particle_full_blend_endpoint DATA_SECTION(D_L14_00161B18) =
+float rail_racer_muzzle_flash_full_size DATA_SECTION(D_L14_00161B18) =
 #include "data_inc/l14/D_L14_00161B18.inc"
     ;
 
-float muzzle_light_full_blend_position_w DATA_SECTION(D_L14_00161B1C) =
+float rail_racer_muzzle_light_full_range DATA_SECTION(D_L14_00161B1C) =
 #include "data_inc/l14/D_L14_00161B1C.inc"
     ;
 
-float muzzle_light_color_component_x DATA_SECTION(D_L14_00161B20) =
+float rail_racer_muzzle_light_red DATA_SECTION(D_L14_00161B20) =
 #include "data_inc/l14/D_L14_00161B20.inc"
     ;
 
-float muzzle_light_color_component_y DATA_SECTION(D_L14_00161B24) =
+float rail_racer_muzzle_light_green DATA_SECTION(D_L14_00161B24) =
 #include "data_inc/l14/D_L14_00161B24.inc"
     ;
 
-float muzzle_light_color_component_z DATA_SECTION(D_L14_00161B28) =
+float rail_racer_muzzle_light_blue DATA_SECTION(D_L14_00161B28) =
 #include "data_inc/l14/D_L14_00161B28.inc"
     ;
 
-float level14_racer_exit_debris_path_initialization_scale_gp DATA_SECTION(D_L14_00161B2C) =
+float racer_burning_debris_speed DATA_SECTION(D_L14_00161B2C) =
 #include "data_inc/l14/D_L14_00161B2C.inc"
     ;
 
-u32 joint_effect_light_range[] DATA_SECTION(D_L14_00161B30) = {
+u32 rail_racer_engine_light_range[] DATA_SECTION(D_L14_00161B30) = {
 #include "data_inc/l14/D_L14_00161B30.inc"
 };
 
@@ -1037,43 +1037,43 @@ float plasmabot_debris_max_rise DATA_SECTION(D_L14_00161BE4) =
 #include "data_inc/l14/D_L14_00161BE4.inc"
     ;
 
-float spinning_debris_gravity DATA_SECTION(D_L14_00161BE8) =
+float plasmabot_debris_gravity DATA_SECTION(D_L14_00161BE8) =
 #include "data_inc/l14/D_L14_00161BE8.inc"
     ;
 
-float spinning_debris_drag DATA_SECTION(D_L14_00161BEC) =
+float plasmabot_debris_drag DATA_SECTION(D_L14_00161BEC) =
 #include "data_inc/l14/D_L14_00161BEC.inc"
     ;
 
-float spinning_debris_drag_min_speed[] DATA_SECTION(D_L14_00161BF0) = {
+float plasmabot_debris_drag_min_speed[] DATA_SECTION(D_L14_00161BF0) = {
 #include "data_inc/l14/D_L14_00161BF0.inc"
 };
 
-float path_debris_min_speed DATA_SECTION(D_L14_00161C00) =
+float burning_debris_min_speed DATA_SECTION(D_L14_00161C00) =
 #include "data_inc/l14/D_L14_00161C00.inc"
     ;
 
-float path_debris_max_speed DATA_SECTION(D_L14_00161C04) =
+float burning_debris_max_speed DATA_SECTION(D_L14_00161C04) =
 #include "data_inc/l14/D_L14_00161C04.inc"
     ;
 
-float path_debris_min_rise DATA_SECTION(D_L14_00161C08) =
+float burning_debris_min_rise DATA_SECTION(D_L14_00161C08) =
 #include "data_inc/l14/D_L14_00161C08.inc"
     ;
 
-float path_debris_max_rise DATA_SECTION(D_L14_00161C0C) =
+float burning_debris_max_rise DATA_SECTION(D_L14_00161C0C) =
 #include "data_inc/l14/D_L14_00161C0C.inc"
     ;
 
-float path_debris_gravity DATA_SECTION(D_L14_00161C10) =
+float burning_debris_gravity DATA_SECTION(D_L14_00161C10) =
 #include "data_inc/l14/D_L14_00161C10.inc"
     ;
 
-float path_debris_drag DATA_SECTION(D_L14_00161C14) =
+float burning_debris_drag DATA_SECTION(D_L14_00161C14) =
 #include "data_inc/l14/D_L14_00161C14.inc"
     ;
 
-u32 path_debris_drag_min_speed[] DATA_SECTION(D_L14_00161C18) = {
+u32 burning_debris_drag_min_speed[] DATA_SECTION(D_L14_00161C18) = {
 #include "data_inc/l14/D_L14_00161C18.inc"
 };
 
@@ -1145,7 +1145,7 @@ float lightning_displaced_endpoint_z_setting_gp DATA_SECTION(D_L14_00161D2C) =
 #include "data_inc/l14/D_L14_00161D2C.inc"
     ;
 
-float lightning_visibility_test_point_w_gp DATA_SECTION(D_L14_00161D30) =
+float lightning_visibility_radius_gp DATA_SECTION(D_L14_00161D30) =
 #include "data_inc/l14/D_L14_00161D30.inc"
     ;
 
@@ -1213,7 +1213,7 @@ float lightning_arc_particle_speed_range_end_gp DATA_SECTION(D_L14_00161D74) =
 #include "data_inc/l14/D_L14_00161D74.inc"
     ;
 
-float lightning_spark_vel_scale DATA_SECTION(D_L14_00161D78) =
+float lightning_spark_gravity DATA_SECTION(D_L14_00161D78) =
 #include "data_inc/l14/D_L14_00161D78.inc"
     ;
 
@@ -1229,13 +1229,13 @@ u32 lightning_arc_remaining_frames[3] DATA_SECTION(D_L14_00161D84) = {0};
 
 u32 lightning_arc_start_pos[3] DATA_SECTION(D_L14_00161D90) = {0};
 
-u32 lightning_path_endpoint_w DATA_SECTION(D_L14_00161D9C) = 0;
+u32 lightning_arc_start_pos_w DATA_SECTION(D_L14_00161D9C) = 0;
 
 u32 lightning_arc_end_pos DATA_SECTION(D_L14_00161DA0) = 0;
 
-u32 lightning_displaced_endpoint_y DATA_SECTION(D_L14_00161DA4) = 0;
+u32 lightning_arc_end_pos_y DATA_SECTION(D_L14_00161DA4) = 0;
 
-u32 lightning_displaced_endpoint_z[2] DATA_SECTION(D_L14_00161DA8) = {0};
+u32 lightning_arc_end_pos_z[2] DATA_SECTION(D_L14_00161DA8) = {0};
 
 u16 lightning_arc_alpha_fade DATA_SECTION(D_L14_00161DB0) = 0;
 
@@ -1399,31 +1399,31 @@ float minebot_spring_damping DATA_SECTION(D_L14_00162090) =
 #include "data_inc/l14/D_L14_00162090.inc"
     ;
 
-float linked_moby_offset_x DATA_SECTION(D_L14_00162094) =
+float minebot_mine_forward DATA_SECTION(D_L14_00162094) =
 #include "data_inc/l14/D_L14_00162094.inc"
     ;
 
-float linked_moby_offset_y DATA_SECTION(D_L14_00162098) =
+float minebot_mine_up DATA_SECTION(D_L14_00162098) =
 #include "data_inc/l14/D_L14_00162098.inc"
     ;
 
-float offset_particles_first_offset_x DATA_SECTION(D_L14_0016209C) =
+float minebot_jet_first_offset_forward DATA_SECTION(D_L14_0016209C) =
 #include "data_inc/l14/D_L14_0016209C.inc"
     ;
 
-float offset_particles_first_offset_y DATA_SECTION(D_L14_001620A0) =
+float minebot_jet_first_offset_up DATA_SECTION(D_L14_001620A0) =
 #include "data_inc/l14/D_L14_001620A0.inc"
     ;
 
-float offset_particles_second_offset_x DATA_SECTION(D_L14_001620A4) =
+float minebot_jet_second_offset_forward DATA_SECTION(D_L14_001620A4) =
 #include "data_inc/l14/D_L14_001620A4.inc"
     ;
 
-float offset_particles_second_offset_y[] DATA_SECTION(D_L14_001620A8) = {
+float minebot_jet_second_offset_up[] DATA_SECTION(D_L14_001620A8) = {
 #include "data_inc/l14/D_L14_001620A8.inc"
 };
 
-u32 offset_particles_color DATA_SECTION(D_L14_001620B4) =
+u32 minebot_jet_color DATA_SECTION(D_L14_001620B4) =
 #include "data_inc/l14/D_L14_001620B4.inc"
     ;
 
@@ -1435,35 +1435,35 @@ u32 floating_mine_glow_phase_step_gp[] DATA_SECTION(D_L14_001620D0) = {
 #include "data_inc/l14/D_L14_001620D0.inc"
 };
 
-float oltanis_spark_contact_radius DATA_SECTION(D_L14_00162158) =
+float tank_bomb_contact_radius DATA_SECTION(D_L14_00162158) =
 #include "data_inc/l14/D_L14_00162158.inc"
     ;
 
-u32 oltanis_spark_trail_ticks DATA_SECTION(D_L14_0016215C) =
+u32 tank_bomb_trail_ticks DATA_SECTION(D_L14_0016215C) =
 #include "data_inc/l14/D_L14_0016215C.inc"
     ;
 
-float oltanis_spark_min_speed DATA_SECTION(D_L14_00162160) =
+float tank_bomb_min_speed DATA_SECTION(D_L14_00162160) =
 #include "data_inc/l14/D_L14_00162160.inc"
     ;
 
-float oltanis_spark_roll_slowdown DATA_SECTION(D_L14_00162164) =
+float tank_bomb_roll_slowdown DATA_SECTION(D_L14_00162164) =
 #include "data_inc/l14/D_L14_00162164.inc"
     ;
 
-float oltanis_spark_start_scale[] DATA_SECTION(D_L14_00162168) = {
+float tank_bomb_start_scale[] DATA_SECTION(D_L14_00162168) = {
 #include "data_inc/l14/D_L14_00162168.inc"
 };
 
-float oltanis_spark_bounce_damping DATA_SECTION(D_L14_00162170) =
+float tank_bomb_bounce_damping DATA_SECTION(D_L14_00162170) =
 #include "data_inc/l14/D_L14_00162170.inc"
     ;
 
-float spark_first_bounce_horizontal_speed_gp DATA_SECTION(D_L14_00162174) =
+float tank_bomb_first_bounce_speed DATA_SECTION(D_L14_00162174) =
 #include "data_inc/l14/D_L14_00162174.inc"
     ;
 
-float l14_spark_rolling_fade_source_rgb[] DATA_SECTION(D_L14_00162178) = {
+float tank_bomb_roll_start_rgb[] DATA_SECTION(D_L14_00162178) = {
 #include "data_inc/l14/D_L14_00162178.inc"
 };
 
@@ -1481,13 +1481,13 @@ u32 electric_beam_color_transition_countdown_gp DATA_SECTION(D_L14_00162194) =
 #include "data_inc/l14/D_L14_00162194.inc"
     ;
 
-u32 vendor_beam_fade_end_ticks DATA_SECTION(D_L14_00162198) = 0;
+u32 electric_beam_fade_end_ticks DATA_SECTION(D_L14_00162198) = 0;
 
 u32 l14_electric_beam_update_disabled DATA_SECTION(D_L14_0016219C) = 0;
 
-u32 vendor_beam_anim_disabled DATA_SECTION(D_L14_001621A0) = 0;
+u32 electric_beam_anim_disabled DATA_SECTION(D_L14_001621A0) = 0;
 
-u32 vendor_beam_draw_disabled DATA_SECTION(D_L14_001621A4) = 0;
+u32 electric_beam_draw_disabled DATA_SECTION(D_L14_001621A4) = 0;
 
 u32 electric_beam_damage_disabled_gp DATA_SECTION(D_L14_001621A8) = 0;
 
@@ -1527,23 +1527,23 @@ u32 electric_beam_max_point_speed_gp[] DATA_SECTION(D_L14_001621D0) = {
 #include "data_inc/l14/D_L14_001621D0.inc"
 };
 
-u32 electric_beam_spark_initial_word_gp DATA_SECTION(D_L14_001621D8) =
+u32 electric_beam_spark_start_color_gp DATA_SECTION(D_L14_001621D8) =
 #include "data_inc/l14/D_L14_001621D8.inc"
     ;
 
-u32 electric_beam_spark_second_word_gp[] DATA_SECTION(D_L14_001621DC) = {
+u32 electric_beam_spark_end_color_gp[] DATA_SECTION(D_L14_001621DC) = {
 #include "data_inc/l14/D_L14_001621DC.inc"
 };
 
-u32 electric_beam_spark_step_w_gp[] DATA_SECTION(D_L14_001621E4) = {
+u32 electric_beam_spark_size[] DATA_SECTION(D_L14_001621E4) = {
 #include "data_inc/l14/D_L14_001621E4.inc"
 };
 
-u32 vendor_beam_spark_tex_a DATA_SECTION(D_L14_001621EC) =
+u32 electric_beam_spark_tex_a DATA_SECTION(D_L14_001621EC) =
 #include "data_inc/l14/D_L14_001621EC.inc"
     ;
 
-u32 electric_beam_branch_end_spark_color_gp[] DATA_SECTION(D_L14_001621F0) = {
+u32 electric_beam_spark_tex_b[] DATA_SECTION(D_L14_001621F0) = {
 #include "data_inc/l14/D_L14_001621F0.inc"
 };
 
@@ -1673,7 +1673,7 @@ float oltanis_key_cam_lean_first_deg DATA_SECTION(D_L14_00162580) =
 #include "data_inc/l14/D_L14_00162580.inc"
     ;
 
-u32 oltanis_key_cam_key_count DATA_SECTION(D_L14_00162584) = 0;
+u32 oltanis_key_cam_frames DATA_SECTION(D_L14_00162584) = 0;
 
 u32 oltanis_key_cam_key_index DATA_SECTION(D_L14_00162588) = 0;
 

@@ -43,6 +43,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "core/libc/printf_rand.h"
 #include "overlays/shared/trespasser_and_throwing_gloves.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/ground_type.h"
 #include "enums/game_mode.h"
 #include "pvars/ammo_pickup.h"
@@ -65,11 +66,11 @@ extern Hero g_hero;
 extern PadState g_controller_state;
 extern CameraSystem gCameraLvl;
 extern CollisionHit coll_hit_result;
-extern Vec4 collision_hit_point; /* coll_hit_result.point */
-extern Vec4 coll_hit_position; /* coll_hit_result.pushed */
+extern Vec4 level_coll_hit_point; /* coll_hit_result.point */
+extern Vec4 level_coll_resolved_pos; /* coll_hit_result.pushed */
 extern Vec4 coll_hit_normal; /* coll_hit_result.normal */
 extern Moby *g_coll_hit_moby; /* coll_hit_result.moby */
-extern Vec4 g_debug_camera; /* gCameraLvl.pos */
+extern Vec4 level_camera_pos; /* gCameraLvl.pos */
 extern Moby *coll_sphere_moby_hits[];
 extern Moby *active_mobies[];
 extern Moby *moby_array_start MACRO_ADDR;
@@ -95,7 +96,7 @@ extern float inv_frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern int level_game_mode MACRO_ADDR;
 extern int level_game_mode_gp SDATA(D_L00_0015F6A8);
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern int ammo_pickup_sound_frame MACRO_ADDR;
@@ -309,7 +310,8 @@ void doom_bot_update(Moby *m) {
                     reach = speed + IntToFloat(info->radius) * 0.125f;
                     height += info->aim_height;
                 }
-                /* At the target: explode. Right below or above it: hop at it. */
+                /* At the target: explode. Nearly there: a hop at it is prepared, but the state is set to
+                   DOOM_BOT_RUNS below, so it runs on. */
                 if (fast_vec_dist(&m->pos, &vars->target->pos) < reach &&
                     coll_sphere_v(&m->pos, speed, COLL_NO_LEVEL, m)) {
                     m->state = DOOM_BOT_EXPLODES;
@@ -399,7 +401,8 @@ void doom_bot_update(Moby *m) {
                 } else
                     clearance = 5.0f;
             }
-            /* It has just seen the target: first the animation for that. */
+            /* Meant for a target that it has just seen: first the animation for that. It never comes: old_state is read
+               after the state was set to DOOM_BOT_RUNS. */
             if (m->state == DOOM_BOT_RUNS && old_state == DOOM_BOT_WALKS) {
                 m->state = DOOM_BOT_NOTICES;
                 BLEND_TO(m, 1, 10)
@@ -425,7 +428,7 @@ void doom_bot_update(Moby *m) {
                 g_coll_hit_moby == vars->target ||
                 (g_coll_hit_moby && g_coll_hit_moby->pclass && g_coll_hit_moby->pclass->type == MOBY_TYPE_CREATURE)) {
                 z = m->pos.z;
-                move_flags = ClassifyTargetInCone(m, &g_hero.bot_walk, &vars->goal, &vars->velocity);
+                move_flags = walk_moby_to_place(m, &g_hero.bot_walk, &vars->goal, &vars->velocity);
                 if (absolute_float(m->pos.z - z) > 1.0f) {
                     m->pos.z = z;
                     if (probe_moby_raised_sphere_collision(m, 5, 0)) {
@@ -533,7 +536,7 @@ void doom_bot_update(Moby *m) {
         case DOOM_BOT_FALLS: {
             Hero *hero;
             FastVecAdd(&scratch[1], &m->pos, &vars->velocity);
-            /* Bots that fall out of the same ball push each other away. */
+            /* It moves out of another Doom Bot. */
             if (coll_sphere_v(&m->pos, scale * 0.5f, COLL_NO_LEVEL, m) && HIT_MOBY &&
                 HIT_MOBY->oclass == MOBY_CLASS_DOOM_BOT) {
                 FastVecSub(&scratch[1], &coll_hit_result.pushed, &m->pos);
@@ -625,7 +628,7 @@ void update_trespasser_pickup(Moby *m) {
             break;
         case PICKUP_WAITS: {
             float yaw = FastAddRots(m->rot.z, trespasser_pickup_z_rotation_step_gp);
-            int frame = level_frame_counter;
+            int frame = level_frame_count;
             m->rot.z = yaw;
             /* Every tenth frame: is the hero near, and alive? */
             if (frame % 10 == 0) {
@@ -727,7 +730,7 @@ void mine_glove_update(Moby *m) {
         HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
     if (fast_dec_timer(&vars->use_timer) && !g_hero.item_use_locked) {
         if (GLOVE_LETS_GO) {
-            allocate_hero_voice_for_entry(26, 0);
+            play_hero_sound(26, 0);
             use_ammo(-1, 1);
             m->state = GLOVE_THROWS;
         }
@@ -773,9 +776,9 @@ void mine_glove_update(Moby *m) {
                 aim.f[0] = FastCos(yaw) * distance_xy;
                 aim.f[1] = FastSin(yaw) * distance_xy;
                 aim.f[2] = height;
-                FastVecAdd(&probe, &g_debug_camera, &aim);
+                FastVecAdd(&probe, &level_camera_pos, &aim);
                 /* To what the camera looks at; if that is nothing in the range, five times as far. */
-                if (coll_line_v(&g_debug_camera, &probe, COLL_NO_SHAPES, m, 0) && HIT_MOBY != g_hero.moby) {
+                if (coll_line_v(&level_camera_pos, &probe, COLL_NO_SHAPES, m, 0) && HIT_MOBY != g_hero.moby) {
                     qcopy(&target, &coll_hit_result.point);
                     hit = 1;
                     yaw = fast_atan2(target.f[0] - pos.f[0], target.f[1] - pos.f[1]);
@@ -784,7 +787,7 @@ void mine_glove_update(Moby *m) {
                     target.f[0] = FastCos(yaw) * distance_xy * 5.0f;
                     target.f[1] = FastSin(yaw) * distance_xy * 5.0f;
                     target.f[2] = height * 5.0f;
-                    FastVecAdd(&target, &target, &g_debug_camera);
+                    FastVecAdd(&target, &target, &level_camera_pos);
                 }
             }
         }
@@ -839,10 +842,11 @@ void mine_glove_update(Moby *m) {
 
 /* ---- Bomb Glove ---- */
 
-extern float jump_speed_4318_v(float *, float *, float, float, float *) __asm__("func_L00_0025BC48");
+extern float get_jump_rise_speed_v(float *, float *, float, float, float *) __asm__("func_L00_0025BC48");
 
 /* The velocity for a throw from `pos` to `target`: always 8.5 metres per second over the ground, and as much up as it
-   takes. At most `range` far; a target behind the hero or too close becomes one in front of the hero. */
+   takes. At most `range` far; a target more than 50 degrees to the side, or closer than 1.5, becomes one 1.5 in front
+   of the hero. */
 void aim_throw_arc(float *pos, float *target, float *velocity, float gravity, float unused, float range) {
     Vec4A goal;
     float ahead[3];
@@ -871,7 +875,7 @@ void aim_throw_arc(float *pos, float *target, float *velocity, float gravity, fl
     velocity[1] = FastSin(yaw) * speed;
     /* Not longer in the air than a throw as far as the range takes. */
     velocity[2] = 0.0f;
-    velocity[2] = jump_speed_4318_v(pos, (float *)&goal, speed, -gravity, 0);
+    velocity[2] = get_jump_rise_speed_v(pos, (float *)&goal, speed, -gravity, 0);
     if (pad_held & (PAD_L2 | PAD_L1)) {
         /* KEPT: gold_weapon_purchased[ITEM_BOMB_GLOVE] */
         max_rise = (IntToFloat(*(hero_globals_base - 9)) * 2.5f + 8.5f) / speed;
@@ -932,7 +936,7 @@ void bomb_glove_update(Moby *m) {
         HeroEnterMoveState(HERO_STATE_LOOK_WITH_WEAPON, 1);
     if (fast_dec_timer(&vars->use_timer) && !g_hero.item_use_locked) {
         if (GLOVE_LETS_GO) {
-            allocate_hero_voice_for_entry(26, 0);
+            play_hero_sound(26, 0);
             use_ammo(-1, 1);
             m->state = GLOVE_THROWS;
         }
@@ -967,7 +971,7 @@ void bomb_glove_update(Moby *m) {
                 f32 speed = BOMB_RANGE;
                 BuildSphericalOffset(&aim, speed, yaw, pitch);
             }
-            qcopy(&unused, &g_debug_camera);
+            qcopy(&unused, &level_camera_pos);
             {
                 f32 length = vector_length_xy(&aim);
                 f32 z = aim.f[2];
@@ -984,9 +988,9 @@ void bomb_glove_update(Moby *m) {
                 aim.f[0] = FastCos(yaw) * distance_xy;
                 aim.f[1] = FastSin(yaw) * distance_xy;
                 aim.f[2] = height;
-                FastVecAdd(&probe, &g_debug_camera, &aim);
+                FastVecAdd(&probe, &level_camera_pos, &aim);
                 /* To what the camera looks at; if that is nothing in the range, five times as far. */
-                if (coll_line_v(&g_debug_camera, &probe, COLL_NO_SHAPES, m, 0) && HIT_MOBY != g_hero.moby) {
+                if (coll_line_v(&level_camera_pos, &probe, COLL_NO_SHAPES, m, 0) && HIT_MOBY != g_hero.moby) {
                     qcopy(&target, &coll_hit_result.point);
                     hit = 1;
                     yaw = fast_atan2(target.f[0] - pos.f[0], target.f[1] - pos.f[1]);
@@ -995,7 +999,7 @@ void bomb_glove_update(Moby *m) {
                     target.f[0] = FastCos(yaw) * distance_xy * 5.0f;
                     target.f[1] = FastSin(yaw) * distance_xy * 5.0f;
                     target.f[2] = height * 5.0f;
-                    FastVecAdd(&target, &target, &g_debug_camera);
+                    FastVecAdd(&target, &target, &level_camera_pos);
                 }
             }
         } else {
@@ -1016,7 +1020,7 @@ void bomb_glove_update(Moby *m) {
                     difference = FastDiffRots(yaw, candidate_yaw);
                     if ((difference < DEG(45) || (distance < 4.0f && difference < DEG(90))) && distance < best &&
                         candidate_pitch < DEG(55) && aim.f[2] - pos.f[2] < 2.0f &&
-                        !coll_line_v(&g_debug_camera, &aim, COLL_NO_SHAPES | COLL_MOVES, m, 0)) {
+                        !coll_line_v(&level_camera_pos, &aim, COLL_NO_SHAPES | COLL_MOVES, m, 0)) {
                         best = distance;
                         g_hero.throw_target = candidate;
                         yaw = candidate_yaw;
@@ -1084,7 +1088,7 @@ void draw_decoy_landing_marker(Moby *moby) {
 #undef LANDING_VARS
 }
 
-/* Deletes a Decoy with ten blue-green sparks, when it falls in water or the like.
+/* Deletes a Decoy with ten sparks of any dark colour, when it falls in water or the like.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_002bffa8.c, FUN_L00_002c3440. */
 void destroy_decoy_with_particles(Moby *m) {
@@ -1203,7 +1207,7 @@ void throw_decoy(float *pos, Moby *m, Vec4 *new_velocity) {
     FastVecAdd(pos, pos, from);
     if (coll_line(from, pos, 0, (int)hero->moby, 0)) {
         float rate;
-        qcopy(&m->pos, &collision_hit_point);
+        qcopy(&m->pos, &level_coll_hit_point);
         qzero(&vars->velocity);
         m->state = DECOY_AT_WALL;
         vars->timer = scale_ticks(30);
@@ -1259,7 +1263,7 @@ s32 predict_decoy_landing(DecoyVars *vars, Moby *m, s32 mode) {
             FastVecAdd(&velocity, &velocity, &g_hero.motion.displacement);
         frames = scale_ticks(300);
     } else {
-        /* On its way: with what is left of its timer. */
+        /* On its way: its timer counts how long it lies still, so it is 0 in the air, and nothing is found. */
         u8 *owner_vars = vars->owner->pvars;
 
         qcopy(&pos, &m->pos);
@@ -1330,9 +1334,9 @@ s32 predict_decoy_landing(DecoyVars *vars, Moby *m, s32 mode) {
         AddDrawCallback(draw_decoy_landing_marker_r, m);
     vars->landing_normal = coll_hit_normal;
     /* A little closer to the camera, so that the ground does not hide it. */
-    FastVecSub(&last_pos, &vars->landing, &g_debug_camera);
+    FastVecSub(&last_pos, &vars->landing, &level_camera_pos);
     FastVecScale(&last_pos, &last_pos, 0.95f);
-    FastVecAdd(&vars->landing, &last_pos, &g_debug_camera);
+    FastVecAdd(&vars->landing, &last_pos, &level_camera_pos);
     return 1;
 ret0:
     /* a second return 0 block, as in retail */
@@ -1437,9 +1441,9 @@ extern int MoveMobyWithCollision_i(void *, void *, float, float, float, int) __a
     DeleteMoby(m);
 
 /* Decoy: one frame.
-   It goes when the glove or Ratchet does while it is still in the hand. Thrown, it bounces until it lies still for long
-   enough on ground that is not too steep, and stands up there for the robots to shoot at. The gold one explodes and
-   hurts when it breaks. */
+   Still in the hand, it goes when the glove goes or the hero gets into a vehicle. Thrown, it bounces until it lies
+   still on ground that is not too steep, and stands up there for the robots to shoot at. When the gold one breaks,
+   that hurts all that is near. */
 void decoy_update(Moby *m) {
     int gold = hero_globals_base[6]; /* KEPT: gold_weapon_purchased[ITEM_DECOY_GLOVE] */
     DecoyVars *vars = (DecoyVars *)m->pvars;
@@ -1813,7 +1817,7 @@ void ammo_pickup_update(Moby *m) {
             qcopy(&position, &m->pos);
             position.z += 0.5f;
             if (coll_sphere(0.4f, &position, COLL_NO_SHAPES, 0)) {
-                qcopy(&m->pos, &coll_hit_position);
+                qcopy(&m->pos, &level_coll_resolved_pos);
                 m->pos.z -= 0.5f;
             }
         }
@@ -1823,8 +1827,8 @@ void ammo_pickup_update(Moby *m) {
         qcopy(&position, &m->pos);
         position.z += 0.1f;
         if (coll_line(&position, &predicted, COLL_NO_SHAPES, 0, 0)) {
-            clear_u64_value(&vars->velocity);
-            qcopy(&m->pos, &collision_hit_point);
+            clear_vector(&vars->velocity);
+            qcopy(&m->pos, &level_coll_hit_point);
         } else {
             qcopy(&m->pos, &predicted);
         }
@@ -1896,13 +1900,13 @@ void ammo_pickup_update(Moby *m) {
                 AMMO_PICKUP_TOTALS[weapon3] += weapon_ammo_counts[weapon3] - before;
                 m->state = AMMO_TAKEN;
                 m->scale *= frame_scale * 0.20000005f + 1.0f;
-                clear_u64_value(&vars->velocity);
-                frames = level_frame_counter - ammo_pickup_sound_frame;
+                clear_vector(&vars->velocity);
+                frames = level_frame_count - ammo_pickup_sound_frame;
                 vars->rise_speed = g_frame_time * 8.0f;
                 frames_since = absolute_int(frames);
                 if (scale_ticks(10) < frames_since) {
                     Sound_PlayClassSound(0, 0, (int)m, MOBY_CLASS_TESLA_CLAW_AMMO);
-                    ammo_pickup_sound_frame = level_frame_counter;
+                    ammo_pickup_sound_frame = level_frame_count;
                 }
                 return;
             }
@@ -1910,7 +1914,7 @@ void ammo_pickup_update(Moby *m) {
             if (m->alpha < 255)
                 ++m->alpha;
             /* The hero stands in it and cannot use it. */
-            if (jet_distance(m, g_hero.moby) <= -0.2f) {
+            if (moby_bounds_distance(m, g_hero.moby) <= -0.2f) {
                 m->state = AMMO_NOT_NEEDED;
                 vars->recovery_timer = scale_ticks(60);
             }
@@ -1956,7 +1960,7 @@ void ammo_pickup_update(Moby *m) {
             int frames_since;
             int weapon;
             /* The faint light goes up and down once every 60 frames. */
-            phase = level_frame_counter % 60;
+            phase = level_frame_count % 60;
             alpha = (float)m->alpha;
             angle = (float)phase / 60.0f;
             angle = angle * 6.28318f;
@@ -1969,7 +1973,7 @@ void ammo_pickup_update(Moby *m) {
             frames_since = scale_ticks(30);
             ApproachValue(alpha_at, target, (float)(128 / frames_since));
             m->alpha = truncate_float_to_s32(*alpha_at);
-            if (jet_distance(m, g_hero.moby) >= 0.0f) {
+            if (moby_bounds_distance(m, g_hero.moby) >= 0.0f) {
                 m->state = AMMO_LIES;
                 return;
             }
@@ -2018,14 +2022,14 @@ int try_collect_ammo_pickup(Moby *m) {
         AMMO_PICKUP_TOTALS[vars->weapon] += weapon_ammo_counts[vars->weapon] - before;
         m->state = AMMO_TAKEN;
         m->scale *= frame_scale * 0.20000005f + 1.0f;
-        clear_u64_value(&vars->velocity);
-        frames = level_frame_counter - ammo_pickup_sound_frame;
+        clear_vector(&vars->velocity);
+        frames = level_frame_count - ammo_pickup_sound_frame;
         vars->rise_speed = g_frame_time * 8.0f;
         {
             int frames_since = absolute_int(frames);
             if (scale_ticks(10) < frames_since) {
                 Sound_PlayClassSound(0, 0, (int)m, MOBY_CLASS_TESLA_CLAW_AMMO);
-                ammo_pickup_sound_frame = level_frame_counter;
+                ammo_pickup_sound_frame = level_frame_count;
             }
         }
     }
@@ -2059,7 +2063,7 @@ typedef struct SwingshotVars {
     u8 pad_00[20];
     Moby *hook; /* 0x14 */
     f32 wave_phase; /* 0x18 the cable swings to both sides */
-    f32 wave_length; /* 0x1C */
+    f32 wave_length; /* 0x1C half of a wave */
     f32 wave_size; /* 0x20 0: the cable is straight */
 } SwingshotVars;
 
@@ -2143,7 +2147,7 @@ void draw_swingshot_cable(Moby *m) {
         FastVecAdd(pos, pos, along);
         qcopy(quad.corner[1], pos);
         qcopy(quad.corner[3], pos);
-        FastVecSub(to_camera, &g_debug_camera, pos);
+        FastVecSub(to_camera, &level_camera_pos, pos);
         FastVecCross(width, to_camera, along);
         vec_scale_to_length(width, width, CABLE_HALF_WIDTH);
         FastVecAdd(quad.corner[1], quad.corner[1], width);
@@ -2173,7 +2177,7 @@ extern void draw_swingshot_cable_r(Moby *) __asm__("func_L00_002C7128");
     vars->wave_length = 1.0f; \
     vars->wave_phase = 0.0f;
 
-/* The cable swings to the other side, less each time. */
+/* The cable swings from side to side (once in 9 frames), less each time. */
 #define CABLE_STRAIGHTENS(rate)                    \
     vars->wave_phase = vars->wave_phase + DEG(40); \
     vars->wave_size = vars->wave_size * (frame_scale * (rate) + 1.0f);
@@ -2477,8 +2481,8 @@ enum SwingshotHookState {
     HOOK_CLOSES = 7
 };
 
-/* The hook of the Swingshot: one frame. Opens and closes with the state of the Swingshot, and goes when that is
-   gone. */
+/* The hook of the Swingshot: one frame. For a target that pulls the hero it opens, grips and closes with the state of
+   the Swingshot; for one to swing from it stays closed. It goes when the Swingshot is gone. */
 void swingshot_hook_update(Moby *m) {
     SwingshotHookVars *vars;
     Moby *owner;
@@ -2598,7 +2602,7 @@ void compute_glove_of_doom_launch_velocity(float *pos, float *target, float *vel
     velocity[1] = FastSin(yaw) * speed;
     /* Not longer in the air than a throw as far as the range takes. */
     *(int *)&velocity[2] = 0;
-    velocity[2] = jump_speed_4318_v(pos, (float *)&goal, speed, -gravity, 0);
+    velocity[2] = get_jump_rise_speed_v(pos, (float *)&goal, speed, -gravity, 0);
     if (pad_held & (PAD_L2 | PAD_L1)) {
         frames = 3.5f / speed;
     } else {
@@ -2673,9 +2677,9 @@ void compute_glove_of_doom_throw_velocity(Moby *glove, GloveVars *vars, Vec4 *gr
                 aim[0] = FastCos(yaw) * distance;
                 aim[1] = FastSin(yaw) * distance;
                 aim[2] = height;
-                FastVecAdd(end, &g_debug_camera, aim);
+                FastVecAdd(end, &level_camera_pos, aim);
                 /* To what the camera looks at; if that is nothing in the range, five times as far. */
-                if (coll_line(&g_debug_camera, end, COLL_NO_SHAPES, (int)glove, 0) && HIT_MOBY != g_hero.moby) {
+                if (coll_line(&level_camera_pos, end, COLL_NO_SHAPES, (int)glove, 0) && HIT_MOBY != g_hero.moby) {
                     qcopy(target, &coll_hit_result.point);
                     hit = 1;
                     yaw = fast_atan2(target[0] - pos[0], target[1] - pos[1]);
@@ -2685,7 +2689,7 @@ void compute_glove_of_doom_throw_velocity(Moby *glove, GloveVars *vars, Vec4 *gr
                     target[0] = FastCos(yaw) * distance * rise;
                     target[1] = FastSin(yaw) * distance * rise;
                     target[2] = height * rise;
-                    FastVecAdd(target, target, &g_debug_camera);
+                    FastVecAdd(target, target, &level_camera_pos);
                 }
             }
         } else {
@@ -2728,7 +2732,7 @@ void glove_of_doom_update(Moby *m) {
     }
     if (fast_dec_timer(&vars->use_timer) && !g_hero.item_use_locked) {
         if (GLOVE_LETS_GO) {
-            allocate_hero_voice_for_entry(26, 0);
+            play_hero_sound(26, 0);
             use_ammo(-1, 1);
             m->state = GLOVE_THROWS;
         }
@@ -2781,8 +2785,8 @@ void glove_of_doom_update(Moby *m) {
     }
 }
 
-extern void PartType05Spawn_v(void *, unsigned char, unsigned char, int, float, float,
-                              int) __asm__("func_L00_0026AA10");
+extern void spawn_flash_particle_v(void *, unsigned char, unsigned char, int, float, float,
+                                   int) __asm__("func_L00_0026AA10");
 
 /* When the ball of the Glove of Doom comes down in water, lava or the like: twenty sparks, and it fades. */
 void spawn_moby_collision_particles(Moby *m) {
@@ -2811,7 +2815,7 @@ void spawn_moby_collision_particles(Moby *m) {
                 green = (rand() + 32) & 63;
                 blue = rand() & 47;
                 size = random_float_between(100000.0f, 800000.0f);
-                PartType05Spawn_v(&pos, red, green, blue, size, 0.0f, scale_ticks(rand() % life + 10));
+                spawn_flash_particle_v(&pos, red, green, blue, size, 0.0f, scale_ticks(rand() % life + 10));
             } while (--i >= 0);
             m->state = DOOM_BALL_FADES;
             break;
@@ -2847,7 +2851,7 @@ Moby *spawn_glove_of_doom_held_moby(Moby *owner, Vec4 *pos, Vec4 *velocity) {
         if (hero->hide_hero != 0 || hero->hide_item != 0) {
             m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
         }
-#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* there is no limit in these versions */
+#if !defined(VERSION_US) && !defined(VERSION_PAL_V1) /* US and PAL v1 have no limit */
         old = (Moby *)glove_of_doom_ring[glove_of_doom_ring_index];
         if (old != 0) {
             if (old->oclass == MOBY_CLASS_BOMB_230 && old->state != MOBY_FREE && old->state != MOBY_DELETED) {

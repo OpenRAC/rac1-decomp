@@ -47,7 +47,8 @@ extern char thread_command_error_message[];
 
 extern int kprintf(const char *, ...);
 
-/* topThread: kernel service dispatcher. Adapted from Lombyte's project (GPL-3.0) for PAL. */
+/* topThread: carries out the requests in the queue, a ring of 512: wakes, rotates or suspends a thread.
+   Adapted from Lombyte's project (GPL-3.0) for PAL. */
 void topThread(void *context) {
     TopThreadContext *ctx = (TopThreadContext *)context;
     int i;
@@ -138,7 +139,8 @@ ASM_FUNC("asm/handwritten/core_text", func_00119678);
 LINKER_REMNANT("asm/remnants/core_text", func_00119710);
 
 extern int deci2_open_workspace;
-/* Deci2Call (syscall 0x7C) returns the result. The declaration later in this file says void, hence the alias. */
+/* Deci2Call (syscall 0x7C) returns the result. The declaration in asm_functions/executable.h says
+   void, hence the alias. */
 extern int Deci2Call_ret(int, void *) __asm__("func_00118E90");
 
 /* sceDeci2Open: opens a DECI2 socket for PROTOCOL; HANDLER gets its events with OPT. Returns the socket. */

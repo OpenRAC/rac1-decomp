@@ -58,7 +58,7 @@ extern MoveUsage usage_stats[];
 
 extern struct Hero g_hero;
 
-extern s32 level_frame_counter MACRO_ADDR;
+extern s32 level_frame_count MACRO_ADDR;
 
 extern s32 probe_hero_forward_collision_v(f32 *, f32, f32) __asm__("func_L00_0020A8B8");
 
@@ -246,9 +246,9 @@ void select_hero_grapple_swing_target(void) {
     }
 }
 
-/* Picks the best Swingshot target that pulls the hero to it, by the same score. It may be up to 30 units away, but
-   not nearer than 4; on a rail it is looked for along the rail. Returns whether no wall is in between. While they
-   are pulled the target stays. */
+/* Picks the best Swingshot target that pulls the hero to it, by the same score. It may be up to 30 units away, or as
+   far as the target says (max_range), but not nearer than 4; on a rail it is looked for along the rail. Returns
+   whether no wall is in between. While they are pulled the target stays. */
 int select_hero_grapple_target(void) {
     Moby *moby;
     Moby *best;
@@ -321,15 +321,15 @@ extern void set_hero_idle_state_for_vehicle_mode(void);
 extern int truncate_float_to_s32(float);
 
 extern int level_game_mode MACRO_ADDR;
-extern int water_patches MACRO_ADDR;
-extern int water_patch_count MACRO_ADDR;
+extern int level_pool_draw_tiles MACRO_ADDR;
+extern int level_pool_draw_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 extern float frame_scale MACRO_ADDR;
 
 extern unsigned char gCheats[] MACRO_ADDR;
-extern int veldin1_look_stat_timer SDATA(veldin1_look_stat_timer);
+extern int look_stat_timer SDATA(look_stat_timer);
 extern short hero_run_step_start_frames;
 extern short hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey hero_state_d_jump_velocity_keys[];
@@ -339,7 +339,8 @@ extern HeroAttack attack_records[];
 extern float hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
 int HeroEnterMoveState(int state, int play_anim){
 #define HERO_LEVEL 0
 #include "overlays/shared/hero_features.h"
@@ -437,7 +438,7 @@ on_surface:
     return 0;
 }
 
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 
 /* Puts a hero who has reached the water into it: on its surface, or under it (HERO_STATE_SWIM_IDLE) when there is
    water above them. Only where the water is deeper than 0.8, and not on the way up in a jump. Returns whether it did.
@@ -491,9 +492,9 @@ int try_enter_hero_water_state(void) {
     /* Looks for water overhead now and then, in case the hero got under it some other way. */
     if (g_hero.state.control_mode != HERO_MODE_SWIM && g_hero.state.control_mode != HERO_MODE_WATER_SURFACE &&
         g_hero.state.control_mode != HERO_MODE_HURT && g_hero.state.control_mode != HERO_MODE_DYING &&
-        g_hero.state.current != HERO_STATE_WATER_JUMP && level_frame_counter % 16 == 0) {
+        g_hero.state.current != HERO_STATE_WATER_JUMP && level_frame_count % 16 == 0) {
         ray_length = 4.0f;
-        if (level_frame_counter % 64 == 0) {
+        if (level_frame_count % 64 == 0) {
             ray_length = 16.0f;
         }
         hero_get_collision_ray_endpoints(&from, &to, 0, ray_length, 1.3f);
@@ -510,7 +511,7 @@ int try_enter_hero_water_state(void) {
     }
     if (enter != 0) {
         HeroEnterMoveState(HERO_STATE_WATER_SURFACE_ENTRY, 1);
-        allocate_hero_voice_for_entry(3 /* the splash (assumed) */, 0);
+        play_hero_sound(3 /* the splash (assumed) */, 0);
     }
     return enter;
 }
@@ -552,7 +553,7 @@ void update_hero_water_height_and_bobbing(void) {
     g_hero.motion.pos.f[2] = g_hero.surface_z + -0.12f + g_hero.surface_bob;
 }
 extern int chosen_items;
-extern int hero_repeat_press_window_frames SDATA(hero_repeat_press_window_frames);
+extern int hero_hover_start_tap_timer SDATA(hero_hover_start_tap_timer);
 
 
 /* Gadget and weapon input for the current hero state: starts the matching move and returns 1 when the state changed. */

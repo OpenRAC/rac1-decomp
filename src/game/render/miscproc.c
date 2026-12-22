@@ -12,24 +12,28 @@
 /* All of this file was written by hand in assembly: it uses the register that a compiler leaves to the assembler, and
    fills caches and registers in ways that C has no words for. */
 
-/* DmaToSpr: starts to copy memory to the scratchpad. */
+/* DmaToSpr(from, count, to): starts to copy `count` times 16 bytes to the place `to` in the scratchpad, and does not
+   wait. */
 ASM_FUNC("asm/handwritten/text", func_0020C210);
 
-/* DmaToSprSync: waits for that. */
+/* DmaToSprSync: waits until that is done. */
 ASM_FUNC("asm/handwritten/text", func_0020C230);
 
-/* InitDma: sets the DMA controller up. */
+/* InitDma: turns the DMA controller on, with nothing left to do on the channels of the VIFs, the GIF, the IPU and the
+   scratchpad. */
 ASM_FUNC("asm/handwritten/text", func_0020C268);
 
-/* flush_pending_texture_uploads: sends the textures that are waiting to the memory of the GS. */
+/* flush_pending_texture_uploads: writes the textures that wait in pending_texture_uploads, and their palettes, into the
+   packet at g_render_packet_cursor. The GS gets them when the packet gets there. The list is not made empty here. */
 ASM_FUNC("asm/handwritten/text", func_0020C2F8);
 
-/* fast_decompress: unpacks WAD data and returns how many packed bytes were used. It works through the scratchpad,
-   with the two functions after it. */
+/* fast_decompress(packed, to): unpacks WAD data and returns how many bytes that gave. Data that does not start with
+   "WAD" stops the game (a trap). It works through the scratchpad, with the two functions after it. */
 ASM_FUNC("asm/handwritten/text", func_0020C468);
 
-/* fast_decompress_spr_dma_start: starts to copy the next 8 KB to one half of the scratchpad. */
+/* fast_decompress_spr_dma_start: starts to copy the next 8 KB to the other half of the scratchpad. In registers, for
+   fast_decompress only. */
 ASM_FUNC("asm/handwritten/text", func_0020C738);
 
-/* fast_decompress_spr_dma_wait: waits for that copy (assumed from the name). */
+/* fast_decompress_spr_dma_wait: waits for that copy. */
 ASM_FUNC("asm/handwritten/text", func_0020C758);

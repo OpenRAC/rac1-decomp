@@ -39,6 +39,7 @@
 #include "structs/vector.h"
 #include "pvars/gemlik.h"
 #include "enums/ground_type.h"
+#include "overlays/shared/frame_counts.h"
 extern Hero g_hero;
 extern Moby *gemlik_mobys MACRO_ADDR;
 extern LevelCuboid *gemlik_cuboids MACRO_ADDR; /* all cuboids of the level */
@@ -107,8 +108,8 @@ typedef struct ShipPlace {
 extern ShipPlace level_render_state;
 
 extern float gemlik_fade_level MACRO_ADDR; /* 1: the picture is dark */
-extern int gemlik_scripted_camera_active MACRO_ADDR;
-extern unsigned char gemlik_mission_group_state[] MACRO_ADDR; /* for each mission of the level */
+extern int gemlik_letterbox_enabled MACRO_ADDR;
+extern unsigned char gemlik_mission_state_at_load[] MACRO_ADDR; /* for each mission of the level */
 extern unsigned char hero_hidden[] NOT_SDA; /* only written here */
 
 /* Plays the scenes of the level in their order and gives the hero the jet, the way to Oltanis and the purple ship. */
@@ -242,7 +243,7 @@ void gemlik_scene_controller_update(Moby *moby) {
                 level_render_state.pos.f[2] = 316.72f;
                 level_render_state.rot.f[2] = 2.77f;
             }
-            gemlik_scripted_camera_active = 0;
+            gemlik_letterbox_enabled = 0;
             moby->state = GEMLIK_JET_LEAVES;
             break;
         case GEMLIK_JET_LEAVES:
@@ -267,7 +268,7 @@ void gemlik_scene_controller_update(Moby *moby) {
             break;
         case GEMLIK_WAITS_FOR_MISSION:
             if (vars->jet != -1) {
-                if (gemlik_mission_group_state[gemlik_mobys[vars->jet].mission] != MISSION_DONE) {
+                if (gemlik_mission_state_at_load[gemlik_mobys[vars->jet].mission] != MISSION_DONE) {
                     break;
                 }
                 /* The purple ship goes again, which is the hero's ship by now. Why is not known. */
@@ -300,8 +301,8 @@ typedef struct MarkerVars {
 } MarkerVars;
 
 /* A moby without a model that is where the starfighter is. When the starfighter falls, the marker is at the closest
-   place on a path; when that place does not move on for some time, it goes along the path by itself, 0.25 m in each
-   60th of a second. Probably for a camera (assumed). */
+   place on a path. From 30 frames on, once that place does not move on in a frame, it goes along the path by itself,
+   0.25 m in each 60th of a second. Probably for a camera (assumed). */
 void starfighter_marker_update(Moby *moby) {
     MarkerVars *vars = (MarkerVars *)moby->pvars;
     LevelPath *path;
@@ -561,37 +562,29 @@ Moby *spawn_poison_vessel_fragment(void *pos, void *velocity, int life, int trai
 
 /* The numbers of the two kinds of smoke behind a fragment (PartType02Spawn): speeds in metres per second, times in
    ticks. Their names call the velocity at the end an acceleration. */
-extern float moby_spark_first_batch_vertical_velocity_base_gp SDATA(moby_spark_first_batch_vertical_velocity_base_gp);
-extern float moby_spark_second_batch_frame_count_base_gp SDATA(moby_spark_second_batch_frame_count_base_gp);
-extern float moby_spark_second_batch_second_frame_count_base_gp
-    SDATA(moby_spark_second_batch_second_frame_count_base_gp);
-extern float moby_spark_second_batch_third_frame_count_base_gp SDATA(moby_spark_second_batch_third_frame_count_base_gp);
-extern float moby_spark_second_batch_vertical_velocity_base_gp SDATA(moby_spark_second_batch_vertical_velocity_base_gp);
-extern float moby_spark_second_batch_horizontal_acceleration_gp
-    SDATA(moby_spark_second_batch_horizontal_acceleration_gp);
-extern float moby_spark_second_batch_vertical_acceleration_base_gp
-    SDATA(moby_spark_second_batch_vertical_acceleration_base_gp);
-extern float gemlik_spark1_spread_deg SDATA(gemlik_spark1_spread_deg);
-extern float gemlik_spark2_spread_deg SDATA(gemlik_spark2_spread_deg);
-extern float moby_spark_second_batch_discarded_random_bound_gp SDATA(moby_spark_second_batch_discarded_random_bound_gp);
-extern float moby_spark_first_batch_discarded_velocity_w_initializer_gp
-    SDATA(moby_spark_first_batch_discarded_velocity_w_initializer_gp);
-extern float moby_spark_first_batch_acceleration_w_initializer_gp
-    SDATA(moby_spark_first_batch_acceleration_w_initializer_gp);
-extern float moby_spark_second_batch_discarded_velocity_w_initializer_gp
-    SDATA(moby_spark_second_batch_discarded_velocity_w_initializer_gp);
-extern float moby_spark_second_batch_acceleration_w_initializer_gp
-    SDATA(moby_spark_second_batch_acceleration_w_initializer_gp);
-extern int moby_spark_first_batch_initial_word_gp SDATA(moby_spark_first_batch_initial_word_gp);
-extern int moby_spark_first_batch_second_word_gp SDATA(moby_spark_first_batch_second_word_gp);
-extern int moby_spark_second_batch_initial_word_gp SDATA(moby_spark_second_batch_initial_word_gp);
-extern int moby_spark_second_batch_second_word_gp SDATA(moby_spark_second_batch_second_word_gp);
-extern float moby_spark_first_batch_frame_count_base_gp SDATA(moby_spark_first_batch_frame_count_base_gp);
-extern float moby_spark_first_batch_second_frame_count_base_gp SDATA(moby_spark_first_batch_second_frame_count_base_gp);
-extern float moby_spark_first_batch_third_frame_count_base_gp SDATA(moby_spark_first_batch_third_frame_count_base_gp);
-extern float moby_spark_first_batch_horizontal_acceleration_gp SDATA(moby_spark_first_batch_horizontal_acceleration_gp);
-extern float moby_spark_first_batch_vertical_acceleration_base_gp
-    SDATA(moby_spark_first_batch_vertical_acceleration_base_gp);
+extern float vessel_fragment_first_start_rise_speed SDATA(vessel_fragment_first_start_rise_speed);
+extern float vessel_fragment_second_in_ticks SDATA(vessel_fragment_second_in_ticks);
+extern float vessel_fragment_second_mid_ticks SDATA(vessel_fragment_second_mid_ticks);
+extern float vessel_fragment_second_out_ticks SDATA(vessel_fragment_second_out_ticks);
+extern float vessel_fragment_second_start_rise_speed SDATA(vessel_fragment_second_start_rise_speed);
+extern float vessel_fragment_second_end_speed SDATA(vessel_fragment_second_end_speed);
+extern float vessel_fragment_second_end_rise_speed SDATA(vessel_fragment_second_end_rise_speed);
+extern float vessel_fragment_first_spread_deg SDATA(vessel_fragment_first_spread_deg);
+extern float vessel_fragment_second_spread_deg SDATA(vessel_fragment_second_spread_deg);
+extern float vessel_fragment_second_discarded_random_bound SDATA(vessel_fragment_second_discarded_random_bound);
+extern float vessel_fragment_first_start_size SDATA(vessel_fragment_first_start_size);
+extern float vessel_fragment_first_end_size SDATA(vessel_fragment_first_end_size);
+extern float vessel_fragment_second_start_size SDATA(vessel_fragment_second_start_size);
+extern float vessel_fragment_second_end_size SDATA(vessel_fragment_second_end_size);
+extern int vessel_fragment_first_start_color SDATA(vessel_fragment_first_start_color);
+extern int vessel_fragment_first_end_color SDATA(vessel_fragment_first_end_color);
+extern int vessel_fragment_second_start_color SDATA(vessel_fragment_second_start_color);
+extern int vessel_fragment_second_end_color SDATA(vessel_fragment_second_end_color);
+extern float vessel_fragment_first_in_ticks SDATA(vessel_fragment_first_in_ticks);
+extern float vessel_fragment_first_mid_ticks SDATA(vessel_fragment_first_mid_ticks);
+extern float vessel_fragment_first_out_ticks SDATA(vessel_fragment_first_out_ticks);
+extern float vessel_fragment_first_end_speed SDATA(vessel_fragment_first_end_speed);
+extern float vessel_fragment_first_end_rise_speed SDATA(vessel_fragment_first_end_rise_speed);
 
 /* A fragment falls and turns, and shrinks in the last quarter of its life. One with a trail puts four puffs of smoke
    behind it in each frame, and splashes on the ground. */
@@ -604,8 +597,8 @@ void poison_vessel_fragment_update(Moby *moby) {
 
     qcopy(&old_pos, &moby->pos);
     if (moby->command == FRAGMENT_LEAVES_TRAIL) {
-        start_velocity.f[3] = moby_spark_first_batch_discarded_velocity_w_initializer_gp;
-        end_velocity.f[3] = moby_spark_first_batch_acceleration_w_initializer_gp;
+        start_velocity.f[3] = vessel_fragment_first_start_size;
+        end_velocity.f[3] = vessel_fragment_first_end_size;
         for (i = 0; i < 2; i++) {
             qcopy(&place, &moby->pos);
             random = random_float_between(-0.065f, 0.065f);
@@ -616,33 +609,28 @@ void poison_vessel_fragment_update(Moby *moby) {
             place.f[2] = place.f[2] + random;
             qzero(&start_velocity);
             random = DEG(1); /* KEPT: with a variable of its own it is kept in a register, 16 bytes more */
-            start_velocity.f[2] =
-                random_float_between(moby_spark_first_batch_vertical_velocity_base_gp * g_frame_time * 0.9f,
-                                     moby_spark_first_batch_vertical_velocity_base_gp * g_frame_time * 1.1f);
-            spread = random_float_between(-gemlik_spark1_spread_deg, gemlik_spark1_spread_deg) * random;
+            start_velocity.f[2] = random_float_between(vessel_fragment_first_start_rise_speed * g_frame_time * 0.9f,
+                                                       vessel_fragment_first_start_rise_speed * g_frame_time * 1.1f);
+            spread = random_float_between(-vessel_fragment_first_spread_deg, vessel_fragment_first_spread_deg) * random;
             yaw = FastAddRots(fast_atan2(vars->velocity.f[0], vars->velocity.f[1]), spread);
-            end_velocity.f[0] = FastCos(yaw) * (moby_spark_first_batch_horizontal_acceleration_gp * g_frame_time);
+            end_velocity.f[0] = FastCos(yaw) * (vessel_fragment_first_end_speed * g_frame_time);
             yaw = FastAddRots(fast_atan2(vars->velocity.f[0], vars->velocity.f[1]), spread);
-            end_velocity.f[1] = FastSin(yaw) * (moby_spark_first_batch_horizontal_acceleration_gp * g_frame_time);
+            end_velocity.f[1] = FastSin(yaw) * (vessel_fragment_first_end_speed * g_frame_time);
             end_velocity.f[2] = 0.0f;
-            end_velocity.f[2] =
-                random_float_between(moby_spark_first_batch_vertical_acceleration_base_gp * g_frame_time * 0.9f,
-                                     moby_spark_first_batch_vertical_acceleration_base_gp * g_frame_time * 1.1f);
-            ticks = random_float_between(moby_spark_first_batch_frame_count_base_gp,
-                                         moby_spark_first_batch_frame_count_base_gp +
-                                             moby_spark_first_batch_frame_count_base_gp);
-            in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            ticks = random_float_between(moby_spark_first_batch_second_frame_count_base_gp,
-                                         moby_spark_first_batch_second_frame_count_base_gp * 1.2f);
-            hold_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            ticks = random_float_between(moby_spark_first_batch_third_frame_count_base_gp,
-                                         moby_spark_first_batch_third_frame_count_base_gp * 1.2f);
-            out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            PartType02Spawn(&place, &start_velocity, &end_velocity, moby_spark_first_batch_initial_word_gp,
-                            moby_spark_first_batch_second_word_gp, in_ticks, hold_ticks, out_ticks, -1);
+            end_velocity.f[2] = random_float_between(vessel_fragment_first_end_rise_speed * g_frame_time * 0.9f,
+                                                     vessel_fragment_first_end_rise_speed * g_frame_time * 1.1f);
+            ticks = random_float_between(vessel_fragment_first_in_ticks,
+                                         vessel_fragment_first_in_ticks + vessel_fragment_first_in_ticks);
+            in_ticks = truncate_float_to_s32(scale_frames(ticks));
+            ticks = random_float_between(vessel_fragment_first_mid_ticks, vessel_fragment_first_mid_ticks * 1.2f);
+            hold_ticks = truncate_float_to_s32(scale_frames(ticks));
+            ticks = random_float_between(vessel_fragment_first_out_ticks, vessel_fragment_first_out_ticks * 1.2f);
+            out_ticks = truncate_float_to_s32(scale_frames(ticks));
+            PartType02Spawn(&place, &start_velocity, &end_velocity, vessel_fragment_first_start_color,
+                            vessel_fragment_first_end_color, in_ticks, hold_ticks, out_ticks, -1);
         }
-        start_velocity.f[3] = moby_spark_second_batch_discarded_velocity_w_initializer_gp;
-        end_velocity.f[3] = moby_spark_second_batch_acceleration_w_initializer_gp;
+        start_velocity.f[3] = vessel_fragment_second_start_size;
+        end_velocity.f[3] = vessel_fragment_second_end_size;
         for (i = 0; i < 2; i++) {
             qcopy(&place2, &moby->pos);
             random = random_float_between(-0.1f, 0.1f);
@@ -651,34 +639,29 @@ void poison_vessel_fragment_update(Moby *moby) {
             place2.f[1] = place2.f[1] + random;
             random = random_float_between(-0.1f, 0.1f);
             place2.f[2] = place2.f[2] + random;
-            random_float_between(-moby_spark_second_batch_discarded_random_bound_gp,
-                                 moby_spark_second_batch_discarded_random_bound_gp);
+            random_float_between(-vessel_fragment_second_discarded_random_bound,
+                                 vessel_fragment_second_discarded_random_bound);
             qzero(&start_velocity);
             deg = DEG(1);
-            start_velocity.f[2] =
-                random_float_between(moby_spark_second_batch_vertical_velocity_base_gp * g_frame_time * 0.7f,
-                                     moby_spark_second_batch_vertical_velocity_base_gp * g_frame_time * 1.5f);
-            spread = random_float_between(-gemlik_spark2_spread_deg, gemlik_spark2_spread_deg) * deg;
+            start_velocity.f[2] = random_float_between(vessel_fragment_second_start_rise_speed * g_frame_time * 0.7f,
+                                                       vessel_fragment_second_start_rise_speed * g_frame_time * 1.5f);
+            spread = random_float_between(-vessel_fragment_second_spread_deg, vessel_fragment_second_spread_deg) * deg;
             yaw = FastAddRots(fast_atan2(vars->velocity.f[0], vars->velocity.f[1]), spread);
-            end_velocity.f[0] = FastCos(yaw) * (moby_spark_second_batch_horizontal_acceleration_gp * g_frame_time);
+            end_velocity.f[0] = FastCos(yaw) * (vessel_fragment_second_end_speed * g_frame_time);
             yaw = FastAddRots(fast_atan2(vars->velocity.f[0], vars->velocity.f[1]), spread);
-            end_velocity.f[1] = FastSin(yaw) * (moby_spark_second_batch_horizontal_acceleration_gp * g_frame_time);
+            end_velocity.f[1] = FastSin(yaw) * (vessel_fragment_second_end_speed * g_frame_time);
             end_velocity.f[2] = 0.0f;
-            end_velocity.f[2] =
-                random_float_between(moby_spark_second_batch_vertical_acceleration_base_gp * g_frame_time * 0.7f,
-                                     moby_spark_second_batch_vertical_acceleration_base_gp * g_frame_time * 1.5f);
-            ticks = random_float_between(moby_spark_second_batch_frame_count_base_gp,
-                                         moby_spark_second_batch_frame_count_base_gp +
-                                             moby_spark_second_batch_frame_count_base_gp);
-            in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            ticks = random_float_between(moby_spark_second_batch_second_frame_count_base_gp,
-                                         moby_spark_second_batch_second_frame_count_base_gp * 1.2f);
-            hold_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            ticks = random_float_between(moby_spark_second_batch_third_frame_count_base_gp,
-                                         moby_spark_second_batch_third_frame_count_base_gp * 1.2f);
-            out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(ticks));
-            PartType02Spawn(&place2, &start_velocity, &end_velocity, moby_spark_second_batch_initial_word_gp,
-                            moby_spark_second_batch_second_word_gp, in_ticks, hold_ticks, out_ticks, -1);
+            end_velocity.f[2] = random_float_between(vessel_fragment_second_end_rise_speed * g_frame_time * 0.7f,
+                                                     vessel_fragment_second_end_rise_speed * g_frame_time * 1.5f);
+            ticks = random_float_between(vessel_fragment_second_in_ticks,
+                                         vessel_fragment_second_in_ticks + vessel_fragment_second_in_ticks);
+            in_ticks = truncate_float_to_s32(scale_frames(ticks));
+            ticks = random_float_between(vessel_fragment_second_mid_ticks, vessel_fragment_second_mid_ticks * 1.2f);
+            hold_ticks = truncate_float_to_s32(scale_frames(ticks));
+            ticks = random_float_between(vessel_fragment_second_out_ticks, vessel_fragment_second_out_ticks * 1.2f);
+            out_ticks = truncate_float_to_s32(scale_frames(ticks));
+            PartType02Spawn(&place2, &start_velocity, &end_velocity, vessel_fragment_second_start_color,
+                            vessel_fragment_second_end_color, in_ticks, hold_ticks, out_ticks, -1);
         }
     }
 
@@ -726,7 +709,7 @@ extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, in
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
 
 extern int level_moby_killed[][64] NOT_SDA; /* a bit for each save id, for each level */
-extern int blarg_ship_destroyed_save_id_bits[];
+extern int gemlik_moby_killed[];
 extern float gemlik_zero_vec[] MACRO_ADDR;
 
 /* A Blarg ship that stands in the base. It stays destroyed. The last one of its group gives a skill point. */
@@ -772,7 +755,7 @@ void blarg_ship_1805_update(Moby *moby) {
                     u8 *skill_points = (u8 *)gSkillPoints;
                     if (skill_points[SKILL_POINT_BLARG_SHIPS] == 0) {
                         skill_points[SKILL_POINT_BLARG_SHIPS] = left;
-                        allocate_voice_for_bank_entry(1, 0, 0);
+                        Moby_PlayCommonSound(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
@@ -780,7 +763,7 @@ void blarg_ship_1805_update(Moby *moby) {
             Moby_PlaySound(0, 0, (int)moby);
             spawn_proximity_gated_bolts(moby);
             level_moby_killed[g_current_level_index][(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
-            blarg_ship_destroyed_save_id_bits[(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+            gemlik_moby_killed[(s16)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
             for (round = 0; round < 2; round++) {
                 for (piece = BLARG_SHIP_PIECE_CLASS; piece < BLARG_SHIP_PIECE_CLASS + 4; piece++) {
                     qzero(place);

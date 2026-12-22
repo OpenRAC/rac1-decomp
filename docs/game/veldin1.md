@@ -44,9 +44,9 @@ be visited (measured), so not on this level.
 ## Clank (834)
 
 - During a cutscene the object is hidden, because the scene brings its own Clank.
-- On the first visit the talk starts from up to 255 away. `gSpecialItems[SPECIAL_ITEM_MET_CLANK_ON_VELDIN]`
+- On the first visit the talk starts from up to 510 away (twice `DialogState.range`). `gSpecialItems[SPECIAL_ITEM_MET_CLANK_ON_VELDIN]`
   is set as soon as the level starts, before any talk. From then
-  on the hero must be within 3 of him, or within 16 while inside his cuboid.
+  on the hero must be within 6 of him, or within 32 while inside his cuboid.
 - After step 4 of the talk he asks for the flight with `request_space_load(1)`.
 
 ## Helpdesk hints (1413)

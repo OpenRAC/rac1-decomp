@@ -14,15 +14,15 @@ u32 l06_camera[80] DATA_SECTION(D_L06_00167500) = {0};
 
 u32 blarg_camera_pos[6] DATA_SECTION(D_L06_00167640) = {0};
 
-u32 blarg_player_camera_yaw[10] DATA_SECTION(D_L06_00167658) = {0};
+u32 blarg_camera_yaw[10] DATA_SECTION(D_L06_00167658) = {0};
 
-u32 blarg_camera[116] DATA_SECTION(D_L06_00167680) = {0};
+u32 blarg_current_camera[116] DATA_SECTION(D_L06_00167680) = {0};
 
 u32 D_L06_00167850[96] DATA_SECTION(D_L06_00167850) = {0};
 
-u32 l06_camera_records[2512] DATA_SECTION(D_L06_001679D0) = {0};
+u32 blarg_cameras[2512] DATA_SECTION(D_L06_001679D0) = {0};
 
-u32 l06_post_death_scan_record_gates[] DATA_SECTION(D_L06_0016A110) = {
+u32 blarg_camera_present_flags[] DATA_SECTION(D_L06_0016A110) = {
 #include "data_inc/l06/D_L06_0016A110.inc"
 };
 
@@ -30,7 +30,7 @@ u32 D_L06_0016A8C0[] DATA_SECTION(D_L06_0016A8C0) = {
 #include "data_inc/l06/D_L06_0016A8C0.inc"
 };
 
-u32 blarg_hero_state_1e_clear_word[] DATA_SECTION(D_L06_0016D000) = {
+u32 blarg_render_setup_packet_default[] DATA_SECTION(D_L06_0016D000) = {
 #include "data_inc/l06/D_L06_0016D000.inc"
 };
 
@@ -70,17 +70,17 @@ u32 blarg_coll_hit_moby DATA_SECTION(D_L06_001746D8) = 0;
 
 u32 blarg_coll_hit_type DATA_SECTION(D_L06_001746DC) = 0;
 
-u32 blarg_collision_hit_point[2] DATA_SECTION(D_L06_001746E0) = {0};
+u32 blarg_coll_hit_point[2] DATA_SECTION(D_L06_001746E0) = {0};
 
-u32 blarg_coll_hit_z[2] DATA_SECTION(D_L06_001746E8) = {0};
+u32 blarg_coll_hit_point_z[2] DATA_SECTION(D_L06_001746E8) = {0};
 
 u32 blarg_coll_resolved_pos[4] DATA_SECTION(D_L06_001746F0) = {0};
 
 u32 blarg_coll_hit_normal[4128] DATA_SECTION(D_L06_00174700) = {0};
 
-u32 hero_sphere_query_moby_results[128] DATA_SECTION(D_L06_00178780) = {0};
+u32 blarg_coll_sphere_moby_hits[128] DATA_SECTION(D_L06_00178780) = {0};
 
-u32 l06_moby_hit_entries[] DATA_SECTION(D_L06_00178980) = {
+u32 blarg_moby_hits[] DATA_SECTION(D_L06_00178980) = {
 #include "data_inc/l06/D_L06_00178980.inc"
 };
 
@@ -88,11 +88,11 @@ u32 blarg_help_popup_state[] DATA_SECTION(D_L06_00179C90) = {
 #include "data_inc/l06/D_L06_00179C90.inc"
 };
 
-u32 l06_idle_fidget_records[] DATA_SECTION(D_L06_0017A110) = {
+u32 blarg_idle_fidgets[] DATA_SECTION(D_L06_0017A110) = {
 #include "data_inc/l06/D_L06_0017A110.inc"
 };
 
-u32 l06_idle_fidget_wait_timers[] DATA_SECTION(D_L06_0017A170) = {
+u32 blarg_idle_fidget_wait_timers[] DATA_SECTION(D_L06_0017A170) = {
 #include "data_inc/l06/D_L06_0017A170.inc"
 };
 
@@ -106,11 +106,11 @@ u32 blarg_hero_lean_angles[] DATA_SECTION(D_L06_0017AF60) = {
 #include "data_inc/l06/D_L06_0017AF60.inc"
 };
 
-u32 blarg_hero_bones_25_scale[] DATA_SECTION(D_L06_0017C0DC) = {
+u32 blarg_clank_joint_ease_head_scale[] DATA_SECTION(D_L06_0017C0DC) = {
 #include "data_inc/l06/D_L06_0017C0DC.inc"
 };
 
-u32 blarg_hero_bones_30_scale[] DATA_SECTION(D_L06_0017C44C) = {
+u32 blarg_hologuise_joint_ease_head_scale[] DATA_SECTION(D_L06_0017C44C) = {
 #include "data_inc/l06/D_L06_0017C44C.inc"
 };
 
@@ -122,7 +122,7 @@ float blarg_hero_speed_steps[] DATA_SECTION(D_L06_0017C638) = {
 #include "data_inc/l06/D_L06_0017C638.inc"
 };
 
-float hero_run_stick_scaled_turn_threshold[] DATA_SECTION(D_L06_0017C644) = {
+float blarg_hero_speed_steps_3[] DATA_SECTION(D_L06_0017C644) = {
 #include "data_inc/l06/D_L06_0017C644.inc"
 };
 
@@ -130,11 +130,11 @@ float blarg_hero_speed_steps_6[] DATA_SECTION(D_L06_0017C650) = {
 #include "data_inc/l06/D_L06_0017C650.inc"
 };
 
-u32 blarg_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L06_0017C658) = {
+u32 blarg_hero_run_jump_anim_ids[] DATA_SECTION(D_L06_0017C658) = {
 #include "data_inc/l06/D_L06_0017C658.inc"
 };
 
-float level06_hero_animation_blend_curves[] DATA_SECTION(D_L06_0017C670) = {
+float blarg_hero_anim_blend_curves[] DATA_SECTION(D_L06_0017C670) = {
 #include "data_inc/l06/D_L06_0017C670.inc"
 };
 
@@ -150,7 +150,7 @@ u32 D_L06_0017E420[] DATA_SECTION(D_L06_0017E420) = {
 #include "data_inc/l06/D_L06_0017E420.inc"
 };
 
-u32 l06_gadgebot_command_stats[] DATA_SECTION(D_L06_0017ED58) = {
+u32 blarg_hud_state[] DATA_SECTION(D_L06_0017ED58) = {
 #include "data_inc/l06/D_L06_0017ED58.inc"
 };
 
@@ -382,7 +382,7 @@ u8 D_L06_001A002F[49937] DATA_SECTION(D_L06_001A002F) = {0};
 
 u32 blarg_moby_groups[112] DATA_SECTION(D_L06_001AC340) = {0};
 
-u32 blarg_moby_list[3776] DATA_SECTION(D_L06_001AC500) = {0};
+u32 blarg_active_mobies[3776] DATA_SECTION(D_L06_001AC500) = {0};
 
 u16 D_L06_001B0000 DATA_SECTION(D_L06_001B0000) = 0;
 
@@ -1590,7 +1590,7 @@ u32 D_L06_001BAE90[14] DATA_SECTION(D_L06_001BAE90) = {0};
 
 u32 D_L06_001BAEC8[70] DATA_SECTION(D_L06_001BAEC8) = {0};
 
-u32 energy_sphere_holder_completion_bits[] DATA_SECTION(D_L06_001BAFE0) = {
+u32 blarg_moby_killed[] DATA_SECTION(D_L06_001BAFE0) = {
 #include "data_inc/l06/D_L06_001BAFE0.inc"
 };
 
@@ -1702,11 +1702,11 @@ u32 D_L06_001C3A30[] DATA_SECTION(D_L06_001C3A30) = {
 #include "data_inc/l06/D_L06_001C3A30.inc"
 };
 
-u32 hero_ledge_shimmy_planar_speed_by_anim_frame[] DATA_SECTION(D_L06_001C4730) = {
+u32 blarg_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L06_001C4730) = {
 #include "data_inc/l06/D_L06_001C4730.inc"
 };
 
-u32 hero_alt_ledge_shimmy_speed_by_anim_frame[] DATA_SECTION(D_L06_001C4770) = {
+u32 blarg_clank_ledge_shimmy_speeds[] DATA_SECTION(D_L06_001C4770) = {
 #include "data_inc/l06/D_L06_001C4770.inc"
 };
 
@@ -2018,7 +2018,7 @@ u32 blarg_tube_mesh96_centers[] DATA_SECTION(D_L06_001FB340) = {
 #include "data_inc/l06/D_L06_001FB340.inc"
 };
 
-float l06_vector_stream_copy_rotations[] DATA_SECTION(D_L06_001FEBE0) = {
+float electric_fence_copy_rotations[] DATA_SECTION(D_L06_001FEBE0) = {
 #include "data_inc/l06/D_L06_001FEBE0.inc"
 };
 
@@ -2190,11 +2190,11 @@ u32 D_L06_00201CA4[3] DATA_SECTION(D_L06_00201CA4) = {0};
 
 u32 D_L06_00201CC4 DATA_SECTION(D_L06_00201CC4) = 0;
 
-u32 scatter_explode_spark_colors_start[] DATA_SECTION(D_L06_00201CC8) = {
+u32 shuttle_explosion_spark_colors_start[] DATA_SECTION(D_L06_00201CC8) = {
 #include "data_inc/l06/D_L06_00201CC8.inc"
 };
 
-u32 scatter_explode_spark_colors_end[] DATA_SECTION(D_L06_00201CE0) = {
+u32 shuttle_explosion_spark_colors_end[] DATA_SECTION(D_L06_00201CE0) = {
 #include "data_inc/l06/D_L06_00201CE0.inc"
 };
 
@@ -2204,6 +2204,6 @@ IntVec6 red_button_burst_colors_start DATA_SECTION(D_L06_00201D20) = {
 #include "data_inc/l06/D_L06_00201D20.inc"
 };
 
-u32 l06_red_button_particle_second_color_palette[] DATA_SECTION(D_L06_00201D38) = {
+u32 red_button_burst_colors_end[] DATA_SECTION(D_L06_00201D38) = {
 #include "data_inc/l06/D_L06_00201D38.inc"
 };

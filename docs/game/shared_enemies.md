@@ -20,7 +20,7 @@ All files are in `src/overlays/shared/`:
 | [elite_commando_and_armed_transport.c](../../src/overlays/shared/elite_commando_and_armed_transport.c) | Blarg elite commando, the transport that brings it, barrier of a grind rail |
 | [space_commando_and_door_lock.c](../../src/overlays/shared/space_commando_and_door_lock.c) | Blarg space commando and its wave, the lock for Gadgebots, bits that break off |
 | [scoutbot_and_paratrooper.c](../../src/overlays/shared/scoutbot_and_paratrooper.c) | Scoutbot, Blarg paratrooper and its fire bolt, shell of a turret, rain, snow and wind |
-| [plasmabot.c](../../src/overlays/shared/plasmabot.c), [vendor_beam.c](../../src/overlays/shared/vendor_beam.c) | Plasmabot and its hatch, bolt thief and its mine, electric beam |
+| [plasmabot.c](../../src/overlays/shared/plasmabot.c), [vendor_beam.c](../../src/overlays/shared/vendor_beam.c) | Plasmabot and its hatch, MineBot and its mine, electric beam |
 | [sentrybot.c](../../src/overlays/shared/sentrybot.c) | Sentrybot and its alarm, seeking mines, force field, Spiderbot, rockets and blasts |
 | [rocket_and_path_camera.c](../../src/overlays/shared/rocket_and_path_camera.c) | rocket of the ultramechs, lights of a big reward, gas vent, path camera |
 | [draw_buffers_and_walker_gait.c](../../src/overlays/shared/draw_buffers_and_walker_gait.c) | how the big robot of Eudora walks, and the copy of the screen behind the menus |
@@ -107,7 +107,7 @@ damage.
 **Force field (78).** Ends when a Sentrybot turns it off, when its linked force field ends, or when its mission is
 done. It fades in a second and stays off after the hero dies, when the mission allows that.
 
-**Spiderbot (123).** Walks on a circle, on a half circle there and back, or straight. Its beam goes 12 down and does 1
+**Spiderbot (123).** Walks on a circle, on a half circle there and back, or straight. Its beam is 12 long, along its own up axis, and does 1
 damage. Nothing hurts it.
 
 **Scoutbot (252).** Roams within 3 of its home, 4 above the ground, and sees what is within 14 of its home. It follows
@@ -118,7 +118,7 @@ can take it.
 **Seeker (52).** Hovers and looks 12 far, or anywhere after an alarm of its group or a Taunter. Within 6 of the target
 it lights a fuse; 180 ticks later it blows up, wherever it is. A hit that does not kill it lights the fuse too.
 
-**Bolt thief.** Its update is in the files of Oltanis and Kalebo III; only helpers are shared. The thief flies along a
+**MineBot.** Its update is in the files of Oltanis and Kalebo III; only helpers are shared. The MineBot flies along a
 path with a **mine (933)** in front of it. When it lets go, the mine stays, turns and glows. A hit or the hero makes
 it explode. A mine that the level placed comes back when nobody looks at it.
 
@@ -222,7 +222,6 @@ All are assumed; the code is kept as it is. The comment at each function says mo
 
 ## Not known
 
-- What class 880 is, whose hits a Plasmabot ignores, and class 635, which Sentrybots like to look at.
-- Which class falls in `falling_moby_update`, and which effect `parent_following_effect_update` is.
-- What the callback of `moby_draw_callback_update` draws: its address lies in the main program.
+- What class 635 is, which Sentrybots like to look at.
+- What makes the falling pieces 1221 and 1222 (`falling_moby_update`: Kerwan, Umbris, Hoven, Quartu).
 - The bits 0x2 and 0x100000 in the flags of some hits.

@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern int HeroL02_SetMoveState(int, int);
+extern int l02_HeroEnterMoveState(int, int);
 extern void enter_hero_idle_or_stop(void);
 
 #endif /* OVERLAYS_L02_ARIDIA_HERO_IDLE_AND_ITEM_INPUT_H */

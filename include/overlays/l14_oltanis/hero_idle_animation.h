@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int Hero_TryMoveStateL14(int, int);
+extern int l14_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L14_OLTANIS_HERO_IDLE_ANIMATION_H */

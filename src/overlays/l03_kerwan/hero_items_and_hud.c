@@ -29,6 +29,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l03_kerwan/hero_idle_and_items.h"
@@ -60,14 +61,14 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float kerwan_hero_fall_state_height MACRO_ADDR;
-extern int kerwan_help_message_selector MACRO_ADDR;
-extern int l03_hero_run_start_frame MACRO_ADDR;
-extern int kerwan_hero_double_tap_timer SDATA(kerwan_hero_double_tap_timer);
+extern float kerwan_death_height MACRO_ADDR;
+extern int kerwan_shown_help_message MACRO_ADDR;
+extern int kerwan_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int kerwan_hero_hover_end_tap_timer SDATA(kerwan_hero_hover_end_tap_timer);
 
-extern int kerwan_hero_state_1e_clear_word;
+extern int kerwan_render_setup_packet_default;
 extern struct HeroEase kerwan_hero_joint_eases[];
-extern HeroIdleFidget l03_hero_idle_fidget_records[];
+extern HeroIdleFidget kerwan_idle_fidgets[];
 extern ItemDef kerwan_item_defs[];
 extern HeroAttack kerwan_attack_records[];
 extern HeroSpeedStep kerwan_hero_speed_steps[];
@@ -77,34 +78,34 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL03_UpdateStateTransitions(void) {
+void l03_hero_update_transitions(void) {
 #define HERO_LEVEL 3
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL03_SetMoveState
+#define HeroEnterMoveState l03_HeroEnterMoveState
 #define attack_records kerwan_attack_records
 #define camera_yaw kerwan_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define play_hero_footstep l01_play_hero_footstep
 #define hero_check_damage l01_hero_check_damage
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases kerwan_hero_joint_eases
-#define hero_run_step_start_frames_1 l03_hero_run_start_frame
+#define hero_run_step_start_frames_1 kerwan_hero_run_step_start_frames_1
 #define hero_speed_steps kerwan_hero_speed_steps
-#define idle_fidgets l03_hero_idle_fidget_records
+#define idle_fidgets kerwan_idle_fidgets
 #define item_defs kerwan_item_defs
-#define level_render_setup_packet_default kerwan_hero_state_1e_clear_word
+#define level_render_setup_packet_default kerwan_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible kerwan_help_message_selector
+#define shown_help_message kerwan_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer kerwan_hero_double_tap_timer
-#define veldin1_hero_fall_state_height kerwan_hero_fall_state_height
+#define hero_hover_end_tap_timer kerwan_hero_hover_end_tap_timer
+#define level_death_height kerwan_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef hero_check_damage
 #undef hero_idle_sequence
 #undef hero_joint_eases
@@ -115,16 +116,17 @@ void HeroL03_UpdateStateTransitions(void) {
 #undef level_render_setup_packet_default
 #undef probe_hero_ledge_edge
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Kerwan sky shells (two rotating on level 3), then restores the GS draw registers. */
-void DrawSkyShellsL03(void) {
+/* Draws the sky of Kerwan: three shells; shell 1 turns twice as fast as shell 2. For another level number they
+   would stand still. Then it sets the depth and alpha tests for what comes after the sky. */
+void l03_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_KERWAN) {
         sky_shells_rotate_two();

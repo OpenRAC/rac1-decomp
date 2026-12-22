@@ -84,7 +84,7 @@ typedef struct BridgePlateVars {
     MobyBlocks blocks; /* 0x00 */
     MobyTargetInfo info; /* 0x20 */
     MobyRide ride; /* 0x60 */
-    s32 boss; /* 0xA0 the Snagglebeast in level_mobys, -1 none */
+    s32 boss; /* 0xA0 the Snagglebeast in umbris_mobys, -1 none */
     f32 start_rot_x; /* 0xA4 Moby.rot.x and y before it shook */
     f32 start_rot_y; /* 0xA8 */
     s32 timer; /* 0xAC ticks until it falls; when it floats, how long the hero still counts as on it */

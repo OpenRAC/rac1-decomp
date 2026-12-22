@@ -11,7 +11,7 @@
      386    rail_electricity_update          electricity across the grind rails (moves in ribbon_effects.c)
      903    path_platform_update_l14             platform between the ends of a path
 
-   The race camera (update_race_camera, bolt_thief_and_path_cameras.c) sends the rail robots off and lets them
+   The two cameras of the race (bolt_thief_and_path_cameras.c) send the rail robots off and let them
    shoot.
 
    Times are in ticks of 1/60 second; scale_ticks makes frames of them. The numbers after the declarations are the
@@ -72,6 +72,8 @@
 #include "structs/level_rail.h"
 #include "pvars/rail_electricity.h"
 #include "enums/ground_type.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
 
 extern Hero g_hero;
 extern Vec4 hero_pos; /* Hero.motion.pos */
@@ -91,7 +93,7 @@ extern Vec4 hero_pos; /* Hero.motion.pos */
 
 /* ---- Platform that goes along a path (moby 903) ---- */
 
-/* Rides between the ends of its path, from the one where the hero is not to the other. */
+/* Rides between the ends of its path: when the hero steps on it, or to the end that is nearer to the hero. */
 typedef struct PathMoverVars {
     MobyBlocks blocks; /* 0x00 */
     MobyTargetInfo info; /* 0x20 */
@@ -117,8 +119,8 @@ typedef struct PathMoverVars {
 enum PlatformCommand { PLATFORM_WAITS_AT_LAST = 0, PLATFORM_WAITS_AT_FIRST = 1, PLATFORM_MOVES = 2 };
 
 extern char hero_globals_base[];
-extern LevelPath *l14_paths[];
-extern LevelState oltanis_collected_flags_base;
+extern LevelPath *oltanis_paths[];
+extern LevelState oltanis_checkpoint_level_state;
 
 extern int g_current_level_index MACRO_ADDR;
 
@@ -145,7 +147,7 @@ void path_platform_update_l14(struct Moby *m) {
     if (vars->path == -1) {
         return;
     }
-    path = l14_paths[vars->path];
+    path = oltanis_paths[vars->path];
     if (vars->show_cuboid != -1) {
         if (is_point_in_cuboid(&g_hero.motion.pos, vars->show_cuboid) == 0) {
             m->update_dist = 255;
@@ -163,11 +165,11 @@ void path_platform_update_l14(struct Moby *m) {
         u16 id;
 
         if (vars->power_cuboid == -1 || is_point_in_cuboid(&g_hero.motion.pos, vars->power_cuboid) ||
-            oltanis_collected_flags_base.collected[(s16)(id = m->save_id)] != 0 ||
+            oltanis_checkpoint_level_state.collected[(s16)(id = m->save_id)] != 0 ||
             (level_moby_killed[g_current_level_index][(s16)id >> 5] >> (id & 0x1F)) & 1) {
             if (vars->power_cuboid != -1) {
                 level_moby_killed[g_current_level_index][(s16)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
-                oltanis_moby_killed_bits[(s16)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+                oltanis_moby_killed[(s16)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
                 vars->power_cuboid = -1;
             }
             has_power = 1;
@@ -208,7 +210,7 @@ void path_platform_update_l14(struct Moby *m) {
                     (far = fast_vec_dist(&g_hero.motion.pos, &path->points[path->count - 1]),
                      fast_vec_dist(&g_hero.motion.pos, &path->points[0]) < far)) {
                     m->command = PLATFORM_MOVES;
-                    vars->target_speed = -1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->target_speed = -1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->may_go = 0;
                 }
             }
@@ -221,7 +223,7 @@ void path_platform_update_l14(struct Moby *m) {
                     (near = fast_vec_dist(&g_hero.motion.pos, &path->points[0]),
                      fast_vec_dist(&g_hero.motion.pos, &path->points[path->count - 1]) < near)) {
                     m->command = PLATFORM_MOVES;
-                    vars->target_speed = 1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->target_speed = 1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->may_go = 0;
                 }
             }
@@ -314,7 +316,7 @@ void path_platform_update_l14(struct Moby *m) {
 void ease_path_mover_to_endpoint(struct Moby *moby) {
     PathMoverVars *vars = (PathMoverVars *)moby->pvars;
     float goal[4];
-    LevelPath *path = l14_paths[vars->path];
+    LevelPath *path = oltanis_paths[vars->path];
 
     if (vars->t > 0.5f) {
         qcopy(goal, &LAST_POINT(path));
@@ -349,7 +351,7 @@ typedef struct HeavyInterceptorVars {
     Manip yaw_manip; /* 0xE0 of joint 0 */
     Manip pitch_manip; /* 0x120 of joint 1 */
     f32 siren_angle; /* 0x160 */
-    f32 beam_fade_step; /* 0x164 the part of a frame that is left of the last step */
+    f32 beam_fade_step; /* 0x164 0, or 0.5 when half of the next step of the beam's light is done */
     f32 aim_speed; /* 0x168 per frame; the sign changes at the ends of the path */
     f32 aim_path_len; /* 0x16C */
     Vec4A aim_point; /* 0x170 where the light goes */
@@ -420,7 +422,7 @@ extern struct {
     u8 pad0[24];
     struct Moby *moby; /* 0x18 */
 } oltanis_coll_hit;
-extern Vec4 oltanis_collision_hit_point; /* and where */
+extern Vec4 oltanis_coll_hit_point; /* and where */
 
 extern struct Moby *g_hero_moby;
 extern float oltanis_zero_vector[] MACRO_ADDR;
@@ -510,7 +512,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
     }
     if (m->state == INTERCEPTOR_DRAWS_GROUP) {
         scroll_heavy_interceptor_beam_colors(m);
-        AddDrawCallback(draw_heavy_interceptor_group_lights, m);
+        add_late_draw_callback(draw_heavy_interceptor_group_lights, m);
         return;
     }
     vars->draw_flags = 0;
@@ -544,9 +546,9 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 vars->group_count = count_moby_group_members(m);
                 return;
             }
-            if (vars->patrol_path == -1 || l14_paths[vars->patrol_path]->count == 0 || vars->aim_path == -1 ||
-                l14_paths[vars->aim_path]->count == 0 || vars->turret_group < 0 || vars->flee_path == -1 ||
-                l14_paths[vars->flee_path]->count == 0) {
+            if (vars->patrol_path == -1 || oltanis_paths[vars->patrol_path]->count == 0 || vars->aim_path == -1 ||
+                oltanis_paths[vars->aim_path]->count == 0 || vars->turret_group < 0 || vars->flee_path == -1 ||
+                oltanis_paths[vars->flee_path]->count == 0) {
                 DeleteMoby(m);
                 return;
             }
@@ -554,8 +556,8 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             vars->info.health = 4.0f;
             vars->info.max_health = 4;
             vars->info.weight = 3;
-            qcopy(&m->pos, &l14_paths[vars->patrol_path]->points[0]);
-            qcopy(&vars->aim_point, &l14_paths[vars->aim_path]->points[0]);
+            qcopy(&m->pos, &oltanis_paths[vars->patrol_path]->points[0]);
+            qcopy(&vars->aim_point, &oltanis_paths[vars->aim_path]->points[0]);
             initialize_blarg_heavy_interceptor_paths(m);
             vars->unk_88 = 1;
             vars->unk_21C = -1.0f;
@@ -642,7 +644,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                 qcopy(w, v);
                 w[2] -= 4.0f;
                 if (coll_line(v, w, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0, 0)) {
-                    qcopy(v, &oltanis_collision_hit_point);
+                    qcopy(v, &oltanis_coll_hit_point);
                 } else {
                     v[2] -= 0.5f;
                 }
@@ -700,7 +702,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
                     build_axis_rotation_quaternion(&vars->pitch_manip.quat, 1, vars->pitch);
                 }
                 if (try_retract_turret_group(vars->turret_group)) {
-                    LevelPath *p = l14_paths[vars->flee_path];
+                    LevelPath *p = oltanis_paths[vars->flee_path];
 
                     m->state = INTERCEPTOR_COMES_BACK;
                     vars->flee_seg = p->count - 2;
@@ -715,7 +717,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             update_blarg_heavy_interceptor_oscillation_and_patrol_heading(m);
             move_heavy_interceptor_on_flee_path(m, 0.01f, 5.0f, -1.0f);
             if (vars->flee_done != 0) {
-                LevelPath *path = l14_paths[vars->aim_path];
+                LevelPath *path = oltanis_paths[vars->aim_path];
 
                 near_seg = 0;
                 near_t = 0.0f;
@@ -732,23 +734,23 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             float dist;
             LevelPath *aim;
             LevelPath *patrol;
-            float t;
+            float along;
             int loops;
 
             update_blarg_heavy_interceptor_oscillation_and_patrol_heading(m);
             n = vars->aim_seg;
-            aim = l14_paths[vars->aim_path];
+            aim = oltanis_paths[vars->aim_path];
             dist = 0.0f;
             for (i = 0; i < n; i++) {
                 dist += aim->points[i].w;
             }
             dist += vars->aim_along;
-            patrol = l14_paths[vars->patrol_path];
-            t = dist / vars->aim_path_len * vars->patrol_path_len;
+            patrol = oltanis_paths[vars->patrol_path];
+            along = dist / vars->aim_path_len * vars->patrol_path_len;
             loops = vars->path_loops;
             path_seg = 0;
             path_t = 0.0f;
-            sample_path(patrol, v, &path_seg, &path_t, loops, t);
+            sample_path(patrol, v, &path_seg, &path_t, loops, along);
             Spring(&m->pos.x, &vars->pos_vel.x, v[0], 0.005f,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
             Spring(&m->pos.y, &vars->pos_vel.y, v[1], 0.005f,
@@ -759,7 +761,7 @@ void blarg_heavy_interceptor_update(struct Moby *m) {
             if (fast_vec_dist(&m->pos, v) < 0.5f) {
                 m->state = INTERCEPTOR_PATROLS;
             }
-            sample_path(l14_paths[vars->aim_path], v, &vars->aim_seg, &vars->aim_along, vars->path_loops, 0.0f);
+            sample_path(oltanis_paths[vars->aim_path], v, &vars->aim_seg, &vars->aim_along, vars->path_loops, 0.0f);
             Spring(&vars->aim_point.x, &vars->aim_vel.x, v[0], l14_blarg_heavy_interceptor_path_easing_error_gain,
                    l14_blarg_heavy_interceptor_path_easing_damping_coefficient, 0.0f);
             Spring(&vars->aim_point.y, &vars->aim_vel.y, v[1], l14_blarg_heavy_interceptor_path_easing_error_gain,
@@ -974,7 +976,7 @@ void draw_heavy_interceptor_beam(struct Moby *moby) {
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_TEST, GS_DEPTH_CLOSER);
     VU1_addGSregister(GS_REG_FBA, 0);
-    font_queue_vu_state();
+    queue_strip_vu_state();
     for (i = 0; i < interceptor_ring_vertex_count; i++) {
         float *from = blarg_heavy_interceptor_light_ring_vertex_positions[i];
         float *to = f.verts[i];
@@ -1272,7 +1274,7 @@ void initialize_blarg_heavy_interceptor_paths(struct Moby *moby) {
     int i;
     float length;
 
-    path = l14_paths[vars->aim_path];
+    path = oltanis_paths[vars->aim_path];
     vars->aim_path_len = 0.0f;
     for (i = 0; i < path->count; i++) {
         length = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
@@ -1281,7 +1283,7 @@ void initialize_blarg_heavy_interceptor_paths(struct Moby *moby) {
             vars->aim_path_len += length;
         }
     }
-    path = l14_paths[vars->patrol_path];
+    path = oltanis_paths[vars->patrol_path];
     vars->patrol_path_len = 0.0f;
     for (i = 0; i < path->count; i++) {
         length = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
@@ -1290,12 +1292,12 @@ void initialize_blarg_heavy_interceptor_paths(struct Moby *moby) {
             vars->patrol_path_len += length;
         }
     }
-    path = l14_paths[vars->flee_path];
+    path = oltanis_paths[vars->flee_path];
     for (i = 0; i < path->count; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
     }
     if (vars->path_start != 0.0f) {
-        LevelPath *aim = l14_paths[vars->aim_path];
+        LevelPath *aim = oltanis_paths[vars->aim_path];
 
         vars->aim_seg = 0;
         vars->aim_along = 0.0f;
@@ -1319,7 +1321,7 @@ void update_blarg_heavy_interceptor_patrol_aim_point(struct Moby *moby) {
     float goal[4];
     float old_along = vars->aim_along;
     int old_seg = vars->aim_seg;
-    int at_end = sample_path(l14_paths[vars->aim_path], goal, &vars->aim_seg, &vars->aim_along, vars->path_loops,
+    int at_end = sample_path(oltanis_paths[vars->aim_path], goal, &vars->aim_seg, &vars->aim_along, vars->path_loops,
                              vars->aim_speed);
 
     Spring(&vars->aim_point.x, &vars->aim_vel.x, goal[0], l14_blarg_heavy_interceptor_path_easing_error_gain,
@@ -1342,7 +1344,7 @@ void update_blarg_heavy_interceptor_patrol_aim_point(struct Moby *moby) {
    src/overlays/l14/gameplay/entities/002460f8.c, FUN_L14_002ae7d8. */
 void update_blarg_heavy_interceptor_patrol_path_position(struct Moby *moby) {
     HeavyInterceptorVars *vars = (HeavyInterceptorVars *)moby->pvars;
-    LevelPath *aim = l14_paths[vars->aim_path];
+    LevelPath *aim = oltanis_paths[vars->aim_path];
     int n = vars->aim_seg;
     float distance = 0.0f;
     float goal[4];
@@ -1357,7 +1359,7 @@ void update_blarg_heavy_interceptor_patrol_path_position(struct Moby *moby) {
         distance += aim->points[i].w;
     }
     distance += vars->aim_along;
-    patrol = l14_paths[vars->patrol_path];
+    patrol = oltanis_paths[vars->patrol_path];
     step = distance / vars->aim_path_len * vars->patrol_path_len;
     loops = vars->path_loops;
     seg = 0;
@@ -1378,7 +1380,7 @@ extern float blarg_heavy_interceptor_return_path_position_damping_coefficient_gp
    it gets to the end; from then on it stays at the last point. */
 void move_heavy_interceptor_on_flee_path(struct Moby *moby, float stiffness, float speed, float direction) {
     HeavyInterceptorVars *vars = (HeavyInterceptorVars *)moby->pvars;
-    LevelPath *path = l14_paths[vars->flee_path];
+    LevelPath *path = oltanis_paths[vars->flee_path];
     float goal[4];
 
     if (vars->flee_done != 0) {
@@ -1451,6 +1453,7 @@ void flicker_falling_interceptor_beam(struct Moby *moby) {
 
 /* KEPT: the header declares it with a result, which gives other registers */
 extern void AddDrawCallback_v(void *, void *) __asm__("func_001F49B0");
+#define add_draw_callback_before_mobys_v AddDrawCallback_v /* see draw_lists.h */
 
 /* Turns the lamp to aim_point and puts the spot of light there, if the camera can see the beam; returns whether it can.
    `lights` 0: without the light. BUG: it uses the vector from the lamp to the middle of the beam, not to its end. The
@@ -1480,7 +1483,7 @@ int update_blarg_heavy_interceptor_aim_transforms(struct Moby *moby, int lights)
         vars->pitch = angle;
         qcopy(&vars->light_pos, &vars->aim_point);
         if (lights != 0) {
-            AddDrawCallback_v(draw_heavy_interceptor_light_spot, moby);
+            add_draw_callback_before_mobys_v(draw_heavy_interceptor_light_spot, moby);
             vars->draw_flags |= INTERCEPTOR_DRAWS_BEAM;
         }
     }
@@ -1521,9 +1524,9 @@ void scroll_heavy_interceptor_beam_colors(struct Moby *moby) {
 }
 
 #define GROUP_DRAWN_MAX 20
-extern int group_moby_excluded_uids[]; /* Moby.save_id of those that are drawn already */
+extern int interceptor_drawn_save_ids[]; /* Moby.save_id of those that are drawn already */
 /* KEPT: the same; with one name for both uses the address is worked out only once */
-extern int group_moby_excluded_uids_r[] __asm__("D_L14_001D8980");
+extern int interceptor_drawn_save_ids_r[] __asm__("D_L14_001D8980");
 struct Moby *find_farthest_undrawn_interceptor(int group, int *drawn);
 
 /* Draws the lights of all interceptors in the group of this moby, the farthest from the camera first.
@@ -1537,12 +1540,12 @@ void draw_heavy_interceptor_group_lights(struct Moby *moby) {
         int none = -1;
 
         for (i = GROUP_DRAWN_MAX - 1; i >= 0; i--) {
-            group_moby_excluded_uids_r[i] = none;
+            interceptor_drawn_save_ids_r[i] = none;
         }
     }
     i = 0;
     if (vars->group_count > 0) {
-        int *drawn = group_moby_excluded_uids;
+        int *drawn = interceptor_drawn_save_ids;
 
         out = drawn;
         do {
@@ -1581,7 +1584,7 @@ struct Moby *find_farthest_undrawn_interceptor(int group, int *drawn_ones) {
         int i;
 
         for (i = 0; i < GROUP_DRAWN_MAX; i++) {
-            if ((short)moby->save_id == group_moby_excluded_uids[i]) {
+            if ((short)moby->save_id == interceptor_drawn_save_ids[i]) {
                 drawn = 1;
                 break;
             }
@@ -1910,7 +1913,7 @@ void process_machinegun_turret_hit_reactions(struct Moby *moby) {
         if (hit->source != 0) {
             int source_class = ((struct Moby *)hit->source)->oclass;
 
-            if (source_class == moby->oclass || source_class == MOBY_CLASS_TURRET_BOLT) { /* the class of the bolt */
+            if (source_class == moby->oclass || source_class == MOBY_CLASS_TURRET_BOLT) {
                 hit = 0;
             }
         }
@@ -2106,7 +2109,7 @@ enum HovertankState {
     HOVERTANK_STARTS = 0,
     HOVERTANK_WAITS = 1, /* hidden, until a target is inside bound_path */
     HOVERTANK_COMES = 2,
-    HOVERTANK_LEAVES = 3, /* the target is gone: back along the path it came on */
+    HOVERTANK_LEAVES = 3, /* the target is gone: back along the path of its side (at_exit) */
     HOVERTANK_HOVERS = 4,
     HOVERTANK_AIMS = 5,
     HOVERTANK_THROWS = 6,
@@ -2133,19 +2136,18 @@ extern int hovertank_bomb_aim_duration_frames SDATA(hovertank_bomb_aim_duration_
 extern int hovertank_aim_return_duration_frames SDATA(hovertank_aim_return_duration_frames); /* 180 ticks */
 extern int hovertank_bomb_flight_duration_frames SDATA(hovertank_bomb_flight_duration_frames); /* 45 ticks */
 extern float hovertank_bomb_gravity SDATA(hovertank_bomb_gravity); /* 25 m/s2 */
-extern int hovertank_bomb_initial_fade_timer_frames SDATA(hovertank_bomb_initial_fade_timer_frames); /* 120 ticks */
+extern int hovertank_bomb_fuse_frames SDATA(hovertank_bomb_fuse_frames); /* 120 ticks */
 extern float hovertank_path_traversal_trigger_distance SDATA(hovertank_path_traversal_trigger_distance); /* 10 m */
 /* The springs for its place and its yaw: stiffness, damping, limit (0 for none) */
-extern float hovertank_intro_exit_position_error_gain SDATA(hovertank_intro_exit_position_error_gain);
+extern float hovertank_intro_exit_position_stiffness SDATA(hovertank_intro_exit_position_stiffness);
 extern float hovertank_position_velocity_damping SDATA(hovertank_position_velocity_damping);
-extern float hovertank_position_snap_threshold_scale SDATA(hovertank_position_snap_threshold_scale);
-extern float hovertank_intro_exit_heading_error_gain SDATA(hovertank_intro_exit_heading_error_gain);
+extern float hovertank_position_velocity_limit SDATA(hovertank_position_velocity_limit);
+extern float hovertank_intro_exit_heading_stiffness SDATA(hovertank_intro_exit_heading_stiffness);
 extern float hovertank_heading_velocity_damping SDATA(hovertank_heading_velocity_damping);
 extern float hovertank_heading_velocity_limit SDATA(hovertank_heading_velocity_limit);
-extern float hovertank_retrace_and_traversal_position_error_gain
-    SDATA(hovertank_retrace_and_traversal_position_error_gain);
-extern float hovertank_retrace_and_traversal_heading_error_gain
-    SDATA(hovertank_retrace_and_traversal_heading_error_gain);
+extern float hovertank_retrace_and_traversal_position_stiffness
+    SDATA(hovertank_retrace_and_traversal_position_stiffness);
+extern float hovertank_retrace_and_traversal_heading_stiffness SDATA(hovertank_retrace_and_traversal_heading_stiffness);
 
 void process_hovertank_hit_reactions(struct Moby *moby);
 void update_hovertank_target(struct Moby *moby);
@@ -2208,7 +2210,7 @@ void hovertank_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            path = l14_paths[vars->intro_path];
+            path = oltanis_paths[vars->intro_path];
             if (path->count == 0) {
                 STUB_printf(hovertank_empty_intro_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
@@ -2219,7 +2221,7 @@ void hovertank_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            if (l14_paths[vars->bound_path]->count == 0) {
+            if (oltanis_paths[vars->bound_path]->count == 0) {
                 STUB_printf(hovertank_empty_bound_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
                 return;
@@ -2229,7 +2231,7 @@ void hovertank_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            if (l14_paths[vars->bomb_path]->count == 0) {
+            if (oltanis_paths[vars->bomb_path]->count == 0) {
                 STUB_printf(hovertank_empty_bomb_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
                 return;
@@ -2239,7 +2241,7 @@ void hovertank_update(struct Moby *moby) {
                 DeleteMoby(moby);
                 return;
             }
-            if (l14_paths[vars->exit_path]->count == 0) {
+            if (oltanis_paths[vars->exit_path]->count == 0) {
                 STUB_printf(hovertank_empty_exit_path_msg, (short)moby->save_id);
                 DeleteMoby(moby);
                 return;
@@ -2273,20 +2275,20 @@ void hovertank_update(struct Moby *moby) {
         case HOVERTANK_COMES: {
             LevelPath *path;
             if (vars->at_exit == 0) {
-                path = l14_paths[vars->intro_path];
+                path = oltanis_paths[vars->intro_path];
             } else {
-                path = l14_paths[vars->exit_path];
+                path = oltanis_paths[vars->exit_path];
             }
             if (vars->lock.result == LOCK_NONE) {
                 moby->state = HOVERTANK_LEAVES;
             } else if (advance_hovertank_along_path(
                            moby, path, &vars->seg, &vars->along, &vars->velocity, &vars->turn_vel,
                            hovertank_intro_exit_path_step_distance * frame_scale,
-                           hovertank_intro_exit_position_error_gain, hovertank_position_velocity_damping,
-                           hovertank_position_snap_threshold_scale, hovertank_intro_exit_heading_error_gain,
+                           hovertank_intro_exit_position_stiffness, hovertank_position_velocity_damping,
+                           hovertank_position_velocity_limit, hovertank_intro_exit_heading_stiffness,
                            hovertank_heading_velocity_damping, hovertank_heading_velocity_limit) != 0) {
                 qcopy(vars->goal, &LAST_POINT(path));
-                path = l14_paths[vars->cross_path];
+                path = oltanis_paths[vars->cross_path];
                 if (vars->at_exit == 0) {
                     qcopy(v, &path->points[0]);
                     qcopy(&v[4], &LAST_POINT(path));
@@ -2296,10 +2298,10 @@ void hovertank_update(struct Moby *moby) {
                 }
                 FastVecSub(&v[8], &v[4], v);
                 vars->goal_yaw = fast_atan2(v[8], v[9]);
-                vars->stiffness = hovertank_intro_exit_position_error_gain;
+                vars->stiffness = hovertank_intro_exit_position_stiffness;
                 vars->damping = hovertank_position_velocity_damping;
-                vars->limit = hovertank_position_snap_threshold_scale;
-                vars->turn_stiffness = hovertank_intro_exit_heading_error_gain;
+                vars->limit = hovertank_position_velocity_limit;
+                vars->turn_stiffness = hovertank_intro_exit_heading_stiffness;
                 vars->turn_damping = hovertank_heading_velocity_damping;
                 vars->turn_limit = hovertank_heading_velocity_limit;
                 moby->state = HOVERTANK_HOVERS;
@@ -2311,17 +2313,17 @@ void hovertank_update(struct Moby *moby) {
         case HOVERTANK_LEAVES: {
             LevelPath *path;
             if (vars->at_exit == 0) {
-                path = l14_paths[vars->intro_path];
+                path = oltanis_paths[vars->intro_path];
             } else {
-                path = l14_paths[vars->exit_path];
+                path = oltanis_paths[vars->exit_path];
             }
             if (vars->lock.result != LOCK_NONE) {
                 moby->state = HOVERTANK_COMES;
             } else if (advance_hovertank_along_path(
                            moby, path, &vars->seg, &vars->along, &vars->velocity, &vars->turn_vel,
                            -(hovertank_retrace_path_step_distance * frame_scale),
-                           hovertank_retrace_and_traversal_position_error_gain, hovertank_position_velocity_damping,
-                           hovertank_position_snap_threshold_scale, hovertank_retrace_and_traversal_heading_error_gain,
+                           hovertank_retrace_and_traversal_position_stiffness, hovertank_position_velocity_damping,
+                           hovertank_position_velocity_limit, hovertank_retrace_and_traversal_heading_stiffness,
                            hovertank_heading_velocity_damping, hovertank_heading_velocity_limit) != 0) {
                 moby->state = HOVERTANK_WAITS;
                 hide_hovertank_and_release_voice(moby);
@@ -2339,12 +2341,12 @@ void hovertank_update(struct Moby *moby) {
                     vars->seg = 0;
                     vars->along = 0.0f;
                 } else {
-                    vars->seg = l14_paths[vars->cross_path]->count - 2;
-                    vars->along = l14_paths[vars->cross_path]->points[vars->seg].w;
+                    vars->seg = oltanis_paths[vars->cross_path]->count - 2;
+                    vars->along = oltanis_paths[vars->cross_path]->points[vars->seg].w;
                 }
                 moby->state = HOVERTANK_CROSSES;
                 vars->turn_vel = 0.0f;
-                clear_u64_value(&vars->velocity);
+                clear_vector(&vars->velocity);
             } else if (vars->lock.result == LOCK_NONE) {
                 moby->state = HOVERTANK_LEAVES;
                 initialize_hovertank_path_retrace(moby);
@@ -2363,9 +2365,9 @@ void hovertank_update(struct Moby *moby) {
                 step = -step;
             }
             if (advance_hovertank_along_path(
-                    moby, l14_paths[vars->cross_path], &vars->seg, &vars->along, &vars->velocity, &vars->turn_vel, step,
-                    hovertank_retrace_and_traversal_position_error_gain, hovertank_position_velocity_damping,
-                    hovertank_position_snap_threshold_scale, hovertank_retrace_and_traversal_heading_error_gain,
+                    moby, oltanis_paths[vars->cross_path], &vars->seg, &vars->along, &vars->velocity, &vars->turn_vel,
+                    step, hovertank_retrace_and_traversal_position_stiffness, hovertank_position_velocity_damping,
+                    hovertank_position_velocity_limit, hovertank_retrace_and_traversal_heading_stiffness,
                     hovertank_heading_velocity_damping, hovertank_heading_velocity_limit) != 0) {
                 LevelPath *path;
                 moby->state = HOVERTANK_HOVERS;
@@ -2374,7 +2376,7 @@ void hovertank_update(struct Moby *moby) {
                 } else {
                     vars->at_exit = 0;
                 }
-                path = l14_paths[vars->cross_path];
+                path = oltanis_paths[vars->cross_path];
                 if (vars->at_exit == 0) {
                     qcopy(v, &path->points[0]);
                     qcopy(&v[4], &LAST_POINT(path));
@@ -2382,10 +2384,10 @@ void hovertank_update(struct Moby *moby) {
                     qcopy(v, &LAST_POINT(path));
                     qcopy(&v[4], &path->points[0]);
                 }
-                vars->stiffness = hovertank_retrace_and_traversal_position_error_gain;
+                vars->stiffness = hovertank_retrace_and_traversal_position_stiffness;
                 vars->damping = hovertank_position_velocity_damping;
-                vars->limit = hovertank_position_snap_threshold_scale;
-                vars->turn_stiffness = hovertank_retrace_and_traversal_heading_error_gain;
+                vars->limit = hovertank_position_velocity_limit;
+                vars->turn_stiffness = hovertank_retrace_and_traversal_heading_stiffness;
                 vars->turn_damping = hovertank_heading_velocity_damping;
                 vars->turn_limit = hovertank_heading_velocity_limit;
                 FastVecSub(&v[8], &v[4], v);
@@ -2394,7 +2396,7 @@ void hovertank_update(struct Moby *moby) {
             }
             break;
         case HOVERTANK_AIMS: {
-            LevelPath *bombs = l14_paths[vars->bomb_path];
+            LevelPath *bombs = oltanis_paths[vars->bomb_path];
 
             gun_goal = FastSubRots(fast_atan2(bombs->points[vars->next_bomb].x - moby->pos.x,
                                               bombs->points[vars->next_bomb].y - moby->pos.y),
@@ -2418,18 +2420,18 @@ void hovertank_update(struct Moby *moby) {
                 frames = (float)scale_ticks(hovertank_bomb_flight_duration_frames);
                 build_axis_rotation_quaternion(&vars->gun.quat, 2, vars->aim_from);
                 moby_point_position(moby, 1, v);
-                FastVecSub(&v[4], &l14_paths[vars->bomb_path]->points[vars->next_bomb], v);
+                FastVecSub(&v[4], &oltanis_paths[vars->bomb_path]->points[vars->next_bomb], v);
                 v[6] = 0.0f;
                 FastVecScale(&v[4], &v[4], 1.0f / frames);
                 gravity = hovertank_bomb_gravity * g_frame_time_sq;
                 /* BUG: this goes into the info block, not into v[6], so the bomb only falls */
-                vars->info.velocity.z = -((v[2] - l14_paths[vars->bomb_path]->points[vars->next_bomb].z) +
+                vars->info.velocity.z = -((v[2] - oltanis_paths[vars->bomb_path]->points[vars->next_bomb].z) +
                                           -gravity * (frames * frames) * 0.5f) /
                                         frames;
-                create_tank_bomb((int)moby, v, &v[4], gravity, scale_ticks(hovertank_bomb_initial_fade_timer_frames));
+                create_tank_bomb((int)moby, v, &v[4], gravity, scale_ticks(hovertank_bomb_fuse_frames));
                 emit_hovertank_bomb_release_effects(moby, v, vars->aim_from);
                 vars->next_bomb++;
-                if (vars->next_bomb >= l14_paths[vars->bomb_path]->count) {
+                if (vars->next_bomb >= oltanis_paths[vars->bomb_path]->count) {
                     moby->state = HOVERTANK_HOVERS;
                     vars->aim_timer = scale_ticks(hovertank_aim_return_duration_frames);
                 } else {
@@ -2460,8 +2462,10 @@ void hovertank_update(struct Moby *moby) {
     }
 }
 
+#define TURRET_SHOT_CLASS 880 /* of the machine-gun turret on Umbris */
+
 /* Takes the hits of this frame, but not those of hovertanks. A stronger one shakes it, and it stops aiming.
-   BUG (assumed): it also leaves out moby 880, but its own bombs are (moby 1193). */
+   BUG (assumed): it also leaves out the shots of the machine-gun turret of Umbris, but its own bombs are moby 1193. */
 void process_hovertank_hit_reactions(struct Moby *moby) {
     HovertankVars *vars = (HovertankVars *)moby->pvars;
     int result;
@@ -2480,7 +2484,7 @@ void process_hovertank_hit_reactions(struct Moby *moby) {
         if (hit->source != 0) {
             int source_class = ((struct Moby *)hit->source)->oclass;
 
-            if (source_class == moby->oclass || source_class == 880) {
+            if (source_class == moby->oclass || source_class == TURRET_SHOT_CLASS) {
                 hit = 0;
             }
         }
@@ -2560,7 +2564,7 @@ void update_hovertank_target(struct Moby *moby) {
     HovertankVars *vars = (HovertankVars *)moby->pvars;
 
     if (moby->state != HOVERTANK_STARTS && moby->state != HOVERTANK_DIES) {
-        LevelPath *bound = l14_paths[vars->bound_path];
+        LevelPath *bound = oltanis_paths[vars->bound_path];
 
         FindNearestEligibleMoby(255.0f, moby, &vars->lock, 0, 0, bound->points, bound->count);
         if (vars->lock.moby == 0) {
@@ -2575,15 +2579,15 @@ void initialize_hovertank_path_segment_lengths(struct Moby *moby) {
     LevelPath *path;
     int i;
 
-    path = l14_paths[vars->intro_path];
+    path = oltanis_paths[vars->intro_path];
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
     }
-    path = l14_paths[vars->exit_path];
+    path = oltanis_paths[vars->exit_path];
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
     }
-    path = l14_paths[vars->cross_path];
+    path = oltanis_paths[vars->cross_path];
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[i + 1]);
     }
@@ -2624,9 +2628,9 @@ void ease_hovertank_position_and_heading(struct Moby *moby, float *goal, float g
     }
 }
 
-extern char hovertank_bomb_release_blast_template[]; /* a flash of light (assumed) */
+extern char hovertank_bomb_release_flash[]; /* a flash of light (assumed) */
 
-/* When it throws a bomb: six puffs of smoke in front of the gun, and 16 streaks that fly out all around it.
+/* When it throws a bomb: six puffs of smoke in front of the gun, and 16 streaks that fly forwards in a cone.
    `angle` is that of the gun, seen from the tank. */
 void emit_hovertank_bomb_release_effects(struct Moby *moby, float *muzzle, float angle) {
     float step[4], pos[4], axis[4], out[4], middle[4];
@@ -2680,10 +2684,10 @@ void emit_hovertank_bomb_release_effects(struct Moby *moby, float *muzzle, float
             spawn_streak_particle(pos, out);
         }
     }
-    spawn_flash_light(hovertank_bomb_release_blast_template, middle, 0, 0);
+    spawn_flash_light(hovertank_bomb_release_flash, middle, 0, 0);
 }
 
-/* The target is gone: puts it on the last piece of the path it came on, for the way back.
+/* The target is gone: puts it on the last piece of the path of its side (at_exit), for the way back.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l14/gameplay/entities/002460f8.c, FUN_L14_002b5c30. */
 void initialize_hovertank_path_retrace(struct Moby *moby) {
@@ -2692,15 +2696,15 @@ void initialize_hovertank_path_retrace(struct Moby *moby) {
     int seg;
 
     if (vars->at_exit == 0) {
-        path = l14_paths[vars->intro_path];
+        path = oltanis_paths[vars->intro_path];
     } else {
-        path = l14_paths[vars->exit_path];
+        path = oltanis_paths[vars->exit_path];
     }
     seg = path->count - 2;
     vars->seg = seg;
     vars->along = path->points[seg].w;
     vars->turn_vel = 0.0f;
-    clear_u64_value(&vars->velocity);
+    clear_vector(&vars->velocity);
 }
 
 /* Hides it and stops its sound. */
@@ -2733,15 +2737,15 @@ void initialize_hovertank_path_following(struct Moby *moby) {
     vars->bob_phase = 0.0f;
     vars->bob_offset = 0.0f;
     if (vars->at_exit == 0) {
-        path = l14_paths[vars->intro_path];
+        path = oltanis_paths[vars->intro_path];
     } else {
-        path = l14_paths[vars->exit_path];
+        path = oltanis_paths[vars->exit_path];
     }
     qcopy(&moby->pos, &path->points[0]);
     FastVecSub(ahead, &path->points[1], &moby->pos);
     moby->rot.z = fast_atan2(ahead[0], ahead[1]);
     vars->turn_vel = 0.0f;
-    clear_u64_value(&vars->velocity);
+    clear_vector(&vars->velocity);
 }
 
 /* The flame of its engine, each frame that it is there: two red puffs 1.25 m behind it, and three white ones, each
@@ -2815,7 +2819,7 @@ typedef struct FlyingDebrisVars {
 extern float hovertank_piece_gravity SDATA(hovertank_piece_gravity); /* 0.003 m per frame, each frame */
 extern float hovertank_piece_drag SDATA(hovertank_piece_drag); /* 0.97 of its speed is left after a frame */
 extern float hovertank_piece_min_speed SDATA(hovertank_piece_min_speed); /* no drag below 0.05 m per frame */
-extern PointLight oltanis_lights[];
+extern PointLight oltanis_point_lights[];
 
 void remove_hovertank_piece(struct Moby *moby);
 
@@ -2862,7 +2866,7 @@ void hovertank_piece_update(struct Moby *m) {
     }
     if (coll_sphere(0.75f, &m->pos, 0, 0) != 0 || (absolute_float(m->pos.x - g_hero.motion.pos.f[0]) < 10.0f &&
                                                    absolute_float(m->pos.y - g_hero.motion.pos.f[1]) < 10.0f)) {
-        clear_u64_value(joint);
+        clear_vector(joint);
         Sound_PlayClassSound(1, 0, (int)m, vars->owner->oclass);
         spawn_explosion(m, joint, &m->pos, 2.0f, 4.0f, 5, 2, 4, 1.0f, 0.5f, 9.0f, 1.0f, -1, 5.0f, 0, 2, -1, 0);
         remove_hovertank_piece(m);
@@ -2916,7 +2920,7 @@ void hovertank_piece_update(struct Moby *m) {
     if (vars->light == -1) {
         vars->light = allocate_float_color_point_light_slot(at, range, 0.0f, red, green, blue);
     } else {
-        light = &oltanis_lights[vars->light];
+        light = &oltanis_point_lights[vars->light];
         qcopy(&light->pos, at);
         light->pos.w = range;
         light->red = red;
@@ -2981,7 +2985,7 @@ void remove_hovertank_piece(struct Moby *moby) {
 typedef struct RacerVars {
     MobyBlocks blocks; /* 0x00 */
     MobyTargetInfo info; /* 0x20 */
-    s32 rail; /* 0x60 row of race_paths */
+    s32 rail; /* 0x60 row of oltanis_rails */
     s32 seg; /* 0x64 where it is on the rail: the point behind it */
     f32 along; /* 0x68 metres from there */
     s32 timer; /* 0x6C */
@@ -3036,14 +3040,13 @@ enum RacerGun {
     GUN_WAITS = 5 /* fire_delay */
 };
 
-extern LevelRail *race_paths MACRO_ADDR;
+extern LevelRail *oltanis_rails MACRO_ADDR;
 extern Camera *oltanis_current_camera; /* the camera that shows the game */
 extern s32 racer_wake_ticks SDATA(racer_wake_ticks); /* 60 */
 extern s32 level14_racer_path_follow_initial_timer_frames_gp
     SDATA(level14_racer_path_follow_initial_timer_frames_gp); /* 120 */
-extern float level14_racer_exit_debris_path_initialization_scale_gp
-    SDATA(level14_racer_exit_debris_path_initialization_scale_gp); /* 13 */
-extern float racer_path_lead_distance_gp SDATA(racer_path_lead_distance_gp); /* 9 m behind the hero */
+extern float racer_burning_debris_speed SDATA(racer_burning_debris_speed); /* 13 */
+extern float racer_start_distance_behind_hero_gp SDATA(racer_start_distance_behind_hero_gp); /* 9 m behind the hero */
 
 void initialize_racer_path_tracking(struct Moby *moby);
 int move_rail_racer_to_rail_start(struct Moby *moby);
@@ -3065,8 +3068,8 @@ void rail_racer_update(struct Moby *m) {
 
     switch (m->state) {
         case RACER_STARTS:
-            if (vars->rail == -1 || race_paths[vars->rail].spline->count == 0 || vars->marks_path == -1 ||
-                l14_paths[vars->marks_path]->count != 3 || vars->leave_cuboid == -1) {
+            if (vars->rail == -1 || oltanis_rails[vars->rail].spline->count == 0 || vars->marks_path == -1 ||
+                oltanis_paths[vars->marks_path]->count != 3 || vars->leave_cuboid == -1) {
                 DeleteMoby(m);
                 return;
             }
@@ -3100,7 +3103,7 @@ void rail_racer_update(struct Moby *m) {
             m->anim_speed = 0.5f;
             vars->timer = scale_ticks(racer_wake_ticks);
             vars->inv_time = 1.0f / IntToFloat(vars->timer);
-            qcopy(&m->pos, &l14_paths[vars->start_path]->points[0]);
+            qcopy(&m->pos, &oltanis_paths[vars->start_path]->points[0]);
             /* fall through */
         case RACER_WAKES:
             if (get_moby_anim_frame(m) >= 3.0f) {
@@ -3134,7 +3137,7 @@ void rail_racer_update(struct Moby *m) {
                     velocity[0] = step[0];
                     velocity[1] = step[1];
                 }
-                spawn_burning_debris(m, &level14_racer_exit_debris_path_initialization_scale_gp, 0);
+                spawn_burning_debris(m, &racer_burning_debris_speed, 0);
                 spawn_explosion(m, &vars->info.velocity, &m->pos, 0.0f, 0.0f, 5, 2, 4, 4.0f, 2.0f, 9.0f, 1.0f, 1, 15.0f,
                                 1, 5, -1, 0);
                 DeleteMoby(m);
@@ -3155,25 +3158,25 @@ typedef struct PathPlace {
 /* Finds the points of its rail that are nearest to its two marks, and how far it is between them. */
 void initialize_racer_path_tracking(struct Moby *moby) {
     RacerVars *vars = (RacerVars *)moby->pvars;
-    LevelPath *rail = (LevelPath *)race_paths[vars->rail].spline;
+    LevelPath *rail = (LevelPath *)oltanis_rails[vars->rail].spline;
     Vec4 *mark;
     PathPlace place;
     int k;
     float zero;
     unsigned short from;
 
-    vars->behind = racer_path_lead_distance_gp;
+    vars->behind = racer_start_distance_behind_hero_gp;
     vars->along = 0.0f;
     vars->seg = 0;
     zero = vars->along;
-    mark = &l14_paths[vars->marks_path]->points[2];
+    mark = &oltanis_paths[vars->marks_path]->points[2];
     place.along = zero;
     place.seg = 0;
     find_nearest_path_point(rail, mark, place.pos, &place.seg, &place.along, 0, 20.0f, 5.0f, zero);
     vars->closing_to = place.seg;
     place.along = zero;
     place.seg = 0;
-    find_nearest_path_point(rail, &l14_paths[vars->marks_path]->points[1], place.pos, &place.seg, &place.along, 0,
+    find_nearest_path_point(rail, &oltanis_paths[vars->marks_path]->points[1], place.pos, &place.seg, &place.along, 0,
                             20.0f, 5.0f, zero);
     from = place.seg;
     vars->closing_from = from;
@@ -3187,18 +3190,19 @@ void initialize_racer_path_tracking(struct Moby *moby) {
 int move_rail_racer_to_rail_start(struct Moby *moby) {
     RacerVars *vars = (RacerVars *)moby->pvars;
     LevelPath *rail =
-        (LevelPath *)(vars->rail + race_paths)->spline; /* KEPT: race_paths[vars->rail] gives other code */
+        (LevelPath *)(vars->rail + oltanis_rails)->spline; /* KEPT: oltanis_rails[vars->rail] gives other code */
     int there;
     float left;
 
     there = fast_dec_timer(&vars->timer) != 0;
     left = IntToFloat(vars->timer);
-    lerp_vector(&moby->pos, &rail->points[0], &l14_paths[vars->start_path]->points[0], left * vars->inv_time);
+    lerp_vector(&moby->pos, &rail->points[0], &oltanis_paths[vars->start_path]->points[0], left * vars->inv_time);
     return there;
 }
 
-/* Starts the chase: puts the hero on his rail, at the first mark of the racer on the same one, and the three racers of
-   this group on their rails, 9 m behind that point. The race camera calls it (bolt_thief_and_path_cameras.c).
+/* Starts the chase: puts the hero on their rail, at the first mark of the racer on the same one, and the three racers
+   of this group on their rails, 9 m behind that point. The camera before the race calls it
+   (bolt_thief_and_path_cameras.c).
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l14/gameplay/entities/002d6358.c, FUN_L14_002d6570. */
 void start_rail_race(struct Moby *m) {
@@ -3222,8 +3226,8 @@ void start_rail_race(struct Moby *m) {
         RacerVars *vars = (RacerVars *)racer->pvars;
         LevelPath *rail = (LevelPath *)g_hero.rail_spline;
 
-        if (rail == (LevelPath *)race_paths[vars->rail].spline) {
-            LevelPath *marks = l14_paths[vars->marks_path];
+        if (rail == (LevelPath *)oltanis_rails[vars->rail].spline) {
+            LevelPath *marks = oltanis_paths[vars->marks_path];
 
             along = 0.0f;
             find_nearest_path_point(rail, &marks->points[0], place, &seg, &along, 0, 20.0f, 5.0f, 0.0f);
@@ -3242,15 +3246,15 @@ void start_rail_race(struct Moby *m) {
     for (i = 0; i < 3; i++) {
         struct Moby *racer = racers[i];
         RacerVars *vars = (RacerVars *)racer->pvars;
-        LevelPath *rail = (LevelPath *)race_paths[vars->rail].spline;
+        LevelPath *rail = (LevelPath *)oltanis_rails[vars->rail].spline;
 
         racer->state = RACER_CHASES;
         racer->rot.z = fast_atan2(g_hero.motion.pos.f[0] - m->pos.x, g_hero.motion.pos.f[1] - m->pos.y);
-        step = -racer_path_lead_distance_gp;
+        step = -racer_start_distance_behind_hero_gp;
         vars->seg = g_hero.rail_segment;
         vars->along = g_hero.rail_seg_frac;
         sample_path(rail, &racer->pos, &vars->seg, &vars->along, 0, step);
-        clear_u64_value(&vars->velocity);
+        clear_vector(&vars->velocity);
         vars->unk_F8 = i * 2;
         vars->unk_FC = i * 2 + 1;
         if (vars->light != -1) {
@@ -3261,13 +3265,13 @@ void start_rail_race(struct Moby *m) {
 }
 
 extern int l14_racer_weapon_aim_duration_frames SDATA(l14_racer_weapon_aim_duration_frames); /* 140 ticks */
-extern float weapon_aim_final_path_step SDATA(weapon_aim_final_path_step); /* 14 m */
-extern float muzzle_flash_joint_axis_offset SDATA(muzzle_flash_joint_axis_offset); /* 0.3 m */
-extern float muzzle_flash_particle_full_blend_endpoint SDATA(muzzle_flash_particle_full_blend_endpoint); /* 120000 */
-extern float muzzle_light_full_blend_position_w SDATA(muzzle_light_full_blend_position_w); /* shines 5 m far */
-extern float muzzle_light_color_component_x SDATA(muzzle_light_color_component_x); /* 1, 1, 2: a blue white */
-extern float muzzle_light_color_component_y SDATA(muzzle_light_color_component_y);
-extern float muzzle_light_color_component_z SDATA(muzzle_light_color_component_z);
+extern float rail_racer_final_aim_step SDATA(rail_racer_final_aim_step); /* 14 m */
+extern float rail_racer_muzzle_flash_joint_axis_offset SDATA(rail_racer_muzzle_flash_joint_axis_offset); /* 0.3 m */
+extern float rail_racer_muzzle_flash_full_size SDATA(rail_racer_muzzle_flash_full_size); /* 120000 */
+extern float rail_racer_muzzle_light_full_range SDATA(rail_racer_muzzle_light_full_range); /* shines 5 m far */
+extern float rail_racer_muzzle_light_red SDATA(rail_racer_muzzle_light_red); /* 1, 1, 2: a blue white */
+extern float rail_racer_muzzle_light_green SDATA(rail_racer_muzzle_light_green);
+extern float rail_racer_muzzle_light_blue SDATA(rail_racer_muzzle_light_blue);
 
 /* The chase, each frame. The racer springs to a point on its rail that is `behind` metres back from the hero. Between
    its two marks that goes from 9 to -3, so it passes the hero there.
@@ -3278,7 +3282,7 @@ extern float muzzle_light_color_component_z SDATA(muzzle_light_color_component_z
    bolt_thief_and_path_cameras.c). */
 void update_rail_racer_chase(struct Moby *m) {
     RacerVars *vars = (RacerVars *)m->pvars;
-    LevelPath *rail = (LevelPath *)race_paths[vars->rail].spline;
+    LevelPath *rail = (LevelPath *)oltanis_rails[vars->rail].spline;
     Vec4 near;
     Vec4 v[4];
     Vec4 ma[4];
@@ -3297,7 +3301,7 @@ void update_rail_racer_chase(struct Moby *m) {
     } u;
     int ti;
     float tf;
-    float z;
+    float zero;
     float yaw;
     float blend;
     float a;
@@ -3313,16 +3317,16 @@ void update_rail_racer_chase(struct Moby *m) {
         if (sum > 1.0f) {
             sum = 1.0f;
         }
-        vars->behind = racer_path_lead_distance_gp + (-3.0f - racer_path_lead_distance_gp) * sum;
+        vars->behind = racer_start_distance_behind_hero_gp + (-3.0f - racer_start_distance_behind_hero_gp) * sum;
     }
     vars->along = 0.0f;
     vars->seg = 0;
-    z = vars->along;
-    find_nearest_path_point(rail, &hero_pos, &near.f[0], &vars->seg, &vars->along, 0, 20.0f, 5.0f, z);
+    zero = vars->along;
+    find_nearest_path_point(rail, &hero_pos, &near.f[0], &vars->seg, &vars->along, 0, 20.0f, 5.0f, zero);
     sample_path(rail, &near, &vars->seg, &vars->along, 0, -vars->behind);
-    Spring(&m->pos.x, &vars->velocity, near.f[0], 0.01f, 0.2f, z);
-    Spring(&m->pos.y, &vars->velocity.y, near.f[1], 0.01f, 0.2f, z);
-    Spring(&m->pos.z, &vars->velocity.z, near.f[2], 0.01f, 0.2f, z);
+    Spring(&m->pos.x, &vars->velocity, near.f[0], 0.01f, 0.2f, zero);
+    Spring(&m->pos.y, &vars->velocity.y, near.f[1], 0.01f, 0.2f, zero);
+    Spring(&m->pos.z, &vars->velocity.z, near.f[2], 0.01f, 0.2f, zero);
     {
         int i = vars->seg;
 
@@ -3354,7 +3358,7 @@ void update_rail_racer_chase(struct Moby *m) {
         get_moby_joint_matrix_in_level(m, 0, vars->muzzle);
         blend = 1.0f;
         t = IntToFloat(vars->beam_timer) / IntToFloat(scale_ticks(l14_racer_weapon_aim_duration_frames));
-        k = weapon_aim_final_path_step;
+        k = rail_racer_final_aim_step;
         ti = vars->seg;
         tf = vars->along;
         sample_path(rail, &v[0], &ti, &tf, 0, k + (1.0f - k) * t);
@@ -3447,14 +3451,14 @@ void update_rail_racer_chase(struct Moby *m) {
             float range;
             Vec4 *muzzle = &vars->muzzle[3];
 
-            FastVecScale(&u.pos.flash, vars->muzzle, muzzle_flash_joint_axis_offset);
+            FastVecScale(&u.pos.flash, vars->muzzle, rail_racer_muzzle_flash_joint_axis_offset);
             FastVecAdd(&u.pos.flash, &u.pos.flash, muzzle);
             part = (Particle *)spawn_flicker_particle(&u.pos.flash, oltanis_zero_vector, 127, m);
             if (part != 0) {
                 FlickerData *flicker = (FlickerData *)part->data;
                 int life;
 
-                part->size = (muzzle_flash_particle_full_blend_endpoint - 1000.0f) * blend + 1000.0f;
+                part->size = (rail_racer_muzzle_flash_full_size - 1000.0f) * blend + 1000.0f;
                 flicker->alpha = truncate_float_to_s32(blend * 111.0f + 16.0f);
                 flicker->mode = FLICKER_AT_PVARS_D0;
                 life = scale_ticks(4);
@@ -3464,20 +3468,20 @@ void update_rail_racer_chase(struct Moby *m) {
             }
             qcopy(&u.pos.light, muzzle);
             u.pos.light.f[2] -= 0.5f;
-            range = (muzzle_light_full_blend_position_w - 0.1f) * blend + 0.1f;
+            range = (rail_racer_muzzle_light_full_range - 0.1f) * blend + 0.1f;
             if (vars->light == -1) {
-                vars->light = allocate_float_color_point_light_slot(
-                    &u.pos.light, range, 0.0f, muzzle_light_color_component_x, muzzle_light_color_component_y,
-                    muzzle_light_color_component_z);
+                vars->light =
+                    allocate_float_color_point_light_slot(&u.pos.light, range, 0.0f, rail_racer_muzzle_light_red,
+                                                          rail_racer_muzzle_light_green, rail_racer_muzzle_light_blue);
             }
             if (vars->light >= 0) {
-                PointLight *light = &oltanis_lights[vars->light];
+                PointLight *light = &oltanis_point_lights[vars->light];
 
                 qcopy(&light->pos, &u.pos.light);
                 light->pos.w = range;
-                light->red = muzzle_light_color_component_x;
-                light->green = muzzle_light_color_component_y;
-                light->blue = muzzle_light_color_component_z;
+                light->red = rail_racer_muzzle_light_red;
+                light->green = rail_racer_muzzle_light_green;
+                light->blue = rail_racer_muzzle_light_blue;
             }
         } else if (vars->light != -1) {
             release_point_light_slot(vars->light);
@@ -3503,7 +3507,7 @@ extern float l14_racer_path_follow_speed SDATA(l14_racer_path_follow_speed); /* 
 void move_rail_racer_along_rail(struct Moby *moby) {
     RacerVars *vars = (RacerVars *)moby->pvars;
 
-    sample_path(race_paths[vars->rail].spline, &moby->pos, &vars->seg, &vars->along, 0,
+    sample_path(oltanis_rails[vars->rail].spline, &moby->pos, &vars->seg, &vars->along, 0,
                 l14_racer_path_follow_speed * g_frame_time);
 }
 
@@ -3563,7 +3567,7 @@ void draw_racer_glow_quads(struct Moby *m) {
     draw_world_quad(&quad, 0, 0);
 }
 
-extern float joint_effect_light_range SDATA(joint_effect_light_range); /* 6 m */
+extern float rail_racer_engine_light_range SDATA(rail_racer_engine_light_range); /* 6 m */
 
 /* The flame of its engine, each frame: a spark, and up to three flickering glows; before the chase also a light a
    metre above it. The glows are drawn a little nearer to the camera, so that the robot does not hide them. */
@@ -3582,13 +3586,14 @@ void draw_rail_racer_engine_effects(struct Moby *moby) {
     if (moby->state >= RACER_WAKES && moby->state <= RACER_GOES_ALONG_RAIL) {
         pos[2] += 1.0f;
         if (vars->light == -1) {
-            vars->light = allocate_float_color_point_light_slot(pos, joint_effect_light_range, 0.0f, 0.5f, 0.5f, 1.0f);
+            vars->light =
+                allocate_float_color_point_light_slot(pos, rail_racer_engine_light_range, 0.0f, 0.5f, 0.5f, 1.0f);
         }
         if (vars->light >= 0) {
-            PointLight *light = &oltanis_lights[vars->light];
+            PointLight *light = &oltanis_point_lights[vars->light];
 
             qcopy(&light->pos, pos);
-            light->pos.w = joint_effect_light_range;
+            light->pos.w = rail_racer_engine_light_range;
         }
         pos[2] -= 1.0f;
     }
@@ -3618,7 +3623,7 @@ void draw_rail_racer_engine_effects(struct Moby *moby) {
         flicker->mode = FLICKER_AT_PVARS_E0;
     }
     moby_point_position(moby, 6, &vars->eye);
-    AddDrawCallback(draw_racer_glow_quads, moby);
+    add_late_draw_callback(draw_racer_glow_quads, moby);
 }
 
 /* ---- Platform that leans towards the hero (moby 309) ---- */
@@ -3763,9 +3768,9 @@ void rail_electricity_update(struct Moby *m) {
         case ELECTRICITY_RUNS:
             hero = &g_hero;
             if (hero->state.control_mode != HERO_MODE_GRIND ||
-                ((struct Spline *)hero->rail_spline != race_paths[vars->rail[0]].spline &&
-                 (struct Spline *)hero->rail_spline != race_paths[vars->rail[1]].spline &&
-                 (struct Spline *)hero->rail_spline != race_paths[vars->rail[2]].spline)) {
+                ((struct Spline *)hero->rail_spline != oltanis_rails[vars->rail[0]].spline &&
+                 (struct Spline *)hero->rail_spline != oltanis_rails[vars->rail[1]].spline &&
+                 (struct Spline *)hero->rail_spline != oltanis_rails[vars->rail[2]].spline)) {
                 if (16.0f < absolute_float(hero->motion.pos.f[0] - m->pos.x)) {
                     goto silent;
                 }

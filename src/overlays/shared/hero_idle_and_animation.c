@@ -81,14 +81,14 @@ enum CheatMove {
     CHEAT_MOVE_FLIP_LEFT = 1,
     CHEAT_MOVE_FLIP_RIGHT = 2,
     CHEAT_MOVE_BACKFLIP = 3,
-    CHEAT_MOVE_CROUCH_SWING = 4,
+    CHEAT_MOVE_WRENCH_THROW = 4,
     CHEAT_MOVE_DOUBLE_JUMP = 5,
     CHEAT_MOVE_WRENCH_SLAM = 6,
     CHEAT_MOVE_CROUCH = 7, /* held for a second */
     CHEAT_MOVE_GLIDE = 8, /* the same */
     CHEAT_MOVE_WALL_JUMP = 9,
     CHEAT_MOVE_PACK_JUMP = 10,
-    CHEAT_MOVE_RISE_THEN_FALL = 11
+    CHEAT_MOVE_THRUSTER_SLAM = 11
 };
 #define CHEAT_MOVE_COUNT 16 /* Hero.cheat_moves */
 
@@ -168,7 +168,7 @@ void clear_active_help_record(void) {
     }
 }
 /* Clears the top flag of all 148 help records: the second word of each. */
-void clear_help_record_high_bits(void) {
+void clear_help_shown_flags(void) {
     unsigned int *words = (unsigned int *)VIA_BASE(help_records);
     unsigned int *word;
     unsigned int mask = 0x7FFFFFFF /* all but the flag */;
@@ -279,12 +279,12 @@ void initialize_hero(void) {
 
     for (i = 0; i < HERO_EASE_COUNT; i++) {
         hero_joint_eases[i].attached = 0;
-        clear_u64_value(&hero_joint_eases[i].rot_target);
-        clear_u64_value(&hero_joint_eases[i].rot);
-        clear_u64_value(&hero_joint_eases[i].rot_vel);
-        clear_u64_value(&hero_joint_eases[i].pos_target);
-        clear_u64_value(&hero_joint_eases[i].pos);
-        clear_u64_value(&hero_joint_eases[i].pos_vel);
+        clear_vector(&hero_joint_eases[i].rot_target);
+        clear_vector(&hero_joint_eases[i].rot);
+        clear_vector(&hero_joint_eases[i].rot_vel);
+        clear_vector(&hero_joint_eases[i].pos_target);
+        clear_vector(&hero_joint_eases[i].pos);
+        clear_vector(&hero_joint_eases[i].pos_vel);
     }
     for (i = 0; i < 8; i++)
         g_hero.sound_slots[i] = -1;
@@ -372,7 +372,7 @@ INCLUDE_ASM("asm/overlays", func_L00_00205778);
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float g_frame_scale_sq_r __asm__("D_0015EE64") MACRO_ADDR;
 
-extern float SpringAngle_v(void *, void *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v(void *, void *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
 
 /* Eases one record to its targets and gives the result to its joint. The targets count for one frame: whoever wants
    the joint turned sets them again each frame, and else it eases back. A record at rest (all targets 0 and nearly
@@ -404,12 +404,12 @@ void update_hero_easing_record(char *record) {
             ease->rot_target.f[2] = -ease->rot_target.f[2];
             ease->pos.f[1] = -ease->pos.f[1];
         }
-        SpringAngle_v(&ease->rot.f[0], &ease->rot_vel.f[0], ease->rot_target.f[0], ease->accel * g_frame_scale_sq_r,
-                      ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
-        SpringAngle_v(&ease->rot.f[1], &ease->rot_vel.f[1], ease->rot_target.f[1], ease->accel * g_frame_scale_sq_r,
-                      ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
-        SpringAngle_v(&ease->rot.f[2], &ease->rot_vel.f[2], ease->rot_target.f[2], ease->accel * g_frame_scale_sq_r,
-                      ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        spring_angle_v(&ease->rot.f[0], &ease->rot_vel.f[0], ease->rot_target.f[0], ease->accel * g_frame_scale_sq_r,
+                       ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        spring_angle_v(&ease->rot.f[1], &ease->rot_vel.f[1], ease->rot_target.f[1], ease->accel * g_frame_scale_sq_r,
+                       ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
+        spring_angle_v(&ease->rot.f[2], &ease->rot_vel.f[2], ease->rot_target.f[2], ease->accel * g_frame_scale_sq_r,
+                       ease->max_speed * g_frame_scale_sq_r, 0.0f, 2);
         Spring(&ease->pos.f[0], &ease->pos_vel.f[0], ease->pos_target.f[0], ease->accel, ease->max_speed, 0.0f);
         Spring(&ease->pos.f[1], &ease->pos_vel.f[1], ease->pos_target.f[1], ease->accel, ease->max_speed, 0.0f);
         Spring(&ease->pos.f[2], &ease->pos_vel.f[2], ease->pos_target.f[2], ease->accel, ease->max_speed, 0.0f);
@@ -421,8 +421,8 @@ void update_hero_easing_record(char *record) {
         ease->scale3.f[1] = ease->scale;
         ease->scale3.f[2] = ease->scale;
     }
-    clear_u64_value(&ease->pos_target);
-    clear_u64_value(&ease->rot_target);
+    clear_vector(&ease->pos_target);
+    clear_vector(&ease->rot_target);
     ease->scale = 1.0f;
 }
 extern void update_hero_easing_record(char *p);
@@ -452,46 +452,46 @@ void reset_hero_easing_records(void) {
             if (moby != 0)
                 DetachManipulator(moby, ease);
         }
-        clear_u64_value(&hero_joint_eases[i].rot);
-        clear_u64_value(rot_target);
+        clear_vector(&hero_joint_eases[i].rot);
+        clear_vector(rot_target);
         rot_target += sizeof(struct HeroEase);
-        clear_u64_value(pos_target);
+        clear_vector(pos_target);
         pos_target += sizeof(struct HeroEase);
         ease->scale = 1.0f;
     }
 }
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 
 /* The clock of the blinks. When rand_timer.deadline is past it starts one (fired = 1) and picks the next: 20 ticks,
    plus two random numbers below `range`. With range 0 it waits. */
 void update_hero_random_timer(void) {
     if (g_hero.rand_timer.fired == 0) {
         if (g_hero.rand_timer.range == 0) {
-            g_hero.rand_timer.deadline = level_frame_counter + scale_ticks(30);
-        } else if (level_frame_counter > g_hero.rand_timer.deadline) {
+            g_hero.rand_timer.deadline = level_frame_count + scale_ticks(30);
+        } else if (level_frame_count > g_hero.rand_timer.deadline) {
             int pause, first_random;
             g_hero.rand_timer.fired = 1;
             pause = scale_ticks(20);
             first_random = random_integer_below(g_hero.rand_timer.range);
             g_hero.rand_timer.deadline =
-                level_frame_counter + pause + first_random + random_integer_below(g_hero.rand_timer.range);
+                level_frame_count + pause + first_random + random_integer_below(g_hero.rand_timer.range);
         }
     }
 }
 void update_hero_random_timer(void);
 typedef u32 Quad_56a8 __attribute__((mode(TI), aligned(16)));
-extern Quad_56a8 l00_hero_random_manipulator_initial_quaternions[];
-extern Quad_56a8 l00_hero_random_manipulator_initial_scales[];
-extern Quad_56a8 l00_hero_random_manipulator_initial_translations[];
-extern s32 hero_random_manipulator_attachment_indices[];
-extern f32 hero_random_manipulator_blend_by_phase[];
+extern Quad_56a8 hero_blink_quaternions[];
+extern Quad_56a8 hero_blink_scales[];
+extern Quad_56a8 hero_blink_translations[];
+extern s32 hero_blink_joints[];
+extern f32 hero_blink_blend_by_frame[];
 
 #define BLINK_FRAMES 11
 #define BLINK_JOINTS 7
 
 /* Lets the body follow the head a little: a quarter of its yaw and a third of its pitch, and less while the idle
    fidgets play (animations 1 and 2). Then the blink (assumed): when rand_timer fires, seven joints of the face go to
-   another pose and back in 11 frames, as far as hero_random_manipulator_blend_by_phase says.
+   another pose and back in 11 frames, as far as hero_blink_blend_by_frame says.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/help/00203b18.c, FUN_L00_002056a8. */
 void update_hero_rotation_targets_and_random_manipulators(void) {
@@ -535,15 +535,15 @@ void update_hero_rotation_targets_and_random_manipulators(void) {
         s32 j;
         for (i = 0; i < BLINK_JOINTS; i++) {
             if (g_hero.manipulators[i].attached == 0) {
-                AttachManipulator(g_hero.moby, hero_random_manipulator_attachment_indices[i], &g_hero.manipulators[i]);
+                AttachManipulator(g_hero.moby, hero_blink_joints[i], &g_hero.manipulators[i]);
                 g_hero.manipulators[i].absolute = 1;
-                qcopy(&g_hero.manipulators[i].quat, &l00_hero_random_manipulator_initial_quaternions[i]);
-                qcopy(&g_hero.manipulators[i].scale, &l00_hero_random_manipulator_initial_scales[i]);
-                qcopy(&g_hero.manipulators[i].translation, &l00_hero_random_manipulator_initial_translations[i]);
+                qcopy(&g_hero.manipulators[i].quat, &hero_blink_quaternions[i]);
+                qcopy(&g_hero.manipulators[i].scale, &hero_blink_scales[i]);
+                qcopy(&g_hero.manipulators[i].translation, &hero_blink_translations[i]);
             }
         }
         for (j = 0; j < BLINK_JOINTS; j++)
-            g_hero.manipulators[j].blend = hero_random_manipulator_blend_by_phase[g_hero.rand_timer.fired];
+            g_hero.manipulators[j].blend = hero_blink_blend_by_frame[g_hero.rand_timer.fired];
     }
 }
 #define CLANK_BLINK_FRAMES 21
@@ -553,13 +553,13 @@ extern s32 truncate_float_to_s32(f32);
 
 extern unsigned char gCheats[] MACRO_ADDR;
 extern int sound_volume MACRO_ADDR;
-extern short hero_extra_manipulator_attachment_indices;
-extern Quad_56a8 hero_extra_manipulator_initial_quaternions[];
-extern Quad_56a8 hero_extra_manipulator_initial_scales[];
-extern Quad_56a8 hero_extra_manipulator_initial_translations[];
-extern f32 hero_extra_manipulator_blend_by_phase[];
+extern short clank_blink_joints;
+extern Quad_56a8 clank_blink_quaternions[];
+extern Quad_56a8 clank_blink_scales[];
+extern Quad_56a8 clank_blink_translations[];
+extern f32 clank_blink_blend_by_frame[];
 
-/* The glow of Clank, on Ratchet's back or as the player. It goes from dark to light green and back every 110 frames.
+/* The glow of Clank, on Ratchet's back or as the player. It goes from dark to light green and back every 110 ticks.
    With one health left the red part is stronger, and hurt_glow_timer mixes red in after a hit. Then, only on the
    back, the blink of Clank now and then (assumed), which works like Ratchet's. The cheat for a big head eases to its
    size here too. */
@@ -592,7 +592,7 @@ void update_hero_glow_and_extra_manipulators(void) {
         red = green;
     period = scale_ticks(110);
     period_f = IntToFloat(period);
-    phase = (f32)(level_frame_counter % period) / period_f;
+    phase = (f32)(level_frame_count % period) / period_f;
     phase = phase + phase;
     phase = phase * DEG(180);
     wave = FastSin(phase + -DEG(180));
@@ -650,18 +650,17 @@ void update_hero_glow_and_extra_manipulators(void) {
         s32 j;
         for (i = 0; i < CLANK_BLINK_JOINTS; i++) {
             if (g_hero.clank_manipulators[i].attached == 0) {
-                AttachManipulator(clank, ((s32 *)&hero_extra_manipulator_attachment_indices)[i],
-                                  &g_hero.clank_manipulators[i]);
+                AttachManipulator(clank, ((s32 *)&clank_blink_joints)[i], &g_hero.clank_manipulators[i]);
                 g_hero.clank_manipulators[i].absolute = 1;
-                qcopy(&g_hero.clank_manipulators[i].quat, &hero_extra_manipulator_initial_quaternions[i]);
-                qcopy(&g_hero.clank_manipulators[i].scale, &hero_extra_manipulator_initial_scales[i]);
-                qcopy(&g_hero.clank_manipulators[i].translation, &hero_extra_manipulator_initial_translations[i]);
+                qcopy(&g_hero.clank_manipulators[i].quat, &clank_blink_quaternions[i]);
+                qcopy(&g_hero.clank_manipulators[i].scale, &clank_blink_scales[i]);
+                qcopy(&g_hero.clank_manipulators[i].translation, &clank_blink_translations[i]);
                 FastVecScale(&g_hero.clank_manipulators[i].translation, &g_hero.clank_manipulators[i].translation,
                              clank->scale);
             }
         }
         for (j = 0; j < CLANK_BLINK_JOINTS; j++)
-            g_hero.clank_manipulators[j].blend = hero_extra_manipulator_blend_by_phase[g_hero.clank_blink_phase];
+            g_hero.clank_manipulators[j].blend = clank_blink_blend_by_frame[g_hero.clank_blink_phase];
     }
 }
 extern unsigned char gHaveMorphORay[] NOT_SDA;
@@ -693,7 +692,7 @@ extern int g_current_level_index MACRO_ADDR;
 
 /* One footstep: the sound for the ground, which is another one in the Magneboots, and on plain snow on Hoven a
    footprint 0.15 ahead of the foot. foot is 0 or 1; they are points 22 and 23 of Ratchet's model. */
-void emit_hero_animation_voice_and_ground_particle(int ground, int foot, int with_sound) {
+void play_hero_footstep(int ground, int foot, int with_sound) {
     float print[3];
     if (with_sound != 0) {
         int magneboots = 0;
@@ -713,7 +712,7 @@ void emit_hero_animation_voice_and_ground_particle(int ground, int foot, int wit
         }
     }
 }
-extern void emit_hero_animation_voice_and_ground_particle(int, int, int);
+extern void play_hero_footstep(int, int, int);
 
 /* Makes the footsteps of walking and running, at the frames where a foot comes down. The first quarter of a second
    of a run is still; its first step comes at 22 ticks. */
@@ -728,7 +727,7 @@ void dispatch_hero_animation_timed_events(void) {
     ground = g_hero.ground_sound_class;
     if (g_hero.state.current == HERO_STATE_RUN) {
         if (g_hero.state_timer == scale_ticks(22)) {
-            emit_hero_animation_voice_and_ground_particle(ground, 0, 1);
+            play_hero_footstep(ground, 0, 1);
         }
     }
     anim = g_hero.moby->next_seq;
@@ -738,10 +737,10 @@ void dispatch_hero_animation_timed_events(void) {
                 return;
             }
             if (test_hero_animation_frame_window(49.5f) != 0) {
-                emit_hero_animation_voice_and_ground_particle(ground, 0, 1);
+                play_hero_footstep(ground, 0, 1);
             }
             if (test_hero_animation_frame_window(17.0f) != 0) {
-                emit_hero_animation_voice_and_ground_particle(ground, 1, 1);
+                play_hero_footstep(ground, 1, 1);
             }
             break;
         case HERO_ANIM_RUN:
@@ -749,10 +748,10 @@ void dispatch_hero_animation_timed_events(void) {
                 return;
             }
             if (test_hero_animation_frame_window(12.5f) != 0) {
-                emit_hero_animation_voice_and_ground_particle(ground, 0, 1);
+                play_hero_footstep(ground, 0, 1);
             }
             if (test_hero_animation_frame_window(1.0f) != 0) {
-                emit_hero_animation_voice_and_ground_particle(ground, 1, 1);
+                play_hero_footstep(ground, 1, 1);
             }
             break;
     }
@@ -881,9 +880,9 @@ void check_hero_item_reward_conditions(void) {
         is_hero_in_water_or_dying() != 0) {
         help_request(HELP_HYDRO_PACK_JETS, HELP_RECORD_HYDRO_PACK_JETS);
     }
-    if (level_frame_counter <= 0)
+    if (level_frame_count <= 0)
         return;
-    if (level_frame_counter & 127)
+    if (level_frame_count & 127)
         return;
     if (help_records[HELP_RECORD_QUICK_SELECT_SETUP].count != 0)
         return;
@@ -942,10 +941,10 @@ void scan_hero_input_sequences(void) {
             } else if (b == HERO_STATE_WRENCH_COMBO) {
                 move = g_hero.attack_record + WRENCH_ANIM_ATTACK;
             } else if (b == HERO_STATE_WRENCH_THROW) {
-                move = CHEAT_MOVE_CROUCH_SWING;
+                move = CHEAT_MOVE_WRENCH_THROW;
             }
         } else if (g_hero.state.current == HERO_STATE_THRUSTER_SLAM) {
-            move = CHEAT_MOVE_RISE_THEN_FALL;
+            move = CHEAT_MOVE_THRUSTER_SLAM;
         }
     } else if (g_hero.state_timer == scale_ticks(60)) {
         if (g_hero.state.current == HERO_STATE_CROUCH) {
@@ -1039,7 +1038,7 @@ void copy_hero_color_to_item_mobys(void) {
                 item = slot_view->items[0].moby2;
             }
             if (item != 0) {
-                item->spawn_frame = hero->moby->spawn_frame;
+                item->light = hero->moby->light;
             }
         }
     }
@@ -1047,7 +1046,7 @@ void copy_hero_color_to_item_mobys(void) {
 typedef struct {
     float x, y, z, w;
 } Vx __attribute__((aligned(16)));
-extern char level_moby_lights_field_310[] NOT_SDA;
+extern char level_moby_lights_12_direction[] NOT_SDA;
 
 /* The shine of a gold weapon: sets up the draw of the weapon from the colour and the light of the hero's moby. The
    three colour parts of the light get the weights 0.5, 0.4 and 0, which makes gold. */
@@ -1057,10 +1056,10 @@ void update_item_tint_from_hero(void *weapon, char *hero_moby) {
     float brightness;
     unsigned char *color = hero_moby + 56;
     int color_sum = color[4] + color[5] + color[6];
-    pack_render_command_fields(weapon, color_sum * 4 / 10 + ((color_sum * 3 / 10) << 8), 12, 12, 0);
-    get_moby_light_direction_level(hero_moby, level_moby_lights_field_310);
+    set_moby_light(weapon, color_sum * 4 / 10 + ((color_sum * 3 / 10) << 8), 12, 12, 0);
+    get_moby_light_direction_level(hero_moby, level_moby_lights_12_direction);
     get_moby_light_color(hero_moby, &light);
-    light_bank = (float *)(level_moby_lights_field_310 - 784);
+    light_bank = (float *)(level_moby_lights_12_direction - 784);
     brightness = light.x + light.y + light.z;
     light_bank[192] = brightness * 0.5f;
     light_bank[193] = brightness * 0.4f;
@@ -1081,7 +1080,7 @@ void update_moby_pulsing_glow_effects(Moby *clank) {
     float scale;
     clank->flags |= MOBY_GLOWS;
     period = scale_ticks(100);
-    phase = (float)(level_frame_counter % period) / IntToFloat(period);
+    phase = (float)(level_frame_count % period) / IntToFloat(period);
     phase = phase + phase;
     phase = phase * DEG(180) + -DEG(180);
     wave = FastSin(phase);
@@ -1135,8 +1134,8 @@ extern u8 gold_weapon_purchased[];
 #define TINT_FADE_STEP 7
 
 /* The colour of the hero: makes them darker by 7 a frame while color_fade_active is set, down to black, and blinks
-   black and blue while dying or shocked in the water of Quartu and the Fleet, three frames of four black. A gold
-   weapon gets its shine.
+   black and blue, three frames of four black: for 30 ticks when electricity kills them or they die under water, and
+   for 20 when the water of Quartu or the Fleet hurts them. A gold weapon gets its shine.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui/help/00203b18.c, FUN_L00_002076a8. */
 void update_hero_color_and_item_tint(void) {
@@ -1194,8 +1193,8 @@ void update_hero_color_and_item_tint(void) {
 extern char hero_bob_attach_euler[];
 extern void bob_moby_v(char *, float *, float *, float, float) __asm__("func_L00_00263B78");
 
-/* Bobs the hero up and down: while sinking, and on the hoverboard, where the board goes along with them, 0.21 off
-   along their own up.
+/* Bobs the hero up and down: while they freeze in ice water, and on the hoverboard, where the board goes along with
+   them, 0.21 off along their own up.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_00203b18.c, FUN_L00_002078a8. */
 void apply_hero_vertical_oscillation(void){
@@ -1205,7 +1204,7 @@ void apply_hero_vertical_oscillation(void){
 #undef HERO_LEVEL
 }
 
-/* Rocks the hero while sinking. */
+/* Rocks the hero while they freeze in ice water. */
 void apply_hero_rotation_oscillation(void) {
     if (g_hero.state.current == HERO_STATE_FREEZE_IN_WATER) {
         wobble_moby(*(int *)&g_hero.moby, (char *)&g_hero.rock_phase_a, (char *)&g_hero.rock_phase_b, DEG(10),
@@ -1371,7 +1370,7 @@ void enqueue_hero_glow_quad(void *vec, int color, float size, float toward_camer
     hero->draw_queue_count++;
 }
 
-extern void HeroDrawQueue_Add_r(void *vec, int a, float f0, float f1) __asm__("func_L00_00208650");
+extern void enqueue_hero_glow_quad_r(void *vec, int a, float f0, float f1) __asm__("func_L00_00208650");
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
@@ -1384,7 +1383,7 @@ extern int help_popup_state_r[] __asm__("D_L00_00179510");
    and faster while the help box shows), and a pulse of its own for the Mine Glove, Pyrocitor, Tesla Claw, Glove of
    Doom and Visibomb. The offsets are places on the gloves. c and g are shared by two cases, for retail's registers. */
 void update_hero_and_equipped_item_glows(void) {
-    Vec4 v;
+    Vec4 place;
     Moby *item;
     int i;
     int c, g;
@@ -1393,8 +1392,8 @@ void update_hero_and_equipped_item_glows(void) {
         Moby *summoner = g_hero.items[2].moby;
         if (summoner != 0 && ((summoner->flags ^ MOBY_HIDDEN) & MOBY_HIDDEN)) {
             for (i = 0; i < 2; i++) {
-                moby_point_position(summoner, i, &v);
-                HeroDrawQueue_Add_r(&v, 0x301EAA1E, 0.057f, 0.15f);
+                moby_point_position(summoner, i, &place);
+                enqueue_hero_glow_quad_r(&place, 0x301EAA1E, 0.057f, 0.15f);
             }
         }
     }
@@ -1429,12 +1428,12 @@ void update_hero_and_equipped_item_glows(void) {
             if (0.0f < f && f < DEG(130))
                 c5 = 0x280A0A0A;
             item->glow_color = FastTweenColor(item->glow_color, c5, 0.07f);
-            v.q = 0;
-            v.f[0] = 0.0173452497f;
-            v.f[1] = -0.0391772911f;
-            v.f[2] = 0.0962345004f;
-            transform_vector_by_basis(&v, &v, &item->rot_row0);
-            FastVecAdd(&v, &v, &item->pos);
+            place.q = 0;
+            place.f[0] = 0.0173452497f;
+            place.f[1] = -0.0391772911f;
+            place.f[2] = 0.0962345004f;
+            transform_vector_by_basis(&place, &place, &item->rot_row0);
+            FastVecAdd(&place, &place, &item->pos);
             c = (*(unsigned char *)&item->glow_color);
             g = ((unsigned char *)&item->glow_color)[1];
             fr = (float)c;
@@ -1446,7 +1445,7 @@ void update_hero_and_equipped_item_glows(void) {
             g <<= 8;
             col |= g;
             col |= x1;
-            HeroDrawQueue_Add_r(&v, col, 0.15f, 0.1f);
+            enqueue_hero_glow_quad_r(&place, col, 0.15f, 0.1f);
             break;
         }
         case ITEM_PYROCITOR:
@@ -1476,8 +1475,8 @@ void update_hero_and_equipped_item_glows(void) {
                 if (a > 32)
                     a = 32;
                 col = (a << 24) | bs | gs | r;
-                moby_point_position(item, 1, &v);
-                HeroDrawQueue_Add_r(&v, col, 0.15f, 0.04f);
+                moby_point_position(item, 1, &place);
+                enqueue_hero_glow_quad_r(&place, col, 0.15f, 0.04f);
             }
             break;
         case ITEM_TESLA_CLAW: {
@@ -1514,12 +1513,12 @@ void update_hero_and_equipped_item_glows(void) {
             if (0.0f < f && f < DEG(140))
                 c5 = 0xA0A0A;
             item->glow_color = FastTweenColor(item->glow_color, c5, 0.07f);
-            v.q = 0;
-            v.f[0] = 0.0171042103f;
-            v.f[1] = -0.0939194188f;
-            v.f[2] = 0.140954122f;
-            transform_vector_by_basis(&v, &v, &item->rot_row0);
-            FastVecAdd(&v, &v, &item->pos);
+            place.q = 0;
+            place.f[0] = 0.0171042103f;
+            place.f[1] = -0.0939194188f;
+            place.f[2] = 0.140954122f;
+            transform_vector_by_basis(&place, &place, &item->rot_row0);
+            FastVecAdd(&place, &place, &item->pos);
             c = (*(unsigned char *)&item->glow_color);
             g = ((unsigned char *)&item->glow_color)[1];
             fr = (float)c;
@@ -1531,7 +1530,7 @@ void update_hero_and_equipped_item_glows(void) {
             g <<= 8;
             col |= g;
             col |= x1;
-            HeroDrawQueue_Add_r(&v, col, 0.17f, 0.1f);
+            enqueue_hero_glow_quad_r(&place, col, 0.17f, 0.1f);
             break;
         }
         case ITEM_VISIBOMB: {
@@ -1542,8 +1541,8 @@ void update_hero_and_equipped_item_glows(void) {
             if (0.0f < f && f < DEG(120))
                 c5 = 0x281414D2;
             item->glow_color = FastTweenColor(item->glow_color, c5, frame_scale_r * 0.05f);
-            moby_point_position(item, 0, &v);
-            HeroDrawQueue_Add_r(&v, item->glow_color, 0.1f, 0.03f);
+            moby_point_position(item, 0, &place);
+            enqueue_hero_glow_quad_r(&place, item->glow_color, 0.1f, 0.03f);
             break;
         }
     }
@@ -1555,7 +1554,7 @@ typedef struct {
 extern void apply_hero_vertical_oscillation(void);
 extern void apply_hero_rotation_oscillation(void);
 
-extern void set_moby_local_table_entry_r(void *, int, float, float, void *) __asm__("func_L00_0024FF10");
+extern void set_moby_collision_capsule_r(void *, int, float, float, void *) __asm__("func_L00_0024FF10");
 
 /* ---- The hero's moby, and its shadow ---- */
 
@@ -1587,7 +1586,7 @@ void update_hero_moby(void) {
         height = hero->capsule_top - hero->capsule_bottom;
         if (height < 0.05f)
             height = 0.05f;
-        set_moby_local_table_entry_r(*(void **)&hero->moby, 0, hero->capsule_radius, height, &place);
+        set_moby_collision_capsule_r(*(void **)&hero->moby, 0, hero->capsule_radius, height, &place);
         bottom = hero->capsule_radius + 0.05f;
         if (hero->state.control_mode == HERO_MODE_JUMP)
             bottom += 0.15f;
@@ -1598,7 +1597,7 @@ void update_hero_moby(void) {
         height = hero->capsule_top - bottom;
         if (height < 0.05f)
             height = 0.05f;
-        set_moby_local_table_entry_r(*(void **)&hero->moby, 1, hero->capsule_radius, height, &place);
+        set_moby_collision_capsule_r(*(void **)&hero->moby, 1, hero->capsule_radius, height, &place);
     }
     ratchet = &g_hero;
     moby = (struct Moby *)(*(char **)&ratchet->moby);
@@ -1633,12 +1632,12 @@ void update_hero_vehicle_moby(void) {
     if (hero->collision_off_frames == 0 && hero->moby->collision != 0) {
         qcopy(place, &hero->motion.pos);
         offset_hero_position_against_gravity(place, place, hero->capsule_bottom);
-        set_moby_local_table_entry(*(void **)&hero->moby, 0, place, hero->capsule_radius,
+        set_moby_collision_capsule(*(void **)&hero->moby, 0, place, hero->capsule_radius,
                                    hero->capsule_top - hero->capsule_bottom);
         bottom = hero->capsule_radius + 0.05f;
         qcopy(place, &hero->motion.pos);
         offset_hero_position_against_gravity(place, place, bottom);
-        set_moby_local_table_entry(*(void **)&hero->moby, 1, place, hero->capsule_radius, hero->capsule_top - bottom);
+        set_moby_collision_capsule(*(void **)&hero->moby, 1, place, hero->capsule_radius, hero->capsule_top - bottom);
     }
 }
 
@@ -1687,13 +1686,13 @@ void update_hero_moby_probed_height_bounds(void) {
     qcopy(&l00_hero_height_probe_direction, &dir);
     ground = g_hero.ground_z.f;
     if (ground < 1.0f) {
-        f32 corner = g_hero.water_surface_z;
-        if (1.0f <= corner)
-            ground = corner;
+        f32 surface = g_hero.water_surface_z;
+        if (1.0f <= surface)
+            ground = surface;
         else {
-            corner = g_hero.sink_surface_z;
-            if (1.0f < corner)
-                ground = corner;
+            surface = g_hero.sink_surface_z;
+            if (1.0f < surface)
+                ground = surface;
             else {
                 g_hero.moby->height_min = 0.0f;
                 g_hero.moby->height_max = 0.0f;
@@ -1716,7 +1715,7 @@ void update_hero_moby_probed_height_bounds(void) {
         from.f[2] += corner->z * size;
         vec_scale_to_length(to_ptr, &dir, ((from.f[2] - ground) + 0.5f) / -dir.f[2]);
         FastVecAdd(to_ptr, from_ptr, to_ptr);
-        if (coll_line(from_ptr, to_ptr, 34, 0, 0)) {
+        if (coll_line(from_ptr, to_ptr, COLL_SKIPS_GROUND | COLL_NO_SHAPES, 0, 0)) {
             lowest = min_float(lowest, hit->point.f[2]);
             highest = max_float(highest, hit->point.f[2]);
         }
@@ -1844,7 +1843,7 @@ extern void rotate_hero_about_local_pivot(float *, float, float, float);
 void rotate_hero_about_fixed_local_pivot(float x, float y, float z) {
     V pivot;
 
-    clear_u64_value(pivot);
+    clear_vector(pivot);
     pivot[2] = 0.6f;
     rotate_hero_about_local_pivot(pivot, x, y, z);
 }
@@ -1967,7 +1966,7 @@ int emit_hero_periodic_surface_effect(char *spread, int interval) {
 #define DEG_45_SHORT 0.785398f /* 45 degrees, rounded down */
 
 /* The bow wave of a hero who swims at the surface: two splashes, 45 degrees to the left and right of where they
-   face, every limit calls. seed makes the next ones come sooner, at random.
+   face, every limit + 1 calls, less a random number below seed.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209638. */
 void emit_hero_swim_bow_wave(int seed, int limit) {
     float velocity[4];
@@ -2006,8 +2005,8 @@ void emit_hero_swim_bow_wave(int seed, int limit) {
     }
 }
 
-/* A drop that jumps up from the water at the hero and goes along with them, every limit calls; the count starts
-   again at a random value below spread. In shallow water it is another kind of drop.
+/* A drop that jumps up from the water at the hero and goes along with them, every limit + 1 calls, less a random
+   number below spread. In shallow water it is another kind of drop.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209848. */
 void emit_hero_periodic_surface_particles(int spread, int limit) {
     if (limit < ++g_hero.spray_count) {
@@ -2132,8 +2131,8 @@ typedef struct {
 extern float g_frame_time_sq MACRO_ADDR;
 
 /* The smoke and sparks at the hero's feet, one each time foot_smoke_timer or foot_spark_timer runs out. A spark flies
-   off to the left. The smoke is a ball of 57 puffs, thinner the longer the state has gone on, over 40 ticks. Then
-   come 3 to 7 ticks without.
+   off to the left or the right, at random. The smoke is a ball of 57 puffs, thinner the longer the state has gone on,
+   over 40 ticks. Then come 3 to 7 ticks without.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/ui_help_00203b18.c, FUN_L00_00209ec8. */
 void emit_hero_timed_effects(void) {
     V4 pos;
@@ -2449,7 +2448,7 @@ void update_hero_target_tracking(void) {
     }
     if (g_hero.moby->next_seq == HERO_ANIM_IDLE_HURT)
         return;
-    if (level_frame_counter % 7 == 0) {
+    if (level_frame_count % 7 == 0) {
         best_score = 100000000.0f;
         best_priority = 0.0f;
         best = 0;
@@ -2531,7 +2530,7 @@ void update_hero_target_tracking(void) {
 
 extern void configure_hero_point_effect_emission_r(s32, s32, s32, s32, f32, f32) __asm__("func_L00_00233B08");
 
-extern void spawn_jittered_effect_particle_with_optional_basis_v(void *, void *, f32) __asm__("func_L00_0026ED30");
+extern void spawn_small_cloud_particle_v(void *, void *, f32) __asm__("func_L00_0026ED30");
 /* HeroItemSlot.dust_flags */
 #define DUST_FORWARD 1 /* flies the way the hero faces */
 #define DUST_OFF 0x80
@@ -2591,13 +2590,13 @@ void update_hero_easing_targets_and_point_effects(void) {
         g_hero.items[6].dust_frames--;
         moby_point_position(g_hero.moby, RATCHET_POINT_FEET, foot);
         for (i = 0; i < g_hero.items[6].dust_count; i++)
-            spawn_jittered_effect_particle_with_optional_basis_v(
+            spawn_small_cloud_particle_v(
                 foot, basis,
                 g_hero.items[6].dust_size +
                     random_float_between(-g_hero.items[6].dust_size_range, g_hero.items[6].dust_size_range));
         moby_point_position(g_hero.moby, RATCHET_POINT_FEET + 1, foot);
         for (i = 0; i < g_hero.items[6].dust_count; i++)
-            spawn_jittered_effect_particle_with_optional_basis_v(
+            spawn_small_cloud_particle_v(
                 foot, basis,
                 g_hero.items[6].dust_size +
                     random_float_between(-g_hero.items[6].dust_size_range, g_hero.items[6].dust_size_range));
@@ -2725,7 +2724,7 @@ void take_off_hologuise(void) {
 extern void take_off_hologuise(void);
 
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it: water, magnet, ice, slippery and so on.
-   Then the states that such ground starts, as sinking, burning and falling to death. */
+   Then the states that such ground starts, as sliding, sinking, burning and freezing. */
 void apply_hero_ground_effects(void){
 #define HERO_LEVEL 0
 #include "overlays/shared/hero_features.h"

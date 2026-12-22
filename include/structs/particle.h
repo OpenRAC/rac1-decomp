@@ -7,13 +7,13 @@
    reads it through its own view. docs/game/effects.md. */
 struct PartBase {
     u8 type; /* 0x00: PART_TYPE_* */
-    u8 shape; /* 0x01: 0 faces the camera, 1 lies flat, 2 and 3 are a line between two places; bit 7: it is gone */
+    u8 shape; /* 0x01: 0 faces the camera, 1 lies flat, 2 and 3 are a line between two places; bit 5: it was
+                 in view when it was last drawn; bit 7: it is gone */
     u8 texture; /* 0x02: from the type's texture table */
     u8 blend; /* 0x03: PART_* */
     s32 color; /* 0x04: RGBA, alpha in the top byte */
     u8 spin; /* 0x08: rotation as a byte angle */
-    /* 0x09: where it is drawn: low half, not nearer than this / 4; high half, not further than this * 32 (assumed
-       units) */
+    /* 0x09: where it is drawn: low half, not nearer than this / 4 units; high half, not further than this * 32 units */
     u8 draw_range;
     s16 timer; /* 0x0A: frames left (FastDecTimer) */
     f32 size; /* 0x0C */

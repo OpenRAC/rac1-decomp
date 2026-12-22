@@ -19,7 +19,7 @@ u32 gemlik_current_camera[116] DATA_SECTION(D_L13_00167180) = {0};
 
 u32 gemlik_camera_matrix[4] DATA_SECTION(D_L13_00167350) = {0};
 
-u32 fighter_jet_target_selection_offset_vector[] DATA_SECTION(D_L13_00167360) = {
+u32 gemlik_camera_lateral_axis[] DATA_SECTION(D_L13_00167360) = {
 #include "data_inc/l13/D_L13_00167360.inc"
 };
 
@@ -35,7 +35,7 @@ u32 gemlik_cutscene_state[164] DATA_SECTION(D_L13_0016CBE0) = {0};
 
 u32 gemlik_view_tan_half_fov[420] DATA_SECTION(D_L13_0016CE70) = {0};
 
-u32 l13_texture_descriptors[] DATA_SECTION(D_L13_0016D500) = {
+u32 gemlik_effect_textures[] DATA_SECTION(D_L13_0016D500) = {
 #include "data_inc/l13/D_L13_0016D500.inc"
 };
 
@@ -67,17 +67,17 @@ u32 gemlik_coll_hit[6] DATA_SECTION(D_L13_001741C0) = {0};
 
 u32 gemlik_coll_hit_moby[2] DATA_SECTION(D_L13_001741D8) = {0};
 
-u32 fighter_jet_rocket_explosion_effect_vector[8] DATA_SECTION(D_L13_001741E0) = {0};
+u32 gemlik_coll_hit_point[8] DATA_SECTION(D_L13_001741E0) = {0};
 
-u32 gemlik_trail_direction_source[4128] DATA_SECTION(D_L13_00174200) = {0};
+u32 gemlik_coll_hit_normal[4128] DATA_SECTION(D_L13_00174200) = {0};
 
-u32 gemlik_sphere_moby_hits[128] DATA_SECTION(D_L13_00178280) = {0};
+u32 gemlik_coll_sphere_moby_hits[128] DATA_SECTION(D_L13_00178280) = {0};
 
 u32 gemlik_moby_hits[] DATA_SECTION(D_L13_00178480) = {
 #include "data_inc/l13/D_L13_00178480.inc"
 };
 
-u32 help_request_state[] DATA_SECTION(D_L13_00179790) = {
+u32 gemlik_help_popup_state[] DATA_SECTION(D_L13_00179790) = {
 #include "data_inc/l13/D_L13_00179790.inc"
 };
 
@@ -113,13 +113,13 @@ u16 D_L13_00180022[11] DATA_SECTION(D_L13_00180022) = {0};
 
 u32 D_L13_00180038[130] DATA_SECTION(D_L13_00180038) = {0};
 
-u32 gemlik_pool_sun[256] DATA_SECTION(D_L13_00180240) = {0};
+u32 gemlik_directional_lights[256] DATA_SECTION(D_L13_00180240) = {0};
 
-u32 level13_point_light_slots[] DATA_SECTION(D_L13_00180640) = {
+u32 gemlik_point_lights[] DATA_SECTION(D_L13_00180640) = {
 #include "data_inc/l13/D_L13_00180640.inc"
 };
 
-u32 linked_state_flags[] DATA_SECTION(D_L13_00184828) = {
+u32 gemlik_map_filter_unlocked_flags[] DATA_SECTION(D_L13_00184828) = {
 #include "data_inc/l13/D_L13_00184828.inc"
 };
 
@@ -1527,7 +1527,7 @@ u32 D_L13_001BA990[14] DATA_SECTION(D_L13_001BA990) = {0};
 
 u32 D_L13_001BA9C8[70] DATA_SECTION(D_L13_001BA9C8) = {0};
 
-u32 blarg_ship_destroyed_save_id_bits[] DATA_SECTION(D_L13_001BAAE0) = {
+u32 gemlik_moby_killed[] DATA_SECTION(D_L13_001BAAE0) = {
 #include "data_inc/l13/D_L13_001BAAE0.inc"
 };
 
@@ -1727,7 +1727,7 @@ u32 l13_starfighter_attachment_slot_indices_by_command[] DATA_SECTION(D_L13_001D
 #include "data_inc/l13/D_L13_001D3748.inc"
 };
 
-u32 attachment_joint_indices_by_command[] DATA_SECTION(D_L13_001D3778) = {
+u32 starfighter_weak_spot_joints_by_command[] DATA_SECTION(D_L13_001D3778) = {
 #include "data_inc/l13/D_L13_001D3778.inc"
 };
 
@@ -1735,15 +1735,15 @@ u32 qwarks_starfighter_attachment_class_ids[] DATA_SECTION(D_L13_001D37A8) = {
 #include "data_inc/l13/D_L13_001D37A8.inc"
 };
 
-u32 joint_effect_gate_slot_indices[] DATA_SECTION(D_L13_001D37D8) = {
+u32 starfighter_engine_part_slots[] DATA_SECTION(D_L13_001D37D8) = {
 #include "data_inc/l13/D_L13_001D37D8.inc"
 };
 
-u32 gated_effect_joint_indices[] DATA_SECTION(D_L13_001D37F0) = {
+u32 starfighter_engine_joints[] DATA_SECTION(D_L13_001D37F0) = {
 #include "data_inc/l13/D_L13_001D37F0.inc"
 };
 
-u32 randomized_effect_joint_indices[] DATA_SECTION(D_L13_001D3808) = {
+u32 starfighter_other_jet_joints[] DATA_SECTION(D_L13_001D3808) = {
 #include "data_inc/l13/D_L13_001D3808.inc"
 };
 
@@ -1801,7 +1801,7 @@ u32 gemlik_pool_tile_visible_subtiles[] DATA_SECTION(D_L13_001F20E0) = {
 #include "data_inc/l13/D_L13_001F20E0.inc"
 };
 
-u32 gemlik_pool_tile_binding_records[] DATA_SECTION(D_L13_001F2140) = {
+u32 gemlik_pool_tile_places[] DATA_SECTION(D_L13_001F2140) = {
 #include "data_inc/l13/D_L13_001F2140.inc"
 };
 
@@ -1969,11 +1969,11 @@ u32 D_L13_001F5514[] DATA_SECTION(D_L13_001F5514) = {
 #include "data_inc/l13/D_L13_001F5514.inc"
 };
 
-u32 l13_poison_vessel_particle_first_color_palette[] DATA_SECTION(D_L13_001F5850) = {
+u32 l13_poison_vessel_particle_start_color_palette[] DATA_SECTION(D_L13_001F5850) = {
 #include "data_inc/l13/D_L13_001F5850.inc"
 };
 
-u32 l13_poison_vessel_particle_second_color_palette[] DATA_SECTION(D_L13_001F5868) = {
+u32 l13_poison_vessel_particle_end_color_palette[] DATA_SECTION(D_L13_001F5868) = {
 #include "data_inc/l13/D_L13_001F5868.inc"
 };
 

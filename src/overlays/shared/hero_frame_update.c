@@ -28,8 +28,8 @@ void l03_coordinate_hero_frame_update(void) {
 #include "overlays/shared/hero_features.h"
 #define apply_hero_ground_effects l01_apply_hero_ground_effects
 #define check_ledge_grab l01_check_ledge_grab
-#define hero_update_transitions HeroL03_UpdateStateTransitions
-#define update_hero_color_and_item_tint update_hero_blink_and_gold_weapon_tint
+#define hero_update_transitions l03_hero_update_transitions
+#define update_hero_color_and_item_tint l01_update_hero_color_and_item_tint
 #define update_hero_in_vehicle_mode l01_update_hero_in_vehicle_mode
 #include "overlays/shared/hero_frame.inc"
 #undef HERO_LEVEL

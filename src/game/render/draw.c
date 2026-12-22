@@ -94,7 +94,7 @@ LINKER_REMNANT("asm/remnants/text", func_001F0FF0);
 extern int font_char_widths[];
 
 /* As print_debug_text, with the middle of the text at x. Returns where it starts. Characters that the font does not
-   have are as wide as a space. */
+   have count as an '@': its number here is 32, the code of a space (assumed: a mistake). */
 int print_debug_text_centered(int x, int y, int color, char *str) {
     int w = 0;
     unsigned char *p = (unsigned char *)str;
@@ -124,7 +124,7 @@ extern CameraSystem gCamera;
 
 extern Hero g_hero;
 
-extern FogPreset fog_color_red MACRO_ADDR;
+extern FogPreset level_fog MACRO_ADDR;
 extern unsigned char fog_color_green[] MACRO_ADDR;
 extern unsigned char fog_color_blue[] MACRO_ADDR;
 extern float fog_near_distance MACRO_ADDR;
@@ -160,7 +160,7 @@ extern char camera_sample_bin_name[];
 extern char camera_sample_dir[];
 extern char camera_sample_text_name[];
 extern char camera_sample_line_format[];
-extern char camera_sample_alt_line_format[];
+extern char camera_sample_start_format[];
 
 #define DEBUG_SCENE_COUNT 36
 #define DEBUG_SEGMENT_COUNT 16
@@ -529,13 +529,13 @@ void update_render_debug_menu(void) {
                 }
             }
             if (debug_menu_state.row == DEBUG_FOG_RED) {
-                if (fog_color_red.r < 255 &&
+                if (level_fog.r < 255 &&
                     ((g_controller_state.held & PAD_CROSS) || (g_controller_state.pressed & PAD_R1))) {
-                    fog_color_red.r++;
+                    level_fog.r++;
                 }
-                if (fog_color_red.r != 0 &&
+                if (level_fog.r != 0 &&
                     ((g_controller_state.held & PAD_TRIANGLE) || (g_controller_state.pressed & PAD_L1))) {
-                    fog_color_red.r--;
+                    level_fog.r--;
                 }
             }
             if (debug_menu_state.row == DEBUG_FOG_GREEN) {
@@ -572,8 +572,8 @@ void update_render_debug_menu(void) {
             if (debug_menu_state.row == DEBUG_MISC_SAVE_SAMPLE &&
                 (g_controller_state.pressed & (PAD_TRIANGLE | PAD_CIRCLE | PAD_CROSS | PAD_SQUARE))) {
                 extern char camera_sample_path_format;
-                char *fmt = camera_sample_dir;
-                char *dev = &camera_sample_path_format;
+                char *dir = camera_sample_dir;
+                char *path_format = &camera_sample_path_format;
                 int i, found;
 
                 found = 0;
@@ -595,7 +595,8 @@ void update_render_debug_menu(void) {
                     float *samples;
                     int fd, size;
 
-                    sprintf(path, dev, fmt, g_current_level_index, camera_sample_text_name, camera_sample_path_suffix);
+                    sprintf(path, path_format, dir, g_current_level_index, camera_sample_text_name,
+                            camera_sample_path_suffix);
                     sprintf(line, camera_sample_line_format, float_to_double(gCamera.pos.f[0]),
                             float_to_double(gCamera.pos.f[1]), float_to_double(gCamera.pos.f[2]));
                     fd = sceOpen(path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
@@ -606,7 +607,8 @@ void update_render_debug_menu(void) {
                         debug_menu_state.sample_saved = 'y';
                     }
                     samples = camera_sample_points;
-                    sprintf(path, dev, fmt, g_current_level_index, camera_sample_bin_name, camera_sample_path_suffix);
+                    sprintf(path, path_format, dir, g_current_level_index, camera_sample_bin_name,
+                            camera_sample_path_suffix);
                     fd = sceOpen(path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                     if (fd >= 0) {
                         sceLseek(fd, 0, FILE_FROM_END);
@@ -636,7 +638,7 @@ void update_render_debug_menu(void) {
 
                 sprintf(path, camera_sample_path_format, camera_sample_dir, g_current_level_index,
                         camera_sample_text_name, camera_sample_path_suffix);
-                sprintf(line, camera_sample_alt_line_format, float_to_double(gCamera.pos.f[0]),
+                sprintf(line, camera_sample_start_format, float_to_double(gCamera.pos.f[0]),
                         float_to_double(gCamera.pos.f[1]), float_to_double(gCamera.pos.f[2]));
                 fd = sceOpen(path, FILE_READ | FILE_WRITE | FILE_APPEND | FILE_CREATE);
                 if (fd >= 0) {
@@ -693,7 +695,7 @@ void profile_draw_end(void) {
 void profile_draw_begin(void) {
 }
 
-extern int space_load_in_progress MACRO_ADDR;
+extern int frame_drawing_stops MACRO_ADDR;
 extern int pal_mode MACRO_ADDR;
 extern int g_gs_texture_allocation_start MACRO_ADDR;
 extern int *g_render_packet_cursor MACRO_ADDR;
@@ -708,7 +710,7 @@ void reset_graphics(void) {
     int flag;
     int texture_start;
 
-    space_load_in_progress = 1;
+    frame_drawing_stops = 1;
     vif_chain_flags = 0;
     DMAC_VIF1_Disable();
     sceDmaReset(1);
@@ -731,7 +733,7 @@ __asm__(".section .text\n\tnop\n");
 #define VU_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_SMOOTH | GS_PRIM_BLEND)
 #define VU_PRIM_FAN (GS_PRIM_TRIANGLE_FAN | GS_PRIM_SMOOTH | GS_PRIM_BLEND)
 
-extern char view_context_field_c0[];
+extern char view_context_projection[];
 extern float sky_view_mtx[4][4];
 
 /* Works out the matrices of the camera: from the level to the view, to the screen and to the edges of the picture. The
@@ -757,7 +759,7 @@ void update_camera_view_matrices(void) {
         sceVu0RotMatrixZ(m[0], m[0], gCamera_cam.rot.f[2]);
     }
     camera = &gCamera_cam;
-    projection = view_context_field_c0;
+    projection = view_context_projection;
     view = (ViewParams *)(projection - (int)&((ViewParams *)0)->projection);
     camera->to_view[0][0] = -m[1][0];
     camera->to_view[3][3] = 1.0f;
@@ -806,29 +808,29 @@ void update_camera_view_matrices(void) {
 }
 
 extern int camera_is_underwater;
-extern FogPreset water_fog_color_red MACRO_ADDR;
+extern FogPreset water_fog MACRO_ADDR;
 extern int level_fog_mode MACRO_ADDR;
 extern void UpdateViewContext(void);
 
-/* Gives the fog of the level to the view, or the one for under water, where things also end sooner. */
+/* Gives the fog of the level to the view, or the one for under water, where particles also end sooner. */
 void UpdateFog(void) {
     if (camera_is_underwater != 0) {
-        view_context.fog_color[0] = water_fog_color_red.r;
-        view_context.fog_color[1] = water_fog_color_red.g;
-        view_context.fog_color[2] = water_fog_color_red.b;
-        view_context.fog_near = water_fog_color_red.f[0];
-        view_context.fog_far = water_fog_color_red.f[1];
-        view_context.fog_near_intensity = water_fog_color_red.f[2];
-        view_context.fog_far_intensity = water_fog_color_red.f[3];
+        view_context.fog_color[0] = water_fog.r;
+        view_context.fog_color[1] = water_fog.g;
+        view_context.fog_color[2] = water_fog.b;
+        view_context.fog_near = water_fog.near;
+        view_context.fog_far = water_fog.far;
+        view_context.fog_near_intensity = water_fog.near_intensity;
+        view_context.fog_far_intensity = water_fog.far_intensity;
         part_clip_dist = 262144;
     } else {
-        view_context.fog_color[0] = fog_color_red.r;
-        view_context.fog_color[1] = fog_color_red.g;
-        view_context.fog_color[2] = fog_color_red.b;
-        view_context.fog_near = fog_color_red.f[0];
-        view_context.fog_far = fog_color_red.f[1];
-        view_context.fog_near_intensity = fog_color_red.f[2];
-        view_context.fog_far_intensity = fog_color_red.f[3];
+        view_context.fog_color[0] = level_fog.r;
+        view_context.fog_color[1] = level_fog.g;
+        view_context.fog_color[2] = level_fog.b;
+        view_context.fog_near = level_fog.near;
+        view_context.fog_far = level_fog.far;
+        view_context.fog_near_intensity = level_fog.near_intensity;
+        view_context.fog_far_intensity = level_fog.far_intensity;
         part_clip_dist = 2048000;
     }
     UpdateViewContext();
@@ -995,7 +997,7 @@ void BuildOcclVisibility(void) {
 extern void BuildOcclVisibility(void);
 extern int occl_update NOT_SDA;
 
-/* Finds what the camera can see, unless the debug menu keeps what it was. */
+/* Finds what the camera can see (occl_update 2). With 0 everything counts as seen, with 1 it stays what it was. */
 void UpdateOcclusion(void) {
     int state = occl_update;
     if (state == 0) {
@@ -1059,7 +1061,7 @@ extern f32 view_fog_multiplier_copy2[];
 extern FogConstants shrub_vu1_constants;
 extern FogConstants view_fog_register_constants;
 extern Vec4 view_screen_scale_bias_constants[2];
-extern Vec4 view_screen_bias_scale_aspect_constants[3];
+extern Vec4 view_screen_offset_scale_guard_constants[3];
 extern struct {
     u8 pad00[16];
     s32 fog_scale; /* 0x10 */
@@ -1240,9 +1242,9 @@ void UpdateViewContext(void) {
     qcopy(packet_view->packets[2], packet_view->inverse_scale);
     qcopy(packet_view->packets[3], packet_view->scale);
     qcopy(packet_view->packets[4], packet_view->offset);
-    qcopy(&view_screen_bias_scale_aspect_constants[0], packet_view->offset);
-    qcopy(&view_screen_bias_scale_aspect_constants[1], packet_view->scale);
-    qcopy(&view_screen_bias_scale_aspect_constants[2], packet_view->viewport_guard);
+    qcopy(&view_screen_offset_scale_guard_constants[0], packet_view->offset);
+    qcopy(&view_screen_offset_scale_guard_constants[1], packet_view->scale);
+    qcopy(&view_screen_offset_scale_guard_constants[2], packet_view->viewport_guard);
     qcopy(&tfrag_vu_const_block.constants[0], packet_view->offset);
     qcopy(&tfrag_vu_const_block.constants[1], packet_view->inverse_scale);
     qcopy(&tfrag_vu_const_block.constants[2], packet_view->scale);
@@ -1303,7 +1305,7 @@ typedef struct {
     u64 scissor2;
 } GsDrawEnvRegs;
 
-extern GsDrawEnvRegs draw_env __asm__("D_0013D010");
+extern GsDrawEnvRegs draw_environment_r __asm__("D_0013D010");
 extern u64 depth_buffer_register;
 extern u64 masked_depth_buffer_register;
 extern unsigned char image_clear_buffer[];
@@ -1314,7 +1316,8 @@ extern int depth_buffer_address MACRO_ADDR;
 extern int g_gs_texture_allocation_base MACRO_ADDR;
 
 /* Shares out the memory of the GS for a 50 Hz or a 60 Hz television: the picture that is shown, the one that is
-   drawn, the depths, and the rest for textures. Then it clears all of it.
+   drawn, the depths, and the rest for textures. Then it clears the one that is shown, and
+   the large one when there is a packet.
    Adapted from Lombyte's project (GPL-3.0): src/video/display/set_pal_mode.c, set_pal_mode. */
 void SetPalMode(void) {
     GsLoadImage image;
@@ -1351,18 +1354,18 @@ void SetPalMode(void) {
     wait_for_graphics_pipeline_idle(0, 0);
     frame = (draw_buffer_address >> 13) | ((u64)(SCREEN.width >> 6) << 16);
     g_gs_texture_allocation_cursor = g_gs_texture_allocation_base;
-    draw_env.frame1 = frame;
+    draw_environment_r.frame1 = frame;
     g_gs_texture_allocation_start = g_gs_texture_allocation_base;
     zbuf = (depth_buffer_address >> 13) | GS_DEPTH_24_BITS;
-    draw_env.frame2 = frame;
-    draw_env.xyoffset1 = SCREEN.left | ((u64)SCREEN.top << 32);
-    draw_env.zbuf1 = zbuf;
-    draw_env.zbuf2 = zbuf;
-    draw_env.xyoffset2 = SCREEN.left | ((u64)SCREEN.top << 32);
+    draw_environment_r.frame2 = frame;
+    draw_environment_r.xyoffset1 = SCREEN.left | ((u64)SCREEN.top << 32);
+    draw_environment_r.zbuf1 = zbuf;
+    draw_environment_r.zbuf2 = zbuf;
+    draw_environment_r.xyoffset2 = SCREEN.left | ((u64)SCREEN.top << 32);
     scissor = ((u64)(SCREEN.width - 1) << 16) | ((u64)(SCREEN.height - 1) << 48);
     depth_buffer_register = zbuf;
-    draw_env.scissor1 = scissor;
-    draw_env.scissor2 = scissor;
+    draw_environment_r.scissor1 = scissor;
+    draw_environment_r.scissor2 = scissor;
     masked_depth_buffer_register = zbuf | GS_DEPTH_NOT_WRITTEN;
     flush_cache(0);
     PutDrawBufferLarge();
@@ -1393,8 +1396,8 @@ extern int draw_callback3_count MACRO_ADDR;
 extern int draw_callback4_count MACRO_ADDR;
 extern int effect_quad_count MACRO_ADDR;
 extern int surface_height_tiles MACRO_ADDR;
-extern int occl_cell_table MACRO_ADDR;
-extern int occl_cell_count MACRO_ADDR;
+extern int water_height_boxes MACRO_ADDR;
+extern int water_box_count MACRO_ADDR;
 extern int local_surface_region_enabled MACRO_ADDR;
 
 /* Forgets what was waiting to be drawn, and turns the effects over the whole screen off. */
@@ -1413,8 +1416,8 @@ void ResetDrawGlobals(void) {
     *(int *)&occl_debug_overlay_enabled = 0;
     occl_fallback_mode = OCCL_FALLBACK_LAST;
     surface_height_tiles = 0;
-    occl_cell_table = 0;
-    occl_cell_count = 0;
+    water_height_boxes = 0;
+    water_box_count = 0;
     local_surface_region_enabled = 0;
 }
 
@@ -1488,8 +1491,8 @@ extern char tfrag_dma_block[];
 extern char tie_light_data[];
 extern char shrub_scratchpad_copy[];
 
-extern void ProfileMarker_End_a(void *, int) __asm__("func_001F2558");
-extern void ProfileMarker_Begin_a(void *, int) __asm__("func_001F2560");
+extern void profile_draw_end_a(void *, int) __asm__("func_001F2558");
+extern void profile_draw_begin_a(void *, int) __asm__("func_001F2560");
 extern void UpdateFog_v(void) __asm__("func_001F2930");
 
 extern void update_camera_view_matrices(void);
@@ -1499,7 +1502,7 @@ extern void dispatch_callback_list_2(void);
 extern void DoGifPaging(void);
 
 extern void draw_fogged_fullscreen_sprite(char *);
-extern void draw_world_texts(void);
+extern void draw_level_fading_pieces(void);
 extern void dispatch_callback_list_3(void);
 
 extern void run_draw_callbacks(void);
@@ -1515,7 +1518,8 @@ extern void draw_screen_effect(void);
 
 /* Draws the whole frame: the sky and the level, the mobys, the effects, the HUD, and the colours over the screen.
    The profiler calls between the parts are for debugging.
-   While the VU1 draws one part, the EE works out the light of the next one.
+   At the end it waits for each part of the frame before to be drawn, and then works out the light and the textures of
+   that part for this frame: both use the same data.
    Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/draw_debug_profiler.c, draw_debug_profiler. */
 void draw_whole_frame(void) {
     float ticks;
@@ -1531,14 +1535,14 @@ void draw_whole_frame(void) {
     UpdateOcclusion();
     ResetGsRegisters();
     loaded_vu1_program = VU_PROGRAM_NONE;
-    ProfileMarker_End_a(render_setup_label, 15);
-    ProfileMarker_Begin_a(render_setup_label, 15);
+    profile_draw_end_a(render_setup_label, 15);
+    profile_draw_begin_a(render_setup_label, 15);
     if (level_sky_effect_data != 0 && (draw_enable_mask_f & DRAW_SKY)) {
         if (draw_config[DRAW_CONFIG_SKY] != 0) {
             Transition_DrawSky();
         }
-        ProfileMarker_Begin_a(sky_draw_label, 14);
-        ProfileMarker_End_a(sky_draw_label, 14);
+        profile_draw_begin_a(sky_draw_label, 14);
+        profile_draw_end_a(sky_draw_label, 14);
     }
     if (draw_enable_mask_f & DRAW_TFRAGS) {
         DrawTfrag();
@@ -1559,8 +1563,8 @@ void draw_whole_frame(void) {
         DoGifPaging();
         VU1_gsRegsNormal();
     }
-    ProfileMarker_End_a(pre_effects_label, 6);
-    ProfileMarker_Begin_a(pre_effects_label, 6);
+    profile_draw_end_a(pre_effects_label, 6);
+    profile_draw_begin_a(pre_effects_label, 6);
     if (draw_enable_mask_f & DRAW_SHRUBS) {
         DrawShrubs();
     }
@@ -1570,7 +1574,7 @@ void draw_whole_frame(void) {
     }
     if (draw_enable_mask_f & DRAW_EFFECTS) {
         SetupGifPaging(1);
-        draw_world_texts();
+        draw_level_fading_pieces();
         DoGifPaging();
     }
     if (draw_config[DRAW_CONFIG_CALLBACKS] != 0 && draw_callback4_count != 0) {
@@ -1590,8 +1594,8 @@ void draw_whole_frame(void) {
         VU1_addDataRef(moby_vu1_data, moby_vu1_data_qwc);
         loaded_vu1_program = VU_PROGRAM_MOBYS;
     }
-    ProfileMarker_Begin_a(vu_effects_label, 4);
-    ProfileMarker_End_a(vu_effects_label, 4);
+    profile_draw_begin_a(vu_effects_label, 4);
+    profile_draw_end_a(vu_effects_label, 4);
     if (draw_enable_mask_f & DRAW_EFFECTS) {
         vu1_gs_regs_alt();
         if (draw_config[DRAW_CONFIG_CALLBACKS] != 0) {
@@ -1603,8 +1607,8 @@ void draw_whole_frame(void) {
             vu1_gs_regs_alt();
             draw_light_quads();
         }
-        ProfileMarker_End_a(moby_effects_label, 6);
-        ProfileMarker_Begin_a(moby_effects_label, 6);
+        profile_draw_end_a(moby_effects_label, 6);
+        profile_draw_begin_a(moby_effects_label, 6);
         if (draw_config[DRAW_CONFIG_PARTS] != 0) {
             VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
             vu1_gs_regs_alt();
@@ -1612,8 +1616,8 @@ void draw_whole_frame(void) {
             PartProc();
             loaded_vu1_program = VU_PROGRAM_PARTS;
         }
-        ProfileMarker_End_a(part_draw_label, 8);
-        ProfileMarker_Begin_a(part_draw_label, 8);
+        profile_draw_end_a(part_draw_label, 8);
+        profile_draw_begin_a(part_draw_label, 8);
         if (draw_config[DRAW_CONFIG_SPRITES] != 0) {
             if (draw_callback2_count != 0) {
                 vu1_gs_regs_alt();
@@ -1625,13 +1629,13 @@ void draw_whole_frame(void) {
             VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
             render_queued_rotated_sprites();
         }
-        ProfileMarker_End_a(post_effects_label, 6);
-        ProfileMarker_Begin_a(post_effects_label, 6);
+        profile_draw_end_a(post_effects_label, 6);
+        profile_draw_begin_a(post_effects_label, 6);
     }
     if (draw_config[DRAW_CONFIG_BLUR] != 0) {
         AA_BlurPass();
     }
-    ProfileMarker_Begin_a(aa_blur_label, 15);
+    profile_draw_begin_a(aa_blur_label, 15);
     vu1_gs_regs_alt();
     if (draw_enable_mask_f & DRAW_EMPTY_HOOK) {
         noop_graphics_callback();
@@ -1644,8 +1648,8 @@ void draw_whole_frame(void) {
     if (g_game_mode == GAME_MODE_CUTSCENE && subtitles_enabled[0] != 0) {
         draw_subtitles();
     }
-    ProfileMarker_Begin_a(hud_label, 14);
-    ProfileMarker_End_a(hud_label, 14);
+    profile_draw_begin_a(hud_label, 14);
+    profile_draw_end_a(hud_label, 14);
     DoGifPaging();
     if (draw_enable_mask_f & DRAW_OVERLAYS) {
         if (draw_config[DRAW_CONFIG_OVERLAYS] != 0) {
@@ -1670,23 +1674,23 @@ void draw_whole_frame(void) {
                 draw_screen_effect();
             }
         }
-        ProfileMarker_Begin_a(screen_overlays_label, 10);
+        profile_draw_begin_a(screen_overlays_label, 10);
     }
     VU0_loadMicroProgram(frame_vu0_micro_program);
     flush_cache(0);
     ticks = IntToFloat(EE_TIMER1_COUNT);
     draw_frame_time_ratio = ticks / (pal_mode != 0 ? (float)FRAME_TICKS_50HZ : (float)FRAME_TICKS_60HZ);
     VU1_syncChain(CHAIN_TFRAGS);
-    ProfileMarker_End_a(dma_sync_empty_label, 17);
+    profile_draw_end_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & DRAW_TFRAGS) {
         if (draw_config[DRAW_CONFIG_TFRAG_LIGHT] != 0) {
             LightTfrags(tfrag_dma_block);
             PatchTfragGifs();
         }
-        ProfileMarker_End_a(tfrag_patch_light_label, 2);
+        profile_draw_end_a(tfrag_patch_light_label, 2);
     }
     VU1_syncChain(CHAIN_TIES);
-    ProfileMarker_End_a(dma_sync_empty_label, 17);
+    profile_draw_end_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & DRAW_TIES) {
         if (draw_config[DRAW_CONFIG_TIE_LIGHT] != 0) {
             if (pal_mode != 0) {
@@ -1697,24 +1701,24 @@ void draw_whole_frame(void) {
                 PatchTieGifs();
             }
         }
-        ProfileMarker_End_a(tie_patch_light_label, 5);
+        profile_draw_end_a(tie_patch_light_label, 5);
     }
     VU1_syncChain(CHAIN_SHRUBS);
-    ProfileMarker_End_a(dma_sync_empty_label, 17);
+    profile_draw_end_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & DRAW_SHRUBS) {
         if (draw_config[DRAW_CONFIG_SHRUB_LIGHT] != 0) {
             LightShrubs(shrub_scratchpad_copy);
             patch_shrub_gifs();
         }
-        ProfileMarker_End_a(shrub_patch_light_label, 7);
+        profile_draw_end_a(shrub_patch_light_label, 7);
     }
     VU1_syncChain(CHAIN_MOBYS);
-    ProfileMarker_End_a(dma_sync_empty_label, 17);
+    profile_draw_end_a(dma_sync_empty_label, 17);
     if (draw_enable_mask_f & DRAW_MOBYS) {
         if (draw_config[DRAW_CONFIG_MOBY_LIGHT] != 0) {
             PatchMobyGifs();
         }
-        ProfileMarker_End_a(moby_patch_label, 3);
+        profile_draw_end_a(moby_patch_label, 3);
     }
     UpdateFog_v();
     occl_fallback_mode = OCCL_FALLBACK_LAST;
@@ -1722,9 +1726,10 @@ void draw_whole_frame(void) {
 
 extern void draw_whole_frame(void);
 
-/* Draws a frame without the HUD, unless the flight through space is being loaded. */
+/* Draws a frame without the HUD, unless frame_drawing_stops is set: a flight was asked for, or a scene, a flight or
+   a menu just ended. */
 void draw_frame_without_hud(void) {
-    if (space_load_in_progress == 0) {
+    if (frame_drawing_stops == 0) {
         clear_large_picture();
         *(int *)&draw_enable_mask = DRAW_GAME_SCENE;
         draw_whole_frame();
@@ -2434,10 +2439,8 @@ extern union PacketCursor g_render_packet_cursor_r __asm__("D_00161000") MACRO_A
 
 extern s32 truncate_float_to_s32(f32);
 
-/* Draws a texture on the screen, turned by `angle` around a point of it (pivot_u and pivot_v, 0 to 1). It can be
-   mirrored.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/rendering/append_rotated_sprite_quad.c, append_rotated_sprite_quad.
+/* Draws a texture on the screen, turned by `angle` around a point of it (pivot_u and pivot_v, 0 to 1, as a part
+   of the size from the right edge and from the edge where the texture ends). It can be mirrored.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/rendering/append_rotated_sprite_quad.c, append_rotated_sprite_quad. */
 void append_rotated_sprite_quad(f32 center_x, f32 center_y, f32 quad_width, f32 quad_height, f32 angle,
@@ -2723,7 +2726,7 @@ void func_001F6668_r(s32 x, s32 y, u64 color, u8 *text, s32 character_limit, s64
 extern void FontPrint_v(void *, void *, void *, void *, void *, long, unsigned char *) __asm__("func_001F6668");
 
 /* Draws a text in the normal font. */
-void FontPrintLarge(void *x, void *y, void *color, void *text, void *count) {
+void FontPrintNormal(void *x, void *y, void *color, void *text, void *count) {
     long tex0 = GetEffectTex64(EFFECT_TEXTURE_FONT);
 
     FontPrint_v(x, y, color, text, count, tex0, normal_font_metrics);
@@ -2745,8 +2748,6 @@ extern void emit_textured_rectangle_r(f32, f32, f32, f32, s32, s32, s32, s32, u6
 void draw_text_scaled(u64 color, u8 *s, f32 x, s32 n, s64 tex, struct Glyph *g, f32 y, f32 scale);
 
 /* Draws a text on one line, in any size and at any part of a pixel.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/audio/music/process_bgm_display_text_event.c, process_bgm_display_text_event.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/audio/music/process_bgm_display_text_event.c, process_bgm_display_text_event. */
 void draw_text_scaled(u64 color, u8 *str, f32 x, s32 count, s64 tex0, struct Glyph *glyphs, f32 y, f32 scale) {
@@ -3025,7 +3026,7 @@ void FontSetWindow(void *window_data, int top, int bottom, int left, int right, 
 
 extern int frame_size[];
 #define FRAME_ROW_SIZE 2048 /* 512 pixels of 32 bits */
-#define UPLOAD_ROWS 128     /* at a time */
+#define UPLOAD_ROWS 128 /* at a time */
 
 /* Sends a picture from the main memory to the one that is drawn, in pieces of UPLOAD_ROWS rows. */
 void queue_framebuffer_upload(unsigned int source) {
@@ -3073,16 +3074,16 @@ void queue_framebuffer_upload(unsigned int source) {
     VU1_texFlush();
 }
 
-extern short font_depth_bias; /* SDA, gp -0x78B8 */
-extern unsigned short font_vu_program_tag NOT_SDA;
-extern char font_vu_program[];
+extern short strip_depth_bias; /* SDA, gp -0x78B8 */
+extern unsigned short strip_vu_program_rows NOT_SDA;
+extern char strip_vu_program[];
 extern char camera_position[];
 
-/* The packet with the constants of the VU1 program of the font. */
-struct FontConstants {
+/* The packet with the constants of the VU1 program for strips. */
+struct StripConstants {
     struct DmaTag tag; /* 0x00 */
-    int unpack[4]; /* 0x10 VIF codes; what follows goes to FONT_CONSTANTS_AT */
-    float screen_matrix[16]; /* 0x20 from the units of the text to the view */
+    int unpack[4]; /* 0x10 VIF codes; what follows goes to STRIP_CONSTANTS_AT */
+    float screen_matrix[16]; /* 0x20 from the units of the strip to the view */
     float clip_matrix[16]; /* 0x60 -1 to 1 is the area that may be drawn */
     int gif_tag[3]; /* 0xA0 */
     float fog_scale; /* 0xAC */
@@ -3093,41 +3094,42 @@ struct FontConstants {
     int padD8[2];
     int start[4]; /* 0xE0 VIF codes: where the two buffers are, and where the program starts */
 };
-#define FONT_CONSTANTS_AT 932
-#define FONT_BUFFER 466 /* the second one; the first is at 0 */
+#define STRIP_CONSTANTS_AT 932
+#define STRIP_BUFFER 466 /* the second one; the first is at 0 */
 
-/* Sends the VU1 program of the font when another one is there, then its matrices, the place on the screen and the
-   fog. The depth moves by font_depth_bias, so that a text is in front of what it lies on. */
-void font_queue_vu_state(void) {
+/* Gets VU1 ready for strips of the world: sends their program when another one is there, then its matrices, the
+   place on the screen and the fog. The depth moves by strip_depth_bias, so that a flat piece is in front of what it
+   lies on. */
+void queue_strip_vu_state(void) {
     float to_view[16];
     char *eye;
     ViewParams *view;
-    struct FontConstants *packet;
+    struct StripConstants *packet;
     void *p;
 
     set_scale_matrix(to_view, 1024.0f);
     eye = camera_position;
     FastVecScale(&to_view[12], eye, -1024.0f);
     to_view[15] = 1.0f;
-    if (loaded_vu1_program != VU_PROGRAM_FONT) {
-        VU1_addDataRef(font_vu_program, font_vu_program_tag);
-        loaded_vu1_program = VU_PROGRAM_FONT;
+    if (loaded_vu1_program != VU_PROGRAM_STRIPS) {
+        VU1_addDataRef(strip_vu_program, strip_vu_program_rows);
+        loaded_vu1_program = VU_PROGRAM_STRIPS;
     }
     g_render_packet_cursor_r.tag->tag = DMA_CNT(0);
     g_render_packet_cursor_r.tag->addr = 0;
     g_render_packet_cursor_r.tag->vif0 = VIF_FLUSH;
     g_render_packet_cursor_r.tag->vif1 = VIF_STCYCL(4, 4);
-    packet = (struct FontConstants *)g_render_packet_cursor_r.tag;
+    packet = (struct StripConstants *)g_render_packet_cursor_r.tag;
     packet->unpack[0] = 0;
     packet->unpack[1] = 0;
     packet->unpack[2] = 0;
-    packet->unpack[3] = VIF_UNPACK_V4_32(12, FONT_CONSTANTS_AT);
+    packet->unpack[3] = VIF_UNPACK_V4_32(12, STRIP_CONSTANTS_AT);
     p = packet->screen_matrix;
     multiply_matrix(p, CAMERA_FROM(eye, pos, view_matrix), to_view);
-    ((float *)p)[14] += *(float *)&font_depth_bias;
+    ((float *)p)[14] += *(float *)&strip_depth_bias;
     p = packet->clip_matrix;
     multiply_matrix(p, CAMERA_FROM(eye, pos, clip_matrix), to_view);
-    ((float *)p)[14] += *(float *)&font_depth_bias;
+    ((float *)p)[14] += *(float *)&strip_depth_bias;
     view = &view_context;
     packet->gif_tag[0] = GIF_LAST;
     packet->gif_tag[1] = GIF_PRIM_WORD(3, VU_PRIM_FAN | GS_PRIM_TEXTURE | GS_PRIM_FOG);
@@ -3142,19 +3144,19 @@ void font_queue_vu_state(void) {
     packet->padD8[0] = 0;
     packet->padD8[1] = 0;
     packet->start[0] = VIF_BASE(0);
-    packet->start[1] = VIF_OFFSET(FONT_BUFFER);
+    packet->start[1] = VIF_OFFSET(STRIP_BUFFER);
     packet->start[2] = VIF_MSCALF(0);
     packet->start[3] = 0;
     p = packet + 1;
     g_render_packet_cursor_r.tag->tag |= ((char *)p - (char *)g_render_packet_cursor_r.tag >> 4) - 1;
     g_render_packet_cursor_r.tag = p;
-    vu1_gs_regs_font();
+    VU1_gsRegsDrawEnvironment();
 }
 
 extern short fixed_render_target_framebuffer_page NOT_SDA;
 
-/* Draws into a texture from now on, (1 << a) by (1 << b) pixels. It is at a fixed place, or at the end of the memory
-   for textures. */
+/* Draws into a texture from now on, (1 << width_log2) by (1 << height_log2) pixels. It is at a fixed place, or right
+   before the memory for textures. */
 void configure_graphics_render_target_and_projection(int width_log2, int height_log2, int is_fixed,
                                                      float tan_half_fov) {
     int address;
@@ -3192,23 +3194,24 @@ void begin_draw_frame(void) {
     UpdateViewContext();
 }
 
-extern int font_quad_count MACRO_ADDR;
-extern short font_depth_bias; /* SDA, gp -0x78B8 */
+extern int fading_piece_count MACRO_ADDR;
+extern short strip_depth_bias; /* SDA, gp -0x78B8 */
 
-extern void font_queue_vu_state(void);
+extern void queue_strip_vu_state(void);
 
-/* Draws the quads of text that stand in the level, if there are any. */
-void draw_world_texts(void) {
-    if (font_quad_count != 0) {
+/* Draws the pieces of the level that fade out far away (TexturedSphere in src/overlays/shared/light_header_loading.c),
+   if there are any. They are not texts. */
+void draw_level_fading_pieces(void) {
+    if (fading_piece_count != 0) {
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         VU1_addGSregister(GS_REG_TEX1, 0x61);
         VU1_addGSregister(GS_REG_TEST, GS_TEST_NO_ALPHA(63) | GS_FAIL_COLOUR_AND_ALPHA | GS_DEPTH_CLOSER);
         VU1_addGSregister(GS_REG_FBA, 1);
-        prepare_font_quads();
-        *(float *)&font_depth_bias = -0.04f;
-        font_queue_vu_state();
-        draw_font_quad_packets();
-        *(int *)&font_depth_bias = 0;
+        prepare_fading_pieces();
+        *(float *)&strip_depth_bias = -0.04f;
+        queue_strip_vu_state();
+        draw_fading_piece_packets();
+        *(int *)&strip_depth_bias = 0;
         VU1_addGSregister(GS_REG_FBA, 0);
     }
 }

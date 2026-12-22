@@ -37,7 +37,7 @@ LINKER_REMNANT("asm/overlays", func_L00_0024FEF8);
 
 /* Sets one of the capsules that a moby has for its collision: to a place in the level, with a radius and a height. This
    is how the moby of the hero gets their size in each frame. The units of the model are 1/1024 times the scale. */
-void set_moby_local_table_entry(Moby *moby, int number, void *pos, float radius, float height) {
+void set_moby_collision_capsule(Moby *moby, int number, void *pos, float radius, float height) {
     float matrix[16];
     float local[4];
     /* KEPT: collision is read as a pointer. */
@@ -92,7 +92,7 @@ void offset_moby_class_point_pairs(ClassModel *class, int du, int dv) {
 #define POSE_BUFFER_BYTES 5376 /* one for each slot */
 
 extern MobyAnimSlot moby_animation_slots[];
-extern char slot_buffers[];
+extern char moby_animation_pose_buffers[];
 
 /* Gives a moby an animation that plays only on some of its joints: list `joints` of its class. Returns the slot.
    BUG: when all six slots are used it takes the memory behind the last one. */
@@ -106,7 +106,7 @@ MobyAnimSlot *allocate_moby_animation_slot(Moby *moby, int joints) {
     slot->used = 1;
     slot->joints = joints;
     joints = (short)joints;
-    slot->pose = slot_buffers + i * POSE_BUFFER_BYTES;
+    slot->pose = moby_animation_pose_buffers + i * POSE_BUFFER_BYTES;
     slot->pclass = moby->pclass;
     /* The list: its length, a byte, joint_count, a byte, so many joints; and then what joint_list is. */
     list = ((unsigned char **)moby->pclass->retarget_table)[joints + 1];
@@ -306,14 +306,14 @@ void func_L00_00250478_r(FrameSlot *slot, int seq, int frame, FramePacket *out) 
 }
 #define KEPT_POSES 16
 
-extern char slot_table_values[]; /* the moby of each kept pose, 0 none */
+extern char kept_pose_owners[]; /* the moby of each kept pose, 0 none */
 
 /* The place where the kept pose of a moby goes, for a blend that starts between two frames: the first one that
    is free or its own. -1 when all are taken. */
 int SlotTable_Insert(int moby) {
     int i;
     for (i = 0; i < KEPT_POSES; i++) {
-        int *owner = (int *)(slot_table_values + i * 4);
+        int *owner = (int *)(kept_pose_owners + i * 4);
         if (*owner == 0 || *owner == moby) {
             *owner = moby;
             return i;
@@ -360,7 +360,7 @@ typedef struct EnvironmentSample {
     int red; /* 0x10 the colour of the light there, 0 to 255 */
     int green;
     int blue;
-    int light; /* 0x1C which of the lights from far away, as in Moby.spawn_frame */
+    int light; /* 0x1C which of the lights from far away, as in Moby.light */
     int reverb_depth; /* 0x20 */
     unsigned char reverb_type; /* 0x24 */
     unsigned char reverb_delay;
@@ -408,9 +408,9 @@ void apply_nearest_environment_sample(Moby *moby) {
     /* KEPT: the address is worked out again for each part. */
     offset = nearest * sizeof(EnvironmentSample);
     sample = (EnvironmentSample *)(offset + (int)environment_samples);
-    pack_render_command_fields(
-        (u64 *)moby, moby->ambient_color = (sample->blue << 16) + (sample->green << 8) + sample->red, 0, 0, 0);
-    *(int *)&moby->spawn_frame = ((EnvironmentSample *)(offset + (int)environment_samples))->light;
+    set_moby_light((u64 *)moby, moby->ambient_color = (sample->blue << 16) + (sample->green << 8) + sample->red, 0, 0,
+                   0);
+    *(int *)&moby->light = ((EnvironmentSample *)(offset + (int)environment_samples))->light;
     echo = (EnvironmentSample *)(offset + (int)environment_samples);
     if (echo->has_reverb != 0) {
         voices = &voice_pool;
@@ -443,7 +443,7 @@ void mission_set_done(int mission) {
     }
 }
 
-/* The light on a moby is in Moby.spawn_frame, 64 bits: from the lowest byte on two numbers of lights from far away
+/* The light on a moby is in Moby.light, 64 bits: from the lowest byte on two numbers of lights from far away
    (each has two lights), and how much of the second one, 0 to 255; and from bit 32 on red, green and blue of a colour
    that its own colour is multiplied with (128 changes nothing, assumed).
 
@@ -459,7 +459,8 @@ INCLUDE_ASM("asm/overlays", func_L00_002513C8);
 ASM_FUNC("asm/overlays", func_L00_002513F8);
 /* The same for a mix of two. */
 INCLUDE_ASM("asm/overlays", func_L00_00251438);
-/* jet_distance(moby, moby): how far it is between the bounds (Moby.bsphere) of two mobys; below 0 they touch. */
+/* moby_bounds_distance(moby, moby): how far it is between the bounds (Moby.bsphere) of two mobys, in units; below 0
+   they touch. */
 ASM_FUNC("asm/overlays", func_L00_00251468);
 /* MobyAnimAdvance(moby): moves the animation of a moby on by a frame, before its update. */
 ASM_FUNC("asm/overlays", func_L00_002514B8);

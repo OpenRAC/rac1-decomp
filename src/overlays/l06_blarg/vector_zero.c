@@ -4,5 +4,5 @@
 #include "include_asm.h"
 
 /* set_vec_to_origin_point(Vec4 *out): out = 0, 0, 0, 1. The force fields and the electric fences start the points of
-   their strands with it. clear_u64_value makes all four 0. */
+   their strands with it. clear_vector makes all four 0. */
 ASM_FUNC("asm/overlays", func_L06_002172B0);

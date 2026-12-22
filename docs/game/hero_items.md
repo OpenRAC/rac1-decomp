@@ -61,7 +61,7 @@ Four values of a slot are easy to mix up:
 
 `hero_switch_item(i)` runs each frame for each slot and looks at all that can change it. For slot 0:
 
-- **Square** takes the Wrench. The game does the same (`force_slot0_item8`) where items are not allowed.
+- **Square** takes the Wrench. The game does the same (`force_wrench`) where items are not allowed.
 - **Circle** takes the last weapon back.
 - **Triangle held** opens the selector: eight places (`quick_select_items`), picked with the right stick or the D-pad.
   Letting go sets `pending_item[0]`. It does not open while the Wrench flies, while a timed HUD shows, or where items

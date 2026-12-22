@@ -121,7 +121,12 @@ animations of Ratchet work the same way, with a queue (`queue_preview_animation`
   (`update_goodies_list`).
 - Challenge mode: `start_challenge_mode` starts a new game, but keeps weapons, gold weapons, ammo,
   bolts, gold bolts, quick select, vendor stock, skill points, cheats, goodies and health.
-- The clock of the save counts in 1/60 of a second at both 50 and 60 Hz (`count_play_time`).
+- The clock of the save counts in 1/60 of a second (`count_play_time`). At 50 Hz it runs about four percent fast: the
+  step that makes up for the missing frames comes every 40 frames and not every 50.
+- 50 or 60 Hz: a game whose disc says PAL (`SYSTEM.CNF`) starts at 50 Hz, and the options of the title screen have an
+  entry to change to 60 Hz (`title_options_items_with_video`, then `FREEZE_VIDEO_MODE`). The game asks first, tries
+  60 Hz and goes back to 50 after ten seconds without an answer. The choice is not in the save (`mc_gamedata`), so each start is at
+  50 Hz again. On an NTSC disc the entry is missing.
 - Codes: hold exactly L1 and R2 and press 20 buttons (`process_unlock_code_input` in `pause_menu.c`).
 - A question with yes and no: Circle is yes, Triangle no. In Japan Cross is yes too.
 
@@ -146,7 +151,7 @@ Two layers:
 | `_UNFORMATTED`, `_ASK_FORMAT`, `_START_FORMAT`, `_FORMATTING` | only when the player wants to save: asks, then formats |
 | `_FORMATTED`, `_LOOK_FOR_SAVE`, `_LOOKING` | looks for the save file |
 | `_NO_SAVE`, `_ASK_CREATE`, `_START_CREATE`, `_CREATING` | asks to make a save file; `_FULL` when there is less than 350 KB |
-| `_HAS_SAVE` | waits until the file is known to be of this game |
+| `_HAS_SAVE` | waits until the player has saved or loaded once |
 | `_READY` | all is well; goes on from here to `_AUTO_SAVING` or `_REMOVED` |
 | `_FORMAT_FAILED`, `_CREATE_FAILED`, `_LOAD_FAILED`, `_SAVE_FAILED` | shows the message, then starts again |
 | `_BEGIN_UNFORMATTED`, `_BEGIN_NO_SAVE` | the same questions at the start of the game: play on without saving |
@@ -245,7 +250,7 @@ draws a line, not a rectangle; `append_screen_rect_packet` draws the rectangle.
 A moby with something to say calls `Npc_TryStartDialog` in each frame. A talk is a list of steps (`DialogStep`): a help
 text, a scene or a movie, what the hero must have for it (bolts, an item, gold bolts), and which step comes then. The
 text shows while the hero is near and the two look at each other, and Triangle starts the scene. In the US and in PAL
-v1.00 it is enough to be near for the text. How far a talk is, is kept in `level_object_states`, together with the
+v1.00 it is enough to be near for the text. How far a talk is, is kept in `global_map_points`, together with the
 places of missions.
 
 ## The debug menu

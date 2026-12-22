@@ -129,7 +129,8 @@ typedef struct TexturePlace {
     s16 mipmap; /* its first smaller copy */
 } TexturePlace;
 
-/* The same in the file of a level. */
+/* A row for an EffectTexture in the file of a level: places in bytes and real sizes. relocate_sky_definition makes the
+   short row from it. */
 typedef struct TextureRow {
     s32 palette; /* 0x00 in bytes */
     s32 image;

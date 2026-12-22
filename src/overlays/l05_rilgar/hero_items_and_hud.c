@@ -29,6 +29,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l05_rilgar/hero_idle_and_items.h"
@@ -60,14 +61,14 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float rilgar_hero_fall_state_height MACRO_ADDR;
-extern int item_selector_hud_open_blocker MACRO_ADDR;
-extern int landing_run_entry_animation_frame MACRO_ADDR;
-extern int rilgar_hero_double_tap_timer SDATA(rilgar_hero_double_tap_timer);
+extern float rilgar_death_height MACRO_ADDR;
+extern int rilgar_shown_help_message MACRO_ADDR;
+extern int rilgar_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int rilgar_hero_hover_end_tap_timer SDATA(rilgar_hero_hover_end_tap_timer);
 
-extern int rilgar_hero_state_1e_clear_word;
+extern int rilgar_render_setup_packet_default;
 extern struct HeroEase rilgar_hero_joint_eases[];
-extern HeroIdleFidget l05_idle_fidget_entries[];
+extern HeroIdleFidget rilgar_idle_fidgets[];
 extern ItemDef rilgar_item_defs[];
 extern HeroAttack rilgar_attack_records[];
 extern HeroSpeedStep rilgar_hero_speed_steps[];
@@ -77,37 +78,37 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL05_UpdateStateTransitions(void) {
+void l05_hero_update_transitions(void) {
 #define HERO_LEVEL 5
 #include "overlays/shared/hero_features.h"
 #define HeroEnterMoveState l05_HeroEnterMoveState
 #define attack_records rilgar_attack_records
-#define camera_yaw rilgar_player_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define camera_yaw rilgar_camera_yaw
+#define play_hero_footstep l01_play_hero_footstep
 #define hero_check_damage l01_hero_check_damage
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases rilgar_hero_joint_eases
-#define hero_run_step_start_frames_1 landing_run_entry_animation_frame
+#define hero_run_step_start_frames_1 rilgar_hero_run_step_start_frames_1
 #define hero_speed_steps rilgar_hero_speed_steps
 #define hero_switch_item l05_hero_switch_item
-#define idle_fidgets l05_idle_fidget_entries
+#define idle_fidgets rilgar_idle_fidgets
 #define item_defs rilgar_item_defs
-#define level_render_setup_packet_default rilgar_hero_state_1e_clear_word
+#define level_render_setup_packet_default rilgar_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l05_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible item_selector_hud_open_blocker
+#define shown_help_message rilgar_shown_help_message
 #define try_enter_hero_water_state l05_try_enter_hero_water_state
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer rilgar_hero_double_tap_timer
-#define veldin1_hero_fall_state_height rilgar_hero_fall_state_height
+#define hero_hover_end_tap_timer rilgar_hero_hover_end_tap_timer
+#define level_death_height rilgar_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef hero_check_damage
 #undef hero_idle_sequence
 #undef hero_joint_eases
@@ -120,17 +121,18 @@ void HeroL05_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef try_enter_hero_water_state
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Rilgar sky shells and particles on level 5, then restores the GS draw registers. */
-void DrawSkyRilgar(void) {
+/* Draws the sky of Rilgar: a shell, the stars, and a shell that turns. Another level number would draw plain
+   shells. Then it sets the depth and alpha tests for what comes after the sky. */
+void l05_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_RILGAR) {
         draw_sky_shells_with_particles_and_modulo_50000_rotation();

@@ -139,9 +139,9 @@ Level code reaches the small data 0x40 below the executable: `D_0015F08C` (exe) 
 `func_001EC270` (`Camera_runSetupToNewCam`, calls a type's `activate` hook) and `func_001EC780` (`Camera_Exit`, calls
 its `exit` hook) differ only in the hook offset (+0x08 / +0x10), so the overlay catalogue fingerprints them as one
 function: `config/overlays/functions.tsv` gives `func_001EC270` two places per level (level 00: 0x1EB848 and
-0x1EBD58). The first call in `UpdateAllCamerasLvl` is written `Camera_runSetupToNewCam(best)` but its `jal` goes to
-0x1EBD58, the `exit` wrapper, like the executable's `Camera_Exit(cur)`. The C is byte-exact either way; read the level
-copy's calls through those two places, not through the name.
+0x1EBD58). The first call in `UpdateAllCamerasLvl` goes to 0x1EBD58, the `exit` wrapper, like the executable's
+`Camera_Exit(cur)`. The C says so with the alias `Camera_ExitLvl`; both names are one symbol, and the bytes are the same
+either way ([twins](../build/overlays.md#twins-under-one-symbol)).
 
 ## 2. Memory map
 
@@ -258,7 +258,7 @@ orbit; 2 orbits around the hero), `next_kind` (what the switch asked for), then 
   `from_rot`, `from_pos`, `pos`, `rot`. `step_camera_blend` eases position and slerps rotation from `from_*` to the
   target camera, advancing `*_t` by `*_rate` times D_0015EE60 (frame scale).
 - `orbit` (+0x70, `CamBlendOrbit`): `yaw`, `pitch`, `dist`, `frames_left`, `inv_frames`, `frames`, the axes `fwd` and
-  `up`, `rot`, `pos`, `saved_rot`. `advance_alternate_camera_transition` steps yaw/pitch/distance toward the target
+  `up`, `rot`, `pos`, `saved_rot`. `step_camera_orbit_blend` steps yaw/pitch/distance toward the target
   and rebuilds the basis.
 
 ## 4. The functions
@@ -277,13 +277,13 @@ lists the level copy.
 | 0x1EC5B8 | `Camera_ActivationCheckPriority` | whether a camera should take over (type `check`, then the activation rule) | `UpdateAllCameras`, `UpdateAllCamerasLvl` | slots, defs, hero |
 | 0x1EC780 | `Camera_Exit` | calls the type's `exit` | `UpdateAllCameras` | types |
 | 0x1EC7C8 | `UpdateAllCameras` | `exit` hook, scan of the 48 slots, switch, `update` hook, `prev_pos`, post-update queue | `update_camera` (level: `UpdateAllCamerasLvl`) | slots |
-| 0x1EC8D8 | `compute_camera_angles` | yaw, pitch and distance of a point in a frame | the capture functions and `advance_alternate_camera_transition` | |
+| 0x1EC8D8 | `compute_camera_angles` | yaw, pitch and distance of a point in a frame | the capture functions and `step_camera_orbit_blend` | |
 | 0x1ECAB8 | `capture_camera_orientation` | hero moby axes into `blend.orbit` and its angles | `start_camera_blend` (level: `Camera_CaptureHeroRelativeView`) | blend.orbit |
 | 0x1ECB98 | `save_camera_vectors` | lerp pos/rot into orbit pos/saved_rot (kind 0 only) | `start_camera_blend`, `Camera_CaptureTransform` | blend |
 | 0x1ECC10 | `restore_camera_vectors` | orbit pos/saved_rot back into lerp (kind set only) | the same | blend |
 | 0x1ECC48 | `start_camera_blend` | captures the blend source from the previous camera and starts the blend (phase 3) | `update_camera` (level: `Camera_CaptureTransform`) | blend |
 | 0x1ECEA0 | `step_camera_blend` | one lerp step; 1 when done | `update_camera_blend` | blend.lerp, pos, matrix |
-| 0x1ED080 | `advance_alternate_camera_transition` | one orbit step; 1 when done | `update_camera_blend` | blend.orbit, pos, matrix |
+| 0x1ED080 | `step_camera_orbit_blend` | one orbit step; 1 when done | `update_camera_blend` | blend.orbit, pos, matrix |
 | 0x1ED658 | `update_camera_blend` | steps the running blend, ends it | `update_camera`, level frame | blend |
 | 0x1ED708 | `apply_camera_shake` | one shake channel into `gCamera.pos` | `update_camera`, level frame | shake, pos |
 | 0x1ED818 | `update_camera_tracking_state` | `gCamera.follow` from the hero | `update_camera`, level frame, `init_camera_system` | follow |

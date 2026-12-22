@@ -73,7 +73,7 @@ enum McRpc {
     MC_RPC_INIT = 254
 };
 
-/* sceMcInit: makes the semaphore, ends a command that is still running, and connects to the memory card server
+/* sceMcInit: makes the semaphore, waits for a command that is still running, and connects to the memory card server
    (MC_SERVER), trying again until it answers. A failed bind prints a message and hangs. Then asks for the versions of
    the two IOP modules (MC_RPC_INIT) and gives up the server when they are too old. */
 int sce_mc_init(void) {
@@ -305,7 +305,7 @@ struct McWriteReq {
     int slot;
     int size;
     int offset;
-    unsigned int origin;
+    unsigned int origin; /* a write: how many bytes are in data */
     int buffer;
     int reserved_1c;
     unsigned char data[16];
@@ -584,12 +584,12 @@ int sce_mc_unformat(int port, int slot) {
     return r;
 }
 
-extern struct SifRpcClient RpcQueueData;
+extern struct SifRpcClient dbc_rpc_client;
 extern int RpcReceiveData;
 
 /* sceDbcGetModVersion: the version of the DBC module on the IOP. */
 int sce_dbc_get_mod_version(void) {
-    sif_call_rpc(&RpcQueueData, DBC_RPC_GET_MOD_VERSION, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+    sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_MOD_VERSION, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
                  DBC_BUFFER_SIZE, 0, 0);
     return RpcReceiveData;
 }
@@ -614,11 +614,11 @@ int sce_dbc_init(void) {
 
     sceSifInitRpc(0);
     for (;;) {
-        if (sceSifBindRpc(&RpcQueueData, DBC_SERVER, 0) < 0) {
+        if (sceSifBindRpc(&dbc_rpc_client, DBC_SERVER, 0) < 0) {
             debug_print_stub(dbc_rpc_bind_failure_message);
             libc_exit(-1);
         }
-        if (RpcQueueData.server != 0) {
+        if (dbc_rpc_client.server != 0) {
             break;
         }
         i = 0x10000;
@@ -659,7 +659,8 @@ int sceDbcSetWorkAddr(int address) {
     int *buf = &RpcReceiveData;
 
     buf[1] = address;
-    if (sif_call_rpc(&RpcQueueData, DBC_RPC_SET_WORK_ADDR, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) >= 0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_SET_WORK_ADDR, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) >=
+        0) {
         return RpcReceiveData;
     } else {
         debug_print_stub(dbc_set_work_address_rpc_error_message);
@@ -689,7 +690,7 @@ int sceDbcCreateSocket(void *socket, int data_a, int data_b) {
     for (i = 0; i < 0x10; i++) {
         namedst[i] = namesrc[i];
     }
-    if (sif_call_rpc(&RpcQueueData, DBC_RPC_CREATE_SOCKET, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_CREATE_SOCKET, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
                      DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(socket_create_rpc_error_message);
         return 0;
@@ -703,22 +704,22 @@ extern int enable_interrupts_i(void) __asm__("func_0011D9A8");
 extern char dbc_get_dep_number_rpc_error_message[];
 
 /*
- * sceDbcGetDepNumber: the number of the device at PORT. Copies the link states that the IOP wrote, with interrupts off;
- * -12 when the port is not linked. Otherwise asks the IOP; 0 when the call fails.
+ * sceDbcGetDepNumber: the number of the device at SOCKET. Copies the link states that the IOP wrote, with interrupts
+ * off; -12 when it is not linked. Otherwise asks the IOP; 0 when the call fails.
  */
-int sceDbcGetDepNumber(int port) {
+int sceDbcGetDepNumber(int socket) {
     int *buf;
 
     sync_dcache_range(dbc_work_area, dbc_work_area + 0x80);
     disable_interrupts();
     memcpy(dbc_port_link_states, dbc_work_area, 0x40);
     enable_interrupts_i();
-    if (dbc_port_link_states[port] != 1) {
+    if (dbc_port_link_states[socket] != 1) {
         return -0xC;
     }
     buf = &RpcReceiveData;
-    buf[0] = port;
-    if (sif_call_rpc(&RpcQueueData, DBC_RPC_GET_DEP_NUMBER, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
+    buf[0] = socket;
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_GET_DEP_NUMBER, 0, &RpcReceiveData, DBC_BUFFER_SIZE, &RpcReceiveData,
                      DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(dbc_get_dep_number_rpc_error_message);
         return 0;
@@ -741,7 +742,7 @@ int sceDbcReceiveData(int socket, int command, int *size, char *data) {
     buf[0] = socket;
     buf[1] = command;
     buf[2] = *size;
-    if (sif_call_rpc(&RpcQueueData, DBC_RPC_RECEIVE_DATA, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) < 0) {
+    if (sif_call_rpc(&dbc_rpc_client, DBC_RPC_RECEIVE_DATA, 0, buf, DBC_BUFFER_SIZE, buf, DBC_BUFFER_SIZE, 0, 0) < 0) {
         debug_print_stub(dbc_receive_rpc_error_message);
         return 0;
     }
@@ -855,8 +856,8 @@ extern int sce_pad2_link_driver(int);
 extern int sce_pad2_set_button_order(unsigned char *, int *);
 extern void *libc_memcpy(void *, void *, int);
 
-/* scePad2Read: copies the controller's newest data to DST (buttons, sticks, pressures) after putting it in the usual
-   order. Returns its length, or -1 when the controller is not linked. */
+/* scePad2Read: copies the controller's newest data to DST (buttons, sticks, pressures) as it is, and works out
+   from the mask behind it where each button is. Returns its length, or -1 when the controller is not linked. */
 int scePad2Read(int id, void *dst) {
     Pad2Data *data;
 
@@ -897,13 +898,13 @@ typedef union {
 
 /* scePad2GetButtonProfile: which buttons the controller has, as a mask of 40 bits in PROFILE. Links the controller when
    that has not happened, and works out from the mask where each button is in the data that scePad2Read gets. */
-int sce_pad2_get_button_profile(int port, void *profile) {
+int sce_pad2_get_button_profile(int socket, void *profile) {
     McCmd cmd;
     int result;
     int r;
 
-    if (pad2_sockets[port].is_linked == 0) {
-        if (sce_pad2_link_driver(port) < 0) {
+    if (pad2_sockets[socket].is_linked == 0) {
+        if (sce_pad2_link_driver(socket) < 0) {
             return -1;
         }
     }
@@ -911,11 +912,11 @@ int sce_pad2_get_button_profile(int port, void *profile) {
     cmd.b.f1 = 3;
     cmd.b.f2 = 2;
     cmd.b.f3 = 1;
-    r = sceDbcReceiveData(port, cmd.i, &result, profile);
+    r = sceDbcReceiveData(socket, cmd.i, &result, profile);
     if (r < 0) {
         return r;
     }
-    sce_pad2_set_button_order(profile, (int *)pad2_sockets[port].buttons);
+    sce_pad2_set_button_order(profile, (int *)pad2_sockets[socket].buttons);
     return result;
 }
 
@@ -928,26 +929,26 @@ typedef struct {
     int result;
 } Pad2Buf;
 
-/* scePad2GetState: the state of the controller at PORT, 0 when it is not linked. Takes it from the newest data of the
+/* scePad2GetState: the state of the controller of SOCKET, 0 when it is not linked. Takes it from the newest data of the
    IOP when something has arrived since the last call, and asks the controller otherwise. */
-int sce_pad2_get_state(int port) {
+int sce_pad2_get_state(int socket) {
     Pad2Buf buf;
     Pad2Data *side;
     McCmd cmd;
 
-    if (pad2_sockets[port].is_linked == 0) {
-        if (sce_pad2_link_driver(port) < 0) {
+    if (pad2_sockets[socket].is_linked == 0) {
+        if (sce_pad2_link_driver(socket) < 0) {
             return 0;
         }
     }
-    if (sce_pad2_check_dma(port) != 0) {
-        side = sce_pad2_get_side(port);
+    if (sce_pad2_check_dma(socket) != 0) {
+        side = sce_pad2_get_side(socket);
         if (side->is_linked != 0) {
             buf.state = side->state;
-        } else if (sce_pad2_link_driver(port) >= 0) {
+        } else if (sce_pad2_link_driver(socket) >= 0) {
             buf.state = side->state;
         } else {
-            pad2_sockets[port].is_linked = 0;
+            pad2_sockets[socket].is_linked = 0;
             return 0;
         }
         return buf.state;
@@ -956,7 +957,7 @@ int sce_pad2_get_state(int port) {
     cmd.b.f1 = 2;
     cmd.b.f2 = 1;
     cmd.b.f3 = 1;
-    if (sceDbcReceiveData(port, cmd.i, &buf.result, (char *)&buf) < 0) {
+    if (sceDbcReceiveData(socket, cmd.i, &buf.result, (char *)&buf) < 0) {
         return 0;
     }
     return buf.state;

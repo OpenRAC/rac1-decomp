@@ -35,7 +35,7 @@ float eudora_zero_vector[] DATA_SECTION(D_L04_0015F660) = {
 
 u32 eudora_game_mode[30] DATA_SECTION(D_L04_0015F6A8) = {0};
 
-u32 dialogue_message_duration_frames[] DATA_SECTION(D_L04_0015F720) = {
+u32 eudora_banner_frames_left[] DATA_SECTION(D_L04_0015F720) = {
 #include "data_inc/l04/D_L04_0015F720.inc"
 };
 
@@ -199,11 +199,11 @@ u32 D_L04_00160040[6] DATA_SECTION(D_L04_00160040) = {0};
 
 u32 eudora_mobys[3] DATA_SECTION(D_L04_00160058) = {0};
 
-u32 eudora_moby_list[] DATA_SECTION(D_L04_00160064) = {
+u32 eudora_updated_mobys[] DATA_SECTION(D_L04_00160064) = {
 #include "data_inc/l04/D_L04_00160064.inc"
 };
 
-u32 l04_cuboids[] DATA_SECTION(D_L04_0016016C) = {
+u32 eudora_cuboids[] DATA_SECTION(D_L04_0016016C) = {
 #include "data_inc/l04/D_L04_0016016C.inc"
 };
 

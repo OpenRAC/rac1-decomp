@@ -468,8 +468,8 @@ enum HoverFighterState {
     HOVER_FIGHTER_WAITS = 2,
     HOVER_FIGHTER_STATE_3 = 3,
     HOVER_FIGHTER_ATTACKS = 4,
-    HOVER_FIGHTER_HIDES = 5, /* until the target is near */
-    HOVER_FIGHTER_COMES = 6, /* flies to the place it attacks from */
+    HOVER_FIGHTER_HIDES = 5, /* until the target is near; nothing here makes it invisible */
+    HOVER_FIGHTER_COMES = 6, /* on its way to the place it attacks from; see the BUG there */
     HOVER_FIGHTER_IS_HURT = 7,
     HOVER_FIGHTER_EXPLODES = 8
 };
@@ -585,6 +585,8 @@ void hover_fighter_update(Moby *m) {
             ApproachWithVelocity_v(&zero, distance, &vars->speed, g_frame_time_sq * 10.0f, g_frame_time_sq * 10.0f,
                                    g_frame_time * 20.0f);
             vec_scale_to_length(pos, pos, vars->speed);
+            /* BUG: update_hovering_rocket_attacker_common puts x and y back to `home` each frame, so it only goes up or
+               down here. It never arrives at a place that is more than about a metre to the side of its home. */
             FastVecAdd(moby_pos, moby_pos, pos);
             if (!(distance < 0.1f)) {
                 return;
@@ -729,7 +731,7 @@ void hover_fighter_update(Moby *m) {
                     return;
             }
         case HOVER_FIGHTER_EXPLODES:
-            clear_u64_value(pos);
+            clear_vector(pos);
             spawn_explosion(moby, pos, &moby->pos, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 2, 15.0f, 1, 1, -1,
                             0);
             if (vars->right_rocket) {
@@ -920,13 +922,13 @@ typedef struct EscortVars {
     Vec4A start_pos; /* 0x90 only written */
     s32 path; /* 0xA0 in gemlik_paths, -1 none */
     s32 shot_timer; /* 0xA4 */
-    s32 unseen_frames; /* 0xA8 counted while it fires out of the picture; it stops at once then, not after 20 */
+    s32 unseen_frames; /* 0xA8 counted while it fights out of the picture; it stops firing at once then, not after 20 */
     f32 aim_spread; /* 0xAC 1 when it starts to fire, then less: how far beside the target it aims */
     f32 aim_angle; /* 0xB0 */
     s16 point; /* 0xB4 of its path: the one it flies to */
     s16 last_point; /* 0xB6 the one it comes from */
     s32 timer; /* 0xB8 of the EscortStep */
-    s32 starfighter; /* 0xBC in level_mobys, -1 none */
+    s32 starfighter; /* 0xBC in umbris_mobys, -1 none */
     u8 pad_C0[12];
     f32 speed; /* 0xCC per frame */
     s8 direction; /* 0xD0 1 or -1: which way it goes along its path */
@@ -1090,7 +1092,7 @@ void predict_hero_vehicle_position(void *out, float frames) {
         FastVecAdd(out, out, &hero->ship_moby->pos);
     }
 }
-extern Moby *gemlik_mobys MACRO_ADDR; /* level_mobys */
+extern Moby *gemlik_mobys MACRO_ADDR; /* umbris_mobys */
 
 /* Chooses which way an escort goes along its path and how fast, then moves it. It wants to be at a point of the path
    that is 30 m or more from the middle between the starfighter and the jet (or from what is there of the two), and
@@ -1228,8 +1230,8 @@ extern float gemlik_draw_frame_load MACRO_ADDR;
 #define STARFIGHTER_OF(vars) (&gemlik_mobys[(vars)->starfighter])
 
 /* An escort. When the starfighter puts up its shield, it comes from the point of its path nearest to 40 m behind the
-   camera and follows the fight. While the jet is within 110 m and in the picture it fires, for up to 10 seconds, at
-   where the jet will be, first beside it and then nearer and nearer. Shot down, it drops health (6 of 10), ammo (1
+   camera and follows the fight. While it is in the picture and the jet within 110 m it fires, for up to 10 seconds,
+   at where the jet will be, first beside it and then nearer and nearer. Shot down, it drops health (6 of 10), ammo (1
    of 10) or nothing, and takes one from StarfighterVars.fighters_left. */
 void blarg_space_fighter_update(Moby *moby) {
     EscortVars *vars;
@@ -1498,7 +1500,7 @@ enum TurningDoorState {
 typedef struct TurningDoorVars {
     Vec3f rest_rot; /* 0x00 */
     f32 done; /* 0x0C 0 at rest, 1 turned */
-    s32 other; /* 0x10 the moby it watches, in level_mobys; without one it turns at once */
+    s32 other; /* 0x10 the moby it watches, in umbris_mobys; without one it turns at once */
     s32 turn_state; /* 0x14 the Moby.state of that one at which it turns */
     s32 return_state; /* 0x18 and at which it turns back */
     f32 turn_degrees[3]; /* 0x1C how far it turns, about x, y and z */
@@ -1512,7 +1514,7 @@ typedef struct TurningDoorVars {
 
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern unsigned char help_stats_base[];
-extern Moby *gemlik_moby_array_start_r __asm__("D_L13_00160058") MACRO_ADDR; /* level_mobys */
+extern Moby *gemlik_mobys_r __asm__("D_L13_00160058") MACRO_ADDR; /* umbris_mobys */
 
 /* The two halves of these doors turn by themselves: they watch another moby, and open in the state turn_state and shut
    in return_state. When the mission of a door is done, it watches nothing and stays open.
@@ -1538,8 +1540,8 @@ void turning_door_update(Moby *m) {
             }
             break;
         case DOOR_RESTS:
-            if (vars->other != -1 && (other = &gemlik_moby_array_start_r[vars->other]) != 0 &&
-                other->state != MOBY_FREE && other->state != MOBY_DELETED && other->state != vars->turn_state) {
+            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+                other->state != MOBY_DELETED && other->state != vars->turn_state) {
                 return;
             }
             if (vars->start_sound != -1) {
@@ -1549,8 +1551,8 @@ void turning_door_update(Moby *m) {
             moby->state = DOOR_TURNS;
             break;
         case DOOR_TURNS:
-            if (vars->other != -1 && (other = &gemlik_moby_array_start_r[vars->other]) != 0 &&
-                other->state != MOBY_FREE && other->state != MOBY_DELETED && other->state == vars->return_state) {
+            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+                other->state != MOBY_DELETED && other->state == vars->return_state) {
                 if (vars->start_sound != -1) {
                     Moby_PlaySound(vars->start_sound, 0, (int)moby);
                 }
@@ -1577,8 +1579,8 @@ void turning_door_update(Moby *m) {
             }
             break;
         case DOOR_IS_TURNED:
-            if (vars->other != -1 && (other = &gemlik_moby_array_start_r[vars->other]) != 0 &&
-                other->state != MOBY_FREE && other->state != MOBY_DELETED && other->state == vars->return_state) {
+            if (vars->other != -1 && (other = &gemlik_mobys_r[vars->other]) != 0 && other->state != MOBY_FREE &&
+                other->state != MOBY_DELETED && other->state == vars->return_state) {
                 vars->done = 1.0f;
                 if (vars->start_sound != -1) {
                     Moby_PlaySound(vars->start_sound, 0, (int)moby);
@@ -1587,8 +1589,8 @@ void turning_door_update(Moby *m) {
             }
             break;
         case DOOR_TURNS_BACK:
-            if (vars->other == -1 || (other = &gemlik_moby_array_start_r[vars->other]) == 0 ||
-                other->state == MOBY_FREE || other->state == MOBY_DELETED || other->state == vars->turn_state) {
+            if (vars->other == -1 || (other = &gemlik_mobys_r[vars->other]) == 0 || other->state == MOBY_FREE ||
+                other->state == MOBY_DELETED || other->state == vars->turn_state) {
                 if (vars->start_sound != -1) {
                     Moby_PlaySound(vars->start_sound, 0, (int)moby);
                 }
@@ -1630,7 +1632,7 @@ typedef struct ForcefieldTowerVars {
     MobyTargetInfo info; /* 0x20 */
     ColorFade color_fade; /* 0x60 */
     s32 sound; /* 0x70 -1 none */
-    s32 fallen_flag; /* 0x74 in linked_state_flags: 1 when it has fallen, -1 none */
+    s32 fallen_flag; /* 0x74 in gemlik_map_filter_unlocked_flags: 1 when it has fallen, -1 none */
 } ForcefieldTowerVars;
 
 typedef struct DebrisColors {
@@ -1640,7 +1642,8 @@ typedef struct DebrisColors {
 extern float gemlik_zero_vec[] MACRO_ADDR;
 extern DebrisColors forcefield_tower_debris_start_colors;
 extern DebrisColors forcefield_tower_debris_end_colors;
-extern void PartType11Spawn_v(void *, void *, int, int, int, int, int, float, int, float) __asm__("func_L00_0026B890");
+extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, float, int,
+                                  float) __asm__("func_L00_0026B890");
 
 /* The burst at a place of the falling tower: a few glints and eight pieces; with `fire`, also flames and glows,
    fewer of them near to the camera. */
@@ -1711,7 +1714,7 @@ void emit_forcefield_tower_destruction_effects(Moby *moby, void *at, int fire) {
         return;
     }
     FastVecSub(piece_pos, gemlik_camera_pos, place_r);
-    clear_u64_value(way);
+    clear_vector(way);
     distance = FastVecLength(piece_pos);
     count = (distance < 8.0f) ? truncate_float_to_s32(distance) + 2 : 10;
     slower = (distance < 7.0f) ? 7.0f - distance : 0.0f;
@@ -1735,7 +1738,8 @@ void emit_forcefield_tower_destruction_effects(Moby *moby, void *at, int fire) {
             low_2 = scale_ticks(25);
             high_2 = scale_ticks(30);
             fade_out = random_int_between(low_2, high_2);
-            PartType11Spawn_v(place_r, way, *start_color, *end_color, fade_in, fade_out, 0, 1200000.0f, 0, flame_speed);
+            spawn_fire_particle_v(place_r, way, *start_color, *end_color, fade_in, fade_out, 0, 1200000.0f, 0,
+                                  flame_speed);
         } while (j != 0);
     }
     if (gemlik_cpu_frame_load < 0.95f) {
@@ -1810,7 +1814,7 @@ void process_forcefield_tower_damage(Moby *moby, ForcefieldTowerVars *vars, floa
                     SetDeathBits(moby, 0, -1);
                     vars->color_fade.color[0] = 120;
                     StartColorFade(moby, &vars->color_fade);
-                    moby_point_position(moby, 0, up);
+                    moby_point_position(moby, 0, up); /* now a place: that of the explosion */
                     spawn_explosion(moby, velocity, up, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 0.0f, 1.0f, 1, 20.0f, 1, 1,
                                     -1, 0);
                     if (moby->next_seq != 1) {
@@ -1837,7 +1841,7 @@ void process_forcefield_tower_damage(Moby *moby, ForcefieldTowerVars *vars, floa
 end:
     StepColorFade(moby, &vars->color_fade);
 }
-extern int linked_state_flags[];
+extern int gemlik_map_filter_unlocked_flags[];
 
 /* The size of the invisible moby on top of the tower that takes hits for it. PAL v2.00 made it a little larger. */
 #if defined(VERSION_US) || defined(VERSION_PAL_V1)
@@ -1872,7 +1876,7 @@ void forcefield_tower_update(Moby *moby) {
             killed = *(int *)(level_moby_killed + ((short)save_id >> 5) * 4 + (level << 8));
             if ((killed >> (save_id & 0x1F)) & 1) {
                 if (vars->fallen_flag != -1) {
-                    linked_state_flags[vars->fallen_flag] = 1;
+                    gemlik_map_filter_unlocked_flags[vars->fallen_flag] = 1;
                 }
                 DeleteMoby(moby);
             } else {
@@ -1887,7 +1891,7 @@ void forcefield_tower_update(Moby *moby) {
             int flag = vars->fallen_flag;
             int visible;
             if (flag != -1) {
-                linked_state_flags[flag] = 0;
+                gemlik_map_filter_unlocked_flags[flag] = 0;
             }
             if (vars->sound == -1 || !voice_is_playing(moby, vars->sound)) {
                 if (vars->sound == -1) {
@@ -1963,7 +1967,7 @@ void forcefield_tower_update(Moby *moby) {
                     emit_forcefield_tower_destruction_effects(moby, burst, 1);
                 } while (i >= 0);
                 if (vars->fallen_flag != -1) {
-                    linked_state_flags[vars->fallen_flag] = 1;
+                    gemlik_map_filter_unlocked_flags[vars->fallen_flag] = 1;
                 }
                 DeleteMoby(moby);
             }
@@ -2050,11 +2054,11 @@ Moby *spawn_asteroid_fragment(Moby *owner, void *pos, void *velocity, int pieces
     }
     return moby;
 }
-extern char gemlik_reference_axis[] MACRO_ADDR; /* straight up */
+extern char gemlik_up_axis[] MACRO_ADDR; /* straight up */
 
 /* Breaks an asteroid; `size` is its scale as a part of the normal one. Within 20 m of the hero the explosion hurts.
-   Pieces break off, each a quarter to three quarters of what is left, until it cannot break any more or is a fifth of
-   its normal size; if it could not break at all, it goes away.
+   One or two pieces break off, each a quarter to three quarters of what is left; no second one when it cannot break any
+   more or is down to a fifth of its normal size. If it could not break at all, it goes away.
    BUG: the loop asks for a new random number of pieces, 1 or 2, before each one. */
 void process_asteroid_hit(Moby *moby, AsteroidVars *vars, float size) {
     float velocity[4];
@@ -2068,7 +2072,7 @@ void process_asteroid_hit(Moby *moby, AsteroidVars *vars, float size) {
     }
     Moby_PlaySound(0, 0, (int)moby);
     if (vars->cooldown == 0) {
-        spawn_explosion(moby, gemlik_reference_axis, 0, radius, damage, truncate_float_to_s32(size * 10.0f),
+        spawn_explosion(moby, gemlik_up_axis, 0, radius, damage, truncate_float_to_s32(size * 10.0f),
                         truncate_float_to_s32(size * 3.0f), truncate_float_to_s32(size * 16.0f), size * 4.0f,
                         size + size, 9.0f, 1.0f, -1, size * 15.0f, 0, 1, -1, 0);
     }
@@ -2610,9 +2614,9 @@ int queue_starfighter_voice_line(void *unused, StarfighterVars *vars, int base, 
 #define PART_ENGINES 6
 extern int
     l13_starfighter_attachment_slot_indices_by_command[]; /* the part that goes at the end of each stage, from 1 */
-extern int joint_effect_gate_slot_indices[]; /* the part that each of the PART_ENGINES is on, 10: the body */
-extern int gated_effect_joint_indices[]; /* and its joint */
-extern int randomized_effect_joint_indices[]; /* the joints of the other jets, up to -1 */
+extern int starfighter_engine_part_slots[]; /* the part that each of the PART_ENGINES is on, 10: the body */
+extern int starfighter_engine_joints[]; /* and its joint */
+extern int starfighter_other_jet_joints[]; /* the joints of the other jets, up to -1 */
 
 /* The jets of sparks from the parts that the starfighter still has. The part that is to go next has fewer.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -2622,19 +2626,19 @@ void emit_gated_moby_joint_effects(Moby *moby, StarfighterVars *vars) {
     float pos[4];
     int i;
     for (i = 0; i < PART_ENGINES; i++) {
-        if (vars->parts[joint_effect_gate_slot_indices[i]] != 0) {
+        if (vars->parts[starfighter_engine_part_slots[i]] != 0) {
             float size;
             int life, spark;
             no_velocity = 0;
             size = moby->scale / (moby->pclass->scale * STARFIGHTER_MODEL_SCALE);
-            moby_point_position(moby, gated_effect_joint_indices[i], pos);
+            moby_point_position(moby, starfighter_engine_joints[i], pos);
             if (gemlik_frame_count_r & 1) {
                 life = scale_ticks(random_int_between(15, 20));
                 spawn_growing_spark_particle(pos, &no_velocity, 0xCF0000FF, 0x0000CF, life,
                                              truncate_float_to_s32(size * 350.0f), -100, 1);
             } else if (moby->command == STAGE_ARRIVAL ||
                        l13_starfighter_attachment_slot_indices_by_command[moby->command - 1] !=
-                           joint_effect_gate_slot_indices[i] ||
+                           starfighter_engine_part_slots[i] ||
                        random_integer_below(9) == 0) {
                 life = scale_ticks(random_int_between(15, 22));
                 spawn_growing_spark_particle(pos, &no_velocity, 0x6000FFFF, 0x000080, life,
@@ -2652,14 +2656,14 @@ void emit_randomized_moby_joint_effects(Moby *moby) {
     Quad no_velocity;
     float pos[4];
     int i;
-    for (i = 0; randomized_effect_joint_indices[i] != -1; i++) {
+    for (i = 0; starfighter_other_jet_joints[i] != -1; i++) {
         float size;
         int life, spark;
         Quad *velocity = &no_velocity;
         no_velocity = 0;
         size = moby->scale / (moby->pclass->scale * STARFIGHTER_MODEL_SCALE);
         size = size * random_float_between(0.8f, 1.1f);
-        moby_point_position(moby, randomized_effect_joint_indices[i], pos);
+        moby_point_position(moby, starfighter_other_jet_joints[i], pos);
         add_random_offset_to_vector_xyz(pos, size * 1.4f);
         if (gemlik_frame_count & 1) {
             life = scale_ticks(random_int_between(20, 60));
@@ -2678,7 +2682,7 @@ void emit_randomized_moby_joint_effects(Moby *moby) {
     }
 }
 
-extern int attachment_joint_indices_by_command[]; /* where the weak spot is in each stage, -1 none */
+extern int starfighter_weak_spot_joints_by_command[]; /* where the weak spot is in each stage, -1 none */
 
 #define COPY_ROTATION(to, from)                            \
     qcopy(&(to)->rot, &(from)->rot);                       \
@@ -2701,7 +2705,7 @@ void update_moby_joint_attachments(Moby *moby, StarfighterVars *vars) {
             COPY_ROTATION(part, moby);
         }
     }
-    joint = attachment_joint_indices_by_command[moby->command];
+    joint = starfighter_weak_spot_joints_by_command[moby->command];
     if (moby->state == STARFIGHTER_PULLS) {
         joint = -1;
     }
@@ -2895,8 +2899,7 @@ void detach_starfighter_part(Moby *moby, StarfighterVars *vars, int which) {
         turn = turn * DEG(180);
         z = random_float_between(-turn, turn);
         part_vars->spin.z = z;
-        *(long *)&part->spawn_frame =
-            0x40404000000000L; /* KEPT: 8 bytes at once, the last 3 are its colour 64, 64, 64 */
+        *(long *)&part->light = 0x40404000000000L; /* KEPT: 8 bytes at once, the last 3 are its colour 64, 64, 64 */
         part->hit_slot = MOBY_NO_HIT;
         *slot = 0;
     }

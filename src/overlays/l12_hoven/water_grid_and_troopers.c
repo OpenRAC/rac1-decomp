@@ -71,11 +71,13 @@
 #include "via_base.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/draw_lists.h"
 extern Hero g_hero;
 
 extern char gSkillPoints[];
 extern char gSpecialItems[];
-extern char level_object_states[];
+extern char global_map_points[];
 extern char hero_globals_base[];
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
@@ -112,16 +114,16 @@ enum HovenWaterState { WATER_STARTS = 0, WATER_LOOKS_FOR_NEIGHBORS = 1, WATER_IS
 
 extern char water_tile_limit_message[];
 extern int hoven_water_tile_slot_count SDATA(hoven_water_tile_slot_count); /* while the tiles start: the next number */
-extern int hoven_ripple_patch_fixed[][4]; /* the places of the tiles in whole numbers (pool_bind_tile) */
+extern int hoven_pool_tile_places[][4]; /* the places of the tiles in whole numbers (pool_bind_tile) */
 extern WaterLook hoven_water_render_params;
-extern char water_tile_direction_inputs[];
-extern PoolTile *hoven_water_patches MACRO_ADDR;
-extern int (*l12_water_tile_position_records)[4] MACRO_ADDR;
-extern int hoven_water_patch_count MACRO_ADDR;
-extern float hoven_pool_draw_fixed_scale MACRO_ADDR;
-extern float hoven_pool_draw_max_255 MACRO_ADDR;
-extern float hoven_pool_draw_param_48 MACRO_ADDR;
-extern int hoven_pool_draw_cleared_word MACRO_ADDR;
+extern char hoven_directional_lights[];
+extern PoolTile *hoven_pool_draw_tiles MACRO_ADDR;
+extern int (*hoven_pool_draw_places)[4] MACRO_ADDR;
+extern int hoven_pool_draw_count MACRO_ADDR;
+extern float hoven_water_fog_far_dist MACRO_ADDR;
+extern float hoven_water_fog_near_intensity MACRO_ADDR;
+extern float hoven_water_fog_far_intensity MACRO_ADDR;
+extern int hoven_water_fog_near_dist MACRO_ADDR;
 extern PoolTile hoven_ripple_patches[];
 
 extern void link_hoven_water_tiles(int);
@@ -182,7 +184,7 @@ void hoven_water_tile_update(Moby *moby) {
                 look->step_y = 1.0f;
                 look->unk_18 = 0.9f;
                 look->wave_rate = 0.1f;
-                angle = fast_atan2(*(float *)((light = water_tile_direction_inputs) + 16), *(float *)(light + 20));
+                angle = fast_atan2(*(float *)((light = hoven_directional_lights) + 16), *(float *)(light + 20));
                 look->light_x = FastCos(angle) * light_length;
                 look->light_y = FastSin(angle) * light_length;
                 look->light_z = -0.57735f;
@@ -190,13 +192,13 @@ void hoven_water_tile_update(Moby *moby) {
                 look->second_texture = vars->second_texture + 40;
                 look->second_alpha = 28;
                 look->alpha = 64;
-                hoven_water_patches = hoven_ripple_patches;
-                l12_water_tile_position_records = hoven_ripple_patch_fixed;
-                hoven_water_patch_count = HOVEN_WATER_TILES;
-                hoven_pool_draw_fixed_scale = 32768.0f;
-                hoven_pool_draw_max_255 = 255.0f;
-                hoven_pool_draw_param_48 = 48.0f;
-                hoven_pool_draw_cleared_word = 0;
+                hoven_pool_draw_tiles = hoven_ripple_patches;
+                hoven_pool_draw_places = hoven_pool_tile_places;
+                hoven_pool_draw_count = HOVEN_WATER_TILES;
+                hoven_water_fog_far_dist = 32768.0f;
+                hoven_water_fog_near_intensity = 255.0f;
+                hoven_water_fog_far_intensity = 48.0f;
+                hoven_water_fog_near_dist = 0;
             }
             hoven_ripple_patches[vars->tile].x = moby->pos.x;
             hoven_ripple_patches[vars->tile].y = moby->pos.y;
@@ -206,7 +208,7 @@ void hoven_water_tile_update(Moby *moby) {
             hoven_ripple_patches[vars->tile].second_alpha = 28;
             hoven_ripple_patches[vars->tile].alpha = 68;
             hoven_ripple_patches[vars->tile].blocks = 0xFFFF;
-            pool_bind_tile(&hoven_ripple_patches[vars->tile], hoven_ripple_patch_fixed[vars->tile]);
+            pool_bind_tile(&hoven_ripple_patches[vars->tile], hoven_pool_tile_places[vars->tile]);
             moby->state = WATER_LOOKS_FOR_NEIGHBORS;
             break;
         }
@@ -367,7 +369,7 @@ typedef struct AnklebiterVars {
     s16 pad_2CA;
     s16 idle_timer; /* 0x2CC nothing counts it down */
     s16 pad_2CE;
-    s32 area_path; /* 0x2D0 of l12_paths, all round its place; -1 none */
+    s32 area_path; /* 0x2D0 of hoven_paths, all round its place; -1 none */
     s32 stuck_ticks; /* 0x2D4 at the edge of its area */
     s32 home_ticks; /* 0x2D8 since it went home */
     s32 is_limited; /* 0x2DC 1: only MAX_ANKLEBITERS_OUT of its group are out at the same time */
@@ -479,7 +481,7 @@ int cancel_hoven_anklebiter_suck_cannon_suction(Moby *moby) {
 }
 
 extern void process_hoven_anklebiter_damage_and_alerts(struct Moby *moby);
-extern float ProbeGroundHeight_order(float, void *, int) __asm__("func_00214358");
+extern float probe_ground_height_order(float, void *, int) __asm__("func_00214358");
 extern void ApproachValue_order(float, float, void *) __asm__("func_00214D28");
 
 /* Moves an anklebiter towards the height of the ground under it. */
@@ -488,7 +490,7 @@ void ease_hoven_anklebiter_height_to_ground(Moby *moby) {
     float ground;
     qcopy(&probe, &moby->pos);
     probe.z += 0.5f;
-    ground = ProbeGroundHeight_order(0.5f, &probe, 0);
+    ground = probe_ground_height_order(0.5f, &probe, 0);
     ApproachValue_order(ground, g_frame_time_sq * 27.0f, &moby->pos.z);
 }
 
@@ -509,23 +511,23 @@ void select_hoven_anklebiter_pursuit_animation(Moby *moby) {
 
 /* The snow that flies when one digs itself out: speeds per second, w is the size, and the three times of a particle of
    type 2 */
-extern float spark_scatter_vertical_z_range_start SDATA(spark_scatter_vertical_z_range_start);
-extern float spark_scatter_vertical_z_range_end SDATA(spark_scatter_vertical_z_range_end);
-extern float spark_scatter_radial_z_range_start SDATA(spark_scatter_radial_z_range_start);
-extern float spark_scatter_radial_z_range_end SDATA(spark_scatter_radial_z_range_end);
-extern float spark_scatter_radial_xy_scale_range_start SDATA(spark_scatter_radial_xy_scale_range_start);
-extern float spark_scatter_radial_xy_scale_range_end SDATA(spark_scatter_radial_xy_scale_range_end);
-extern float spark_scatter_vertical_vector_w SDATA(spark_scatter_vertical_vector_w);
-extern float spark_scatter_radial_vector_w SDATA(spark_scatter_radial_vector_w);
-extern int spark_scatter_frame_count_range_start SDATA(spark_scatter_frame_count_range_start);
-extern int spark_scatter_frame_count_range_end SDATA(spark_scatter_frame_count_range_end);
-extern int spark_scatter_second_frame_count_range_start SDATA(spark_scatter_second_frame_count_range_start);
-extern int spark_scatter_second_frame_count_range_end SDATA(spark_scatter_second_frame_count_range_end);
-extern int spark_scatter_third_frame_count_range_start SDATA(spark_scatter_third_frame_count_range_start);
-extern int spark_scatter_third_frame_count_range_end SDATA(spark_scatter_third_frame_count_range_end);
-extern int l12_spark_scatter_start_color SDATA(l12_spark_scatter_start_color); /* nearly white */
-extern int l12_spark_scatter_end_color SDATA(l12_spark_scatter_end_color);
-extern int l12_spark_scatter_table_index_and_mode SDATA(l12_spark_scatter_table_index_and_mode);
+extern float anklebiter_snow_start_rise_speed_min SDATA(anklebiter_snow_start_rise_speed_min);
+extern float anklebiter_snow_start_rise_speed_max SDATA(anklebiter_snow_start_rise_speed_max);
+extern float anklebiter_snow_end_rise_speed_min SDATA(anklebiter_snow_end_rise_speed_min);
+extern float anklebiter_snow_end_rise_speed_max SDATA(anklebiter_snow_end_rise_speed_max);
+extern float anklebiter_snow_end_side_speed_min SDATA(anklebiter_snow_end_side_speed_min);
+extern float anklebiter_snow_end_side_speed_max SDATA(anklebiter_snow_end_side_speed_max);
+extern float anklebiter_snow_start_size SDATA(anklebiter_snow_start_size);
+extern float anklebiter_snow_end_size SDATA(anklebiter_snow_end_size);
+extern int anklebiter_snow_in_ticks_min SDATA(anklebiter_snow_in_ticks_min);
+extern int anklebiter_snow_in_ticks_max SDATA(anklebiter_snow_in_ticks_max);
+extern int anklebiter_snow_mid_ticks_min SDATA(anklebiter_snow_mid_ticks_min);
+extern int anklebiter_snow_mid_ticks_max SDATA(anklebiter_snow_mid_ticks_max);
+extern int anklebiter_snow_out_ticks_min SDATA(anklebiter_snow_out_ticks_min);
+extern int anklebiter_snow_out_ticks_max SDATA(anklebiter_snow_out_ticks_max);
+extern int anklebiter_snow_start_color SDATA(anklebiter_snow_start_color); /* nearly white */
+extern int anklebiter_snow_end_color SDATA(anklebiter_snow_end_color);
+extern int anklebiter_snow_texture SDATA(anklebiter_snow_texture);
 
 /* Throws up snow round a place: 27 pieces that fly up at first and then fall outwards. */
 void spawn_anklebiter_snow_spray(void *pos) {
@@ -544,28 +546,28 @@ void spawn_anklebiter_snow_spray(void *pos) {
         start[2] = start[2] + random_float_between(-0.25f, -0.75f);
         start[0] = start[0] + random_float_between(-0.25f, 0.25f);
         start[1] = start[1] + random_float_between(-0.25f, 0.25f);
-        clear_u64_value(velocity);
-        end_velocity[0] = FastCos(angle) * (random_float_between(spark_scatter_radial_xy_scale_range_start,
-                                                                 spark_scatter_radial_xy_scale_range_end) *
+        clear_vector(velocity);
+        end_velocity[0] = FastCos(angle) * (random_float_between(anklebiter_snow_end_side_speed_min,
+                                                                 anklebiter_snow_end_side_speed_max) *
                                             g_frame_time);
-        end_velocity[1] = FastSin(angle) * (random_float_between(spark_scatter_radial_xy_scale_range_start,
-                                                                 spark_scatter_radial_xy_scale_range_end) *
+        end_velocity[1] = FastSin(angle) * (random_float_between(anklebiter_snow_end_side_speed_min,
+                                                                 anklebiter_snow_end_side_speed_max) *
                                             g_frame_time);
         *(int *)&end_velocity[2] = 0;
-        velocity[2] = random_float_between(spark_scatter_vertical_z_range_start, spark_scatter_vertical_z_range_end) *
+        velocity[2] = random_float_between(anklebiter_snow_start_rise_speed_min, anklebiter_snow_start_rise_speed_max) *
                       g_frame_time;
         end_velocity[2] =
-            random_float_between(spark_scatter_radial_z_range_start, spark_scatter_radial_z_range_end) * g_frame_time;
-        velocity[3] = spark_scatter_vertical_vector_w;
-        end_velocity[3] = spark_scatter_radial_vector_w;
-        ticks1 = truncate_float_to_s32_r(random_float_between((float)spark_scatter_frame_count_range_start,
-                                                              (float)spark_scatter_frame_count_range_end));
-        ticks2 = truncate_float_to_s32_r(random_float_between((float)spark_scatter_second_frame_count_range_start,
-                                                              (float)spark_scatter_second_frame_count_range_end));
-        ticks3 = truncate_float_to_s32_r(random_float_between((float)spark_scatter_third_frame_count_range_start,
-                                                              (float)spark_scatter_third_frame_count_range_end));
-        PartType02Spawn(start, velocity, end_velocity, l12_spark_scatter_start_color, l12_spark_scatter_end_color,
-                        ticks1, ticks2, ticks3, l12_spark_scatter_table_index_and_mode);
+            random_float_between(anklebiter_snow_end_rise_speed_min, anklebiter_snow_end_rise_speed_max) * g_frame_time;
+        velocity[3] = anklebiter_snow_start_size;
+        end_velocity[3] = anklebiter_snow_end_size;
+        ticks1 = truncate_float_to_s32_r(
+            random_float_between((float)anklebiter_snow_in_ticks_min, (float)anklebiter_snow_in_ticks_max));
+        ticks2 = truncate_float_to_s32_r(
+            random_float_between((float)anklebiter_snow_mid_ticks_min, (float)anklebiter_snow_mid_ticks_max));
+        ticks3 = truncate_float_to_s32_r(
+            random_float_between((float)anklebiter_snow_out_ticks_min, (float)anklebiter_snow_out_ticks_max));
+        PartType02Spawn(start, velocity, end_velocity, anklebiter_snow_start_color, anklebiter_snow_end_color, ticks1,
+                        ticks2, ticks3, anklebiter_snow_texture);
     } while (--i >= 0);
 }
 
@@ -850,7 +852,7 @@ void hoven_anklebiter_update(Moby *m) {
             vars->home_ticks++;
             blocked = 0;
             if (vars->area_path != -1) {
-                LevelPath *path = l12_paths[vars->area_path];
+                LevelPath *path = hoven_paths[vars->area_path];
                 blocked = point_in_path_xy(&g_hero.motion.pos, path->points, path->count) == 0;
             }
             if (!blocked) {
@@ -959,7 +961,7 @@ int move_hoven_anklebiter_toward_heading(Moby *moby, float yaw) {
         vec_scale_to_length(p_way, p_way, back);
         FastVecAdd(from, old_pos, p_way);
         if (find_path_crossing(vars->area_path, &moby->pos, from, edge)) {
-            LevelPath *path = l12_paths[vars->area_path];
+            LevelPath *path = hoven_paths[vars->area_path];
             if (point_in_path_xy(&moby->pos, path->points, path->count) == 0) {
                 *(VecQuad *)&moby->pos = *(VecQuad *)edge;
             }
@@ -987,15 +989,15 @@ extern float l12_anklebiter_spark_horizontal_speed_range_end SDATA(l12_anklebite
 extern float l12_anklebiter_spark_vertical_speed_range_start SDATA(l12_anklebiter_spark_vertical_speed_range_start);
 extern float l12_anklebiter_spark_vertical_speed_range_end SDATA(l12_anklebiter_spark_vertical_speed_range_end);
 extern float l12_anklebiter_spark_downward_velocity_scale SDATA(l12_anklebiter_spark_downward_velocity_scale);
-extern float hoven_troll_burst_start_size SDATA(hoven_troll_burst_start_size);
-extern float hoven_troll_burst_end_size SDATA(hoven_troll_burst_end_size);
+extern float l12_anklebiter_spark_start_size SDATA(l12_anklebiter_spark_start_size);
+extern float l12_anklebiter_spark_end_size SDATA(l12_anklebiter_spark_end_size);
 extern int l12_anklebiter_spark_start_color_range_start SDATA(l12_anklebiter_spark_start_color_range_start);
 extern int l12_anklebiter_spark_end_color_range_start SDATA(l12_anklebiter_spark_end_color_range_start);
 extern int l12_anklebiter_spark_start_color_range_end SDATA(l12_anklebiter_spark_start_color_range_end);
 extern int l12_anklebiter_spark_end_color_range_end SDATA(l12_anklebiter_spark_end_color_range_end);
-extern int l12_anklebiter_spark_life_frames SDATA(l12_anklebiter_spark_life_frames);
-extern int l12_anklebiter_spark_fade_frames SDATA(l12_anklebiter_spark_fade_frames);
-extern int l12_anklebiter_spark_random_time_base SDATA(l12_anklebiter_spark_random_time_base);
+extern int l12_anklebiter_spark_in_ticks SDATA(l12_anklebiter_spark_in_ticks);
+extern int l12_anklebiter_spark_mid_ticks SDATA(l12_anklebiter_spark_mid_ticks);
+extern int l12_anklebiter_spark_out_ticks_base SDATA(l12_anklebiter_spark_out_ticks_base);
 
 /* Bits fly from an anklebiter that was hit, or that bursts: then half as many again, lower and slower. */
 void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
@@ -1046,13 +1048,13 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
         carried[2] = 0.0f;
         FastVecAdd(velocity, velocity, carried);
         qcopy(end_velocity, velocity);
-        fade_ticks = scale_ticks((l12_anklebiter_spark_fade_frames));
+        fade_ticks = scale_ticks((l12_anklebiter_spark_mid_ticks));
         end_velocity[2] =
             end_velocity[2] - ((l12_anklebiter_spark_downward_velocity_scale)*g_frame_time_sq) * (float)fade_ticks;
         for (j = 0; j < (l12_anklebiter_sparks_per_burst); j++) {
             r = random_float_between(0.5f, 1.5f);
-            velocity[3] = r * hoven_troll_burst_start_size;
-            end_velocity[3] = r * hoven_troll_burst_end_size;
+            velocity[3] = r * l12_anklebiter_spark_start_size;
+            end_velocity[3] = r * l12_anklebiter_spark_end_size;
             add_random_offset_to_vector_xyz(start, (l12_anklebiter_spark_position_jitter));
             add_random_offset_to_vector_xyz(end_velocity, (l12_anklebiter_spark_velocity_jitter_scale)*g_frame_time);
             r = random_float_between(0.0f, 1.0f);
@@ -1061,11 +1063,11 @@ void spawn_hoven_anklebiter_death_sparks(struct Moby *mp) {
             r = random_float_between(0.0f, 1.0f);
             end_color = FastTweenColor((l12_anklebiter_spark_end_color_range_start),
                                        (l12_anklebiter_spark_end_color_range_end), r);
-            ticks1 = scale_ticks((l12_anklebiter_spark_life_frames));
-            ticks2 = scale_ticks((l12_anklebiter_spark_fade_frames));
-            r = random_float_between((float)(l12_anklebiter_spark_random_time_base) * 0.5f,
-                                     (float)(l12_anklebiter_spark_random_time_base) * 2.5f);
-            r = scale_by_frame_scale_sq(r);
+            ticks1 = scale_ticks((l12_anklebiter_spark_in_ticks));
+            ticks2 = scale_ticks((l12_anklebiter_spark_mid_ticks));
+            r = random_float_between((float)(l12_anklebiter_spark_out_ticks_base) * 0.5f,
+                                     (float)(l12_anklebiter_spark_out_ticks_base) * 2.5f);
+            r = scale_frames(r);
             ticks3 = truncate_float_to_s32_r(r);
             PartType02Spawn(start, velocity, end_velocity, color, end_color, ticks1, ticks2, ticks3, -1);
         }
@@ -1223,7 +1225,7 @@ void emit_platform_exhaust_effects(char *m) {
     float unused[4];
     if (moby->visible == 0)
         return;
-    clear_u64_value(unused);
+    clear_vector(unused);
     fire_velocity[0] = -random_float_between(0.0f, g_frame_time * 5.0f);
     fire_velocity[1] = random_float_between(-(g_frame_time * 2.0f), g_frame_time * 2.0f);
     fire_velocity[2] = random_float_between(-(g_frame_time * 2.0f), g_frame_time * 2.0f);
@@ -1292,7 +1294,7 @@ void compute_platform_target_tilt(char *m, float *rot, int hero_is_on) {
     float divisor;
     if (hero_is_on) {
         FastVecSub(offset, &g_hero.motion.pos, &moby->pos);
-        clear_u64_value(turn);
+        clear_vector(turn);
         turn[2] = -moby->rot.z;
         euler_to_matrix(matrix, turn);
         transform_vector(offset, offset, matrix);
@@ -1366,7 +1368,7 @@ void HovenPlatformUpdate(Moby *moby) {
             switch (vars->kind) {
                 case PLATFORM_GOES_ROUND:
                     moby->collision = moby->pclass->collision;
-                    vars->walk.path = l12_paths[vars->walk.path_number];
+                    vars->walk.path = hoven_paths[vars->walk.path_number];
                     vars->walk.point = 0;
                     vars->walk.state = 1;
                     if (vars->max_speed == 0.0f)
@@ -1374,12 +1376,12 @@ void HovenPlatformUpdate(Moby *moby) {
                     if (vars->acceleration == 0.0f)
                         vars->acceleration = 6.0f;
                     vars->info.flags |= MOBY_INFO_LEDGE | MOBY_INFO_NO_WALK_GROUND;
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     moby->state = PLATFORM_GOING_ROUND;
                     break;
                 case PLATFORM_SWINGS:
                     moby->collision = moby->pclass->collision;
-                    vars->walk.path = l12_paths[vars->walk.path_number];
+                    vars->walk.path = hoven_paths[vars->walk.path_number];
                     vars->walk.point = 0;
                     vars->walk.state = PLATFORM_WAY_OUT;
                     if (vars->acceleration == 0.0f)
@@ -1388,21 +1390,21 @@ void HovenPlatformUpdate(Moby *moby) {
                         vars->max_speed = 4.0f;
                     vars->swing = random_angle_radians();
                     vars->info.flags |= MOBY_INFO_LEDGE | MOBY_INFO_NO_WALK_GROUND;
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     moby->state = PLATFORM_SWINGING;
                     break;
                 case PLATFORM_SWINGS_UPRIGHT:
                     moby->collision = moby->pclass->collision;
                     moby->rot.y = -DEG(90);
                     moby->rot.z = moby->rot.z + DEG(180);
-                    vars->walk.path = l12_paths[vars->walk.path_number];
+                    vars->walk.path = hoven_paths[vars->walk.path_number];
                     vars->walk.point = 0;
                     vars->walk.state = PLATFORM_WAY_OUT;
                     if (vars->acceleration == 0.0f)
                         vars->acceleration = 8.0f;
                     if (vars->max_speed == 0.0f)
                         vars->max_speed = 8.0f;
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     moby->state = PLATFORM_SWINGING_UPRIGHT;
                     break;
                 case PLATFORM_HIDDEN:
@@ -1509,7 +1511,7 @@ void HovenPlatformUpdate(Moby *moby) {
             Moby *water = (Moby *)((char *)hoven_mobys + vars->water_tile * sizeof(Moby));
             qcopy(a, &moby->pos);
             a[2] = water->pos.z;
-            clear_u64_value(b);
+            clear_vector(b);
             b[2] = moby->rot.z;
             if (is_hero_on_moby(moby)) {
                 a[2] = a[2] + 0.2f;
@@ -1621,8 +1623,7 @@ void miner_update(Moby *m) {
         /* A new place in front of them, every 3 to 5 seconds. */
         if (fast_dec_timer(&vars->idle_look_timer)) {
             float yaw;
-            vars->idle_look_timer =
-                truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
             yaw = FastAddRots(m->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->idle_target, 6.0f, yaw, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->idle_target, vars->idle_target, &m->pos);
@@ -1696,7 +1697,7 @@ void effects_draw_trigger_update(Moby *moby) {
         case EFFECTS_WORK: {
             int cuboid = vars->cuboid;
             if (cuboid == -1 || is_point_in_cuboid(hoven_camera_pos, cuboid)) {
-                AddDrawCallback((void *)draw_level_12_effects, moby);
+                add_draw_callback_before_shrubs((void *)draw_level_12_effects, moby);
             }
         } break;
     }
@@ -1729,7 +1730,7 @@ typedef struct TrooperVars {
     struct Moby *gun; /* 0x248 */
     s32 *group_mirror; /* 0x24C one number for the whole group: every other one is MOBY_MIRRORED */
     s32 *group_weave; /* 0x250 the same: 15, -15, 5, -5 and so on (from the first number in the level) */
-    s32 path; /* 0x254 of l12_paths: it comes along this one first, -1 none */
+    s32 path; /* 0x254 of hoven_paths: it comes along this one first, -1 none */
     s32 path_wait; /* 0x258 ticks before that */
     s32 wake_cuboid; /* 0x25C it also wakes when its target is in there, -1 none */
     s32 path_point; /* 0x260 */
@@ -1737,7 +1738,7 @@ typedef struct TrooperVars {
     u8 is_ambush; /* 0x268 1 or 2: hidden until it wakes; 1: it also breaks the crates in its way */
     u8 goes_after_scene; /* 0x269 1: it is deleted when the hero was put in a place for a scene (assumed) */
     u8 pad_26A[2];
-    s32 area_path; /* 0x26C of l12_paths, all round its place; -1 none */
+    s32 area_path; /* 0x26C of hoven_paths, all round its place; -1 none */
     s32 camera_cuboid; /* 0x270 it is only there while the camera is in there; -1 always */
     s32 gives_up; /* 0x274 1: after a while it dies by itself when many others are there */
     s32 other_groups[4]; /* 0x278 the groups of these others, -1 none */
@@ -1779,7 +1780,7 @@ enum TrooperAnim {
 #define TROOPER_SHOT_REACH 18.0f /* metres */
 
 extern float hoven_zero_vec[] MACRO_ADDR;
-extern char *hoven_nearby_mobys[];
+extern char *hoven_coll_sphere_moby_hits[];
 
 extern void process_blarg_trooper_damage_and_alerts(char *moby);
 extern void steer_blarg_trooper_toward_point(struct Moby *moby, float *target, float weave, float max_speed);
@@ -1978,7 +1979,7 @@ void blarg_trooper_294_update(char *m) {
                 moby->state = TROOPER_CHASES;
                 break;
             }
-            vars->path_point = select_point_index_by_distance(&moby->pos, l12_paths[vars->path], 0.0f);
+            vars->path_point = select_point_index_by_distance(&moby->pos, hoven_paths[vars->path], 0.0f);
             moby->state = TROOPER_FOLLOWS_PATH;
             break;
 
@@ -1987,7 +1988,7 @@ void blarg_trooper_294_update(char *m) {
                 break;
             }
             TROOPER_BLEND_TO(TROOPER_ANIM_RUN, 11)
-            path = l12_paths[vars->path];
+            path = hoven_paths[vars->path];
             if (vec_distance_xy(&moby->pos, &path->points[vars->path_point]) < 3.0f) {
                 vars->path_point = vars->path_point + 1;
             }
@@ -2017,7 +2018,7 @@ void blarg_trooper_294_update(char *m) {
                     qcopy(way, hoven_zero_vec);
                     if (n > 0) {
                         Hero *hero;
-                        near = hoven_nearby_mobys;
+                        near = hoven_coll_sphere_moby_hits;
                         hero = (Hero *)VIA_BASE(g_hero);
                         i = n;
                         do {
@@ -2403,7 +2404,7 @@ void steer_blarg_trooper_toward_point(struct Moby *moby, float *target, float we
         vec_scale_to_length(way, way, 0.05f);
         FastVecAdd(from, old_pos, way);
         if (find_path_crossing(vars->area_path, &moby->pos, from, edge)) {
-            LevelPath *path = l12_paths[vars->area_path];
+            LevelPath *path = hoven_paths[vars->area_path];
             if (!point_in_path_xy(&moby->pos, path->points, path->count))
                 *(VecQuad *)&moby->pos = *(VecQuad *)edge;
             if (fast_vec_dist(&moby->pos, old_pos) < g_frame_time * 0.5f) {
@@ -2435,7 +2436,7 @@ typedef struct GunshipVars {
     f32 speed; /* 0x094 */
     f32 roll_velocity; /* 0x098 */
     f32 pitch_velocity; /* 0x09C */
-    s32 path; /* 0x0A0 of l12_paths: it comes along this one */
+    s32 path; /* 0x0A0 of hoven_paths: it comes along this one */
     s32 fight_path; /* 0x0A4 then it goes from one end of this one to the other, -1 none */
     s32 pad_0A8;
     struct Moby *pilot; /* 0x0AC */
@@ -2612,7 +2613,7 @@ void blarg_helicopter_326_update(char *m) {
                 same = vars->pilot;
                 same->flags = same->flags | (MOBY_HIDDEN | MOBY_NO_ANIM);
             }
-            qcopy(&moby->pos, l12_paths[vars->path]->points);
+            qcopy(&moby->pos, hoven_paths[vars->path]->points);
             if (vars->is_for_turret != 0 && vars->return_timer == 0) {
                 int first, last, later;
                 first = scale_ticks(240);
@@ -2716,7 +2717,7 @@ void blarg_helicopter_326_update(char *m) {
                 flat = vec_distance_xy(&lock, &moby->pos);
                 yaw = fast_atan2(flat, moby->pos.z - lock.pos.f[2]);
                 moby->rot.y = SpringTurn(&vars->pitch_velocity, moby->rot.y, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
-                clear_u64_value(&vars->velocity);
+                clear_vector(&vars->velocity);
                 update_blarg_helicopter_motion_tilt((char *)moby);
                 if (FastDecTimer(&vars->shot_timer) != 0) {
                     int i, ticks, shots;
@@ -2784,7 +2785,7 @@ void blarg_helicopter_326_update(char *m) {
             float yaw;
             yaw = fast_atan2(lock.pos.f[0] - moby->pos.x, lock.pos.f[1] - moby->pos.y);
             moby->rot.z = SpringTurn(&vars->yaw_velocity, moby->rot.z, yaw, 0.004f, 0.3f, g_frame_time * DEG(45));
-            path = l12_paths[vars->fight_path];
+            path = hoven_paths[vars->fight_path];
             if (vars->is_at_end != 0) {
                 FastVecSub(gun, path->points, &moby->pos);
             } else {
@@ -2923,7 +2924,7 @@ void update_blarg_helicopter_motion_tilt_r(struct Moby *moby) __asm__("func_L12_
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l12/gameplay/entities/002bf140.c, FUN_L12_002eaf68. */
 int follow_blarg_helicopter_path(struct Moby *moby, int number) {
-    LevelPath *path = l12_paths[number];
+    LevelPath *path = hoven_paths[number];
     GunshipVars *vars = (GunshipVars *)moby->pvars;
     float left = 0.0f;
     TargetLock lock; /* KEPT: also the way to the next point, for the same places on the stack */
@@ -2957,8 +2958,8 @@ int follow_blarg_helicopter_path(struct Moby *moby, int number) {
     return 0;
 }
 
-/* Hits on a helicopter. The Devastator always destroys it; other hits push it back for a second. The shots of the Blarg
-   do nothing to it. */
+/* Hits on a helicopter. The Devastator, other blasts and the shells of the turret always destroy it; other hits push it
+   back for a second. The shots of the Blarg do nothing to it. */
 void process_blarg_helicopter_hits(char *m) {
     Moby *moby = (Moby *)m;
     GunshipVars *vars;
@@ -3012,7 +3013,7 @@ void process_blarg_helicopter_hits(char *m) {
 
 /* ---- Edwina ---- */
 
-#define EDWINA_TALK 70 /* row of level_object_states */
+#define EDWINA_TALK 70 /* row of global_map_points */
 #define EDWINA_BACK_CLASS 1217 /* the two things that are with her until the first talk; what they are is not known */
 #define EDWINA_PLATE_CLASS 406
 #define EDWINA_STEP_SELLS_PACK 2 /* DialogState.last_step */
@@ -3048,7 +3049,7 @@ void edwina_update(Moby *moby) {
     EdwinaVars *vars = (EdwinaVars *)moby->pvars;
     attach_shared_manipulator_to_matching_class_moby(moby);
     {
-        MapPoint *talks = (MapPoint *)level_object_states;
+        MapPoint *talks = (MapPoint *)global_map_points;
         if (talks[EDWINA_TALK].state == MAP_POINT_NOTHING_YET) {
             BLEND_TO(moby, EDWINA_ANIM_BEFORE_TALK, 2)
         } else {
@@ -3117,7 +3118,7 @@ void edwina_update(Moby *moby) {
                 float yaw;
                 float pitch;
                 float ticks = random_float_between(180.0f, 300.0f);
-                vars->idle_look_timer = truncate_float_to_s32_r(scale_by_frame_scale_sq(ticks));
+                vars->idle_look_timer = truncate_float_to_s32_r(scale_frames(ticks));
                 yaw = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
                 BuildSphericalOffset(vars->idle_target, 6.0f, yaw, pitch);
@@ -3132,7 +3133,7 @@ void edwina_update(Moby *moby) {
             }
         }
         {
-            MapPoint *talks = (MapPoint *)level_object_states;
+            MapPoint *talks = (MapPoint *)global_map_points;
             if (talks[EDWINA_TALK].state == MAP_POINT_NOTHING_YET) {
                 if (vars->thing == 0) {
                     vars->thing = CreateMoby(EDWINA_BACK_CLASS);
@@ -3255,13 +3256,13 @@ void process_helicopter_hits_and_reactivation(char *m, int is_out_of_sight) {
                 skill_points = (unsigned char *)gSkillPoints;
                 if (skill_points[COPTER_SKILL_POINT] == 0) {
                     skill_points[COPTER_SKILL_POINT] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
         }
         qcopy(pos, &moby->pos);
-        clear_u64_value(velocity);
+        clear_vector(velocity);
         spawn_randomized_bolt_drop(moby, 31, 74, 2, -1);
         vars->gone_timer = scale_ticks(500);
         spawn_explosion_v(moby, velocity, pos, 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, -1, 3.0f, 15.0f, 1, 1, -1,
@@ -3299,7 +3300,7 @@ void helicopter_336_update(Moby *moby) {
                     int point;
                     int last;
                     initialize_path_descriptor(&vars->walk);
-                    path = l12_paths[vars->walk.path_number];
+                    path = hoven_paths[vars->walk.path_number];
                     vars->walk.path = path;
                     point = vars->start_point;
                     last = path->count - 1;

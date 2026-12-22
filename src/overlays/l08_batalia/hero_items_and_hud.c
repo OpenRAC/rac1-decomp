@@ -32,6 +32,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l08_batalia/hero_idle_and_items.h"
@@ -64,15 +65,15 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float batalia_hero_fall_state_height MACRO_ADDR;
-extern int batalia_help_message_selector MACRO_ADDR;
-extern int hero_animation_4_start_frame MACRO_ADDR;
-extern int batalia_hero_double_tap_timer SDATA(batalia_hero_double_tap_timer);
+extern float batalia_death_height MACRO_ADDR;
+extern int batalia_shown_help_message MACRO_ADDR;
+extern int batalia_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int batalia_hero_hover_end_tap_timer SDATA(batalia_hero_hover_end_tap_timer);
 
-extern int batalia_look_release_reset_word;
+extern int batalia_render_setup_packet_default;
 extern struct HeroEase batalia_hero_joint_eases[];
-extern HeroIdleFidget l08_hero_idle_fidget_entries[];
-extern ItemDef batalia_item_info[];
+extern HeroIdleFidget batalia_idle_fidgets[];
+extern ItemDef batalia_item_defs[];
 extern HeroAttack batalia_attack_records[];
 extern HeroSpeedStep batalia_hero_speed_steps[];
 
@@ -81,34 +82,34 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL08_UpdateStateTransitions(void) {
+void l08_hero_update_transitions(void) {
 #define HERO_LEVEL 8
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL08
+#define HeroEnterMoveState l08_HeroEnterMoveState
 #define attack_records batalia_attack_records
 #define camera_yaw batalia_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define play_hero_footstep l01_play_hero_footstep
 #define hero_check_damage l08_hero_check_damage
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases batalia_hero_joint_eases
-#define hero_run_step_start_frames_1 hero_animation_4_start_frame
+#define hero_run_step_start_frames_1 batalia_hero_run_step_start_frames_1
 #define hero_speed_steps batalia_hero_speed_steps
-#define idle_fidgets l08_hero_idle_fidget_entries
-#define item_defs batalia_item_info
-#define level_render_setup_packet_default batalia_look_release_reset_word
+#define idle_fidgets batalia_idle_fidgets
+#define item_defs batalia_item_defs
+#define level_render_setup_packet_default batalia_render_setup_packet_default
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible batalia_help_message_selector
+#define shown_help_message batalia_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
-#define veldin1_hero_double_tap_timer batalia_hero_double_tap_timer
-#define veldin1_hero_fall_state_height batalia_hero_fall_state_height
+#define hero_hover_end_tap_timer batalia_hero_hover_end_tap_timer
+#define level_death_height batalia_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef hero_check_damage
 #undef hero_idle_sequence
 #undef hero_joint_eases
@@ -120,15 +121,16 @@ void HeroL08_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draws the Batalia sky shells (rotating on level 8), then restores the GS draw registers. */
-void Sky_DrawLevel08(void) {
+/* Draws the sky of Batalia: three shells, the middle one of which turns. For another level number it would stand still.
+   Then it sets the depth and alpha tests for what comes after the sky. */
+void l08_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_BATALIA) {
         draw_sky_shells_with_modulo_40000_rotation();

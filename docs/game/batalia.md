@@ -104,8 +104,8 @@ the hero comes back at the checkpoint.
 
 They look at the hero while that one moves within 8 and in front of them, and for two seconds after they stop. When
 the hero leaves, that ends at once. Else they pick another place to look at every 3 to 5 seconds. The turn is shared
-between body and head. With the big head cheat the head is 2.75 times as big, also in scenes, where the camera moves a
-little so that it fits.
+between body and head, and the head takes half of it or more. With the big head cheat the head is 2.75 times as big, in
+scenes too, but there that of the plumber is 2.3 times. In some shots the camera moves a little so that it fits.
 
 ## The cannon and the gunships
 
@@ -132,7 +132,7 @@ off fall with a trail of smoke and make a splash in the water (`gunship_part_upd
 
 **Guided rockets (435).** Those from a ship go to a place 70 from the cannon first (ROCKET_GOES_OUT), then fly into it
 (ROCKET_ATTACKS). Two more stand in the level (ROCKET_WAITS, then ROCKET_ON_PATH): #312 belongs to the shuttle that is
-scenery, #313 breaks a wall. Any hit destroys a rocket that is not on its path.
+scenery, #313 breaks a wall. Nearly any hit destroys a rocket that is not on its path.
 
 **Small fighters (438).** 25 of them fly round paths 97 to 102 (measured). One hit makes them fall. Shot down from the
 cannon they give skill point 12.
@@ -146,14 +146,15 @@ cannon they give skill point 12.
 | TANK_DRIVES | goes round its path; a target within 20 makes it fire |
 | TANK_FIRES | fires bombs from two barrels until the target is 22 away |
 | TANK_WAITS_FOR_CRANK | #293 only: not there until bolt crank #296 is turned all the way |
-| TANK_BEHIND_WALL | #294 and #295: not there until the hero comes near; then they break through the wall |
+| TANK_BEHIND_WALL | #294 and #295: not there until a target comes into their area; then they break through the wall |
 | TANK_WRECKED | drives on and smokes; it has 6 more health and is then gone |
 
 Its bombs explode on what they hit, for 1 damage within 1. Destroying the tanks with Sand Mice gives skill point 13.
 BUG (assumed): the skill point asks for all four tanks, but two of them are enough.
 
-**Bomb thrower (333)**, 2 health. It runs from bush to bush of its group (THROWER_RUNS), hides (THROWER_HIDES) until
-the hero is 8 to 20 away and in the picture, comes out, throws a bomb (THROWER_THROWS) and runs on. In a bush nothing
+**Bomb thrower (333)**, 2 health. It runs to a bush of its group (THROWER_RUNS), hides (THROWER_HIDES) until
+the hero is 8 to 20 away and in the picture, comes out, throws a bomb (THROWER_THROWS) and goes back in. After a hit,
+after 4 seconds on the way, and when the hero is less than 6 away, it takes another bush. In a bush nothing
 hits it. The bomb bounces and explodes after two seconds of rest, or when it touches somebody.
 
 **Bolt thief (452).** Three (#341 to #343) wait near a row of bolts and run along a path to take them before the hero
@@ -190,7 +191,7 @@ farther away a part of the textures stands still. What they look like was not se
 Pokitaru (`layered_render_batches.c`).
 
 **Hints (1349).** They tell the hero to get or use the Grindboots at the start of the rail and the Magneboots at the
-shaft. A hint comes again when the hero was away for 18 seconds. The same object gives skill point 11, for riding from
+shaft. A hint comes again when the hero was away for 8 to 18 seconds (7 to 22 at 50 Hz). The same object gives skill point 11, for riding from
 cuboid 27 to cuboid 28 without a collision.
 
 **Older bolts.** `old_bolt_update` and the three functions after it belong to the bolts of class 633, which

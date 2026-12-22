@@ -14,12 +14,12 @@ typedef struct TexturedGrid {
     u8 fog_color[3]; /* 0x30 red, green, blue */
     u8 frame_ticks; /* 0x33 how long each picture stays */
     u8 pad34[8];
-    u16 first_frame; /* 0x3C row of l02_interpolated_frame_source_index_table */
+    u16 first_frame; /* 0x3C row of aridia_effect_textures */
     u8 frame_count; /* 0x3E */
     u8 alpha; /* 0x3F */
 } TexturedGrid;
 
-/* textured_grid_fog_source_mode, and textured_grid_view_settings_mode of Gaspar */
+/* aridia_visibomb_missile_cam_flag, and gaspar_visibomb_missile_cam_flag of Gaspar */
 #define GRID_FOG_OF_LEVEL 1 /* else the grid has its own */
 
 #endif /* STRUCTS_TEXTURED_GRID_H */

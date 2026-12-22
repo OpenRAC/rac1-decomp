@@ -36,7 +36,7 @@ int read_mpeg(VideoDec *video, ReadBuf *ring, StrFile *file) {
             }
             if (is_skipped) {
                 aborted = 1;
-                videoDecAbort(&movie_gp_base->video);
+                videoDecAbort(&decoder_state_gp->video);
             }
         }
         space = readBufBeginPut(ring, &write_at);

@@ -8,6 +8,8 @@
 #include "include_asm.h"
 #include "structs/hero.h"
 #include "structs/moby.h"
+#include "overlays/shared/draw_lists.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/hero_vehicle_and_collision.h"
 #include "overlays/shared/move_control_and_clear_path.h"
 #include "overlays/shared/point_lights_and_glows.h"
@@ -45,6 +47,7 @@
 #include "overlays/shared/cutscene_and_movie_playback.h"
 #include "overlays/shared/moby_drops_and_death.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
+#include "overlays/shared/textured_grid.h"
 #include "enums/ground_type.h"
 #include "structs/moby_anim.h"
 #include "pvars/snagglebeast.h"
@@ -106,16 +109,16 @@ typedef struct TaxiPlatformVars {
     f32 max_speed; /* 0xAC */
     f32 duration; /* 0xB0 of a trip, in seconds */
     s32 path; /* 0xB4 in umbris_paths, -1 none */
-    s16 hero_was_away; /* 0xB8 1: it starts when he comes back */
+    s16 hero_was_away; /* 0xB8 1: it starts when they come back */
     s16 wait_timer; /* 0xBA */
     f32 rise; /* 0xBC how far it went up in this frame */
     u8 pad_C0[4];
     s32 voice; /* 0xC4 -1 none */
-    s32 hero_moves; /* 0xC8 0: he has to stand still on the way; both have 1 */
+    s32 hero_moves; /* 0xC8 0: they have to stand still on the way; both have 1 */
 } TaxiPlatformVars;
 
-/* Takes the hero along a path. When it is there it shrinks, and is at the start again; he has to step off and come
-   back before it starts another trip. It stops while it goes down on him. */
+/* Takes the hero along a path. When it is there it shrinks, and is at the start again; they have to step off and come
+   back before it starts another trip. It stops while it goes down on them. */
 void taxi_platform_update(Moby *moby) {
     TaxiPlatformVars *vars = (TaxiPlatformVars *)moby->pvars;
     LevelPath *path;
@@ -171,7 +174,7 @@ void taxi_platform_update(Moby *moby) {
                         }
                     }
                     moby->command = TAXI_TRAVELS;
-                    vars->max_speed = 1.0f / scale_by_frame_scale_sq(vars->duration * 60.0f);
+                    vars->max_speed = 1.0f / scale_frames(vars->duration * 60.0f);
                     vars->hero_was_away = 0;
                 }
             }
@@ -326,7 +329,7 @@ void mission_gated_taxi_platform_update(Moby *moby) {
                         }
                     }
                     moby->command = TAXI_TRAVELS;
-                    vars->max_speed = 1.0f / scale_by_frame_scale_sq(vars->duration * 60.0f);
+                    vars->max_speed = 1.0f / scale_frames(vars->duration * 60.0f);
                     vars->hero_was_away = 0;
                 }
             }
@@ -454,8 +457,8 @@ enum UmbrisScene {
 
 #define BOSS_MUSIC 2
 
-/* The moby that starts the scenes; there is one, of class 436. Mobys and cuboids are numbers in level_mobys and
-   l07_cuboids, -1 none. */
+/* The moby that starts the scenes; there is one, of class 436. Mobys and cuboids are numbers in umbris_mobys and
+   umbris_cuboids, -1 none. */
 typedef struct UmbrisSceneVars {
     s32 boss_scene_cuboid; /* 0x00 */
     s32 infobot_scene_cuboid; /* 0x04 */
@@ -467,13 +470,13 @@ typedef struct UmbrisSceneVars {
     s32 infobot_start_cuboid; /* 0x1C and before and after the infobot scenes */
 } UmbrisSceneVars;
 
-extern unsigned char menu_item_enabled_25[];
+extern unsigned char special_item_blarg_trespasser_used[];
 /* KEPT: gSpecialItems[SEEN_BOSS_SCENE] through another symbol, for the same code */
-#define SEEN_BOSS_SCENE_AT_START menu_item_enabled_25[4]
+#define SEEN_BOSS_SCENE_AT_START special_item_blarg_trespasser_used[4]
 
-extern Moby *level_mobys MACRO_ADDR;
+extern Moby *umbris_mobys MACRO_ADDR;
 extern int umbris_game_mode MACRO_ADDR;
-extern LevelCuboid *l07_cuboids MACRO_ADDR;
+extern LevelCuboid *umbris_cuboids MACRO_ADDR;
 
 /* Plays the scenes of the level: on arrival, before the fight with the Snagglebeast, and after it, when the hero gets
    the infobot. Then it saves the game and starts the flight to Batalia. */
@@ -484,7 +487,7 @@ void umbris_scene_progression_update(Moby *moby) {
     switch (moby->state) {
         case SCENES_START:
             if (SEEN_BOSS_SCENE_AT_START != 0 && vars->early_moby != -1) {
-                DeleteMoby(&level_mobys[vars->early_moby]);
+                DeleteMoby(&umbris_mobys[vars->early_moby]);
             }
             if (umbris_game_mode == GAME_MODE_PLAY)
                 moby->state = SCENES_ARRIVAL;
@@ -511,11 +514,11 @@ void umbris_scene_progression_update(Moby *moby) {
                     if (is_point_in_cuboid(&g_hero.motion.pos, vars->boss_scene_cuboid) != 0) {
                         gSpecialItems[SEEN_BOSS_SCENE] = 1;
                         if (vars->boss != -1) {
-                            Moby *boss = &level_mobys[vars->boss];
+                            Moby *boss = &umbris_mobys[vars->boss];
                             boss->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                         }
                         if (vars->fight_moby != -1) {
-                            Moby *other = &level_mobys[vars->fight_moby];
+                            Moby *other = &umbris_mobys[vars->fight_moby];
                             other->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                         }
                         moby->state = SCENES_BOSS_PLAYS;
@@ -528,14 +531,14 @@ void umbris_scene_progression_update(Moby *moby) {
                 moby->state = SCENES_FIGHT_STARTS;
             }
             if (moby->state != SCENES_WAIT_FOR_ARENA && vars->early_moby != -1) {
-                DeleteMoby(&level_mobys[vars->early_moby]);
+                DeleteMoby(&umbris_mobys[vars->early_moby]);
             }
             break;
         case SCENES_BOSS_PLAYS:
             if (umbris_game_mode == GAME_MODE_CUTSCENE)
                 break;
             if (vars->boss != -1) {
-                Moby *boss = &level_mobys[vars->boss];
+                Moby *boss = &umbris_mobys[vars->boss];
                 boss->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             }
             moby->state = SCENES_SECOND_BOSS_PLAYS;
@@ -545,18 +548,18 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_game_mode == GAME_MODE_CUTSCENE)
                 break;
             if (vars->fight_start_cuboid != -1) {
-                place_hero(&l07_cuboids[vars->fight_start_cuboid].pos, &l07_cuboids[vars->fight_start_cuboid].rot,
+                place_hero(&umbris_cuboids[vars->fight_start_cuboid].pos, &umbris_cuboids[vars->fight_start_cuboid].rot,
                            HERO_STATE_IDLE, 1);
             }
             moby->state = SCENES_FIGHT_STARTS;
             break;
         case SCENES_FIGHT_STARTS:
             if (vars->boss != -1) {
-                Moby *boss = &level_mobys[vars->boss];
+                Moby *boss = &umbris_mobys[vars->boss];
                 boss->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             }
             if (vars->fight_moby != -1) {
-                Moby *other = &level_mobys[vars->fight_moby];
+                Moby *other = &umbris_mobys[vars->fight_moby];
                 other->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             }
             /* BUG: comes here on every visit after the boss scene, from anywhere in the level. So it asks for the music
@@ -567,12 +570,12 @@ void umbris_scene_progression_update(Moby *moby) {
         case SCENES_FIGHT:
             if (gSpecialItems[SEEN_INFOBOT_SCENE] == 0) {
                 Moby *boss;
-                if (vars->boss == -1 || (boss = &level_mobys[vars->boss]) == 0 || boss->state == MOBY_FREE ||
+                if (vars->boss == -1 || (boss = &umbris_mobys[vars->boss]) == 0 || boss->state == MOBY_FREE ||
                     boss->state == MOBY_DELETED) {
                     if (vars->infobot_scene_cuboid != -1) {
                         if (is_point_in_cuboid(&g_hero.motion.pos, vars->infobot_scene_cuboid) != 0) {
-                            place_hero(&l07_cuboids[vars->infobot_start_cuboid].pos,
-                                       &l07_cuboids[vars->infobot_start_cuboid].rot, HERO_STATE_STAND_STILL, 1);
+                            place_hero(&umbris_cuboids[vars->infobot_start_cuboid].pos,
+                                       &umbris_cuboids[vars->infobot_start_cuboid].rot, HERO_STATE_STAND_STILL, 1);
                             gSpecialItems[SEEN_INFOBOT_SCENE] = 1;
                             moby->state = SCENES_INFOBOT_PLAYS;
                             start_scene(SCENE_INFOBOT);
@@ -585,7 +588,7 @@ void umbris_scene_progression_update(Moby *moby) {
                 moby->state = SCENES_OVER;
             }
             if (moby->state != SCENES_FIGHT && vars->infobot != -1) {
-                Moby *infobot = &level_mobys[vars->infobot];
+                Moby *infobot = &umbris_mobys[vars->infobot];
                 infobot->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             }
             break;
@@ -605,11 +608,11 @@ void umbris_scene_progression_update(Moby *moby) {
             if (umbris_game_mode == GAME_MODE_CUTSCENE)
                 break;
             if (vars->infobot_start_cuboid != -1) {
-                place_hero(&l07_cuboids[vars->infobot_start_cuboid].pos, &l07_cuboids[vars->infobot_start_cuboid].rot,
-                           HERO_STATE_IDLE, 1);
+                place_hero(&umbris_cuboids[vars->infobot_start_cuboid].pos,
+                           &umbris_cuboids[vars->infobot_start_cuboid].rot, HERO_STATE_IDLE, 1);
             }
             if (vars->infobot != -1) {
-                Moby *infobot = &level_mobys[vars->infobot];
+                Moby *infobot = &umbris_mobys[vars->infobot];
                 FastVecSub(&offset, &g_hero.motion.pos, &infobot->pos);
                 clamp_vec_length(&offset, &offset, 0.9f);
                 FastVecAdd(&infobot->pos, &g_hero.motion.pos, &offset);
@@ -623,7 +626,7 @@ void umbris_scene_progression_update(Moby *moby) {
             break;
         case SCENES_OVER:
             if (vars->infobot != -1) {
-                Moby *infobot = &level_mobys[vars->infobot];
+                Moby *infobot = &umbris_mobys[vars->infobot];
                 if (infobot != 0 && infobot->state != MOBY_FREE && infobot->state != MOBY_DELETED) {
                     DeleteMoby(infobot);
                 }
@@ -638,14 +641,15 @@ void umbris_scene_progression_update(Moby *moby) {
 
 /* ---- Small helpers ---- */
 
-extern void AddDrawCallback(void *, void *);
+/* The type is for a function that returns nothing: with the int of AddDrawCallback the compiler makes other code. */
+#define add_draw_callback_void ((void (*)(void *, void *))AddDrawCallback)
 
 /* A ship that stands in the level as scenery (MOBY_CLASS_PURPLE_SHIP_529): drawn shiny, with the environment map that
    render_environment_mapped_object uses for MOBY_CLASS_HERO_SHIP_PURPLE. */
 void InitEnvMappedMoby(Moby *moby) {
     moby->update_dist = 8;
     moby->oclass = MOBY_CLASS_HERO_SHIP_PURPLE;
-    AddDrawCallback((void *)render_environment_mapped_object, moby);
+    add_draw_callback_void((void *)render_environment_mapped_object, moby);
 }
 
 /* Puts a moby back as its class starts it, with full health. The mines of a group come back with it.
@@ -732,7 +736,7 @@ void mine_group_update(Moby *moby) {
             if (info->health <= damage) {
                 info->health = 0.0f;
                 set_moby_list_state(vars->mines, DIVING_MINE_EXPLODES);
-                clear_u64_value(&place);
+                clear_vector(&place);
                 spawn_explosion(moby, &place, (void *)0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, -1, 15.0f, 1, 1,
                                 -1, 0);
                 DeleteMoby(moby);
@@ -878,7 +882,7 @@ void *spawn_machinegun_turret_projectile(void *pos, float *velocity, void *turre
 #define TURRET_SHOT_RANGE 30.0f
 
 extern Vec4 umbris_coll_hit_point;
-extern char projectile_impact_reflection_normal[];
+extern char umbris_coll_hit_normal[];
 
 /* Flies straight on until it hits something, with sparks that fly off, or until the end of its range. One that nobody
    sees goes through everything while the hero is 30 or more away.
@@ -923,7 +927,7 @@ void machinegun_turret_projectile_update(Moby *moby) {
                 random.f[2] = random_float_between(-1.0f, 1.0f);
                 way.q = random.q;
                 /* from here on `random` is the way it bounces off, and `way` the random part of it */
-                reflect_vector(&random, &vars->velocity, projectile_impact_reflection_normal);
+                reflect_vector(&random, &vars->velocity, umbris_coll_hit_normal);
                 vec_scale_to_length(&way, &way, FastVecLength(&random) * 0.5f);
                 FastVecAdd(&way, &random, &way);
                 vec_scale_to_length(&way, &way, random_float_between(g_frame_time * 3.0f, g_frame_time * 6.0f));
@@ -1083,22 +1087,22 @@ typedef struct WaterPlateVars {
 } WaterPlateVars;
 
 extern PoolTile l07_water_grids[];
-extern WaterLightSource l07_water_direction_source;
+extern WaterLightSource umbris_directional_lights;
 extern WaterLook l07_water_grid_parameters;
-extern int water_grid_geometry_descriptors[][4];
+extern int umbris_pool_tile_places[][4];
 extern u16 l07_water_grid_visible_subtiles[]; /* PoolTile.blocks of each tile */
 extern int umbris_pool_draw_count MACRO_ADDR;
-extern float umbris_water_ripple_params_1 MACRO_ADDR;
-extern float umbris_water_ripple_params_2 MACRO_ADDR;
-extern float umbris_water_ripple_params_3 MACRO_ADDR;
+extern float umbris_water_fog_far_dist MACRO_ADDR;
+extern float umbris_water_fog_near_intensity MACRO_ADDR;
+extern float umbris_water_fog_far_intensity MACRO_ADDR;
 extern PoolTile *umbris_pool_draw_tiles MACRO_ADDR;
-extern int (*l07_water_grid_geometry_descriptor_base)[4] MACRO_ADDR;
-extern int umbris_water_ripple_params_0 MACRO_ADDR;
+extern int (*umbris_pool_draw_places)[4] MACRO_ADDR;
+extern int umbris_water_fog_near_dist MACRO_ADDR;
 /* For tests while the level was made: with the first one the hero loses two items; the other two change the blocks of
    one tile. */
-extern int water_shared_byte_clear_enabled SDATA(water_shared_byte_clear_enabled);
+extern int umbris_water_takes_two_items SDATA(umbris_water_takes_two_items);
 extern int water_grid_override_index SDATA(water_grid_override_index); /* -1 none */
-extern u16 l07_water_grid_override_visible_subtiles SDATA(l07_water_grid_override_visible_subtiles);
+extern u16 l07_water_grid_override_blocks SDATA(l07_water_grid_override_blocks);
 extern char gHaveHeliPack[];
 extern char gHavePersuader[];
 
@@ -1119,7 +1123,7 @@ void WaterPlateUpdate(Moby *moby) {
     if (vars == 0) {
         return;
     }
-    if (water_shared_byte_clear_enabled != 0) {
+    if (umbris_water_takes_two_items != 0) {
         gHaveHeliPack[2] = 0;
         gHavePersuader[9] = 0;
     }
@@ -1133,7 +1137,7 @@ void WaterPlateUpdate(Moby *moby) {
                 pool_init_tiles(l07_water_grids, UMBRIS_WATER_TILES);
                 pool_set_scale(1.0f);
                 look = &l07_water_grid_parameters;
-                light = &l07_water_direction_source;
+                light = &umbris_directional_lights;
                 look->tile_width = WATER_TILE_SIZE;
                 look->tile_height = WATER_TILE_SIZE;
                 look->first_x = -8.0f;
@@ -1148,16 +1152,16 @@ void WaterPlateUpdate(Moby *moby) {
                 look->light_z = -0.57735f;
                 look->texture = 40;
                 look->second_texture = 41;
-                p = water_grid_geometry_descriptors;
+                p = umbris_pool_tile_places;
                 umbris_pool_draw_count = UMBRIS_WATER_TILES;
-                umbris_water_ripple_params_1 = 32768.0f;
-                umbris_water_ripple_params_2 = 255.0f;
-                umbris_water_ripple_params_3 = 48.0f;
+                umbris_water_fog_far_dist = 32768.0f;
+                umbris_water_fog_near_intensity = 255.0f;
+                umbris_water_fog_far_intensity = 48.0f;
                 look->second_alpha = 64;
                 look->alpha = 64;
                 umbris_pool_draw_tiles = l07_water_grids;
-                l07_water_grid_geometry_descriptor_base = water_grid_geometry_descriptors;
-                umbris_water_ripple_params_0 = 0;
+                umbris_pool_draw_places = umbris_pool_tile_places;
+                umbris_water_fog_near_dist = 0;
                 for (i = 0; i < UMBRIS_WATER_TILES; i++) {
                     pool_bind_tile(&l07_water_grids[i], p[i]);
                     /* BUG: sets tile 0 each time, not tile i. Each tile's own moby sets it anyway, below. */
@@ -1279,8 +1283,8 @@ void WaterPlateUpdate(Moby *moby) {
         AddDrawCallback(render_level07_water_grids, moby);
     }
     if (vars->tile == water_grid_override_index) {
-        l07_water_grids[vars->tile].blocks = l07_water_grid_override_visible_subtiles;
-        l07_water_grid_visible_subtiles[vars->tile] = l07_water_grid_override_visible_subtiles;
+        l07_water_grids[vars->tile].blocks = l07_water_grid_override_blocks;
+        l07_water_grid_visible_subtiles[vars->tile] = l07_water_grid_override_blocks;
     }
 }
 
@@ -1366,14 +1370,14 @@ typedef struct DoorWingVars {
     s16 voice; /* 0x0C only stopped here, -1 none */
     s8 move_sound; /* 0x0E of its class, -1 none */
     s8 stop_sound; /* 0x0F the same */
-    s32 switch_moby; /* 0x10 in level_mobys. The door opens and stays open with -1, or when that moby is gone */
-    s16 indicator; /* 0x14 in umbris_indicator_states: 1 while it is open; -1 none */
+    s32 switch_moby; /* 0x10 in umbris_mobys. The door opens and stays open with -1, or when that moby is gone */
+    s16 indicator; /* 0x14 in umbris_map_filter_unlocked_flags: 1 while it is open; -1 none */
     s16 open_state; /* 0x16 Moby.state of the switch that opens it: 7, all pads were pressed */
     s32 close_state; /* 0x18 and the one that closes it, -1 none. 0 in the others: the pads never go back to that */
     f32 open_distance; /* 0x1C */
 } DoorWingVars;
 
-#define DOOR_SWITCH(vars) ((Moby *)((char *)level_mobys + (vars)->switch_moby * 256))
+#define DOOR_SWITCH(vars) ((Moby *)((char *)umbris_mobys + (vars)->switch_moby * 256))
 
 /* One wing of a door: slides to its side when its switch says so or the mission of the place is done, and back. */
 void sliding_door_wing_update(Moby *moby) {
@@ -1402,7 +1406,7 @@ void sliding_door_wing_update(Moby *moby) {
             vars->closed_pos.z = pos->z;
             vars->voice = -1;
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             moby->state = DOOR_CLOSED;
             break;
         }
@@ -1420,7 +1424,7 @@ void sliding_door_wing_update(Moby *moby) {
         case DOOR_OPENS:
             if (vars->switch_moby != -1 && (pads = DOOR_SWITCH(vars)) != 0 && pads->state != MOBY_FREE &&
                 pads->state != MOBY_DELETED && pads->state == vars->close_state) {
-                /* BUG: no test for -1, no sound, here and where it opens again. */
+                /* BUG: a -1, which means no sound, is not tested here, nor where it opens again. */
                 Moby_PlaySound(vars->move_sound, 0, moby);
                 moby->state = DOOR_CLOSES;
                 break;
@@ -1430,7 +1434,7 @@ void sliding_door_wing_update(Moby *moby) {
                 if (vars->stop_sound != -1)
                     Moby_PlaySound(vars->stop_sound, 0, moby);
                 if (vars->indicator != -1)
-                    umbris_indicator_states[vars->indicator] = 1;
+                    umbris_map_filter_unlocked_flags[vars->indicator] = 1;
                 moby->state = DOOR_OPEN;
             } else {
                 step.q = 0;
@@ -1480,7 +1484,7 @@ void sliding_door_wing_update(Moby *moby) {
                 if (vars->stop_sound != -1)
                     Moby_PlaySound(vars->stop_sound, 0, moby);
                 if (vars->indicator != -1)
-                    umbris_indicator_states[vars->indicator] = 0;
+                    umbris_map_filter_unlocked_flags[vars->indicator] = 0;
                 moby->state = DOOR_CLOSED;
                 break;
             }
@@ -1513,9 +1517,7 @@ void ocean_umbris_update(Moby *moby) {
             break;
         case OCEAN_RUNS:
             if (!is_point_in_cuboid(umbris_camera_pos, *(s32 *)moby->pvars)) {
-                /* The name is wrong here. Retail has a function of its own right before this one, which draws the grid
-                   that was set up above; it is one with the same bytes but for the addresses. */
-                AddDrawCallback((void *)register_audio_stream_callback, moby);
+                add_draw_callback_before_shrubs((void *)draw_grid_of_level, moby);
             }
             break;
     }
@@ -1634,7 +1636,7 @@ void bombomatic_update(Moby *moby) {
         if (health <= damage) {
             SetDeathBits(moby, 0, -1);
             info->health = 0.0f;
-            clear_u64_value(&goal);
+            clear_vector(&goal);
             spawn_explosion(moby, &goal, 0, 0.0f, 0.0f, 10, 3, 16, 4.0f, 2.0f, 9.0f, 1.0f, 1, 15.0f, 1, 1, -1, 0);
             SpawnBreakFragment(moby, BOMBOMATIC_PART_1569, &moby->pos, &moby->rot, 0, 0, 0.0f, umbris_zero_vec,
                                umbris_zero_vec, umbris_zero_vec);
@@ -1912,7 +1914,7 @@ void hit_with_shock_wave(Moby *target, Moby *wave, ShockWaveVars *vars) {
     }
 }
 
-extern Moby *ring_hit_candidate_list_head MACRO_ADDR; /* the mobys that something can hit, by Moby.next (assumed) */
+extern Moby *umbris_updated_mobys MACRO_ADDR; /* the mobys that something can hit, by Moby.next (assumed) */
 
 /* A shock wave grows, and is gone at its full size. It fades in and out, and hits what it goes through. */
 void shock_wave_update(Moby *moby) {
@@ -1933,9 +1935,9 @@ void shock_wave_update(Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    AddDrawCallback((void *)draw_shock_wave, moby);
+    add_draw_callback_void((void *)draw_shock_wave, moby);
     hit_with_shock_wave(g_hero.moby, moby, vars);
-    for (target = ring_hit_candidate_list_head; target; target = target->next) {
+    for (target = umbris_updated_mobys; target; target = target->next) {
         hit_with_shock_wave(target, moby, vars);
     }
 }
@@ -2022,7 +2024,7 @@ enum SharkigatorState {
     SHARK_SWIMS = 2,
     SHARK_CHASES = 4,
     SHARK_LUNGES = 5, /* its head goes to the hero, who dies */
-    SHARK_SWIMS_OFF = 6, /* with him */
+    SHARK_SWIMS_OFF = 6, /* with them */
     SHARK_STANDS = 7, /* in low water */
     SHARK_WALKS = 8,
     SHARK_WALKS_TO_HERO = 9,
@@ -2067,7 +2069,7 @@ typedef struct SharkigatorVars {
     Vec4 lunge_start; /* 0x100 */
     s32 bounds_path; /* 0x110 round the place where it stays, in umbris_paths */
     s32 guard_cuboid; /* 0x114 */
-    s32 water_moby; /* 0x118 the water tile (WaterPlateUpdate) that it looks at, in level_mobys */
+    s32 water_moby; /* 0x118 the water tile (WaterPlateUpdate) that it looks at, in umbris_mobys */
     u8 pad_11C[4];
     f32 turn_speed; /* 0x120 */
     f32 pitch_speed; /* 0x124 */
@@ -2081,7 +2083,7 @@ typedef struct SharkigatorVars {
     s32 detect_path; /* 0x144 it attacks a hero inside of this path */
     LevelPath *detect; /* 0x148 */
     f32 lunge; /* 0x14C 0 to 1 */
-    Manip scale; /* 0x150 it is 2.2 times as large as its model (assumed) */
+    Manip scale; /* 0x150 of its head, 2.2 with the big-head cheat */
 } SharkigatorVars;
 
 /* Throws a dead Sharkigator, away from the hit.
@@ -2249,8 +2251,8 @@ extern char umbris_sharkigator_no_other_path_msg[];
 extern char umbris_sharkigator_no_target_moby_msg[];
 extern char umbris_sharkigator_no_point_msg[];
 
-/* The number of a moby in level_mobys */
-#define MOBY_NUMBER(moby) ((int)((char *)(moby) - (char *)level_mobys) >> 8)
+/* The number of a moby in umbris_mobys */
+#define MOBY_NUMBER(moby) ((int)((char *)(moby) - (char *)umbris_mobys) >> 8)
 
 /* Finds the paths, the water and the cuboid that belong to it. Returns 1 when one is missing. */
 int initialize_sharkigator(Moby *moby, SharkigatorVars *vars) {
@@ -2281,9 +2283,9 @@ int initialize_sharkigator(Moby *moby, SharkigatorVars *vars) {
         STUB_printf(umbris_sharkigator_no_target_moby_msg, MOBY_NUMBER(moby));
         return 1;
     }
-    vars->water_z = &level_mobys[water].pos.z;
+    vars->water_z = &umbris_mobys[water].pos.z;
     moby->command = classify_sharkigator_water_height_gap(moby, vars);
-    cuboids = l07_cuboids;
+    cuboids = umbris_cuboids;
     cuboid = vars->guard_cuboid;
     if (cuboid == -1) {
         STUB_printf(umbris_sharkigator_no_point_msg, MOBY_NUMBER(moby));
@@ -2493,8 +2495,8 @@ extern void MobySpringTurn_f(void *moby, float goal, float *velocity, float acce
     ((void (*)(Moby *, float, SharkigatorVars *, float, int, float, int, float, float, int, int, int, \
                Moby *))handle_sharkigator_contact_attack)
 
-/* A Sharkigator. In deep water it chases a hero who swims, and kills him when it reaches him. In low water it walks to
-   him and bites, and can be hurt. Without water it lies there. */
+/* A Sharkigator. In deep water it chases a hero who swims, and kills them when it reaches them. In low water it walks
+   to them and bites, and can be hurt. Without water it lies there. */
 void SharkigatorUpdate(Moby *moby) {
     SharkigatorVars *vars;
     TargetLock target;
@@ -2537,7 +2539,7 @@ void SharkigatorUpdate(Moby *moby) {
         inside = point_in_path_xy(&target.pos, detect->points, detect->count) != 0;
     } else {
         LevelPath *detect = vars->detect;
-        /* in the water it only looks for the hero himself, not for a Decoy */
+        /* in the water it only looks for the hero themselves, not for a Decoy */
         hero = &g_hero.motion;
         inside = point_in_path_xy(&hero->pos, detect->points, detect->count) != 0;
         if (vec_distance_xy(&moby->pos, &hero->pos) < 30.0f) {
@@ -2607,7 +2609,7 @@ void SharkigatorUpdate(Moby *moby) {
         }
     }
     if (1.0f <= vars->lunge) {
-        /* it has caught him. KEPT: neither qcopy nor g_hero.motion.pos.q */
+        /* it has caught them. KEPT: neither qcopy nor g_hero.motion.pos.q */
         *(VecQuad *)&g_hero.motion.pos.i[0] = *(VecQuad *)&moby->pos;
     }
 
@@ -2741,7 +2743,7 @@ void SharkigatorUpdate(Moby *moby) {
             vars->swim_z = target.pos.f[2] - 0.25f;
             advance_sharkigator_swim_movement(moby, vars, g_frame_time_sq * 38.0f, g_frame_time_sq * 0.0f,
                                               g_frame_time * 38.0f);
-            /* gives up when he leaves the path or stands on the ground: frames_off_ground counts while he swims too */
+            /* gives up when they leave the path or stand on the ground: frames_off_ground counts while they swim too */
             if (!inside || g_hero.frames_off_ground.s == 0) {
                 if (moby->next_seq != SHARK_ANIM_SWIMS) {
                     MobyBlendAnimation(moby, SHARK_ANIM_SWIMS, 0, 10);
@@ -2789,7 +2791,7 @@ void SharkigatorUpdate(Moby *moby) {
             } else {
                 vars->heading = yaw;
             }
-            /* once it lunges, it gives up only when he has left the path and stands on the ground */
+            /* once it lunges, it gives up only when they have left the path and stand on the ground */
             if (inside || g_hero.frames_off_ground.s != 0) {
                 goto end;
             }
@@ -2957,7 +2959,8 @@ void SharkigatorUpdate(Moby *moby) {
             }
             goto end;
         case SHARK_DIES:
-            /* on the ground or at a wall: KNOCK_TOUCHES is the same bit as MOBY_ANIM_LOOPED */
+            /* its animation is over, and it is on the ground or at a wall: KNOCK_TOUCHES is the same bit as
+               MOBY_ANIM_LOOPED */
             if (step_moby_motion(moby, &vars->knockback) & (moby->anim_flags & MOBY_ANIM_LOOPED)) {
                 spawn_explosion(moby, &vars->velocity, 0, 0.0f, 0.0f, 3, 3, 5, 2.0f, 1.0f, 4.0f, 1.0f, -1, 7.0f, 0, 1,
                                 -1, 0);
@@ -3024,7 +3027,7 @@ void bridge_plate_update(Moby *moby) {
     FastVecScale(&step, &moby->pos, -1.0f);
     qcopy(&old_rot, &moby->rot);
     if (vars->boss != -1) {
-        boss = (Moby *)((char *)level_mobys + (vars->boss << 8));
+        boss = (Moby *)((char *)umbris_mobys + (vars->boss << 8));
         boss_vars = (SnagglebeastVars *)boss->pvars;
     }
     if (moby->command == PLATE_MUST_FALL) {
@@ -3294,7 +3297,7 @@ void falling_board_update(Moby *moby) {
 
 /* ---- Attacks of the Snagglebeast ---- */
 
-extern PointLight point_light_slot_table[];
+extern PointLight umbris_point_lights[];
 
 #define LIGHT_KEEPS -1 /* as an argument of configure_timed_point_light: do not change this */
 #define COLOR_TO_LIGHT 0.0078125f /* 128 of a colour is a full light */
@@ -3329,7 +3332,7 @@ void configure_timed_point_light(float radius, void *moby_, void *vars_, short o
         }
     }
     if (vars->light_slot != -1) {
-        light = &point_light_slot_table[vars->light_slot];
+        light = &umbris_point_lights[vars->light_slot];
         if (vars->light_owner == owner && (owner == LIGHT_KEEPS || vars->light_timer == 0) ||
             vars->light_owner != owner) {
             if (duration != LIGHT_KEEPS) {
@@ -3405,7 +3408,7 @@ void update_timed_point_light_color(SnagglebeastVars *vars) {
             left /= IntToFloat(hold);
             color = FastTweenColor(vars->light_color, vars->light_end_color, 1.0f - left);
         }
-        light = &point_light_slot_table[vars->light_slot];
+        light = &umbris_point_lights[vars->light_slot];
         light->red = IntToFloat(color & 0xFF) * COLOR_TO_LIGHT;
         light->green = IntToFloat((color >> 8) & 0xFF) * COLOR_TO_LIGHT;
         light->blue = IntToFloat((color >> 16) & 0xFF) * COLOR_TO_LIGHT;
@@ -3448,12 +3451,12 @@ int throw_snagglebeast_glow_balls(void *moby_, SnagglebeastVars *vars, float *ta
 #define FIRE_BURNS 0
 #define FIRE_ONLY_GLOWS 1
 
-extern char beam_cross_axis[]; /* the beam is a flat strip, at a right angle to this */
+extern char umbris_camera_matrix[]; /* the beam is a flat strip, at a right angle to this */
 extern char umbris_coll_hit_point_r[] __asm__("D_L07_00173F60"); /* KEPT: umbris_coll_hit_point as bytes */
 
-/* SNAGGLEBEAST_SWEEPS: draws the beam from its head to the ground, and sets the ground on fire there. From the last
-   place towards this one it makes four more fires, always 0.2 apart: they can end before this place, or go past it.
-   The third burns and the others only glow. */
+/* SNAGGLEBEAST_SWEEPS: draws the beam from its head (joint 2, assumed) to the ground, and sets the ground on fire
+   there. From the last place towards this one it makes four more fires, always 0.2 apart: they can end before this
+   place, or go past it. The third burns and the others only glow. */
 void draw_snagglebeast_sweep_beam(Moby *moby) {
     Vec4A end, offset, side, start, to_start, aim, fire, gap, reach, above, below;
     WorldQuad quad;
@@ -3478,7 +3481,7 @@ void draw_snagglebeast_sweep_beam(Moby *moby) {
         hits = 0;
     }
     FastVecSub(&to_start, &start, &end);
-    FastVecCross(&side, beam_cross_axis, &to_start);
+    FastVecCross(&side, umbris_camera_matrix, &to_start);
     vec_scale_to_length(&side, &side, 0.25f);
     FastVecAdd(&offset, &side, &end);
     if (hits) {

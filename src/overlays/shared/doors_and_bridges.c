@@ -9,13 +9,14 @@
 #include "data/level_07.h"
 #include "asm_functions/executable.h"
 #include "asm_functions/shared_levels.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/move_control_and_clear_path.h"
 #include "game/audio/music.h"
 #include "game/math/fastfunc.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_frame_packet.h"
+#include "overlays/shared/textured_grid.h"
 #include "enums/hero_state.h"
 #include "structs/checkpoint.h"
 #include "structs/moby_ride.h"
@@ -23,7 +24,7 @@
 #include "structs/vector.h"
 extern Hero g_hero;
 
-extern Moby *level_mobys MACRO_ADDR;
+extern Moby *umbris_mobys MACRO_ADDR;
 extern f32 g_frame_time MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern unsigned char saved_mission_state[];
@@ -32,7 +33,7 @@ extern unsigned char saved_mission_state[];
 
 extern void setup_textured_grid(void *, int, float);
 
-/* A TexturedGrid (structs/textured_grid.h). The name is a wrong guess. */
+/* The TexturedGrid of this plane */
 #if defined(VERSION_US) || defined(VERSION_PAL_V1) || defined(VERSION_JP)
 extern char umbris_ocean_grid[];
 #define PLANE_GRID umbris_ocean_grid /* there the plane has no grid of its own */
@@ -44,7 +45,7 @@ extern char umbris_textured_grid[];
 enum TexturedPlaneState { PLANE_STARTS = 0, PLANE_IS_DRAWN = 1 };
 
 /* Sets up a plane of 14 by 14 squares with a moving texture, and has it drawn in every frame: class 460 of Umbris, 317
-   of Eudora. */
+   of Gaspar, which passes draw_level09_textured_surfaces in place of draw_grid_of_level. */
 void textured_grid_update(Moby *moby) {
     switch (moby->state) {
         case PLANE_STARTS:
@@ -53,9 +54,7 @@ void textured_grid_update(Moby *moby) {
             setup_textured_grid(PLANE_GRID, 128, 1.0f);
             break;
         case PLANE_IS_DRAWN:
-            /* The name is wrong here. Retail has a function of its own right before this one, which draws the grid that
-               was set up above; it is one with the same bytes but for the addresses. */
-            AddDrawCallback(register_audio_stream_callback, moby);
+            add_draw_callback_before_shrubs(draw_grid_of_level, moby);
             break;
     }
 }
@@ -272,7 +271,7 @@ enum SlideState {
 typedef struct SlideVars {
     f32 home[3]; /* 0x00 */
     f32 way; /* 0x0C how far it is from the other end; only set from SLIDE_GOES on */
-    s32 trigger; /* 0x10 the moby in level_mobys that it looks at, -1 none */
+    s32 trigger; /* 0x10 the moby in umbris_mobys that it looks at, -1 none */
     u32 go_state; /* 0x14 Moby.state of that when it goes */
     u32 return_state; /* 0x18 and when it comes back */
     f32 offset[3]; /* 0x1C to the other end, in its own directions */
@@ -280,7 +279,7 @@ typedef struct SlideVars {
     f32 return_speed; /* 0x2C */
     s32 move_sound; /* 0x30 of its own class, -1 none */
     s32 stop_sound; /* 0x34 */
-    s32 indicator; /* 0x38 in umbris_indicator_states: 1 for a door that opens, 1 for a bridge that is there; -1 none */
+    s32 indicator; /* 0x38 in umbris_map_filter_unlocked_flags: 1: the door opens, the bridge is there; -1 none */
 } SlideVars;
 
 typedef struct BridgeVars {
@@ -312,15 +311,15 @@ void door_update(Moby *moby) {
         case SLIDE_STARTS:
             qcopy(vars->home, &moby->pos);
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             moby->state = SLIDE_IS_HOME;
             vars->way = 0;
             return;
         case SLIDE_IS_HOME:
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
             if (vars->trigger != -1) {
-                trigger = &level_mobys[vars->trigger];
+                trigger = &umbris_mobys[vars->trigger];
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state != vars->go_state)
                     return;
@@ -337,9 +336,9 @@ void door_update(Moby *moby) {
             return;
         case SLIDE_GOES:
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 1;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 1;
             if (vars->trigger != -1) {
-                trigger = &level_mobys[vars->trigger];
+                trigger = &umbris_mobys[vars->trigger];
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state == vars->return_state) {
                     if (vars->move_sound != -1)
@@ -367,10 +366,10 @@ void door_update(Moby *moby) {
             return;
         case SLIDE_IS_AWAY:
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 1;
+                umbris_map_filter_unlocked_flags[vars->indicator] = 1;
             if (vars->trigger == -1)
                 return;
-            trigger = &level_mobys[vars->trigger];
+            trigger = &umbris_mobys[vars->trigger];
             if (trigger == 0 || trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED ||
                 trigger->state != vars->return_state)
                 return;
@@ -381,8 +380,8 @@ void door_update(Moby *moby) {
             return;
         case SLIDE_RETURNS:
             if (vars->indicator != -1)
-                umbris_indicator_states[vars->indicator] = 0;
-            if (vars->trigger == -1 || (trigger = &level_mobys[vars->trigger]) == 0 || trigger->state == MOBY_FREE ||
+                umbris_map_filter_unlocked_flags[vars->indicator] = 0;
+            if (vars->trigger == -1 || (trigger = &umbris_mobys[vars->trigger]) == 0 || trigger->state == MOBY_FREE ||
                 trigger->state == MOBY_DELETED || trigger->state == vars->go_state) {
                 if (vars->move_sound != -1)
                     Moby_PlaySound(vars->move_sound, 0, (int)moby);
@@ -404,7 +403,7 @@ void door_update(Moby *moby) {
                 if (vars->move_sound != -1)
                     Moby_PlaySound(vars->stop_sound, 0, (int)moby);
                 if (vars->indicator != -1)
-                    umbris_indicator_states[vars->indicator] = 0;
+                    umbris_map_filter_unlocked_flags[vars->indicator] = 0;
                 moby->state = SLIDE_IS_HOME;
             }
             break;
@@ -440,13 +439,13 @@ void bridge_update(Moby *moby) {
         case SLIDE_STARTS:
             qcopy(vars->slide.home, &moby->pos);
             if (vars->slide.indicator != -1)
-                umbris_indicator_states[vars->slide.indicator] = 0;
+                umbris_map_filter_unlocked_flags[vars->slide.indicator] = 0;
             moby->state = SLIDE_IS_HOME;
             vars->slide.way = 0;
             break;
         case SLIDE_IS_HOME:
             if (vars->slide.trigger != -1) {
-                trigger = &level_mobys[vars->slide.trigger];
+                trigger = &umbris_mobys[vars->slide.trigger];
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state != vars->slide.go_state)
                     break;
@@ -463,7 +462,7 @@ void bridge_update(Moby *moby) {
             break;
         case SLIDE_GOES:
             if (vars->slide.trigger != -1) {
-                trigger = &level_mobys[vars->slide.trigger];
+                trigger = &umbris_mobys[vars->slide.trigger];
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state == vars->slide.return_state) {
                     if (vars->slide.move_sound != -1)
@@ -485,7 +484,7 @@ void bridge_update(Moby *moby) {
                 FastVecAdd(&moby->pos, vars->slide.home, &way);
                 vars->slide.way = 0.0f;
                 if (vars->slide.indicator != -1)
-                    umbris_indicator_states[vars->slide.indicator] = 1;
+                    umbris_map_filter_unlocked_flags[vars->slide.indicator] = 1;
                 moby->state = SLIDE_IS_AWAY;
                 if (vars->slide.stop_sound != -1)
                     Moby_PlaySound(vars->slide.move_sound, 0, (int)moby);
@@ -493,7 +492,7 @@ void bridge_update(Moby *moby) {
             break;
         case SLIDE_IS_AWAY:
             if (vars->slide.trigger != -1) {
-                trigger = &level_mobys[vars->slide.trigger];
+                trigger = &umbris_mobys[vars->slide.trigger];
                 if (trigger != 0 && trigger->state != MOBY_FREE && trigger->state != MOBY_DELETED &&
                     trigger->state == vars->slide.return_state) {
                     vars->slide.way = 0;
@@ -504,7 +503,7 @@ void bridge_update(Moby *moby) {
             }
             break;
         case SLIDE_RETURNS:
-            if (vars->slide.trigger == -1 || (trigger = &level_mobys[vars->slide.trigger]) == 0 ||
+            if (vars->slide.trigger == -1 || (trigger = &umbris_mobys[vars->slide.trigger]) == 0 ||
                 trigger->state == MOBY_FREE || trigger->state == MOBY_DELETED ||
                 trigger->state == vars->slide.go_state) {
                 if (vars->slide.move_sound != -1)
@@ -526,7 +525,7 @@ void bridge_update(Moby *moby) {
                     if (vars->slide.move_sound != -1)
                         Moby_PlaySound(vars->slide.stop_sound, 0, (int)moby);
                     if (vars->slide.indicator != -1)
-                        umbris_indicator_states[vars->slide.indicator] = 0;
+                        umbris_map_filter_unlocked_flags[vars->slide.indicator] = 0;
                     moby->state = SLIDE_IS_HOME;
                 }
             }

@@ -11,7 +11,7 @@
    1. Two corners for each point, 0.05 below and 0.05 above it, go through the matrix into the scratchpad. Their place
       in the texture is u_start and u_step more for each point, across the band 0 and 1.
    2. The colour of the whole strand comes from its timer: `color` when that is at fade_ticks, and the nearer it is to
-      `life` or to 0 the more of `color_at_fade`.
+      `life` or to 0 the more of `color_at_ends`.
    3. The chain gets the header, the places in the texture, the colours and the corners, each part filled up to 16
       bytes, and the call of the VU1 program. */
 ASM_FUNC("asm/overlays", func_L06_00216B38);

@@ -25,10 +25,8 @@ void __malloc_lock(void) {
 void __malloc_unlock(void) {
 }
 
-/* _Balloc: FL holds the free list across the first test and is read again after the list is made, as in retail. */
-
-
-/* newlib _Balloc: a Bigint of 1 << K words, from the free list when it has one. */
+/* newlib _Balloc: a Bigint of 1 << K words, from the free list when it has one. FL is read again after the
+   list is made, as in retail. */
 void *_Balloc(void *reent, int k) {
     struct _reent_nl *ptr = reent;
     Bigint_1154D0 **fl;
@@ -67,8 +65,8 @@ void _Bfree(void *ptr, void *v) {
     }
 }
 
-extern void *_Balloc(void *ptr, int k);        /* Balloc */
-extern void _Bfree(void *ptr, void *b);        /* Bfree */
+extern void *_Balloc(void *ptr, int k); /* Balloc */
+extern void _Bfree(void *ptr, void *b); /* Bfree */
 extern void *libc_memcpy(void *dest, void *src, unsigned int n); /* memcpy */
 
 /* newlib mprec.c multadd(ptr,b,m,a): b = b*m+a in place (16-bit limbs
@@ -264,7 +262,7 @@ Bigint_1154D0 *__multiply(void *ptr, Bigint_1154D0 *a, Bigint_1154D0 *b) {
 }
 
 /* newlib mprec.c pow5mult(ptr,b,k): multiplies Bigint b by 5^k using a
- * squaring ladder cached in ptr->_p5s (the first four bits of k via the
+ * squaring ladder cached in ptr->_p5s (the low two bits of k via the
  * {5,25,125} table small_powers_of_five, the rest by repeated squaring of 625). */
 extern void *__multadd(void *ptr, void *b, int m, int a); /* multadd */
 extern int small_powers_of_five[3];
@@ -304,8 +302,8 @@ void *__pow5mult(void *ptr, void *b, int k) {
 
 /* newlib mprec.c lshift(ptr,b,k): shift Bigint b left by k bits, growing
  * into a freshly-Balloc'd result and freeing the input. */
-extern void *_Balloc(void *ptr, int k);       /* Balloc */
-extern void _Bfree(void *ptr, void *b);      /* Bfree */
+extern void *_Balloc(void *ptr, int k); /* Balloc */
+extern void _Bfree(void *ptr, void *b); /* Bfree */
 
 /* newlib lshift: B << K bits, in a new Bigint; B is freed. */
 Bigint_1154D0 *__lshift(void *ptr, Bigint_1154D0 *b, int k) {
@@ -368,8 +366,8 @@ int __mcmp(Bigint_1154D0 *a, Bigint_1154D0 *b) {
 
 /* newlib diff: a zero Bigint when both are equal. Otherwise the smaller is taken from the larger limb by limb, and
  * leading zero limbs are dropped. C is also the scratch variable of the swap, as in retail. */
-extern int __mcmp(Bigint_1154D0 *a, Bigint_1154D0 *b);  /* cmp */
-extern void *_Balloc(void *ptr, int k);        /* Balloc */
+extern int __mcmp(Bigint_1154D0 *a, Bigint_1154D0 *b); /* cmp */
+extern void *_Balloc(void *ptr, int k); /* Balloc */
 
 #define STOREINC(xc, hi, lo) \
     (((unsigned short *)(xc))[1] = (unsigned short)(hi), ((unsigned short *)(xc))[0] = (unsigned short)(lo), (xc)++)
@@ -438,8 +436,8 @@ typedef union {
     unsigned int w[2];
 } DUnion;
 
-extern void *_Balloc(void *ptr, int k);  /* Balloc */
-extern int __lo0bits(unsigned int *y);     /* lo0bits */
+extern void *_Balloc(void *ptr, int k); /* Balloc */
+extern int __lo0bits(unsigned int *y); /* lo0bits */
 
 /* newlib d2b: the double D as a Bigint, with its exponent in *E and its number of bits in *BITS. */
 Bigint_1154D0 *__d2b(void *ptr, double _d, int *e, int *bits) {

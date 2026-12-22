@@ -65,8 +65,8 @@ void transition_do_transition(void) {
         memcard_update_state();
         Menu_RunStateHandler();
         UpdatePad();
-        load_help_message_group(title_language);
-        space_load_in_progress = 0;
+        load_help_message_group(g_game_language_t);
+        frame_drawing_stops = 0;
         for (i = 0; transition_sound_cues[i].start != -1; i++) {
             if (transition_sound_cues[i].end == -1) {
                 if (render_sequence.frame < transition_sound_cues[i].start) {
@@ -82,7 +82,7 @@ void transition_do_transition(void) {
             } else if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
                 continue;
             }
-            transition_sound_cues[i].voice = allocate_voice_for_group_entry(transition_sound_cues[i].sound, 0, 0);
+            transition_sound_cues[i].voice = Moby_PlayLevelSound(transition_sound_cues[i].sound, 0, 0);
             continue;
         stop:
             if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
@@ -127,7 +127,7 @@ void transition_do_transition(void) {
         game_frame_counter++;
     }
     if (pal_mode == 0) {
-        texture_memory_start = 0x280000;
+        g_gs_texture_allocation_base_v = 0x280000;
     }
-    g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = texture_memory_start;
+    g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = g_gs_texture_allocation_base_v;
 }

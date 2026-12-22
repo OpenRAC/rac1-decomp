@@ -34,6 +34,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
@@ -50,9 +51,10 @@ extern int g_controller_state_no_direction;
 
 extern float g_frame_time MACRO_ADDR;
 
-/* Moves the hero by their velocity, and then by the platform they stand on. Each time it pushes them out of walls
-   and puts them on the ground. Then it measures how far they really went (resolved_velocity, full_speed, move_slope
-   and so on). */
+/* Moves the hero by their velocity, and then by the platform they stand on. After the last of these steps it pushes
+   them out of walls and puts them on the ground. Between the two steps it measures what was left of the velocity
+   (resolved_velocity, full_speed, flat_speed, forward_speed), and at the end how far they really went (displacement,
+   move_slope). */
 void l01_apply_hero_motion_and_resolve_collisions(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
@@ -67,9 +69,8 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern HeroSpeedStep novalis_hero_speed_steps[];
 
-/* Per-tick horizontal air movement for the hero's jump states (level 01).
+/* The speed over the ground and the turning, for each kind of jump and fall that has its own.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l01/ui_help_00233de0.c, FUN_L01_00234b40. */
-/* Horizontal speed and turning for each state in the air, as l12_hero_move_state_velocity in other levels. */
 void l01_hero_move_state_velocity(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
@@ -94,43 +95,43 @@ extern int gameplay_event_frame_count MACRO_ADDR;
 extern int novalis_frame_count MACRO_ADDR;
 extern int novalis_look_stat_timer SDATA(novalis_look_stat_timer);
 extern int novalis_look_stat_count SDATA(novalis_look_stat_count);
-extern unsigned char *pool_draw_tiles MACRO_ADDR;
-extern int pool_draw_count MACRO_ADDR;
+extern unsigned char *novalis_pool_draw_tiles MACRO_ADDR;
+extern int novalis_pool_draw_count MACRO_ADDR;
 extern CameraSystem l01_camera;
 
-extern Moby *l01_sphere_query_moby_results[];
+extern Moby *novalis_coll_sphere_moby_hits[];
 extern struct HeroEase novalis_hero_joint_eases[];
 extern HeroAttack novalis_attack_records[];
-extern float hero_swim_animation_speed_weights[];
-extern float hero_ledge_shimmy_speed_by_animation_frame[];
+extern float novalis_hero_swim_speed_by_frame[];
+extern float novalis_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
 extern void l01_hero_move_state_velocity(void);
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroStatePhysics(void) {
+void l01_hero_update_movement(void) {
 #define HERO_LEVEL 1
 #include "overlays/shared/hero_features.h"
 #define attack_records novalis_attack_records
-#define camera_yaw novalis_player_camera_yaw
+#define camera_yaw novalis_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits l01_sphere_query_moby_results
+#define coll_sphere_moby_hits novalis_coll_sphere_moby_hits
 #define gCameraLvl l01_camera
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases novalis_hero_joint_eases
 #define hero_move_state_velocity l01_hero_move_state_velocity
 #define hero_speed_steps novalis_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame hero_ledge_shimmy_speed_by_animation_frame
-#define l00_swim_speed_scale_by_animation_frame hero_swim_animation_speed_weights
-#define level_frame_counter novalis_frame_count
-#define look_usage_stat_update_count novalis_look_stat_count
+#define hero_ledge_shimmy_speeds novalis_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame novalis_hero_swim_speed_by_frame
+#define level_frame_count novalis_frame_count
+#define look_stat_count novalis_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer novalis_look_stat_timer
-#define water_patch_count pool_draw_count
-#define water_patches pool_draw_tiles
+#define look_stat_timer novalis_look_stat_timer
+#define level_pool_draw_count novalis_pool_draw_count
+#define level_pool_draw_tiles novalis_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -143,13 +144,13 @@ void HeroStatePhysics(void) {
 #undef hero_joint_eases
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

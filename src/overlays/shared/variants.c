@@ -10,7 +10,7 @@ extern ItemDef quartu_item_defs[];
 
 /* hero_idle_sequence: which animation the hero stands with: that of the item in use, if WITH_ITEM is set. Quartu
    asks for Giant Clank here, who lives in this level. */
-int HelpL15_GetRecordValue(int with_item) {
+int l15_hero_idle_sequence(int with_item) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
 #define item_defs quartu_item_defs

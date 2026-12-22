@@ -13,7 +13,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 /* Draws the sky of Orxon: its shells, which turn. For another level number it draws a sky that stands still, which
    cannot happen here. Then it sets the depth and alpha tests for what comes after the sky. */
-void SkyFrameDraw(void) {
+void l10_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_ORXON) {
         draw_sky_shells_with_scaled_phase_rotation();

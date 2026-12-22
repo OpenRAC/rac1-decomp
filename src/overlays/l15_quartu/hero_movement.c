@@ -38,6 +38,7 @@
 #include "asm_functions/executable.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/l15_quartu/hero_idle_animation.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
@@ -58,7 +59,7 @@ extern int g_current_level_index MACRO_ADDR;
 void l15_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroQuartu_TrySetMoveState
+#define HeroEnterMoveState l15_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -78,7 +79,7 @@ s32 truncate_float_to_s32(f32);
 s32 l15_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroQuartu_TrySetMoveState
+#define HeroEnterMoveState l15_HeroEnterMoveState
 #define level_game_mode quartu_game_mode
 #define moby_hits quartu_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
@@ -102,7 +103,7 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int quartu_frame_count MACRO_ADDR;
 
-extern int l15_hero_look_timer_completion_count SDATA(l15_hero_look_timer_completion_count);
+extern int quartu_look_stat_count SDATA(quartu_look_stat_count);
 extern unsigned char *quartu_pool_draw_tiles MACRO_ADDR;
 extern int quartu_pool_draw_count MACRO_ADDR;
 extern CameraSystem l15_camera;
@@ -111,11 +112,11 @@ extern Moby *quartu_coll_sphere_moby_hits[];
 extern struct HeroEase quartu_hero_joint_eases[];
 extern HeroAttack quartu_attack_records[];
 extern HeroSpeedStep quartu_hero_speed_steps[];
-extern float hero_swim_speed_by_animation_frame[];
-extern float level15_hero_ledge_shimmy_speed_by_animation_frame[];
+extern float quartu_hero_swim_speed_by_frame[];
+extern float quartu_hero_ledge_shimmy_speeds[];
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void Hero_UpdateStatePhysicsL15(void) {
+void l15_hero_update_movement(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
 #define attack_records quartu_attack_records
@@ -124,19 +125,19 @@ void Hero_UpdateStatePhysicsL15(void) {
 #define clip_hero_velocity_against_probed_surfaces l15_clip_hero_velocity_against_probed_surfaces
 #define coll_sphere_moby_hits quartu_coll_sphere_moby_hits
 #define gCameraLvl l15_camera
-#define hero_idle_sequence HelpL15_GetRecordValue
+#define hero_idle_sequence l15_hero_idle_sequence
 #define hero_joint_eases quartu_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps quartu_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame level15_hero_ledge_shimmy_speed_by_animation_frame
-#define l00_swim_speed_scale_by_animation_frame hero_swim_speed_by_animation_frame
-#define level_frame_counter quartu_frame_count
-#define look_usage_stat_update_count l15_hero_look_timer_completion_count
+#define hero_ledge_shimmy_speeds quartu_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame quartu_hero_swim_speed_by_frame
+#define level_frame_count quartu_frame_count
+#define look_stat_count quartu_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer quartu_usage_event_timer
-#define water_patch_count quartu_pool_draw_count
-#define water_patches quartu_pool_draw_tiles
+#define look_stat_timer quartu_look_stat_timer
+#define level_pool_draw_count quartu_pool_draw_count
+#define level_pool_draw_tiles quartu_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -149,13 +150,13 @@ void Hero_UpdateStatePhysicsL15(void) {
 #undef hero_joint_eases
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

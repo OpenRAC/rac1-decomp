@@ -76,7 +76,7 @@ frames, so it notices when the card is taken out. The menus ask for work by putt
 After each job the state goes back to `CARD_GET_INFO`.
 
 When something fails, `error` gets a number that says where (`enum CardError` has a name for each). The results of
-`libmc` that the game tells apart are -2 no format, -3 full, -4 not found, -5 no card and -7 not allowed. Each group has
+`libmc` that the game tells apart are -2 no format, -3 full, -4 not found, -5 not allowed and -7 too many open files. Each group has
 one number for each answer of the card:
 
 | Numbers | Where |
@@ -85,7 +85,7 @@ one number for each answer of the card:
 | 3, 4 | looking for saves |
 | 6 to 13 | making the folder: 6 not formatted, 7 no room, 10 cannot open, 11 only a part written |
 | 14 to 18 | deleting |
-| 19 to 28 | loading: 21 no card, 22 no file, 24 not formatted, 27 only a part read |
+| 19 to 28 | loading: 21 not allowed, 22 no file, 24 not formatted, 27 only a part read |
 | 29 to 38 | saving, in the same order |
 | 39 to 45 | writing a whole save |
 | 10000 to 10006 | reading the sizes of the first save |
@@ -139,7 +139,7 @@ The values of the game (`mc_gamedata`, read from the executable of PAL v2.00):
 | 12 | 12 | `vendor_stock` |
 | 13 | 32 | `quick_select_items` |
 | 14 | 20 | `level_available` |
-| 15 | 1936 | `level_object_states` |
+| 15 | 1936 | `global_map_points` |
 | 16 | 1184 | `help_records` |
 | 17 | 288 | `usage_stats` |
 | 18 | 296 | `item_usage_entry20_base`, a row for each of the 37 items. They lie behind the 20 rows of the levels (3007) |
@@ -170,8 +170,8 @@ The values of the game (`mc_gamedata`, read from the executable of PAL v2.00):
 | 1005 | 4 | `hero_death_count` |
 | 1008 | 4 | `active_play_frame_count` |
 | 1009 | 4 | `counted_bolts_total` |
-| 1010 | 150 | `active_message_records` |
-| 1011 | 4 | `active_message_record_count` |
+| 1010 | 150 | `help_history` |
+| 1011 | 4 | `help_history_count` |
 
 The values of a level (`mc_leveldata`), each an array with a row for each level:
 

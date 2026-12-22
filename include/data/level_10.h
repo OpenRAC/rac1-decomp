@@ -5,9 +5,9 @@
 
 #include "common.h"
 
-extern char ground_hit[];
-extern short *moby_group_member_lists[];
-extern int orxon_moby_killed[];
+extern char orxon_coll_hit[];
+extern short *orxon_moby_groups[];
+extern int orxon_session_moby_killed[];
 extern char orxon_player_camera[];
 
 #endif /* DATA_LEVEL_10_H */

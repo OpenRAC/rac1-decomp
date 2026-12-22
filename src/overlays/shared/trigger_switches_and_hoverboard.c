@@ -63,7 +63,7 @@
 
 extern Hero g_hero;
 
-extern Moby *moby_pool_4f60 MACRO_ADDR;
+extern Moby *rilgar_mobys MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
@@ -106,7 +106,7 @@ LINKER_REMNANT("asm/overlays", func_L05_002D54C0);
 
 /* Switches moby number `index` as the variables of a spatial trigger say, for inside or outside. */
 void apply_spatial_trigger_to_moby(int index, SpatialTriggerVars *trigger, int inside) {
-    Moby *moby = &moby_pool_4f60[index];
+    Moby *moby = &rilgar_mobys[index];
 
     if (moby == 0) {
         return;
@@ -187,7 +187,7 @@ void moby_spatial_trigger_update(Moby *moby) {
         inside = 1;
     }
     if (!inside && vars->path != -1) {
-        path = (LevelPath *)l05_paths[vars->path];
+        path = (LevelPath *)rilgar_paths[vars->path];
         inside = point_in_path_xy(&target, path->points, path->count) != 0;
     }
     if (!inside) {
@@ -219,8 +219,8 @@ void moby_spatial_trigger_update(Moby *moby) {
 }
 
 extern void update_hydrodisplacer_faucet_pulse_color(Moby *);
-/* KEPT: moby_pool_4f60 through the gp register, for the next function; apply_spatial_trigger_to_moby does not. */
-extern Moby *moby_pool_gp SDATA(moby_pool_4f60);
+/* KEPT: rilgar_mobys through the gp register, for the next function; apply_spatial_trigger_to_moby does not. */
+extern Moby *moby_pool_gp SDATA(rilgar_mobys);
 
 /* Update of an Insta-Faucet (MOBY_CLASS_HYDRODISPLACER_FAUCET): the pad that the hero stands on to suck its pool up
    or to let the water out again (hydrodisplacer_update). Its valve turns when the pool has reached the other level, but
@@ -264,7 +264,7 @@ void hydrodisplacer_faucet_update(Moby *moby) {
 }
 
 /* The base and both pulse_start colours are the same grey. pulse_end is green for item_16, which is the Hydrodisplacer
-   (ITEM_HYDRODISPLACER, 0x16), and red (unusable) for anything else in his hand, or nothing. */
+   (ITEM_HYDRODISPLACER, 0x16), and red (unusable) for anything else in their hand, or nothing. */
 extern int faucet_base_color_gp SDATA(faucet_base_color_gp);
 extern int faucet_usable_pulse_start_color_gp SDATA(faucet_usable_pulse_start_color_gp);
 extern int faucet_usable_pulse_end_color_gp SDATA(faucet_usable_pulse_end_color_gp);
@@ -272,8 +272,8 @@ extern int faucet_unusable_pulse_start_color_gp SDATA(faucet_unusable_pulse_star
 extern int faucet_unusable_pulse_end_color_gp SDATA(faucet_unusable_pulse_end_color_gp);
 
 /* Tells the player whether the faucet can be used: while the hero stands on it, it pulses once a second, green with the
-   Hydrodisplacer in his hand and red without it. Moby.command is 1 for green and keeps its value when he steps off, so
-   that the pulse fades out in the same colour. */
+   Hydrodisplacer in their hand and red without it. Moby.command is 1 for green and keeps its value when they step off,
+   so that the pulse fades out in the same colour. */
 void update_hydrodisplacer_faucet_pulse_color(Moby *moby) {
     Hero *hero = &g_hero;
     HydroFaucetVars *vars = (HydroFaucetVars *)moby->pvars;
@@ -310,8 +310,8 @@ void update_hydrodisplacer_faucet_pulse_color(Moby *moby) {
 }
 
 extern int rilgar_frame_count SDATA(rilgar_frame_count); /* frames since the level started */
-extern int hoverboard_race_finished MACRO_ADDR; /* he finished one on this visit, and had the Zoomerator */
-extern int hoverboard_effect_displacement_w_gp SDATA(hoverboard_effect_displacement_w_gp);
+extern int hoverboard_race_finished MACRO_ADDR; /* they finished one on this visit, and had the Zoomerator */
+extern int hoverboard_exhaust_spark_size SDATA(hoverboard_exhaust_spark_size);
 extern int l05_hoverboard_effect_initial_color SDATA(l05_hoverboard_effect_initial_color);
 extern int l05_hoverboard_effect_color_endpoint SDATA(l05_hoverboard_effect_color_endpoint);
 extern unsigned char special_items_base[];
@@ -319,11 +319,11 @@ extern unsigned char help_stats_base[];
 extern u16 hoverboard_race_help_shown_count[]; /* the count in help_records[HELP_RECORD_HOVERBOARD_TRICKS] */
 
 
-/* Update of the hoverboard (MOBY_CLASS_HOVERBOARD_439), in Rilgar and Kalebo III. When the hero comes near he
-   gets on without a button, and from then on his own code moves the board. Here it waits, goes home when he gets off,
-   and makes sparks in every frame, also while it waits. hero_gadget_use.c counts the laps and gives the prize.
-   Only the distance and his control mode decide, so he would get on again at once if he got off beside it. In Rilgar
-   the race girl puts him 3 from the board for the start, and beside herself, 115 away, at the end (measured). */
+/* Update of the hoverboard (MOBY_CLASS_HOVERBOARD_439), in Rilgar and Kalebo III. When the hero comes near they get on
+   without a button, and from then on their own code moves the board. Here it waits, goes home when they get off, and
+   makes sparks in every frame, also while it waits. hero_gadget_use.c counts the laps and gives the prize. Only the
+   distance and their control mode decide, so they would get on again at once if they got off beside it. In Rilgar the
+   race girl puts them 3 from the board for the start, and beside herself, 115 away, at the end (measured). */
 void hoverboard_update(Moby *moby) {
     HoverboardVars *vars = (HoverboardVars *)moby->pvars;
     float moved[4], exhaust_pos[4], spark_velocity[4], sideways[4], glow_velocity[4];
@@ -352,8 +352,9 @@ void hoverboard_update(Moby *moby) {
             break;
         case HOVERBOARD_RIDDEN: {
             Hero *hero;
-            /* Tells him once how to do tricks, when all of this is true: the board is one that goes home, he has the
-               Zoomerator, he never did a trick, he finished a race on this visit, and he rides for 20 seconds. */
+            /* Tells them once how to do tricks, when all of this is true: the board is one that goes home, they have
+               the Zoomerator, they never did a trick, they finished a race on this visit, and they ride for 20
+               seconds. */
             if (vars->keep_place == 0) {
                 if (VIA_BASE(gSpecialItems)[SPECIAL_ITEM_ZOOMERATOR] != 0) {
                     if (((MoveUsage *)VIA_BASE(usage_stats))[USAGE_BOARD_TRICK].count == 0) {
@@ -399,7 +400,7 @@ void hoverboard_update(Moby *moby) {
         FastVecAdd(spark_velocity, spark_velocity, sideways);
         /* BUG: this copy throws the random part away, so the sparks fly in one line with the board. */
         qcopy(spark_velocity, moved);
-        spark_velocity[3] = (float)hoverboard_effect_displacement_w_gp;
+        spark_velocity[3] = (float)hoverboard_exhaust_spark_size;
         if (moby->command == HOVERBOARD_GLIDES) {
             int shortest = scale_ticks(10);
             int longest = scale_ticks(13);
@@ -575,7 +576,7 @@ void draw_searchlight_beam(Moby *moby) {
     SearchlightVars *vars = (SearchlightVars *)moby->pvars;
 
     moby_point_position(moby, 0, position);
-    clear_u64_value(rotation);
+    clear_vector(rotation);
     rotation[2] = moby->rot.z;
     rotation[1] = FastSin(vars->tilt_phase) * DEG(30) + DEG(30);
     side = matrix;
@@ -641,10 +642,11 @@ void draw_searchlight_beam(Moby *moby) {
    mission (255) is 1 in a byte. set_checkpoint copies the first record to the second and third, but not what belongs
    to a mission that is not done. */
 extern CheckpointState rilgar_current_level_state; /* lost when the hero dies */
-extern CheckpointState rilgar_checkpoint_level_state; /* he comes back with this when he dies */
+extern CheckpointState rilgar_checkpoint_level_state; /* they come back with this when they die */
 extern int level_moby_killed[][64]; /* in the saved game: a bit for each save id */
 extern unsigned char saved_mission_state[]; /* in the saved game: 16 for each level */
-extern unsigned char rilgar_mission_state[] MACRO_ADDR; /* not one of the four: saved_mission_state at the load */
+extern unsigned char rilgar_mission_state_at_load[]
+    MACRO_ADDR; /* not one of the four: saved_mission_state at the load */
 
 #define BUTTON_GREEN 0x80208020
 
@@ -683,15 +685,15 @@ void floor_button_update(Moby *moby) {
                 wall = vars->wall_path;
                 if (wall != -1) {
                     i = 0;
-                    if (((LevelPath *)l05_paths[wall])->count > 0) {
+                    if (((LevelPath *)rilgar_paths[wall])->count > 0) {
                         do {
-                            path = PATH_FROM_POINT(l05_paths[wall], i);
+                            path = PATH_FROM_POINT(rilgar_paths[wall], i);
                             if (path->points[0].w == vars->wall_mark) {
                                 path->points[0].w = 0.0f;
                             }
                             wall = vars->wall_path;
                             i++;
-                        } while (i < ((LevelPath *)l05_paths[wall])->count);
+                        } while (i < ((LevelPath *)rilgar_paths[wall])->count);
                     }
                 }
             } else {
@@ -715,7 +717,7 @@ void floor_button_update(Moby *moby) {
                 /* Stays pressed after the hero dies, if it has no mission or its mission was done since the level was
                    loaded. */
                 if (moby->mission == MISSION_NONE ||
-                    (rilgar_mission_state[moby->mission] != MISSION_DONE &&
+                    (rilgar_mission_state_at_load[moby->mission] != MISSION_DONE &&
                      saved_mission_state[moby->mission + (g_current_level_index << 4)] == MISSION_DONE)) {
                     rilgar_checkpoint_level_state.mobys.killed[(short)moby->save_id] = moby->mission + 2;
                 }
@@ -726,22 +728,22 @@ void floor_button_update(Moby *moby) {
                 wall = vars->wall_path;
                 if (wall != -1) {
                     i = 0;
-                    if (((LevelPath *)l05_paths[wall])->count > 0) {
+                    if (((LevelPath *)rilgar_paths[wall])->count > 0) {
                         do {
-                            path = PATH_FROM_POINT(l05_paths[wall], i);
+                            path = PATH_FROM_POINT(rilgar_paths[wall], i);
                             if (path->points[0].w == vars->wall_mark) {
                                 path->points[0].w = 0.0f;
                             }
                             wall = vars->wall_path;
                             i++;
-                        } while (i < ((LevelPath *)l05_paths[wall])->count);
+                        } while (i < ((LevelPath *)rilgar_paths[wall])->count);
                     }
                 }
             }
             break;
     }
 }
-extern int game_mode MACRO_ADDR;
+extern int rilgar_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState rilgar_cutscene_state;
 
@@ -750,7 +752,7 @@ extern float big_head_manipulator_scale_gp SDATA(big_head_manipulator_scale_gp);
 /* The cheat for big heads, in a cutscene: makes the head of the actor that stands in for a character bigger. The actor
    is found by the class of the character. There is one manipulator, so one head at a time. */
 void attach_big_head_cheat_manipulator(Moby *npc) {
-    if (game_mode == GAME_MODE_CUTSCENE && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
+    if (rilgar_game_mode == GAME_MODE_CUTSCENE && gCheats[CHEAT_BIG_HEAD_NPCS] != 0) {
         int i;
         for (i = 0; i < rilgar_cutscene_state.moby_count; i++) {
             Moby *actor = rilgar_cutscene_state.mobys[i];
@@ -860,7 +862,7 @@ void flying_piece_update(Moby *moby) {
     }
 }
 
-extern LevelCuboid *l05_cuboids MACRO_ADDR;
+extern LevelCuboid *rilgar_cuboids MACRO_ADDR;
 
 /* A taxi has landed at a stop where another one stood hidden: moves that one to the stop that this one came from, and
    notes the new stop. So each stop keeps a taxi. The other one finds its own start_stop again from its place
@@ -873,7 +875,7 @@ void move_hidden_taxi_to_free_stop(Moby *moby) {
     Moby *other = find_taxi_at_stop(moby, vars->end_stop);
     if (other != 0) {
         int stop = vars->stop[vars->start_stop];
-        LevelCuboid *cuboids = l05_cuboids;
+        LevelCuboid *cuboids = rilgar_cuboids;
         qcopy(&other->pos, &cuboids[stop].pos);
         qcopy(&other->rot, &cuboids[stop].rot);
         initialize_taxi_stop_state_l05(other);
@@ -887,7 +889,7 @@ Moby *find_taxi_at_stop(Moby *moby, int stop) {
     Moby *pool;
     int index;
     if (entry != 0) {
-        pool = moby_pool_4f60;
+        pool = rilgar_mobys;
         do {
             index = GROUP_MOBY(*entry);
             if (((TaxiVars *)pool[index].pvars)->start_stop == stop) {
@@ -897,7 +899,7 @@ Moby *find_taxi_at_stop(Moby *moby, int stop) {
     }
     return 0;
 found:
-    return &moby_pool_4f60[index];
+    return &rilgar_mobys[index];
 }
 /* Two instructions that nothing calls. */
 INCLUDE_ASM("asm/overlays", func_L05_0031AB00);
@@ -978,7 +980,7 @@ void lay_taxi_barrier_path(Moby *moby) {
     TaxiVars *vars = (TaxiVars *)moby->pvars;
     int number = vars->barrier_path;
     if (number != -1) {
-        LevelPath *path = (LevelPath *)l05_paths[number];
+        LevelPath *path = (LevelPath *)rilgar_paths[number];
         if (path->count == 7) {
             int i;
             for (i = 0; i < 7; i++) {
@@ -993,7 +995,7 @@ void lay_taxi_barrier_path(Moby *moby) {
 extern char rilgar_zero_vec[] MACRO_ADDR;
 
 /* Update of a ring of the hoverboard race (MOBY_CLASS_HOVERBOARD_RING). The model is never drawn: three lights a
-   frame that circle the middle show the ring, while the hero is on the hoverboard. hero_gadget_use.c gives him the
+   frame that circle the middle show the ring, while the hero is on the hoverboard. hero_gadget_use.c gives them the
    boost. */
 void hoverboard_ring_update(Moby *moby) {
     switch (moby->state) {
@@ -1023,8 +1025,8 @@ void hoverboard_ring_update(Moby *moby) {
 }
 
 extern f32 breakable_lamp_tip_distance_gp SDATA(breakable_lamp_tip_distance_gp); /* from Moby.pos to its head */
-extern f32 debris_axis_launch_speed_gp SDATA(debris_axis_launch_speed_gp);
-extern f32 debris_upward_launch_speed_gp SDATA(debris_upward_launch_speed_gp);
+extern f32 breakable_lamp_axis_launch_speed SDATA(breakable_lamp_axis_launch_speed);
+extern f32 breakable_lamp_upward_launch_speed SDATA(breakable_lamp_upward_launch_speed);
 
 
 extern Moby *spawn_lamp_destroyed_from_source(Moby *);
@@ -1098,15 +1100,15 @@ void breakable_lamp_update(Moby *moby) {
     piece = SpawnBreakFragment(moby, LAMP_HEAD_PIECE, &moby->pos, &moby->rot, scale_ticks(90), 0,
                                g_frame_time_sq * 12.0f, rilgar_zero_vec, rilgar_zero_vec, rilgar_zero_vec);
     if (piece != 0) {
-        piece->spawn_frame = moby->spawn_frame;
+        piece->light = moby->light;
     }
     spawn_proximity_gated_bolts(moby);
-    FastVecScale(&velocity, &moby->rot_row0, debris_axis_launch_speed_gp * frame_scale);
-    velocity.f[2] += debris_upward_launch_speed_gp * frame_scale;
+    FastVecScale(&velocity, &moby->rot_row0, breakable_lamp_axis_launch_speed * frame_scale);
+    velocity.f[2] += breakable_lamp_upward_launch_speed * frame_scale;
     piece = SpawnBreakFragment(moby, LAMP_SIDE_PIECE, &moby->pos, &moby->rot, scale_ticks(90), 0,
                                g_frame_time_sq * 12.0f, &velocity, rilgar_zero_vec, rilgar_zero_vec);
     if (piece != 0) {
-        piece->spawn_frame = moby->spawn_frame;
+        piece->light = moby->light;
     }
     /* The other half flies the other way, turned around. */
     velocity.f[0] = -velocity.f[0];
@@ -1115,7 +1117,7 @@ void breakable_lamp_update(Moby *moby) {
     piece = SpawnBreakFragment(moby, LAMP_SIDE_PIECE, &moby->pos, &moby->rot, scale_ticks(90), 0,
                                g_frame_time_sq * 12.0f, &velocity, rilgar_zero_vec, rilgar_zero_vec);
     if (piece != 0) {
-        piece->spawn_frame = moby->spawn_frame;
+        piece->light = moby->light;
     }
     for (i = 0; i < 24; i++) {
         size = random_float_between(0.3f, 4.0f);
@@ -1159,8 +1161,8 @@ void breakable_lamp_update(Moby *moby) {
 
 #define LAMP_LIGHT_TEXTURE 11
 
-extern float glow_sprite_local_vertices[4][4]; /* a square with sides of 2 */
-extern float glow_sprite_camera_offset_distance SDATA(glow_sprite_camera_offset_distance); /* -0.1: away from it */
+extern float street_lamp_glow_corners[4][4]; /* a square with sides of 2 */
+extern float street_lamp_glow_to_camera SDATA(street_lamp_glow_to_camera); /* -0.1: away from it */
 
 /* Draw callback of the street lamp: a light around its head that always faces the camera. It stands 0.1 behind the
    head, seen from the camera. A lamp that flickers has half the light in one of eight frames. */
@@ -1195,7 +1197,7 @@ void draw_street_lamp_light(Moby *moby) {
     FastVecCross(matrix[1], matrix[0], &up);
     vec_scale_to_length(matrix[1], matrix[1], 1.0f);
     FastVecCross(matrix[2], matrix[1], matrix[0]);
-    FastVecScale(back, matrix[0], glow_sprite_camera_offset_distance);
+    FastVecScale(back, matrix[0], street_lamp_glow_to_camera);
     FastVecAdd(matrix[3], matrix[3], back);
     if (vars->flickers != 0 && random_integer_below(8) == 0) {
         vars->alpha >>= 1;
@@ -1206,7 +1208,7 @@ void draw_street_lamp_light(Moby *moby) {
     quad.color[1] = color;
     quad.color[0] = color;
     for (i = 0; i < 4; i++) {
-        FastVecScale(&quad.corner[i], glow_sprite_local_vertices[i], vars->light_size);
+        FastVecScale(&quad.corner[i], street_lamp_glow_corners[i], vars->light_size);
         transform_vector(&quad.corner[i], &quad.corner[i], matrix);
     }
     draw_world_quad(&quad, 0, 0);
@@ -1224,15 +1226,15 @@ Moby *spawn_lamp_destroyed_from_source(Moby *lamp) {
         moby->rot.x = lamp->rot.x;
         moby->rot.y = lamp->rot.y;
         moby->rot.z = lamp->rot.z;
-        moby->spawn_frame = lamp->spawn_frame;
+        moby->light = lamp->light;
         qcopy(&moby->pos, &lamp->pos);
         moby_build_matrix(moby);
     }
     return moby;
 }
 
-/* The camera behind the hoverboard (HERO_CAMERA_HOVERBOARD, id 8). Behind the hero it follows with springs; when
-   he flies up from a steep ramp it swings to a place above him. Its axes are basis[0] forward, basis[1] to the side and
+/* The camera behind the hoverboard (HERO_CAMERA_HOVERBOARD, id 8). Behind the hero it follows with springs; when they
+   fly up from a steep ramp it swings to a place above them. Its axes are basis[0] forward, basis[1] to the side and
    basis[2] up.
    camera_types has its functions. When it becomes the current one: start_hoverboard_camera, which calls
    reset_hoverboard_camera, which calls set_hoverboard_camera_distances and
@@ -1242,14 +1244,14 @@ Moby *spawn_lamp_destroyed_from_source(Moby *lamp) {
 #define HOVERBOARD_CAMERA_PLACE(camera) ((HoverboardCameraPlace *)(camera)->type_data)
 
 /* Works out the target of the camera: 0.7 above the hero. The height is kept above the water (assumed), so that the
-   camera does not dive with him; Rilgar has one lower place. target_pos is the same without that. */
+   camera does not dive with them; Rilgar has one lower place. target_pos is the same without that. */
 void update_hoverboard_camera_target(Camera *camera) {
     Vec4 offset;
     HoverboardCameraState *state = HOVERBOARD_CAMERA(camera);
     HoverboardCameraTarget *target = &state->target;
     offset.q = 0;
     offset.f[2] = 0.7f;
-    transform_vector(&offset, &offset, g_hero.rot_matrix); /* along his own up axis */
+    transform_vector(&offset, &offset, g_hero.rot_matrix); /* along their own up axis */
     FastVecAdd(&target->pos, &g_hero.motion.pos, &offset);
     qcopy(&state->target_pos, &target->pos);
     if (g_current_level_index == LEVEL_RILGAR) {
@@ -1305,7 +1307,7 @@ void set_hoverboard_camera_distances(float distance, float height, float look_he
 /* Two instructions that nothing calls. */
 INCLUDE_ASM("asm/overlays", func_L05_0032AA48);
 
-/* Puts the camera at once where it wants to be, behind the hero and above him, and turns it to the target. */
+/* Puts the camera at once where it wants to be, behind the hero and above them, and turns it to the target. */
 void place_hoverboard_camera(Camera *camera) {
     HoverboardCameraState *state = HOVERBOARD_CAMERA(camera);
     Vec4f *pos = &camera->pos;
@@ -1363,8 +1365,8 @@ void reset_hoverboard_camera(Camera *camera) {
     state->air_distance = info->air_distance;
     state->air_height = info->air_height;
     state->air_look_height = info->air_look_height;
-    clear_u64_value(&state->bias);
-    clear_u64_value(&state->bias_velocity);
+    clear_vector(&state->bias);
+    clear_vector(&state->bias_velocity);
     target = &HOVERBOARD_CAMERA(camera)->target;
     target->unk_40 = 5;
     target->moby = g_hero.moby;
@@ -1381,10 +1383,10 @@ void reset_hoverboard_camera(Camera *camera) {
     spring->damping = 0.2f;
     spring->max_speed = 0.0f;
     spring->mode = HOVERBOARD_CAMERA_BEHIND;
-    clear_u64_value(&spring->velocity);
+    clear_vector(&spring->velocity);
     side = &HOVERBOARD_CAMERA(camera)->side;
-    clear_u64_value(&side->unk_00);
-    clear_u64_value(side->velocity);
+    clear_vector(&side->unk_00);
+    clear_vector(side->velocity);
     side->offset = 0.0f;
     side->unk_10 = info->unk_00;
     side->stiffness = info->side_stiffness;
@@ -1396,7 +1398,7 @@ void reset_hoverboard_camera(Camera *camera) {
     unused->unk_40 = 1.3333334f;
     unused->unk_28 = 0;
     unused->unk_2C = 0;
-    clear_u64_value(&unused->unk_00);
+    clear_vector(&unused->unk_00);
     set_hoverboard_camera_distances(info->distance, info->height, info->look_height, info->air_distance,
                                     info->air_height, info->air_look_height, info->stiffness, info->damping);
     place_hoverboard_camera(camera);
@@ -1404,9 +1406,9 @@ void reset_hoverboard_camera(Camera *camera) {
 }
 
 /* The part of the camera for a flight from a steep ramp. At its start it measures where the camera is, as a yaw, a
-   pitch and a distance from the target; yaw 0 is the way that the hero's up axis leans, and a pitch below 0 is
-   above him. In the flight all three go to 180 and -88 degrees and 5: nearly straight above him. Afterwards the springs
-   of the other mode go on.
+   pitch and a distance from the target; yaw 0 is the way that the hero's up axis leans, and a pitch below 0 is above
+   them. In the flight all three go to 180 and -88 degrees and 5: nearly straight above them. Afterwards the springs of
+   the other mode go on.
    An angle is 90 degrees less the arc sine of a cosine: the dot product of two directions. */
 void update_hoverboard_camera_overhead(Camera *camera) {
     HoverboardCameraState *state = HOVERBOARD_CAMERA(camera);
@@ -1510,7 +1512,7 @@ void update_hoverboard_camera_overhead(Camera *camera) {
 }
 
 extern float rilgar_coll_resolved_pos_z; /* rilgar_coll_hit.pushed, z */
-extern float rilgar_orbit_camera_tilt_gain SDATA(rilgar_orbit_camera_tilt_gain);
+extern float rilgar_orbit_camera_side_gain SDATA(rilgar_orbit_camera_side_gain);
 
 /* Moves a value to its goal by at most `step`. */
 #define STEP_TO(value, goal, step)                       \
@@ -1642,7 +1644,7 @@ void update_hoverboard_camera(Camera *camera) {
         vec_scale_to_length(&step, &camera->basis[2], part);
         FastVecSub(&probe, &probe, &step);
         part = FastVecDot(&probe, &camera->basis[1]);
-        side->offset = Cam_InterpValues(side->offset, part * rilgar_orbit_camera_tilt_gain, side->velocity,
+        side->offset = Cam_InterpValues(side->offset, part * rilgar_orbit_camera_side_gain, side->velocity,
                                         side->stiffness, side->damping, side->max_speed);
     }
     if (0.00001f < absolute_float(side->offset)) {

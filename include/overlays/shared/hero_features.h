@@ -47,7 +47,7 @@
 #define HERO_HAS_DEADLY_GROUND \
     HERO_LEVEL_IN(L(0) | L(1) | L(2) | L(3) | L(5) | L(8) | L(11) | L(14) | L(15) | L(16) | L(17) | L(18))
 
-/* The ground type that the hero goes into and not stands on: his collision masks leave it out (COLL_SKIPS_GROUND). It
+/* The ground type that the hero goes into and not stands on: their collision masks leave it out (COLL_SKIPS_GROUND). It
    goes by what the level has: water, else quicksand, else ice water. */
 #define HERO_LIQUID_GROUND (HERO_HAS_SWIM ? GROUND_WATER : HERO_HAS_QUICKSAND ? GROUND_QUICKSAND : GROUND_ICE_WATER)
 

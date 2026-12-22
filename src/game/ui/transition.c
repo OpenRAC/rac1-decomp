@@ -114,7 +114,7 @@ extern unsigned char coll_output_aux_buffer[];
 extern unsigned char moby_grids[];
 extern unsigned char moby_grid_block_bitmap[];
 extern ViewParams view_context;
-extern int fog_color_red MACRO_ADDR;
+extern int level_fog MACRO_ADDR;
 extern int fog_color_green MACRO_ADDR;
 extern int fog_color_blue MACRO_ADDR;
 extern float fog_near_distance MACRO_ADDR;
@@ -147,7 +147,7 @@ extern ShrubInstance *shrubs_end MACRO_ADDR;
 extern ShrubMatrix *shrub_data_table MACRO_ADDR;
 extern unsigned char *shrub_colors MACRO_ADDR;
 extern struct DmaTag shrub_color_dma_ref_tag;
-extern Moby *resident_object_pool MACRO_ADDR;
+extern Moby *moby_instances MACRO_ADDR;
 extern Moby *moby_instance_end MACRO_ADDR;
 extern Moby *moby_instance_perm_end MACRO_ADDR;
 extern unsigned char *g_moby_vars MACRO_ADDR;
@@ -242,7 +242,7 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
     settings += 4;
     view_context.background[2] = *(int *)settings;
     settings += 4;
-    *(unsigned char *)&fog_color_red = *settings;
+    *(unsigned char *)&level_fog = *settings;
     settings += 4;
     *(unsigned char *)&fog_color_green = *settings;
     settings += 4;
@@ -484,21 +484,21 @@ unsigned char *initialize_level_render_state(LevelPartsHeader *hdr) {
         ((int *)&shrub_data_table[i6])[7] = (blue_sum << 16) | (green_sum << 8) | red_sum;
     }
 
-    resident_object_pool = (Moby *)p;
+    moby_instances = (Moby *)p;
     FastMemSet(p, 0, SCENE_MOBYS * sizeof(Moby));
     p += SCENE_MOBYS * sizeof(Moby);
-    moby_instance_end = resident_object_pool;
-    resident_object_pool->state = MOBY_LIST_END;
+    moby_instance_end = moby_instances;
+    moby_instances->state = MOBY_LIST_END;
     g_moby_vars = p;
     p += SCENE_MOBY_VARS_SIZE;
     part_instance_pool = p;
-    moby_instance_perm_end = &resident_object_pool[SCENE_MOBYS - 1];
+    moby_instance_perm_end = &moby_instances[SCENE_MOBYS - 1];
     p += SCENE_PARTICLES_SIZE;
     part_slot_high_water = -1;
     part_slot_search_start = 0;
     part_active_count = 0;
     FastMemZero16(part_slot_bitmap, 512);
-    for (moby = resident_object_pool; moby != moby_instance_perm_end; moby++) {
+    for (moby = moby_instances; moby != moby_instance_perm_end; moby++) {
         moby->occlusion = OCCLUSION_ALWAYS_VISIBLE;
     }
     for (o = ties; o != ties_end; o++) {
@@ -593,12 +593,12 @@ extern u8 menu_panel_sound_defs[];
 extern u8 level_init_cleared_block[];
 extern CutsceneState render_sequence;
 extern LevelMemory level_resource_buffers;
-extern HelpState title_help_state __asm__("D_001997D0"); /* KEPT: data/executable.h has it as bytes */
+extern HelpState g_help_state_t __asm__("D_001997D0"); /* KEPT: data/executable.h has it as bytes */
 extern u64 special_material_template[];
 extern MobyClass *moby_class_resources[];
 extern u8 resident_class_slot_by_id[];
 extern s32 moby_texture_lookup_table[];
-extern s32 resident_class_original_field_2c[];
+extern s32 resident_class_file_callbacks[];
 extern u8 resident_class_material_maps[];
 extern s32 shrub_render_texture_lookup_table[];
 extern s32 tfrag_texture_size_table[];
@@ -652,7 +652,7 @@ void transition_load_wad(void) {
     FastMemSet(coll_output_aux_buffer, 0x87654321, 16);
     FastMemSet(resident_class_slot_by_id, -1, k_800);
     FastMemSet(resident_class_material_maps, -1, 3584);
-    FastMemSet(resident_class_original_field_2c, 0, 224);
+    FastMemSet(resident_class_file_callbacks, 0, 224);
     InitViewContext();
     UpdateViewContext();
     VU1_initChain();
@@ -721,7 +721,7 @@ void transition_load_wad(void) {
     }
 
     level_texture_payload_address = (s32)(data + hdr->texture_payload);
-    unpack_point_records(((u8 *)hdr) + hdr->effect_textures, hdr->effect_texture_count);
+    unpack_effect_texture_rows(((u8 *)hdr) + hdr->effect_textures, hdr->effect_texture_count);
     /* KEPT: the locals, and offset again for a slot below; they give the order of the loads. */
     particle_images = data + hdr->particle_images;
     particle_textures = hdr->particle_textures;
@@ -765,14 +765,14 @@ void transition_load_wad(void) {
     for (k = 0; k < LANGUAGES; k++) {
         load_help_message_group(k);
         j = 0;
-        if (title_help_state.count > 0) {
+        if (g_help_state_t.count > 0) {
             text = help_msgs_load;
             adj = ((s32)text) - 8;
             {
                 do {
                     text[j].text += adj;
                     j++;
-                } while (j < title_help_state.count);
+                } while (j < g_help_state_t.count);
             }
         }
     }
@@ -931,7 +931,7 @@ extern u8 tie_light_data[];
 extern u64 GetEffectTex_v() __asm__("func_001F4868"); /* KEPT: it gives a whole TEX0 */
 
 /* Draws a frame of the title screen: sky, level, mobys and particles, then the logo, the text to press Start and the
-   fade. After that it lights what the next frame draws.
+   fade. After that it works out the light of what it put in the list.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/gameplay/state/transition_default_draw.c, transition_default_draw. */
 void Transition_DefaultDraw(void) {
@@ -1001,7 +1001,8 @@ void Transition_DefaultDraw(void) {
     if (g_game_mode == GAME_MODE_MESSAGE) {
         draw_freeze_message_box();
     }
-    /* Each kind of object waits until it is drawn, and is then lit for the next frame. */
+    /* The VU1 still draws the frame before. As soon as it is done with one kind of object, that kind is lit for this
+       frame. */
     VU1_syncChain(CHAIN_TFRAGS);
     LightTfrags(tfrag_dma_block);
     PatchTfragGifs();
@@ -1057,10 +1058,10 @@ extern s32 playback_mode MACRO_ADDR;
 extern CommonArchive *volatile vu1_chain_buffer_2[];
 extern CommonArchive *level_root MACRO_ADDR;
 extern s32 space_load_pending MACRO_ADDR;
-extern s32 space_load_in_progress MACRO_ADDR;
-extern s32 title_language __asm__("D_0015EE88") MACRO_ADDR; /* KEPT: the function above reads it in another way */
+extern s32 frame_drawing_stops MACRO_ADDR;
+extern s32 g_game_language_t __asm__("D_0015EE88") MACRO_ADDR; /* KEPT: the function above reads it in another way */
 /* KEPT: the last line of transition_do_transition reads it again after the write. */
-extern volatile s32 texture_memory_start __asm__("D_0015EF8C") MACRO_ADDR;
+extern volatile s32 g_gs_texture_allocation_base_v __asm__("D_0015EF8C") MACRO_ADDR;
 extern SceneSoundCue transition_sound_cues[];
 extern u8 requested_video_mode_byte __asm__("D_0016044C") MACRO_ADDR; /* KEPT: only its first byte is read */
 extern s32 game_frame_counter MACRO_ADDR;
@@ -1086,7 +1087,7 @@ void transition_do_transition(void) {
     g_current_level_index = 0;
     TIMER0_MODE = TIMER_COUNTS_LINES;
     TIMER0_COUNT = 0;
-    /* A new game, from the empty save on the disc; the options for the sound stay. */
+    /* A new game, from the empty save on the disc; the choice of stereo or mono stays. */
     saved = playback_mode;
     memcard_restore_new_game();
     playback_mode = saved;
@@ -1139,8 +1140,8 @@ void transition_do_transition(void) {
         memcard_update_state();
         Menu_RunStateHandler();
         UpdatePad();
-        load_help_message_group(title_language);
-        space_load_in_progress = 0;
+        load_help_message_group(g_game_language_t);
+        frame_drawing_stops = 0;
         for (i = 0; transition_sound_cues[i].start != -1; i++) {
             if (transition_sound_cues[i].end == -1) {
                 if (render_sequence.frame < transition_sound_cues[i].start) {
@@ -1156,7 +1157,7 @@ void transition_do_transition(void) {
             } else if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
                 continue;
             }
-            transition_sound_cues[i].voice = allocate_voice_for_group_entry(transition_sound_cues[i].sound, 0, 0);
+            transition_sound_cues[i].voice = Moby_PlayLevelSound(transition_sound_cues[i].sound, 0, 0);
             continue;
         stop:
             if (is_voice_active(transition_sound_cues[i].voice, transition_sound_cues[i].sound) != 0) {
@@ -1200,9 +1201,9 @@ void transition_do_transition(void) {
         game_frame_counter++;
     }
     if (pal_mode == 0) {
-        texture_memory_start = 0x280000; /* at 60 Hz the pictures of the screen are smaller (assumed) */
+        g_gs_texture_allocation_base_v = 0x280000; /* at 60 Hz the pictures of the screen are smaller (assumed) */
     }
-    g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = texture_memory_start;
+    g_gs_texture_allocation_cursor = g_gs_texture_allocation_start = g_gs_texture_allocation_base_v;
 }
 
 /* Not a function: one instruction that the linker left here. */

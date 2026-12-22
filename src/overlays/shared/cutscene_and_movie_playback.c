@@ -107,13 +107,13 @@ void reset_frame_counters(void) {
     level_reset_counter_3f4 = 0;
 }
 extern int controller_idle_frames_gp SDATA(controller_idle_frames_gp);
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int current_moby_mission_complete MACRO_ADDR;
 extern int active_play_frame_count MACRO_ADDR;
 
-/* Counts the frames: all of them, those without any input, and those that count as played: not after 15 seconds
-   without input (21.6 at 50 Hz: scale_ticks goes the wrong way).
+/* Counts the frames: all of them, those without any input, and, while current_moby_mission_complete is set, those that
+   count as played: not after about 15 seconds without input.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_00295100.c, FUN_L00_00297e70. */
 void update_game_frame_and_idle_counters(void) {
@@ -123,7 +123,7 @@ void update_game_frame_and_idle_counters(void) {
     } else {
         controller_idle_frames_gp++;
     }
-    level_frame_counter++;
+    level_frame_count++;
     gameplay_event_frame_count++;
     if (current_moby_mission_complete) {
         if (controller_idle_frames_gp < (int)((float)scale_ticks(15) * 60.0f)) {
@@ -138,12 +138,12 @@ extern char pad_globals_base[];
 extern int level_game_mode MACRO_ADDR;
 extern int mode_freeze_flags MACRO_ADDR;
 extern int level_game_mode_frames MACRO_ADDR;
-extern int level_menu_system_field_f0; /* level_menu_system.return_page */
+extern int level_menu_system_return_page; /* level_menu_system.return_page */
 extern int g_current_level_index MACRO_ADDR;
 extern Camera *g_current_follow_cam;
 extern int challenge_mode_count MACRO_ADDR;
 extern int gBolts MACRO_ADDR;
-extern int map_menu_state_field_24; /* map_menu_state.available */
+extern int map_menu_available; /* map_menu_state.available */
 extern int ship_level_exit_requested MACRO_ADDR;
 extern char level_profile_mark_after_mobys[];
 extern char level_profile_mark_after_hero[];
@@ -211,7 +211,7 @@ void update_play_frame(void) {
     }
 
     no_pad = g_controller_state.device_state == 0;
-    if (level_menu_system_field_f0 && mode == GAME_MODE_PLAY) {
+    if (level_menu_system_return_page && mode == GAME_MODE_PLAY) {
         open_pause_menu(MENU_OPEN);
         return;
     }
@@ -268,7 +268,7 @@ void update_play_frame(void) {
     /* Tells once what the icon of the automatic save is. */
     if (SAVES_ASKED_FOR && !(special_items = (unsigned char *)gSpecialItems)[SPECIAL_ITEM_SAVE_ICON_SHOWN] &&
         level_game_mode_frames >= MODE_START_FRAMES && !challenge_mode_count && !g_hero.fall_fade_pending &&
-        g_hero.health.hp && scale_ticks(30) < level_frame_counter && g_current_level_index) {
+        g_hero.health.hp && scale_ticks(30) < level_frame_count && g_current_level_index) {
         SHOW_MESSAGE(FREEZE_SAVE_ICON);
         special_items[SPECIAL_ITEM_SAVE_ICON_SHOWN] = 1;
         return;
@@ -285,7 +285,7 @@ void update_play_frame(void) {
                                    (int)draw_bolt_hud, (int)&gBolts, 9999999);
         hud_keep_visible(element, scale_ticks(180));
     }
-    if (map_menu_state_field_24) {
+    if (map_menu_available) {
         MoveUsage *usage = (MoveUsage *)usage_stats;
         COUNT_USE(usage[USAGE_MAP]);
     }
@@ -347,7 +347,7 @@ extern int level_white_fade_level MACRO_ADDR;
 extern int lvl_vu_chain_buffer_size MACRO_ADDR;
 extern float big_head_cutscene_fov_scale MACRO_ADDR;
 extern CutsceneState cutscene_state;
-extern char extra_scale_manipulator[];
+extern char level_big_head_manipulator[];
 
 extern int lvl_resource_buffers[];
 extern CameraSystem gCameraLvl;
@@ -396,7 +396,7 @@ void start_scene(int scene) {
     update_audio_stream_until_idle(0);
     skip_frame_s = 1;
     FastMemSet(&cutscene_state, 0, 448);
-    FastMemSet(extra_scale_manipulator, 0, 64);
+    FastMemSet(level_big_head_manipulator, 0, 64);
     FastMemSet(hero_scale_manipulator, 0, 64);
     FastMemSet(cheat_scale_manipulator, 0, 64);
     FastMemSet(clank_cheat_scale_manipulator, 0, 64);
@@ -530,12 +530,12 @@ void finish_cutscene(void) {
         active_scene_trigger.dialog = 0;
         show_dialog_step(trigger, dialog, 1);
     }
-    music_set_active_track_value(scale_ticks(30));
+    music_set_pause_timers(scale_ticks(30));
 }
 
 extern ViewParams render_view_params;
 extern unsigned char gCheats[] MACRO_ADDR;
-extern char g_debug_camera[]; /* gCameraLvl.pos */
+extern char level_camera_pos[]; /* gCameraLvl.pos */
 extern float big_head_cutscene_camera_pullback SDATA(big_head_cutscene_camera_pullback);
 
 /* Puts the camera where the scene wants it in this frame. Returns 1 when the next frame is another shot. The cheat for
@@ -560,7 +560,7 @@ unsigned char apply_cutscene_camera_key(void) {
         view->tan_half_fov = tan_half_fov * big_head_cutscene_fov_scale;
     }
     UpdateViewContext();
-    eye = g_debug_camera;
+    eye = level_camera_pos;
     qcopy(eye, key);
     sceVu0UnitMatrix(m);
     sceVu0RotMatrixX(m, m, key->rot[0]);
@@ -765,7 +765,7 @@ void queue_language_zero_movie(int movie) {
     prepare_movie_playback(sector, size, 0);
 }
 
-extern DiscTable disc_table_q_29A8D0 __asm__("D_00137C80");
+extern DiscTable disc_table_r __asm__("D_00137C80");
 
 /* Plays movie `movie` of a flight to another planet, with the language of the game.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/unclassified_00295100.c, FUN_L00_00299560. */
@@ -774,11 +774,11 @@ void queue_movie_with_game_language(int movie) {
     if (movie < 0)
         return;
     if (pal_mode) {
-        sector = disc_table_q_29A8D0.movies_alt[movie].sector;
-        size = disc_table_q_29A8D0.movies_alt[movie].size;
+        sector = disc_table_r.movies_alt[movie].sector;
+        size = disc_table_r.movies_alt[movie].size;
     } else {
-        sector = disc_table_q_29A8D0.movies[movie].sector;
-        size = disc_table_q_29A8D0.movies[movie].size;
+        sector = disc_table_r.movies[movie].sector;
+        size = disc_table_r.movies[movie].size;
     }
     prepare_movie_playback(sector, size, g_game_language);
 }
@@ -862,10 +862,10 @@ void prepare_movie_playback(int sector, int size, int language) {
 
 /* The fields of queued_movie_request, each with a symbol of its own. */
 extern int queued_movie_request MACRO_ADDR; /* sector */
-extern int movie_request_source_mode MACRO_ADDR; /* size */
-extern int movie_request_audio_context MACRO_ADDR; /* language */
+extern int movie_request_size MACRO_ADDR; /* size */
+extern int movie_request_language MACRO_ADDR; /* language */
 extern int movie_request_decoder_buffer SDATA(movie_request_decoder_buffer);
-extern int movie_request_decoder_state MACRO_ADDR; /* decoder_memory */
+extern int movie_request_decoder_memory MACRO_ADDR; /* decoder_memory */
 
 /* After a movie: brings the textures back from GS memory, and goes back to the game. */
 void movie_exit_to_gameplay(void) {
@@ -877,7 +877,7 @@ void movie_exit_to_gameplay(void) {
     sce_gs_sync_v(0);
     ((void (*)(int, int))wait_for_graphics_pipeline_idle)(0, 0);
     sceGsSyncVCallback(vsync_callback);
-    destination = movie_request_decoder_state;
+    destination = movie_request_decoder_memory;
     gs_address = g_gs_texture_allocation_start[4];
     big = BIG_PIECES;
     small = SMALL_PIECES;
@@ -939,8 +939,8 @@ void play_queued_movie(void) {
         }
         memcard_update_state();
     }
-    play_mpeg_movie(queued_movie_request, movie_request_source_mode, (movie_request_decoder_buffer + 63) & ~63,
-                    (movie_request_decoder_state + 63) & ~63, movie_request_audio_context);
+    play_mpeg_movie(queued_movie_request, movie_request_size, (movie_request_decoder_buffer + 63) & ~63,
+                    (movie_request_decoder_memory + 63) & ~63, movie_request_language);
     sce_cd_sync(0);
     movie_exit_to_gameplay();
 }
@@ -1007,8 +1007,9 @@ extern int slideshow_slide_durations[];
 #define SLIDES_LESS 0
 #endif
 
-/* The slides: 9 to 17 are for the American version, 18 to 27 for the rest of the world. At the end 40 and 41 are
-   for the rest of the world, 42 to 45 for the American version; all two lower in the US version and PAL v1.00. */
+/* The slides: 9 to 17 are for the American version, 18 to 27 for the rest of the world. At the end 40 is for the rest
+   of the world, 42 to 44 for the American version; 41 and 45 are read, but it ends before they show. These are two
+   lower in the US version and PAL v1.00. */
 #define LAST_SLIDE_WORLD (41 - SLIDES_LESS)
 #define LAST_SLIDE_US (45 - SLIDES_LESS)
 
@@ -1016,8 +1017,8 @@ extern int slideshow_slide_durations[];
 #define SLIDE_CHANGE_FRAMES 36
 #define SLIDE_FILES 20 /* on the disc: from the 21st slide on they come again */
 
-/* GAME_MODE_SLIDESHOW: one frame of the slideshow. Fades in, shows each picture for its time, and then copies the next
-   one over it while that one after it is read. Some slides are only for the American version, others only for the rest
+/* GAME_MODE_SLIDESHOW: one frame of the slideshow. Fades in, shows each picture for its time, then copies the next one
+   over it, and reads the one after that. Some slides are only for the American version, others only for the rest
    of the world. Start ends it. */
 void update_slideshow(void) {
     int american, column, i, file, changes;

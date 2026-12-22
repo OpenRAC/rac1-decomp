@@ -3,33 +3,33 @@
    always looks. Ground steeper than 50 degrees does not count, but only while gravity is straight down. Solves
    height + speed * n - b * (n * n - n) / 2 = ground; the ray goes to n * n + n. The body of
    predict_hero_trajectory_intercept_time, for every level: see hero_features.h. */
-    f32 t[4];
+    f32 end[4];
     Vec4 v;
     Vec4 t1;
-    Vec4 v2;
-    f32 o[6];
-    f32 x, y, z;
+    Vec4 start;
+    f32 roots[6];
+    f32 height, ground_height, up_speed;
 
     switch (g_hero.gravity_mode) {
         case HERO_GRAVITY_WORLD_DOWN:
             if (c < 0.0f) {
-                FastVecScale(t, &g_hero.motion.velocity, a);
-                t[2] -= ((a * a + a) * 0.5f) * b;
-                FastVecAdd(t, t, &g_hero.motion.pos);
+                FastVecScale(end, &g_hero.motion.velocity, a);
+                end[2] -= ((a * a + a) * 0.5f) * b;
+                FastVecAdd(end, end, &g_hero.motion.pos);
                 v.q = g_hero.motion.pos.q;
-                clip_negative_segment_endpoint_xyz(&v, t);
+                clip_negative_segment_endpoint_xyz(&v, end);
                 qcopy(&v, &g_hero.motion.pos);
-                if (coll_line(&v, t, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
+                if (coll_line(&v, end, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
                     if (compute_gravity_relative_vector_inclination(coll_hit_result.normal.f) <= DEG(50)) {
                         c = coll_hit_result.point.f[2]; /* the z of the point that was hit */
                     }
                 }
             }
             if (c > 0.0f) {
-                if (solve_quadratic_equation(&o[0], &o[1], b * -0.5f, g_hero.motion.velocity.f[2] - b * -0.5f,
+                if (solve_quadratic_equation(&roots[0], &roots[1], b * -0.5f, g_hero.motion.velocity.f[2] - b * -0.5f,
                                              g_hero.motion.pos.f[2] - c) > 0 &&
-                    o[0] > 0.0f) {
-                    return o[0];
+                    roots[0] > 0.0f) {
+                    return roots[0];
                 }
             }
             break;
@@ -37,21 +37,22 @@
             qcopy(&v, &g_hero.ground_normal);
             vec_scale_to_length(&v, &v, b);
             FastVecScale(&v, &v, -1.0f);
-            FastVecScale(t, &g_hero.motion.velocity, a);
+            FastVecScale(end, &g_hero.motion.velocity, a);
             /* BUG: v has the length b already, so the gravity counts twice (b * b) and the ray hardly bends. */
             FastVecScale(&t1, &v, ((a * a + a) * 0.5f) * b);
-            FastVecAdd(t, &t1, t);
-            FastVecAdd(t, &g_hero.motion.pos, t);
-            v2.q = g_hero.motion.pos.q;
-            clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&g_hero.motion.pos, t, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
-                f32 nb;
-                nb = b * -0.5f;
-                z = gravity_z(g_hero.motion.velocity.f) - nb;
-                x = gravity_z(g_hero.motion.pos.f);
-                y = gravity_z(coll_hit_result.point.f);
-                if (solve_quadratic_equation(&o[2], &o[3], nb, z, x - y) > 0 && o[2] > 0.0f) {
-                    return o[2];
+            FastVecAdd(end, &t1, end);
+            FastVecAdd(end, &g_hero.motion.pos, end);
+            start.q = g_hero.motion.pos.q;
+            clip_negative_segment_endpoint_xyz(&start, end);
+            if (coll_line(&g_hero.motion.pos, end, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
+                f32 half_down;
+                half_down = b * -0.5f;
+                up_speed = gravity_z(g_hero.motion.velocity.f) - half_down;
+                height = gravity_z(g_hero.motion.pos.f);
+                ground_height = gravity_z(coll_hit_result.point.f);
+                if (solve_quadratic_equation(&roots[2], &roots[3], half_down, up_speed, height - ground_height) > 0 &&
+                    roots[2] > 0.0f) {
+                    return roots[2];
                 }
             }
             break;
@@ -63,21 +64,22 @@
             FastVecSub(&v, &g_hero.motion.pos, &t1);
             vec_scale_to_length(&v, &v, b);
             FastVecScale(&v, &v, -1.0f);
-            FastVecScale(t, &g_hero.motion.velocity, a);
+            FastVecScale(end, &g_hero.motion.velocity, a);
             /* BUG: v has the length b already, so the gravity counts twice (b * b) and the ray hardly bends. */
             FastVecScale(&t1, &v, ((a * a + a) * 0.5f) * b);
-            FastVecAdd(t, &t1, t);
-            FastVecAdd(t, &g_hero.motion.pos, t);
-            v2.q = g_hero.motion.pos.q;
-            clip_negative_segment_endpoint_xyz(&v2, t);
-            if (coll_line(&g_hero.motion.pos, t, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
-                f32 nb;
-                nb = b * -0.5f;
-                z = gravity_z(g_hero.motion.velocity.f) - nb;
-                x = gravity_z(g_hero.motion.pos.f);
-                y = gravity_z(coll_hit_result.point.f);
-                if (solve_quadratic_equation(&o[4], &o[5], nb, z, x - y) > 0 && o[4] > 0.0f) {
-                    return o[4];
+            FastVecAdd(end, &t1, end);
+            FastVecAdd(end, &g_hero.motion.pos, end);
+            start.q = g_hero.motion.pos.q;
+            clip_negative_segment_endpoint_xyz(&start, end);
+            if (coll_line(&g_hero.motion.pos, end, COLL_SOLID | COLL_GROUND(HERO_LIQUID_GROUND), 0, 0) != 0) {
+                f32 half_down;
+                half_down = b * -0.5f;
+                up_speed = gravity_z(g_hero.motion.velocity.f) - half_down;
+                height = gravity_z(g_hero.motion.pos.f);
+                ground_height = gravity_z(coll_hit_result.point.f);
+                if (solve_quadratic_equation(&roots[4], &roots[5], half_down, up_speed, height - ground_height) > 0 &&
+                    roots[4] > 0.0f) {
+                    return roots[4];
                 }
             }
             break;

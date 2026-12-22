@@ -6,8 +6,8 @@
 /*
  * How a movie plays: the file goes from the disc to a ring (ReadBuf). From there sce_mpeg_demux_pss_ring_buffer hands
  * the picture to one ring (ViBuf), which the DMA sends to the IPU, and the sound to another one (AudioDec), which goes
- * to the IOP. A thread of its own makes pictures of it, for a ring of two (VoBuf). Each vertical blank shows the next
- * one.
+ * to the IOP. A thread of its own makes pictures of it, for a ring of two (VoBuf). Every second vertical blank
+ * shows the next one.
  */
 
 /* A ring of bytes: what comes from the disc. */
@@ -106,7 +106,7 @@ typedef struct AudioDec {
 #define VO_BLOCKS 832 /* 16 by 16 pixels each */
 #define VO_PACKET_SIZE (64 + 64 + VO_BLOCKS * 96 + 64)
 #define VO_PACKET(buf, i) ((buf)->packets + (i) * VO_PACKET_SIZE)
-#define VO_FRAME_READY 2 /* the first word of a packet; 0 when the picture was shown */
+#define VO_FRAME_READY 2 /* the first word of a packet; 1 after the first half picture, 0 when the picture was shown */
 
 typedef struct VoBuf {
     char *frames; /* 0x00 */

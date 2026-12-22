@@ -87,8 +87,8 @@ extern char unsupported_lang_message[]; /* "Unsupported language %d\n" */
     LoadIRXModule((void *)(files->iop_modules[n].offset + (int)files), (void *)(int)files->iop_modules[n].size)
 
 #define MEMORY_END D_1FF8000
-#define VOLUME_SECTOR 289
-#define VOLUME_REGION 51 /* a letter in that sector: 'N' for a disc for NTSC (assumed) */
+#define SYSTEM_CNF_SECTOR 289 /* the file SYSTEM.CNF */
+#define SYSTEM_CNF_VIDEO_MODE 51 /* the first letter behind "VMODE = " in it: 'N' for NTSC, 'P' for PAL */
 
 /* What sce_scf_get_language returns. */
 enum SystemLanguage {
@@ -137,10 +137,10 @@ void InitOnce(void) {
     sce_cd_disk_ready(0);
     sce_cd_mmode(2);
     sce_fs_reset();
-    wad_GetSectors_FiiPv(VOLUME_SECTOR, 1, buf);
+    wad_GetSectors_FiiPv(SYSTEM_CNF_SECTOR, 1, buf);
     flush_cache(0);
 
-    is_pal = buf[VOLUME_REGION] != 'N';
+    is_pal = buf[SYSTEM_CNF_VIDEO_MODE] != 'N';
     pause_action_list_mode = pal_mode = is_pal;
     memcard_get_name(buf);
 

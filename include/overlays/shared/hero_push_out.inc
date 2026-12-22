@@ -1,5 +1,5 @@
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the 16th and last call, it then moves them by one radius that way. The body of
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the 16th and last call, it then moves them by one radius that way. The body of
    resolve_hero_current_position_collisions, for every level: see hero_features.h. */
     Vec4 old;
     Vec4 offset;
@@ -12,7 +12,7 @@
         return 1;
     }
     qcopy(&old, &g_hero.motion.pos);
-    clear_u64_value(&offset);
+    clear_vector(&offset);
     if (g_hero.path_constrain_pending != 0) {
         resolve_hero_pending_path_clearance();
         g_hero.path_constrain_pending = 0;

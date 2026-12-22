@@ -301,7 +301,7 @@
 612	constructorbot
 613	water_current
 614	map_o_matic
-615	tresspasser_pad
+615	trespasser_pad
 617	crank_path_mover
 618	armor_magnetizer
 619	pda
@@ -377,8 +377,8 @@
 735	rocket_door1
 736	rocket_door2
 737	camera_scene_trigger
-743	tresspasser_door1
-744	tresspasser_door2
+743	trespasser_door1
+744	trespasser_door2
 746	bridge_half
 749	horny_toad
 750	infobot
@@ -496,7 +496,7 @@
 984	television
 997	garage_door
 998	taxi
-1005	tresspasser
+1005	trespasser_pickup
 1006	blaster_ammo
 1007	camera_object
 1009	fighter_jet_missile

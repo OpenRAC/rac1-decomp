@@ -38,6 +38,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/npc_dialog_and_pad_history.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/l16_kalebo3/hero_collision.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
@@ -68,19 +69,19 @@ extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int kalebo3_frame_count MACRO_ADDR;
 
-extern int l16_recorded_look_usage_count SDATA(l16_recorded_look_usage_count);
-extern unsigned char *kalebo3_water_patches MACRO_ADDR;
-extern int kalebo3_water_patch_count MACRO_ADDR;
+extern int kalebo3_look_stat_count SDATA(kalebo3_look_stat_count);
+extern unsigned char *kalebo3_pool_draw_tiles MACRO_ADDR;
+extern int kalebo3_pool_draw_count MACRO_ADDR;
 extern CameraSystem l16_camera;
 
-extern FVec4 l16_hoverboard_trick_pivots_by_air_pose[];
+extern FVec4 kalebo3_hoverboard_trick_pivots[];
 extern ItemDef kalebo3_item_defs[];
 extern struct HeroEase kalebo3_hero_joint_eases[];
 extern float kalebo3_hero_lean_angles[];
 extern HeroAttack kalebo3_attack_records[];
 extern HeroSpeedStep kalebo3_hero_speed_steps[];
-extern float swim_animation_speed_profile[];
-extern float level16_ledge_shimmy_planar_speed_by_frame[];
+extern float kalebo3_hero_swim_speed_by_frame[];
+extern float kalebo3_hero_ledge_shimmy_speeds[];
 
 /* turn_to and step_angle_toward_target with their arguments in the order that the hoverboard code needs. */
 extern void turn_to_v(float, float, float, int) __asm__("func_L00_002124E8");
@@ -89,7 +90,7 @@ extern int truncate_float_to_s32(float);
 
 extern float step_angle_toward_target_v(float *, float, int, float) __asm__("func_L00_0025CC58");
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
 void l16_hero_update_movement(void) {
@@ -105,17 +106,17 @@ void l16_hero_update_movement(void) {
 #define hero_joint_eases kalebo3_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps kalebo3_hero_speed_steps
-#define hoverboard_trick_pivots l16_hoverboard_trick_pivots_by_air_pose
+#define hoverboard_trick_pivots kalebo3_hoverboard_trick_pivots
 #define item_defs kalebo3_item_defs
-#define l00_ledge_shimmy_planar_speed_by_frame level16_ledge_shimmy_planar_speed_by_frame
-#define l00_swim_speed_scale_by_animation_frame swim_animation_speed_profile
-#define level_frame_counter kalebo3_frame_count
-#define look_usage_stat_update_count l16_recorded_look_usage_count
+#define hero_ledge_shimmy_speeds kalebo3_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame kalebo3_hero_swim_speed_by_frame
+#define level_frame_count kalebo3_frame_count
+#define look_stat_count kalebo3_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
-#define veldin1_hero_spline_tilt kalebo3_hero_lean_angles
-#define veldin1_look_stat_timer kalebo3_look_stat_timer
-#define water_patch_count kalebo3_water_patch_count
-#define water_patches kalebo3_water_patches
+#define hero_lean_angles kalebo3_hero_lean_angles
+#define look_stat_timer kalebo3_look_stat_timer
+#define level_pool_draw_count kalebo3_pool_draw_count
+#define level_pool_draw_tiles kalebo3_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -130,13 +131,13 @@ void l16_hero_update_movement(void) {
 #undef hero_speed_steps
 #undef hoverboard_trick_pivots
 #undef item_defs
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
-#undef veldin1_hero_spline_tilt
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef hero_lean_angles
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

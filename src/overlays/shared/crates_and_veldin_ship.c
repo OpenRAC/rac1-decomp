@@ -27,7 +27,7 @@
 #include "structs/voice.h"
 #include "game/moby/mobyutil.h"
 #include "asm_functions/executable.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "game/render/vuchain.h"
 #include "overlays/shared/npc_dialog_and_pad_history.h"
@@ -42,6 +42,7 @@
 #include "overlays/shared/trespasser_and_throwing_gloves.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
 #include "game/system/stub.h"
@@ -325,7 +326,7 @@ extern f32 g_frame_time_sq MACRO_ADDR;
 /* KEPT: through $gp only here. */
 extern f32 frame_time_sq_gp SDATA(g_frame_time_sq);
 
-#define DROP_GRAVITY 10.8f /* of what falls out of a crate, a second */
+#define DROP_GRAVITY 10.8f /* of what falls out of a crate: a second, in each second */
 
 void func_L00_002D19E8_r(void *) __asm__("func_L00_002D19E8");
 
@@ -354,7 +355,7 @@ void func_L00_002D19E8_r(void *crate) {
         item = 0;
     if (item) {
         /* BUG: works out how the moby under it moves it, and does nothing with that. */
-        clear_u64_value(&v20);
+        clear_vector(&v20);
         if (*(s32 *)&vars->attach_moby) {
             if (moby)
                 *(s16 *)&moby->occlusion = 0x7F80;
@@ -462,12 +463,12 @@ void func_L00_002D19E8_r(void *crate) {
 }
 extern int truncate_float_to_s32(float);
 
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 extern int crate_break_sound_frame MACRO_ADDR;
 extern int crate_break_effect_frame MACRO_ADDR;
 extern int free_moby_slot_count MACRO_ADDR;
 extern CameraSystem gCameraLvl;
-extern Vec4 g_debug_camera; /* gCameraLvl.pos */
+extern Vec4 level_camera_pos; /* gCameraLvl.pos */
 extern Vec4A crate_debris_piece_offsets[];
 extern Vec4A crate_debris_piece_rotations[];
 extern IntVec6 crate_spark_start_colors;
@@ -488,8 +489,8 @@ extern float cpu_frame_load MACRO_ADDR;
 #define PIECES_OF_OTHERS 149
 
 /* A crate breaks: sound, sparks, boards and splinters. It leaves its stack, and the two around it look for the ground
-   again. blows_up: an Oom-oom box also gets the fire of its blast. There is less of it all when few mobys are free, or
-   when another crate broke in this frame or the last one.
+   again. blows_up: an Oom-oom box also gets the fire of its blast. There are fewer boards and splinters when few mobys
+   are free; when another crate broke in this frame or the last one, there is no second sound and the fire is smaller.
    KEPT: `hit`, the message that broke it, comes as a number. */
 void break_crate(void *crate, int blows_up, int hit) {
     Moby *m = crate;
@@ -517,15 +518,15 @@ void break_crate(void *crate, int blows_up, int hit) {
     int life, smoke_life, shortest, longest, smoke_shortest, smoke_longest;
 
     vars = (CrateVars *)m->pvars;
-    if (absolute_int(level_frame_counter - crate_break_sound_frame) >= 2) {
+    if (absolute_int(level_frame_count - crate_break_sound_frame) >= 2) {
         if (m->oclass == CRATE_CLASS_506)
             Sound_PlayClassSound(0, 0, m, MOBY_CLASS_BOLT_CRATE);
         else
             Moby_PlaySound(0, 0, m);
-        crate_break_sound_frame = level_frame_counter;
+        crate_break_sound_frame = level_frame_count;
     }
-    if (absolute_int(level_frame_counter - crate_break_effect_frame) >= 2)
-        crate_break_effect_frame = level_frame_counter;
+    if (absolute_int(level_frame_count - crate_break_effect_frame) >= 2)
+        crate_break_effect_frame = level_frame_count;
     else
         another_broke = 1;
 
@@ -610,7 +611,7 @@ void break_crate(void *crate, int blows_up, int hit) {
     f = FastSubRots(f, m->rot.z);
     camera_distance = f + 3.1415925f;
     camera_distance = FastNormalizeAngle((float)truncate_float_to_s32(camera_distance / 1.57f) * 1.57f);
-    clear_u64_value(camera_turn);
+    clear_vector(camera_turn);
     camera_turn[2] = camera_distance;
     euler_rotation_basis(camera_basis, camera_turn);
 
@@ -668,8 +669,8 @@ void break_crate(void *crate, int blows_up, int hit) {
 
         vec_scale_to_length(velocity, &m->rot_row2, 0.5f); /* the middle of the crate */
         FastVecAdd(velocity, velocity, &m->pos);
-        FastVecSub(work, &g_debug_camera, &m->pos);
-        clear_u64_value(angles); /* the glow and the sparks do not fly with anything */
+        FastVecSub(work, &level_camera_pos, &m->pos);
+        clear_vector(angles); /* the glow and the sparks do not fly with anything */
         /* Fewer and slower sparks near the camera. */
         camera_distance = FastVecLength(work);
         sparks = 10;
@@ -720,11 +721,11 @@ void break_crate(void *crate, int blows_up, int hit) {
         spawn_glow_particle(m, velocity, angles, 3.0f, shortest, 32, 0, 0, 32);
     }
 }
-extern Vec4 collision_hit_point; /* coll_hit_result.point */
+extern Vec4 level_coll_hit_point; /* coll_hit_result.point */
 
 /* Moves a crate and the whole stack that it is in, from the bottom up, once a frame. Each falls to the ground, to the
    crate below it or to its place on the moby that carries it, and breaks when it comes down on the hero. */
-void update_crate_stack_motion(Moby *a) {
+void update_crate_stack_motion(Moby *crate) {
     float fall_from[4];
     float fall_to[4];
     float landing[4];
@@ -733,7 +734,7 @@ void update_crate_stack_motion(Moby *a) {
     float old_pos[4];
     float old_rot[4];
     float step[4];
-    CrateVars *vars = (CrateVars *)a->pvars;
+    CrateVars *vars = (CrateVars *)crate->pvars;
     Moby *next;
     Moby *below;
     Moby *bottom;
@@ -741,38 +742,38 @@ void update_crate_stack_motion(Moby *a) {
     char *hero;
     float limit, step_sq, fall, floor_fall, capped, speed, stack_speed, height, left, length;
     int lands, flags;
-    if (vars->last_frame == level_frame_counter)
+    if (vars->last_frame == level_frame_count)
         return;
-    next = a;
+    next = crate;
     do {
         bottom = next;
         next = ((CrateVars *)bottom->pvars)->below;
     } while (next != 0);
     next = bottom;
     do {
-        a = next;
-        vars = (CrateVars *)a->pvars;
+        crate = next;
+        vars = (CrateVars *)crate->pvars;
         flags = vars->flags;
         next = vars->above;
         if ((flags & CRATE_FALLS) == 0)
             vars->flags = flags & ~CRATE_SETTLED;
         vars->flags = vars->flags & ~CRATE_FALLS;
-        if (is_crate_moby(a) == 0)
+        if (is_crate_moby(crate) == 0)
             return;
         if (vars->flags & CRATE_FROZEN)
             return;
-        vars->last_frame = level_frame_counter;
-        if (a->state != CRATE_STARTS) {
+        vars->last_frame = level_frame_count;
+        if (crate->state != CRATE_STARTS) {
             /* It comes down on the hero: it breaks. */
             hero_pos = &g_hero.motion.pos;
-            FastVecSub(hero_place, hero_pos, &a->pos);
-            transform_vector_by_basis(hero_place, hero_place, &a->rot_row0);
+            FastVecSub(hero_place, hero_pos, &crate->pos);
+            transform_vector_by_basis(hero_place, hero_place, &crate->rot_row0);
             if (absolute_float(hero_place[0]) < 0.55f && absolute_float(hero_place[1]) < 0.55f && hero_place[2] < 0 &&
                 (hero = (char *)hero_pos - 128, /* KEPT: g_hero, from its motion.pos */
                  -(((Hero *)hero)->capsule_top + ((Hero *)hero)->capsule_radius) < hero_place[2]) &&
-                (a->state == CRATE_WHOLE || a->state == CRATE_TICKS)) {
-                break_crate(a, a->oclass == MOBY_CLASS_OOM_OOM_BOX, 0);
-                crate_drop_bolts(a);
+                (crate->state == CRATE_WHOLE || crate->state == CRATE_TICKS)) {
+                break_crate(crate, crate->oclass == MOBY_CLASS_OOM_OOM_BOX, 0);
+                crate_drop_bolts(crate);
             }
             /* It falls faster, up to 0.3 a frame. */
             step_sq = g_frame_time_sq;
@@ -803,41 +804,42 @@ void update_crate_stack_motion(Moby *a) {
                 }
                 qcopy(carried_place, &vars->attach_pos);
                 carried_place[2] = carried_place[2] + vars->attach_lift;
-                if (a != 0)
-                    *(s16 *)&a->occlusion = 0x7F80;
-                qcopy(old_pos, &a->pos);
-                qcopy(old_rot, &a->rot);
-                pose_from_moby_space((int)a, vars->attach_moby, carried_place, &vars->attach_rot, &a->pos, &a->rot);
+                if (crate != 0)
+                    *(s16 *)&crate->occlusion = 0x7F80;
+                qcopy(old_pos, &crate->pos);
+                qcopy(old_rot, &crate->rot);
+                pose_from_moby_space((int)crate, vars->attach_moby, carried_place, &vars->attach_rot, &crate->pos,
+                                     &crate->rot);
                 if (((MobyRide *)get_moby_ride(vars->attach_moby))->flags & MOBY_RIDE_FULL_STEP) {
                     qcopy(&vars->attach_pos, carried_place);
                     vars->attach_pos.z = vars->attach_pos.z - vars->attach_lift;
                 }
-                FastVecSub(step, &a->pos, old_pos);
+                FastVecSub(step, &crate->pos, old_pos);
                 step[3] = vars->motion.w;
                 qcopy(&vars->motion, step);
-                get_moby_ride_from_poses(&vars->ride, &vars->motion, old_rot, &a->rot);
+                get_moby_ride_from_poses(&vars->ride, &vars->motion, old_rot, &crate->rot);
             } else {
                 if (*(int *)&vars->below == 0) {
-                    qcopy(fall_from, &a->pos);
-                    qcopy(fall_to, &a->pos);
+                    qcopy(fall_from, &crate->pos);
+                    qcopy(fall_to, &crate->pos);
                     fall_from[2] = fall_from[2] + vars->height * 0.75f;
                     fall_to[2] = fall_to[2] + vars->motion.z;
                     lands = coll_line(fall_from, fall_to, COLL_NO_SHAPES, 0, 0);
-                    qcopy(landing, &collision_hit_point);
+                    qcopy(landing, &level_coll_hit_point);
                 } else {
                     qcopy(landing, &vars->below->pos);
                     landing[2] = landing[2] + 1.0f;
                     lands = 0;
-                    if (a->pos.z + vars->motion.z < landing[2])
+                    if (crate->pos.z + vars->motion.z < landing[2])
                         lands = 1;
                 }
                 if (lands != 0) {
                     /* An Oom-oom box that lands hard, or that something lands hard on, starts to tick. */
                     length = FastVecLength(&vars->motion);
                     if (g_frame_time * 0.5f < length) {
-                        if (a->oclass == MOBY_CLASS_OOM_OOM_BOX && a->state == CRATE_WHOLE) {
-                            a->command = 0;
-                            a->state = CRATE_TICKS;
+                        if (crate->oclass == MOBY_CLASS_OOM_OOM_BOX && crate->state == CRATE_WHOLE) {
+                            crate->command = 0;
+                            crate->state = CRATE_TICKS;
                         } else {
                             below = vars->below;
                             if (below != 0 && below->oclass == MOBY_CLASS_OOM_OOM_BOX && below->state == CRATE_WHOLE) {
@@ -846,11 +848,11 @@ void update_crate_stack_motion(Moby *a) {
                             }
                         }
                     }
-                    a->pos.z = landing[2];
+                    crate->pos.z = landing[2];
                     *(int *)&vars->motion.z = 0;
                 } else {
                     vars->flags = vars->flags | CRATE_FALLS;
-                    FastVecAdd(&a->pos, &a->pos, &vars->motion);
+                    FastVecAdd(&crate->pos, &crate->pos, &vars->motion);
                 }
             }
         }
@@ -916,7 +918,7 @@ void veldin_ship_draw(Moby *m) {
         for (i = 0; i < SHIP_VERTICES; i++) {
             /* The way from the camera to the vertex, mirrored at the surface, chooses the place in the picture. */
             transform_vector(&ship_world_vertices[i], &ship_vertices[i], vars);
-            FastVecSub(&view, &ship_world_vertices[i], &g_debug_camera);
+            FastVecSub(&view, &ship_world_vertices[i], &level_camera_pos);
             vec_scale_to_length(&view, &view, 1.0f);
             transform_vector(&normal, &ship_normals[i], vars);
             vec_scale_to_length(&normal, &normal, 0.1f);
@@ -965,7 +967,7 @@ void veldin_ship_draw(Moby *m) {
     }
 }
 extern s32 level_game_mode MACRO_ADDR;
-extern s32 veldin_ship_visibility_selector[]; /* cutscene_state.scene */
+extern s32 level_cutscene_scene[]; /* cutscene_state.scene */
 
 
 /* The crashed ship of Ratchet. It is not there in the scenes 0, 1, 2 and 4 of the level.
@@ -977,8 +979,7 @@ void veldin_ship_update(Moby *m) {
         m->command = 1;
         vars->blend_frames = 0;
     }
-    if (level_game_mode == GAME_MODE_CUTSCENE &&
-        (veldin_ship_visibility_selector[0] < 3 || veldin_ship_visibility_selector[0] == 4)) {
+    if (level_game_mode == GAME_MODE_CUTSCENE && (level_cutscene_scene[0] < 3 || level_cutscene_scene[0] == 4)) {
         m->visible = 0;
         m->flags |= MOBY_HIDDEN;
     } else {
@@ -987,7 +988,7 @@ void veldin_ship_update(Moby *m) {
     }
     get_moby_joint_matrix_in_level(m, 0, vars);
     if (m->visible)
-        AddDrawCallback(veldin_ship_draw, m);
+        add_late_draw_callback(veldin_ship_draw, m);
 }
 
 /* ---- The Decoy Glove ---- */
@@ -998,7 +999,7 @@ extern unsigned char pad_globals_base[];
 #define PAD ((PadState *)VIA_BASE(g_controller_state))
 #define AIMS (PAD->held & (PAD_L2 | PAD_L1))
 #define DECOY_RANGE (AIMS ? 3.5f : 2.5f)
-#define DECOY_GRAVITY 9.0f /* a second */
+#define DECOY_GRAVITY 9.0f /* a second, in each second */
 #define GOLD_DECOY 1900 /* class of the Decoy of the gold glove */
 
 /* Works out the velocity for the Decoy in the hand and puts it in its DecoyVars: straight ahead, or with L1 or L2 to
@@ -1064,9 +1065,9 @@ void decoy_glove_aim_throw(int glove, GloveVars *vars, float *grip) {
                 aim[0] = FastCos(yaw) * distance;
                 aim[1] = FastSin(yaw) * distance;
                 aim[2] = height;
-                FastVecAdd(end, &g_debug_camera, aim);
+                FastVecAdd(end, &level_camera_pos, aim);
                 /* To what the camera looks at; if that is nothing in the range, five times as far. */
-                if (coll_line(&g_debug_camera, end, COLL_NO_SHAPES, glove, 0) && HIT_MOBY != g_hero.moby) {
+                if (coll_line(&level_camera_pos, end, COLL_NO_SHAPES, glove, 0) && HIT_MOBY != g_hero.moby) {
                     qcopy(target, &coll_hit_result.point);
                     hit = 1;
                     yaw = fast_atan2(target[0] - pos[0], target[1] - pos[1]);
@@ -1076,7 +1077,7 @@ void decoy_glove_aim_throw(int glove, GloveVars *vars, float *grip) {
                     target[0] = FastCos(yaw) * distance * rise;
                     target[1] = FastSin(yaw) * distance * rise;
                     target[2] = height * rise;
-                    FastVecAdd(target, target, &g_debug_camera);
+                    FastVecAdd(target, target, &level_camera_pos);
                 }
             }
         } else {
@@ -1155,7 +1156,7 @@ still_held:
     }
     goto aim;
 throw:
-    allocate_hero_voice_for_entry(26, 0);
+    play_hero_sound(26, 0);
     use_ammo(-1, 1);
     moby->state = GLOVE_THROWS;
 aim:
@@ -1477,7 +1478,8 @@ void metal_detector_update(Moby *moby) {
             }
             qcopy(&vars->aim, aim);
             quaternion_nlerp(&metal_detector_manipulator_rot, &metal_detector_manipulator_rot, rotation, 0.1f);
-            /* The beam goes along the head as it is now. The matrix also overwrites aim, aim_matrix and head. */
+            /* The beam goes along the head as it is now. BUG: the matrix does not fit in work: its last three rows go
+               over the first three of aim_matrix, which is not needed any more. */
             get_moby_joint_matrix_in_level(moby, DETECTOR_JOINT, work);
             qcopy(&vars->aim, work);
             if (g_controller_state.pressed & PAD_CIRCLE) {
@@ -1973,7 +1975,7 @@ void horny_toad_update(Moby *moby) {
     vars = (HornyToadVars *)moby->pvars;
     process_horny_toad_hit_reaction(moby);
     target = vars->target.moby;
-    if (moby->visible != 0 && fast_vec_dist(&moby->pos, &g_debug_camera) < 26.0f) {
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, &level_camera_pos) < 26.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 21;
     }
@@ -2276,7 +2278,7 @@ void process_horny_toad_hit_reaction(void *object) {
 
     FastDecTimer(&vars->taunt_timer);
     if (vars->info.taunter != 0) {
-        vars->taunt_timer = (short)truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->taunt_timer = (short)truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
     }
     vars->info.taunter = 0;
 
@@ -2335,8 +2337,9 @@ float move_horny_toad_toward_position(Moby *moby, float *place, float stop_dista
 /* ---- How the Suck Cannon takes a Horny Toad (SuckHooks) ---- */
 
 /* `pull`: it lets the beam work on the toad. For a while its state belongs to the cannon; when the beam loses it, it
-   wanders again. The classes that the cannon can take share one copy of this code when they use the same state; it is
-   also their `store` and `fire`, so it hands on what it gets. */
+   wanders again. The toad has two more functions like this one, for `store` (store_moby_in_suck_cannon) and `fire`
+   (launch_suck_cannon_projectile). They differ only in what they call, so the project gives them one symbol. The
+   arguments go on as they came. */
 int process_suck_cannon_suction_and_update_moby_state(Moby *moby, void *place, void *cannon, float height) {
     int result = process_moby_suck_cannon_suction(moby, place, cannon, height);
     if (result == 0) {
@@ -2652,7 +2655,7 @@ void infobot_update(struct Moby *moby) {
             INFOBOT_LEANS(0.0f, 0.0f)
             if (fast_vec_dist(&g_hero.motion.pos, &moby->pos) < 8.0f) {
                 moby->state = INFOBOT_FLIES_TO_STOP;
-                set_moby_dialogue_record_value(moby, 1);
+                set_moby_map_point_state(moby, 1);
             }
             break;
         case INFOBOT_FLIES_TO_STOP:
@@ -2861,7 +2864,7 @@ void draw_infobot_sparkles(Moby *moby) {
     }
     unused.q = *(VecQuad *)&moby->pos;
     unused.f[2] += 0.333f;
-    FastVecSub(place, &g_debug_camera, &moby->pos);
+    FastVecSub(place, &level_camera_pos, &moby->pos);
     vec_scale_to_length(place, place, -0.3f);
     vec_scale_to_length(apart, place, 0.1f);
     FastVecAdd(place, place, &moby->pos);
@@ -2906,8 +2909,8 @@ extern s16 smoke_particle_stay_timer[]; /* until it fades out */
 
 /* What smoke_fire_controller_update works out for them. */
 extern float smoke_scroll_offset MACRO_ADDR;
-extern float smoke_particle_timer_ticks_inv MACRO_ADDR;
-extern float smoke_particle_aux_ticks_inv MACRO_ADDR;
+extern float smoke_fade_in_ticks_inv MACRO_ADDR;
+extern float smoke_fade_out_ticks_inv MACRO_ADDR;
 extern u16 smoke_fade_in_ticks[] MACRO_ADDR; /* a word: how long one fades in */
 extern unsigned short smoke_fade_out_ticks SDATA(smoke_fade_out_ticks); /* and out */
 extern int smoke_particle_stagger_ticks MACRO_ADDR; /* each one stays so much longer than the one before */
@@ -2922,7 +2925,7 @@ extern int smoke_fire_emitted_particle_base_color_gp SDATA(smoke_fire_emitted_pa
 extern float smoke_fire_far_culling_distance_gp SDATA(smoke_fire_far_culling_distance_gp);
 
 typedef struct SmokeFireVars {
-    s16 first; /* 0x00 its first row, from fetch_and_add_global_accumulator */
+    s16 first; /* 0x00 its first row, from take_smoke_particle_places */
     s16 pictures; /* 0x02 how many single pictures */
     s32 volume; /* 0x04 the box where it burns: a number in level_cuboids */
     f32 scroll_speed_min; /* 0x08 */
@@ -2959,8 +2962,8 @@ typedef char smoke_fire_vars_size[(sizeof(SmokeFireVars) == 96) ? 1 : -1];
 
 extern void initialize_smoke_fire_spawner_mesh_particle(Moby *, int);
 /* KEPT: here the size comes after the colour. */
-extern Particle *PartType23Spawn_v(Vec4f *, int, float, float, Vec4f *, float, int,
-                                   float) __asm__("func_L00_0026DEA0"); /* spawn_drifting_glow_particle */
+extern Particle *spawn_drifting_glow_particle_v(Vec4f *, int, float, float, Vec4f *, float, int,
+                                                float) __asm__("func_L00_0026DEA0");
 
 void draw_smoke_fire_spawner(Moby *);
 
@@ -2994,7 +2997,7 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
             else
                 vars->strip_width = 3.0f;
             vars->base_depth = FastVecLength(&level_cuboids[vars->volume].axis[2]) * 0.5f;
-            first = vars->first = fetch_and_add_global_accumulator(vars->pictures + vars->strips);
+            first = vars->first = take_smoke_particle_places(vars->pictures + vars->strips);
             end = first + vars->pictures;
             for (i = first; i < end; i++) {
                 value = random_integer_below(2);
@@ -3021,7 +3024,7 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
             ball.w = 10.0f;
             if (FastBSphereCheck(&ball, smoke_fire_far_culling_distance_gp) < 0)
                 return;
-            if (vars->sparks && vec_distance_xy(&g_debug_camera, &moby->pos) < SMOKE_IS_SEEN_FROM) {
+            if (vars->sparks && vec_distance_xy(&level_camera_pos, &moby->pos) < SMOKE_IS_SEEN_FROM) {
                 for (end = 0; end < smoke_sparks_per_frame; end++) {
                     /* From somewhere at the top of the box, upwards. */
                     place.x = randf_sym(0.0f, 1.0f);
@@ -3037,8 +3040,8 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
                     color = random_int_between(vars->spark_alpha_min, vars->spark_alpha_max) << 24 |
                             smoke_fire_emitted_particle_base_color_gp;
                     value = random_int_between(smoke_spark_spin_min, smoke_spark_spin_max);
-                    part = PartType23Spawn_v(&start, value, smoke_spark_spread, 1.0f, &place, smoke_spark_growth, color,
-                                             size);
+                    part = spawn_drifting_glow_particle_v(&start, value, smoke_spark_spread, 1.0f, &place,
+                                                          smoke_spark_growth, color, size);
                     if (part) {
                         glow = (DriftingGlowData *)part->data;
                         part->timer = scale_ticks_r(random_int_between(vars->spark_life_min, vars->spark_life_max));
@@ -3050,7 +3053,7 @@ void particle_spawner_smoke_fire_update(Moby *moby) {
                     }
                 }
             }
-            AddDrawCallback(draw_smoke_fire_spawner, moby);
+            add_late_draw_callback(draw_smoke_fire_spawner, moby);
             return;
     }
 }
@@ -3095,7 +3098,7 @@ void draw_smoke_fire_spawner(Moby *spawner) {
     up.q = 0;
     position.f[3] = 1.0f;
     up.f[2] = 1.0f;
-    FastVecSub(&facing[0], &g_debug_camera, &position);
+    FastVecSub(&facing[0], &level_camera_pos, &position);
     vec_scale_to_length(&facing[0], &facing[0], 1.0f);
     FastVecCross(&facing[1], &facing[0], &up);
     vec_scale_to_length(&facing[1], &facing[1], 1.0f);
@@ -3148,7 +3151,7 @@ void draw_smoke_fire_spawner(Moby *spawner) {
             if (smoke_particle_fade_in_timer[i]) {
                 FastDecTimer(&smoke_particle_fade_in_timer[i]);
                 alpha = truncate_float_to_s32(
-                    (1.0f - IntToFloat(smoke_particle_fade_in_timer[i]) * smoke_particle_timer_ticks_inv) *
+                    (1.0f - IntToFloat(smoke_particle_fade_in_timer[i]) * smoke_fade_in_ticks_inv) *
                     k_smoke_alpha_scale);
             } else if (smoke_particle_fade_out_timer[i]) {
                 if (FastDecTimer(&smoke_particle_fade_out_timer[i])) {
@@ -3157,7 +3160,7 @@ void draw_smoke_fire_spawner(Moby *spawner) {
                     l00_smoke_fire_particle_facing_flip_flags[i] = random_integer_below(2);
                 } else {
                     alpha = truncate_float_to_s32(IntToFloat(smoke_particle_fade_out_timer[i]) *
-                                                  smoke_particle_aux_ticks_inv * k_smoke_alpha_scale);
+                                                  smoke_fade_out_ticks_inv * k_smoke_alpha_scale);
                 }
             } else {
                 if (FastDecTimer(&smoke_particle_stay_timer[i])) {

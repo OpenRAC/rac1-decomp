@@ -24,7 +24,7 @@
 #include "overlays/shared/hero_mapped_animations.h"
 #include "overlays/shared/weapon_hud_and_counters.h"
 #include "data/shared_levels.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/system/loaders.h"
 #include "game/moby/mobyutil.h"
 #include "overlays/shared/camera_modes_and_scripts.h"
@@ -46,6 +46,7 @@
 #include "game/ui/help.h"
 #include "core/gs/put_draw_env.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/system/update.h"
 #include "game/render/lights.h"
 #include "structs/hud.h"
@@ -175,7 +176,7 @@ void decompress_and_relocate_vendor_moby_assets(void) {
         int offset = *offsets++;
         if (offset) {
             class_header->seqs[i] = (struct AnimSeq *)(vendor_menu.shopkeeper_file + offset);
-            relocate_asset_entry_pointers(class_header, i);
+            relocate_moby_sequence(class_header, i);
         }
     }
 }
@@ -299,7 +300,7 @@ void open_vendor_menu(Moby *moby) {
         /* KEPT: pos.y; written by its name, the next line loads its offset too early. */
         (&moby->pos.x)[1] = gCameraLvl.pos.f[1];
         moby->pos.z = gCameraLvl.pos.f[2] - vendor_camera_eye_local_offset_z;
-        clear_u64_value(&moby->rot);
+        clear_vector(&moby->rot);
         moby->rot.z = DEG(180);
         moby_build_matrix(moby);
         moby->state = VENDOR_MACHINE_IN_USE;
@@ -471,7 +472,7 @@ extern s32 vendor_exit_cutscene_ids_by_item[]; /* -1: no scene */
 extern s32 level_white_fade_level SDATA(level_white_fade_level);
 extern s32 vendor_exit_cutscene_local_offset_gp SDATA(vendor_exit_cutscene_local_offset_gp);
 
-extern float ProbeGroundHeight_v(float, void *, s32) __asm__("func_00214358");
+extern float probe_ground_height_v(float, void *, s32) __asm__("func_00214358");
 
 /* Starts the scene in which Ratchet gets the item that he just bought. It is played in front of the vendor.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -499,8 +500,8 @@ void start_vendor_exit_cutscene(void) {
     moby = vendor->moby;
     FastVecAdd(place, place, &moby->pos);
     vendor->scene_pos.f[2] += 2.0f;
-    vendor->scene_pos.f[2] = ProbeGroundHeight_v(0.5f, place, 0);
-    clear_u64_value(&vendor->scene_rot);
+    vendor->scene_pos.f[2] = probe_ground_height_v(0.5f, place, 0);
+    clear_vector(&vendor->scene_rot);
     vendor->scene_rot.f[2] = FastAddRots(vendor->moby->rot.z, DEG(180));
     euler_rotation_basis(vendor->scene_axes, &vendor->scene_rot);
     FastMemSet(&cutscene_state, 0, 448);
@@ -624,8 +625,8 @@ void shopkeeper_react(int event) {
             break;
     }
 }
-extern VendorItemPlace vendor_item_slot1_placement[];
-extern VendorAmmoPlace vendor_item_slot2_placement[];
+extern VendorItemPlace vendor_item_screen_placement[];
+extern VendorAmmoPlace vendor_ammo_hologram_placement[];
 extern short vendor_selected_item_local_offset_gp;
 extern int vendor_selection_changed __attribute__((section(".sdata")));
 extern unsigned char gHavePersuader[] __attribute__((section(".data")));
@@ -654,17 +655,17 @@ void initialize_vendor_selected_item_mobys(void) {
     InitMobyInstance(&MODEL(screen, ITEM), oclass);
     MODEL(screen, ITEM).draw_dist = 64;
     MODEL(screen, ITEM).collision = 0;
-    FastVecAdd(offset, &vendor_selected_item_local_offset_gp, &vendor_item_slot1_placement[ROW(screen).item].offset);
+    FastVecAdd(offset, &vendor_selected_item_local_offset_gp, &vendor_item_screen_placement[ROW(screen).item].offset);
     if (ROW(screen).is_ammo == 0) {
-        offset[2] += vendor_item_slot1_placement[ROW(screen).item].offset.f[3];
+        offset[2] += vendor_item_screen_placement[ROW(screen).item].offset.f[3];
         if (gHavePersuader[0]) {
-            offset[2] += vendor_item_slot1_placement[ROW(screen).item].offset.f[3];
+            offset[2] += vendor_item_screen_placement[ROW(screen).item].offset.f[3];
         }
     }
     screen2 = &vendor_menu;
     transform_vector_by_basis(&MODEL(screen2, ITEM).pos, offset, &screen2->moby->rot_row0);
     FastVecAdd(&MODEL(screen2, ITEM).pos, &MODEL(screen2, ITEM).pos, &screen2->moby->pos);
-    place = vendor_item_slot1_placement;
+    place = vendor_item_screen_placement;
     MODEL(screen2, ITEM).rot.x = place[ROW(screen2).item].rot.f[0];
     MODEL(screen2, ITEM).rot.y = place[ROW(screen2).item].rot.f[1];
     MODEL(screen2, ITEM).rot.z = place[ROW(screen2).item].rot.f[2] + screen2->moby->rot.z;
@@ -676,8 +677,8 @@ void initialize_vendor_selected_item_mobys(void) {
     *(int *)&MODEL(screen2, ITEM).anim_speed = 0;
     MODEL(screen2, ITEM).next_frame = 0;
     update_moby_animation_state(&MODEL(screen2, ITEM));
-    pack_render_command_fields(&MODEL(screen2, ITEM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
-    ammo_place = vendor_item_slot2_placement;
+    set_moby_light(&MODEL(screen2, ITEM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+    ammo_place = vendor_ammo_hologram_placement;
     if (ammo_place[ROW(screen2).item].oclass) {
         InitMobyInstance(&MODEL(screen2, AMMO_HOLOGRAM), ammo_place[ROW(screen2).item].oclass);
         if (((u8 *)MODEL(screen2, AMMO_HOLOGRAM).pclass)[6] != 0) {
@@ -685,7 +686,7 @@ void initialize_vendor_selected_item_mobys(void) {
         }
         MODEL(screen2, AMMO_HOLOGRAM).draw_dist = 64;
         moby_build_matrix(&MODEL(screen2, AMMO_HOLOGRAM));
-        pack_render_command_fields(&MODEL(screen2, AMMO_HOLOGRAM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+        set_moby_light(&MODEL(screen2, AMMO_HOLOGRAM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
     }
     hologram = &vendor_menu;
     InitMobyInstance(&MODEL(hologram, ITEM_HOLOGRAM), oclass);
@@ -704,7 +705,7 @@ void initialize_vendor_selected_item_mobys(void) {
     MODEL(hologram, ITEM_HOLOGRAM).next_frame = 0;
     update_moby_animation_state(&MODEL(hologram, ITEM_HOLOGRAM));
     MODEL(hologram, ITEM_HOLOGRAM).flags |= MOBY_OWN_MATRIX;
-    pack_render_command_fields(&MODEL(hologram, ITEM_HOLOGRAM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+    set_moby_light(&MODEL(hologram, ITEM_HOLOGRAM), VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
     vendor_selection_changed = 0;
 }
 extern int vendor_purchase_confirmed SDATA(vendor_purchase_confirmed);
@@ -748,7 +749,7 @@ void update_vendor_purchase(void) {
             update_moby_animation_state(&BUY_PANEL);
         }
         moby_build_matrix(&BUY_PANEL);
-        pack_render_command_fields(&BUY_PANEL, VENDOR_AMBIENT_OF_PANEL, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+        set_moby_light(&BUY_PANEL, VENDOR_AMBIENT_OF_PANEL, VENDOR_LIGHT, VENDOR_LIGHT, 0);
         vendor_quantity_adjustable = 0;
         if (SELECTED.is_ammo == 1 && SELECTED_AMMO >= SELECTED_MAX_AMMO) {
             Moby_PlaySound(VENDOR_SOUND_CANNOT_BUY, 0, vendor_menu.moby);
@@ -913,7 +914,7 @@ void update_vendor_purchase(void) {
 }
 
 extern DebugMenu gDebugFreeCamLvl;
-extern VendorItemPlace vendor_item_slot3_placement[];
+extern VendorItemPlace vendor_item_hologram_placement[];
 extern Vec4 vendor_saved_camera_basis[3];
 extern u8 vendor_profile_mark_after_mobys[];
 extern u8 vendor_profile_mark_after_hero[];
@@ -921,8 +922,8 @@ extern u8 vendor_profile_mark_after_parts[];
 
 extern short shopkeeper_offset;
 extern short vendor_item_display_local_offset;
-extern short vendor_spin_moby0_local_offset;
-extern short vendor_spin_moby5_local_offset;
+extern short vendor_price_bolt_local_offset;
+extern short vendor_buy_bolt_local_offset;
 extern s32 vendor_close_delay_frames_remaining MACRO_ADDR;
 extern s32 vendor_opening_countdown_frames MACRO_ADDR;
 extern s32 pal_mode MACRO_ADDR;
@@ -964,7 +965,8 @@ extern void restore_hero_after_vendor_exit_cutscene();
      ((gDebugFreeCamLvl.run_flags & DEBUG_RUN_STEPS) && (*(s32 *)pad0_pressed & PAD_L3)))
 
 /* One frame of the vendor: it opens, the player picks from the row of items, it closes, or the scene of a new item
-   plays. The level goes on behind it only while it opens and closes. */
+   plays. The level goes on behind it in that scene, and while it opens and closes (but not while the vendor of the PDA
+   opens). */
 void update_vendor_menu(void) {
     Vec4 a;
     Vec4 b;
@@ -1055,7 +1057,7 @@ void update_vendor_menu(void) {
                 update_hud_elements(1);
             }
             if (vendor_menu.timer <= scale_ticks(SCREENS_DARK_AFTER)) {
-                AddDrawCallback(draw_vendor_inset_quads, vendor_menu.moby);
+                add_late_draw_callback(draw_vendor_inset_quads, vendor_menu.moby);
             }
             if (vendor_menu.is_portable == 0) {
                 set_camera_position(&vendor_menu.camera_pos);
@@ -1075,7 +1077,7 @@ void update_vendor_menu(void) {
                 vendor_menu.shopkeeper->draw_dist = 64;
                 vendor_menu.shopkeeper->rot.z = vendor_menu.moby->rot.z;
                 moby_build_matrix(vendor_menu.shopkeeper);
-                pack_render_command_fields(vendor_menu.shopkeeper, VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+                set_moby_light(vendor_menu.shopkeeper, VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
                 shopkeeper_active = 1;
                 shopkeeper_load_pending = 0;
                 shopkeeper_react(VENDOR_EVENT_OPENED);
@@ -1093,27 +1095,27 @@ void update_vendor_menu(void) {
             /* The bolts beside the two prices turn. */
             pitch_speed = BOLT_PITCH_SPEED;
             roll = BOLT_ROLL;
-            transform_vector_by_basis(&MODEL(&vendor_menu, PRICE_BOLT).pos, &vendor_spin_moby0_local_offset,
+            transform_vector_by_basis(&MODEL(&vendor_menu, PRICE_BOLT).pos, &vendor_price_bolt_local_offset,
                                       &vendor_menu.moby->rot_row0);
             yaw_speed = BOLT_YAW_SPEED;
             FastVecAdd(&MODEL(&vendor_menu, PRICE_BOLT).pos, &MODEL(&vendor_menu, PRICE_BOLT).pos,
                        &vendor_menu.moby->pos);
             MODEL(&vendor_menu, PRICE_BOLT).rot.x =
-                FastAddRots(MODEL(&vendor_menu, PRICE_BOLT).rot.x, scale_by_frame_scale_sq(pitch_speed));
+                FastAddRots(MODEL(&vendor_menu, PRICE_BOLT).rot.x, scale_frames(pitch_speed));
             MODEL(&vendor_menu, PRICE_BOLT).rot.y = roll;
             MODEL(&vendor_menu, PRICE_BOLT).rot.z =
-                FastAddRots(MODEL(&vendor_menu, PRICE_BOLT).rot.z, scale_by_frame_scale_sq(yaw_speed));
+                FastAddRots(MODEL(&vendor_menu, PRICE_BOLT).rot.z, scale_frames(yaw_speed));
             moby_build_matrix(&MODEL(&vendor_menu, PRICE_BOLT));
-            transform_vector_by_basis(&MODEL(&vendor_menu, BUY_BOLT).pos, &vendor_spin_moby5_local_offset,
+            transform_vector_by_basis(&MODEL(&vendor_menu, BUY_BOLT).pos, &vendor_buy_bolt_local_offset,
                                       &vendor_menu.moby->rot_row0);
             FastVecAdd(&MODEL(&vendor_menu, BUY_BOLT).pos, &MODEL(&vendor_menu, BUY_BOLT).pos, &vendor_menu.moby->pos);
             MODEL(&vendor_menu, BUY_BOLT).rot.x =
-                FastAddRots(MODEL(&vendor_menu, BUY_BOLT).rot.x, scale_by_frame_scale_sq(pitch_speed));
+                FastAddRots(MODEL(&vendor_menu, BUY_BOLT).rot.x, scale_frames(pitch_speed));
             MODEL(&vendor_menu, BUY_BOLT).rot.y = roll;
             MODEL(&vendor_menu, BUY_BOLT).rot.z =
-                FastAddRots(MODEL(&vendor_menu, BUY_BOLT).rot.z, scale_by_frame_scale_sq(yaw_speed));
+                FastAddRots(MODEL(&vendor_menu, BUY_BOLT).rot.z, scale_frames(yaw_speed));
             moby_build_matrix(&MODEL(&vendor_menu, BUY_BOLT));
-            vendor_item_spin_angle = FastAddRots(vendor_item_spin_angle, scale_by_frame_scale_sq(yaw_speed));
+            vendor_item_spin_angle = FastAddRots(vendor_item_spin_angle, scale_frames(yaw_speed));
             /* The item on its screen. */
             MobyAnimAdvance(&MODEL(&vendor_menu, ITEM));
             if (!MODEL(&vendor_menu, ITEM).next_seq && (MODEL(&vendor_menu, ITEM).anim_flags & MOBY_ANIM_LOOPED)) {
@@ -1125,24 +1127,24 @@ void update_vendor_menu(void) {
             b.f[2] = FastSin(vendor_item_spin_angle) / 20.0f;
             a.q = b.q;
             FastVecAdd(&a, &vendor_item_display_local_offset, &a);
-            FastVecAdd(&a, &a, &vendor_item_slot2_placement[SELECTED.item].offset);
+            FastVecAdd(&a, &a, &vendor_ammo_hologram_placement[SELECTED.item].offset);
             transform_vector_by_basis(&MODEL(&vendor_menu, AMMO_HOLOGRAM).pos, &a, &vendor_menu.moby->rot_row0);
             FastVecAdd(&MODEL(&vendor_menu, AMMO_HOLOGRAM).pos, &MODEL(&vendor_menu, AMMO_HOLOGRAM).pos,
                        &vendor_menu.moby->pos);
-            MODEL(&vendor_menu, AMMO_HOLOGRAM).rot.x = vendor_item_slot2_placement[SELECTED.item].rot.f[0];
-            MODEL(&vendor_menu, AMMO_HOLOGRAM).rot.y = vendor_item_slot2_placement[SELECTED.item].rot.f[1];
+            MODEL(&vendor_menu, AMMO_HOLOGRAM).rot.x = vendor_ammo_hologram_placement[SELECTED.item].rot.f[0];
+            MODEL(&vendor_menu, AMMO_HOLOGRAM).rot.y = vendor_ammo_hologram_placement[SELECTED.item].rot.f[1];
             MODEL(&vendor_menu, AMMO_HOLOGRAM).rot.z = vendor_item_spin_angle;
             moby_build_matrix(&MODEL(&vendor_menu, AMMO_HOLOGRAM));
             b.q = 0;
             b.f[2] = FastSin(vendor_item_spin_angle) / 20.0f;
             a.q = b.q;
             FastVecAdd(&a, &vendor_item_display_local_offset, &a);
-            FastVecAdd(&a, &a, &vendor_item_slot3_placement[SELECTED.item].offset);
+            FastVecAdd(&a, &a, &vendor_item_hologram_placement[SELECTED.item].offset);
             transform_vector_by_basis(&MODEL(&vendor_menu, ITEM_HOLOGRAM).pos, &a, &vendor_menu.moby->rot_row0);
             FastVecAdd(&MODEL(&vendor_menu, ITEM_HOLOGRAM).pos, &MODEL(&vendor_menu, ITEM_HOLOGRAM).pos,
                        &vendor_menu.moby->pos);
-            MODEL(&vendor_menu, ITEM_HOLOGRAM).rot.x = vendor_item_slot3_placement[SELECTED.item].rot.f[0];
-            MODEL(&vendor_menu, ITEM_HOLOGRAM).rot.y = vendor_item_slot3_placement[SELECTED.item].rot.f[1];
+            MODEL(&vendor_menu, ITEM_HOLOGRAM).rot.x = vendor_item_hologram_placement[SELECTED.item].rot.f[0];
+            MODEL(&vendor_menu, ITEM_HOLOGRAM).rot.y = vendor_item_hologram_placement[SELECTED.item].rot.f[1];
             MODEL(&vendor_menu, ITEM_HOLOGRAM).rot.z = vendor_item_spin_angle;
             MobyAnimAdvance(&MODEL(&vendor_menu, ITEM_HOLOGRAM));
             if (!MODEL(&vendor_menu, ITEM_HOLOGRAM).next_seq &&
@@ -1150,9 +1152,9 @@ void update_vendor_menu(void) {
                 MobyBlendAnimation(&MODEL(&vendor_menu, ITEM_HOLOGRAM), 1, 0, 8);
             }
             moby_build_matrix(&MODEL(&vendor_menu, ITEM_HOLOGRAM));
-            b.f[0] = vendor_item_slot3_placement[SELECTED.item].center.f[0];
-            b.f[1] = vendor_item_slot3_placement[SELECTED.item].center.f[1];
-            b.f[2] = vendor_item_slot3_placement[SELECTED.item].center.f[2];
+            b.f[0] = vendor_item_hologram_placement[SELECTED.item].center.f[0];
+            b.f[1] = vendor_item_hologram_placement[SELECTED.item].center.f[1];
+            b.f[2] = vendor_item_hologram_placement[SELECTED.item].center.f[2];
             euler_rotation_basis(&MODEL(&vendor_menu, ITEM_HOLOGRAM).rot_row0, &MODEL(&vendor_menu, ITEM_HOLOGRAM).rot);
             transform_vector_by_basis(&b, &b, &MODEL(&vendor_menu, ITEM_HOLOGRAM).rot_row0);
             FastVecAdd(&MODEL(&vendor_menu, ITEM_HOLOGRAM).pos, &MODEL(&vendor_menu, ITEM_HOLOGRAM).pos, &b);

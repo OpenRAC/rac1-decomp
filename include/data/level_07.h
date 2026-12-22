@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-extern s32 umbris_indicator_states[];
+extern s32 umbris_map_filter_unlocked_flags[];
 extern char *umbris_paths[];
 
 #endif /* DATA_LEVEL_07_H */

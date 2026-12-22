@@ -4,13 +4,13 @@
 #include "structs/moby.h"
 
 extern Moby *fleet_mobys MACRO_ADDR;
-extern Moby *l17_moby_array_last MACRO_ADDR;
+extern Moby *fleet_moby_array_last MACRO_ADDR;
 
 /* Switches three things of the mobys of a class that are there: whether they update, are drawn, and can be touched.
    0 is off, 1 on, and -1 leaves it as it is. */
 void set_class_mobys_flags_and_collision(int oclass, int updates, int is_drawn, int has_collision) {
     Moby *moby;
-    for (moby = fleet_mobys; moby <= l17_moby_array_last; moby++) {
+    for (moby = fleet_mobys; moby <= fleet_moby_array_last; moby++) {
         if (moby->oclass == oclass && moby->state < MOBY_GONE) {
             if (updates != -1) {
                 if (updates != 0)

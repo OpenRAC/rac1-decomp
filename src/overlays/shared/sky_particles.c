@@ -20,7 +20,7 @@
 
 extern Sky *sky_data MACRO_ADDR; /* the sky of this level */
 extern char sky_shell_matrix[] NOT_SDA; /* how SkyDrawShell turns the next shell */
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 
 #define SKY_RADIUS 50.0f /* how far away the stars are */
 
@@ -140,15 +140,15 @@ void update_sky_shells_animated(void) {
     for (i = 0; i < sky_data->shell_count; i++) {
         switch (i) {
             case 2:
-                rot[2] = SHELL_ANGLE(level_frame_counter & 0x3FFFF, 262144);
+                rot[2] = SHELL_ANGLE(level_frame_count & 0x3FFFF, 262144);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 3:
-                rot[2] = SHELL_ANGLE(level_frame_counter & 0x1FFFF, 131072);
+                rot[2] = SHELL_ANGLE(level_frame_count & 0x1FFFF, 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 4:
-                rot[2] = SHELL_ANGLE((unsigned short)level_frame_counter, 65536);
+                rot[2] = SHELL_ANGLE((unsigned short)level_frame_count, 65536);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             default:
@@ -256,10 +256,10 @@ void sky_shells_rotate_two(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(rot);
-    rot[2] = SHELL_ANGLE((unsigned short)level_frame_counter, 65536);
+    rot[2] = SHELL_ANGLE((unsigned short)level_frame_count, 65536);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(1);
-    rot[2] = SHELL_ANGLE(level_frame_counter & 0x1FFFF, 131072);
+    rot[2] = SHELL_ANGLE(level_frame_count & 0x1FFFF, 131072);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(2);
 }
@@ -273,11 +273,11 @@ void draw_sky_shells_with_fast_and_slow_rotation(void) {
     for (i = 0; i < sky_data->shell_count; ++i) {
         switch (i) {
             case 1:
-                rot[2] = SHELL_ANGLE((float)*(unsigned short *)&level_frame_counter, 65536);
+                rot[2] = SHELL_ANGLE((float)*(unsigned short *)&level_frame_count, 65536);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 2:
-                rot[2] = SHELL_ANGLE((float)(level_frame_counter & 0x1FFFF), 131072);
+                rot[2] = SHELL_ANGLE((float)(level_frame_count & 0x1FFFF), 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             default:
@@ -301,7 +301,7 @@ void draw_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     SkySpriteProc();
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     qzero(rot);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 50000, 50000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 50000, 50000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(1);
 }
@@ -485,7 +485,7 @@ void draw_three_sky_shells_with_particles_and_modulo_50000_rotation(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(1);
     qzero(rot);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 50000, 50000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 50000, 50000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(2);
 }
@@ -499,7 +499,7 @@ void draw_sky_shells_with_modulo_40000_rotation(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(&rot);
-    rot.f[2] = SHELL_ANGLE((f32)(level_frame_counter % 40000), 40000);
+    rot.f[2] = SHELL_ANGLE((f32)(level_frame_count % 40000), 40000);
     fast_euler_to_matrix(sky_shell_matrix, &rot);
     SkyDrawShell(1);
     set_identity_matrix(sky_shell_matrix);
@@ -517,7 +517,7 @@ void draw_sky_shells_with_modulo_25000_rotation(void) {
     SkyDrawShell(2);
     rot[0] = 0;
     rot[1] = 0.3f;
-    frame = level_frame_counter % 25000;
+    frame = level_frame_count % 25000;
     rot[2] = SHELL_ANGLE(frame, 25000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(3);
@@ -536,19 +536,19 @@ void draw_sky_shells_with_scaled_phase_rotation(void) {
     for (i = 0; i < sky_data->shell_count; i++) {
         switch (i) {
             case 0:
-                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_counter * 2) & 0x1FFFF), 131072);
+                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_count * 2) & 0x1FFFF), 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 1:
-                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_counter * 5) & 0x1FFFF), 131072);
+                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_count * 5) & 0x1FFFF), 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 2:
-                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_counter * 10) & 0x3FFFF), 262144);
+                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_count * 10) & 0x3FFFF), 262144);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 3:
-                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_counter * 10) & 0x1FFFF), 131072);
+                ((float *)rot)[2] = SHELL_ANGLE((float)((level_frame_count * 10) & 0x1FFFF), 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             default:
@@ -568,15 +568,15 @@ void draw_sky_shells_with_slow_medium_and_fast_rotation(void) {
     for (i = 0; i < sky_data->shell_count; i++) {
         switch (i) {
             case 1:
-                rot[2] = SHELL_ANGLE(level_frame_counter & 0x3FFFF, 262144);
+                rot[2] = SHELL_ANGLE(level_frame_count & 0x3FFFF, 262144);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 2:
-                rot[2] = SHELL_ANGLE(level_frame_counter & 0x1FFFF, 131072);
+                rot[2] = SHELL_ANGLE(level_frame_count & 0x1FFFF, 131072);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             case 3:
-                rot[2] = SHELL_ANGLE(*(unsigned short *)&level_frame_counter, 65536);
+                rot[2] = SHELL_ANGLE(*(unsigned short *)&level_frame_count, 65536);
                 fast_euler_to_matrix(sky_shell_matrix, rot);
                 break;
             default:
@@ -608,10 +608,10 @@ void SkyShellsRotatePair(void) {
     set_identity_matrix(sky_shell_matrix);
     SkyDrawShell(0);
     qzero(rot);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 50000, 50000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 50000, 50000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(1);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 100000, 100000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 100000, 100000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(2);
 }
@@ -733,10 +733,10 @@ void draw_seven_sky_shells_with_modulo_40000_and_60000_rotation(void) {
     SkyDrawShell(2);
     SkyDrawShell(3);
     qzero(rot);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 40000, 40000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 40000, 40000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(4);
-    rot[2] = SHELL_ANGLE(level_frame_counter % 60000, 60000);
+    rot[2] = SHELL_ANGLE(level_frame_count % 60000, 60000);
     fast_euler_to_matrix(sky_shell_matrix, rot);
     SkyDrawShell(5);
     set_identity_matrix(sky_shell_matrix);
@@ -761,7 +761,7 @@ void SkyShellsEntryUpdate(void) {
     float scale;
     sky_data->is_new = 0;
     set_identity_matrix(sky_shell_matrix);
-    clear_u64_value(rot);
+    clear_vector(rot);
     for (; i < sky_data->shell_count; i++) {
         turn = &sky_data->shells[i]->turn;
         scale = 1.0f;

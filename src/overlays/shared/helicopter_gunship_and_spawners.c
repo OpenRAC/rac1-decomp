@@ -33,6 +33,8 @@
 #include "overlays/shared/radial_particle_burst.h"
 #include "overlays/shared/type_31_particle.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
+#include "overlays/shared/textured_grid.h"
 #include "core/libc/printf_rand.h"
 #include "enums/ground_type.h"
 #include "enums/cheat.h"
@@ -58,11 +60,11 @@ extern char voice_pool[];
 #define MOBY_IS_GONE(moby) (moby)->state == MOBY_FREE || (moby)->state == MOBY_DELETED
 #define MOBY_IS_THERE(moby) (moby)->state != MOBY_FREE && (moby)->state != MOBY_DELETED
 
-/* Moby.pvars of an effect that flies behind its parent */
+/* Moby.pvars of a ring of the trail of a ship (TrailRingVars in l03_kerwan/train_locomotive.c, which makes it) */
 struct ParentFollowEffectVars {
     Moby *parent; /* 0x00 */
-    s32 color_end; /* 0x04: colour when the timer runs out */
-    s32 color_start; /* 0x08: colour at full timer */
+    s32 color_start; /* 0x04: colour at full timer */
+    s32 color_end; /* 0x08: colour when the timer runs out */
     s16 duration; /* 0x0C: full timer */
     s16 timer; /* 0x0E: frames left */
     f32 offset; /* 0x10: how far behind the parent */
@@ -118,8 +120,9 @@ extern float frame_scale MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
 
-/* An effect behind a moby, turned like it: falls back more and more, turns 300 degrees per second, grows by 2% in each
-   frame (at 60 Hz) and goes from one colour to another while it fades. Which class it is, is not known. */
+/* A ring of the trail of a ship (MOBY_CLASS_SHIP_TRAIL_RING, Kerwan), turned like the ship: falls back more and more,
+   turns 300 degrees per second, grows by 2% in each frame (at 60 Hz) and goes from one colour to another while it
+   fades. */
 void parent_following_effect_update(Moby *moby) {
     struct ParentFollowEffectVars *vars = (struct ParentFollowEffectVars *)moby->pvars;
     float ratio;
@@ -133,7 +136,7 @@ void parent_following_effect_update(Moby *moby) {
     }
     moby->rot.y = vars->parent->rot.y;
     moby->rot.z = vars->parent->rot.z;
-    /* The place is kept in the pvars of the parent. */
+    /* ShipVars.trail_pos */
     qcopy(&moby->pos, vars->parent->pvars + 0xF0);
     offset = vars->offset + vars->offset_step;
     vars->offset = offset;
@@ -141,14 +144,14 @@ void parent_following_effect_update(Moby *moby) {
     moby->rot.x = FastAddRots(moby->rot.x, g_frame_time * DEG(300));
     ratio = IntToFloat(vars->timer);
     ratio = ratio / IntToFloat(vars->duration);
-    color = FastTweenColor(vars->color_start, vars->color_end, ratio);
+    color = FastTweenColor(vars->color_end, vars->color_start, ratio);
     blue = (color >> 16) & 0xFF;
     green = (color >> 8) & 0xFF;
     set_moby_color(moby, color & 0xFF, green, blue);
     moby->alpha = truncate_float_to_s32(ratio * 128.0f);
     moby->scale = moby->scale * (frame_scale * 0.019999981f + 1.0f);
 }
-extern char *l03_cuboids MACRO_ADDR;
+extern char *kerwan_cuboids MACRO_ADDR;
 
 /* ---- Spawner ---- */
 
@@ -156,7 +159,7 @@ extern char *l03_cuboids MACRO_ADDR;
 int sample_random_transformed_point(int cuboid, float *out) {
     char *mat;
     if (cuboid != -1) {
-        mat = l03_cuboids + cuboid * 128;
+        mat = kerwan_cuboids + cuboid * 128;
         out[0] = random_float_between(-1.0f, 1.0f);
         out[1] = random_float_between(-1.0f, 1.0f);
         out[2] = random_float_between(-1.0f, 1.0f);
@@ -168,7 +171,7 @@ int sample_random_transformed_point(int cuboid, float *out) {
 }
 typedef int Q_2c0028 __attribute__((mode(TI)));
 extern char *kerwan_mobys_p __asm__("D_L03_00160058") MACRO_ADDR;
-extern char *kerwan_moby_list MACRO_ADDR;
+extern char *kerwan_updated_mobys MACRO_ADDR;
 extern int kerwan_frame_count MACRO_ADDR;
 extern char spawner_spawn_failure_format[];
 
@@ -336,7 +339,7 @@ char *revive_spawner_pooled_child(char *spawner, float *at, int oclass) {
             info->health = info->max_health;
         }
     }
-    for (current_moby = (struct Moby *)kerwan_moby_list; current_moby != 0; current_moby = current_moby->next) {
+    for (current_moby = (struct Moby *)kerwan_updated_mobys; current_moby != 0; current_moby = current_moby->next) {
         if (current_moby->oclass == MOBY_CLASS_SPAWNER_BALL && MOBY_IS_THERE(current_moby)) {
             spawner_data->count++;
         }
@@ -405,7 +408,7 @@ void bomb_spawner_update(Moby *moby) {
     /* The balls count too, whoever threw them. */
     {
         Moby *o;
-        for (o = (Moby *)kerwan_moby_list; o != 0; o = o->next) {
+        for (o = (Moby *)kerwan_updated_mobys; o != 0; o = o->next) {
             if (o->oclass == MOBY_CLASS_SPAWNER_BALL && MOBY_IS_THERE(o)) {
                 d->count++;
             }
@@ -520,17 +523,17 @@ void bomb_spawner_update(Moby *moby) {
             spawn = 1;
             break;
         case SPAWNER_BREAKS: {
-            float z;
+            float zero;
             float *still;
             Vec4A *rot;
-            z = 0.0f;
+            zero = 0.0f;
             still = kerwan_zero_vec;
             spawn_explosion(moby, d->explosion_pos, 0, 0.0f, 0.0f, 30, 8, 20, 8.0f, 4.0f, 18.0f, 1.0f, 1, 15.0f, 1, 1,
                             -1, 0);
             rot = (Vec4A *)&moby->rot;
-            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1733, &moby->pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1734, &moby->pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1735, &moby->pos, rot, 0, 0, z, still, still, still);
+            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1733, &moby->pos, rot, 0, 0, zero, still, still, still);
+            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1734, &moby->pos, rot, 0, 0, zero, still, still, still);
+            SpawnBreakFragment(moby, MOBY_CLASS_SPAWNER_PIECE_1735, &moby->pos, rot, 0, 0, zero, still, still, still);
             DeleteMoby(moby);
             return;
         }
@@ -738,7 +741,8 @@ enum SpawnerBallState { BALL_FLIES = 0, BALL_OPENS = 1, BALL_SHRINKS = 2 };
 
 /* The ball of a spawner: one frame. It grows to its size, flies, and bounces off walls and off other things. When it
    lies still on the ground it opens: an enemy of the spawner stands there, and the ball shrinks away. One that has
-   flown for 500 ticks (scaled) goes without an enemy. It keeps away from everything within 1.8. */
+   flown for 500 ticks (scaled) goes without an enemy. While it flies it keeps away from the mobys within 1.8, measured
+   over the ground. */
 void spawner_ball_update(Moby *moby) {
     struct BouncingBombVars *d;
     char *pos;
@@ -842,7 +846,7 @@ void spawner_ball_update(Moby *moby) {
                     d->bounce_timer = 12;
                 }
             }
-            for (o = (Moby *)kerwan_moby_list; o != 0; o = o->next) {
+            for (o = (Moby *)kerwan_updated_mobys; o != 0; o = o->next) {
                 float len;
                 if (o == moby || o == 0 || MOBY_IS_GONE(o))
                     continue;
@@ -918,18 +922,19 @@ void spawner_ball_update(Moby *moby) {
 }
 /* ---- Enemies on the train ---- */
 
-#define PATH_ENEMY_LEAVES_TRAIN 14 /* Moby.state (assumed) */
+#define ROCKET_ROBOT_HIDDEN \
+    14 /* Moby.state: it waits at the start of its path and cannot be seen (train_locomotive.c) */
 
-/* Has this enemy been told to leave the train? The train asks before it picks the next one. */
+/* Is this moby a rocket robot that waits hidden? The train asks before it picks the next one. */
 int is_rocket_robot_hidden(struct Moby *moby) {
-    if (moby->oclass == MOBY_CLASS_ROCKET_ROBOT && moby->state == PATH_ENEMY_LEAVES_TRAIN) {
+    if (moby->oclass == MOBY_CLASS_ROCKET_ROBOT && moby->state == ROCKET_ROBOT_HIDDEN) {
         return 1;
     }
     return 0;
 }
-/* The train tells an enemy to leave it, when the hero stands on it. */
+/* Hides a rocket robot and lets it wait at the start of its path. The train calls it when the hero stands on it. */
 void hide_rocket_robot(unsigned char *moby) {
-    moby[32] = PATH_ENEMY_LEAVES_TRAIN; /* Moby.state */
+    moby[32] = ROCKET_ROBOT_HIDDEN; /* Moby.state */
 }
 /* ---- Helicopter of the Blargs ---- */
 
@@ -984,7 +989,7 @@ typedef struct BlargHelicopterVars {
     s32 arrive_volume; /* 0x248 */
     s32 arrive_path; /* 0x24C */
     s32 sound; /* 0x250: voice of the spark, -1 none */
-    s32 taunt_timer; /* 0x254: frames that a Taunter makes it look further */
+    s32 taunt_timer; /* 0x254: frames that a Taunter makes it look further for Decoys and chickens */
 } BlargHelicopterVars;
 
 typedef unsigned int HeliQuad __attribute__((mode(TI)));
@@ -1044,7 +1049,7 @@ typedef struct HelicopterWork {
     build_axis_rotation_quaternion(&d->gun_yaw_joint.quat, 2, d->gun_yaw);                             \
     build_axis_rotation_quaternion(&d->gun_pitch_joint.quat, 2, d->gun_pitch);
 
-extern int kerwan_moby_killed_bits[];
+extern int kerwan_moby_killed[];
 extern HelicopterPath *kerwan_paths_r[] __asm__("D_L03_001B08B0");
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern unsigned char help_stats_base[];
@@ -1053,7 +1058,7 @@ extern float blarg_helicopter_bob_period SDATA(blarg_helicopter_bob_period);
 extern float blarg_helicopter_bob_amplitude SDATA(blarg_helicopter_bob_amplitude);
 extern float blarg_helicopter_path_min_speed_gp SDATA(blarg_helicopter_path_min_speed_gp);
 
-extern void EaseManipulatorOffsets_r(char *, char *, int, float, float) __asm__("func_L00_00263950");
+extern void update_joint_turn_r(char *, char *, int, float, float) __asm__("func_L00_00263950");
 extern void handle_blarg_helicopter_hits_r(char *) __asm__("func_L03_002CF600");
 extern void AttachManipulator_r(char *, int, void *) __asm__("func_0020D960");
 
@@ -1072,8 +1077,8 @@ extern char hero_globals_base[];
 
 /* Helicopter of the Blargs: one frame. It waits until the hero comes, flies in along a path, and then goes along its
    route at the side of the hero while its guns fire sparks at them. When the hero gets further, it goes to its second
-   route, and back. A Taunter makes it look 80 far, not 40, for four seconds. When it is destroyed, its rider falls out
-   and it breaks into three pieces. */
+   route, and back. It finds the hero at any distance, a Decoy or a chicken within 40, and within 80 for four seconds
+   after a Taunter called it. When it is destroyed, its rider falls out and it breaks into three pieces. */
 void blarg_helicopter_update(Moby *m) {
     BlargHelicopterVars *d = (BlargHelicopterVars *)m->pvars;
     HelicopterWork w;
@@ -1085,7 +1090,7 @@ void blarg_helicopter_update(Moby *m) {
     FindNearestTargetMoby(m, &w.target, target_range);
     /* Destroyed before, or it has no route: it is not there. */
     index = (short)m->save_id;
-    if ((kerwan_moby_killed_bits[index >> 5] >> (m->save_id & 31)) & 1) {
+    if ((kerwan_moby_killed[index >> 5] >> (m->save_id & 31)) & 1) {
         if (d->rider != -1)
             DeleteMoby(RIDER_OF(d));
         DeleteMoby(m);
@@ -1103,13 +1108,13 @@ void blarg_helicopter_update(Moby *m) {
         d->taunt_timer = scale_ticks(240);
     }
     fast_dec_timer(&d->taunt_timer);
-    /* The head of the rider gets 2.5 times as big. */
+    /* With the cheat for big heads the head of the rider gets 2.5 times as big. */
     if (d->rider != -1) {
         Moby *rider = RIDER_OF(d);
         if (rider->oclass == MOBY_CLASS_ROCKET_ROBOT && (signed char)rider->state >= 0) {
             char *head = (char *)rider->pvars + RIDER_HEAD;
             set_joint_turn_cheat_scale(head, 2.5f);
-            EaseManipulatorOffsets_r((char *)rider, head, 2, g_frame_scale_sq_r * 0.03f, g_frame_scale_sq_r * 0.3f);
+            update_joint_turn_r((char *)rider, head, 2, g_frame_scale_sq_r * 0.03f, g_frame_scale_sq_r * 0.3f);
         }
     }
     handle_blarg_helicopter_hits_r((char *)m);
@@ -1398,7 +1403,7 @@ void blarg_helicopter_update(Moby *m) {
             *(HeliQuad *)&w.movement = 0;
             angle = random_angle_radians();
             moby_point_position(m, 4, &w.projected);
-            /* Four places round the point below it; nothing uses them. */
+            /* Four places round its point 4; nothing uses them. */
             for (i = 0; i < 4; i++) {
                 w.offset.f[0] = FastCos(angle) * 1.5f;
                 w.offset.f[1] = FastSin(angle) * 1.5f;
@@ -1453,7 +1458,7 @@ void blarg_helicopter_update(Moby *m) {
         set_ground_height_band(m);
     /* It bobs up and down: last frame's part goes, this frame's comes. */
     m->pos.z -= blarg_helicopter_bob_amplitude * FastCos(d->bob);
-    d->bob = FastAddRots(d->bob, DEG(360) / scale_by_frame_scale_sq(blarg_helicopter_bob_period * 60.0f));
+    d->bob = FastAddRots(d->bob, DEG(360) / scale_frames(blarg_helicopter_bob_period * 60.0f));
     m->pos.z += blarg_helicopter_bob_amplitude * FastCos(d->bob);
     if (d->rider != -1) {
         Moby *rider = RIDER_OF(d);
@@ -1521,7 +1526,7 @@ enum StatueState { STATUE_STARTS = 0, STATUE_STANDS = 1, STATUE_BREAKS = 2 };
 /* A statue: breaks into three pieces and drops bolts when anything hits it. */
 void statue_update(Moby *m) {
     int broken = 0;
-    float z;
+    float zero;
     char *still, *pos, *rot;
     struct HitMessage *hit = (struct HitMessage *)MobyGetHitMessage(m, HIT_FROM_MOBY, 0);
     switch (m->state) {
@@ -1538,14 +1543,14 @@ void statue_update(Moby *m) {
             break;
         case STATUE_BREAKS:
             Moby_PlaySound(0, 0, (int)m);
-            z = 0.0f;
+            zero = 0.0f;
             still = kerwan_zero_vec;
             pos = (unsigned char *)&m->pos;
             spawn_proximity_gated_bolts(m);
             rot = (unsigned char *)&m->rot;
-            SpawnBreakFragment(m, STATUE_PIECE, pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(m, STATUE_PIECE + 1, pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(m, STATUE_PIECE + 2, pos, rot, 0, 0, z, still, still, still);
+            SpawnBreakFragment(m, STATUE_PIECE, pos, rot, 0, 0, zero, still, still, still);
+            SpawnBreakFragment(m, STATUE_PIECE + 1, pos, rot, 0, 0, zero, still, still, still);
+            SpawnBreakFragment(m, STATUE_PIECE + 2, pos, rot, 0, 0, zero, still, still, still);
             DeleteMoby(m);
             break;
     }
@@ -1559,7 +1564,7 @@ typedef struct HelicopterSparkVars {
     Vec4A velocity; /* 0x00 per frame; w is the height that it goes to */
     Moby *helicopter; /* 0x10 */
     int timer; /* 0x14 frames left */
-    int side; /* 0x18 which of the two guns the next arc comes from */
+    int side; /* 0x18 which of the two guns the last arc came from */
 } HelicopterSparkVars;
 
 /* Moby.state of the spark */
@@ -1651,17 +1656,17 @@ void helicopter_spark_update(Moby *moby) {
             distance = vec_distance_xy(&moby->pos, &d->helicopter->pos);
             /* It sounds, and gets arcs, only while it is further from the helicopter than that is above the target. */
             if (sound != 0) {
-                int h = *sound;
+                int voice = *sound;
                 if (d->helicopter->pos.z - target.pos.f[2] < distance) {
-                    if (voice_is_playing(d->helicopter, h) == 0) {
+                    if (voice_is_playing(d->helicopter, voice) == 0) {
                         *sound = Moby_PlaySound(0, 4, (int)d->helicopter);
                     }
                 } else {
-                    if (h != -1) {
-                        char *e = voice_pool + h * VOICE_SIZE;
-                        if (*(Moby **)(e + VOICE_POOL_OWNER) == d->helicopter &&
-                            *(unsigned char *)(e + VOICE_POOL_STATE) != 0) {
-                            Sound_StopSlot(h);
+                    if (voice != -1) {
+                        char *voice_row = voice_pool + voice * VOICE_SIZE;
+                        if (*(Moby **)(voice_row + VOICE_POOL_OWNER) == d->helicopter &&
+                            *(unsigned char *)(voice_row + VOICE_POOL_STATE) != 0) {
+                            Sound_StopSlot(voice);
                         }
                     }
                     *sound = -1;
@@ -1696,7 +1701,7 @@ void helicopter_spark_update(Moby *moby) {
                     spawn_fading_particle(&gun, &way, 0x2F4F7F7F, random_int_between(scale_ticks(4), scale_ticks(7)),
                                           400000.0f);
                     /* The arc: a beam from the gun to where the spark is in 6 ticks, 2 long, 100 per second fast. */
-                    FastVecScale(&work, d, scale_by_frame_scale_sq(6.0f));
+                    FastVecScale(&work, d, scale_frames(6.0f));
                     FastVecAdd(&work, &work, &moby->pos);
                     FastVecSub(&work, &work, &aside);
                     FastVecSub(&beam, &work, &gun);
@@ -1749,12 +1754,12 @@ void helicopter_spark_update(Moby *moby) {
             break;
         case SPARK_ENDS:
             if (sound != 0) {
-                int h = *sound;
-                if (h != -1) {
-                    char *e = voice_pool + h * VOICE_SIZE;
-                    if (*(Moby **)(e + VOICE_POOL_OWNER) == d->helicopter &&
-                        *(unsigned char *)(e + VOICE_POOL_STATE) != 0) {
-                        Sound_StopSlot(h);
+                int voice = *sound;
+                if (voice != -1) {
+                    char *voice_row = voice_pool + voice * VOICE_SIZE;
+                    if (*(Moby **)(voice_row + VOICE_POOL_OWNER) == d->helicopter &&
+                        *(unsigned char *)(voice_row + VOICE_POOL_STATE) != 0) {
+                        Sound_StopSlot(voice);
                     }
                 }
                 *sound = -1;
@@ -1824,9 +1829,9 @@ void fred_1_update(Moby *m) {
 }
 extern void attach_cutscene_fixed_scale_manipulator(char *);
 
-extern char qwark_rilgar_no_region_a_msg[];
-extern char qwark_rilgar_no_region_c_msg[];
-extern char qwark_rilgar_no_region_b_msg[];
+extern char kerwan_qwark_no_hero_cuboid_msg[];
+extern char kerwan_qwark_no_cutscene_moby_msg[];
+extern char kerwan_qwark_no_segment_switch_msg[];
 extern float g_frame_scale_sq MACRO_ADDR;
 extern Moby *kerwan_mobys_r __asm__("D_L03_00160058") MACRO_ADDR;
 
@@ -1835,8 +1840,8 @@ enum QwarkRilgarState { QWARK_STARTS = 0, QWARK_WAITS = 1, QWARK_TALKS = 2, QWAR
 
 /* Moby.pvars of Qwark on Rilgar. Numbers are -1 when there is none. */
 typedef struct {
-    JointTurn body; /* 0x00 */
-    JointTurn head; /* 0x80 */
+    JointTurn head; /* 0x00 joint 0: the cheat for big heads makes this one bigger */
+    JointTurn body; /* 0x80 joint 1 */
     Vec4 look_at; /* 0x100: a place that it looks at when the hero does not move near it */
     u8 pad110[8];
     s32 watch_timer; /* 0x118: frames that it still looks at the hero */
@@ -1846,16 +1851,16 @@ typedef struct {
     s32 told_moby; /* 0x128: gets state 3 then */
 } QwarkRilgarVars;
 
-extern Hero hero __asm__("D_0013F450");
+extern Hero g_hero_v __asm__("D_0013F450");
 
-/* Captain Qwark on Rilgar: one frame. Talks when the hero comes into his place. While he stands he looks at a hero who
-   moves within 8 in front of him, and for two seconds more; else at places around him, a new one every 3 to 5 seconds.
-   The body does 0.6 of the turn and the head 0.4. */
+/* Captain Qwark on Rilgar (QWARK_RILGAR; also QWARK_UMBRIS): one frame. Talks when the hero comes into his
+   place. While he stands he looks at a hero who moves within 8 in front of him, and for two seconds more; else at
+   places around him, a new one every 3 to 5 seconds. The head does 0.6 of the turn and the body 0.4. */
 void qwark_rilgar_update(Moby *m) {
     Moby *moby = m;
     QwarkRilgarVars *vars;
     float rate;
-    float head_rate;
+    float damping;
     int tracking;
     float target[4];
     float eye[4];
@@ -1873,11 +1878,11 @@ void qwark_rilgar_update(Moby *m) {
         case QWARK_STARTS:
             moby->update_dist = 255;
             if (vars->talk_volume == -1)
-                STUB_printf(qwark_rilgar_no_region_a_msg);
+                STUB_printf(kerwan_qwark_no_hero_cuboid_msg);
             if (vars->told_moby == -1)
-                STUB_printf(qwark_rilgar_no_region_c_msg);
+                STUB_printf(kerwan_qwark_no_cutscene_moby_msg);
             if (vars->other_moby == -1) {
-                STUB_printf(qwark_rilgar_no_region_b_msg);
+                STUB_printf(kerwan_qwark_no_segment_switch_msg);
             } else if (kerwan_mobys_r[vars->other_moby].state != 0) {
                 if (vars->told_moby != -1)
                     kerwan_mobys_r[vars->told_moby].state = 3;
@@ -1887,8 +1892,8 @@ void qwark_rilgar_update(Moby *m) {
             moby->state = QWARK_WAITS;
             break;
         case QWARK_WAITS:
-            if (vars->talk_volume != -1 && is_point_in_cuboid(&hero.motion.pos, vars->talk_volume)) {
-                set_moby_dialogue_record_value(m, 1);
+            if (vars->talk_volume != -1 && is_point_in_cuboid(&g_hero_v.motion.pos, vars->talk_volume)) {
+                set_moby_map_point_state(m, 1);
                 moby->state = QWARK_TALKS;
             }
             break;
@@ -1897,33 +1902,33 @@ void qwark_rilgar_update(Moby *m) {
             break;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     tracking = 0;
     if (moby->next_seq == 0) { /* he stands */
         tracking = 1;
-        if (vec_distance_xy(&moby->pos, &hero.motion.pos) < 8.0f &&
-            FastDiffRots(moby->rot.z, fast_atan2(hero.motion.body_center.f[0] - moby->pos.x,
-                                                 hero.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
+        if (vec_distance_xy(&moby->pos, &g_hero_v.motion.pos) < 8.0f &&
+            FastDiffRots(moby->rot.z, fast_atan2(g_hero_v.motion.body_center.f[0] - moby->pos.x,
+                                                 g_hero_v.motion.body_center.f[1] - moby->pos.y)) < DEG(90)) {
             /* A hero who moves is watched on for 120 ticks. */
-            if (FastVecLength(&hero.motion.displacement) > 0.01f)
+            if (FastVecLength(&g_hero_v.motion.displacement) > 0.01f)
                 vars->watch_timer = scale_ticks(120);
             else
                 fast_dec_timer(&vars->watch_timer);
         } else if (vars->watch_timer != 0) {
             vars->watch_timer = 0;
-            qcopy(&vars->look_at, &hero.motion.body_center);
+            qcopy(&vars->look_at, &g_hero_v.motion.body_center);
         }
         if (fast_dec_timer(&vars->look_timer)) {
             float heading;
-            vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&vars->look_at, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&vars->look_at, &vars->look_at, &moby->pos);
         }
         if (vars->watch_timer != 0) {
-            qcopy(target, &hero.motion.body_center);
+            qcopy(target, &g_hero_v.motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(target, &vars->look_at);
         }
@@ -1944,23 +1949,22 @@ void qwark_rilgar_update(Moby *m) {
             pitch = DEG(30);
         else if (pitch < -DEG(30))
             pitch = -DEG(30);
-        vars->body.pitch = pitch;
-        vars->body.yaw = yaw * 0.6f;
-        vars->head.yaw = yaw * 0.4f;
+        vars->head.pitch = pitch;
+        vars->head.yaw = yaw * 0.6f;
+        vars->body.yaw = yaw * 0.4f;
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-        vars->body.scale = 2.75f;
-    update_joint_turn(m, (char *)&vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(m, (char *)&vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+        vars->head.scale = 2.75f;
+    update_joint_turn(m, (char *)&vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(m, (char *)&vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 extern char kerwan_textured_grid[];
 
-/* ---- Sea of Kerwan (assumed: the ocean of Umbris has the same code) ---- */
+/* ---- Sea of Kerwan (994; assumed: the ocean of Umbris has nearly the same code) ---- */
 
-/* Gets a table ready in its first frame, and asks to be drawn in each later one. The name of the callback comes from
-   the main program; what is at that address in a level is not known. */
-void moby_draw_callback_update(Moby *moby) {
+/* Sets up its grid in its first frame, and draws it in each later one. */
+void kerwan_ocean_update(Moby *moby) {
     switch (moby->state) {
         case MOBY_STARTS:
             setup_textured_grid(kerwan_textured_grid, 0.6666667f, 32);
@@ -1968,7 +1972,7 @@ void moby_draw_callback_update(Moby *moby) {
             moby->update_dist = 255;
             break;
         case MOBY_RUNS:
-            AddDrawCallback(register_audio_stream_callback, moby);
+            AddDrawCallback(draw_grid_of_level, moby);
             break;
     }
 }
@@ -1978,7 +1982,7 @@ typedef struct {
     u8 pad[1108];
     u8 collected[1]; /* 0x454: by Moby.save_id */
 } LevelCollected;
-extern LevelCollected l03_save_state;
+extern LevelCollected kerwan_checkpoint_level_state;
 extern s32 level_moby_killed[][64];
 extern s32 g_current_level_index MACRO_ADDR;
 
@@ -1999,7 +2003,7 @@ void garage_door_update(struct Moby *m) {
             start->q = ((Vec4 *)&m->pos)->q;
             id = m->save_id;
             idx = id;
-            if (l03_save_state.collected[idx] == 0) {
+            if (kerwan_checkpoint_level_state.collected[idx] == 0) {
                 if (!((level_moby_killed[g_current_level_index][idx >> 5] >> (id & 31)) & 1))
                     return;
             }
@@ -2020,7 +2024,7 @@ INCLUDE_ASM("asm/overlays", func_L03_002DDED8);
 
 
 /* A piece that falls (gravity 9.8 per second per second), turns in the air and fades until its time is over. Nothing
-   stops it. Which class it is, is not known. */
+   stops it. Classes 1221 and 1222 of Kerwan, Umbris, Hoven and Quartu; nothing in C makes one. */
 void falling_moby_update(Moby *moby) {
     float unused[4]; /* add_vectors adds to its second argument and leaves this one alone */
     struct FallingMobyVars *vars = (struct FallingMobyVars *)moby->pvars;
@@ -2100,7 +2104,7 @@ void initialize_transform_state_from_level_table(Camera *cam) {
     cam->transition_state = CAMERA_TRANSITION_NONE;
 }
 extern float hero_pos[];
-extern float transform_basis_reference_vector[];
+extern float kerwan_camera_view_up_axis[];
 
 /* Each frame while it is the current one: turns softly to the hero, and makes the two other axes fit. */
 void smooth_transform_orientation_toward_hero(Camera *cam) {
@@ -2122,7 +2126,7 @@ void smooth_transform_orientation_toward_hero(Camera *cam) {
     rotate_vector_by_scaled_angle_between_vectors(turn, (float *)cam->basis, (float *)result, direction, 1);
     vec_scale_to_length(result, cam->basis, 1.0f);
     qcopy(cam->basis, result);
-    FastVecCross(&cam->basis[1], cam->basis, transform_basis_reference_vector);
+    FastVecCross(&cam->basis[1], cam->basis, kerwan_camera_view_up_axis);
     vec_scale_to_length(&cam->basis[1], &cam->basis[1], 1.0f);
     FastVecCross(&cam->basis[2], &cam->basis[1], cam->basis);
 }

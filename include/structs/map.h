@@ -30,7 +30,7 @@ enum MapIconFlags {
 
 /* One entry of a level's map icon list (map_icon_lists). */
 typedef struct MapIcon {
-    s16 id; /* 0x00: moby index (current level) or level_object_states index; -1 to -9 without -6 are fixed positions */
+    s16 id; /* 0x00: moby index (current level) or global_map_points index; -1 to -9 without -6 are fixed positions */
     s16 link; /* 0x02: -1 always active, else the link's active word decides */
     u16 flags; /* 0x04: MAP_ICON_* */
     u16 texture_id; /* 0x06: enum HudIconId */
@@ -161,7 +161,7 @@ typedef struct MapState {
     s32 filter_flags[8]; /* 0x2B8: for MAP_FILTER_FLAG, by MapFilter.flag (the count is assumed) */
 } MapState;
 
-/* A place of a level that missions and icons of the map look at (level_object_states). */
+/* A place of a level that missions and icons of the map look at (global_map_points). */
 typedef struct MapPoint {
     f32 x;
     f32 y;

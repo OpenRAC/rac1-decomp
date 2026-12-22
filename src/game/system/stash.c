@@ -88,7 +88,7 @@ int Stash_SendData(int address, int qwc, int reserve_qwc, int comment) {
     dma[1] = h->free;
     dma[2] = qwc * 16;
     dma[3] = 0;
-    sce_sif_set_dma(dma, IOP_STASH_FETCH);
+    sce_sif_set_dma(dma, 1);
     n = h->block++;
     stash_entries[n].ram = h->free;
     stash_entries[n].qwc = reserve_qwc;

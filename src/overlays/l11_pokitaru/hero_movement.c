@@ -35,6 +35,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/l11_pokitaru/hero_idle_animation.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
@@ -54,7 +55,7 @@ extern int g_current_level_index MACRO_ADDR;
 void l11_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 11
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TrySetMoveStateL11
+#define HeroEnterMoveState l11_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -73,45 +74,45 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
-extern int level_frame MACRO_ADDR;
+extern int pokitaru_frame_count MACRO_ADDR;
 
-extern int l11_look_timer_completion_count SDATA(l11_look_timer_completion_count);
+extern int pokitaru_look_stat_count SDATA(pokitaru_look_stat_count);
 extern unsigned char *pokitaru_pool_draw_tiles MACRO_ADDR;
 extern int pokitaru_pool_draw_count MACRO_ADDR;
 extern CameraSystem l11_camera;
 
-extern Moby *sphere_query_moby_results[];
+extern Moby *pokitaru_coll_sphere_moby_hits[];
 extern struct HeroEase pokitaru_hero_joint_eases[];
 extern HeroAttack pokitaru_attack_records[];
 extern HeroSpeedStep pokitaru_hero_speed_steps[];
-extern float swim_animation_speed_factors[];
-extern float ledge_shimmy_speed_by_animation_frame[];
+extern float pokitaru_hero_swim_speed_by_frame[];
+extern float pokitaru_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroL11_UpdateMovement(void) {
+void l11_hero_update_movement(void) {
 #define HERO_LEVEL 11
 #include "overlays/shared/hero_features.h"
 #define attack_records pokitaru_attack_records
 #define camera_yaw pokitaru_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits sphere_query_moby_results
+#define coll_sphere_moby_hits pokitaru_coll_sphere_moby_hits
 #define gCameraLvl l11_camera
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases pokitaru_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps pokitaru_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame ledge_shimmy_speed_by_animation_frame
-#define l00_swim_speed_scale_by_animation_frame swim_animation_speed_factors
-#define level_frame_counter level_frame
-#define look_usage_stat_update_count l11_look_timer_completion_count
+#define hero_ledge_shimmy_speeds pokitaru_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame pokitaru_hero_swim_speed_by_frame
+#define level_frame_count pokitaru_frame_count
+#define look_stat_count pokitaru_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer pokitaru_look_stat_timer
-#define water_patch_count pokitaru_pool_draw_count
-#define water_patches pokitaru_pool_draw_tiles
+#define look_stat_timer pokitaru_look_stat_timer
+#define level_pool_draw_count pokitaru_pool_draw_count
+#define level_pool_draw_tiles pokitaru_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -124,13 +125,13 @@ void HeroL11_UpdateMovement(void) {
 #undef hero_joint_eases
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

@@ -283,16 +283,16 @@ extern int vendor_hologram_cone_quads[][4]; /* the four corners of each side */
 extern float vendor_hologram_vertex_offsets[][4];
 extern float vendor_hologram_vertex_uvs[][2];
 extern int vendor_hologram_cone_colors[];
-extern float vendor_screen_uv_scroll SDATA(vendor_screen_uv_scroll);
+extern float vendor_hologram_cone_uv_scroll SDATA(vendor_hologram_cone_uv_scroll);
 
 /* Draws the four sides of the cone of light under the hologram. Its pattern moves along it all the time. */
 void draw_vendor_hologram_cone(void) {
     WorldQuad quad;
     float offset[4][4];
     int i;
-    vendor_screen_uv_scroll = vendor_screen_uv_scroll + 0.01f;
-    if (vendor_screen_uv_scroll > 1.0f)
-        vendor_screen_uv_scroll = vendor_screen_uv_scroll - 1.0f;
+    vendor_hologram_cone_uv_scroll = vendor_hologram_cone_uv_scroll + 0.01f;
+    if (vendor_hologram_cone_uv_scroll > 1.0f)
+        vendor_hologram_cone_uv_scroll = vendor_hologram_cone_uv_scroll - 1.0f;
     quad.tex1 = TEX1_SMOOTH_NO_MIPMAPS;
     quad.alpha = GS_BLEND_MIX | GS_BLEND_FIXED(64);
     quad.clamp = GS_CLAMP_REPEAT;
@@ -323,13 +323,17 @@ void draw_vendor_hologram_cone(void) {
         quad.color[2] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][2]];
         quad.color[3] = vendor_hologram_cone_colors[vendor_hologram_cone_quads[i][3]];
         quad.uv[0][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][0]][0];
-        quad.uv[0][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][0]][1] + vendor_screen_uv_scroll;
+        quad.uv[0][1] =
+            vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][0]][1] + vendor_hologram_cone_uv_scroll;
         quad.uv[1][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][1]][0];
-        quad.uv[1][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][1]][1] + vendor_screen_uv_scroll;
+        quad.uv[1][1] =
+            vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][1]][1] + vendor_hologram_cone_uv_scroll;
         quad.uv[2][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][2]][0];
-        quad.uv[2][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][2]][1] + vendor_screen_uv_scroll;
+        quad.uv[2][1] =
+            vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][2]][1] + vendor_hologram_cone_uv_scroll;
         quad.uv[3][0] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][3]][0];
-        quad.uv[3][1] = vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][3]][1] + vendor_screen_uv_scroll;
+        quad.uv[3][1] =
+            vendor_hologram_vertex_uvs[vendor_hologram_cone_quads[i][3]][1] + vendor_hologram_cone_uv_scroll;
         draw_world_quad(&quad, 0, 1);
     }
 }
@@ -344,13 +348,13 @@ extern s16 cd_read_active[];
 extern u32 frame_size[];
 extern u32 draw_buffer_address MACRO_ADDR;
 extern DiscTable disc_table;
-extern VecQuad camera_rotation[];
+extern VecQuad level_camera_rot[];
 extern VecQuad vendor_saved_camera_basis[];
 extern VecQuad camera_lateral_axis[];
 extern VecQuad player_camera_up_axis[];
-extern VecQuad player_camera_matrix[];
+extern VecQuad level_camera_matrix[];
 extern CameraSystem gCameraLvl;
-extern VendorAmmoPlace vendor_item_slot2_placement[];
+extern VendorAmmoPlace vendor_ammo_hologram_placement[];
 
 extern s32 start_audio_stream_read(void *, s32, s32);
 
@@ -410,9 +414,9 @@ void draw_vendor_screen(void) {
             /* The axes of the camera are kept until the vendor closes. The vendor of the PDA stands in front of a
                camera that looks straight ahead. */
             if (vendor_menu.is_portable != 0) {
-                qcopy(&vendor_menu.camera_rot, &camera_rotation[0]);
+                qcopy(&vendor_menu.camera_rot, &level_camera_rot[0]);
                 {
-                    VecQuad *matrix = &camera_rotation[32]; /* CameraSystem.matrix */
+                    VecQuad *matrix = &level_camera_rot[32]; /* CameraSystem.matrix */
                     vendor_saved_camera_basis[0] = matrix[0];
                     vendor_saved_camera_basis[1] = matrix[1];
                     vendor_saved_camera_basis[2] = matrix[2];
@@ -426,21 +430,20 @@ void draw_vendor_screen(void) {
                 gCameraLvl.matrix[2].f[3] = 1.0f;
                 update_camera_view_matrices();
             } else {
-                vendor_saved_camera_basis[0] = player_camera_matrix[0];
-                vendor_saved_camera_basis[1] = player_camera_matrix[1];
-                vendor_saved_camera_basis[2] = player_camera_matrix[2];
-                FastVecCross(&player_camera_matrix[1], &player_camera_matrix[0], &player_camera_matrix[2]);
+                vendor_saved_camera_basis[0] = level_camera_matrix[0];
+                vendor_saved_camera_basis[1] = level_camera_matrix[1];
+                vendor_saved_camera_basis[2] = level_camera_matrix[2];
+                FastVecCross(&level_camera_matrix[1], &level_camera_matrix[0], &level_camera_matrix[2]);
             }
             vendor_menu.models = (Moby *)(vendor_menu.memory + sizeof(Moby));
             InitMobyInstance(vendor_menu.models, BOLT_CLASS_ONE);
             vendor_menu.models[VENDOR_MODEL_PRICE_BOLT].draw_dist = 64;
             moby_build_matrix(vendor_menu.models);
-            pack_render_command_fields(vendor_menu.models, VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
+            set_moby_light(vendor_menu.models, VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
             InitMobyInstance(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], BOLT_CLASS_ONE);
             vendor_menu.models[VENDOR_MODEL_BUY_BOLT].draw_dist = 64;
             moby_build_matrix(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT]);
-            pack_render_command_fields(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], VENDOR_AMBIENT, VENDOR_LIGHT,
-                                       VENDOR_LIGHT, 0);
+            set_moby_light(&vendor_menu.models[VENDOR_MODEL_BUY_BOLT], VENDOR_AMBIENT, VENDOR_LIGHT, VENDOR_LIGHT, 0);
             initialize_vendor_selected_item_mobys();
             vendor_menu.status = vendor_menu.memory + VENDOR_MOBY_ROOM * sizeof(Moby);
             FastMemZero16(vendor_menu.status, VENDOR_STATUS_SIZE);
@@ -470,7 +473,7 @@ void draw_vendor_screen(void) {
     StashMobyClassDists();
     if (vendor_selection_changed == 0 && vendor_menu.is_portable == 0) {
         if (SELECTED.is_ammo == 1) {
-            place = &vendor_item_slot2_placement[SELECTED.item];
+            place = &vendor_ammo_hologram_placement[SELECTED.item];
             if (place->oclass) {
                 DrawMobyList(&vendor_menu.models[VENDOR_MODEL_AMMO_HOLOGRAM], 1);
             }

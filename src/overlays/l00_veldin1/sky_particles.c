@@ -13,7 +13,7 @@
 
 extern Sky *sky_data MACRO_ADDR;
 extern char sky_shell_matrix[];
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 
 /* Draws the sky of Veldin: two shells, the particles in front of them, and three more shells. The fourth shell turns
    once in 32768 frames.
@@ -33,7 +33,7 @@ void draw_sky_shells_with_particles_and_rotating_shell(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX | GS_BLEND_FIXED(128));
     SkyDrawShell(2);
     qzero(&rot);
-    rot.f[2] = (f32)(level_frame_counter & 0x7FFF) * DEG(360.0f / 32768.0f) - DEG(180);
+    rot.f[2] = (f32)(level_frame_count & 0x7FFF) * DEG(360.0f / 32768.0f) - DEG(180);
     fast_euler_to_matrix(sky_shell_matrix, &rot);
     SkyDrawShell(3);
     set_identity_matrix(sky_shell_matrix);

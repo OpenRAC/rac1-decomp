@@ -26,8 +26,6 @@ extern s32 truncate_float_to_s32(f32);
    particle_texture_ptrs or -1, and PART_TEXTURE_ADDS makes it brighten what is behind it. KEPT: the velocities are
    unpacked again, for nothing.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218888.c,
-   FUN_00218888.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py: src/rendering/fun_00218888.c,
    FUN_00218888. */
 Particle *PartType02Spawn(void *pos, f32 *vel_start, f32 *vel_end, s32 color_start, s32 color_end, s32 in_ticks,
                           s32 mid_ticks, s32 out_ticks, s32 texture) {

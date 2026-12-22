@@ -60,10 +60,9 @@ All pages use these words.
 | checkpoint | the state to which the game goes back when the hero dies |
 
 **Frames and ticks.** The game counts time in frames, 60 or 50 a second. A *tick* is meant to be 1/60 second. Level code writes times
-in ticks, as `scale_ticks(n)`, and the pages give the n. At 60 Hz n ticks are n frames. At 50 Hz `scale_ticks` makes
-the count larger instead of smaller, so such a time lasts 1.44 times as long there: 60 ticks are 72 frames, which is 1.44 seconds. That is a bug of the game
-([more](gameplay.md#frames-and-time)). `src/game/` mostly uses `scale_game_frame_count(n)`, which is right at 50 Hz too.
-Speeds are not affected: they are given for a second.
+in ticks, as `scale_ticks(n)`, and the pages give the n. At 60 Hz n ticks are n frames, at 50 Hz n / 1.2: 60 ticks are
+50 frames there, which is one second too ([more](gameplay.md#frames-and-time)). `src/game/` uses
+`scale_game_frame_count(n)` for the same. Speeds are not affected: they are given for a second.
 
 **How sure a statement is.** Each page has tags, and says which statements have none. Two pairs of tags mean the same:
 
@@ -86,6 +85,7 @@ Nearly everything was read and not tried: unless a page says so, nobody has chec
 | [gameplay.md](gameplay.md) | Game modes, the order of a frame, frames and time (50 and 60 Hz), missions, messages that stop the game |
 | [ui.md](ui.md) | Title screen, menus, map, HUD, help desk, vendor |
 | [render.md](render.md) | How a frame is drawn: the packet, its order, textures, light, sky, particles, text |
+| [original_bugs.md](original_bugs.md) | Bugs of the original game: what a player can notice, and what matters for a port |
 | [effects.md](effects.md) | Effects of the levels: particles, explosions, glints, point lights, sights, rain, the sky of each level |
 | [audio.md](audio.md) | Sounds, sound boxes, music, speech: the game's side |
 | [sound_driver.md](sound_driver.md) | 989snd: how commands reach the IOP, the command list, volume groups, who has the disc |

@@ -10,7 +10,7 @@
 #include "structs/moby.h"
 
 extern int truncate_float_to_s32(float);
-extern unsigned char *fleet_trail_texture_ptr[];
+extern unsigned char *fleet_part_type53_textures[];
 
 /* Colours are alpha, blue, green, red */
 #define BEAM_GLOW_COLOR 0x604040FF
@@ -46,7 +46,7 @@ unsigned char *spawn_beam_glow_particle(Moby *moby, void *pos, float *vel) {
         part->size = 42000.0f;
         part->spin = spin;
         part->shape = 0;
-        part->texture = *fleet_trail_texture_ptr[0];
+        part->texture = *fleet_part_type53_textures[0];
     }
     return (unsigned char *)part;
 }
@@ -89,7 +89,7 @@ unsigned char *spawn_jet_trail_particle(char *pos, int is_light, int age) {
             }
             part->shape = 0;
             part->spin = random_integer_below(255);
-            part->texture = *fleet_trail_texture_ptr[0];
+            part->texture = *fleet_part_type53_textures[0];
         }
         return (unsigned char *)part;
     }

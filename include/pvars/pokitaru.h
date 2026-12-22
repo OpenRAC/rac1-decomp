@@ -42,7 +42,7 @@ typedef struct PokitaruBoatVars {
     MobyBlocks blocks; /* 0x000 */
     u8 pad_020[64]; /* a MobyTargetInfo */
     MobyRide ride; /* 0x060 */
-    s32 route; /* 0x0A0 in l11_paths */
+    s32 route; /* 0x0A0 in pokitaru_paths */
     s32 unk_0A4; /* 0x0A4 -1 from the level data, nothing reads it */
     s32 deck_path; /* 0x0A8 round the edge of its deck. The boat takes it along */
     s32 deck_shape; /* 0x0AC the same points as seen from the boat */

@@ -2,7 +2,6 @@
    change places, but not in the values for the menus (..._unmasked). It also finds quick moves of the left stick
    (PAD_STICK_FLICK): pushed within 4 frames, or turned by 55 degrees within 5; and it repeats a button that is held,
    for pads with rep_rate.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/input/pad/process_pad_input.c, process_pad_input. */
 void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
     float stick[2];
@@ -48,7 +47,7 @@ void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
         pad->raw_held = pad->held;
     }
     {
-        float *to = pad->analog_prev, *from = pad->analog;
+        float *to = pad->analog_unmasked, *from = pad->analog;
         for (i = 15; i >= 0; i--) {
             *to++ = *from++;
         }
@@ -92,8 +91,8 @@ void func_002181F0_r(PadState *pad, u8 *data, s32 size) {
     pad->held_unmasked = pad->held;
     pad->last_held = pad->held;
     if (gCheats.mirror) {
-        pad->analog_prev[LEFT_X] = -pad->analog_prev[LEFT_X];
-        pad->analog_prev[RIGHT_X] = -pad->analog_prev[RIGHT_X];
+        pad->analog_unmasked[LEFT_X] = -pad->analog_unmasked[LEFT_X];
+        pad->analog_unmasked[RIGHT_X] = -pad->analog_unmasked[RIGHT_X];
         if (((s32)pad->held_unmasked) & PAD_LEFT) {
             pad->held_unmasked = (((s32)pad->held_unmasked) & ~PAD_LEFT) | PAD_RIGHT;
         } else if (((s32)pad->held_unmasked) & PAD_RIGHT) {

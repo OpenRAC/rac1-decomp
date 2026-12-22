@@ -9,7 +9,7 @@
 #include "structs/hero.h"
 #include "structs/moby.h"
 #include "structs/camera.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "asm_functions/shared_levels.h"
 #include "game/math/fastfunc.h"
 #include "game/moby/mobyutil.h"
@@ -27,6 +27,7 @@
 #include "overlays/shared/particle_spawns_and_path_splines.h"
 #include "game/render/partupd.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
@@ -76,7 +77,7 @@ typedef struct SpaceCommandoVars {
     Vec4 wave_up; /* 0x220: the normal of the ground at the start */
     Vec4 wave[WAVE_POINTS]; /* 0x230: w: 1 while it is whole; it goes to 0 when it hit a wall or its time is over */
     u8 pad_330[240];
-    Manip head; /* 0x420: a little bigger than the model has it */
+    Manip head; /* 0x420: 2.5 times as big with the cheat for big heads */
 } SpaceCommandoVars;
 
 /* Moby.state of the space commando */
@@ -137,10 +138,10 @@ extern f32 blarg_zero_vec[] MACRO_ADDR;
 extern s32 truncate_float_to_s32(f32);
 extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
 
-extern void Moby_GetJointWorldPos_r(struct Moby *, s32, void *) __asm__("func_L00_00250800");
+extern void moby_point_position_r(struct Moby *, s32, void *) __asm__("func_L00_00250800");
 extern void MobySpringTurn_v(struct Moby *, f32, f32 *, f32, f32, f32) __asm__("func_L00_002592B0");
 
-extern void InitDirectionalHitQuery_v(HitInfo *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
+extern void make_hit_descriptor_v(HitInfo *, struct Moby *, s32, void *, f32) __asm__("func_L00_0025A8C0");
 
 extern void SteerAngleWithVelocity_v(f32 *, f32, f32 *, f32, f32, f32) __asm__("func_L00_0025CE58");
 
@@ -324,7 +325,7 @@ void blarg_space_commando_update(struct Moby *moby) {
             SteerAngleWithVelocity_v(&moby->rot.z, fast_atan2(target->pos.x - moby->pos.x, target->pos.y - moby->pos.y),
                                      &vars->turn_velocity, g_frame_time_sq * DEG(360), g_frame_time_sq * DEG(360),
                                      g_frame_time * DEG(180));
-            Moby_GetJointWorldPos_r(moby, 0, &place);
+            moby_point_position_r(moby, 0, &place);
             qcopy(&other, &moby->pos);
             other.f[2] += 0.3f;
             strike_frame = get_moby_anim_frame(moby);
@@ -336,7 +337,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                 push.f[1] = FastSin(moby->rot.z);
                 push.f[2] = 1.0f;
                 push.f[3] = HIT_PUSH_MARK;
-                InitDirectionalHitQuery_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
+                make_hit_descriptor_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
                 info.source_class = moby->oclass;
@@ -388,7 +389,7 @@ void blarg_space_commando_update(struct Moby *moby) {
             }
             break;
         case SPACE_COMMANDO_STRIKES_ON_WAY:
-            Moby_GetJointWorldPos_r(moby, 0, &place);
+            moby_point_position_r(moby, 0, &place);
             qcopy(&other, &moby->pos);
             other.f[2] += 1.5f;
             frame = get_moby_anim_frame(moby);
@@ -397,7 +398,7 @@ void blarg_space_commando_update(struct Moby *moby) {
                 push.f[1] = FastSin(moby->rot.z);
                 push.f[2] = 1.0f;
                 push.f[3] = HIT_PUSH_MARK;
-                InitDirectionalHitQuery_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
+                make_hit_descriptor_v(&info, moby, HIT_HURTS_HERO, &push, 1.0f);
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
                 info.source_class = moby->oclass;
@@ -507,7 +508,7 @@ void update_space_commando_hits_and_target(Moby *m) {
     m->scale = m->pclass->scale * space_commando_scale;
     update_space_commando_wave(m);
     if (d->info.taunter != 0) {
-        d->alarm_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        d->alarm_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         d->info.taunter = 0;
     }
     fast_dec_timer(&d->alarm_timer);
@@ -518,7 +519,7 @@ void update_space_commando_hits_and_target(Moby *m) {
         if (g_current_level_index == LEVEL_ORXON && hit != 0 && hit->source != 0 &&
             ((Moby *)hit->source)->oclass == ORXON_FORCE_FIELD_CLASS && gSkillPoints[ORXON_SKILL_POINT] == 0) {
             gSkillPoints[ORXON_SKILL_POINT] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         health = d->info.health - damage;
@@ -750,7 +751,7 @@ void update_space_commando_wave(void *arg) {
                 if (1.0f <= from->wave[0].f[3] && 1.0f <= next->wave[0].f[3]) {
                     flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
                 }
-                InitDirectionalHitQuery_v(&info, moby, flags, point, 1.0f);
+                make_hit_descriptor_v(&info, moby, flags, point, 1.0f);
                 info.source_class = moby->oclass;
                 info.kind = HIT_KIND_WRENCH;
                 info.strength = 1;
@@ -854,13 +855,14 @@ void draw_space_commando_wave(char *moby) {
 
 
 /* KEPT: these are floats and numbers of 32 bits. As `short` the compiler loads them in the way the bytes need. */
-extern short beam_spark_initial_word_gp, beam_spark_second_word_gp, space_commando_beam_spark_start_w,
-    space_commando_beam_spark_end_w, space_commando_beam_spark_time_a_min, space_commando_beam_spark_time_a_max;
-extern short space_commando_beam_spark_time_b_min, space_commando_beam_spark_time_b_max,
-    space_commando_beam_spark_time_c_min, space_commando_beam_spark_time_c_max, space_commando_beam_spark_speed_min,
-    space_commando_beam_spark_speed_max;
+extern short space_commando_beam_spark_start_color_gp, space_commando_beam_spark_end_color_gp,
+    space_commando_beam_spark_start_size, space_commando_beam_spark_end_size, space_commando_beam_spark_in_ticks_min,
+    space_commando_beam_spark_in_ticks_max;
+extern short space_commando_beam_spark_mid_ticks_min, space_commando_beam_spark_mid_ticks_max,
+    space_commando_beam_spark_out_ticks_min, space_commando_beam_spark_out_ticks_max,
+    space_commando_beam_spark_speed_min, space_commando_beam_spark_speed_max;
 extern short space_commando_beam_spark_lift_min, space_commando_beam_spark_lift_max, space_commando_beam_spark_chance,
-    beam_spark_lookup_index_and_flags_gp;
+    space_commando_beam_spark_texture_gp;
 
 /* Sparks along the wave of a space commando: for each piece with an end that is still whole, by chance, one that starts
    on it, goes one way and then another. BUG (assumed): lerp_vector gets the same point twice, so the sparks are at the
@@ -900,20 +902,21 @@ void spawn_space_commando_wave_sparks(char *moby) {
                                       *(float *)&space_commando_beam_spark_lift_max);
         second_way[2] = random_float_between(*(float *)&space_commando_beam_spark_lift_min,
                                              *(float *)&space_commando_beam_spark_lift_max);
-        first_time = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(
-            *(float *)&space_commando_beam_spark_time_a_min, *(float *)&space_commando_beam_spark_time_a_max)));
-        middle_time = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(
-            *(float *)&space_commando_beam_spark_time_b_min, *(float *)&space_commando_beam_spark_time_b_max)));
-        last_time = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(
-            *(float *)&space_commando_beam_spark_time_c_min, *(float *)&space_commando_beam_spark_time_c_max)));
+        first_time = truncate_float_to_s32(scale_frames(random_float_between(
+            *(float *)&space_commando_beam_spark_in_ticks_min, *(float *)&space_commando_beam_spark_in_ticks_max)));
+        middle_time = truncate_float_to_s32(scale_frames(random_float_between(
+            *(float *)&space_commando_beam_spark_mid_ticks_min, *(float *)&space_commando_beam_spark_mid_ticks_max)));
+        last_time = truncate_float_to_s32(scale_frames(random_float_between(
+            *(float *)&space_commando_beam_spark_out_ticks_min, *(float *)&space_commando_beam_spark_out_ticks_max)));
         FastVecScale(way, way, 1.0f / (float)first_time);
-        way[3] = *(float *)&space_commando_beam_spark_start_w;
+        way[3] = *(float *)&space_commando_beam_spark_start_size;
         FastVecScale(second_way, second_way, 1.0f / (float)last_time);
-        second_way[3] = *(float *)&space_commando_beam_spark_end_w;
+        second_way[3] = *(float *)&space_commando_beam_spark_end_size;
         p = data + (off + WAVE_OFFSET);
         lerp_vector(place, p, p, random_float_between(0.0f, 1.0f));
-        PartType02Spawn(place, way, second_way, *(int *)&beam_spark_initial_word_gp, *(int *)&beam_spark_second_word_gp,
-                        first_time, middle_time, last_time, *(int *)&beam_spark_lookup_index_and_flags_gp);
+        PartType02Spawn(place, way, second_way, *(int *)&space_commando_beam_spark_start_color_gp,
+                        *(int *)&space_commando_beam_spark_end_color_gp, first_time, middle_time, last_time,
+                        *(int *)&space_commando_beam_spark_texture_gp);
     }
 }
 
@@ -978,7 +981,7 @@ char *spawn_spinning_moby_fragment(int unused, char *pos, char *velocity) {
         data->rot_vel.x = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
         data->rot_vel.y = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
         data->rot_vel.z = random_float_between(-360.0f, 360.0f) * DEG_TO_RAD * g_frame_time;
-        m->command = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(60.0f, 120.0f)));
+        m->command = truncate_float_to_s32(scale_frames(random_float_between(60.0f, 120.0f)));
         moby_build_matrix(m);
     }
     return (char *)m;
@@ -990,17 +993,17 @@ extern short timer_text_center_x_gp;
 extern short timer_text_y_gp;
 extern short timer_text_color_at_zero_blend_gp;
 extern short timer_text_color_at_unit_blend_gp;
-extern short timer_frame_x_addend_gp;
-extern short timer_frame_y_addend_gp;
+extern short timer_frame_top_offset;
+extern short timer_frame_bottom_offset;
 extern short timer_frame_left_x_addend_gp;
 extern short timer_frame_right_x_addend_gp;
-extern short timer_frame_fill_high_byte_gp;
+extern short timer_frame_alpha;
 
 
 /* KEPT: they are numbers of 32 bits, declared as `short` for the way the bytes load them. */
 #define W(x) (*(int *)&(x))
 
-/* Draws the clock of the station: a frame, and "0M:SS:tH" in a colour that beats once a second. The last digit,
+/* Draws the clock of the station: a frame, and "0M:SS:tH" in a colour that beats once in 60 frames. The last digit,
    hundredths, is random. */
 void draw_pulsing_timer_display(Moby *moby) {
     char text[8];
@@ -1008,9 +1011,9 @@ void draw_pulsing_timer_display(Moby *moby) {
     float blend;
     int color;
 
-    DrawUIFrame(W(timer_frame_x_addend_gp) + W(timer_text_y_gp), W(timer_frame_y_addend_gp) + W(timer_text_y_gp),
+    DrawUIFrame(W(timer_frame_top_offset) + W(timer_text_y_gp), W(timer_frame_bottom_offset) + W(timer_text_y_gp),
                 W(timer_frame_left_x_addend_gp) + W(timer_text_center_x_gp),
-                W(timer_frame_right_x_addend_gp) + W(timer_text_center_x_gp), W(timer_frame_fill_high_byte_gp));
+                W(timer_frame_right_x_addend_gp) + W(timer_text_center_x_gp), W(timer_frame_alpha));
     blend = FastSin(IntToFloat(blarg_frame_count % 60) / 60.0f * 6.28318f /* a turn */) * 3.0f + 0.5f;
     if (blend > 1.0f) {
         blend = 1.0f;
@@ -1028,7 +1031,7 @@ void draw_pulsing_timer_display(Moby *moby) {
     text[7] = truncate_float_to_s32((float)random_integer_below(10)) + '0';
     FontPrintCenterLarge(W(timer_text_center_x_gp), W(timer_text_y_gp), color, (int)text, sizeof(text));
 }
-/* Sets the state of a moby to 2: a jet of Oltanis goes to its second state. */
+/* Sets the state of a moby to 2: a rocket of Oltanis flies then, and a shuttle of the Blarg station is armed. */
 void set_moby_state_two(char *moby) {
     ((Moby *)moby)->state = 2;
 }
@@ -1240,7 +1243,7 @@ extern unsigned char hero_vehicle_mode NOT_SDA;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern unsigned char saved_mission_state[];
 extern int g_current_level_index SDATA(g_current_level_index);
-extern int level_mobys_q SDATA(level_mobys_q);
+extern int blarg_mobys SDATA(blarg_mobys);
 extern int truncate_float_to_s32(float);
 
 /* Return color with blue placed in the blue channel. */
@@ -1298,7 +1301,7 @@ void bot_door_lock_update(Moby *moby) {
                     data->size = 0.0f;
             }
             if (0.0f < data->size) {
-                AddDrawCallback((void *)draw_bot_door_lock_glow, moby);
+                add_late_draw_callback((void *)draw_bot_door_lock_glow, moby);
                 data->bob =
                     FastAddRots(data->bob, (360.0f / (bot_door_lock_number_bob_period_gp)) * DEG_TO_RAD * g_frame_time);
                 pos[2] += (bot_door_lock_number_bob_amplitude_gp)*FastCos(data->bob);
@@ -1349,7 +1352,7 @@ void bot_door_lock_update(Moby *moby) {
                 for (i = 0; i < LOCK_TARGETS; i++) {
                     if (data->targets[i] != -1)
                         activate_bot_door_lock_target((unsigned char *)moby,
-                                                      (unsigned char *)((level_mobys_q) + data->targets[i] * 256));
+                                                      (unsigned char *)((blarg_mobys) + data->targets[i] * 256));
                 }
                 moby->state = LOCK_OPEN;
             }
@@ -1359,7 +1362,7 @@ void bot_door_lock_update(Moby *moby) {
             if (data->size < 0.0f)
                 data->size = 0.0f;
             if (0.0f < data->size)
-                AddDrawCallback((void *)draw_bot_door_lock_glow, moby);
+                add_late_draw_callback((void *)draw_bot_door_lock_glow, moby);
             return;
         default:
             return;
@@ -1380,10 +1383,10 @@ enum BreakableState { BREAKABLE_STARTS = 0, BREAKABLE_STANDS = 1, BREAKABLE_BREA
 void station_breakable_update(Moby *moby) {
     HitMessage *hit;
     int is_hit;
-    float z;
+    float zero;
     char *pos;
     char *rot;
-    Moby *m;
+    Moby *foot;
     float *still;
     is_hit = 0;
     hit = (HitMessage *)MobyGetHitMessage(moby, HIT_FROM_MOBY, 0);
@@ -1400,23 +1403,26 @@ void station_breakable_update(Moby *moby) {
             }
             break;
         case BREAKABLE_BREAKS:
-            z = 0.0f;
+            zero = 0.0f;
             Moby_PlaySound(0, 0, (int)moby);
             still = blarg_zero_vec;
             spawn_proximity_gated_bolts(moby);
             pos = (char *)&moby->pos;
             rot = (char *)&moby->rot;
-            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1657, pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1658, pos, rot, 0, 0, z, still, still, still);
-            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1659, pos, rot, 0, 0, z, still, still, still);
-            m = (Moby *)CreateMoby(BREAKABLE_FOOT_CLASS);
-            if (m != 0) {
-                m->visible = 1;
-                m->draw_dist = 255;
-                qcopy(&m->pos, pos);
-                qcopy(&m->rot, rot);
-                m->spawn_frame = moby->spawn_frame;
-                moby_build_matrix(m);
+            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1657, pos, rot, 0, 0, zero, still, still,
+                               still);
+            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1658, pos, rot, 0, 0, zero, still, still,
+                               still);
+            SpawnBreakFragment(moby, MOBY_CLASS_STATION_BREAKABLE_PIECE_1659, pos, rot, 0, 0, zero, still, still,
+                               still);
+            foot = (Moby *)CreateMoby(BREAKABLE_FOOT_CLASS);
+            if (foot != 0) {
+                foot->visible = 1;
+                foot->draw_dist = 255;
+                qcopy(&foot->pos, pos);
+                qcopy(&foot->rot, rot);
+                foot->light = moby->light;
+                moby_build_matrix(foot);
             }
             DeleteMoby(moby);
             break;
@@ -1470,12 +1476,12 @@ void spawn_timed_projected_sprite_effect(char *pos, int ticks, int start_color, 
 }
 
 extern void draw_screen_quad(void *, void *, void *, u64, int);
-extern s32 flash_texture SDATA(D_L06_001624A4);
-extern s32 flash_radius SDATA(D_L06_001624A8);
-extern s32 flash_uv_0 SDATA(D_L06_001624AC);
-extern s32 flash_uv_1 SDATA(D_L06_001624B0);
-extern s32 flash_uv_2 SDATA(D_L06_001624B4);
-extern s32 flash_uv_3 SDATA(D_L06_001624B8);
+extern s32 projected_quad_texture_gp SDATA(projected_quad_texture_gp);
+extern s32 projected_quad_base_radius_gp SDATA(projected_quad_base_radius_gp);
+extern s32 projected_quad_top_right_uv_gp SDATA(projected_quad_top_right_uv_gp);
+extern s32 projected_quad_top_left_uv_gp SDATA(projected_quad_top_left_uv_gp);
+extern s32 projected_quad_bottom_right_uv_gp SDATA(projected_quad_bottom_right_uv_gp);
+extern s32 projected_quad_bottom_left_uv_gp SDATA(projected_quad_bottom_left_uv_gp);
 
 /* Draws a flash, a draw callback: a flat picture on the screen, at the place of the moby.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/shared/gameplay/vendor/00307578.c, FUN_L06_0030bfa8.
@@ -1513,16 +1519,16 @@ void draw_projected_fading_quad(char *moby) {
     y = truncate_float_to_s32(screen[1] - screen_offset);
     x = raw_x - 4096;
     y -= 4096;
-    uvs[0] = flash_uv_0;
-    uvs[1] = flash_uv_1;
-    uvs[2] = flash_uv_2;
-    uvs[3] = flash_uv_3;
+    uvs[0] = projected_quad_top_right_uv_gp;
+    uvs[1] = projected_quad_top_left_uv_gp;
+    uvs[2] = projected_quad_bottom_right_uv_gp;
+    uvs[3] = projected_quad_bottom_left_uv_gp;
     color = FastTweenColor_r(fade, d->start_color, d->end_color);
     colors[3] = color;
     colors[2] = color;
     colors[1] = color;
     colors[0] = color;
-    radius = truncate_float_to_s32((float)(flash_radius << 4) * size);
+    radius = truncate_float_to_s32((float)(projected_quad_base_radius_gp << 4) * size);
     corners[3] = 0xfffff080008000LL;
     corners[2] = 0xfffff080008000LL;
     corners[1] = 0xfffff080008000LL;
@@ -1535,7 +1541,7 @@ void draw_projected_fading_quad(char *moby) {
     corners[2] += x + radius;
     corners[3] += (y + radius) << 16;
     corners[3] += x - radius;
-    texture = GetEffectTex_v(flash_texture);
+    texture = GetEffectTex_v(projected_quad_texture_gp);
     draw_screen_quad(corners, uvs, colors, texture, 1);
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }

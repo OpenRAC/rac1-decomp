@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void HeroL03_UpdateStateTransitions(void);
+extern void l03_hero_update_transitions(void);
 
 #endif /* OVERLAYS_L03_KERWAN_HERO_ITEMS_AND_HUD_H */

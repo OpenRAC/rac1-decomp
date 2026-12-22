@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern char *l09_paths[];
+extern char *gaspar_paths[];
 
 #endif /* DATA_LEVEL_09_H */

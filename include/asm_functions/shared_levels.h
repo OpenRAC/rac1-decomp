@@ -45,7 +45,7 @@ extern int get_next_moby_in_group(void *, int, int, int);
 extern int get_random_points_in_moby(void *, int, void *, void *, float);
 extern void initialize_suck_cannon_hud_counter(void);
 extern void interpolate_vector(void *, void *, void *, float);
-extern float jet_distance(void *, void *);
+extern float moby_bounds_distance(void *, void *);
 extern float lensq_cc2e8(void *);
 extern void matrix4_add(void *, void *, void *);
 extern void matrix4_scale(void *, void *, float);

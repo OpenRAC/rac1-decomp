@@ -19,7 +19,7 @@
 #include "structs/voice.h"
 #include "structs/world_quad.h"
 #include "structs/electric_bolt.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "overlays/shared/electric_water.h"
 #include "overlays/shared/hero_update_bone_attachment.h"
 #include "overlays/shared/point_lights_and_glows.h"
@@ -51,6 +51,7 @@
 #include "overlays/shared/sentrybot.h"
 #include "overlays/l15_quartu/gates_helicopters_ultramechs.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/hero_state.h"
 
 typedef unsigned int Quad128 __attribute__((mode(TI), aligned(16)));
@@ -68,10 +69,10 @@ extern float electric_water_on_duration_seconds SDATA(electric_water_on_duration
 extern float electric_water_off_duration_seconds SDATA(electric_water_off_duration_seconds);
 extern float electric_water_no_bolts_gp SDATA(electric_water_no_bolts_gp); /* not 0: the wires have no bolts */
 extern unsigned char quartu_current_level_state_moby_flags[]; /* CheckpointState.mobys.killed */
-extern unsigned char quartu_checkpoint_level_state_moby_flags[];
-extern int quartu_moby_killed[];
-extern PointLight quartu_lights[];
-extern unsigned char l15_fog_color[] MACRO_ADDR;
+extern unsigned char quartu_checkpoint_level_state_killed[];
+extern int quartu_session_moby_killed[];
+extern PointLight quartu_point_lights[];
+extern unsigned char quartu_fog_color_red[] MACRO_ADDR;
 extern unsigned char quartu_fog_color_green[] MACRO_ADDR;
 extern unsigned char quartu_fog_color_blue[] MACRO_ADDR;
 extern float quartu_fog_near_distance MACRO_ADDR;
@@ -85,6 +86,7 @@ extern void start_water_bolt(Moby *);
 extern void update_water_bolt(Moby *);
 extern void draw_electric_water_countdown(Moby *);
 extern void AddDrawCallback_v(void *, void *) __asm__("func_001F49B0");
+#define add_late_draw_callback_v AddDrawCallback_v /* see draw_lists.h */
 
 /* Electric water. The hero turns it off for some time at its switches. */
 typedef struct ElectricWaterVars {
@@ -108,7 +110,7 @@ typedef struct ElectricWaterVars {
     Vec4 bolt_start; /* 0xF0 */
     Vec4 bolt_end; /* 0x100 */
     Vec4 bolt_target; /* 0x110 */
-    s32 light; /* 0x120 number in quartu_lights, -1 none */
+    s32 light; /* 0x120 number in quartu_point_lights, -1 none */
     s32 area; /* 0x124 cuboid: it stands still while the hero is not in here */
     s32 exit2; /* 0x128 as `exit`, also in the air */
 } ElectricWaterVars;
@@ -148,7 +150,7 @@ enum FloorButtonState { BUTTON_IS_UP = 1, BUTTON_IS_PRESSED = 2 };
     vars->hum = -1;                                 \
     STOP_VOICE_OF(vars->sound_moby, vars->crackle); \
     vars->crackle = -1;
-#define FRAMES_OF_SECONDS(seconds) truncate_float_to_s32(scale_by_frame_scale_sq((seconds) * 60.0f))
+#define FRAMES_OF_SECONDS(seconds) truncate_float_to_s32(scale_frames((seconds) * 60.0f))
 #define TURN_WATER_ON                                                       \
     vars->on_timer = FRAMES_OF_SECONDS(electric_water_on_duration_seconds); \
     vars->off_timer = scale_ticks(200);                                     \
@@ -166,7 +168,7 @@ void electric_water_update(Moby *m) {
     HitInfo hit;
     ElectricWaterVars *vars = (ElectricWaterVars *)m->pvars;
     int switch_is_free = 1;
-    int is_low, is_in_water, length, j, remaining;
+    int touches_water, is_in_water, length, j, remaining;
     int reset_switch, area, dim_lamp, lamp, wire_offset, near_lamp, pressed, i, swim;
     int *best, *wire;
     Moby *nearest;
@@ -195,13 +197,12 @@ void electric_water_update(Moby *m) {
                     /* forget that it was pressed */
                     quartu_current_level_state_moby_flags[(short)QUARTU_MOBY(vars->switches[reset_switch])->save_id] =
                         0;
-                    quartu_checkpoint_level_state_moby_flags[(short)QUARTU_MOBY(vars->switches[reset_switch])
-                                                                 ->save_id] = 0;
+                    quartu_checkpoint_level_state_killed[(short)QUARTU_MOBY(vars->switches[reset_switch])->save_id] = 0;
                     save_id = QUARTU_MOBY(vars->switches[reset_switch])->save_id;
                     *(int *)((((short)save_id >> 5) << 2) + (g_current_level_index << 8) + (int)level_moby_killed) &=
                         ~(1 << (save_id & 31));
                     save_id = QUARTU_MOBY(vars->switches[reset_switch])->save_id;
-                    *(int *)((((short)save_id >> 5) << 2) + (int)quartu_moby_killed) &= ~(1 << (save_id & 31));
+                    *(int *)((((short)save_id >> 5) << 2) + (int)quartu_session_moby_killed) &= ~(1 << (save_id & 31));
                 } else {
                     reset_electric_water_switch(QUARTU_MOBY(vars->switches[reset_switch]));
                 }
@@ -215,7 +216,7 @@ void electric_water_update(Moby *m) {
 
         case ELECTRIC_WATER_ON:
             is_in_water = 0;
-            is_low = is_hero_in_water_or_at_water_ledge();
+            touches_water = is_hero_in_water_or_at_water_ledge();
             if (FastDecTimer(&vars->on_timer) != 0) {
                 vars->off_timer = FRAMES_OF_SECONDS(electric_water_off_duration_seconds);
                 m->state = ELECTRIC_WATER_OFF;
@@ -245,7 +246,8 @@ void electric_water_update(Moby *m) {
                 }
             }
 
-            if ((!is_in_water || !is_low) && random_integer_below(1) == 0 && electric_water_no_bolts_gp == 0.0f) {
+            if ((!is_in_water || !touches_water) && random_integer_below(1) == 0 &&
+                electric_water_no_bolts_gp == 0.0f) {
                 best = 0;
                 for (wire_offset = 0; wire_offset < 24; wire_offset += 8) {
                     wire = &vars->wires[wire_offset];
@@ -276,7 +278,7 @@ void electric_water_update(Moby *m) {
                             vars->light =
                                 allocate_float_color_point_light_slot(&vars->bolt_start, 8.0f, 0.0f, 1.0f, 1.0f, 0.5f);
                         } else {
-                            PointLight *light = &quartu_lights[vars->light];
+                            PointLight *light = &quartu_point_lights[vars->light];
                             qcopy(&light->pos, &vars->bolt_start);
                             light->pos.w = 8.0f;
                             light->red = 1.0f;
@@ -286,12 +288,12 @@ void electric_water_update(Moby *m) {
                         }
                         start_water_bolt(m);
                         update_water_bolt(m);
-                        AddDrawCallback_v(draw_water_bolt, m);
+                        add_late_draw_callback_v(draw_water_bolt, m);
                     }
                 }
             }
 
-            if (is_in_water && is_low) {
+            if (is_in_water && touches_water) {
                 if (vars->sound_moby != 0 && vars->sound_moby != g_hero.moby) {
                     STOP_WATER_SOUNDS
                 }
@@ -303,12 +305,12 @@ void electric_water_update(Moby *m) {
                     vars->saved_fog[1] = quartu_fog_far_distance;
                     vars->saved_fog[2] = quartu_fog_near_intensity;
                     vars->saved_fog[3] = quartu_fog_far_intensity;
-                    vars->saved_fog_color[0] = l15_fog_color[0];
+                    vars->saved_fog_color[0] = quartu_fog_color_red[0];
                     vars->saved_fog_color[1] = quartu_fog_color_green[0];
                     vars->saved_fog_color[2] = quartu_fog_color_blue[0];
                 }
                 vars->shock_count = vars->shock_count + 1;
-                l15_fog_color[0] = 127;
+                quartu_fog_color_red[0] = 127;
                 quartu_fog_color_green[0] = 127;
                 quartu_fog_color_blue[0] = 127;
                 quartu_fog_far_distance = 131072.0f;
@@ -325,7 +327,7 @@ void electric_water_update(Moby *m) {
                 vars->bolt_start.q = g_hero.motion.body_center.q;
                 start_water_bolt(m);
                 update_water_bolt(m);
-                AddDrawCallback_v(draw_water_bolt, m);
+                add_late_draw_callback_v(draw_water_bolt, m);
                 hit.source = m;
                 hit.flags = HIT_FROM_MOBY | HIT_HURTS_HERO;
                 hit.damage = 1.0f;
@@ -344,7 +346,7 @@ void electric_water_update(Moby *m) {
                     quartu_fog_far_distance = vars->saved_fog[1];
                     quartu_fog_near_intensity = vars->saved_fog[2];
                     quartu_fog_far_intensity = vars->saved_fog[3];
-                    l15_fog_color[0] = vars->saved_fog_color[0];
+                    quartu_fog_color_red[0] = vars->saved_fog_color[0];
                     quartu_fog_color_green[0] = vars->saved_fog_color[1];
                     quartu_fog_color_blue[0] = vars->saved_fog_color[2];
                 }
@@ -478,21 +480,22 @@ extern int electric_water_countdown_text_y SDATA(electric_water_countdown_text_y
 extern int electric_water_countdown_text_color_start SDATA(electric_water_countdown_text_color_start);
 extern int electric_water_countdown_text_color_end SDATA(electric_water_countdown_text_color_end);
 /* The frame around the text: how far its sides are from the place of the text. */
-extern int electric_water_countdown_frame_x_offset SDATA(electric_water_countdown_frame_x_offset);
-extern int electric_water_countdown_frame_y_offset SDATA(electric_water_countdown_frame_y_offset);
+extern int electric_water_countdown_frame_top_offset SDATA(electric_water_countdown_frame_top_offset);
+extern int electric_water_countdown_frame_bottom_offset SDATA(electric_water_countdown_frame_bottom_offset);
 extern int electric_water_countdown_frame_left_x_offset SDATA(electric_water_countdown_frame_left_x_offset);
 extern int electric_water_countdown_frame_right_x_offset SDATA(electric_water_countdown_frame_right_x_offset);
 extern int electric_water_countdown_frame_color SDATA(electric_water_countdown_frame_color);
 
-/* Draws how long the water stays off, as 0m:ss:tt, in a colour that blinks each second. The last digit is random. */
+/* Draws how long the water stays off, as 0m:ss:tt, in a colour that blinks every 60 frames. The last digit is
+   random. */
 void draw_electric_water_countdown(Moby *m) {
     char text[8];
     ElectricWaterVars *vars = (ElectricWaterVars *)m->pvars;
     float part;
     int color;
 
-    DrawUIFrame(electric_water_countdown_frame_x_offset + electric_water_countdown_text_y,
-                electric_water_countdown_frame_y_offset + electric_water_countdown_text_y,
+    DrawUIFrame(electric_water_countdown_frame_top_offset + electric_water_countdown_text_y,
+                electric_water_countdown_frame_bottom_offset + electric_water_countdown_text_y,
                 electric_water_countdown_frame_left_x_offset + electric_water_countdown_text_x,
                 electric_water_countdown_frame_right_x_offset + electric_water_countdown_text_x,
                 electric_water_countdown_frame_color);
@@ -564,7 +567,7 @@ void start_water_bolt(Moby *m) {
         for (i = 1; i < BOLT_POINTS; i++) {
             FastVecAdd(&water_bolt_points[0][i], &water_bolt_points_prev[i], step);
             *(int *)&water_bolt_wave_heights[i] = 0;
-            clear_u64_value(&water_bolt_twist_offsets[i]);
+            clear_vector(&water_bolt_twist_offsets[i]);
             *(int *)&water_bolt_twist_heights[i] = 0;
         }
         for (j = 0; j < BOLT_BRANCHES; j++)
@@ -615,7 +618,7 @@ void update_water_bolt(Moby *m) {
     float spacing;
     int i;
     int k;
-    float turn;
+    float turn, size;
     int spin;
 
     water_bolt_wave_phase = FastAddRots(water_bolt_wave_phase, water_bolt_wave_phase_speed);
@@ -777,17 +780,17 @@ void update_water_bolt(Moby *m) {
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
-    turn = random_float_between(0.2f, 0.6f); /* from here on the size */
-    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), turn * 0.3f, turn, water_bolt_color | 0x7F000000, 0, spin,
+    size = random_float_between(0.2f, 0.6f);
+    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), size * 0.3f, size, water_bolt_color | 0x7F000000, 0, spin,
                          &work[5], 0.0f);
     spin = -spin;
-    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), turn * 0.15f, turn * 0.5f, 0x307F7F7F, 0, spin, &work[5],
+    spawn_flare_particle(&vars->bolt_start, scale_ticks(15), size * 0.15f, size * 0.5f, 0x307F7F7F, 0, spin, &work[5],
                          0.0f);
     spin = random_int_between(1, 8);
     if (random_integer_below(2))
         spin = -spin;
-    turn = random_float_between(0.15f, 3.0f);
-    spawn_flare_particle(&vars->bolt_target, scale_ticks(12), turn * 0.1f, turn, water_bolt_color | 0x7F000000, 0, spin,
+    size = random_float_between(0.15f, 3.0f);
+    spawn_flare_particle(&vars->bolt_target, scale_ticks(12), size * 0.1f, size, water_bolt_color | 0x7F000000, 0, spin,
                          quartu_zero_vec, 0.0f);
 }
 
@@ -808,9 +811,13 @@ extern float water_bolt_twist_inner_half_width SDATA(water_bolt_twist_inner_half
 extern float water_bolt_twist_inner_overlap SDATA(water_bolt_twist_inner_overlap);
 extern void draw_water_bolt_glow(Moby *);
 
-#define DRAW_BRANCH(branch, alpha)                                                              \
-    draw_tesla_ribbon(water_bolt_branch_points[branch], alpha[0], alpha[0], BOLT_BRANCH_POINTS, \
-                      water_bolt_twist_outer_half_width, water_bolt_twist_inner_half_width, 0.2f);
+/* The level has a second draw_tesla_ribbon, with a texture and a scroll of its own for the bolts in the water. The two
+   have one symbol, as they differ only in addresses. */
+#define draw_water_bolt_ribbon draw_tesla_ribbon
+
+#define DRAW_BRANCH(branch, alpha)                                                                   \
+    draw_water_bolt_ribbon(water_bolt_branch_points[branch], alpha[0], alpha[0], BOLT_BRANCH_POINTS, \
+                           water_bolt_twist_outer_half_width, water_bolt_twist_inner_half_width, 0.2f);
 
 /* Draws the bolt, the thinner one around it, the four branches and the glow at its start. */
 void draw_water_bolt(Moby *m) {
@@ -819,11 +826,11 @@ void draw_water_bolt(Moby *m) {
     if (scroll <= -8.0f) {
         water_bolt_scroll = scroll + 8.0f;
     }
-    draw_tesla_ribbon(water_bolt_points[0], water_bolt_outer_alpha, water_bolt_inner_alpha, BOLT_POINTS,
-                      water_bolt_outer_half_width, water_bolt_inner_half_width, water_bolt_inner_overlap);
-    draw_tesla_ribbon(water_bolt_points[1], water_bolt_twist_outer_alpha, water_bolt_twist_inner_alpha, BOLT_POINTS,
-                      water_bolt_twist_outer_half_width, water_bolt_twist_inner_half_width,
-                      water_bolt_twist_inner_overlap);
+    draw_water_bolt_ribbon(water_bolt_points[0], water_bolt_outer_alpha, water_bolt_inner_alpha, BOLT_POINTS,
+                           water_bolt_outer_half_width, water_bolt_inner_half_width, water_bolt_inner_overlap);
+    draw_water_bolt_ribbon(water_bolt_points[1], water_bolt_twist_outer_alpha, water_bolt_twist_inner_alpha,
+                           BOLT_POINTS, water_bolt_twist_outer_half_width, water_bolt_twist_inner_half_width,
+                           water_bolt_twist_inner_overlap);
     DRAW_BRANCH(0, water_bolt_branch_alpha_0)
     DRAW_BRANCH(1, water_bolt_branch_alpha_1)
     DRAW_BRANCH(2, water_bolt_branch_alpha_2)
@@ -895,8 +902,8 @@ void reset_electric_water_switch(Moby *m) {
 
 extern float g_frame_time MACRO_ADDR;
 extern int coll_sphere_v(void *, int, void *, float) __asm__("func_L00_001F10E0");
-extern void SpawnExplosionFx_v(void *, void *, float, float, int) __asm__("func_L00_00260108");
-extern void spawn_moby_point_offset_particle_v(void *, float, int, float) __asm__("func_L07_0029C6A8");
+extern void spawn_small_explosion_v(void *, void *, float, float, int) __asm__("func_L00_00260108");
+extern void spawn_animated_glow_on_joint_particle_v(void *, float, int, float) __asm__("func_L07_0029C6A8");
 
 #define FORCE_FIELD_CLASS 78 /* force_field_update in sentrybot.c; a shot does not hurt it */
 
@@ -933,7 +940,7 @@ void sentrybot_projectile_update(Moby *m) {
         if (hit_moby != 0 && hit_moby != vars->owner) {
             if (hit_moby->oclass != FORCE_FIELD_CLASS)
                 MobySphereHitDirectional(m, 0.5f, &m->pos, HIT_HURTS_HERO, 2.0f, 0.0f, HIT_KIND_WRENCH, 1, 0);
-            SpawnExplosionFx_v(m, &m->pos, 0.5f, 13.0f, -1);
+            spawn_small_explosion_v(m, &m->pos, 0.5f, 13.0f, -1);
             Moby_PlaySound(0, 0, m);
             DeleteMoby(m);
             return;
@@ -941,7 +948,7 @@ void sentrybot_projectile_update(Moby *m) {
     }
     qcopy(&m->pos, next_pos);
     if (quartu_frame_count % 3 == 0)
-        spawn_moby_point_offset_particle_v(m, 30000.0f, 0, 0.1f);
+        spawn_animated_glow_on_joint_particle_v(m, 30000.0f, 0, 0.1f);
 }
 
 /* Makes a shot at `pos` that goes 5 times as fast as `way`. 0 when there is no room for a moby. */
@@ -953,7 +960,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
         m->draw_dist = 255;
         m->visible = 1;
         m->state = 0;
-        m->spawn_frame = ((Moby *)owner)->spawn_frame;
+        m->light = ((Moby *)owner)->light;
         m->scale = m->scale * 20.0f;
         qcopy(&m->pos, pos);
         vars = (SentrybotShotVars *)m->pvars;
@@ -970,7 +977,7 @@ char *spawn_sentrybot_projectile(char *owner, float *way, char *pos) {
     return (char *)m;
 }
 
-extern char l15_save_state[]; /* CheckpointState */
+extern char quartu_checkpoint_level_state[]; /* CheckpointState */
 
 /* Moby.state of a ring under water */
 enum RingState {
@@ -1054,7 +1061,7 @@ void underwater_ring_update(Moby *m) {
         case RING_WAITS:
         case RING_RUN_IS_ON:
             save_id = m->save_id;
-            checkpoint = (unsigned char *)l15_save_state;
+            checkpoint = (unsigned char *)quartu_checkpoint_level_state;
             checkpoint -= -(short)save_id; /* KEPT: + save_id */
             if (((CheckpointState *)checkpoint)->mobys.killed[0] != 0 ||
                 ((((int)*(unsigned int *)(((((short)save_id >> 5) << 2) + (g_current_level_index << 8)) +
@@ -1135,7 +1142,7 @@ void underwater_ring_update(Moby *m) {
                                     (unsigned char *)level_moby_killed);
             *bits |= 1U << (save_id & 31);
             save_id = m->save_id;
-            quartu_moby_killed[(short)save_id >> 5] |= 1U << (save_id & 31);
+            quartu_session_moby_killed[(short)save_id >> 5] |= 1U << (save_id & 31);
             break;
         }
     }
@@ -1150,14 +1157,14 @@ void ripple_strips_moby_update(Moby *m) {
         set_moby_color(m, 64, 64, 64);
         m->state = RIPPLES_ARE_DRAWN;
     } else {
-        AddDrawCallback_v((void *)draw_moby_radial_ripple_mesh_buffers, m);
+        add_late_draw_callback_v((void *)draw_moby_radial_ripple_mesh_buffers, m);
         m->draw_dist = 0;
         m->flags |= MOBY_HIDDEN;
     }
 }
 
 extern int quartu_game_mode MACRO_ADDR;
-extern int quartu_dialogue_message_duration MACRO_ADDR;
+extern int quartu_banner_frames_left MACRO_ADDR;
 extern float quartu_codebot_scale_factor SDATA(quartu_codebot_scale_factor);
 extern unsigned char special_items_base[];
 
@@ -1202,7 +1209,7 @@ void codebot_update(Moby *m) {
             case CODEBOT_IS_TAKEN:
                 if (quartu_game_mode != GAME_MODE_CUTSCENE) {
                     queue_dialogue_message(TEXT_FOUND_CODEBOT, -1);
-                    quartu_dialogue_message_duration = scale_ticks(180);
+                    quartu_banner_frames_left = scale_ticks(180);
                     items = gSpecialItems;
                     items[SPECIAL_ITEM_CODEBOT] = 1;
                     items[120] = 1; /* in the list of what is new (assumed) */
@@ -1220,7 +1227,7 @@ void codebot_update(Moby *m) {
 extern Hero g_hero_r __asm__("D_0013F450");
 extern PadState g_controller_state;
 extern Moby *quartu_mobys_m __asm__("D_L15_00160058") MACRO_ADDR;
-extern int quartu_help_message_selector MACRO_ADDR;
+extern int quartu_shown_help_message MACRO_ADDR;
 
 /* Moby.state of the pad */
 enum GiantClankPadState {
@@ -1240,7 +1247,7 @@ typedef struct GiantClankPadVars {
     s32 removed; /* 0x70 moby number of one that is gone when the giant is there, -1 none */
 } GiantClankPadVars;
 
-#define PROMPT_GIANT_PAD 4 /* quartu_help_message_selector */
+#define PROMPT_GIANT_PAD 4 /* quartu_shown_help_message */
 
 /* A frame of the pad for giant Clank. Who stands on it can press Triangle to become a giant; on Quartu also to become
    small again. Each change starts its scene, and on Quartu its music. */
@@ -1305,7 +1312,7 @@ void giant_clank_pad_update(Moby *m) {
             }
             if ((g_controller_state.pressed & PAD_TRIANGLE) == 0)
                 return;
-            if (quartu_help_message_selector != PROMPT_GIANT_PAD)
+            if (quartu_shown_help_message != PROMPT_GIANT_PAD)
                 return;
             if (g_hero_r.vehicle_mode == HERO_AS_GIANT_CLANK && (level = g_current_level_index) == LEVEL_QUARTU) {
                 giant = quartu_mobys_m;

@@ -78,7 +78,7 @@ char *spawn_attached_particle(int spin_speed, Moby *moby) {
     return (char *)part;
 }
 
-extern char *number_particle_lookup_tables[];
+extern char *novalis_part_type41_textures[];
 extern int truncate_float_to_s32(float);
 
 /* Type 41: one of the pictures of digits, to show something while debugging. `timer` -1 stays. With a `blend`
@@ -104,7 +104,7 @@ char *spawn_number_particle(float size, void *pos, int moby, int digit, int colo
             part->blend = blend;
         }
         part->shape = 0;
-        part->texture = number_particle_lookup_tables[0][digit];
+        part->texture = novalis_part_type41_textures[0][digit];
         part->size = size * PART_SIZE_ONE;
         part->timer = timer;
         part->spin = 160;
@@ -364,7 +364,7 @@ void evaluate_cubic_hermite_segment(float t, void *out, void *start, void *end, 
 }
 #define CURVE_STEP 0.05f /* of t, to measure a piece */
 
-int path_node_index(PathWalk *walk, int number) __asm__("func_L01_0028C5F0");
+int resolve_path_node_index_v(PathWalk *walk, int number) __asm__("func_L01_0028C5F0");
 
 /* Measures the curve of every piece of a path into the w of its point, and returns the whole length. `show` draws the
    points and the curve with numbers.
@@ -403,7 +403,7 @@ float compute_sampled_spline_path_lengths(float tension, float bias, PathWalk *w
             spawn_number_particle(1.0f, &point, (int)moby, i % 15 + 2, 0x80108010, 127, -1, 255);
         }
         t = CURVE_STEP;
-        next = path_node_index(walk, i + 1);
+        next = resolve_path_node_index_v(walk, i + 1);
         length = 0.0f;
         next_point.q = *(VecQuad *)&walk->path->points[next];
         walk->point = i;

@@ -446,13 +446,9 @@ toolchain/sn-prodg-3.01/usr/local/sce/ee/gcc/bin/ee-ld.exe \
     -T build-sn/rac1.ld build-sn/bss_equs.o -o build-sn/rac1.elf
 ```
 
-Not yet done: chasing the remaining 85-byte residual to zero (would need
-real bss symbol declarations with correct sizes rather than
-address-guessed placeholders); STL/runtime header availability for
-anything beyond plain C; actually decompiling any function into real
-(non-`INCLUDE_ASM`) C and confirming it individually matches — this
-result proves the *toolchain and disassembly* are sound, not that any
-particular function has been understood/renamed/rewritten yet.
+This was the first link, with nearly every function still in assembly. The
+85 bytes are gone since: the image built from the C source today is the
+same as retail, byte for byte (see [build-fidelity.md](build-fidelity.md)).
 
 ### Original GNU 2.10-ee cross-check
 

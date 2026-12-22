@@ -110,7 +110,8 @@ Seven of the 15 do not walk or punch (`only_fires`), and nine have no jump paths
 but do not throw it.
 
 BUGs (kept): the landing animation starts too late or not at all, because the time of the fall is worked out wrongly. A
-rocket always flies level, because the height of its speed is limited to 0 from both sides. While it walks it stops in
+rocket always starts level, because the height of its speed is limited to 0 from both sides; it turns up or down only as
+it follows Giant Clank. While it walks it stops in
 the shape of path 0 or 1, because the number of its side is used as the number of a path.
 
 ### Things to break (148, 255, 154)
@@ -146,8 +147,8 @@ it moves.
 one, and it gives bolts.
 
 **Conveyor belts (1250)** carry what stands on them with 2.5 metres a second. Two mobys (1394) drop a **poison vessel
-(1257)** on two of them every 3.5 seconds. It rides on the belt and explodes at anything else: the hero, a hit of the
-hero, a wall, or a fall of more than 9.8 metres a second. The explosion also hurts enemies.
+(1257)** on two of them every 3.5 seconds. It rides on the belt. It explodes when it touches another moby, as the
+hero, when the hero hits it, or when it reaches the ground with more than 9.8 metres a second. The explosion also hurts enemies.
 
 **The secure area (1419).** Behind the gate #188 the hero comes into cuboid 39. When no alarm runs, scene 3, movie 17
 and scene 4 play. Then the player gets the coordinates of the Fleet. In the scenes `draw_quartu_cutscene_messages` types

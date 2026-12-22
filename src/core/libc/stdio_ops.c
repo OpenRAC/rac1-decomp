@@ -11,7 +11,7 @@
 /*
  * core_text object 0x1162B8-0x116CC0: the C library's stdio internals
  * (__sread, __swrite, __sseek, __sclose, ...), built with the game's
- * 2.95.3. The object starts where sprintf.c (00116248.c) ends; see the
+ * 2.95.3. The object starts where sprintf.c ends; see the
  * note there.
  *
  * The string functions in between are used by the game (strcpy, strlen,

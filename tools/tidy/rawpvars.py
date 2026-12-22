@@ -381,7 +381,7 @@ def tnorm(T):
 
 
 # callees whose bare pvars argument is the vector at offset 0
-BARE_OK = r'\w*[Vv]ec\w*|qcopy|qzero|build_look_at_matrix|clear_u64_value'
+BARE_OK = r'\w*[Vv]ec\w*|qcopy|qzero|build_look_at_matrix|clear_vector'
 INTS = {'char': 1, 'unsigned char': 1, 'short': 2, 'unsigned short': 2, 'int': 4, 'unsigned int': 4}
 
 

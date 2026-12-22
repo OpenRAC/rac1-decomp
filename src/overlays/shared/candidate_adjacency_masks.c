@@ -46,7 +46,7 @@ INCLUDE_ASM("asm/overlays", func_L05_0028AADC);
 /* Finds for each two points of a path if an enemy can go from one to the other in a straight line, so without crossing
    one of the `wall_count` paths that are walls. w of a point then has a bit for each point that it can go to. */
 void find_straight_ways_between_path_points(int *walls, int wall_count, int path_number) {
-    LevelPath *path = (LevelPath *)l05_paths[path_number];
+    LevelPath *path = (LevelPath *)rilgar_paths[path_number];
     int i, j, k, crosses;
     {
         int point;

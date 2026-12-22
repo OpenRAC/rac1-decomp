@@ -146,7 +146,7 @@ In the first two versions of the game (US, PAL v1.00) Left changes between two p
 - **Lock-on:** the target nearest the reticle has to stay there for 100 frames, then the rockets follow it.
 - **Radar:** one pixel is 7. It shows the tankers.
 - **Fence:** the flight stays inside of a round space, 256 to each side and 128 up from the middle of cuboid 30
-  (data), and down to a height of 260. Within 10 of its edge the stick is taken over.
+  (data), and down to a height of 250. Within 10 of its edge the stick is taken over.
 - **Hunters:** after 30 seconds, and then every 4, counted only while a tanker is in the picture, one of the four
   Blarg ships of group 56 comes after the hero, more of them the fewer tankers are left.
 - **End:** when all tankers are gone the jet flies on for a moment, and the hero is back near the beach. The jet is

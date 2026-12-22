@@ -408,9 +408,9 @@ u8 D_001D6200[8] DATA_SECTION(D_001D6200) = {0};
 
 u8 D_001D6208[16] DATA_SECTION(D_001D6208) = {0};
 
-float ammo_preview_offsets[6] DATA_SECTION(D_001D6220) = {0};
+float drone_start_heights[6] DATA_SECTION(D_001D6220) = {0};
 
-f32 ammo_preview_velocities[6] DATA_SECTION(D_001D6238) = {0};
+f32 drone_height_velocities[6] DATA_SECTION(D_001D6238) = {0};
 
 PreviewAnimationRequest preview_animation_requests[PREVIEW_REQUESTS] DATA_SECTION(D_001D6250) = {0};
 
@@ -439,12 +439,12 @@ u32 D_001D8120[] DATA_SECTION(D_001D8120) = {
 };
 
 #include "data_inc/D_001D81E0.refs"
-u32 ntsc_graphics_setup_packet[] DATA_SECTION(D_001D81E0) = {
+u32 ntsc_shadow_setup_packet[] DATA_SECTION(D_001D81E0) = {
 #include "data_inc/D_001D81E0.inc"
 };
 
 #include "data_inc/D_001D8250.refs"
-u32 pal_graphics_setup_packet[] DATA_SECTION(D_001D8250) = {
+u32 pal_shadow_setup_packet[] DATA_SECTION(D_001D8250) = {
 #include "data_inc/D_001D8250.inc"
 };
 

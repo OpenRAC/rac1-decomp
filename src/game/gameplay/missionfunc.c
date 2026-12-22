@@ -32,7 +32,7 @@ extern unsigned char level_visit_state[];
 extern char mission_list_state[];
 
 /* Looks at all missions of the level on the map screen: which are known, which are done, and which step they are at.
-   Returns 1 when none is open. KEPT: `list` is a variable of each block. */
+   Returns 1 when none is open, but 0 when the level has no missions. KEPT: `list` is a variable of each block. */
 int update_mission_list(void) {
     Mission *mission;
 
@@ -82,7 +82,7 @@ int update_mission_list(void) {
 extern unsigned char level_available[];
 extern unsigned char item_available_b[] __asm__("D_0013D5C8");
 extern unsigned char items_acquired[];
-extern MapPoint map_points_by_name[] __asm__("D_0013D6B8"); /* KEPT: level_object_states is an int here too */
+extern MapPoint global_map_points_b[] __asm__("D_0013D6B8"); /* KEPT: global_map_points is an int here too */
 extern unsigned char gSpecialItems[];
 extern unsigned char gold_bolts_collected[][4];
 
@@ -99,11 +99,11 @@ int check_mission_condition(short type, int arg) {
             return items_acquired[arg] != 0;
         case MISSION_IF_POINT_CHANGED:
             if (arg < MAP_POINTS)
-                return map_points_by_name[arg].state != 0;
+                return global_map_points_b[arg].state != 0;
             break;
         case MISSION_IF_POINT_DONE:
             if (arg < MAP_POINTS)
-                return map_points_by_name[arg].state >= MAP_POINT_DONE;
+                return global_map_points_b[arg].state >= MAP_POINT_DONE;
             break;
         case MISSION_IF_SPECIAL_ITEM:
             return gSpecialItems[arg] != 0;
@@ -169,62 +169,62 @@ int collect_mission_ids(int *texts, int *done_mask, int *map_points, int want_st
 
 __asm__(".section .text\n\tnop\n");
 
-extern int race_gates_24_status NOT_SDA;
-extern unsigned char menu_item_enabled_12 NOT_SDA;
+extern int map_point_24_state NOT_SDA;
+extern unsigned char special_item_kerwan_place_reached NOT_SDA;
 
-/* Whether point 24 was reached and the hero has special item 24. */
-int MissionCond_Obj18AndSpecial18(void) {
-    if (race_gates_24_status != 0 && menu_item_enabled_12 != 0)
+/* Whether point 24 was reached and the hero was in the place on Kerwan that special item 24 stands for. */
+int MissionCond_KerwanPlace(void) {
+    if (map_point_24_state != 0 && special_item_kerwan_place_reached != 0)
         return 1;
     return 0;
 }
 
 extern int fred_place_state NOT_SDA;
 
-/* Whether point 47 was reached and the hero has special items 32 and 33. */
-int MissionCond_Obj2FAndSpecials(void) {
+/* Whether point 47 was reached, and on Blarg Station both the lift and the warship (special items 32 and 33). */
+int MissionCond_BlargEscape(void) {
     if (fred_place_state != 0 && gSpecialItems[32] != 0 && gSpecialItems[33] != 0)
         return 1;
     return 0;
 }
 
 extern unsigned char gHaveHeliPack NOT_SDA;
-extern int level_object_states NOT_SDA;
+extern int global_map_points NOT_SDA;
 
 /* Whether points 63 and 64 were reached. */
-int MissionCond_Obj3FAnd40(void) {
-    MapPoint *points = (MapPoint *)&level_object_states;
+int MissionCond_Points63And64(void) {
+    MapPoint *points = (MapPoint *)&global_map_points;
     if (points[64].state != 0 && points[63].state != 0)
         return 1;
     return 0;
 }
 
-extern int race_gates_66_status NOT_SDA;
-extern unsigned char menu_item_enabled_73 NOT_SDA;
+extern int map_point_66_state NOT_SDA;
+extern unsigned char special_item_pokitaru_was_in_sewers NOT_SDA;
 
-/* Whether point 66 was reached and the hero has special item 85. */
-int MissionCond_Obj42AndSpecial55(void) {
-    if (race_gates_66_status != 0 && menu_item_enabled_73 != 0)
+/* Whether point 66 was reached and the hero was in the sewers of Pokitaru (special item 85). */
+int MissionCond_PokitaruSewers(void) {
+    if (map_point_66_state != 0 && special_item_pokitaru_was_in_sewers != 0)
         return 1;
     return 0;
 }
 
-extern int race_gates_70_status NOT_SDA;
-extern unsigned char menu_item_enabled_85 NOT_SDA;
+extern int map_point_70_state NOT_SDA;
+extern unsigned char special_item_got_raritanium NOT_SDA;
 
-/* Whether point 70 was reached and the hero has special item 97. */
-int MissionCond_Obj46AndSpecial61(void) {
-    if (race_gates_70_status != 0 && menu_item_enabled_85 != 0)
+/* Whether point 70 was reached and the miner on Hoven has given the Raritanium (special item 97). */
+int MissionCond_HovenRaritanium(void) {
+    if (map_point_70_state != 0 && special_item_got_raritanium != 0)
         return 1;
     return 0;
 }
 
-extern int race_gates_87_status NOT_SDA;
-extern unsigned char race_gates_base NOT_SDA;
+extern int map_point_87_state NOT_SDA;
+extern unsigned char items_acquired_from_21 NOT_SDA;
 
-/* Whether point 87 was reached and the hero has item 61. */
-int MissionCond_Obj57AndItem3D(void) {
-    if (race_gates_87_status != 0 && race_gates_base != 0)
+/* Whether point 87 was reached and the hero has got the Morph-o-Ray: items_acquired_from_21 is items_acquired[21]. */
+int MissionCond_Point87AndMorphORay(void) {
+    if (map_point_87_state != 0 && items_acquired_from_21 != 0)
         return 1;
     return 0;
 }
@@ -232,7 +232,7 @@ int MissionCond_Obj57AndItem3D(void) {
 extern int item_available NOT_SDA;
 
 /* Whether the hero has the Hologuise and the Map-O-Matic. */
-int MissionCond_Items1FAnd21(void) {
+int MissionCond_HologuiseAndMapOMatic(void) {
     unsigned char *items = (unsigned char *)&item_available;
     if (items[ITEM_MAP_O_MATIC] != 0 && items[ITEM_HOLOGUISE] != 0)
         return 1;
@@ -247,30 +247,30 @@ int is_item_available(int item) {
 
 /* The step of a mission with points 20, 24 and 22, and the Heli-Pack between the last two. */
 int get_map_point_mission_status(void) {
-    if (map_points_by_name[20].state != 0 && map_points_by_name[24].state == 0) {
+    if (global_map_points_b[20].state != 0 && global_map_points_b[24].state == 0) {
         return 1;
     }
-    if (map_points_by_name[24].state != 0 && gHaveHeliPack != 0 && map_points_by_name[22].state == 0) {
+    if (global_map_points_b[24].state != 0 && gHaveHeliPack != 0 && global_map_points_b[22].state == 0) {
         return 2;
     }
     return 0;
 }
 
-extern unsigned char menu_item_enabled_20 NOT_SDA;
+extern unsigned char blarg_lift_reached NOT_SDA;
 
-/* The step of a mission: 0 before point 47, then 1, and 2 with special item 32. */
-int MissionCond_Obj2FVariant(void) {
+/* The step of a mission on Blarg Station: 0 before point 47, then 1, and 2 when the lift was reached. */
+int MissionCond_BlargLiftStep(void) {
     if (fred_place_state != 0) {
-        return menu_item_enabled_20 ? 2 : 1;
+        return blarg_lift_reached ? 2 : 1;
     }
     return 0;
 }
 
 extern unsigned char gemlik_available NOT_SDA;
 
-/* Whether the hero has special item 97 and can go to Gemlik. */
-int MissionCond_Special61AndFlag0D(void) {
-    if (menu_item_enabled_85 != 0 && gemlik_available != 0)
+/* Whether the miner on Hoven has given the Raritanium (special item 97) and the hero can go to Gemlik. */
+int MissionCond_RaritaniumAndGemlik(void) {
+    if (special_item_got_raritanium != 0 && gemlik_available != 0)
         return 1;
     return 0;
 }
@@ -281,7 +281,7 @@ extern unsigned char gHaveMorphORay NOT_SDA;
 int get_morph_o_ray_status(void) {
     if (gHaveMorphORay != 0)
         return 2;
-    return race_gates_87_status != 0;
+    return map_point_87_state != 0;
 }
 
 extern unsigned char gHaveHologuise NOT_SDA;
@@ -304,7 +304,7 @@ extern s32 g_current_level_index MACRO_ADDR;
 extern MapIcon *map_icon_lists[];
 extern s32 map_pan_x[] __asm__("D_001A02F4"); /* level_map_selection.pan_x */
 extern s32 map_use_alt_level_layout MACRO_ADDR;
-extern Moby *menu_action_messages[];
+extern Moby *map_point_mobys[];
 extern s32 map_icon_flags_table[];
 extern MissionList mission_list __asm__("D_001A2F90");
 
@@ -312,9 +312,8 @@ extern MissionList mission_list __asm__("D_001A2F90");
 #define LABEL_BORDER 4
 
 /* Puts the icons on the map of a level. Eight icons have fixed places; the others are at a moby of this level, or at a
-   point of another one. An icon shows when its mission is open. Its label gets as narrow as it can be without one
-   more line. With center_on_hero the map moves to the hero.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons.
+   point of another one. An icon with a mission shows while that is open. Its label gets as narrow as it can be without
+   one more line. With center_on_hero the map moves to the hero.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/ui/map/update_map_icons.c, update_map_icons. */
 void update_map_icons(s32 level, s32 center_on_hero) {
     char text[128];
@@ -377,15 +376,15 @@ void update_map_icons(s32 level, s32 center_on_hero) {
                 icon->y = 0.72265625f;
             } else {
                 if (level == g_current_level_index) {
-                    if (menu_action_messages[icon->id] != 0) {
-                        world_to_map_coords(&icon->x, &icon->y, level, menu_action_messages[icon->id]->pos.x,
-                                            menu_action_messages[icon->id]->pos.y);
-                        level_map_selection.icons[i].angle = menu_action_messages[icon->id]->rot.z;
+                    if (map_point_mobys[icon->id] != 0) {
+                        world_to_map_coords(&icon->x, &icon->y, level, map_point_mobys[icon->id]->pos.x,
+                                            map_point_mobys[icon->id]->pos.y);
+                        level_map_selection.icons[i].angle = map_point_mobys[icon->id]->rot.z;
                     }
                 } else {
-                    world_to_map_coords(&icon->x, &icon->y, level, map_points_by_name[icon->id].x,
-                                        map_points_by_name[icon->id].y);
-                    level_map_selection.icons[i].angle = map_points_by_name[icon->id].angle;
+                    world_to_map_coords(&icon->x, &icon->y, level, global_map_points_b[icon->id].x,
+                                        global_map_points_b[icon->id].y);
+                    level_map_selection.icons[i].angle = global_map_points_b[icon->id].angle;
                 }
             }
             i++;

@@ -60,10 +60,10 @@ enum PadAxis { RIGHT_X = 0, RIGHT_Y = 1, LEFT_X = 2, LEFT_Y = 3 };
 struct PadState {
     u8 pad_0[256] __attribute__((aligned(16)));
     f32 analog[16];                     /* 0x100: [0..3] stick axes (-1..1), [4..15] pressure (0..1) */
-    f32 analog_prev[16];                /* 0x140: not the last poll: analog as the player moved the sticks,
+    f32 analog_unmasked[16];                /* 0x140: analog as the player moved the sticks,
                                            without the swap of mirrored levels and the masks of `mode` */
-    u8 profile[4];                      /* 0x180: button profile block (func_00124DF0) */
-    u8 act[4];                          /* 0x184: actuator block (func_00125218) */
+    u8 profile[4];                      /* 0x180: button profile block (sce_pad2_get_button_profile) */
+    u8 act[4];                          /* 0x184: actuator block (sce_vib_get_profile) */
     /* 0x188, 0x189: vibration levels, cleared by every poll. Going Commando's poll sends them with sceVibSetActParam
        (small motor on or off, large motor 0..255); this game never sends them: sceVibSetActParam was dead-stripped
        (src/core/input/vib_profile.c). */
@@ -107,7 +107,7 @@ typedef struct PadState PadState;
 /*
  * The two button pairs as doublewords: retail reads held/pressed (0x1A0) and
  * held_unmasked/pressed_unmasked (0x1C0) with a single ld in
- * update_debug_camera and func_L02_002D9F08, and the pair comes out as one
+ * update_debug_camera and trespasser_pad_update, and the pair comes out as one
  * long. Only a union member of a struct the pad is cast to gives GCC 2.95
  * that load with retail's schedule (a cast of the field's address does not),
  * so those two readers cast the pad to this view.

@@ -70,6 +70,7 @@
 #include "structs/world_quad.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
 extern Hero g_hero;
 extern int pad0_pressed;
 extern char gSpecialItems[];
@@ -82,8 +83,8 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int kalebo3_frame_count MACRO_ADDR;
 extern int *kalebo3_moby_groups[];
-extern char *kalebo3_moby_array MACRO_ADDR;
-extern LevelCuboid *kalebo3_level_cuboids_m __asm__("D_L16_001601AC") MACRO_ADDR;
+extern char *kalebo3_mobys MACRO_ADDR;
+extern LevelCuboid *kalebo3_cuboids_m __asm__("D_L16_001601AC") MACRO_ADDR;
 extern CollisionHit kalebo3_coll_hit;
 extern char kalebo3_zero_vec[] MACRO_ADDR;
 
@@ -91,7 +92,7 @@ typedef int u128 __attribute__((mode(TI)));
 
 /* A group is a list of moby numbers; the last one has GROUP_END set. */
 #define GROUP_END 0x8000
-#define GROUP_MOBY(entry) ((Moby *)(kalebo3_moby_array + (((entry) & 0x7FFF) << 8)))
+#define GROUP_MOBY(entry) ((Moby *)(kalebo3_mobys + (((entry) & 0x7FFF) << 8)))
 
 /* The bytes of gSpecialItems that say what the hero has done in this level. KEPT: through a struct; with numbers added
    to gSpecialItems the addresses are made in another way. */
@@ -103,12 +104,12 @@ typedef struct Kalebo3Done {
 } Kalebo3Done;
 
 /* These are called with their arguments in another order than they are defined with. */
-extern float SpringAngle_v(void *, void *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
-extern float SpringAngle_spark(void *, void *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v(void *, void *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v2(void *, void *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
 extern int Moby_PlaySound_i(int, int, void *) __asm__("func_0022ED80");
-extern void BuildSphericalOffset_57(float, float, float, void *) __asm__("func_00215C00");
+extern void BuildSphericalOffset_v(float, float, float, void *) __asm__("func_00215C00");
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 extern int FindNearestEligibleMoby_v(void *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
 extern float ApproachWithVelocity_v(float, float, float, float, float *, float *) __asm__("func_00214D88");
@@ -151,8 +152,8 @@ void race_rocket_update(Moby *m) {
                 desired.f[2] += 0.7f;
                 yaw = fast_atan2(desired.f[0] - m->pos.x, desired.f[1] - m->pos.y);
                 pitch = -fast_atan2(vec_distance_xy(position, desired.f), desired.f[2] - m->pos.z);
-                SpringAngle_spark(&m->rot.z, &vars->yaw_velocity, yaw, 0.03f, 0.3f, g_frame_time * DEG(550), 0);
-                SpringAngle_spark(&m->rot.y, &vars->pitch_velocity, pitch, 0.03f, 0.3f, g_frame_time * DEG(550), 0);
+                spring_angle_v2(&m->rot.z, &vars->yaw_velocity, yaw, 0.03f, 0.3f, g_frame_time * DEG(550), 0);
+                spring_angle_v2(&m->rot.y, &vars->pitch_velocity, pitch, 0.03f, 0.3f, g_frame_time * DEG(550), 0);
             }
             BuildSphericalOffset(desired.f, vars->speed, m->rot.z, -m->rot.y);
             /* Smoke that stays behind, somewhere on the way of this frame. */
@@ -257,7 +258,7 @@ enum RailObstacleState {
 void rail_obstacle_update(unsigned char *moby) {
     Moby *m = (Moby *)moby;
     RailObstacleVars *vars = (RailObstacleVars *)m->pvars;
-    LevelPath *path = (LevelPath *)kalebo3_path_table[vars->path];
+    LevelPath *path = (LevelPath *)kalebo3_paths[vars->path];
     switch (m->state) {
         case RAIL_OBSTACLE_STARTS:
             if (vars->start_volume == -1 || vars->path == -1) {
@@ -328,12 +329,12 @@ void rail_obstacle_update(unsigned char *moby) {
 
 /* ---- Chickens near the hoverboard ---- */
 
-extern float reposition_effect_velocity_elevation_degrees SDATA(reposition_effect_velocity_elevation_degrees);
-extern float reposition_effect_velocity_scale_range_start SDATA(reposition_effect_velocity_scale_range_start);
-extern float reposition_effect_velocity_scale_range_end SDATA(reposition_effect_velocity_scale_range_end);
-extern float reposition_effect_spawn_z_offset SDATA(reposition_effect_spawn_z_offset);
-extern float reposition_effect_radius_range_start SDATA(reposition_effect_radius_range_start);
-extern float reposition_effect_radius_range_end SDATA(reposition_effect_radius_range_end);
+extern float chicken_feather_launch_angle_degrees SDATA(chicken_feather_launch_angle_degrees);
+extern float chicken_feather_speed_min SDATA(chicken_feather_speed_min);
+extern float chicken_feather_speed_max SDATA(chicken_feather_speed_max);
+extern float chicken_feather_start_height SDATA(chicken_feather_start_height);
+extern float chicken_feather_radius_min SDATA(chicken_feather_radius_min);
+extern float chicken_feather_radius_max SDATA(chicken_feather_radius_max);
 
 /* The vars of a chicken as far as they are used here; all of them are in
    src/overlays/shared/morphoray_chicken_and_drones.c. */
@@ -371,17 +372,16 @@ void let_chicken_out(Moby *m, void *place) {
         float *feather_velocity = vel;
         i = 3;
         do {
-            radius = random_float_between(reposition_effect_radius_range_start, reposition_effect_radius_range_end);
+            radius = random_float_between(chicken_feather_radius_min, chicken_feather_radius_max);
             a = random_angle_radians();
             b = random_angle_radians();
-            BuildSphericalOffset_57(radius, a, b, feather_pos);
-            out[2] += reposition_effect_spawn_z_offset;
+            BuildSphericalOffset_v(radius, a, b, feather_pos);
+            out[2] += chicken_feather_start_height;
             FastVecAdd(feather_pos, feather_pos, &m->pos);
-            speed = random_float_between(reposition_effect_velocity_scale_range_start * g_frame_time,
-                                         reposition_effect_velocity_scale_range_end * g_frame_time);
+            speed = random_float_between(chicken_feather_speed_min * g_frame_time,
+                                         chicken_feather_speed_max * g_frame_time);
             b = random_angle_radians();
-            BuildSphericalOffset_57(speed, b, reposition_effect_velocity_elevation_degrees * DEG_TO_RAD,
-                                    feather_velocity);
+            BuildSphericalOffset_v(speed, b, chicken_feather_launch_angle_degrees * DEG_TO_RAD, feather_velocity);
             speed = random_float_between(3.5f, 5.5f);
             vel[2] = speed * g_frame_time;
             spawn_feather_moby(m, feather_pos, feather_velocity);
@@ -519,7 +519,7 @@ typedef struct RocketPickupVars {
 } RocketPickupVars;
 
 /* A rocket that lies on the race track: it turns and glows. The hero's code (src/overlays/shared/hero_gadget_use.c)
-   gives them a shot when they ride through it. It is not hidden then: Moby.command counts down the 300 frames until it
+   gives them a shot when they ride through it. It is not hidden then: Moby.command counts down the frames until it
    works again. */
 void rocket_pickup_update(Moby *moby) {
     enum { ROCKET_PICKUP_STARTS = 0, ROCKET_PICKUP_SPINS = 1 };
@@ -752,7 +752,7 @@ void draw_conveyor_belt_strips(Moby *m) {
     WorldQuad quads[2]; /* the pulsing picture and the moving one */
     ConveyorVars *vars = (ConveyorVars *)m->pvars;
     /* The first axis of the cuboid is half of its length; the numbers in a quad go from -1 to 1 along it. */
-    float length = FastVecLength(&kalebo3_level_cuboids_m[vars->volume]) * 2.001f;
+    float length = FastVecLength(&kalebo3_cuboids_m[vars->volume]) * 2.001f;
     int count = truncate_float_to_s32_r(length);
     float step = 2.0f / length;
     int period, pulse, color, limit, j;
@@ -824,8 +824,8 @@ void draw_conveyor_belt_strips(Moby *m) {
                 quads[1].color[1] = color;
                 quads[1].color[0] = color;
             }
-            draw_world_quad(&quads[0], &kalebo3_level_cuboids_m[vars->volume], 0);
-            draw_world_quad(&quads[1], &kalebo3_level_cuboids_m[vars->volume], 0);
+            draw_world_quad(&quads[0], &kalebo3_cuboids_m[vars->volume], 0);
+            draw_world_quad(&quads[1], &kalebo3_cuboids_m[vars->volume], 0);
             {
                 float *point = quads[0].corner[0];
                 for (j = 3; j >= 0; j--) {
@@ -940,7 +940,7 @@ void test_dummy_update(Moby *moby) {
     LevelPath *path;
 
     update_test_dummy_damage_and_respawn(moby);
-    path = (LevelPath *)kalebo3_path_table[vars->path];
+    path = (LevelPath *)kalebo3_paths[vars->path];
     apply_big_head_cheat(2.5f, (int)moby, 2, &vars->big_head);
     switch (moby->state) {
         case TEST_DUMMY_STARTS:
@@ -1012,7 +1012,7 @@ void test_dummy_update(Moby *moby) {
                     }
                     /* Only every other time, at random, it aims at who is in the room. */
                     if (random_integer_below(2)) {
-                        LevelPath *room = (LevelPath *)kalebo3_path_table[vars->room_path];
+                        LevelPath *room = (LevelPath *)kalebo3_paths[vars->room_path];
                         FindNearestEligibleMoby_v(moby, &vars->lock, 12.0f, 0, 0, room->points, room->count);
                     } else {
                         vars->lock.result = LOCK_NONE;
@@ -1022,7 +1022,7 @@ void test_dummy_update(Moby *moby) {
             break;
         case TEST_DUMMY_THROWS:
             if (vars->lock.result == LOCK_NONE) {
-                qcopy(target.f, &kalebo3_level_cuboids_m[vars->aim_places[vars->point]].pos);
+                qcopy(target.f, &kalebo3_cuboids_m[vars->aim_places[vars->point]].pos);
             } else {
                 qcopy(target.f, &vars->lock.pos);
             }
@@ -1113,7 +1113,7 @@ void test_dummy_update(Moby *moby) {
                         MobyBlendAnimation(moby, TEST_DUMMY_ANIM_SPRAY, 0, scale_ticks(30));
                     }
                     if (random_integer_below(2)) {
-                        LevelPath *room = (LevelPath *)kalebo3_path_table[vars->room_path];
+                        LevelPath *room = (LevelPath *)kalebo3_paths[vars->room_path];
                         FindNearestEligibleMoby_v(moby, &vars->lock, 12.0f, 0, 0, room->points, room->count);
                     } else {
                         vars->lock.result = LOCK_NONE;
@@ -1359,7 +1359,7 @@ void update_test_dummy_group_glow_phases(Moby *moby) {
         entry = (short *)kalebo3_moby_groups[moby->group];
         do {
         again:
-            dummy = (Moby *)(((*(unsigned short *)entry & 0x7FFF) << 8) + (int)kalebo3_moby_array);
+            dummy = (Moby *)(((*(unsigned short *)entry & 0x7FFF) << 8) + (int)kalebo3_mobys);
             if (dummy->oclass != MOBY_CLASS_TEST_DUMMY) {
                 goto again;
             }
@@ -1408,7 +1408,7 @@ void draw_test_dummy_group_glows(Moby *moby) {
     entry = (short *)kalebo3_moby_groups[moby->group];
     do {
         id = *entry & 0x7FFF;
-        dummy = (Moby *)(kalebo3_moby_array + (id << 8));
+        dummy = (Moby *)(kalebo3_mobys + (id << 8));
         vars = (TestDummyVars *)dummy->pvars;
         wave = FastSin(vars->glow_phase);
         blend = (wave + 1.0f) * 0.5f;
@@ -1453,7 +1453,7 @@ enum WallButtonState {
 
 extern void set_wall_button_blocker_collision(Moby *, int);
 extern int g_current_level_index MACRO_ADDR;
-#define KALEBO3_MOBY(number) ((Moby *)(kalebo3_moby_array + ((number) << 8)))
+#define KALEBO3_MOBY(number) ((Moby *)(kalebo3_mobys + ((number) << 8)))
 
 /* Button on a wall: a hit presses it. Then Moby.command is 1, which turns the electric barrier of its group off
    (is_barrier_on), and its blocker lets the hero through. Most go back after 3 or 5 seconds; for the
@@ -1664,16 +1664,16 @@ void draw_barrier_group(Moby *moby) {
     }
 }
 
-extern float linked_pair_ribbon_uvs[][2];
-extern float linked_pair_ribbon_vertex_positions[][4];
-extern float linked_pair_ribbon_origin_z_offset SDATA(linked_pair_ribbon_origin_z_offset);
-extern float linked_pair_ribbon_pass_z_step SDATA(linked_pair_ribbon_pass_z_step);
-extern int linked_pair_ribbon_texture_id SDATA(linked_pair_ribbon_texture_id);
-extern int linked_pair_ribbon_vertex_color SDATA(linked_pair_ribbon_vertex_color);
-extern int linked_pair_ribbon_alpha_blend_a_selector SDATA(linked_pair_ribbon_alpha_blend_a_selector);
-extern int linked_pair_ribbon_alpha_blend_b_selector SDATA(linked_pair_ribbon_alpha_blend_b_selector);
-extern int linked_pair_ribbon_alpha_blend_c_selector SDATA(linked_pair_ribbon_alpha_blend_c_selector);
-extern int linked_pair_ribbon_alpha_blend_d_selector SDATA(linked_pair_ribbon_alpha_blend_d_selector);
+extern float kalebo3_barrier_uvs[][2];
+extern float kalebo3_barrier_corners[][4];
+extern float kalebo3_barrier_origin_z_offset SDATA(kalebo3_barrier_origin_z_offset);
+extern float kalebo3_barrier_pass_z_step SDATA(kalebo3_barrier_pass_z_step);
+extern int kalebo3_barrier_texture_id SDATA(kalebo3_barrier_texture_id);
+extern int kalebo3_barrier_vertex_color SDATA(kalebo3_barrier_vertex_color);
+extern int kalebo3_barrier_blend_a SDATA(kalebo3_barrier_blend_a);
+extern int kalebo3_barrier_blend_b SDATA(kalebo3_barrier_blend_b);
+extern int kalebo3_barrier_blend_c SDATA(kalebo3_barrier_blend_c);
+extern int kalebo3_barrier_blend_d SDATA(kalebo3_barrier_blend_d);
 
 /* Draws the barrier between two emitters: the same picture four times, each a step higher than the last. */
 void draw_barrier(Moby *moby, Moby *partner) {
@@ -1684,29 +1684,27 @@ void draw_barrier(Moby *moby, Moby *partner) {
     int pass;
 
     FastVecSub(matrix[0], &partner->pos, &moby->pos);
-    clear_u64_value(matrix[2]);
+    clear_vector(matrix[2]);
     matrix[2][2] = 1.0f;
     FastVecCross(matrix[1], matrix[0], matrix[2]);
     qcopy(matrix[3], &moby->pos);
-    matrix[3][2] += linked_pair_ribbon_origin_z_offset;
+    matrix[3][2] += kalebo3_barrier_origin_z_offset;
     matrix[3][3] = 1.0f;
-    quad.tex0 = GetEffectTex(linked_pair_ribbon_texture_id);
-    quad.alpha = (long)linked_pair_ribbon_alpha_blend_a_selector |
-                 ((long)linked_pair_ribbon_alpha_blend_b_selector << 2) |
-                 ((long)linked_pair_ribbon_alpha_blend_c_selector << 4) |
-                 ((long)linked_pair_ribbon_alpha_blend_d_selector << 6) | GS_BLEND_FIXED(128);
+    quad.tex0 = GetEffectTex(kalebo3_barrier_texture_id);
+    quad.alpha = (long)kalebo3_barrier_blend_a | ((long)kalebo3_barrier_blend_b << 2) |
+                 ((long)kalebo3_barrier_blend_c << 4) | ((long)kalebo3_barrier_blend_d << 6) | GS_BLEND_FIXED(128);
     quad.tex1 = GS_TEX1_SMOOTH;
     quad.clamp = GS_CLAMP_REPEAT;
-    color = linked_pair_ribbon_vertex_color;
+    color = kalebo3_barrier_vertex_color;
     for (corner = 0; corner < 4; corner++) {
-        quad.uv[corner][0] = linked_pair_ribbon_uvs[corner][0];
-        quad.uv[corner][1] = linked_pair_ribbon_uvs[corner][1];
+        quad.uv[corner][0] = kalebo3_barrier_uvs[corner][0];
+        quad.uv[corner][1] = kalebo3_barrier_uvs[corner][1];
         quad.color[corner] = color;
-        qcopy(quad.corner[corner], linked_pair_ribbon_vertex_positions[corner]);
+        qcopy(quad.corner[corner], kalebo3_barrier_corners[corner]);
     }
     for (pass = 0; pass < 4; pass++) {
         draw_world_quad(&quad, matrix[0], 0);
-        matrix[3][2] += linked_pair_ribbon_pass_z_step;
+        matrix[3][2] += kalebo3_barrier_pass_z_step;
     }
 }
 
@@ -1744,7 +1742,7 @@ typedef struct HoverDummyVars {
     Vec4A pos; /* 0x260 of the board, without its bobbing */
     Vec4A landing; /* 0x270 where the jump ends */
     Vec4A last_pos; /* 0x280 Moby.pos in the frame before */
-    s32 lap_path; /* 0x290 the way round, in kalebo3_path_table */
+    s32 lap_path; /* 0x290 the way round, in kalebo3_paths */
     s32 branch_path[7]; /* 0x294 other ways, with a jump */
     s32 start_path; /* 0x2B0 from its place in the start */
     f32 normal_speed; /* 0x2B4 per frame */
@@ -1795,7 +1793,7 @@ void advance_hoverboard_dummy_path_node(Moby *moby) {
         }
         path = vars->path;
         vars->path_point = (vars->path_point + 1) % path->count;
-        lap = (LevelPath *)kalebo3_path_table[vars->lap_path];
+        lap = (LevelPath *)kalebo3_paths[vars->lap_path];
         if (path != lap) {
             if (vars->path_point == path->count - 1) {
                 vars->path = lap;
@@ -1805,7 +1803,7 @@ void advance_hoverboard_dummy_path_node(Moby *moby) {
         } else if (path->points[vars->path_point].w > 10.0f && random_integer_below(100) >= 31) {
             int branch = truncate_float_to_s32_r(vars->path->points[vars->path_point].w) - RACE_FIRST_BRANCH;
 
-            vars->path = (LevelPath *)kalebo3_path_table[vars->branch_path[branch]];
+            vars->path = (LevelPath *)kalebo3_paths[vars->branch_path[branch]];
             vars->path_point = 0;
         }
         copy_hoverboard_dummy_path_node(moby, vars->path_point, target);
@@ -1813,7 +1811,7 @@ void advance_hoverboard_dummy_path_node(Moby *moby) {
     }
 }
 
-/* From the third second of the race on: a dummy that goes through a ring or over a boost pad of the race gets 120
+/* After the first three seconds of the race: a dummy that goes through a ring or over a boost pad of the race gets 120
    frames of boost, and the next one counts only 60 frames later. */
 void collect_hoverboard_dummy_boosts(Moby *moby) {
     HoverDummyVars *vars = (HoverDummyVars *)moby->pvars;
@@ -1925,8 +1923,8 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
            (assumed). */
         pitch = fast_atan2(distance, vars->path->points[next].z - vars->path->points[vars->path_point].z);
     }
-    SpringAngle_v(&m->rot.y, &vars->pitch_velocity, 0, pitch, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
-                  g_frame_time * DEG(180));
+    spring_angle_v(&m->rot.y, &vars->pitch_velocity, 0, pitch, g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f,
+                   g_frame_time * DEG(180));
     if (vars->jump_frames != 0) {
         float frames_left;
         float fall;
@@ -1991,7 +1989,7 @@ void update_hoverboard_dummy_jump_animation_and_pitch(Moby *m) {
     }
 }
 
-extern void EaseManipulatorOffsets_v(float, float, void *, void *, int) __asm__("func_L00_00263950");
+extern void update_joint_turn_v(float, float, void *, void *, int) __asm__("func_L00_00263950");
 extern unsigned char gHaveHologuise NOT_SDA;
 extern CameraSystem l16_camera;
 extern int kalebo3_hoverboard_races_finished SDATA(kalebo3_hoverboard_races_finished);
@@ -2020,7 +2018,7 @@ void test_dummy_on_hoverboard_update(Moby *m) {
 
             m->update_dist = 24;
             m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
-            path = (LevelPath *)kalebo3_path_table[vars->start_path];
+            path = (LevelPath *)kalebo3_paths[vars->start_path];
             vars->path = path;
             copy_hoverboard_dummy_path_node(m, 0, pos);
             qcopy(&m->pos, pos);
@@ -2149,8 +2147,8 @@ void test_dummy_on_hoverboard_update(Moby *m) {
             update_hoverboard_dummy_jump_animation_and_pitch(m);
             copy_hoverboard_dummy_path_node(m, vars->path_point, pos);
             angle = fast_atan2(pos[0] - m->pos.x, pos[1] - m->pos.y);
-            SpringAngle_v(&m->rot.z, &vars->turn_velocity, 0, angle, g_frame_scale_sq * 0.035f, g_frame_scale_sq * 0.3f,
-                          g_frame_time * DEG(400));
+            spring_angle_v(&m->rot.z, &vars->turn_velocity, 0, angle, g_frame_scale_sq * 0.035f,
+                           g_frame_scale_sq * 0.3f, g_frame_time * DEG(400));
             /* It fell through the ground (assumed): back up to its path. */
             if (vars->pos.z < pos[2] - 5.0f) {
                 vars->pos.z = pos[2];
@@ -2227,11 +2225,11 @@ void test_dummy_on_hoverboard_update(Moby *m) {
                 vars->body.yaw = turn * 20.0f;
                 vars->chest.yaw = turn * 50.0f;
                 vars->waist.pitch = turn * 40.0f;
-                EaseManipulatorOffsets_v(scale_sq * 0.02f, scale_sq * 0.3f, m, &vars->head, 3);
+                update_joint_turn_v(scale_sq * 0.02f, scale_sq * 0.3f, m, &vars->head, 3);
             }
-            EaseManipulatorOffsets_v(g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f, m, &vars->body, 0);
-            EaseManipulatorOffsets_v(g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f, m, &vars->chest, 1);
-            EaseManipulatorOffsets_v(g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, m, &vars->waist, 2);
+            update_joint_turn_v(g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f, m, &vars->body, 0);
+            update_joint_turn_v(g_frame_scale_sq * 0.02f, g_frame_scale_sq * 0.3f, m, &vars->chest, 1);
+            update_joint_turn_v(g_frame_scale_sq * 0.015f, g_frame_scale_sq * 0.3f, m, &vars->waist, 2);
             qcopy(&m->pos, &vars->pos);
             {
                 float time = g_frame_time;
@@ -2312,7 +2310,7 @@ void sliding_door_update_l16(Moby *moby) {
     }
 }
 
-extern float door_647_group_activation_value SDATA(door_647_group_activation_value);
+extern float door_647_open_distance SDATA(door_647_open_distance);
 
 /* Opens the sliding doors of a group (each half 1.5 aside), at once with `now`. Returns the half that is nearest to
    the camera, for the sound, or 0. */
@@ -2340,7 +2338,7 @@ Moby *open_sliding_doors(int group, int now) {
         }
         vars = (SlidingDoorVars *)moby->pvars;
         moby->state = SLIDING_DOOR_MOVES;
-        slide = door_647_group_activation_value;
+        slide = door_647_open_distance;
         vars->target = slide;
         if (now) {
             vars->slide = slide;
@@ -2559,11 +2557,11 @@ void dummy_room_update(Moby *moby) {
             moby->state = DUMMY_ROOM_OVER;
             moby->flags &= ~MOBY_HIDDEN;
             pose_camera_end(3);
-            place_hero(&kalebo3_level_cuboids_m[vars->end_place].pos, &kalebo3_level_cuboids_m[vars->end_place].rot,
+            place_hero(&kalebo3_cuboids_m[vars->end_place].pos, &kalebo3_cuboids_m[vars->end_place].rot,
                        HERO_STATE_IDLE, 1);
             /* Clears what is there out of the way (assumed). */
-            MobySphereHitDirectional((int)moby, 5.0f, &kalebo3_level_cuboids_m[vars->end_place].pos, HIT_FROM_MOBY,
-                                     50.0f, 1.0f, HIT_KIND_WRENCH, 1, 0);
+            MobySphereHitDirectional((int)moby, 5.0f, &kalebo3_cuboids_m[vars->end_place].pos, HIT_FROM_MOBY, 50.0f,
+                                     1.0f, HIT_KIND_WRENCH, 1, 0);
             ((Kalebo3Done *)(gSpecialItems + vars->number))->dummy_rooms[0] = 1;
             door = open_sliding_doors(vars->door_group, 0);
         door_sound:
@@ -2598,23 +2596,23 @@ void dummy_room_update(Moby *moby) {
     }
 }
 
-extern float triggered_scene_rotation_y SDATA(triggered_scene_rotation_y);
+extern float dummy_room_camera_pitch SDATA(dummy_room_camera_pitch);
 
 /* Where the camera of a dummy room is: as far along its rail as the hero is along the y axis of the room. It looks 20
    degrees down (measured), the way the moby is turned. */
 void get_dummy_room_camera(Moby *moby, void *position, float *rotation) {
     DummyRoomVars *vars = (DummyRoomVars *)moby->pvars;
     float offset[4];
-    LevelCuboid *room = &kalebo3_level_cuboids_m[vars->volume];
-    LevelPath *rail = (LevelPath *)kalebo3_path_table[vars->camera_path];
+    LevelCuboid *room = &kalebo3_cuboids_m[vars->volume];
+    LevelPath *rail = (LevelPath *)kalebo3_paths[vars->camera_path];
     FastVecSub(offset, &g_hero.motion.pos, &room->pos);
     offset[3] = 0;
     transform_vector_by_basis(offset, offset, room->inverse); /* now -1 to 1 */
     ApproachWithVelocity_v((offset[1] + 1.0f) * 0.5f, g_frame_time_sq, g_frame_time_sq, g_frame_time + g_frame_time,
                            &vars->camera_progress, &vars->camera_velocity);
     lerp_vector(position, &rail->points[0], &rail->points[1], vars->camera_progress);
-    clear_u64_value(rotation);
-    rotation[1] = triggered_scene_rotation_y;
+    clear_vector(rotation);
+    rotation[1] = dummy_room_camera_pitch;
     rotation[2] = moby->rot.z;
 }
 
@@ -2730,7 +2728,7 @@ void help_desk_lady_update(Moby *moby) {
 
     HelpdeskLadyVars *vars = (HelpdeskLadyVars *)moby->pvars;
     float rate;
-    float head_rate;
+    float damping;
     int looks;
     DialogState *dialog;
     Kalebo3Done *done;
@@ -2776,7 +2774,7 @@ void help_desk_lady_update(Moby *moby) {
         ((Kalebo3Done *)VIA_BASE(gSpecialItems))->on_grindrail = 1;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     looks = 0;
     if (moby->next_seq == 0) {
         struct HeroMotion *motion = &HERO->motion;
@@ -2795,7 +2793,7 @@ void help_desk_lady_update(Moby *moby) {
         }
         if (fast_dec_timer(&vars->target_timer)) {
             float heading;
-            vars->target_timer = truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->target_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(vars->target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(vars->target, vars->target, &moby->pos);
@@ -2803,7 +2801,7 @@ void help_desk_lady_update(Moby *moby) {
         if (vars->moving_timer) {
             qcopy(target, &HERO->motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(target, vars->target);
         }
@@ -2833,8 +2831,8 @@ void help_desk_lady_update(Moby *moby) {
     if (gCheats[CHEAT_BIG_HEAD_NPCS]) {
         vars->head.scale = 2.75f;
     }
-    EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, &vars->head, 0);
-    EaseManipulatorOffsets_v(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, &vars->waist, 2);
+    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->head, 0);
+    update_joint_turn_v(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->waist, 2);
 }
 
 /* ---- Blocker of a wall button (1387) ---- */
@@ -2920,8 +2918,8 @@ typedef struct MineBotVars {
     s32 mode; /* 0xFC MineBotMode */
 } MineBotVars;
 
-extern char crate_platform_no_path_msg[], crate_platform_empty_path_msg[], crate_platform_no_other_path_msg[],
-    crate_platform_empty_other_path_msg[], crate_platform_no_trigger_msg[];
+extern char kalebo3_minebot_no_path_msg[], kalebo3_minebot_empty_path_msg[], kalebo3_minebot_no_other_path_msg[],
+    kalebo3_minebot_empty_other_path_msg[], kalebo3_minebot_no_trigger_msg[];
 extern float kalebo3_path_spring_stiffness SDATA(kalebo3_path_spring_stiffness);
 extern float kalebo3_path_spring_damping SDATA(kalebo3_path_spring_damping);
 extern int advance_minebot_path_l16(Moby *);
@@ -2967,29 +2965,29 @@ void minebot_update_l16(Moby *m) {
                 MobySetAnimation(m, MINE_BOT_ANIM_HOVER, 0);
             } else {
                 if (vars->fly_path == -1) {
-                    STUB_printf(crate_platform_no_path_msg, (s16)m->save_id);
+                    STUB_printf(kalebo3_minebot_no_path_msg, (s16)m->save_id);
                     DeleteMoby(m);
                     return;
                 }
-                if (((LevelPath *)kalebo3_path_table[vars->fly_path])->count == 0) {
-                    STUB_printf(crate_platform_empty_path_msg, (s16)m->save_id);
+                if (((LevelPath *)kalebo3_paths[vars->fly_path])->count == 0) {
+                    STUB_printf(kalebo3_minebot_empty_path_msg, (s16)m->save_id);
                     DeleteMoby(m);
                     return;
                 }
                 if (vars->mode != MINE_BOT_COMES) {
                     if (vars->exit_path == -1) {
-                        STUB_printf(crate_platform_no_other_path_msg, (s16)m->save_id);
+                        STUB_printf(kalebo3_minebot_no_other_path_msg, (s16)m->save_id);
                         DeleteMoby(m);
                         return;
                     }
-                    if (((LevelPath *)kalebo3_path_table[vars->exit_path])->count == 0) {
-                        STUB_printf(crate_platform_empty_other_path_msg, (s16)m->save_id);
+                    if (((LevelPath *)kalebo3_paths[vars->exit_path])->count == 0) {
+                        STUB_printf(kalebo3_minebot_empty_other_path_msg, (s16)m->save_id);
                         DeleteMoby(m);
                         return;
                     }
                 }
                 if (vars->volume == -1) {
-                    STUB_printf(crate_platform_no_trigger_msg, (s16)m->save_id);
+                    STUB_printf(kalebo3_minebot_no_trigger_msg, (s16)m->save_id);
                     DeleteMoby(m);
                     return;
                 }
@@ -3036,7 +3034,7 @@ void minebot_update_l16(Moby *m) {
         case MINE_BOT_ARRIVES: {
             /* KEPT: the vars again. With one variable for both the function has other registers. */
             MineBotVars *vars = (MineBotVars *)m->pvars;
-            LevelPath *path = (LevelPath *)kalebo3_path_table[vars->fly_path];
+            LevelPath *path = (LevelPath *)kalebo3_paths[vars->fly_path];
             float target[4];
             float zero;
 
@@ -3081,7 +3079,7 @@ void minebot_update_l16(Moby *m) {
                 vars->path_distance = 0.0f;
                 vars->path_point = 0;
                 vars->turn_velocity = vars->velocity[0] = vars->velocity[1] = vars->velocity[2] = vars->path_distance;
-                path = (LevelPath *)kalebo3_path_table[vars->fly_path];
+                path = (LevelPath *)kalebo3_paths[vars->fly_path];
                 qcopy(&m->pos, &path->points[0]);
                 m->rot.z = fast_atan2(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
             } else {
@@ -3115,9 +3113,9 @@ int advance_minebot_path_l16(Moby *moby) {
     int done;
     char *path;
     if (moby->state == MINE_BOT_FLIES_OUT) {
-        path = kalebo3_path_table[vars->exit_path];
+        path = kalebo3_paths[vars->exit_path];
     } else {
-        path = kalebo3_path_table[vars->fly_path];
+        path = kalebo3_paths[vars->fly_path];
     }
     done = sample_path(path, target, (float *)&vars->path_point, &vars->path_distance, 0, step);
     Spring(&moby->pos.x, &vars->velocity[0], target[0], kalebo3_path_spring_stiffness, kalebo3_path_spring_damping,
@@ -3190,12 +3188,12 @@ extern int advance_taxi_path(Moby *);
 extern void move_hidden_taxi_to_free_stop_l16(Moby *);
 extern void apply_taxi_wobble(Moby *);
 extern void lay_taxi_barrier_path_l16(Moby *);
-extern void SamplePathAt_r(float, LevelPath *, int, void *, float *, int) __asm__("func_00215CA8");
-extern LevelCuboid *kalebo3_level_cuboids MACRO_ADDR;
+extern void sample_camera_path_r(float, LevelPath *, int, void *, float *, int) __asm__("func_00215CA8");
+extern LevelCuboid *kalebo3_cuboids MACRO_ADDR;
 extern unsigned char gHaveMapOMatic NOT_SDA;
-extern int kalebo3_help_message_selector SDATA(kalebo3_help_message_selector);
+extern int kalebo3_shown_help_message SDATA(kalebo3_shown_help_message);
 
-#define HELP_ASKS_TAXI 8 /* kalebo3_help_message_selector: the help text on the screen is the question of the taxi */
+#define HELP_ASKS_TAXI 8 /* kalebo3_shown_help_message: the help text on the screen is the question of the taxi */
 
 /* Taxi: waits for Triangle, flies along its path and lands at the next stop. The taxi that stands there hides; when
    this one has landed, that one gets the stop it came from. */
@@ -3213,7 +3211,7 @@ void taxi_update_l16(Moby *moby) {
     int stop;
     qcopy(old_pos, &moby->pos);
     qcopy(old_rot, &moby->rot);
-    set_moby_dialogue_record_value(moby, (moby->flags ^ 1) & 1);
+    set_moby_map_point_state(moby, (moby->flags ^ 1) & 1);
     switch (moby->state) {
         case TAXI_SETS_UP:
             vars->voice = -1;
@@ -3230,7 +3228,7 @@ void taxi_update_l16(Moby *moby) {
                 if (absolute_float(hero_offset[1]) < 1.2f) {
                     select_taxi_route_l16(moby);
                     request_taxi_destination_help_message(moby);
-                    if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_help_message_selector == HELP_ASKS_TAXI) {
+                    if ((pad0_pressed & PAD_TRIANGLE) && kalebo3_shown_help_message == HELP_ASKS_TAXI) {
                         moby->state = TAXI_STARTS;
                         other = find_taxi_at_stop(moby, vars->end_stop);
                         if (other != 0) {
@@ -3248,11 +3246,11 @@ void taxi_update_l16(Moby *moby) {
                                    &vars->blend_vel);
             pos = from_pos;
             stop = vars->stop[vars->start_stop];
-            cuboids = kalebo3_level_cuboids;
+            cuboids = kalebo3_cuboids;
             qcopy(pos, &cuboids[stop].pos);
             qcopy(from_rot, &cuboids[stop].rot);
             zero = 0.0f;
-            SamplePathAt_r(zero, vars->path, 0, to_pos, to_rot, 0);
+            sample_camera_path_r(zero, vars->path, 0, to_pos, to_rot, 0);
             lerp_vector(&vars->base_pos, from_pos, to_pos, vars->blend);
             vars->base_rot.y = FastAddRots(FastSubRots(to_rot[1], from_rot[1]) * vars->blend, from_rot[1]);
             vars->base_rot.z = FastAddRots(FastSubRots(to_rot[2], from_rot[2]) * vars->blend, from_rot[2]);
@@ -3274,7 +3272,7 @@ void taxi_update_l16(Moby *moby) {
                                    &vars->blend_vel);
             pos = to_pos;
             stop = vars->stop[vars->end_stop];
-            cuboids = kalebo3_level_cuboids;
+            cuboids = kalebo3_cuboids;
             qcopy(pos, &cuboids[stop].pos);
             qcopy(to_rot, &cuboids[stop].rot);
             sample_camera_path(vars->path, 0, from_pos, from_rot, 0, (float)vars->path->count);
@@ -3336,7 +3334,7 @@ void initialize_taxi_stop_state_l16(Moby *moby) {
     char *cuboids;
     vars->start_stop = -1;
     for (i = 0; i < TAXI_STOPS; i++) {
-        if (fast_vec_dist(&moby->pos, &kalebo3_level_cuboids_m[stops[i]].pos) < 1.0f) {
+        if (fast_vec_dist(&moby->pos, &kalebo3_cuboids_m[stops[i]].pos) < 1.0f) {
             vars->start_stop = i;
         }
     }
@@ -3357,7 +3355,7 @@ void initialize_taxi_stop_state_l16(Moby *moby) {
         selected += vars->start_stop;
         offset = *selected * sizeof(LevelCuboid);
     }
-    cuboids = (char *)kalebo3_level_cuboids_m;
+    cuboids = (char *)kalebo3_cuboids_m;
     qcopy(&vars->base_pos, &((LevelCuboid *)(offset + (int)cuboids))->pos);
     qcopy(&vars->base_rot, &((LevelCuboid *)(offset + (int)cuboids))->rot);
 }
@@ -3369,15 +3367,15 @@ void select_taxi_route_l16(Moby *moby) {
     float to_blend, speed, accel, length;
     switch (vars->start_stop) {
         case TAXI_STOP_HELPDESK:
-            vars->path = (LevelPath *)kalebo3_path_table[vars->route[0]];
+            vars->path = (LevelPath *)kalebo3_paths[vars->route[0]];
             vars->end_stop = TAXI_STOP_LOBBY;
             break;
         case TAXI_STOP_LOBBY:
-            vars->path = (LevelPath *)kalebo3_path_table[vars->route[1]];
+            vars->path = (LevelPath *)kalebo3_paths[vars->route[1]];
             vars->end_stop = TAXI_STOP_HELPDESK;
             break;
         case TAXI_STOP_SHIP:
-            vars->path = (LevelPath *)kalebo3_path_table[vars->route[3]];
+            vars->path = (LevelPath *)kalebo3_paths[vars->route[3]];
             vars->end_stop = TAXI_STOP_LOBBY;
             break;
     }
@@ -3399,7 +3397,7 @@ void move_hidden_taxi_to_free_stop_l16(Moby *moby) {
     Moby *other = find_taxi_at_stop(moby, vars->end_stop);
     if (other != 0) {
         int offset = vars->stop[vars->start_stop] * sizeof(LevelCuboid);
-        char *cuboids = (char *)kalebo3_level_cuboids_m;
+        char *cuboids = (char *)kalebo3_cuboids_m;
         qcopy(&other->pos, &((LevelCuboid *)(offset + (int)cuboids))->pos);
         qcopy(&other->rot, &((LevelCuboid *)(offset + (int)cuboids))->rot);
         initialize_taxi_stop_state_l16(other);
@@ -3479,7 +3477,7 @@ void lay_taxi_barrier_path_l16(Moby *moby) {
     KaleboTaxiVars *vars = (KaleboTaxiVars *)moby->pvars;
     int barrier = vars->barrier_path;
     if (barrier != -1) {
-        LevelPath *path = (LevelPath *)kalebo3_path_table[barrier];
+        LevelPath *path = (LevelPath *)kalebo3_paths[barrier];
         if (path->count == 7) {
             int i;
             Hero *hero;
@@ -3556,10 +3554,10 @@ void grindrail_gate_update(Moby *moby) {
     }
 }
 
-extern float bounds_trigger_box[6];
-extern int l16_local_bounds_trigger_command_timeout_frames SDATA(l16_local_bounds_trigger_command_timeout_frames);
-extern int l16_local_bounds_trigger_dim_glow_color SDATA(l16_local_bounds_trigger_dim_glow_color);
-extern int l16_local_bounds_trigger_bright_glow_color SDATA(l16_local_bounds_trigger_bright_glow_color);
+extern float small_grindrail_gate_box[6];
+extern int small_grindrail_gate_wait_frames SDATA(small_grindrail_gate_wait_frames);
+extern int small_grindrail_gate_dim_glow_color SDATA(small_grindrail_gate_dim_glow_color);
+extern int small_grindrail_gate_bright_glow_color SDATA(small_grindrail_gate_bright_glow_color);
 
 /* The other gate over a grindrail (1441): a little smaller, else the same. */
 void small_grindrail_gate_update(Moby *moby) {
@@ -3570,9 +3568,8 @@ void small_grindrail_gate_update(Moby *moby) {
     float phase;
     int period = scale_ticks(30);
     phase = IntToFloat(kalebo3_frame_count % period) / IntToFloat(period);
-    moby->glow_color =
-        FastTweenColor_v(FastSin(phase * 6.28318f - 3.14159f) * 0.5f + 0.5f, l16_local_bounds_trigger_dim_glow_color,
-                         l16_local_bounds_trigger_bright_glow_color);
+    moby->glow_color = FastTweenColor_v(FastSin(phase * 6.28318f - 3.14159f) * 0.5f + 0.5f,
+                                        small_grindrail_gate_dim_glow_color, small_grindrail_gate_bright_glow_color);
     switch (moby->state) {
         case GRINDRAIL_GATE_STARTS:
             moby->state = GRINDRAIL_GATE_READY;
@@ -3585,11 +3582,11 @@ void small_grindrail_gate_update(Moby *moby) {
                 FastVecSub(offset, hero_pos, &moby->pos);
                 offset[3] = 0.0f;
                 transform_vector(offset, offset, matrix);
-                if (IN_GATE_BOX(offset, bounds_trigger_box)) {
+                if (IN_GATE_BOX(offset, small_grindrail_gate_box)) {
                     Moby_PlaySound(1, 0, (int)moby);
                     moby->command = 1;
                     moby->state = GRINDRAIL_GATE_ON;
-                    vars->timer = scale_ticks(l16_local_bounds_trigger_command_timeout_frames);
+                    vars->timer = scale_ticks(small_grindrail_gate_wait_frames);
                 }
             }
             break;
@@ -3717,10 +3714,10 @@ enum ChomperAnim { CHOMPER_ANIM_RUN = 0, CHOMPER_ANIM_BITE = 1, CHOMPER_ANIM_WAI
 extern void update_chomper_hit_reaction_and_target(Moby *);
 extern float move_chomper_toward_position(Moby *, void *);
 /* KEPT: the floats behind the ints; the order of the arguments decides the order of the code. */
-extern void collect_mobies_in_sphere_at_moby_point_v(void *, int, int, float, float, float, int, int,
-                                                     int) __asm__("func_L00_0025AA20");
+extern void hit_mobys_around_moby_point_v(void *, int, int, float, float, float, int, int,
+                                          int) __asm__("func_L00_0025AA20");
 /* The animations for SuckRecord.anims, 8 bytes or more. KEPT: a short, for the address from $gp. */
-extern short chomper_move_params;
+extern short kalebo3_chomper_suck_anims;
 
 /* Chomper: runs at the hero, a Decoy or a chicken that is in its area and within 16 of its home, and bites. */
 void chomper_update(Moby *moby) {
@@ -3740,7 +3737,7 @@ void chomper_update(Moby *moby) {
             vars->info.max_health = 1;
             vars->info.weight = 0;
             vars->info.health = 1.0f;
-            vars->suck.anims = (u8 *)&chomper_move_params;
+            vars->suck.anims = (u8 *)&kalebo3_chomper_suck_anims;
             if (rand() & 1) {
                 moby->flags |= MOBY_MIRRORED;
             }
@@ -3780,7 +3777,7 @@ void chomper_update(Moby *moby) {
                                    g_frame_time_sq * DEG(720), g_frame_time * DEG(720));
             if (moby_anim_passes_frame(moby, 13.0f)) {
                 /* Its jaws hurt within 0.333. */
-                collect_mobies_in_sphere_at_moby_point_v(moby, 0, HIT_HURTS_HERO, 0.333f, 1.0f, 1.0f, 0, 1, 0);
+                hit_mobys_around_moby_point_v(moby, 0, HIT_HURTS_HERO, 0.333f, 1.0f, 1.0f, 0, 1, 0);
             } else if ((moby->anim_flags & MOBY_ANIM_LOOPED) && fast_vec_dist(&moby->pos, &vars->lock.pos) > 1.5f) {
                 moby->state = CHOMPER_RUNS;
                 if (moby->next_seq != CHOMPER_ANIM_RUN) {
@@ -3858,7 +3855,7 @@ void update_chomper_hit_reaction_and_target(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     StepColorFade(moby, &vars->fade);
-    flags_or_entry = (int)&kalebo3_path_table[vars->path];
+    flags_or_entry = (int)&kalebo3_paths[vars->path];
     height_or_path = *(int *)flags_or_entry;
     if (FindNearestEligibleMoby_v(moby, &vars->lock, 16.0f, 0, 0, ((LevelPath *)height_or_path)->points,
                                   ((LevelPath *)height_or_path)->count) != LOCK_NONE) {

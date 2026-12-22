@@ -1,7 +1,8 @@
-/* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
-   the bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is
-   touched on the way, which would push them (assumed). Giant Clank is about six times as large as Ratchet. The body
-   of update_hero_collision_capsule_dimensions, for every level: see hero_features.h. */
+/* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at the
+   bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is nearer
+   than half the radius, so that it does not grow into the wall (assumed). Giant Clank is about 6.5 times as high as
+   Ratchet and 8 times as wide. The body of update_hero_collision_capsule_dimensions, for every level:
+   see hero_features.h. */
     f32 *capsule;
 
     switch (g_hero.vehicle_mode) {

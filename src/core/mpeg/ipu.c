@@ -12,7 +12,7 @@
  *
  * Two Sony libraries, built with Sony's 2.9-ee (Makefile.sn, EE29_CORE).
  * libipu: stopping and restarting the DMA of the IPU (the MPEG chip) without
- * losing data, and its set-up; used by libmpeg and the movie player.
+ * losing data, and its set-up; used by libmpeg.
  * From 0x12D2A0 libscf: the settings of the console: language, time zone,
  * summer time, and the clock in local time. Users in the game: InitOnce asks
  * for the language, the pause menu and system/memcard.c for the local time.
@@ -47,7 +47,7 @@ extern void set_d4_chcr(unsigned int);
 extern void set_d3_chcr(unsigned int);
 
 /* sceIpuStopDMA: stops both DMA channels of the IPU and keeps their registers in ENV, with the IPU's place in its input
-   (IPU_BP) and its control register. Waits in between until the IPU has taken what was on its way. */
+   (IPU_BP) and its control register. Waits in between until the DMA has emptied the IPU's output. */
 void sce_ipu_stop_dma(unsigned int *env) {
     set_d4_chcr(1);
     env[0] = HW_REG(DMA_TO_IPU_ADDRESS);
@@ -101,7 +101,7 @@ void sce_ipu_restart_dma(unsigned int *env) {
     set_d4_chcr(env[3] | 0x100);
 }
 
-/* sceIpuSync: waits until the IPU is idle (ARG0 = 0) or returns at once whether it is busy. */
+/* sceIpuSync: waits until the IPU is idle (IPU_SYNC_WAITS), or returns at once whether it is busy (IPU_SYNC_ASKS). */
 int sce_ipu_sync(int mode) {
     int ret = 0;
 
@@ -301,25 +301,25 @@ int scf_bcd_to_bin(int value) {
 extern int scf_bcd_to_bin(int);
 
 /* Turns the fields of a clock (seconds to year) from BCD into binary. */
-void decode_bcd_time_fields(unsigned char *p) {
-    p[7] = scf_bcd_to_bin(p[7]);
-    p[6] = scf_bcd_to_bin(p[6]);
-    p[5] = scf_bcd_to_bin(p[5]);
-    p[3] = scf_bcd_to_bin(p[3]);
-    p[2] = scf_bcd_to_bin(p[2]);
-    p[1] = scf_bcd_to_bin(p[1]);
+void decode_bcd_time_fields(unsigned char *clock) {
+    clock[7] = scf_bcd_to_bin(clock[7]);
+    clock[6] = scf_bcd_to_bin(clock[6]);
+    clock[5] = scf_bcd_to_bin(clock[5]);
+    clock[3] = scf_bcd_to_bin(clock[3]);
+    clock[2] = scf_bcd_to_bin(clock[2]);
+    clock[1] = scf_bcd_to_bin(clock[1]);
 }
 
 extern int scf_bin_to_bcd(int);
 
 /* Turns the fields of a clock from binary into BCD. */
-void encode_bcd_time_fields(unsigned char *p) {
-    p[7] = scf_bin_to_bcd(p[7]);
-    p[6] = scf_bin_to_bcd(p[6]);
-    p[5] = scf_bin_to_bcd(p[5]);
-    p[3] = scf_bin_to_bcd(p[3]);
-    p[2] = scf_bin_to_bcd(p[2]);
-    p[1] = scf_bin_to_bcd(p[1]);
+void encode_bcd_time_fields(unsigned char *clock) {
+    clock[7] = scf_bin_to_bcd(clock[7]);
+    clock[6] = scf_bin_to_bcd(clock[6]);
+    clock[5] = scf_bin_to_bcd(clock[5]);
+    clock[3] = scf_bin_to_bcd(clock[3]);
+    clock[2] = scf_bin_to_bcd(clock[2]);
+    clock[1] = scf_bin_to_bcd(clock[1]);
 }
 
 typedef struct {
@@ -331,72 +331,72 @@ extern Cfg12 MonthLengths NOT_SDA;
  * One day later, for a clock in binary ([5] day, [6] month, [7] year), with the length of the month and leap years.
  * Year 99 becomes 0. The leap year test reads the year into an int, as in retail.
  */
-void scf_add_day(unsigned char *s) {
+void scf_add_day(unsigned char *clock) {
     Cfg12 days;
-    unsigned char m;
-    int y = s[7];
+    unsigned char month;
+    int year = clock[7];
 
     days = MonthLengths;
-    s[5] = s[5] + 1;
-    if ((y & 3) == 0) {
+    clock[5] = clock[5] + 1;
+    if ((year & 3) == 0) {
         days.b[1] = 29;
     }
-    if (s[5] > days.b[s[6] - 1]) {
-        s[5] = 1;
-        s[6] = s[6] + 1;
-        m = s[6];
-        if (m == 13) {
-            if (s[7] == 99) {
-                s[7] = 0;
+    if (clock[5] > days.b[clock[6] - 1]) {
+        clock[5] = 1;
+        clock[6] = clock[6] + 1;
+        month = clock[6];
+        if (month == 13) {
+            if (clock[7] == 99) {
+                clock[7] = 0;
             } else {
-                s[7] = s[7] + 1;
+                clock[7] = clock[7] + 1;
             }
-            s[6] = 1;
+            clock[6] = 1;
         }
     }
 }
 
 /* One day earlier; year 0 becomes 99. */
-void scf_sub_day(unsigned char *s) {
+void scf_sub_day(unsigned char *clock) {
     Cfg12 days;
-    int y = s[7];
+    int year = clock[7];
 
     days = MonthLengths;
-    s[5] = s[5] - 1;
-    if ((y & 3) == 0) {
+    clock[5] = clock[5] - 1;
+    if ((year & 3) == 0) {
         days.b[1] = 29;
     }
-    if (s[5] == 0) {
-        if (--s[6] == 0) {
-            if (s[7] == 0) {
-                s[7] = 99;
+    if (clock[5] == 0) {
+        if (--clock[6] == 0) {
+            if (clock[7] == 0) {
+                clock[7] = 99;
             } else {
-                s[7] = s[7] - 1;
+                clock[7] = clock[7] - 1;
             }
-            s[6] = 12;
+            clock[6] = 12;
         }
-        s[5] = days.b[s[6] - 1];
+        clock[5] = days.b[clock[6] - 1];
     }
 }
 
 /* One hour later; after 23 comes 0 of the next day. */
-void scf_add_hour(unsigned char *s) {
-    s[3] = s[3] + 1;
-    if (s[3] == 24) {
-        s[3] = 0;
-        scf_add_day(s);
+void scf_add_hour(unsigned char *clock) {
+    clock[3] = clock[3] + 1;
+    if (clock[3] == 24) {
+        clock[3] = 0;
+        scf_add_day(clock);
     }
 }
 
 /* One hour earlier; before 0 comes 23 of the day before. */
-void scf_sub_hour(unsigned char *s) {
-    unsigned char v = s[3];
-    if (v != 0) {
-        s[3] = v - 1;
+void scf_sub_hour(unsigned char *clock) {
+    unsigned char hour = clock[3];
+    if (hour != 0) {
+        clock[3] = hour - 1;
         return;
     }
-    s[3] = 0x17;
-    scf_sub_day(s);
+    clock[3] = 0x17;
+    scf_sub_day(clock);
 }
 
 /*
@@ -404,35 +404,35 @@ void scf_sub_hour(unsigned char *s) {
  * BUG: the first loop stops at 60 instead of 59. When local time is ahead of Japan's (Australia, or Japan's own zone
  * with summer time on), every whole hour comes out as minute 60 of the hour before.
  */
-void scf_adjust_clock_minutes(unsigned char *s, int diff) {
+void scf_adjust_clock_minutes(unsigned char *clock, int diff) {
     int min;
 
-    decode_bcd_time_fields(s);
-    min = s[2] + diff;
+    decode_bcd_time_fields(clock);
+    min = clock[2] + diff;
     if (min >= 0) {
         while (min > 60) {
             min -= 60;
-            scf_add_hour(s);
+            scf_add_hour(clock);
         }
     } else {
         while (min < 0) {
             min += 60;
-            scf_sub_hour(s);
+            scf_sub_hour(clock);
         }
     }
-    s[2] = min;
-    encode_bcd_time_fields(s);
+    clock[2] = min;
+    encode_bcd_time_fields(clock);
 }
 
 /*
  * sceScfGetLocalTimefromRTC: turns the console's clock, which runs in Japan's time (540 minutes from Greenwich), into
  * local time: time zone and summer time.
  */
-void sce_scf_get_local_time_from_rtc(unsigned char *s) {
+void sce_scf_get_local_time_from_rtc(unsigned char *clock) {
     int tz, st;
     tz = sce_scf_get_time_zone();
     st = sce_scf_get_summer_time();
-    scf_adjust_clock_minutes(s, tz - 540 + st * 60);
+    scf_adjust_clock_minutes(clock, tz - 540 + st * 60);
 }
 
 /* 8 bytes of post-endlabel nop padding in retail -- see FontPrint. */

@@ -14,14 +14,15 @@
 #include "game/math/fastfunc.h"
 #include "overlays/l14_oltanis/wind_lightning_and_taxi.h"
 #include "pvars/rail_electricity.h"
+#include "overlays/shared/draw_lists.h"
 
 #define ARC_POINTS RAIL_ELECTRICITY_ARC_POINTS
 #define COIL_MOVING_POINTS (RAIL_ELECTRICITY_COIL_POINTS - 1) /* KEPT: the last of the 20 stays where it is */
 
 /* Puts the points of the two bands where they are in this frame, with some chance in it, and lets them be drawn. The
-   wide band (arc) swings up and down by 0.1 m; the points of its second half mirror the first, but its two ends stay at
-   0. The thin one (coil) winds around it: 57 degrees further at each point, and 12 degrees further in how wide it is
-   there. */
+   brighter band (arc) swings up and down by 0.1 m; the points of its second half mirror the first, but its two ends
+   stay at 0. The fainter one (coil) winds around it: 57 degrees further at each point, and 12 degrees further in how
+   far from it it is there. */
 void move_rail_electricity(Moby *moby) {
     RailElectricityVars *vars = (RailElectricityVars *)moby->pvars;
     Vec4f *point;
@@ -109,5 +110,5 @@ void move_rail_electricity(Moby *moby) {
         at = (RailElectricityVars *)&at->arc[1];
     }
 
-    AddDrawCallback((void (*)(struct Moby *))draw_rail_electricity, moby);
+    add_late_draw_callback((void (*)(struct Moby *))draw_rail_electricity, moby);
 }

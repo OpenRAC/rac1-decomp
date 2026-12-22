@@ -76,14 +76,14 @@ void l15_update_hero_in_vehicle_mode(void) {
 #include "overlays/shared/hero_features.h"
 #define apply_hero_ground_effects l15_apply_hero_ground_effects
 #define hero_joint_eases quartu_hero_joint_eases
-#define hero_update_transitions HeroL15_UpdateStateTransitions
-#define level_frame_counter quartu_frame_count
+#define hero_update_transitions l15_hero_update_transitions
+#define level_frame_count quartu_frame_count
 #include "overlays/shared/hero_vehicle_frame.inc"
 #undef HERO_LEVEL
 #undef apply_hero_ground_effects
 #undef hero_joint_eases
 #undef hero_update_transitions
-#undef level_frame_counter
+#undef level_frame_count
 }
 
 /* Gives the item in the hand its shine when it is a gold weapon. */
@@ -99,14 +99,14 @@ void update_enabled_item_tint_from_hero(void) {
 
 extern float g_frame_time MACRO_ADDR;
 
-extern char quartu_hero_bones_0_rot[];
+extern char quartu_hero_bob_attach_euler[];
 extern void bob_moby_v(char *, float *, float *, float, float) __asm__("func_L00_00263B78");
 /* Bobs the hero up and down on the hoverboard, while it is on the ground, and the board goes along. As
-   apply_hero_vertical_oscillation, but nothing happens while sinking here: that `if` is empty in the game too. */
+   apply_hero_vertical_oscillation, but without the part for freezing in ice water. */
 void l15_apply_hero_vertical_oscillation(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define hero_bob_attach_euler quartu_hero_bones_0_rot
+#define hero_bob_attach_euler quartu_hero_bob_attach_euler
 #include "overlays/shared/hero_bob.inc"
 #undef HERO_LEVEL
 #undef hero_bob_attach_euler
@@ -120,7 +120,7 @@ extern int quartu_game_mode MACRO_ADDR;
 void l15_exit_hero_vehicle_mode(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroQuartu_TrySetMoveState
+#define HeroEnterMoveState l15_HeroEnterMoveState
 #define level_game_mode quartu_game_mode
 #include "overlays/shared/hero_exit_vehicle.inc"
 #undef HERO_LEVEL
@@ -136,7 +136,8 @@ f32 ApproachValue_v(f32, f32, f32 *) __asm__("func_00214D28");
 
 /* Sets how large the hero's collision capsule should be, by body and by what they do, and eases to it: 0.2 lower at
    the bottom while falling, cut off at the top while crouching, without height while swimming. Not while a wall is
-   touched on the way, which would push them (assumed). Giant Clank is about six times as large as Ratchet.
+   nearer than half the radius, so that it does not grow into the wall (assumed). Giant Clank is about 6.5 times as
+   high as Ratchet and 8 times as wide.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/ui_help_001ff938.c, FUN_L15_00209450. */
 void l15_update_hero_collision_capsule_dimensions(void){
@@ -172,7 +173,7 @@ void l15_update_hero_ground_contact_and_surface_slopes(void) {
 #undef coll_hit_result
 }
 
-extern HeroFidgetTimer l15_idle_fidget_wait_timers[];
+extern HeroFidgetTimer quartu_idle_fidget_wait_timers[];
 extern u8 gHaveBoltGrabber NOT_SDA;
 
 extern void l15_exit_hero_vehicle_mode(void);
@@ -189,7 +190,7 @@ void l15_update_hero_timers_and_reach_state(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
 #define exit_hero_vehicle_mode l15_exit_hero_vehicle_mode
-#define hero_countdown_records l15_idle_fidget_wait_timers
+#define hero_countdown_records quartu_idle_fidget_wait_timers
 #include "overlays/shared/hero_timers.inc"
 #undef HERO_LEVEL
 #undef exit_hero_vehicle_mode
@@ -200,7 +201,7 @@ void l15_update_hero_timers_and_reach_state(void) {
 void l15_set_hero_idle_state_for_vehicle_mode(void) {
 #define HERO_LEVEL 15
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroQuartu_TrySetMoveState
+#define HeroEnterMoveState l15_HeroEnterMoveState
 #include "overlays/shared/hero_stand_still.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

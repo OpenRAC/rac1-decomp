@@ -31,6 +31,7 @@
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/ui/hud.h"
 #include "enums/hero_anim.h"
 #include "structs/hero_attack.h"
@@ -67,26 +68,27 @@ extern short aridia_hero_run_step_start_frames;
 extern short
     aridia_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey aridia_hero_state_d_jump_velocity_keys[];
-extern unsigned char aridia_hero_run_jump_land_anim_by_frame[];
+extern unsigned char aridia_hero_run_jump_anim_ids[];
 extern HeroAttack aridia_attack_records[];
-extern float hero_animation_blend_curve_samples[][25];
+extern float aridia_hero_anim_blend_curves[][25];
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int HeroL02_SetMoveState(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l02_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL02_SetMoveState
+#define HeroEnterMoveState l02_HeroEnterMoveState
 #define attack_records aridia_attack_records
 #define level_game_mode aridia_game_mode
-#define hero_anim_blend_curves hero_animation_blend_curve_samples
+#define hero_anim_blend_curves aridia_hero_anim_blend_curves
 #define hero_idle_sequence l01_hero_idle_sequence
-#define hero_run_jump_anim_ids aridia_hero_run_jump_land_anim_by_frame
+#define hero_run_jump_anim_ids aridia_hero_run_jump_anim_ids
 #define hero_run_step_start_frames aridia_hero_run_step_start_frames
 #define hero_state_d_jump_velocity_keys aridia_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys aridia_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer aridia_usage_event_timer
+#define look_stat_timer aridia_look_stat_timer
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -100,7 +102,7 @@ int HeroL02_SetMoveState(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
+#undef look_stat_timer
 #undef stick_target_v
 }
 
@@ -109,53 +111,53 @@ extern PadState g_controller_state;
 extern unsigned char item_available[];
 extern int gBolts MACRO_ADDR;
 extern int quick_swap_item MACRO_ADDR;
-extern float aridia_hero_fall_state_height MACRO_ADDR;
-extern int item_selector_hud_inhibit MACRO_ADDR;
-extern int l02_hero_run_start_frame MACRO_ADDR;
-extern int aridia_hero_double_tap_timer SDATA(aridia_hero_double_tap_timer);
+extern float aridia_death_height MACRO_ADDR;
+extern int aridia_shown_help_message MACRO_ADDR;
+extern int aridia_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int aridia_hero_hover_end_tap_timer SDATA(aridia_hero_hover_end_tap_timer);
 
-extern int aridia_hero_state_1e_clear_word;
+extern int aridia_render_setup_packet_default;
 extern struct HeroEase aridia_hero_joint_eases[];
-extern HeroIdleFidget l02_idle_fidget_records[];
+extern HeroIdleFidget aridia_idle_fidgets[];
 extern ItemDef aridia_item_defs[];
 extern HeroSpeedStep aridia_hero_speed_steps[];
 
-extern int HeroL02_SetMoveState(int a, int b);
+extern int l02_HeroEnterMoveState(int a, int b);
 
 extern float l02_predict_hero_trajectory_intercept_time(float a, float b, float c);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroL02_UpdateStateTransitions(void) {
+void l02_hero_update_transitions(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL02_SetMoveState
+#define HeroEnterMoveState l02_HeroEnterMoveState
 #define attack_records aridia_attack_records
-#define camera_yaw aridia_player_camera_yaw
-#define emit_hero_animation_voice_and_ground_particle l01_play_hero_footstep
+#define camera_yaw aridia_camera_yaw
+#define play_hero_footstep l01_play_hero_footstep
 #define hero_check_damage l02_hero_check_damage
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases aridia_hero_joint_eases
-#define hero_run_step_start_frames_1 l02_hero_run_start_frame
+#define hero_run_step_start_frames_1 aridia_hero_run_step_start_frames_1
 #define hero_speed_steps aridia_hero_speed_steps
-#define idle_fidgets l02_idle_fidget_records
+#define idle_fidgets aridia_idle_fidgets
 #define item_defs aridia_item_defs
-#define level_render_setup_packet_default aridia_hero_state_1e_clear_word
+#define level_render_setup_packet_default aridia_render_setup_packet_default
 #define predict_hero_trajectory_intercept_time l02_predict_hero_trajectory_intercept_time
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible item_selector_hud_inhibit
+#define shown_help_message aridia_shown_help_message
 #define update_hero_locomotion_state l01_update_hero_locomotion_state
 #define update_hero_target_speed_from_stick l02_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer aridia_hero_double_tap_timer
-#define veldin1_hero_fall_state_height aridia_hero_fall_state_height
+#define hero_hover_end_tap_timer aridia_hero_hover_end_tap_timer
+#define level_death_height aridia_death_height
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 #undef attack_records
 #undef camera_yaw
-#undef emit_hero_animation_voice_and_ground_particle
+#undef play_hero_footstep
 #undef hero_check_damage
 #undef hero_idle_sequence
 #undef hero_joint_eases
@@ -168,11 +170,11 @@ void HeroL02_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_locomotion_state
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 #undef stick_target_v
 }
 
@@ -196,8 +198,8 @@ f32 l02_predict_hero_trajectory_intercept_time(f32 a, f32 b, f32 c) {
 /* Put the hero in idle when nearly stopped, else in the stopping move state. */
 void enter_hero_idle_or_stop(void) {
     if (g_hero.motion.full_speed < g_frame_time * 2.7f) {
-        HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
+        l02_HeroEnterMoveState(HERO_STATE_IDLE, 1);
     } else {
-        HeroL02_SetMoveState(HERO_STATE_STOP, 1);
+        l02_HeroEnterMoveState(HERO_STATE_STOP, 1);
     }
 }

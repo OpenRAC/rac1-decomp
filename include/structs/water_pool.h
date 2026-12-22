@@ -30,7 +30,7 @@ enum PoolEdgeRow {
     POOL_ROWS = 23
 };
 
-/* One square of a pool with waves (water_patches). */
+/* One square of a pool with waves (level_pool_draw_tiles). */
 typedef struct PoolTile {
     f32 x, y; /* 0x00 */
     f32 z; /* 0x08 */

@@ -31,6 +31,7 @@
 #include "enums/hero_state.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/render/vuchain.h"
 #include "game/ui/hud.h"
 #include "overlays/l14_oltanis/hero_idle_animation.h"
@@ -63,14 +64,14 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float oltanis_hero_fall_state_height MACRO_ADDR;
+extern float oltanis_death_height MACRO_ADDR;
 extern int oltanis_shown_help_message MACRO_ADDR;
-extern int l14_hero_run_start_frame MACRO_ADDR;
-extern int oltanis_hero_double_tap_timer SDATA(oltanis_hero_double_tap_timer);
+extern int oltanis_hero_run_step_start_frames_1 MACRO_ADDR;
+extern int oltanis_hero_hover_end_tap_timer SDATA(oltanis_hero_hover_end_tap_timer);
 
-extern int oltanis_look_release_reset_word;
+extern int oltanis_render_setup_packet_default;
 extern struct HeroEase oltanis_hero_joint_eases[];
-extern HeroIdleFidget l14_idle_fidget_entries[];
+extern HeroIdleFidget oltanis_idle_fidgets[];
 extern ItemDef oltanis_item_defs[];
 extern HeroAttack oltanis_attack_records[];
 extern HeroSpeedStep oltanis_hero_speed_steps[];
@@ -80,28 +81,28 @@ extern void stick_target_v(int, float) __asm__("func_L00_00211F80");
 extern int truncate_float_to_s32(float);
 
 /* Looks whether the state the hero is in ends, and which one comes next. */
-void HeroOltanis_UpdateStateTransitions(void) {
+void l14_hero_update_transitions(void) {
 #define HERO_LEVEL 14
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL14
+#define HeroEnterMoveState l14_HeroEnterMoveState
 #define attack_records oltanis_attack_records
 #define camera_yaw oltanis_camera_yaw
 #define hero_check_damage l14_hero_check_damage
 #define hero_idle_sequence l12_hero_idle_sequence
 #define hero_joint_eases oltanis_hero_joint_eases
-#define hero_run_step_start_frames_1 l14_hero_run_start_frame
+#define hero_run_step_start_frames_1 oltanis_hero_run_step_start_frames_1
 #define hero_speed_steps oltanis_hero_speed_steps
-#define idle_fidgets l14_idle_fidget_entries
+#define idle_fidgets oltanis_idle_fidgets
 #define item_defs oltanis_item_defs
-#define level_render_setup_packet_default oltanis_look_release_reset_word
+#define level_render_setup_packet_default oltanis_render_setup_packet_default
 #define predict_hero_trajectory_intercept_time l06_predict_hero_trajectory_intercept_time
 #define probe_hero_ledge_edge l01_probe_hero_ledge_edge
 #define process_hero_equipped_item_input l02_process_hero_equipped_item_input
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define timed_hud_visible oltanis_shown_help_message
+#define shown_help_message oltanis_shown_help_message
 #define update_hero_target_speed_from_stick l02_update_hero_target_speed_from_stick
-#define veldin1_hero_double_tap_timer oltanis_hero_double_tap_timer
-#define veldin1_hero_fall_state_height oltanis_hero_fall_state_height
+#define hero_hover_end_tap_timer oltanis_hero_hover_end_tap_timer
+#define level_death_height oltanis_death_height
 #include "overlays/shared/hero_update_transitions.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -119,15 +120,16 @@ void HeroOltanis_UpdateStateTransitions(void) {
 #undef probe_hero_ledge_edge
 #undef process_hero_equipped_item_input
 #undef set_hero_idle_state_for_vehicle_mode
-#undef timed_hud_visible
+#undef shown_help_message
 #undef update_hero_target_speed_from_stick
-#undef veldin1_hero_double_tap_timer
-#undef veldin1_hero_fall_state_height
+#undef hero_hover_end_tap_timer
+#undef level_death_height
 }
 
 extern int depth_buffer_address MACRO_ADDR;
-/* Draw the Oltanis sky shells (rotating in level 14, static elsewhere) and restore GS test and Z. */
-void render_sky_shells_with_gif_paging(void) {
+/* Draws the sky of Oltanis: three shells; shell 1 turns twice as fast as shell 2. For another level number they
+   would stand still. Then it sets the depth and alpha tests for what comes after the sky. */
+void l14_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_OLTANIS) {
         SkyShellsRotatePair();

@@ -322,7 +322,7 @@ typedef struct BeamShotParticle {
     Vec4 vel; /* 0x30; w: the moby it does not hit */
 } BeamShotParticle;
 
-extern Vec4 collision_hit_point;
+extern Vec4 level_coll_hit_point;
 
 /* Type 49: a line that flies; in the frame where it hits something it ends there, and it is gone in the next.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
@@ -341,12 +341,12 @@ void update_beam_shot_particle(BeamShotParticle *part) {
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
     } else if (coll_line(back, front, COLL_BOTH_SIDES, vel->i[3], 0)) {
-        part->front.q = collision_hit_point.q;
+        part->front.q = level_coll_hit_point.q;
         part->timer = 0;
     }
 }
 
-extern float height_culled_particle_growth SDATA(height_culled_particle_growth);
+extern float chip_particle_growth SDATA(chip_particle_growth);
 extern float g_frame_time MACRO_ADDR;
 
 /* Type 50: a piece that flies and turns, and falls when its timer is over, until it is below its floor. The first of
@@ -359,7 +359,7 @@ void update_chip_particle(Particle *part) {
     FastVecAdd(&part->pos, &part->pos, data);
     part->spin += *(u8 *)&data->spin_speed;
     if (part->texture == *part_type_textures[PART_TYPE_CHIP]) {
-        part->size += height_culled_particle_growth * g_frame_time * PART_SIZE_ONE;
+        part->size += chip_particle_growth * g_frame_time * PART_SIZE_ONE;
     }
     if (part->pos.f[2] < data->floor_z) {
         KillPart(part);
@@ -368,7 +368,8 @@ void update_chip_particle(Particle *part) {
 
 extern float g_frame_time_sq MACRO_ADDR;
 
-/* Type 51: rises faster and faster, grows to 1 and loses 2 of 255 alpha each frame. */
+/* Type 51: its speed to the sides runs out and it comes to rise at 1.7 a second (at 60 Hz); it grows to 1 and loses 2
+   of 255 alpha each frame. */
 void update_puff_particle(char *m) {
     Particle *part = (Particle *)m;
     Vec4 unused;
@@ -419,7 +420,7 @@ typedef struct FlareData {
 #define FLARE_UPRIGHT 0
 #define FLARE_TURNED_45 1 /* else in a random way */
 
-#define FLARE_START 6 /* frames of its first part */
+#define FLARE_START 6 /* frames of its first part: the first one and 5 steps */
 
 /* Type 53: a light that flies at vel with a gravity, and goes from start_size to end_size. */
 unsigned char *spawn_flare_particle(float *pos, int life, int color, int mode, int spin_speed, float *vel,
@@ -518,11 +519,12 @@ void update_path_fire_particle(Particle *part) {
     PathFireData *data = (PathFireData *)part->data;
     Vec4 unused;
     Vec4 place;
-    float x, y;
+    int point;
+    float along;
     int count;
     unused = *pos;
     data->distance += data->speed;
-    path_sample_at_distance(data->path, &x, &y, pos, data->distance, data->spacing);
+    path_sample_at_distance(data->path, &point, &along, pos, data->distance, data->spacing);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
         return;
@@ -562,14 +564,14 @@ typedef struct JointTailParticle {
 
 #define TAIL_LENGTH 0.0625f
 
-JointTailParticle *create_joint_tail_part(s32) __asm__("func_00218928");
+JointTailParticle *create_part_v(s32) __asm__("func_00218928");
 
 /* Type 55: a short line that a joint of a moby drags behind it.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/rendering_002712b8.c, FUN_L00_002725d8. */
 JointTailParticle *spawn_joint_tail_particle(Moby *moby, u8 *joint, s32 color, s32 end_color, f32 width,
                                              f32 end_width) {
-    JointTailParticle *part = create_joint_tail_part(PART_TYPE_JOINT_TAIL);
+    JointTailParticle *part = create_part_v(PART_TYPE_JOINT_TAIL);
     end_color++;
     end_color--;
     if (part) {
@@ -593,8 +595,8 @@ JointTailParticle *spawn_joint_tail_particle(Moby *moby, u8 *joint, s32 color, s
     return part;
 }
 
-/* Type 55, a tail at a joint of a moby: the end follows the joint like a rope of TAIL_LENGTH, and the width
-   flickers. It goes when the moby is gone.
+/* Type 55, a tail at a joint of a moby: it points to where the joint was a frame ago, is at least about TAIL_LENGTH
+   long and longer when the joint is faster, and its width flickers. It goes when the moby is gone.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/rendering_002712b8.c, FUN_L00_002726d8. */
 void update_joint_tail_particle(JointTailParticle *part) {
     JointTailData *data = &part->data;
@@ -930,7 +932,7 @@ void update_fading_glow_particle(Particle *part) {
     part->color = FastTweenColor(clear_color, part->color, left / IntToFloat(part->timer));
 }
 
-extern float g_debug_camera[];
+extern float level_camera_pos[];
 
 #define GLOW_SIZE 159600.0f /* Particle.size that it goes to */
 
@@ -990,7 +992,7 @@ void update_animated_glow_on_joint_particle(Particle *part) {
     part->color = (part->color & PART_RGB) + (truncate_float_to_s32(data->alpha * 256.0f) << 24);
     data->to_camera += (1.0f - data->to_camera) * (frame_scale * 0.175f);
     moby_point_position(data->moby, data->joint, place);
-    FastVecSub(to_camera, g_debug_camera, place);
+    FastVecSub(to_camera, level_camera_pos, place);
     vec_scale_to_length(to_camera, to_camera, data->to_camera);
     FastVecAdd(&part->pos, place, to_camera);
 }
@@ -1091,9 +1093,9 @@ unsigned char *spawn_ember_particle(void *pos, void *vel, float size, int life, 
 
 extern unsigned char *spawn_ripple_particle(void *pos, int x, int color, float size, float w);
 
-/* Calls FastTweenColor. KEPT: the name of its symbol is that of another small function with the same code. */
+/* tween_color with its arguments in another order. */
 extern int blend_color(int end, int start, float start_part) __asm__("func_L00_00237B70");
-extern u32 floor_burst_bounce_chance SDATA(floor_burst_bounce_chance);
+extern u32 ember_bounce_chance SDATA(ember_bounce_chance);
 extern f32 g_frame_time MACRO_ADDR;
 extern s32 g_current_level_index MACRO_ADDR;
 
@@ -1117,7 +1119,7 @@ void update_ember_particle(Particle *part) {
     red = part->color & 0xFF;
     green = (part->color & 0xFF00) >> 8;
     blue = ((u32)part->color >> 16) & 0xFF;
-    if (!random_integer_below((floor_burst_bounce_chance)-1)) {
+    if (!random_integer_below((ember_bounce_chance)-1)) {
         part->pos.f[2] = data->floor_z;
         data->vel.f[0] *= random_float_between(1.0f, 3.5f);
         data->vel.f[1] *= random_float_between(1.0f, 3.5f);
@@ -1184,8 +1186,8 @@ void update_white_spark_particle(Particle *part) {
     FastVecAdd(&next, pos, data);
     if (data->vel[0] != 0.0f || data->vel[1] != 0.0f || data->vel[2] != 0.0f) {
         if (coll_line(&part->pos, &next, COLL_NO_SHAPES, part, 0)) {
-            part->pos = collision_hit_point;
-            clear_u64_value(data);
+            part->pos = level_coll_hit_point;
+            clear_vector(data);
             part->size += part->size;
         } else {
             part->pos = next;
@@ -1279,7 +1281,7 @@ void update_splat_particle(Particle *part) {
 }
 
 typedef struct OrbitTrailData {
-    f32 offset[3]; /* 0x00: of a tail piece: goes out from the moby with its number */
+    f32 offset[3]; /* 0x00: of a tail piece: times its number, its place from the moby */
     Moby *moby; /* 0x0C */
     f32 yaw; /* 0x10: of the orbit, around the x axis of the moby */
     f32 angle; /* 0x14: in the small circle around its place there */
@@ -1342,12 +1344,12 @@ unsigned char *spawn_orbit_trail_particle(float yaw, float angle, int moby, void
     return (unsigned char *)part;
 }
 
-extern int decrement_packed_countdown_q(void *, int) __asm__("func_L00_0025A468");
+extern int count_down_top_byte_q(void *, int) __asm__("func_L00_0025A468");
 extern char *spawn_orbit_trail_particle_r(float, void *, void *, float, int, int, int,
                                           void *) __asm__("func_L00_00275248");
 
 /* Type 67. The head goes around the x axis of the moby at 2.25 from its middle, and around that in a circle of 0.28; a
-   piece of the tail stays, or moves out when it has an offset. */
+   piece of the tail stays where it is, or, when it has a moby, at its offset from that. */
 void update_orbit_trail_particle(char *m) {
     OrbitTrailParticle *part = (OrbitTrailParticle *)m;
     OrbitTrailData *data = &part->data;
@@ -1357,7 +1359,7 @@ void update_orbit_trail_particle(char *m) {
     float zero;
     float yaw, turn, angle;
     if (data->kind == ORBIT_TAIL) {
-        if (decrement_packed_countdown_q(part->color, data->alpha_step)) {
+        if (count_down_top_byte_q(part->color, data->alpha_step)) {
             KillPart(m);
             return;
         }
@@ -1370,8 +1372,7 @@ void update_orbit_trail_particle(char *m) {
         FastVecAdd(part->pos, &data->moby->pos, work);
         return;
     }
-    if (FastDecTimer(&part->timer) ||
-        (part->timer < scale_ticks(10) && decrement_packed_countdown_q(part->color, 16))) {
+    if (FastDecTimer(&part->timer) || (part->timer < scale_ticks(10) && count_down_top_byte_q(part->color, 16))) {
         KillPart(m);
         return;
     }
@@ -1400,7 +1401,7 @@ void update_orbit_trail_particle(char *m) {
     work[5] = FastSin(data->angle) * 0.28f;
     work[6] = work[4];
     *(int *)&work[4] = 0;
-    clear_u64_value((work + 8));
+    clear_vector((work + 8));
     work[9] = data->yaw;
     euler_to_matrix((work + 12), (work + 8));
     transform_vector((work + 4), (work + 4), (work + 12));
@@ -1540,17 +1541,17 @@ void update_footprint_particle(Particle *part) {
         KillPart(part);
 }
 
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 
-/* Type 71: as type 2 (update_three_phase_particle), but near the hero it changes its colour and is pulled to a
-   place. */
+/* Type 71: as type 2 (update_three_phase_particle), but it keeps its size, its colour depends on how near the hero is,
+   and within 5 of them it is pulled to a place, if it has one. */
 void update_three_phase_pulled_particle(Particle *part) {
     float step[4] __attribute__((aligned(16)));
     float from[4] __attribute__((aligned(16)));
     float to[4] __attribute__((aligned(16)));
     PulledData *data = (PulledData *)part->data;
     float value;
-    if (level_frame_counter & 1)
+    if (level_frame_count & 1)
         (*(char *)&part->spin)++;
     value = fast_vec_dist(&part->pos, g_hero_body_center);
     if (value < 5.0f) {
@@ -1761,8 +1762,7 @@ void update_spark_on_moby_particle(Particle *part) {
         return;
     }
     part->spin = *(char *)&part->spin + 1;
-    /* KEPT: FastTweenColor by another name. */
-    part->color = call_through_wrapper((float)part->timer / IntToFloat(def->life), def->color_end, def->color_start);
+    part->color = tween_color((float)part->timer / IntToFloat(def->life), def->color_end, def->color_start);
     if (FastDecTimer(&part->timer)) {
         KillPart(part);
     }
@@ -1806,10 +1806,10 @@ void update_dust_particle(Particle *part) {
     }
 }
 
-extern void *timed_fade_particle_alpha_step SDATA(timed_fade_particle_alpha_step);
+extern void *timed_fading_particle_alpha_step SDATA(timed_fading_particle_alpha_step);
 /* Type 76: loses a fixed alpha each frame of its time. */
 void update_timed_fading_particle(Particle *part) {
-    count_down_top_byte(&part->color, timed_fade_particle_alpha_step);
+    count_down_top_byte(&part->color, timed_fading_particle_alpha_step);
     if (FastDecTimer(&part->timer) != 0) {
         KillPart(part);
     }
@@ -1888,7 +1888,7 @@ unsigned char *spawn_glow_around_moby_particle(void *pos, int life, int color, i
     return (unsigned char *)part;
 }
 
-extern float proximity_correction_length_gp SDATA(proximity_correction_length_gp);
+extern float glow_around_moby_circling_step SDATA(glow_around_moby_circling_step);
 
 /* Type 78: its size and alpha as in update_flare_particle.
    BUG: "near" is tested without the sign: a moby far away towards lower x and y also counts. */
@@ -1924,7 +1924,7 @@ void update_glow_around_moby_particle(char *m) {
         FastVecSub(to_moby, &((Moby *)data->moby)->pos, pos);
         if (to_moby[0] <= 2.0f && to_moby[1] <= 2.0f) {
             FastVecCross(around, to_moby, hero_gravity_dir);
-            vec_scale_to_length(around, around, proximity_correction_length_gp);
+            vec_scale_to_length(around, around, glow_around_moby_circling_step);
             FastVecAdd(pos, pos, around);
             if (to_moby[0] <= 0.5f && to_moby[1] <= 0.5f) {
                 vec_scale_to_length(vel, to_moby, 0.03f);

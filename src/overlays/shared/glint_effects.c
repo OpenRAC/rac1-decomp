@@ -5,8 +5,9 @@
 #include "include_asm.h"
 #include "asm_functions/executable.h"
 
-/* draw_world_quad(quad, matrix, mode): draws a WorldQuad (structs/world_quad.h). Its corners are places in the level,
-   or, with a matrix, places in that. */
+/* draw_world_quad(quad, matrix, mode): draws a WorldQuad (structs/world_quad.h), cut at the edges of the picture. Its
+   corners are places in the level, or, with a matrix, places in that. The third argument is never read: 0 and 1 do the
+   same. */
 ASM_FUNC("asm/overlays", func_L00_001FD1D8);
 /* These two are not functions: they are parts of the code above. */
 INCLUDE_ASM("asm/overlays", func_L00_001FD428);
@@ -17,8 +18,9 @@ INCLUDE_ASM("asm/overlays", func_L00_001FD6A8);
    texture and how it blends. */
 ASM_FUNC("asm/overlays", func_L00_001FDE48);
 
-/* prepare_textured_sphere_draws(): works out which spheres of the level (level_textured_spheres) the camera sees and
-   how strong each one is, for their drawing (assumed). */
+/* prepare_textured_sphere_draws(): for each of level_textured_spheres: writes to its alpha how strong it is, 0 to 255:
+   it fades out over 16 units beyond its range, and 0 means that the camera does not see it. Bit 31 is set when it may
+   need to be cut. For those that are seen it queues the upload of the texture (64 at most) and writes tex0. */
 ASM_FUNC("asm/overlays", func_L00_001FE688);
 
 #define GLINTS 16
@@ -32,7 +34,7 @@ typedef struct Glint {
     short moby_index; /* 0x14 the moby that it is on */
     char pad16[2];
     float spin; /* 0x18 radians */
-    float size; /* 0x1C 1 is 32 pixels, near the camera */
+    float size; /* 0x1C 1 is 26 pixels from the middle to a corner at most, near the camera */
 } Glint;
 
 typedef unsigned int u128_pt __attribute__((mode(TI)));

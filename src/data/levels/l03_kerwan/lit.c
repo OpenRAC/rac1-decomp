@@ -35,35 +35,35 @@ u32 D_L03_0015F3E8[] DATA_SECTION(D_L03_0015F3E8) = {
 
 u32 kerwan_zero_vec[5] DATA_SECTION(D_L03_0015F660) = {0};
 
-float kerwan_help_message_selector[] DATA_SECTION(D_L03_0015F674) = {
+float kerwan_shown_help_message[] DATA_SECTION(D_L03_0015F674) = {
 #include "data_inc/l03/D_L03_0015F674.inc"
 };
 
-u32 big_head_cutscene_camera_pullback_l03[10] DATA_SECTION(D_L03_0015F680) = {0};
+u32 kerwan_big_head_cutscene_camera_pullback[10] DATA_SECTION(D_L03_0015F680) = {0};
 
 u32 kerwan_game_mode[2] DATA_SECTION(D_L03_0015F6A8) = {0};
 
 u32 kerwan_frame_count[26] DATA_SECTION(D_L03_0015F6B0) = {0};
 
-u32 kerwan_hero_fall_state_height[] DATA_SECTION(D_L03_0015F718) = {
+u32 kerwan_death_height[] DATA_SECTION(D_L03_0015F718) = {
 #include "data_inc/l03/D_L03_0015F718.inc"
 };
 
-float kerwan_hero_double_tap_timer[] DATA_SECTION(D_L03_0015F758) = {
+float kerwan_hero_hover_end_tap_timer[] DATA_SECTION(D_L03_0015F758) = {
 #include "data_inc/l03/D_L03_0015F758.inc"
 };
 
-u32 look_usage_timer DATA_SECTION(D_L03_0015F768) = 0;
+u32 kerwan_look_stat_timer DATA_SECTION(D_L03_0015F768) = 0;
 
-u32 look_usage_count[] DATA_SECTION(D_L03_0015F76C) = {
+u32 kerwan_look_stat_count[] DATA_SECTION(D_L03_0015F76C) = {
 #include "data_inc/l03/D_L03_0015F76C.inc"
 };
 
-u32 kerwan_hero_idle_anim_modes DATA_SECTION(D_L03_0015F7B8) =
+u32 kerwan_hero_run_step_start_frames DATA_SECTION(D_L03_0015F7B8) =
 #include "data_inc/l03/D_L03_0015F7B8.inc"
     ;
 
-u32 l03_hero_run_start_frame[] DATA_SECTION(D_L03_0015F7BC) = {
+u32 kerwan_hero_run_step_start_frames_1[] DATA_SECTION(D_L03_0015F7BC) = {
 #include "data_inc/l03/D_L03_0015F7BC.inc"
 };
 
@@ -71,13 +71,13 @@ u32 kerwan_hero_state_f_jump_velocity_keys[] DATA_SECTION(D_L03_0015F7C8) = {
 #include "data_inc/l03/D_L03_0015F7C8.inc"
 };
 
-u32 l03_splines DATA_SECTION(D_L03_0015F7EC) = 0;
+u32 kerwan_rails DATA_SECTION(D_L03_0015F7EC) = 0;
 
-u32 registered_path_count[] DATA_SECTION(D_L03_0015F7F0) = {
+u32 kerwan_rail_count[] DATA_SECTION(D_L03_0015F7F0) = {
 #include "data_inc/l03/D_L03_0015F7F0.inc"
 };
 
-u32 mission_collection_recording_filter[] DATA_SECTION(D_L03_0015FD08) = {
+u32 kerwan_mission_state_at_load[] DATA_SECTION(D_L03_0015FD08) = {
 #include "data_inc/l03/D_L03_0015FD08.inc"
 };
 
@@ -245,11 +245,11 @@ u32 D_L03_00160040[6] DATA_SECTION(D_L03_00160040) = {0};
 
 u32 kerwan_mobys[3] DATA_SECTION(D_L03_00160058) = {0};
 
-u32 kerwan_moby_list[] DATA_SECTION(D_L03_00160064) = {
+u32 kerwan_updated_mobys[] DATA_SECTION(D_L03_00160064) = {
 #include "data_inc/l03/D_L03_00160064.inc"
 };
 
-u32 l03_cuboids[] DATA_SECTION(D_L03_0016016C) = {
+u32 kerwan_cuboids[] DATA_SECTION(D_L03_0016016C) = {
 #include "data_inc/l03/D_L03_0016016C.inc"
 };
 
@@ -313,7 +313,7 @@ u32 D_L03_001607A0[] DATA_SECTION(D_L03_001607A0) = {
 #include "data_inc/l03/D_L03_001607A0.inc"
 };
 
-u32 last_ship_update_function[] DATA_SECTION(D_L03_001607F0) = {
+u32 kerwan_bomb_hit_skip_update_fn[] DATA_SECTION(D_L03_001607F0) = {
 #include "data_inc/l03/D_L03_001607F0.inc"
 };
 
@@ -519,9 +519,9 @@ u32 D_L03_00160F28[] DATA_SECTION(D_L03_00160F28) = {
 #include "data_inc/l03/D_L03_00160F28.inc"
 };
 
-u32 kerwan_water_patches[2] DATA_SECTION(D_L03_00161350) = {0};
+u32 kerwan_pool_draw_tiles[2] DATA_SECTION(D_L03_00161350) = {0};
 
-u32 kerwan_water_patch_count[] DATA_SECTION(D_L03_00161358) = {
+u32 kerwan_pool_draw_count[] DATA_SECTION(D_L03_00161358) = {
 #include "data_inc/l03/D_L03_00161358.inc"
 };
 
@@ -649,7 +649,7 @@ float kerwan_rail_taxi_turn_roll_factor[] DATA_SECTION(D_L03_00161B9C) = {
 #include "data_inc/l03/D_L03_00161B9C.inc"
 };
 
-float kerwan_rocket_trail_z_scale[] DATA_SECTION(D_L03_00161BA8) = {
+float kerwan_rocket_carry_z_scale[] DATA_SECTION(D_L03_00161BA8) = {
 #include "data_inc/l03/D_L03_00161BA8.inc"
 };
 
@@ -671,23 +671,23 @@ float shared_manipulator_attachment_scale[] DATA_SECTION(D_L03_00161C44) = {
 #include "data_inc/l03/D_L03_00161C44.inc"
 };
 
-float kerwan_moby_bob_height DATA_SECTION(D_L03_00161C58) =
+float kerwan_rail_lift_bob_height DATA_SECTION(D_L03_00161C58) =
 #include "data_inc/l03/D_L03_00161C58.inc"
     ;
 
-float kerwan_moby_bob_rate_deg DATA_SECTION(D_L03_00161C5C) =
+float kerwan_rail_lift_bob_rate_deg DATA_SECTION(D_L03_00161C5C) =
 #include "data_inc/l03/D_L03_00161C5C.inc"
     ;
 
-float kerwan_moby_sway_amplitude DATA_SECTION(D_L03_00161C60) =
+float kerwan_rail_lift_rock_amplitude DATA_SECTION(D_L03_00161C60) =
 #include "data_inc/l03/D_L03_00161C60.inc"
     ;
 
-float kerwan_moby_sway_rate_a_deg DATA_SECTION(D_L03_00161C64) =
+float kerwan_rail_lift_rock_rate_a_deg DATA_SECTION(D_L03_00161C64) =
 #include "data_inc/l03/D_L03_00161C64.inc"
     ;
 
-u32 kerwan_moby_sway_rate_b_deg[] DATA_SECTION(D_L03_00161C68) = {
+u32 kerwan_rail_lift_rock_rate_b_deg[] DATA_SECTION(D_L03_00161C68) = {
 #include "data_inc/l03/D_L03_00161C68.inc"
 };
 

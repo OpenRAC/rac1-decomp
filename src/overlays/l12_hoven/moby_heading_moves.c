@@ -67,13 +67,13 @@ void update_moby_bone_attachment(unsigned char *holder, unsigned char *held, int
     held_moby->flags |= (MOBY_NO_UPDATE | MOBY_NO_BOUNDS);
 }
 
-/* Writes into each point of a path how long the piece is that starts there. number: of l12_paths, -1 none. */
+/* Writes into each point of a path how long the piece is that starts there. number: of hoven_paths, -1 none. */
 void cache_consecutive_point_distances(int number) {
     LevelPath *path;
     int i;
     if (number == -1)
         return;
-    path = l12_paths[number];
+    path = hoven_paths[number];
     for (i = 0; i < path->count - 1; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
     }

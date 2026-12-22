@@ -14,7 +14,7 @@
         apply_hero_motion_and_resolve_collisions();
     }
     /* A wall ahead. */
-    if (level_frame_counter % 3 == 0) {
+    if (level_frame_count % 3 == 0) {
         g_hero.wall_probe_distance = 4.0f;
         g_hero.wall_is_crate = 0;
         g_hero.wall_is_moby = 0;
@@ -29,7 +29,7 @@
         }
     }
     /* An edge ahead, with a drop of 2 units or more under the feet: the ray starts 1 unit over them. */
-    if (level_frame_counter % 5 == 0) {
+    if (level_frame_count % 5 == 0) {
         g_hero.edge_ahead = 0;
         g_hero.edge_drop_depth = 0.0f;
         if (g_hero.grounded_frames) {

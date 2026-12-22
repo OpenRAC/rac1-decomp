@@ -31,7 +31,7 @@ u32 D_L16_0015F3E8[] DATA_SECTION(D_L16_0015F3E8) = {
 
 u32 kalebo3_zero_vec[5] DATA_SECTION(D_L16_0015F660) = {0};
 
-float kalebo3_help_message_selector[] DATA_SECTION(D_L16_0015F674) = {
+float kalebo3_shown_help_message[] DATA_SECTION(D_L16_0015F674) = {
 #include "data_inc/l16/D_L16_0015F674.inc"
 };
 
@@ -39,27 +39,27 @@ u32 kalebo3_game_mode[2] DATA_SECTION(D_L16_0015F6A8) = {0};
 
 u32 kalebo3_frame_count DATA_SECTION(D_L16_0015F6B0) = 0;
 
-u32 blarg_elite_commando_extra_glow_gate[25] DATA_SECTION(D_L16_0015F6B4) = {0};
+u32 kalebo3_cpu_frame_load[25] DATA_SECTION(D_L16_0015F6B4) = {0};
 
-u32 kalebo3_hero_fall_state_height[] DATA_SECTION(D_L16_0015F718) = {
+u32 kalebo3_death_height[] DATA_SECTION(D_L16_0015F718) = {
 #include "data_inc/l16/D_L16_0015F718.inc"
 };
 
-float kalebo3_hero_double_tap_timer[] DATA_SECTION(D_L16_0015F758) = {
+float kalebo3_hero_hover_end_tap_timer[] DATA_SECTION(D_L16_0015F758) = {
 #include "data_inc/l16/D_L16_0015F758.inc"
 };
 
 u32 kalebo3_look_stat_timer DATA_SECTION(D_L16_0015F768) = 0;
 
-u32 l16_recorded_look_usage_count[] DATA_SECTION(D_L16_0015F76C) = {
+u32 kalebo3_look_stat_count[] DATA_SECTION(D_L16_0015F76C) = {
 #include "data_inc/l16/D_L16_0015F76C.inc"
 };
 
-u32 kalebo3_hero_idle_anim_modes DATA_SECTION(D_L16_0015F7C8) =
+u32 kalebo3_hero_run_step_start_frames DATA_SECTION(D_L16_0015F7C8) =
 #include "data_inc/l16/D_L16_0015F7C8.inc"
     ;
 
-u32 run_animation_start_frame_after_landing[] DATA_SECTION(D_L16_0015F7CC) = {
+u32 kalebo3_hero_run_step_start_frames_1[] DATA_SECTION(D_L16_0015F7CC) = {
 #include "data_inc/l16/D_L16_0015F7CC.inc"
 };
 
@@ -225,13 +225,13 @@ u32 D_L16_00160040[] DATA_SECTION(D_L16_00160040) = {
 #include "data_inc/l16/D_L16_00160040.inc"
 };
 
-u32 kalebo3_moby_array[] DATA_SECTION(D_L16_00160098) = {
+u32 kalebo3_mobys[] DATA_SECTION(D_L16_00160098) = {
 #include "data_inc/l16/D_L16_00160098.inc"
 };
 
-u32 kalebo3_level_cuboids[4] DATA_SECTION(D_L16_001601AC) = {0};
+u32 kalebo3_cuboids[4] DATA_SECTION(D_L16_001601AC) = {0};
 
-u32 elevator_reference_transform_table[] DATA_SECTION(D_L16_001601BC) = {
+u32 kalebo3_cylinders[] DATA_SECTION(D_L16_001601BC) = {
 #include "data_inc/l16/D_L16_001601BC.inc"
 };
 
@@ -497,9 +497,9 @@ u32 D_L16_00160F68[] DATA_SECTION(D_L16_00160F68) = {
 #include "data_inc/l16/D_L16_00160F68.inc"
 };
 
-u32 kalebo3_water_patches[2] DATA_SECTION(D_L16_00161390) = {0};
+u32 kalebo3_pool_draw_tiles[2] DATA_SECTION(D_L16_00161390) = {0};
 
-u32 kalebo3_water_patch_count[] DATA_SECTION(D_L16_00161398) = {
+u32 kalebo3_pool_draw_count[] DATA_SECTION(D_L16_00161398) = {
 #include "data_inc/l16/D_L16_00161398.inc"
 };
 
@@ -511,25 +511,25 @@ u32 rocket_50_spawn_max_pitch_deg[] DATA_SECTION(D_L16_001614AC) = {
 #include "data_inc/l16/D_L16_001614AC.inc"
 };
 
-float reposition_effect_velocity_elevation_degrees DATA_SECTION(D_L16_001619A8) =
+float chicken_feather_launch_angle_degrees DATA_SECTION(D_L16_001619A8) =
 #include "data_inc/l16/D_L16_001619A8.inc"
     ;
 
-float reposition_effect_velocity_scale_range_start DATA_SECTION(D_L16_001619AC) =
+float chicken_feather_speed_min DATA_SECTION(D_L16_001619AC) =
 #include "data_inc/l16/D_L16_001619AC.inc"
     ;
 
-float reposition_effect_velocity_scale_range_end DATA_SECTION(D_L16_001619B0) =
+float chicken_feather_speed_max DATA_SECTION(D_L16_001619B0) =
 #include "data_inc/l16/D_L16_001619B0.inc"
     ;
 
-float reposition_effect_spawn_z_offset DATA_SECTION(D_L16_001619B4) =
+float chicken_feather_start_height DATA_SECTION(D_L16_001619B4) =
 #include "data_inc/l16/D_L16_001619B4.inc"
     ;
 
-u32 reposition_effect_radius_range_start DATA_SECTION(D_L16_001619B8) = 0;
+u32 chicken_feather_radius_min DATA_SECTION(D_L16_001619B8) = 0;
 
-u32 reposition_effect_radius_range_end[] DATA_SECTION(D_L16_001619BC) = {
+u32 chicken_feather_radius_max[] DATA_SECTION(D_L16_001619BC) = {
 #include "data_inc/l16/D_L16_001619BC.inc"
 };
 
@@ -595,31 +595,31 @@ float test_dummy_glow_pulse_color_end DATA_SECTION(D_L16_00161AA4) =
 #include "data_inc/l16/D_L16_00161AA4.inc"
     ;
 
-u32 linked_pair_ribbon_alpha_blend_a_selector DATA_SECTION(D_L16_00161AA8) = 0;
+u32 kalebo3_barrier_blend_a DATA_SECTION(D_L16_00161AA8) = 0;
 
-u32 linked_pair_ribbon_alpha_blend_b_selector DATA_SECTION(D_L16_00161AAC) =
+u32 kalebo3_barrier_blend_b DATA_SECTION(D_L16_00161AAC) =
 #include "data_inc/l16/D_L16_00161AAC.inc"
     ;
 
-u32 linked_pair_ribbon_alpha_blend_c_selector DATA_SECTION(D_L16_00161AB0) = 0;
+u32 kalebo3_barrier_blend_c DATA_SECTION(D_L16_00161AB0) = 0;
 
-u32 linked_pair_ribbon_alpha_blend_d_selector DATA_SECTION(D_L16_00161AB4) =
+u32 kalebo3_barrier_blend_d DATA_SECTION(D_L16_00161AB4) =
 #include "data_inc/l16/D_L16_00161AB4.inc"
     ;
 
-float linked_pair_ribbon_origin_z_offset DATA_SECTION(D_L16_00161AB8) =
+float kalebo3_barrier_origin_z_offset DATA_SECTION(D_L16_00161AB8) =
 #include "data_inc/l16/D_L16_00161AB8.inc"
     ;
 
-float linked_pair_ribbon_pass_z_step DATA_SECTION(D_L16_00161ABC) =
+float kalebo3_barrier_pass_z_step DATA_SECTION(D_L16_00161ABC) =
 #include "data_inc/l16/D_L16_00161ABC.inc"
     ;
 
-u32 linked_pair_ribbon_texture_id DATA_SECTION(D_L16_00161AC0) =
+u32 kalebo3_barrier_texture_id DATA_SECTION(D_L16_00161AC0) =
 #include "data_inc/l16/D_L16_00161AC0.inc"
     ;
 
-u32 linked_pair_ribbon_vertex_color DATA_SECTION(D_L16_00161AC4) =
+u32 kalebo3_barrier_vertex_color DATA_SECTION(D_L16_00161AC4) =
 #include "data_inc/l16/D_L16_00161AC4.inc"
     ;
 
@@ -643,7 +643,7 @@ u32 blarg_elite_commando_joint_sparks_enabled_gp DATA_SECTION(D_L16_00161B3C) =
 #include "data_inc/l16/D_L16_00161B3C.inc"
     ;
 
-float door_647_group_activation_value DATA_SECTION(D_L16_00161B40) =
+float door_647_open_distance DATA_SECTION(D_L16_00161B40) =
 #include "data_inc/l16/D_L16_00161B40.inc"
     ;
 
@@ -653,7 +653,7 @@ float test_dummy_door_height_offset DATA_SECTION(D_L16_00161B44) =
 
 u32 last_test_dummy_door_sound_request_frame DATA_SECTION(D_L16_00161B48) = 0;
 
-u32 triggered_scene_rotation_y[] DATA_SECTION(D_L16_00161B4C) = {
+u32 dummy_room_camera_pitch[] DATA_SECTION(D_L16_00161B4C) = {
 #include "data_inc/l16/D_L16_00161B4C.inc"
 };
 
@@ -665,7 +665,7 @@ float armed_transport_scale DATA_SECTION(D_L16_00161E38) =
 #include "data_inc/l16/D_L16_00161E38.inc"
     ;
 
-float armed_transport_spawn_direction_scale DATA_SECTION(D_L16_00161E3C) =
+float armed_transport_rocket_speed DATA_SECTION(D_L16_00161E3C) =
 #include "data_inc/l16/D_L16_00161E3C.inc"
     ;
 
@@ -709,15 +709,15 @@ u32 l16_grindrail_gate_glow_dim_color DATA_SECTION(D_L16_00161EA0) =
 #include "data_inc/l16/D_L16_00161EA0.inc"
     ;
 
-u32 l16_local_bounds_trigger_command_timeout_frames DATA_SECTION(D_L16_00161EA4) =
+u32 small_grindrail_gate_wait_frames DATA_SECTION(D_L16_00161EA4) =
 #include "data_inc/l16/D_L16_00161EA4.inc"
     ;
 
-u32 l16_local_bounds_trigger_dim_glow_color DATA_SECTION(D_L16_00161EA8) =
+u32 small_grindrail_gate_dim_glow_color DATA_SECTION(D_L16_00161EA8) =
 #include "data_inc/l16/D_L16_00161EA8.inc"
     ;
 
-u32 l16_local_bounds_trigger_bright_glow_color DATA_SECTION(D_L16_00161EAC) =
+u32 small_grindrail_gate_bright_glow_color DATA_SECTION(D_L16_00161EAC) =
 #include "data_inc/l16/D_L16_00161EAC.inc"
     ;
 
@@ -773,7 +773,7 @@ u32 grindrail_barrier_ring_quad_count[] DATA_SECTION(D_L16_00161F00) = {
 #include "data_inc/l16/D_L16_00161F00.inc"
 };
 
-u32 chomper_move_params[] DATA_SECTION(D_L16_00161F08) = {
+u32 kalebo3_chomper_suck_anims[] DATA_SECTION(D_L16_00161F08) = {
 #include "data_inc/l16/D_L16_00161F08.inc"
 };
 
@@ -793,63 +793,63 @@ float chomper_knockback_horizontal_speed[] DATA_SECTION(D_L16_00161F20) = {
 #include "data_inc/l16/D_L16_00161F20.inc"
 };
 
-float path_walker_gap_range_start DATA_SECTION(D_L16_00161F28) =
+float kalebo3_flying_car_gap_min DATA_SECTION(D_L16_00161F28) =
 #include "data_inc/l16/D_L16_00161F28.inc"
     ;
 
-float path_walker_gap_range_end DATA_SECTION(D_L16_00161F2C) =
+float kalebo3_flying_car_gap_max DATA_SECTION(D_L16_00161F2C) =
 #include "data_inc/l16/D_L16_00161F2C.inc"
     ;
 
-float path_walker_speed_range_start DATA_SECTION(D_L16_00161F30) =
+float kalebo3_flying_car_speed_min DATA_SECTION(D_L16_00161F30) =
 #include "data_inc/l16/D_L16_00161F30.inc"
     ;
 
-float path_walker_speed_range_end DATA_SECTION(D_L16_00161F34) =
+float kalebo3_flying_car_speed_max DATA_SECTION(D_L16_00161F34) =
 #include "data_inc/l16/D_L16_00161F34.inc"
     ;
 
-float path_walker_speed_approach_acceleration DATA_SECTION(D_L16_00161F38) =
+float kalebo3_flying_car_acceleration DATA_SECTION(D_L16_00161F38) =
 #include "data_inc/l16/D_L16_00161F38.inc"
     ;
 
-float path_walker_height_range_start DATA_SECTION(D_L16_00161F3C) =
+float kalebo3_flying_car_height_min DATA_SECTION(D_L16_00161F3C) =
 #include "data_inc/l16/D_L16_00161F3C.inc"
     ;
 
-float path_walker_height_range_end[] DATA_SECTION(D_L16_00161F40) = {
+float kalebo3_flying_car_height_max[] DATA_SECTION(D_L16_00161F40) = {
 #include "data_inc/l16/D_L16_00161F40.inc"
 };
 
-float path_walker_reposition_advance_rate DATA_SECTION(D_L16_00161F4C) =
+float kalebo3_flying_car_reposition_advance_rate DATA_SECTION(D_L16_00161F4C) =
 #include "data_inc/l16/D_L16_00161F4C.inc"
     ;
 
-char path_walker_draw_distance[4] DATA_SECTION(D_L16_00161F50) =
+char kalebo3_flying_car_draw_distance[4] DATA_SECTION(D_L16_00161F50) =
 #include "data_inc/l16/D_L16_00161F50.inc"
     ;
 
-float path_walker_initial_scale_multiplier DATA_SECTION(D_L16_00161F54) =
+float kalebo3_flying_car_scale DATA_SECTION(D_L16_00161F54) =
 #include "data_inc/l16/D_L16_00161F54.inc"
     ;
 
-u32 l16_path_walker_particle_initial_color DATA_SECTION(D_L16_00161F58) =
+u32 kalebo3_flying_car_trail_start_color DATA_SECTION(D_L16_00161F58) =
 #include "data_inc/l16/D_L16_00161F58.inc"
     ;
 
-u32 path_walker_particle_color_end DATA_SECTION(D_L16_00161F5C) =
+u32 kalebo3_flying_car_trail_end_color DATA_SECTION(D_L16_00161F5C) =
 #include "data_inc/l16/D_L16_00161F5C.inc"
     ;
 
-float path_walker_particle_movement_velocity_scale DATA_SECTION(D_L16_00161F60) =
+float kalebo3_flying_car_trail_speed_scale DATA_SECTION(D_L16_00161F60) =
 #include "data_inc/l16/D_L16_00161F60.inc"
     ;
 
-float path_walker_particle_random_velocity_scale DATA_SECTION(D_L16_00161F64) =
+float kalebo3_flying_car_trail_random_speed DATA_SECTION(D_L16_00161F64) =
 #include "data_inc/l16/D_L16_00161F64.inc"
     ;
 
-float path_walker_particle_target_scalar_scale DATA_SECTION(D_L16_00161F68) =
+float kalebo3_flying_car_trail_size DATA_SECTION(D_L16_00161F68) =
 #include "data_inc/l16/D_L16_00161F68.inc"
     ;
 
@@ -909,7 +909,7 @@ u32 reflection_mesh_trio_unused_pair_tables[] DATA_SECTION(D_L16_00161FD0) = {
 #include "data_inc/l16/D_L16_00161FD0.inc"
 };
 
-u32 reflection_mesh_trio_direction_tables[] DATA_SECTION(D_L16_00161FE0) = {
+u32 reflection_mesh_trio_normal_tables[] DATA_SECTION(D_L16_00161FE0) = {
 #include "data_inc/l16/D_L16_00161FE0.inc"
 };
 
@@ -929,7 +929,7 @@ u32 single_reflection_mesh_unused_pair_tables[] DATA_SECTION(D_L16_00162028) = {
 #include "data_inc/l16/D_L16_00162028.inc"
 };
 
-u32 single_reflection_mesh_direction_tables[] DATA_SECTION(D_L16_00162030) = {
+u32 single_reflection_mesh_normal_tables[] DATA_SECTION(D_L16_00162030) = {
 #include "data_inc/l16/D_L16_00162030.inc"
 };
 
@@ -951,7 +951,7 @@ u32 reflection_mesh_pair_unused_pair_tables[] DATA_SECTION(D_L16_00162060) = {
 #include "data_inc/l16/D_L16_00162060.inc"
 };
 
-u32 reflection_mesh_pair_direction_tables[] DATA_SECTION(D_L16_00162068) = {
+u32 reflection_mesh_pair_normal_tables[] DATA_SECTION(D_L16_00162068) = {
 #include "data_inc/l16/D_L16_00162068.inc"
 };
 
@@ -971,7 +971,7 @@ u32 reflection_mesh_batch_unused_pair_tables[] DATA_SECTION(D_L16_00162098) = {
 #include "data_inc/l16/D_L16_00162098.inc"
 };
 
-u32 reflection_mesh_batch_direction_tables[] DATA_SECTION(D_L16_001620A8) = {
+u32 reflection_mesh_batch_normal_tables[] DATA_SECTION(D_L16_001620A8) = {
 #include "data_inc/l16/D_L16_001620A8.inc"
 };
 

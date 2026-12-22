@@ -19,16 +19,16 @@
    The functions that end in _tail are not functions of their own: each is the second half of the one above it, where
    the level images have a symbol. The INCLUDE_ASM pieces are such second halves too.
 
-   menu_item_enabled_N is row N + 12 of gSpecialItems, which says what the player has done in the levels: it uncovers
+   special_item_... are rows of gSpecialItems, which says what the player has done in the levels: such a filter uncovers
    a part of the map that the hero could not get to before (assumed). */
 
 extern int hero_control_mode;
-extern unsigned char menu_item_enabled_2 NOT_SDA;
-extern unsigned char menu_item_enabled_41 NOT_SDA;
-extern unsigned char menu_item_enabled_68 NOT_SDA;
-extern unsigned char menu_item_enabled_74 NOT_SDA;
-extern unsigned char menu_item_enabled_75[];
-extern unsigned char menu_item_enabled_78[];
+extern unsigned char special_item_novalis_cave_open NOT_SDA;
+extern unsigned char special_item_batalia_pad_door_open NOT_SDA;
+extern unsigned char special_item_orxon_gate_open NOT_SDA;
+extern unsigned char special_item_pokitaru_bridge_built NOT_SDA;
+extern unsigned char special_item_pokitaru_sewer_door_0_open[];
+extern unsigned char special_item_pokitaru_curved_door_open[];
 extern int map_menu_filter_flag_6; /* MapState.filter_flags[6] */
 extern int map_menu_filter_flag_4; /* MapState.filter_flags[4] */
 extern Hero g_hero;
@@ -40,13 +40,13 @@ static inline unsigned char is_flag_set(unsigned char flag) {
     return 0;
 }
 
-/* Map filter: on the left half once flag 2 is set, or on the right half at a height of 58 to 86, but not while the
-   hero slides. */
+/* Map filter: on the left half once the cave is open (special item 14), or on the right half at a height of 58 to
+   86, but not while the hero slides. */
 int ovl_map_filter_l01_4(int px, int py, float x, float y, float z) {
     int sliding = hero_control_mode == HERO_MODE_SLIDE;
 
     if (px < 256) {
-        return is_flag_set(menu_item_enabled_2);
+        return is_flag_set(special_item_novalis_cave_open);
     }
     if (z >= 58.0f && z <= 86.0f) {
         if (sliding == 0)
@@ -87,7 +87,8 @@ int ovl_map_filter_l01_5_tail(float x, float y, float z) {
     return z >= 95.0f;
 }
 
-/* Map filter: two height bands, each with a flag of the map state that has to be set. */
+/* Map filter: the upper part at a height of 73.5 to 80 while flag 6 of the map state is set, the lower part at 51.5 to
+   54 while flag 4 is set. */
 int ovl_map_filter_l07_5(int px, int py, float x, float y, float z) {
     if (py < 157) {
         if (z < 73.5f || 80.0f < z || map_menu_filter_flag_6 == 0)
@@ -100,11 +101,12 @@ int ovl_map_filter_l07_5(int px, int py, float x, float y, float z) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_00249F40);
 
-/* Map filter: on the lower half while the hero rides a rail, or on the upper half once flag 41 is set. */
+/* Map filter: on the lower half while the hero rides a rail, or on the upper half once the door with
+   the Trespasser pad is open (special item 53). */
 int ovl_map_filter_l08_0(int px, int py) {
     if (py > 256)
         return hero_control_mode == HERO_MODE_GRIND;
-    return menu_item_enabled_41 != 0;
+    return special_item_batalia_pad_door_open != 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A12C);
 
@@ -128,7 +130,7 @@ int ovl_map_filter_l08_2(int px, int py, float x, float y, float z) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A1E4);
 
-/* Map filter (it would be ovl_map_filter_l08_3): height band 42-43 on the left part, else above 39. */
+/* Map filter: height band 42-43 on the left part, else above 39. */
 int ovl_map_filter_l08_3(int px, int py, float x, float y, float z) {
     if (px < 224)
         return z >= 42.0f && z <= 43.0f;
@@ -136,10 +138,10 @@ int ovl_map_filter_l08_3(int px, int py, float x, float y, float z) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A25C);
 
-/* Map filter: on the right part once flag 68 is set, else above 58.5. */
+/* Map filter: on the right part once the gate is open (special item 80), else above 58.5. */
 int ovl_map_filter_l10_0(int px, int py, float x, float y, float z) {
     if (px >= 190)
-        return menu_item_enabled_68 != 0;
+        return special_item_orxon_gate_open != 0;
     return z >= 58.5f;
 }
 
@@ -148,10 +150,10 @@ int ovl_map_filter_l10_0_tail(float x, float y, float z) {
     return z >= 58.5f;
 }
 
-/* Map filter: height band 232-235 plus flag 74 on the left part, else up to 180. */
+/* Map filter: height band 232-235 on the left part once the bridge is built (special item 86), else up to 180. */
 int ovl_map_filter_l11_0(int px, int py, float x, float y, float z) {
     if (px < 221)
-        return z >= 232.0f && z <= 235.0f && menu_item_enabled_74 != 0;
+        return z >= 232.0f && z <= 235.0f && special_item_pokitaru_bridge_built != 0;
     return z <= 180.0f;
 }
 
@@ -160,27 +162,29 @@ int ovl_map_filter_l11_0_tail(float x, float y, float z) {
     return z <= 180.0f;
 }
 
-/* Map filter: above 242 on the left part, else up to 180 plus flag 75. */
+/* Map filter: above 242 on the left part, else up to 180 once sewer door 0 is open (special item 87). */
 int ovl_map_filter_l11_1(int px, int py, float x, float y, float z) {
     if (px < 221)
         return z >= 242.0f;
-    return z <= 180.0f && menu_item_enabled_75[0] != 0;
+    return z <= 180.0f && special_item_pokitaru_sewer_door_0_open[0] != 0;
 }
 
 /* The end of ovl_map_filter_l11_1. */
 int ovl_map_filter_l11_1_tail(float x, float y, float z) {
-    return z <= 180.0f && menu_item_enabled_75[0] != 0;
+    return z <= 180.0f && special_item_pokitaru_sewer_door_0_open[0] != 0;
 }
 
-/* Map filter: height band 238-241 on the left part, else up to 180 plus flag 76. */
+/* Map filter: height band 238-241 on the left part, else up to 180 once sewer door 1 is open (special item
+   88). */
 int ovl_map_filter_l11_2(int px, int py, float x, float y, float z) {
     if (px < 221)
         return z >= 238.0f && z <= 241.0f;
-    return z <= 180.0f && menu_item_enabled_75[1] != 0;
+    return z <= 180.0f && special_item_pokitaru_sewer_door_0_open[1] != 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A4DC);
 
-/* Map filter: in the water above 200 on the left part, else height band 233-235 plus flag 78. */
+/* Map filter: in the water above 200 on the left part, else height band 233-235 once the curved door is
+   open (special item 90). */
 int ovl_map_filter_l11_3(int px, int py, float x, float y, float z) {
     int in_water = 0;
 
@@ -191,19 +195,20 @@ int ovl_map_filter_l11_3(int px, int py, float x, float y, float z) {
     if (px < 351) {
         return z >= 200.0f ? in_water : 0;
     }
-    return z >= 233.0f && z <= 235.0f && menu_item_enabled_78[0] != 0;
+    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open[0] != 0;
 }
 
 /* The end of ovl_map_filter_l11_3. */
 int ovl_map_filter_l11_3_tail(float x, float y, float z) {
-    return z >= 233.0f && z <= 235.0f && menu_item_enabled_78[0] != 0;
+    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open[0] != 0;
 }
 
-/* Map filter: height band 228-230 on the left part, else band 233-235 plus flag 79. */
+/* Map filter: height band 228-230 on the left part, else band 233-235 once the curved gate is open (special item
+   91). */
 int ovl_map_filter_l11_4(int px, int py, float x, float y, float z) {
     if (px < 351)
         return z >= 228.0f && z <= 230.0f;
-    return z >= 233.0f && z <= 235.0f && menu_item_enabled_78[1] != 0;
+    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open[1] != 0;
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024A60C);
 
@@ -268,12 +273,13 @@ int ensure_menu_cache_entry(int cell) {
 
 extern int g_current_level_index MACRO_ADDR;
 
-/* Sets the id of dialogue entry `index` of this level. */
-void store_current_level_table_value(int id, int index) {
+/* Notes a moby (its address) as the one of row `index` of global_map_points, counted from the first row of this
+   level. */
+void set_map_point_moby(int id, int index) {
     int level = g_current_level_index;
     if (level < LEVEL_COUNT) {
-        index += dialogue_entry_level_starts[level];
-        dialogue_entry_ids[index] = id;
+        index += level_point_starts[level];
+        level_point_mobys[index] = id;
     }
 }
 
@@ -385,7 +391,8 @@ void CardMenu_AdvanceOnCardStatus(void) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024B940);
 
-/* Asks to format the card. No goes back (or to the start of the game), yes formats it. */
+/* Asks to format the card. No goes back to the page for a card without format (at the start of the game: to the one for
+   then), yes formats it. */
 void card_menu_advance_on_ready_flags(void) {
     int flags;
     if (memory_card_status != MC_NO_FORMAT) {
@@ -427,7 +434,7 @@ void SetMenuStateFromCardStatus(void) {
 INCLUDE_ASM("asm/overlays", func_L00_0024BA60);
 
 /* The card is formatted: looks for a save file when the player wants to save or load. */
-void CardMenu_AdvanceOnSaveByte(void) {
+void card_menu_formatted_level(void) {
     if (memory_card_state.card[0].result != 0) {
         mode_freeze_state = CARD_MENU_START;
         return;
@@ -440,7 +447,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BA8C);
 
 /* Waits for the search: there is a save, there is none, or there is not even room for one. While
    the card code is busy, a check that a menu asked for turns into "there is another card". */
-void MarkSelectedCardSlot(void) {
+void card_menu_looking_level(void) {
     MemoryCardState *card = &memory_card_state;
 
     if (card->state > CARD_IDLE || card->job >= 0) {
@@ -471,7 +478,8 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BB5C);
 INCLUDE_ASM("asm/overlays", func_L00_0024BB90);
 INCLUDE_ASM("asm/overlays", func_L00_0024BB98);
 
-/* Asks to make a save file. No goes back (or to the start of the game), yes makes it. */
+/* Asks to make a save file. No goes back to the page for a card without a save (at the start of the game: to the one
+   for then), yes makes it. */
 void CardMenu_AdvanceOnFlags(void) {
     int flags;
 
@@ -521,7 +529,8 @@ void CardMenu_AdvanceOrAlternate(void) {
 }
 INCLUDE_ASM("asm/overlays", func_L00_0024BCF0);
 
-/* There is a save file on the card: waits until it is known to be of this game, or for something to go wrong. */
+/* There is a save file on the card: waits until the player has saved or loaded (save_requests), or for something to go
+   wrong. */
 void CardMenu_NextStateFromFlags(void) {
     if (mode_freeze_flags & CARD_FLAG_LOAD)
         mode_freeze_flags &= ~CARD_FLAG_LOAD;
@@ -542,7 +551,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024BD84);
 INCLUDE_ASM("asm/overlays", func_L00_0024BDB8);
 
 /* Waits for the automatic save. If it fails, there is a message, and the save is no longer known to be good. */
-void CardMenu_NextStateOnCounters(void) {
+void card_menu_auto_saving_level(void) {
     if (memory_card_state.state <= CARD_IDLE && memory_card_state.job < 0) {
         if (memory_card_state.error != 0) {
             memory_card_state.save_requests = 0;

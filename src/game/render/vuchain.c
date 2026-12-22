@@ -105,8 +105,9 @@ extern int vu1_chain_peak_bytes MACRO_ADDR;
 extern volatile int vif_chain_flags SDATA(vif_chain_flags);
 extern char vu1_chain_overflow_message[];
 
-/* Ends the packet and sends it. When it is too large nothing is sent, and the parts count as done. KEPT:
-   vif_chain_flags is volatile, so its store stays out of the delay slot. */
+/* Ends the packet and sends it. When it is too large nothing is sent, and the parts count as done.
+   BUG: it only looks at that when the packet is larger than all before it, so the next one of the same size is sent.
+   KEPT: vif_chain_flags is volatile, so its store stays out of the delay slot. */
 void VU1_sendChain(void) {
     int size;
     int is_too_large;
@@ -189,7 +190,7 @@ void vu1_add_vif_code(int code) {
     g_render_packet_cursor += 4;
 }
 
-/* The second and the fourth half word of a GIF tag: the last one, and one register in its list. */
+/* In the first and the second word of a GIF tag: the last one, and one register in its list. */
 #define GIF_LAST 0x8000
 #define GIF_ONE_REGISTER 0x10000000
 
@@ -274,8 +275,9 @@ void vu1_gs_regs_alt(void) {
 
 LINKER_REMNANT("asm/remnants/text", func_00234FA0);
 
-/* Sets the registers of the GS the way that texts and the HUD need. */
-void vu1_gs_regs_font(void) {
+/* Sends the registers of draw_environment (SetPalMode fills them): drawing goes to the whole screen again.
+   queue_strip_vu_state uses it. */
+void VU1_gsRegsDrawEnvironment(void) {
     g_render_packet_cursor[0] = DMA_REF(11);
     g_render_packet_cursor[1] = (int)draw_environment;
     g_render_packet_cursor[2] = 0;
@@ -323,7 +325,8 @@ void DMAC_VIF1_Disable(void) {
 }
 
 /* vif1_dma_interrupt_handler: the DMA to VU1 stopped at a tag: marks that part of the packet (enum ChainPart) as
-   done. A bus error goes to print_register_values_and_halt. */
+   done and starts the DMA again. At the end of the packet it marks all parts as done. A bus error has its own handler,
+   print_register_values_and_halt. */
 ASM_FUNC("asm/handwritten/text", func_00235118);
 
 /* The registers of the DMA channel to VU1. */

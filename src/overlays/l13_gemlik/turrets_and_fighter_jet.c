@@ -73,6 +73,7 @@
 #include "enums/occlusion.h"
 #include "pvars/gemlik.h"
 #include "pvars/spatial_trigger.h"
+#include "overlays/shared/frame_counts.h"
 
 extern Hero g_hero;
 
@@ -82,20 +83,20 @@ extern int pad_held;
 extern char voice_pool[];
 extern float g_frame_time MACRO_ADDR;
 extern int gemlik_frame_count MACRO_ADDR;
-extern Moby *gemlik_mobys MACRO_ADDR; /* level_mobys */
+extern Moby *gemlik_mobys MACRO_ADDR; /* umbris_mobys */
 extern char moby_volume_trigger_missing_volume_format[];
 
 /* ---- Volume trigger ---- */
 
-/* Volume trigger: switches mobys, and groups of mobys, when the hero comes into a cuboid and when he leaves it. -1 in
+/* Volume trigger: switches mobys, and groups of mobys, when the hero comes into a cuboid and when they leave it. -1 in
    a list or a state leaves that one out. The four of Gemlik only set their own state and command. Turning doors
    watch the state of two of them; nothing found reads the other two. */
 typedef struct VolumeTriggerVars {
     s32 cuboid; /* 0x00 -1: it deletes itself */
     s32 mobys[4]; /* 0x04 */
     s32 groups[4]; /* 0x14 */
-    s8 moby_states_in[4]; /* 0x24 Moby.state that they get when he comes in */
-    s8 moby_states_out[4]; /* 0x28 and when he leaves */
+    s8 moby_states_in[4]; /* 0x24 Moby.state that they get when they come in */
+    s8 moby_states_out[4]; /* 0x28 and when they leave */
     s8 group_states_in[4]; /* 0x2C */
     s8 group_states_out[4]; /* 0x30 */
     s8 own_state_in; /* 0x34 */
@@ -193,7 +194,7 @@ typedef struct LiftVars {
     f32 camera_blend; /* 0x70 0 to 1, from the camera of the game to the one of the ride */
     f32 camera_blend_speed; /* 0x74 */
     f32 pulse; /* 0x78 an angle, for the glow */
-    u8 hero_left; /* 0x7C since its last ride: only then it takes him again */
+    u8 hero_left; /* 0x7C since its last ride: only then it takes them again */
 } LiftVars;
 
 enum LiftState {
@@ -217,7 +218,7 @@ enum LiftState {
 #define HERO_ON_LIFT(hero, moby) ((hero)->ground_moby == (moby) && (hero)->air_frames.s == 0)
 
 /* Update of both kinds of lift. When the hero stands on its middle it takes the camera over in about a second
-   and goes to the other end. While it waits it glows in pulses. It comes without him when he stands on the
+   and goes to the other end. While it waits it glows in pulses. It comes without them when they stand on the
    other floor, 5 to 32 m away. */
 void gemlik_lift_update(Moby *moby) {
     LiftVars *vars = (LiftVars *)moby->pvars;
@@ -386,7 +387,7 @@ void get_lift_camera_pose(Moby *moby, Vec4 *pos, Vec4 *rot) {
     pos->f[1] = FastSin(side) * dist;
     pos->f[2] = height;
     FastVecAdd(pos, pos, &moby->pos);
-    clear_u64_value(rot);
+    clear_vector(rot);
     hero = &g_hero;
     rot->f[2] = fast_atan2(hero->motion.body_center.f[0] - pos->f[0], hero->motion.body_center.f[1] - pos->f[1]);
     *(int *)&rot->f[1] = 0;
@@ -625,10 +626,8 @@ Moby *spawn_blarg_gunner(Moby *turret) {
     return moby;
 }
 
-/* HitMessage.flags: a weapon of the hero or a blast (assumed) */
-
-/* Takes the hits of a gunner. The turret shields him: a hit from the front, up to 95 degrees off, does nothing. He
-   blinks red for a hit; when his health is gone he dies, and the turret explodes. */
+/* Takes the hits of a gunner. The turret shields him: a hit with HIT_STRONG from the front, up to 95
+   degrees off, does nothing. He blinks red for a hit; when his health is gone he dies, and the turret explodes. */
 void process_blarg_gunner_hits(Moby *moby, BlargGunnerVars *vars) {
     MobyTargetInfo *info = &vars->info;
     HitMessage *hit;
@@ -882,11 +881,11 @@ void update_robosquawker_ground_height(Moby *moby, RobosquawkerVars *vars) {
 }
 
 extern void InitKnockback_v(float, void *, void *, int, int, int) __asm__("func_L00_0025D5B0");
-extern int move_4318_v(void *, void *, float, float, float, int) __asm__("func_L00_00259868");
+extern int MoveMobyWithCollision_v(void *, void *, float, float, float, int) __asm__("func_L00_00259868");
 
 extern int gemlik_game_mode MACRO_ADDR;
 extern int robosquawker_explosion_slots[] MACRO_ADDR;
-extern Moby *level13_moby_list_head MACRO_ADDR;
+extern Moby *gemlik_updated_mobys MACRO_ADDR;
 /* Both say how long the frames take: 0 no longer than they should (assumed). */
 extern float gemlik_draw_frame_load MACRO_ADDR;
 extern float gemlik_cpu_frame_load MACRO_ADDR;
@@ -1086,7 +1085,7 @@ void robosquawker_update(Moby *moby) {
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 release_robosquawker_beam(vars);
                 moby->state = SQUAWKER_DROPS;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 moby->command = SQUAWKER_NO_COMMAND;
             } else if (vars->fly_path != -1) {
                 LevelPath *path;
@@ -1143,7 +1142,7 @@ void robosquawker_update(Moby *moby) {
             FastVecAdd(&way, &vars->info.velocity, &moby->pos);
             /* it stops at a wall, and looks for another place */
             if (coll_sphere(1.2f, &way, 0, moby) != 0) {
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
             } else {
@@ -1219,7 +1218,7 @@ void robosquawker_update(Moby *moby) {
                     release_robosquawker_beam(vars);
                     qzero(&vars->info.velocity);
                     moby->state = SQUAWKER_DROPS;
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     moby->command = SQUAWKER_NO_COMMAND;
                 }
             }
@@ -1231,10 +1230,10 @@ void robosquawker_update(Moby *moby) {
 
             ground = probe_ground_height(&moby->pos, COLL_SKIPS_GROUND | COLL_GROUND(GROUND_BURNING), 0.5f);
             ApproachValue(&vars->info.velocity.z, -(g_frame_time * 8.0f), g_frame_time_v[1] * 10.8f);
-            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             /* the animation starts 45 frames before it lands */
             if (moby->next_seq != SQUAWKER_ANIM_LAND &&
-                moby->pos.z - ground <= g_frame_time * 8.0f * scale_by_frame_scale_sq(45.0f) &&
+                moby->pos.z - ground <= g_frame_time * 8.0f * scale_frames(45.0f) &&
                 moby->next_seq != SQUAWKER_ANIM_LAND) {
                 MobyBlendAnimation(moby, SQUAWKER_ANIM_LAND, 0, scale_ticks(5));
             }
@@ -1242,7 +1241,7 @@ void robosquawker_update(Moby *moby) {
                 moby->pos.z = ground;
                 PICK_SIDE();
                 moby->state = SQUAWKER_CHASES;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 PLAY_ANIM(SQUAWKER_ANIM_RUN, 0, scale_ticks(3));
             }
             break;
@@ -1256,13 +1255,13 @@ void robosquawker_update(Moby *moby) {
             } else {
                 ApproachValue(&vars->info.velocity.z, g_frame_time, g_frame_time_v[1] * 10.8f);
             }
-            move_4318_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
+            MoveMobyWithCollision_v(moby, &vars->info.velocity, 0.6f, 0.5f, 0.0f, 0);
             moby->anim_speed = 6.0f - (moby->pos.z - ground) / 6.0f * 5.0f;
             if (ground + 6.0f <= moby->pos.z) {
                 moby->pos.z = ground + 6.0f;
                 PLAY_ANIM(SQUAWKER_ANIM_FLY, 0, scale_ticks(3));
                 moby->state = SQUAWKER_HOVERS;
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
             }
             update_robosquawker_beam(moby, vars);
             break;
@@ -1507,7 +1506,7 @@ void robosquawker_update(Moby *moby) {
 
             moby->flags &= ~MOBY_IS_TARGET;
             if (step_moby_motion(moby, &vars->knock) & (KNOCK_LOST | KNOCK_ANIM_ENDED)) {
-                clear_u64_value(&way);
+                clear_vector(&way);
                 ticks = (int)((float)scale_ticks(1) * 60.0f);
                 /* no more than three explosions in a second */
                 if (reserve_expired_frame_slot(robosquawker_explosion_slots, 3, ticks) >= 0) {
@@ -1551,7 +1550,7 @@ void robosquawker_update(Moby *moby) {
                     int anim;
 
                     anim = SQUAWKER_ANIM_LOOK;
-                    random_integer_below(4);
+                    random_integer_below(4); /* its number is not used */
                     if (random_integer_below(4) != 0) {
                         anim = SQUAWKER_ANIM_STAND;
                     }
@@ -1578,7 +1577,7 @@ void robosquawker_update(Moby *moby) {
             way.f[1] = FastSin(moby->rot.z) * (vars->speed * g_frame_time);
             way.f[2] = 0.0f;
             FastVecAdd(&place, &moby->pos, &way);
-            for (other = level13_moby_list_head; other != 0; other = other->next) {
+            for (other = gemlik_updated_mobys; other != 0; other = other->next) {
                 if (other == moby) {
                     continue;
                 }
@@ -1698,11 +1697,11 @@ void draw_target_mark(unsigned char red, unsigned char green, unsigned char blue
 typedef int u128 __attribute__((mode(TI)));
 
 /* Kinds of sparks: their colours, life and size */
-extern short l13_fighter_jet_first_spawn_particle_definition;
-extern short l13_fighter_jet_second_spawn_particle_definition;
-extern short l13_fighter_jet_third_spawn_particle_definition;
-extern short l13_fighter_jet_extra_offset_particle_definition;
-extern short l13_fighter_jet_extra_joint_particle_definition;
+extern short gemlik_jet_first_flame;
+extern short gemlik_jet_second_flame;
+extern short gemlik_jet_third_flame;
+extern short gemlik_jet_side_flame;
+extern short gemlik_jet_last_flame;
 
 #define EXHAUST_JOINT 1 /* and 2 */
 
@@ -1738,18 +1737,18 @@ void spawn_fighter_jet_joint_particles(Moby *moby, FighterJetVars *vars) {
         add_random_offset_to_vector_xyz(pos_1, vars->boost * 0.02f + 0.02f);
         add_random_offset_to_vector_xyz(pos_2, vars->boost * 0.02f + 0.02f);
         add_random_offset_to_vector_xyz(pos_3, vars->boost * 0.01f + 0.02f);
-        EXHAUST_SPARK(pos_1, 2.0f, l13_fighter_jet_first_spawn_particle_definition);
-        EXHAUST_SPARK(pos_2, 3.0f, l13_fighter_jet_second_spawn_particle_definition);
-        EXHAUST_SPARK(pos_3, 4.0f, l13_fighter_jet_third_spawn_particle_definition);
+        EXHAUST_SPARK(pos_1, 2.0f, gemlik_jet_first_flame);
+        EXHAUST_SPARK(pos_2, 3.0f, gemlik_jet_second_flame);
+        EXHAUST_SPARK(pos_3, 4.0f, gemlik_jet_third_flame);
         if (vars->boost > 0.5f) {
             add_random_offset_to_vector_xyz(pos_1, vars->boost * 0.02f + 0.01f);
             add_random_offset_to_vector_xyz(pos_2, vars->boost * 0.02f + 0.01f);
             add_random_offset_to_vector_xyz(pos_3, vars->boost * 0.01f + 0.01f);
-            EXHAUST_SPARK(pos_1, 2.0f, l13_fighter_jet_first_spawn_particle_definition);
-            EXHAUST_SPARK(pos_2, 3.0f, l13_fighter_jet_second_spawn_particle_definition);
-            EXHAUST_SPARK(pos_3, 4.0f, l13_fighter_jet_third_spawn_particle_definition);
-            EXHAUST_SPARK(pos_1, 2.0f, l13_fighter_jet_extra_offset_particle_definition);
-            EXHAUST_SPARK(pos, 3.0f, l13_fighter_jet_extra_joint_particle_definition);
+            EXHAUST_SPARK(pos_1, 2.0f, gemlik_jet_first_flame);
+            EXHAUST_SPARK(pos_2, 3.0f, gemlik_jet_second_flame);
+            EXHAUST_SPARK(pos_3, 4.0f, gemlik_jet_third_flame);
+            EXHAUST_SPARK(pos_1, 2.0f, gemlik_jet_side_flame);
+            EXHAUST_SPARK(pos, 3.0f, gemlik_jet_last_flame);
         }
     }
 }
@@ -1798,7 +1797,7 @@ void draw_fighter_jet_radar_icon(float *camera_rot, char *camera_pos, Moby *moby
     }
 }
 
-extern float fighter_jet_target_selection_offset_vector[]; /* set to 1 along the picture (assumed) */
+extern float gemlik_camera_lateral_axis[]; /* set to 1 along the picture (assumed) */
 extern char fighter_jet_target_marker_vertices[];
 extern char gemlik_camera_matrix[]; /* CameraSystem.matrix */
 extern short l13_fighter_jet_offscreen_arrow_vertices;
@@ -1833,7 +1832,7 @@ int select_fighter_jet_target_and_draw_indicators(Moby *jet, FighterJetVars *var
     float arrow_angle, dist, yaw_error, pitch_error, error, wave;
     char *ring;
 
-    moby = level13_moby_list_head;
+    moby = gemlik_updated_mobys;
     target = 0;
     best = 0x7FFFFFFF;
     vars->targets_left = 0;
@@ -1852,8 +1851,8 @@ int select_fighter_jet_target_and_draw_indicators(Moby *jet, FighterJetVars *var
                 dy = -dy;
             }
             /* how big it is on the screen: from its middle to its edge, and 28 pixels more */
-            qcopy(above, fighter_jet_target_selection_offset_vector);
-            FastVecScale(above, fighter_jet_target_selection_offset_vector, moby->bsphere.w / 1280.0f);
+            qcopy(above, gemlik_camera_lateral_axis);
+            FastVecScale(above, gemlik_camera_lateral_axis, moby->bsphere.w / 1280.0f);
             FastVecAdd(above, above, &moby->pos);
             project_world_point_to_screen_pixels(above, &edge_x, &edge_y, 0);
             edge_x -= x_on_screen;
@@ -2064,8 +2063,8 @@ skip:
 
 extern long GetEffectTex_l(int) __asm__("func_001F4868");
 /* draw_target_mark */
-extern void append_four_quarter_turn_effect_quads_f(float, float, float, float, unsigned char, unsigned char,
-                                                    unsigned char, unsigned char) __asm__("func_L13_002B9590");
+extern void draw_target_mark_f(float, float, float, float, unsigned char, unsigned char, unsigned char,
+                               unsigned char) __asm__("func_L13_002B9590");
 
 extern char jet_hud_rocket_shape[];
 extern int jet_hud_palette_backup[];
@@ -2116,17 +2115,15 @@ void draw_fighter_jet_hud(Moby *moby) {
                 fade = 1.0f;
             }
             alpha = truncate_float_to_s32(fade * 96.0f);
-            append_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), size,
-                                                    normalize_angle(IntToFloat(gemlik_frame_count) / 30.0f), 0, 255, 0,
-                                                    alpha);
+            draw_target_mark_f(IntToFloat(screen_x), IntToFloat(screen_y), size,
+                               normalize_angle(IntToFloat(gemlik_frame_count) / 30.0f), 0, 255, 0, alpha);
             vars->locked_target = 0;
         } else {
             green = 255;
             if ((vars->target_timer / scale_ticks(20)) & 1) {
                 green = 0;
             }
-            append_four_quarter_turn_effect_quads_f(IntToFloat(screen_x), IntToFloat(screen_y), 1.0f, 0.0f, 255, green,
-                                                    0, 96);
+            draw_target_mark_f(IntToFloat(screen_x), IntToFloat(screen_y), 1.0f, 0.0f, 255, green, 0, 96);
             vars->locked_target = vars->target;
         }
     }
@@ -2264,7 +2261,7 @@ extern char fighter_jet_camera_mode_correction_message[];
 extern float gemlik_view_tan_half_fov;
 
 /* Spring, for an angle */
-extern float SpringAngle_v(float *, float *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v(float *, float *, int, float, float, float, float) __asm__("func_L00_0025CCF0");
 
 typedef float AlignedVec[4] __attribute__((aligned(16)));
 
@@ -2383,8 +2380,8 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
         }
         Spring(&vars->turn_x, &vars->turn_x_speed, stick_x, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_x);
         Spring(&vars->turn_y, &vars->turn_y_speed, stick_y, g_frame_scale_sq * 0.03f, g_frame_scale_sq, max_y);
-        SpringAngle_v(&vars->rot.x, &vars->roll_speed, 0, vars->turn_x, g_frame_scale_sq * 0.05f, g_frame_scale_sq,
-                      frame_scale);
+        spring_angle_v(&vars->rot.x, &vars->roll_speed, 0, vars->turn_x, g_frame_scale_sq * 0.05f, g_frame_scale_sq,
+                       frame_scale);
         vars->rot.y = FastSubRots(vars->rot.y, vars->turn_y * (frame_scale * JET_TURN_RATE));
         vars->rot.z = FastSubRots(vars->rot.z, vars->turn_x * (frame_scale * JET_TURN_RATE));
         if (vars->rot.y > JET_MAX_PITCH) {
@@ -2483,12 +2480,12 @@ void fly_fighter_jet_l13(Moby *moby, FighterJetVars *vars) {
         if (moby->state == JET_FADES_TO_FLIGHT) {
             qcopy(&vars->camera_rot.x, goal_rot);
         } else {
-            SpringAngle_v(&vars->camera_rot.x, &vars->camera_rot_speed.x, 0, goal_rot[0], g_frame_scale_sq * 0.15f,
-                          g_frame_scale_sq * 0.8f, frame_scale);
-            SpringAngle_v(&vars->camera_rot.y, &vars->camera_rot_speed.y, 0, goal_rot[1], g_frame_scale_sq * 0.15f,
-                          g_frame_scale_sq * 0.8f, frame_scale);
-            SpringAngle_v(&vars->camera_rot.z, &vars->camera_rot_speed.z, 0, goal_rot[2], g_frame_scale_sq * 0.15f,
-                          g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle_v(&vars->camera_rot.x, &vars->camera_rot_speed.x, 0, goal_rot[0], g_frame_scale_sq * 0.15f,
+                           g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle_v(&vars->camera_rot.y, &vars->camera_rot_speed.y, 0, goal_rot[1], g_frame_scale_sq * 0.15f,
+                           g_frame_scale_sq * 0.8f, frame_scale);
+            spring_angle_v(&vars->camera_rot.z, &vars->camera_rot_speed.z, 0, goal_rot[2], g_frame_scale_sq * 0.15f,
+                           g_frame_scale_sq * 0.8f, frame_scale);
         }
         camera_rot[0] = vars->camera_rot.x;
         camera_rot[2] = vars->camera_rot.z;
@@ -2554,8 +2551,8 @@ extern int g_current_level_index MACRO_ADDR;
 extern unsigned char help_stats_base[]; /* for VIA_BASE, as the next one */
 extern unsigned char pad_globals_base[];
 extern CameraSystem gemlik_camera; /* the camera of the level */
-extern LevelTextureRow l13_texture_descriptors[];
-extern unsigned int l13_texture_palette_data_base MACRO_ADDR;
+extern LevelTextureRow gemlik_effect_textures[];
+extern unsigned int gemlik_effect_texture_data_base MACRO_ADDR;
 /* Classes of the base on the ground, which do not run and are not drawn during the flight; the second list is doors
    and other things that only stop. */
 extern short classes_off_in_flight[];
@@ -2597,9 +2594,9 @@ extern int jet_hud_palette_ready SDATA(D_L13_00161454);
     }
 
 /* Update of the jet. The hero gets in with Triangle, or by going into its cuboid; then everything of the base is
-   switched off and the fight in the air starts. It does nothing while a camera shows the hero something else. When
-   no targets are left the mission is done and both stand on the ground again. When the jet is destroyed the hero
-   comes back at the last checkpoint, and it waits as before. The states are in enum FighterJetState
+   switched off and the fight in the air starts. It does nothing while a camera shows the hero something else. When no
+   targets are left the mission is done, the hero stands on the ground again and the jet is gone. When the jet is
+   destroyed the hero comes back at the last checkpoint, and it waits as before. The states are in enum FighterJetState
    (pvars/gemlik.h). */
 void JetFighterUpdateL13(Moby *moby) {
     FighterJetVars *vars;
@@ -2680,10 +2677,10 @@ void JetFighterUpdateL13(Moby *moby) {
             qcopy(&vars->start_pos, &moby->pos);
             /* the colours of the health bar, which is the first picture of the radar, and a copy of them */
             texture_index = vars->effect_texture;
-            texture_table = l13_texture_descriptors;
+            texture_table = gemlik_effect_textures;
             vars->fade = 0.0f;
             texture_index += RADAR_TEXTURE;
-            level_palettes = l13_texture_palette_data_base;
+            level_palettes = gemlik_effect_texture_data_base;
             is_saved = jet_hud_palette_ready;
             palette = (int *)(level_palettes + ((u16)texture_table[texture_index].palette_block << 4));
             jet_hud_palette = palette;
@@ -2719,7 +2716,7 @@ void JetFighterUpdateL13(Moby *moby) {
                 vars->fade = 0.99f;
                 gemlik_fade_level = 0.99f;
                 gets_in = 1;
-            } else if (jet_distance(moby, HERO->moby) < 2.0f
+            } else if (moby_bounds_distance(moby, HERO->moby) < 2.0f
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
                        /* later versions: not from another ride, with the Visibomb or in a disguise */
                        && HERO->state.current != HERO_STATE_RIDE && HERO->state.current != HERO_STATE_VISIBOMB &&

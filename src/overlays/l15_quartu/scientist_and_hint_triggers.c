@@ -60,6 +60,7 @@
 #include "pvars/ripple.h"
 #include "via_base.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
 extern Hero g_hero;
 extern char saved_mission_state[];
 
@@ -68,7 +69,7 @@ extern int truncate_float_to_s32(float);
 extern char gemlik_available[]; /* level_available from level 13 on */
 extern int quartu_mobys MACRO_ADDR;
 extern int quartu_game_mode MACRO_ADDR;
-extern char *quartu_moby_list MACRO_ADDR;
+extern char *quartu_updated_mobys MACRO_ADDR;
 extern LevelCuboid *quartu_cuboids MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
@@ -174,7 +175,7 @@ void ultramech_scientist_update(Moby *moby) {
             }
             moby->state = SCIENTIST_FIGHT;
             /* The other mobys of the talk mission go: the plasmabots, chompers and crates around the pad (data). */
-            other = (Moby *)quartu_moby_list;
+            other = (Moby *)quartu_updated_mobys;
             if (other == 0) {
                 break;
             }
@@ -217,7 +218,7 @@ void ultramech_scientist_update(Moby *moby) {
             moby->anim_speed = 0.0f;
             moby->state = SCIENTIST_TALKS;
             /* As in SCIENTIST_STARTS. */
-            other = (Moby *)quartu_moby_list;
+            other = (Moby *)quartu_updated_mobys;
             if (other == 0) {
                 break;
             }
@@ -380,7 +381,7 @@ void ultramech_scientist_update(Moby *moby) {
         }
         deg_to_rad = DEG(1);
         value = random_float_between(180.0f, 300.0f);
-        value = scale_by_frame_scale_sq(value);
+        value = scale_frames(value);
         vars->look_around_timer = truncate_float_to_s32(value);
         value = random_float_between(-90.0f, 90.0f);
         heading = FastAddRots(moby->rot.z, value * deg_to_rad);
@@ -457,7 +458,7 @@ typedef struct HelpHintVars {
     s32 sentrybot_cuboid; /* 0x54 */
 } HelpHintVars;
 
-#define HINT_CAN_SHOW (quartu_help_message_state.state == HELP_CLOSED && quartu_help_message_state.pending == -1)
+#define HINT_CAN_SHOW (quartu_help_popup_state.state == HELP_CLOSED && quartu_help_popup_state.pending == -1)
 
 /* Not shown yet: help_request also sets the sign bit. */
 #define HINT_IS_NEW(hint) (((MoveUsage *)VIA_BASE(help_records))[hint].level_mask >= 0)
@@ -468,9 +469,9 @@ typedef struct HelpHintVars {
 
 extern unsigned char gHaveHologuise[];
 extern int gameplay_event_frame_count MACRO_ADDR;
-extern int quartu_pending_help_flag MACRO_ADDR; /* an alarm went off */
+extern int quartu_mine_77_killed_hero MACRO_ADDR; /* a mine killed the hero here; count_hero_death sets it */
 extern int quartu_alarm_on MACRO_ADDR;
-extern HelpState quartu_help_message_state;
+extern HelpState quartu_help_popup_state;
 extern char help_stats_base[]; /* for VIA_BASE */
 extern MoveUsage help_records[];
 extern unsigned char gSpecialItems[];
@@ -497,7 +498,8 @@ void help_hints_update_l15(Moby *moby) {
                     field->state != MOBY_DELETED && field->state != FIELD_IS_OPEN &&
                     is_point_in_cuboid(&g_hero.motion.pos, vars->field_cuboid) != 0 && HERO_IS_ON_FOOT &&
                     HINT_CAN_SHOW) {
-                    /* Shown again after 18 seconds; standing there puts that off. */
+                    /* Shown again after 8 to 18 seconds at 60 Hz (last_time counts in tens); standing there puts that
+                       off. */
                     if (gHaveHologuise[0] == 0) {
                         int since, now;
                         now = scale_ticks(gameplay_event_frame_count);
@@ -541,10 +543,10 @@ void help_hints_update_l15(Moby *moby) {
                     }
                 }
             }
-            if (quartu_pending_help_flag != 0 && HINT_CAN_SHOW &&
+            if (quartu_mine_77_killed_hero != 0 && HINT_CAN_SHOW &&
                 ((MoveUsage *)VIA_BASE(help_records))[HELP_RECORD_SENTRY_BOT_ALARM].count == 0) {
                 help_request(HELP_SENTRY_BOT_ALARM, HELP_RECORD_SENTRY_BOT_ALARM);
-                quartu_pending_help_flag = 0;
+                quartu_mine_77_killed_hero = 0;
             }
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->sentrybot_cuboid) != 0 &&
                 g_hero.vehicle_mode == HERO_AS_HOLOGUISE && g_hero.glow_pulse_level == 0 && quartu_alarm_on == 0 &&
@@ -635,7 +637,7 @@ void help_hints_update_l15(Moby *moby) {
 
 enum InfobotSparksState { SPARKS_START = 0, SPARKS_RUN = 1 };
 
-extern CutsceneState g_mission; /* the scene that plays */
+extern CutsceneState quartu_cutscene_state; /* the scene that plays */
 
 /* Makes sparks around the Infobot in the scenes 1 to 4 and 6. Which of the actors is the Infobot differs from scene to
    scene, so the numbers are written here.
@@ -649,9 +651,10 @@ void infobot_sparks_update_l15(struct Moby *moby) {
             break;
         case SPARKS_RUN:
             if (quartu_game_mode == GAME_MODE_CUTSCENE) {
-                if (g_mission.scene == 1 || g_mission.scene == 2 || g_mission.scene == 3 || g_mission.scene == 4 ||
-                    g_mission.scene == 6) {
-                    int scene = g_mission.scene;
+                if (quartu_cutscene_state.scene == 1 || quartu_cutscene_state.scene == 2 ||
+                    quartu_cutscene_state.scene == 3 || quartu_cutscene_state.scene == 4 ||
+                    quartu_cutscene_state.scene == 6) {
+                    int scene = quartu_cutscene_state.scene;
                     int actor;
                     actor = 0;
                     if (scene == 1) {
@@ -661,7 +664,7 @@ void infobot_sparks_update_l15(struct Moby *moby) {
                     } else if (scene == 6) {
                         actor = 1;
                     }
-                    spawn_infobot_glow(g_mission.mobys[actor]);
+                    spawn_infobot_glow(quartu_cutscene_state.mobys[actor]);
                 }
             }
             break;
@@ -696,7 +699,7 @@ extern int scaled_ripple_alpha_1_fix SDATA(scaled_ripple_alpha_1_fix);
 extern int scaled_ripple_effect_texture_id SDATA(scaled_ripple_effect_texture_id);
 extern int scaled_ripple_vertex_alpha SDATA(scaled_ripple_vertex_alpha);
 extern float quartu_ripple_mesh_wavelength SDATA(quartu_ripple_mesh_wavelength);
-extern float scaled_ripple_phase_advance_divisor_gp SDATA(scaled_ripple_phase_advance_divisor_gp);
+extern float scaled_ripple_wave_seconds_gp SDATA(scaled_ripple_wave_seconds_gp);
 extern float quartu_ripple_mesh_wave_height SDATA(quartu_ripple_mesh_wave_height);
 extern float quartu_ripple_mesh_uv_scroll_rate SDATA(quartu_ripple_mesh_uv_scroll_rate);
 extern float quartu_ripple_vertex_scale SDATA(quartu_ripple_vertex_scale);
@@ -720,8 +723,8 @@ void draw_scaled_moby_radial_ripple_mesh(char *moby) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(scaled_ripple_phase_advance_divisor_gp) *
-                                               DEG_TO_RAD * g_frame_time);
+    vars->phase =
+        FastAddRots(vars->phase, 360.0f / scale_frames(scaled_ripple_wave_seconds_gp) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (scaled_ripple_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < SMALL_POINTS; i++) {
@@ -746,7 +749,7 @@ void draw_scaled_moby_radial_ripple_mesh(char *moby) {
             scaled_ripple_scrolled_uvs[uv_vertex_index][1] =
                 scaled_ripple_template_uvs[uv_vertex_index][1] + fast_fmod(scroll * uv_scroll_factors.f[j][1], 1.0f);
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (k = 0; k < 1; k++) {
             draw_env_overlay_mesh(scaled_ripple_vertex_counts[k], scaled_ripple_world_vertex_tables[k],
                                   scaled_ripple_colour_tables[k], (void *)scaled_ripple_scrolled_uv_tables[k], 1);
@@ -768,7 +771,7 @@ extern int ripple_88_alpha_1_fix SDATA(ripple_88_alpha_1_fix);
 extern int ripple_88_effect_texture_id SDATA(ripple_88_effect_texture_id);
 extern int ripple_88_vertex_alpha SDATA(ripple_88_vertex_alpha);
 extern float quartu_ripple88_wavelength SDATA(quartu_ripple88_wavelength);
-extern float ripple_88_phase_advance_divisor_gp SDATA(ripple_88_phase_advance_divisor_gp);
+extern float ripple_88_wave_seconds_gp SDATA(ripple_88_wave_seconds_gp);
 extern float quartu_ripple88_wave_height SDATA(quartu_ripple88_wave_height);
 extern float quartu_ripple88_uv_scroll_rate SDATA(quartu_ripple88_uv_scroll_rate);
 extern float quartu_ripple88_vertex_scale SDATA(quartu_ripple88_vertex_scale);
@@ -791,8 +794,8 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(Moby *moby) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(ripple_88_phase_advance_divisor_gp) *
-                                               DEG_TO_RAD * g_frame_time);
+    vars->phase =
+        FastAddRots(vars->phase, 360.0f / scale_frames(ripple_88_wave_seconds_gp) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_88_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < LARGE_POINTS; i++) {
@@ -817,7 +820,7 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(Moby *moby) {
             ripple_88_scrolled_uvs[uv_vertex_index][1] =
                 ripple_88_template_uvs[uv_vertex_index][1] + fast_fmod(scroll * uv_scroll_factors.f[j][1], 1.0f);
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (k = 0; k < 1; k++) {
             draw_env_overlay_mesh(ripple_88_vertex_counts[k], ripple_88_world_vertex_tables[k],
                                   ripple_88_colour_tables[k], (void *)ripple_88_scrolled_uv_tables[k], 1);
@@ -828,11 +831,11 @@ void draw_scaled_88_vertex_moby_radial_ripple_mesh(Moby *moby) {
 /* ---- The camera of the Codebot slot ---- */
 
 extern Camera *quartu_current_camera; /* the current camera */
-extern float codebot_slot_effect_spawn_gate MACRO_ADDR; /* what sets it is not known */
+extern float quartu_fade_level MACRO_ADDR; /* how black the screen is, 0 to 1 */
 extern char *quartu_camera_descriptors MACRO_ADDR; /* CameraDef for each camera of the level */
 
 /* Whether the slot effect of a Codebot may start. While the path camera (id 19) is the current one, it must have
-   finished, or be flying while codebot_slot_effect_spawn_gate is not 0. index is the row of that camera. Retail has
+   finished, or be flying while the screen is faded (not 0). index is the row of that camera. Retail has
    this function joined with func_L15_002F8D9C. */
 int can_spawn_codebot_slot_effect(int index) {
     Camera *current = quartu_current_camera;
@@ -847,7 +850,7 @@ int can_spawn_codebot_slot_effect(int index) {
     info = defs[index].info;
     camera = info->slot;
     run = &((PathCameraState *)camera->state_buf)->run;
-    if (run->stage == PATH_CAMERA_FLY && codebot_slot_effect_spawn_gate != 0.0f) {
+    if (run->stage == PATH_CAMERA_FLY && quartu_fade_level != 0.0f) {
         return 1;
     }
     return run->stage == PATH_CAMERA_DONE;
@@ -888,7 +891,7 @@ int is_hero_in_moby_follow_camera_region(char *camera) {
     return 0;
 }
 
-extern CameraFollow l15_camera_follow; /* l15_camera.follow */
+extern CameraFollow quartu_camera_follow; /* l15_camera.follow */
 extern CameraSystem l15_camera;
 
 /* Whether the view is on the target of a look camera: within b degrees up or down and a degrees sideways of it. An
@@ -899,7 +902,7 @@ int check_moby_target_angular_limits(char *camera, float a, float b) {
     float target_flat[4];
     float view_flat[4];
     LookCameraInfo *info;
-    CameraFollow *follow = &l15_camera_follow;
+    CameraFollow *follow = &quartu_camera_follow;
     CameraSystem *system;
     float target_up;
     float view_up;

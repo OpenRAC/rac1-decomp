@@ -225,7 +225,7 @@ void update_mode_freeze(void) {
                     break;
                 case CARD_MENU_HAS_SAVE:
                     g_game_mode = mode_freeze_info.mode_before;
-                    pause_current_action_list = mode_freeze_info.page;
+                    menu_system_next_page = mode_freeze_info.page;
                     break;
                 case CARD_MENU_NO_SAVE:
                     if (mode_freeze_flags & CARD_FLAG_SAVE) {

@@ -8,7 +8,7 @@
 enum KnockbackPhase { KNOCK_RISES = 0, KNOCK_FALLS = 1, KNOCK_ON_GROUND = 2 };
 
 /* Knockback.flags. Many set 0x1 and 0x8 too, which InitKnockback and step_moby_motion do not look at. */
-#define KNOCK_BLEND_SLOTS 0x2 /* as BLEND_WITH_SLOTS of blend_moby_animation_ex, when it starts */
+#define KNOCK_BLEND_SLOTS 0x2 /* the pose from which it starts keeps what the anim slots do; else it does not */
 #define KNOCK_NO_TURN 0x4 /* it does not turn to `yaw` */
 #define KNOCK_STAYS_ON_LEDGE 0x10 /* it does not fly over an edge */
 #define KNOCK_DEAD 0x20 /* it has no health left; on the ground it is KNOCK_LOST when it touches a moby */

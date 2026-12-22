@@ -37,6 +37,7 @@
 #include "pvars/eudora.h"
 #include "pvars/path_follower.h"
 #include "overlays/l04_eudora/walker_rig_gait.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/moby_ground_collision.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
 #include "overlays/shared/move_control_and_clear_path.h"
@@ -67,6 +68,10 @@
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
 
+/* The level has a twin of spawn_crate_debris for the Woodcut Bot. It does the same with numbers of its own, and the
+   project gives both one symbol. */
+#define spawn_woodcut_debris spawn_crate_debris
+
 extern void *libc_memset(void *, int, int);
 extern s32 truncate_float_to_s32(float);
 /* The same function with its arguments in another order: the order in which GCC 2.95 loads them depends on it. */
@@ -75,9 +80,9 @@ extern float SpringTurn_v(float angle, float goal, float *velocity, float accel,
 
 extern Hero g_hero;
 extern Moby *eudora_mobys MACRO_ADDR;
-extern Moby *eudora_moby_list MACRO_ADDR;
-extern LevelPath *l04_paths[];
-extern LevelCuboid *l04_cuboids MACRO_ADDR;
+extern Moby *eudora_updated_mobys MACRO_ADDR;
+extern LevelPath *eudora_paths[];
+extern LevelCuboid *eudora_cuboids MACRO_ADDR;
 extern CameraSystem eudora_camera;
 extern Vec4 eudora_camera_pos;
 extern int eudora_game_mode MACRO_ADDR;
@@ -139,8 +144,8 @@ typedef struct CargoShipVars {
     Manip rotor2; /* 0x1C0 joint 1 */
 } CargoShipVars;
 
-extern char eudora_snow_plow_no_path_msg[];
-extern s32 eudora_skill_snow_plow_hits MACRO_ADDR; /* how many of them were shot down */
+extern char cargo_ship_no_path_msg[];
+extern s32 eudora_ships_shot_down MACRO_ADDR; /* how many of them were shot down */
 extern u8 gSkillPoints[];
 #define SKILL_POINT_SHIPS 6 /* 10 ships shot down */
 #define SHIP_WORK_SPEED (g_frame_time * 3.0f)
@@ -172,12 +177,12 @@ void cargo_ship_update(Moby *moby) {
     if (state == PATH_FOLLOWER_STARTS) {
         if (walk->path_number != -1) {
             /* The path is a ring: when its last point is the same as its first one, that one goes. */
-            LevelPath *path = l04_paths[walk->path_number];
+            LevelPath *path = eudora_paths[walk->path_number];
             if (fast_vec_dist(path->points, (char *)path + (path->count << 4)) < 0.5f) {
                 --path->count;
             }
         } else {
-            STUB_printf(eudora_snow_plow_no_path_msg, moby->oclass,
+            STUB_printf(cargo_ship_no_path_msg, moby->oclass,
                         truncate_float_to_s32((float)((s32)((char *)moby - (char *)eudora_mobys) >> 8)));
         }
         moby->draw_dist = 127;
@@ -215,14 +220,14 @@ void cargo_ship_update(Moby *moby) {
                 break;
             }
             case SHIP_GOES_TO_TREE:
-                MobySpringTurn(moby, &vars->walk.ship.turn_velocity, l04_cuboids[vars->tree].rot.f[2],
+                MobySpringTurn(moby, &vars->walk.ship.turn_velocity, eudora_cuboids[vars->tree].rot.f[2],
                                g_frame_time_sq * DEG(60), g_frame_time_sq * DEG(180), g_frame_time * DEG(180));
-                if (vec_distance_xy(&moby->pos, &l04_cuboids[vars->tree].pos) < 1.0f &&
-                    FastDiffRots(moby->rot.z, l04_cuboids[vars->tree].rot.f[2]) < DEG(10)) {
+                if (vec_distance_xy(&moby->pos, &eudora_cuboids[vars->tree].pos) < 1.0f &&
+                    FastDiffRots(moby->rot.z, eudora_cuboids[vars->tree].rot.f[2]) < DEG(10)) {
                     vars->phase = SHIP_SAWS;
                     vars->phase_timer = scale_ticks(300);
                 }
-                FastVecSub(&way, &l04_cuboids[vars->tree].pos, &moby->pos);
+                FastVecSub(&way, &eudora_cuboids[vars->tree].pos, &moby->pos);
                 vec_scale_to_length(&way, &way, SHIP_WORK_SPEED);
                 FastVecAdd(&moby->pos, &moby->pos, &way);
                 break;
@@ -330,9 +335,9 @@ void cargo_ship_update(Moby *moby) {
         }
     }
     if (MobyGetHitMessage(moby, HIT_FROM_MOBY | HIT_ELECTRIC, 0)) {
-        if (++eudora_skill_snow_plow_hits >= 10 && gSkillPoints[SKILL_POINT_SHIPS] == 0) {
+        if (++eudora_ships_shot_down >= 10 && gSkillPoints[SKILL_POINT_SHIPS] == 0) {
             gSkillPoints[SKILL_POINT_SHIPS] = 1;
-            allocate_voice_for_bank_entry(1, 0, 0);
+            Moby_PlayCommonSound(1, 0, 0);
             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
         }
         switch (moby->oclass) {
@@ -343,7 +348,7 @@ void cargo_ship_update(Moby *moby) {
                     blast.flags = HIT_FROM_BLAST;
                     blast.damage = 1;
                     blast.source = moby;
-                    clear_u64_value(&blast.push);
+                    clear_vector(&blast.push);
                     blast.has_push = 0;
                     coll_sphere_mobys(4.0f, &moby->pos, COLL_BOTH_SIDES, moby, &blast);
                 }
@@ -361,7 +366,7 @@ void cargo_ship_update(Moby *moby) {
                     float velocity[4] __attribute__((aligned(16)));
                     way.q = 0;
                     way.f[2] = 0.75f;
-                    clear_u64_value(velocity);
+                    clear_vector(velocity);
                     FastVecAdd(&way, &way, &moby->pos);
                     spawn_explosion(moby, velocity, &way, 0.0f, 0.0f, 10, 3, 4, 2, 1, 100000, 3, -1, 15, 1, 1, -1, 0);
                     if (moby->oclass == MOBY_CLASS_LOG_SHIP_CARRIER || moby->oclass == MOBY_CLASS_LOG_SHIP_END) {
@@ -380,7 +385,7 @@ void cargo_ship_update(Moby *moby) {
                     ShipOffset up = {0.0f, 0.0f, 0.75f};
                     float velocity[4] __attribute__((aligned(16)));
                     HitInfo blast;
-                    clear_u64_value(velocity);
+                    clear_vector(velocity);
                     moby_point_position(moby, 0, &way);
                     FastVecAdd(&way, &way, up);
                     spawn_small_explosion(moby, &way, -1, 1.0f, 13.0f);
@@ -393,7 +398,7 @@ void cargo_ship_update(Moby *moby) {
                     blast.flags = HIT_FROM_BLAST;
                     blast.damage = 2;
                     blast.source = moby;
-                    clear_u64_value(&blast.push);
+                    clear_vector(&blast.push);
                     blast.has_push = 0;
                     coll_sphere_mobys(6.0f, &moby->pos, COLL_BOTH_SIDES, moby, &blast);
                     vars->gone_timer = scale_ticks(600);
@@ -630,7 +635,7 @@ typedef struct WoodcutJumpAngles {
     f32 angle[5];
 } WoodcutJumpAngles;
 extern WoodcutSawJoints eudora_woodcut_bot_joints; /* along the saw */
-extern WoodcutJumpAngles eudora_woodcut_bot_angles; /* 30, 45, 15, 61 and 0 degrees */
+extern WoodcutJumpAngles eudora_woodcut_bot_angles; /* 30, 45, 15, 60 and 0 degrees */
 
 /* coll_sphere_mobys with its arguments in another order, see SpringTurn_v. */
 extern void coll_sphere_mobys_v(void *pos, float radius, int flags, Moby *moby,
@@ -640,7 +645,7 @@ extern void coll_sphere_mobys_v(void *pos, float radius, int flags, Moby *moby,
 #define WOODCUT_SEES(vars, alert, dist) ((alert) ? (dist) < (vars)->range * 2.0f : (dist) < (vars)->range)
 #define WOODCUT_CANNOT_SEE(vars, alert, dist) ((alert) ? (vars)->range * 2.0f < (dist) : (vars)->range < (dist))
 #define WOODCUT_IN_AREA(vars, point) \
-    point_in_path_xy(point, l04_paths[(vars)->area_path]->points, l04_paths[(vars)->area_path]->count)
+    point_in_path_xy(point, eudora_paths[(vars)->area_path]->points, eudora_paths[(vars)->area_path]->count)
 #define WOODCUT_PIECE_CLASS MOBY_CLASS_WOODCUT_BOT_PIECE_1739 /* and the two after it */
 
 /* The data for the leg rig that is stored with an animation of the class. */
@@ -707,7 +712,7 @@ void initialize_woodcut_bot_movement_data(Moby *moby) {
 void emit_woodcut_bot_death_effects(Moby *moby) {
     char pos[16];
     char velocity[16];
-    clear_u64_value(velocity);
+    clear_vector(velocity);
     moby_point_position(moby, 12, pos);
     spawn_explosion(moby, velocity, pos, 0.0f, 0.0f, 10, 3, 4, 2.0f, 1.0f, 100000.0f, 1.0f, -1, 15.0f, 1, 1, -1, 0);
 }
@@ -810,7 +815,7 @@ void woodcut_bot_update(Moby *moby) {
                     SetDeathBits(moby, 0, -1);
                     vars->color.color[0] = 120;
                     StartColorFade(moby, &vars->color);
-                    vars->push_speed = (2.0f / scale_by_frame_scale_sq(15.0f)) * 2.0f;
+                    vars->push_speed = (2.0f / scale_frames(15.0f)) * 2.0f;
                     break;
                 case HIT_THROWS:
                 case HIT_DROPS:
@@ -825,9 +830,9 @@ void woodcut_bot_update(Moby *moby) {
                         moby->state = WOODCUT_STAGGERS;
                         source_class = ((Moby *)((HitMessage *)p)->source)->oclass;
                         if (source_class == MOBY_CLASS_BLASTER_SHOT || source_class == MOBY_CLASS_PYROCITOR) {
-                            vars->push_speed = (2.0f / scale_by_frame_scale_sq(15.0f)) * 0.5f;
+                            vars->push_speed = (2.0f / scale_frames(15.0f)) * 0.5f;
                         } else {
-                            vars->push_speed = 2.0f / scale_by_frame_scale_sq(15.0f);
+                            vars->push_speed = 2.0f / scale_frames(15.0f);
                         }
                         *(Quad *)&push = *(Quad *)&((HitMessage *)p)->push;
                         split_hit_push(&push, &push_yaw, &vars->push_speed, &push_rise);
@@ -842,7 +847,7 @@ void woodcut_bot_update(Moby *moby) {
                     MobyBlendAnimation(moby, WOODCUT_ANIM_KNOCKED_DOWN, 0, scale_ticks(10));
                     reset_walker_leg_turns(&vars->legs);
                     moby->state = WOODCUT_STANDS;
-                    vars->push_speed = 2.0f / scale_by_frame_scale_sq(15.0f);
+                    vars->push_speed = 2.0f / scale_frames(15.0f);
                     *(Quad *)&push = *(Quad *)&((HitMessage *)p)->push;
                     split_hit_push(&push, &push_yaw, &vars->push_speed, &push_rise);
                     moby->rot.z = FastAddRots(DEG(180), push_yaw);
@@ -1004,7 +1009,7 @@ void woodcut_bot_update(Moby *moby) {
                     rot.f[0] = random_angle_radians();
                     rot.f[1] = random_angle_radians();
                     rot.f[2] = random_angle_radians();
-                    spawn_crate_debris(moby, &velocity, &place, &rot, MOBY_CLASS_WOOD_CHIP, 0, 0.35f, 0.7f);
+                    spawn_woodcut_debris(moby, &velocity, &place, &rot, MOBY_CLASS_WOOD_CHIP, 0, 0.35f, 0.7f);
                 }
             }
             if (vars->wait == 0) {
@@ -1242,7 +1247,7 @@ void woodcut_bot_update(Moby *moby) {
             break;
         case WOODCUT_TURNS:
             if (moby->seq == WOODCUT_ANIM_JUMP && (moby->anim_flags & MOBY_ANIM_LOOPED)) {
-                /* BUG: this reads l04_paths[-1] when it has no area. Every one in the level has an area. */
+                /* BUG: this reads eudora_paths[-1] when it has no area. Every one in the level has an area. */
                 if ((moby->command & WOODCUT_TURNS_HOME) || WOODCUT_IN_AREA(vars, &lock) == 0) {
                     moby->state = WOODCUT_GOES_HOME;
                     MobyBlendAnimation(moby, WOODCUT_ANIM_STAND, 0, scale_ticks(10));
@@ -1290,7 +1295,7 @@ void woodcut_bot_update(Moby *moby) {
                       vars->push_speed;
             work[2] = 0.0f;
             FastVecAdd(work, work, pos);
-            vars->push_speed += -2.0f / (scale_by_frame_scale_sq(15.0f) * scale_by_frame_scale_sq(15.0f));
+            vars->push_speed += -2.0f / (scale_frames(15.0f) * scale_frames(15.0f));
             move_moby_xy_with_collision_constraints(moby, pos, work, 1, 0.25f, 1.0f, 0.75f, DEG(50));
         }
         vars->lean *= 0.96f;
@@ -1336,7 +1341,7 @@ Moby *spawn_axe_moby(Moby *owner, void *pos) {
         *(int *)&axe->rot.x = 0;
         *(int *)&axe->rot.y = 0;
         axe->rot.z = owner->rot.z;
-        axe->spawn_frame = owner->spawn_frame;
+        axe->light = owner->light;
         qcopy(&axe->pos, place_p);
         moby_build_matrix(axe);
     }
@@ -1382,7 +1387,7 @@ typedef struct CrankPathMoverVars {
    point; when it is turned all the way it is at the first one. */
 void crank_path_mover_update(Moby *moby) {
     CrankPathMoverVars *vars = (CrankPathMoverVars *)moby->pvars;
-    LevelPath *path = l04_paths[vars->path];
+    LevelPath *path = eudora_paths[vars->path];
     Moby *mobys = eudora_mobys;
     /* KEPT: with mobys[vars->crank] the two parts of the address are added the other way round. */
     int crank_offset = vars->crank * sizeof(Moby);
@@ -1534,7 +1539,7 @@ void leaf_update(Moby *moby) {
             if (vars->life - scale_ticks(10) < vars->timer) {
                 /* BUG: timer - life goes from 0 to -10, so while it grows its size is below 0. */
                 grown = IntToFloat(vars->timer - vars->life);
-                moby->scale = (vars->full_scale * grown) / scale_by_frame_scale_sq(10.0f);
+                moby->scale = (vars->full_scale * grown) / scale_frames(10.0f);
             } else {
                 if (vars->timer < scale_ticks(100)) {
                     moby->scale *= 0.99f;
@@ -1590,12 +1595,12 @@ typedef struct DoorHalfVars {
 #define LIEUTENANT_TALKS_STATE 2 /* LIEUTENANT_TALKS below */
 
 extern int level_moby_killed[][64] NOT_SDA; /* a bit for each save id, for each level */
-extern CheckpointState eudora_checkpoint_state NOT_SDA; /* checkpoint_level_state in the shared code */
-extern int level_completed_save_id_bits[];
+extern CheckpointState eudora_checkpoint_level_state NOT_SDA; /* checkpoint_level_state in the shared code */
+extern int eudora_moby_killed[];
 extern Moby *eudora_mobys_sda SDATA(D_L04_00160058);
 
-/* A half of a door. It opens for one second when the lock is solved or the lieutenant talks, and is open at once when
-   it was opened before. */
+/* A half of a door. It moves for one second when the lock is solved or the lieutenant talks, and then stays open.
+   When it was opened before, it does so at the start of the level. */
 void eudora_door_half_update(Moby *moby) {
     DoorHalfVars *vars = (DoorHalfVars *)moby->pvars;
     u16 save_id;
@@ -1606,7 +1611,7 @@ void eudora_door_half_update(Moby *moby) {
             break;
         case DOOR_CLOSED:
             save_id = moby->save_id;
-            if (eudora_checkpoint_state.mobys.killed[(s16)save_id] == 0 &&
+            if (eudora_checkpoint_level_state.mobys.killed[(s16)save_id] == 0 &&
                 ((level_moby_killed[g_current_level_index][(s16)save_id >> 5] >> (save_id & 0x1F)) & 1) == 0) {
                 int number = vars->opener;
                 Moby *opener;
@@ -1614,7 +1619,7 @@ void eudora_door_half_update(Moby *moby) {
                     break;
                 }
                 opener = (Moby *)((number << 8) + (u32)eudora_mobys_sda);
-                if (!((opener->oclass == MOBY_CLASS_TRESSPASSER_PAD && opener->state == LOCK_DONE) ||
+                if (!((opener->oclass == MOBY_CLASS_TRESPASSER_PAD && opener->state == LOCK_DONE) ||
                       (opener->oclass == MOBY_CLASS_LIEUTENANT && opener->state == LIEUTENANT_TALKS_STATE))) {
                     break;
                 }
@@ -1632,7 +1637,7 @@ void eudora_door_half_update(Moby *moby) {
                 killed_id = moby->save_id;
                 level_moby_killed[g_current_level_index][(s16)killed_id >> 5] |= 1 << (killed_id & 0x1F);
                 completed_id = moby->save_id;
-                level_completed_save_id_bits[(s16)completed_id >> 5] |= 1 << (completed_id & 0x1F);
+                eudora_moby_killed[(s16)completed_id >> 5] |= 1 << (completed_id & 0x1F);
                 if (moby->oclass == MOBY_CLASS_UPPER_DOOR_1101) {
                     Moby_PlaySound(1, 0, (int)moby);
                 }
@@ -1661,10 +1666,10 @@ typedef struct SuckCannonPickupVars {
 
 #define SUCK_CANNON_SCENE 2
 
-extern s32 dialogue_message_duration_frames MACRO_ADDR;
+extern s32 eudora_banner_frames_left MACRO_ADDR;
 extern u8 items_acquired[];
 extern u8 item_available[];
-extern char suck_cannon_no_exit_fmt[];
+extern char suck_cannon_no_segment_switch_fmt[];
 
 extern void update_suck_cannon_particles(Moby *moby);
 
@@ -1708,13 +1713,13 @@ void suck_cannon_update(Moby *moby) {
             } else {
                 queue_dialogue_message(TEXT_GOT_SUCK_CANNON_AGAIN, -1);
             }
-            dialogue_message_duration_frames = 180;
+            eudora_banner_frames_left = 180;
             grant_inventory_item(ITEM_SUCK_CANNON, 1);
             if (vars->spawn_point != -1) {
                 spawn_point = &eudora_mobys[vars->spawn_point];
                 set_checkpoint(&spawn_point->pos, &spawn_point->rot);
             } else {
-                STUB_printf(suck_cannon_no_exit_fmt, (s16)moby->save_id);
+                STUB_printf(suck_cannon_no_segment_switch_fmt, (s16)moby->save_id);
             }
             moby->state = PICKUP_TAKEN;
             memcard_Save(0, -1);
@@ -1884,10 +1889,10 @@ extern HelpState eudora_help_popup_state NOT_SDA;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int hero_death_count MACRO_ADDR;
 /* Flags that open parts of the map (assumed): overlays/shared/map_menu_filters.c reads some of the others. */
-extern unsigned char menu_item_enabled_16 NOT_SDA;
-extern unsigned char menu_item_enabled_17 NOT_SDA;
-extern unsigned char menu_item_enabled_18 NOT_SDA;
-extern unsigned char menu_item_enabled_19 NOT_SDA;
+extern unsigned char special_item_eudora_lock_1_open NOT_SDA;
+extern unsigned char special_item_eudora_lock_2_open NOT_SDA;
+extern unsigned char special_item_eudora_crank_1_done NOT_SDA;
+extern unsigned char special_item_eudora_crank_2_done NOT_SDA;
 
 /* No help is on the screen and none waits. */
 #define HELP_IS_FREE (eudora_help_popup_state.state == HELP_CLOSED && eudora_help_popup_state.pending == -1)
@@ -1945,7 +1950,7 @@ void help_hints_update_l04(Moby *moby) {
                         Hero *hero = &g_hero;
                         if (hero->state.prev == HERO_STATE_CRANK && hero->state_timer == 0) {
                             Moby *crank;
-                            for (crank = eudora_moby_list; crank != 0; crank = crank->next) {
+                            for (crank = eudora_updated_mobys; crank != 0; crank = crank->next) {
                                 if (crank->oclass == MOBY_CLASS_BOLT_CRANK &&
                                     fast_vec_dist(&crank->pos, &g_hero.motion.pos) < 3.0f &&
                                     ((CrankProgress *)crank->pvars)->progress != 1.0f) {
@@ -1981,32 +1986,33 @@ void help_hints_update_l04(Moby *moby) {
             }
 
             if (vars->lock != -1) {
-                if (eudora_mobys[vars->lock].oclass == MOBY_CLASS_TRESSPASSER_PAD &&
+                if (eudora_mobys[vars->lock].oclass == MOBY_CLASS_TRESPASSER_PAD &&
                     eudora_mobys[vars->lock].state == LOCK_DONE) {
-                    menu_item_enabled_16 = 1;
+                    special_item_eudora_lock_1_open = 1;
                 }
             }
             if (vars->lock2 != -1) {
-                if (eudora_mobys[vars->lock2].oclass == MOBY_CLASS_TRESSPASSER_PAD &&
+                if (eudora_mobys[vars->lock2].oclass == MOBY_CLASS_TRESPASSER_PAD &&
                     eudora_mobys[vars->lock2].state == LOCK_DONE) {
-                    menu_item_enabled_17 = 1;
+                    special_item_eudora_lock_2_open = 1;
                 }
             }
             if (vars->crank != -1) {
                 if (eudora_mobys[vars->crank].oclass == MOBY_CLASS_BOLT_CRANK &&
                     eudora_mobys[vars->crank].state == CRANK_DONE_STATE) {
-                    menu_item_enabled_18 = 1;
+                    special_item_eudora_crank_1_done = 1;
                 }
             }
             if (vars->crank2 != -1) {
                 if (eudora_mobys[vars->crank2].oclass == MOBY_CLASS_BOLT_CRANK &&
                     eudora_mobys[vars->crank2].state == CRANK_DONE_STATE) {
-                    menu_item_enabled_19 = 1;
+                    special_item_eudora_crank_2_done = 1;
                 }
             }
 
-            /* Trespasser, at the lock. Without it: at once, and again when the hero was away for more than 18 seconds
-               (scale_ticks(18) * 60: 18 seconds at 60 Hz). With it: the first visit is only noted, then the same. */
+            /* Trespasser, at the lock. Without it: at once, and again when the hero was away for 8 to 18 seconds at
+               60 Hz: the limit is 18 (scale_ticks(18) * 60), but last_time counts in tens. With it: the first visit is
+               only noted, then the same. */
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->lock_place) != 0 && HERO_IS_ON_FOOT && HELP_IS_FREE) {
                 if (item_available[ITEM_TRESPASSER] == 0) {
                     MoveUsage *records = help_records;
@@ -2022,7 +2028,7 @@ void help_hints_update_l04(Moby *moby) {
                         }
                     }
                 } else {
-                    if (vars->lock != -1 && eudora_mobys[vars->lock].oclass == MOBY_CLASS_TRESSPASSER_PAD &&
+                    if (vars->lock != -1 && eudora_mobys[vars->lock].oclass == MOBY_CLASS_TRESPASSER_PAD &&
                         eudora_mobys[vars->lock].state == LOCK_DONE) {
                         MoveUsage *usage = usage_stats;
                         COUNT_USE(usage[USAGE_LOCK_SOLVED])
@@ -2083,7 +2089,7 @@ void help_hints_update_l04(Moby *moby) {
                     Hero *hero = &g_hero;
                     Moby *ground;
                     if (hero->state.current == HERO_STATE_STAND_STILL && (ground = hero->ground_moby) != 0 &&
-                        ground->oclass == MOBY_CLASS_TRESSPASSER_PAD &&
+                        ground->oclass == MOBY_CLASS_TRESPASSER_PAD &&
                         is_point_in_cuboid(&hero->motion.pos, vars->lock_place) != 0) {
                         if (records[HELP_RECORD_INVINCO_LOCK].count == 0) {
                             help_request(HELP_INVINCO_LOCK, HELP_RECORD_INVINCO_LOCK);
@@ -2142,7 +2148,7 @@ void help_hints_update_l04(Moby *moby) {
 /* Moby.state of a chip */
 enum WoodChipState { CHIP_FLIES = 0, CHIP_FADES = 1 };
 
-/* pvars, set by spawn_crate_debris */
+/* pvars, set by spawn_woodcut_debris */
 typedef struct WoodChipVars {
     u8 pad_00[4];
     f32 floor; /* 0x04 it fades 3 m below this */

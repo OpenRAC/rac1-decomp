@@ -7,16 +7,20 @@
 /* novalis_debug_trap: stops the program in the debugger. Nothing calls it. */
 ASM_FUNC("asm/overlays", func_L01_00262BB0);
 
-/* ripple_heights_to_scratchpad: copies the heights of a tile to the scratchpad. */
+/* ripple_heights_to_scratchpad: copies the heights of a tile to the scratchpad, with a border of those next
+   to it around them. */
 ASM_FUNC("asm/overlays", func_L01_00262BC0);
 
 /* ripple_lerp_buffers: mixes two tables of heights, for the time between two steps. */
 ASM_FUNC("asm/overlays", func_L01_00262D28);
 
-/* ripple_shade_vertices: gives each point of a tile its light, from the slope of the water there. */
+/* ripple_shade_vertices: gives each point of a tile its light and its place in the texture that mirrors the
+   surroundings, from the slope of the water there. */
 ASM_FUNC("asm/overlays", func_L01_00262DA8);
 
-/* ripple_patch_step: moves the waves of a tile one step on. */
+/* ripple_patch_step: moves the waves of a tile one step on: a quarter of the sum of the eight points around, less the
+   height before, and that a sixteenth smaller, so that the waves die out. Then the tiles next to it get its edge as
+   their border. */
 ASM_FUNC("asm/overlays", func_L01_00262FE8);
 
 /* ripple_emit_sub_block: writes a block of a tile to the packet of the frame. */

@@ -15,19 +15,19 @@ u32 l02_camera[80] DATA_SECTION(D_L02_00167300) = {0};
 
 u32 aridia_camera_pos[6] DATA_SECTION(D_L02_00167440) = {0};
 
-u32 aridia_player_camera_yaw[10] DATA_SECTION(D_L02_00167458) = {0};
+u32 aridia_camera_yaw[10] DATA_SECTION(D_L02_00167458) = {0};
 
-u32 aridia_camera_moby[4] DATA_SECTION(D_L02_00167480) = {0};
+u32 aridia_current_camera[4] DATA_SECTION(D_L02_00167480) = {0};
 
-u32 aridia_player_camera_follow[51] DATA_SECTION(D_L02_00167490) = {0};
+u32 aridia_camera_follow[51] DATA_SECTION(D_L02_00167490) = {0};
 
 u32 aridia_camera_follow_override_moby[61] DATA_SECTION(D_L02_0016755C) = {0};
 
 u32 D_L02_00167650[12] DATA_SECTION(D_L02_00167650) = {0};
 
-u32 camera_offset_effect[3] DATA_SECTION(D_L02_00167680) = {0};
+u32 aridia_target_look[3] DATA_SECTION(D_L02_00167680) = {0};
 
-u32 camera_offset_effect_strength[2041] DATA_SECTION(D_L02_0016768C) = {0};
+u32 target_look_strength[2041] DATA_SECTION(D_L02_0016768C) = {0};
 
 u32 camera_update_callbacks[] DATA_SECTION(D_L02_00169670) = {
 #include "data_inc/l02/D_L02_00169670.inc"
@@ -37,15 +37,15 @@ u32 D_L02_0016A6C0[] DATA_SECTION(D_L02_0016A6C0) = {
 #include "data_inc/l02/D_L02_0016A6C0.inc"
 };
 
-u32 aridia_hero_state_1e_clear_word[] DATA_SECTION(D_L02_0016CE00) = {
+u32 aridia_render_setup_packet_default[] DATA_SECTION(D_L02_0016CE00) = {
 #include "data_inc/l02/D_L02_0016CE00.inc"
 };
 
 u32 aridia_cutscene_state[120] DATA_SECTION(D_L02_0016CEE0) = {0};
 
-u32 level02_camera_view_state[464] DATA_SECTION(D_L02_0016D0C0) = {0};
+u32 aridia_view_params[464] DATA_SECTION(D_L02_0016D0C0) = {0};
 
-u32 l02_interpolated_frame_source_index_table[] DATA_SECTION(D_L02_0016D800) = {
+u32 aridia_effect_textures[] DATA_SECTION(D_L02_0016D800) = {
 #include "data_inc/l02/D_L02_0016D800.inc"
 };
 
@@ -165,15 +165,15 @@ u32 aridia_coll_hit[8] DATA_SECTION(D_L02_001744C0) = {0};
 
 u32 aridia_coll_hit_point[2] DATA_SECTION(D_L02_001744E0) = {0};
 
-u32 aridia_coll_hit_z[2] DATA_SECTION(D_L02_001744E8) = {0};
+u32 aridia_coll_hit_point_z[2] DATA_SECTION(D_L02_001744E8) = {0};
 
 u32 aridia_coll_resolved_pos[4] DATA_SECTION(D_L02_001744F0) = {0};
 
 u32 aridia_coll_hit_normal[4128] DATA_SECTION(D_L02_00174500) = {0};
 
-u32 l02_sphere_query_moby_results[128] DATA_SECTION(D_L02_00178580) = {0};
+u32 aridia_coll_sphere_moby_hits[128] DATA_SECTION(D_L02_00178580) = {0};
 
-u32 l02_moby_hurt_response_entries[] DATA_SECTION(D_L02_00178780) = {
+u32 aridia_moby_hits[] DATA_SECTION(D_L02_00178780) = {
 #include "data_inc/l02/D_L02_00178780.inc"
 };
 
@@ -181,7 +181,7 @@ HelpState aridia_help_popup_state[] DATA_SECTION(D_L02_00179A90) = {
 #include "data_inc/l02/D_L02_00179A90.inc"
 };
 
-HeroIdleFidget l02_idle_fidget_records[] DATA_SECTION(D_L02_00179F10) = {
+HeroIdleFidget aridia_idle_fidgets[] DATA_SECTION(D_L02_00179F10) = {
 #include "data_inc/l02/D_L02_00179F10.inc"
 };
 
@@ -201,15 +201,15 @@ float aridia_hero_speed_steps[] DATA_SECTION(D_L02_0017C438) = {
 #include "data_inc/l02/D_L02_0017C438.inc"
 };
 
-float aridia_hero_speed_steps_field_18[] DATA_SECTION(D_L02_0017C450) = {
+float aridia_hero_speed_steps_6[] DATA_SECTION(D_L02_0017C450) = {
 #include "data_inc/l02/D_L02_0017C450.inc"
 };
 
-u32 aridia_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L02_0017C458) = {
+u32 aridia_hero_run_jump_anim_ids[] DATA_SECTION(D_L02_0017C458) = {
 #include "data_inc/l02/D_L02_0017C458.inc"
 };
 
-float hero_animation_blend_curve_samples[] DATA_SECTION(D_L02_0017C470) = {
+float aridia_hero_anim_blend_curves[] DATA_SECTION(D_L02_0017C470) = {
 #include "data_inc/l02/D_L02_0017C470.inc"
 };
 
@@ -217,7 +217,7 @@ u32 aridia_hero_state_d_jump_velocity_keys[] DATA_SECTION(D_L02_0017C5A0) = {
 #include "data_inc/l02/D_L02_0017C5A0.inc"
 };
 
-u32 l02_big_head_cheat_manipulator[] DATA_SECTION(D_L02_0017CAC0) = {
+u32 aridia_big_head_manipulator[] DATA_SECTION(D_L02_0017CAC0) = {
 #include "data_inc/l02/D_L02_0017CAC0.inc"
 };
 
@@ -229,7 +229,7 @@ u32 D_L02_0017E220[] DATA_SECTION(D_L02_0017E220) = {
 #include "data_inc/l02/D_L02_0017E220.inc"
 };
 
-u32 aridia_tresspasser_pad_camera_set[] DATA_SECTION(D_L02_0017EB88) = {
+u32 aridia_hud_skip_update[] DATA_SECTION(D_L02_0017EB88) = {
 #include "data_inc/l02/D_L02_0017EB88.inc"
 };
 
@@ -997,7 +997,7 @@ u8 D_L02_001B221E[519] DATA_SECTION(D_L02_001B221E) = {0};
 
 u8 D_L02_001B2425[1371] DATA_SECTION(D_L02_001B2425) = {0};
 
-u8 l02_projectile_trail_particle_tint_source[691] DATA_SECTION(D_L02_001B2980) = {0};
+u8 aridia_part_type_textures[691] DATA_SECTION(D_L02_001B2980) = {0};
 
 u8 D_L02_001B2C33 DATA_SECTION(D_L02_001B2C33) = 0;
 
@@ -2055,9 +2055,9 @@ u32 D_L02_001BAC90[14] DATA_SECTION(D_L02_001BAC90) = {0};
 
 u32 D_L02_001BACC8[70] DATA_SECTION(D_L02_001BACC8) = {0};
 
-u32 aridia_moby_killed[856] DATA_SECTION(D_L02_001BADE0) = {0};
+u32 aridia_session_moby_killed[856] DATA_SECTION(D_L02_001BADE0) = {0};
 
-u32 aridia_moby_collected[] DATA_SECTION(D_L02_001BBB40) = {
+u32 aridia_checkpoint_level_state[] DATA_SECTION(D_L02_001BBB40) = {
 #include "data_inc/l02/D_L02_001BBB40.inc"
 };
 
@@ -2271,7 +2271,7 @@ u32 D_L02_001C3830[] DATA_SECTION(D_L02_001C3830) = {
 #include "data_inc/l02/D_L02_001C3830.inc"
 };
 
-u32 ledge_shimmy_planar_speed_by_anim_frame[] DATA_SECTION(D_L02_001C4530) = {
+u32 aridia_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L02_001C4530) = {
 #include "data_inc/l02/D_L02_001C4530.inc"
 };
 
@@ -2279,11 +2279,11 @@ u32 D_L02_001C48A0[] DATA_SECTION(D_L02_001C48A0) = {
 #include "data_inc/l02/D_L02_001C48A0.inc"
 };
 
-u32 animated_frame_scratchpad_dma_source[] DATA_SECTION(D_L02_001CB680) = {
+u32 aridia_textured_grid_scratchpad_index_table[] DATA_SECTION(D_L02_001CB680) = {
 #include "data_inc/l02/D_L02_001CB680.inc"
 };
 
-float scaled_table_source[] DATA_SECTION(D_L02_001CB780) = {
+float textured_grid_base_points[] DATA_SECTION(D_L02_001CB780) = {
 #include "data_inc/l02/D_L02_001CB780.inc"
 };
 
@@ -2291,7 +2291,7 @@ u32 interpolated_draw_gif_preamble[] DATA_SECTION(D_L02_001CBB70) = {
 #include "data_inc/l02/D_L02_001CBB70.inc"
 };
 
-u32 scaled_table_output[] DATA_SECTION(D_L02_001CBC40) = {
+u32 textured_grid_points[] DATA_SECTION(D_L02_001CBC40) = {
 #include "data_inc/l02/D_L02_001CBC40.inc"
 };
 
@@ -2439,7 +2439,7 @@ float sand_shark_dust_points[] DATA_SECTION(D_L02_001D3500) = {
 #include "data_inc/l02/D_L02_001D3500.inc"
 };
 
-u32 l02_tresspasser_textured_quad_packed_vertices[] DATA_SECTION(D_L02_001D35E0) = {
+u32 trespasser_backdrop_corners[] DATA_SECTION(D_L02_001D35E0) = {
 #include "data_inc/l02/D_L02_001D35E0.inc"
 };
 

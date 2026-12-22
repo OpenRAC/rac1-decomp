@@ -25,7 +25,7 @@ typedef struct ShuttleVars {
     s32 flies; /* 0xA0 0: it only stands there */
     s32 pad_A4; /* 0xA4 */
     f32 speed; /* 0xA8 per frame */
-    s32 path; /* 0xAC number in l09_paths */
+    s32 path; /* 0xAC number in gaspar_paths */
     s32 start_cuboid; /* 0xB0 around the first point of the path, -1 none: calls it when it is at the other end */
     s32 end_cuboid; /* 0xB4 around the last point */
     s16 direction; /* 0xB8 SHUTTLE_FORWARD or SHUTTLE_BACK */

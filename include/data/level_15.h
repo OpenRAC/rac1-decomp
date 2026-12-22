@@ -8,6 +8,6 @@
 extern float quartu_camera_yaw;
 extern int quartu_coll_hit_moby[];
 extern u8 quartu_coll_hit_point[];
-extern int quartu_usage_event_timer SDATA(quartu_usage_event_timer);
+extern int quartu_look_stat_timer SDATA(quartu_look_stat_timer);
 
 #endif /* DATA_LEVEL_15_H */

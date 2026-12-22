@@ -20,6 +20,7 @@
 #include "callees.h"
 #include "overlays/shared/draw_buffers_and_walker_gait.h"
 #include "overlays/shared/animation_frame_range.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/rig_probe_setup.h"
 #include "enums/ground_type.h"
 
@@ -28,7 +29,7 @@ extern float SpringTurn_v(float angle, float goal, float *velocity, float accel,
                           float max) __asm__("func_L00_00259148");
 
 extern CollisionHit eudora_coll_hit;
-extern float eudora_coll_hit_z;
+extern float eudora_coll_hit_point_z;
 extern float frame_scale MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float inv_frame_scale MACRO_ADDR;
@@ -52,7 +53,7 @@ float probe_leg_rig_ground_height(float *pos) {
     qcopy(above, pos);
     above[2] = above[2] + 0.75f;
     if (coll_line(above, below, COLL_NO_SHAPES, 0, 0) != 0) {
-        return eudora_coll_hit_z;
+        return eudora_coll_hit_point_z;
     }
     return 0.0f;
 }
@@ -92,8 +93,7 @@ void initialize_leg_rig(Moby *moby, LegRig *rig) {
                         ? rig->anims[i]->toe.to[j] - rig->anims[i]->toe.from[j]
                         : rig->anims[i]->toe.to[j] + rig->anims[i]->length - rig->anims[i]->toe.from[j];
             }
-            rig->anims[i]->speed =
-                rig->anims[i]->stride / scale_by_frame_scale_sq(rig->anims[i]->length + rig->anims[i]->length);
+            rig->anims[i]->speed = rig->anims[i]->stride / scale_frames(rig->anims[i]->length + rig->anims[i]->length);
         }
     }
     joints[0] = rig->legs[0].heel_joint;
@@ -178,7 +178,7 @@ int update_leg_rig_height_and_tilt(Moby *moby, LegRig *rig) {
         }
         rig->tilt = 0.0f;
     } else {
-        clear_u64_value(normals);
+        clear_vector(normals);
         sum = 0.0f;
         /* The two heels: i goes on by 2. */
         for (i = 0; i < 4; i++) {
@@ -258,8 +258,8 @@ int update_leg_rig_height_and_tilt(Moby *moby, LegRig *rig) {
 }
 
 /* Turns the leg joints: a foot that stands on the ground keeps its direction while the body turns, half of it with each
-   joint; a foot in the air goes back to straight. `contact`: LegRigContact;
-   `yaw` is not used.
+   joint, or in a run all of it with the lower one; a foot in the air, and both while the robot stands, go back to
+   straight. `contact`: LegRigContact; `yaw` is not used.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l04/runtime/dma/002922d0.c, FUN_L04_00292d48. */
 void turn_leg_rig_joints(Moby *moby, LegRig *rig, int contact, float yaw) {
@@ -387,7 +387,7 @@ int leg_walker_update(Moby *moby, LegRig *rig, float speed, float yaw, float acc
         mask = contact | (rig->contact & LEG_RIG_BODY);
         count = 0.0f;
         one = 1.0f;
-        clear_u64_value(move);
+        clear_vector(move);
         bit = 1;
         for (i = 0; i < 6; i++) {
             if (mask & bit) {
@@ -494,7 +494,7 @@ int leg_walker_update(Moby *moby, LegRig *rig, float speed, float yaw, float acc
 void reset_leg_rig_from_animation(Moby *moby, LegRig *rig) {
     int joints[6];
     float matrix[4][4];
-    float t;
+    float frame;
     int i;
     int j;
     LegRigAnim **anims;
@@ -519,10 +519,10 @@ void reset_leg_rig_from_animation(Moby *moby, LegRig *rig) {
         }
     }
     if (moby->seq != 255) {
-        t = get_moby_anim_frame(moby);
+        frame = get_moby_anim_frame(moby);
     } else {
-        t = IntToFloat(moby->next_frame);
-        t += animation_start(moby->class_slot, moby->next_seq);
+        frame = IntToFloat(moby->next_frame);
+        frame += animation_start(moby->class_slot, moby->next_seq);
     }
     rig->contact = LEG_RIG_HEEL_0 | LEG_RIG_HEEL_1;
     rig->speed = 0.0f;
@@ -536,7 +536,7 @@ void reset_leg_rig_from_animation(Moby *moby, LegRig *rig) {
             rig->gait = leg_rig_gait_by_anim[LEG_RIG_ANIMS - 1 - j][0];
         }
     }
-    rig->contact = get_leg_rig_contact(moby, rig, t);
+    rig->contact = get_leg_rig_contact(moby, rig, frame);
     rig->tilt = 0.0f;
     rig->tilt_velocity = 0.0f;
     rig->turn_velocity = 0.0f;

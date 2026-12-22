@@ -33,7 +33,7 @@ u32 D_L05_0015F3E8[] DATA_SECTION(D_L05_0015F3E8) = {
 #include "data_inc/l05/D_L05_0015F3E8.inc"
 };
 
-u32 elevator_camera_transition_fade[18] DATA_SECTION(D_L05_0015F4FC) = {0};
+u32 rilgar_fade_level[18] DATA_SECTION(D_L05_0015F4FC) = {0};
 
 u8 rilgar_fog_color_red DATA_SECTION(D_L05_0015F544) = 0;
 
@@ -53,33 +53,33 @@ u32 rilgar_fog_far_intensity[] DATA_SECTION(D_L05_0015F554) = {
 
 u32 rilgar_zero_vec[5] DATA_SECTION(D_L05_0015F660) = {0};
 
-float item_selector_hud_open_blocker[] DATA_SECTION(D_L05_0015F674) = {
+float rilgar_shown_help_message[] DATA_SECTION(D_L05_0015F674) = {
 #include "data_inc/l05/D_L05_0015F674.inc"
 };
 
-u32 game_mode[2] DATA_SECTION(D_L05_0015F6A8) = {0};
+u32 rilgar_game_mode[2] DATA_SECTION(D_L05_0015F6A8) = {0};
 
 u32 rilgar_frame_count[26] DATA_SECTION(D_L05_0015F6B0) = {0};
 
-u32 rilgar_hero_fall_state_height[] DATA_SECTION(D_L05_0015F718) = {
+u32 rilgar_death_height[] DATA_SECTION(D_L05_0015F718) = {
 #include "data_inc/l05/D_L05_0015F718.inc"
 };
 
-u32 hero_item_input_r1_double_press_timer_gp DATA_SECTION(D_L05_0015F754) = 0;
+u32 rilgar_hero_hover_start_tap_timer DATA_SECTION(D_L05_0015F754) = 0;
 
-u32 rilgar_hero_double_tap_timer DATA_SECTION(D_L05_0015F758) = 0;
+u32 rilgar_hero_hover_end_tap_timer DATA_SECTION(D_L05_0015F758) = 0;
 
-float rilgar_off_course_reset_rate DATA_SECTION(D_L05_0015F75C) =
+float rilgar_screen_fade_step DATA_SECTION(D_L05_0015F75C) =
 #include "data_inc/l05/D_L05_0015F75C.inc"
     ;
 
-u32 race_respawn_request_active DATA_SECTION(D_L05_0015F760) = 0;
+u32 rilgar_screen_fade_active DATA_SECTION(D_L05_0015F760) = 0;
 
-u32 race_respawn_gate_state DATA_SECTION(D_L05_0015F764) = 0;
+u32 rilgar_screen_fade_phase DATA_SECTION(D_L05_0015F764) = 0;
 
-u32 rilgar_usage_event_timer DATA_SECTION(D_L05_0015F768) = 0;
+u32 rilgar_look_stat_timer DATA_SECTION(D_L05_0015F768) = 0;
 
-u32 l05_look_timer_expiry_count[] DATA_SECTION(D_L05_0015F76C) = {
+u32 rilgar_look_stat_count[] DATA_SECTION(D_L05_0015F76C) = {
 #include "data_inc/l05/D_L05_0015F76C.inc"
 };
 
@@ -95,7 +95,7 @@ u32 rilgar_hero_run_step_start_frames DATA_SECTION(D_L05_0015F7C8) =
 #include "data_inc/l05/D_L05_0015F7C8.inc"
     ;
 
-u32 landing_run_entry_animation_frame[] DATA_SECTION(D_L05_0015F7CC) = {
+u32 rilgar_hero_run_step_start_frames_1[] DATA_SECTION(D_L05_0015F7CC) = {
 #include "data_inc/l05/D_L05_0015F7CC.inc"
 };
 
@@ -281,7 +281,7 @@ u32 rilgar_race_timer_center_x DATA_SECTION(D_L05_0015FAE8) =
 #include "data_inc/l05/D_L05_0015FAE8.inc"
     ;
 
-u32 rilgar_race_timer_lap_bottom[] DATA_SECTION(D_L05_0015FAEC) = {
+u32 rilgar_race_timer_score_bottom[] DATA_SECTION(D_L05_0015FAEC) = {
 #include "data_inc/l05/D_L05_0015FAEC.inc"
 };
 
@@ -329,7 +329,7 @@ u32 trick_combo_score[] DATA_SECTION(D_L05_0015FBB8) = {
 #include "data_inc/l05/D_L05_0015FBB8.inc"
 };
 
-u32 rilgar_mission_state[] DATA_SECTION(D_L05_0015FD48) = {
+u32 rilgar_mission_state_at_load[] DATA_SECTION(D_L05_0015FD48) = {
 #include "data_inc/l05/D_L05_0015FD48.inc"
 };
 
@@ -491,13 +491,13 @@ u32 D_L05_00160040[] DATA_SECTION(D_L05_00160040) = {
 #include "data_inc/l05/D_L05_00160040.inc"
 };
 
-u32 moby_pool_4f60[21] DATA_SECTION(D_L05_00160098) = {0};
+u32 rilgar_mobys[21] DATA_SECTION(D_L05_00160098) = {0};
 
 u32 D_L05_001600EC[] DATA_SECTION(D_L05_001600EC) = {
 #include "data_inc/l05/D_L05_001600EC.inc"
 };
 
-u32 l05_cuboids[] DATA_SECTION(D_L05_001601AC) = {
+u32 rilgar_cuboids[] DATA_SECTION(D_L05_001601AC) = {
 #include "data_inc/l05/D_L05_001601AC.inc"
 };
 
@@ -763,53 +763,53 @@ u32 D_L05_00160F68[] DATA_SECTION(D_L05_00160F68) = {
 #include "data_inc/l05/D_L05_00160F68.inc"
 };
 
-u8 rilgar_zone_tint_red DATA_SECTION(D_L05_001612C0) =
+u8 rilgar_underwater_screen_tint_r DATA_SECTION(D_L05_001612C0) =
 #include "data_inc/l05/D_L05_001612C0.inc"
     ;
 
-u8 rilgar_zone_tint_green DATA_SECTION(D_L05_001612C1) =
+u8 rilgar_underwater_screen_tint_g DATA_SECTION(D_L05_001612C1) =
 #include "data_inc/l05/D_L05_001612C1.inc"
     ;
 
-u8 rilgar_zone_tint_blue DATA_SECTION(D_L05_001612C2) =
+u8 rilgar_underwater_screen_tint_b DATA_SECTION(D_L05_001612C2) =
 #include "data_inc/l05/D_L05_001612C2.inc"
     ;
 
-u8 rilgar_zone_tint_alpha DATA_SECTION(D_L05_001612C3) =
+u8 rilgar_underwater_screen_tint_a DATA_SECTION(D_L05_001612C3) =
 #include "data_inc/l05/D_L05_001612C3.inc"
     ;
 
-u8 rilgar_zone_tint2_red DATA_SECTION(D_L05_001612C4) =
+u8 rilgar_water_fog_red DATA_SECTION(D_L05_001612C4) =
 #include "data_inc/l05/D_L05_001612C4.inc"
     ;
 
-u8 rilgar_zone_tint2_green DATA_SECTION(D_L05_001612C5) =
+u8 rilgar_water_fog_green DATA_SECTION(D_L05_001612C5) =
 #include "data_inc/l05/D_L05_001612C5.inc"
     ;
 
-u16 rilgar_zone_tint2_blue DATA_SECTION(D_L05_001612C6) =
+u16 rilgar_water_fog_blue DATA_SECTION(D_L05_001612C6) =
 #include "data_inc/l05/D_L05_001612C6.inc"
     ;
 
-u32 rilgar_water_ripple_params_0 DATA_SECTION(D_L05_001612C8) = 0;
+u32 rilgar_water_fog_near_dist DATA_SECTION(D_L05_001612C8) = 0;
 
-float rilgar_water_ripple_params_1 DATA_SECTION(D_L05_001612CC) =
+float rilgar_water_fog_far_dist DATA_SECTION(D_L05_001612CC) =
 #include "data_inc/l05/D_L05_001612CC.inc"
     ;
 
-float rilgar_water_ripple_params_2 DATA_SECTION(D_L05_001612D0) =
+float rilgar_water_fog_near_intensity DATA_SECTION(D_L05_001612D0) =
 #include "data_inc/l05/D_L05_001612D0.inc"
     ;
 
-u32 rilgar_water_ripple_params_3[] DATA_SECTION(D_L05_001612D4) = {
+u32 rilgar_water_fog_far_intensity[] DATA_SECTION(D_L05_001612D4) = {
 #include "data_inc/l05/D_L05_001612D4.inc"
 };
 
-u32 rilgar_water_patches DATA_SECTION(D_L05_00161390) = 0;
+u32 rilgar_pool_draw_tiles DATA_SECTION(D_L05_00161390) = 0;
 
-u32 rilgar_water_patch_position_table DATA_SECTION(D_L05_00161394) = 0;
+u32 rilgar_pool_draw_places DATA_SECTION(D_L05_00161394) = 0;
 
-u32 rilgar_water_patch_count DATA_SECTION(D_L05_00161398) = 0;
+u32 rilgar_pool_draw_count DATA_SECTION(D_L05_00161398) = 0;
 
 u32 hero_in_shark_water DATA_SECTION(D_L05_0016139C) = 0;
 
@@ -909,7 +909,7 @@ u32 l05_hoverboard_effect_color_endpoint[] DATA_SECTION(D_L05_001619D0) = {
 #include "data_inc/l05/D_L05_001619D0.inc"
 };
 
-u32 hoverboard_effect_displacement_w_gp[] DATA_SECTION(D_L05_001619E8) = {
+u32 hoverboard_exhaust_spark_size[] DATA_SECTION(D_L05_001619E8) = {
 #include "data_inc/l05/D_L05_001619E8.inc"
 };
 
@@ -923,19 +923,19 @@ u32 l05_extermibot_glow_color_end[] DATA_SECTION(D_L05_00161B38) = {
 
 u32 extermibot_timer0_stamp DATA_SECTION(D_L05_00161B44) = 0;
 
-float extermibot_nonlethal_knockback_xy_scale_gp DATA_SECTION(D_L05_00161B48) =
+float extermibot_hit_knock_speed DATA_SECTION(D_L05_00161B48) =
 #include "data_inc/l05/D_L05_00161B48.inc"
     ;
 
-float extermibot_nonlethal_knockback_z_scale_gp DATA_SECTION(D_L05_00161B4C) =
+float extermibot_hit_knock_rise_speed DATA_SECTION(D_L05_00161B4C) =
 #include "data_inc/l05/D_L05_00161B4C.inc"
     ;
 
-float extermibot_death_knockback_xy_scale_gp DATA_SECTION(D_L05_00161B50) =
+float extermibot_death_knock_speed DATA_SECTION(D_L05_00161B50) =
 #include "data_inc/l05/D_L05_00161B50.inc"
     ;
 
-float extermibot_death_knockback_z_scale_gp DATA_SECTION(D_L05_00161B54) =
+float extermibot_death_knock_rise_speed DATA_SECTION(D_L05_00161B54) =
 #include "data_inc/l05/D_L05_00161B54.inc"
     ;
 
@@ -1139,11 +1139,11 @@ float rilgar_floating_platform_roll_amp DATA_SECTION(D_L05_00161DA0) =
 #include "data_inc/l05/D_L05_00161DA0.inc"
     ;
 
-char rilgar_floating_platform_sound_min[4] DATA_SECTION(D_L05_00161DA4) =
+char rilgar_floating_platform_sound_wait_min[4] DATA_SECTION(D_L05_00161DA4) =
 #include "data_inc/l05/D_L05_00161DA4.inc"
     ;
 
-u32 rilgar_floating_platform_sound_max[] DATA_SECTION(D_L05_00161DA8) = {
+u32 rilgar_floating_platform_sound_wait_max[] DATA_SECTION(D_L05_00161DA8) = {
 #include "data_inc/l05/D_L05_00161DA8.inc"
 };
 
@@ -1175,7 +1175,7 @@ u32 rilgar_water_override_patch DATA_SECTION(D_L05_00161DD0) =
 #include "data_inc/l05/D_L05_00161DD0.inc"
     ;
 
-char rilgar_water_override_value[8] DATA_SECTION(D_L05_00161DD4) =
+char rilgar_water_override_blocks[8] DATA_SECTION(D_L05_00161DD4) =
 #include "data_inc/l05/D_L05_00161DD4.inc"
     ;
 
@@ -1191,11 +1191,11 @@ u32 rilgar_flood_water_z DATA_SECTION(D_L05_00161DE8) = 0;
 
 u32 rilgar_flood_checkpoint_reached DATA_SECTION(D_L05_00161DEC) = 0;
 
-float rilgar_water_gate_accel DATA_SECTION(D_L05_00161DF0) =
+float rilgar_pool_water_accel DATA_SECTION(D_L05_00161DF0) =
 #include "data_inc/l05/D_L05_00161DF0.inc"
     ;
 
-float rilgar_water_gate_max_speed DATA_SECTION(D_L05_00161DF4) =
+float rilgar_pool_water_max_speed DATA_SECTION(D_L05_00161DF4) =
 #include "data_inc/l05/D_L05_00161DF4.inc"
     ;
 
@@ -1249,15 +1249,15 @@ u32 drain_cover_spray_life DATA_SECTION(D_L05_00161E78) =
 #include "data_inc/l05/D_L05_00161E78.inc"
     ;
 
-float drain_cover_particle_scalar_lower_bound_gp DATA_SECTION(D_L05_00161E7C) =
+float drain_cover_spray_size_min_gp DATA_SECTION(D_L05_00161E7C) =
 #include "data_inc/l05/D_L05_00161E7C.inc"
     ;
 
-float drain_cover_particle_scalar_upper_bound_gp DATA_SECTION(D_L05_00161E80) =
+float drain_cover_spray_size_max_gp DATA_SECTION(D_L05_00161E80) =
 #include "data_inc/l05/D_L05_00161E80.inc"
     ;
 
-u32 drain_cover_particle_size_sampling_bound_gp DATA_SECTION(D_L05_00161E84) =
+u32 drain_cover_spray_spin_range_gp DATA_SECTION(D_L05_00161E84) =
 #include "data_inc/l05/D_L05_00161E84.inc"
     ;
 
@@ -1305,11 +1305,11 @@ float l05_drain_cover_pre_rise_particle_radial_speed_upper_bound DATA_SECTION(D_
 #include "data_inc/l05/D_L05_00161EB0.inc"
     ;
 
-float l05_drain_cover_pre_rise_particle_configuration DATA_SECTION(D_L05_00161EB4) =
+float drain_cover_burst_start_color DATA_SECTION(D_L05_00161EB4) =
 #include "data_inc/l05/D_L05_00161EB4.inc"
     ;
 
-u32 drain_cover_burst_color_b DATA_SECTION(D_L05_00161EB8) =
+u32 drain_cover_burst_end_color DATA_SECTION(D_L05_00161EB8) =
 #include "data_inc/l05/D_L05_00161EB8.inc"
     ;
 
@@ -1317,7 +1317,7 @@ float l05_drain_cover_pre_rise_particle_vertical_speed_upper_bound DATA_SECTION(
 #include "data_inc/l05/D_L05_00161EBC.inc"
     ;
 
-u32 l05_drain_cover_nearby_effect_distance_limit[] DATA_SECTION(D_L05_00161EC0) = {
+u32 drain_cover_hit_radius[] DATA_SECTION(D_L05_00161EC0) = {
 #include "data_inc/l05/D_L05_00161EC0.inc"
 };
 
@@ -1345,11 +1345,11 @@ float rising_bridge_swing_max_speed DATA_SECTION(D_L05_00161F54) =
 #include "data_inc/l05/D_L05_00161F54.inc"
     ;
 
-u32 spray_big_particle_kind_gp DATA_SECTION(D_L05_00161F58) =
+u32 spray_big_particle_color DATA_SECTION(D_L05_00161F58) =
 #include "data_inc/l05/D_L05_00161F58.inc"
     ;
 
-u32 spray_small_particle_kind_gp DATA_SECTION(D_L05_00161F5C) =
+u32 spray_small_particle_color DATA_SECTION(D_L05_00161F5C) =
 #include "data_inc/l05/D_L05_00161F5C.inc"
     ;
 
@@ -1423,18 +1423,18 @@ float breakable_lamp_tip_distance_gp DATA_SECTION(D_L05_00162088) =
 #include "data_inc/l05/D_L05_00162088.inc"
     ;
 
-float glow_sprite_camera_offset_distance DATA_SECTION(D_L05_0016208C) =
+float street_lamp_glow_to_camera DATA_SECTION(D_L05_0016208C) =
 #include "data_inc/l05/D_L05_0016208C.inc"
     ;
 
-float debris_axis_launch_speed_gp DATA_SECTION(D_L05_00162090) =
+float breakable_lamp_axis_launch_speed DATA_SECTION(D_L05_00162090) =
 #include "data_inc/l05/D_L05_00162090.inc"
     ;
 
-u32 debris_upward_launch_speed_gp[] DATA_SECTION(D_L05_00162094) = {
+u32 breakable_lamp_upward_launch_speed[] DATA_SECTION(D_L05_00162094) = {
 #include "data_inc/l05/D_L05_00162094.inc"
 };
 
-float rilgar_orbit_camera_tilt_gain[] DATA_SECTION(D_L05_00162268) = {
+float rilgar_orbit_camera_side_gain[] DATA_SECTION(D_L05_00162268) = {
 #include "data_inc/l05/D_L05_00162268.inc"
 };

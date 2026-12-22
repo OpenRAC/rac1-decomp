@@ -19,17 +19,17 @@ LINKER_REMNANT("asm/overlays", func_L09_0021E3E8);
 /* A row of the table of the level's effect textures: which colours to send for it */
 typedef struct EffectTextureRow {
     u8 pad_00[8];
-    u16 pixels; /* 0x8 place in texture_vertices, in quadwords */
+    u16 pixels; /* 0x8 place in gaspar_effect_texture_data_base, in quadwords */
     u16 palette; /* 0xA */
     u8 pad_0C[4];
 } EffectTextureRow;
 
 extern int *l09_packet MACRO_ADDR;
-extern char level09_strip_texture_entry_table[];
+extern char gaspar_effect_textures[];
 /* KEPT: a cast on bytes; an array of rows gives other code. */
-#define EFFECT_TEXTURE_ROWS ((EffectTextureRow *)level09_strip_texture_entry_table)
+#define EFFECT_TEXTURE_ROWS ((EffectTextureRow *)gaspar_effect_textures)
 extern long level09_strip_texture_transfer_packet[];
-extern char *texture_vertices MACRO_ADDR;
+extern char *gaspar_effect_texture_data_base MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
 
 #define LIQUID_TEXTURE_SIZE 64
@@ -66,10 +66,10 @@ void queue_level09_strip_texture_packets(int now, int next, float part) {
 
         level09_strip_texture_transfer_packet[0] = 0x0800000000000400L; /* GIF tag: 1024 quadwords of a picture */
         level09_strip_texture_transfer_packet[1] = 0;
-        vu0_lerp_vertex_table_pairs(&level09_strip_texture_transfer_packet[2], texture_vertices + (now_pixels << 4),
-                                    texture_vertices + (now_palette << 4), texture_vertices + (next_pixels << 4),
-                                    texture_vertices + (next_palette << 4), LIQUID_TEXTURE_SIZE * LIQUID_TEXTURE_SIZE,
-                                    part);
+        vu0_lerp_vertex_table_pairs(
+            &level09_strip_texture_transfer_packet[2], gaspar_effect_texture_data_base + (now_pixels << 4),
+            gaspar_effect_texture_data_base + (now_palette << 4), gaspar_effect_texture_data_base + (next_pixels << 4),
+            gaspar_effect_texture_data_base + (next_palette << 4), LIQUID_TEXTURE_SIZE * LIQUID_TEXTURE_SIZE, part);
         l09_packet[0] = DMA_CNT(6);
         l09_packet[1] = 0;
         l09_packet[2] = 0;
@@ -126,7 +126,7 @@ typedef struct LiquidPiece {
 } LiquidPiece;
 
 /* Draws the liquid: `count` pieces, those outside the view left out. Two layers of the texture move over each other,
-   the second at twice the speed. The vertex colours are a fixed pattern of 16 greys. */
+   the second at twice the speed. The vertex colours are a fixed pattern of 16 shades. */
 void draw_level09_scrolling_textured_strips(void *pieces, float part, int count, long now, long next) {
     int i;
     int j;
@@ -141,7 +141,7 @@ void draw_level09_scrolling_textured_strips(void *pieces, float part, int count,
     l09_packet[2] = 0;
     l09_packet[3] = VIF_DIRECT(9);
     l09_packet += 4;
-    font_queue_vu_state();
+    queue_strip_vu_state();
     scroll_1 = 1.0f - (float)(gaspar_frame_count & 0x7FF) * (1.0f / 2048.0f);
     scroll_2 = scroll_1 + scroll_1 + 0.5f;
     /* In the scratchpad: the colours, and at 4096 and 8192 the places on the texture for the two layers */
@@ -180,7 +180,7 @@ extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 /* Draws the sky of Gaspar: its shells, one of which turns. For another level number it draws a sky that stands still,
    which cannot happen here. Then it sets the depth and alpha tests for what comes after the sky. */
-void Sky_DrawLevel09(void) {
+void l09_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_GASPAR) {
         draw_sky_shells_with_modulo_25000_rotation();

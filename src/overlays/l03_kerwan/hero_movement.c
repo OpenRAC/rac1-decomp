@@ -35,6 +35,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/moby_class.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
@@ -49,8 +50,8 @@
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
-extern LevelRail *l03_splines MACRO_ADDR;
-extern s32 registered_path_count MACRO_ADDR;
+extern LevelRail *kerwan_rails MACRO_ADDR;
+extern s32 kerwan_rail_count MACRO_ADDR;
 
 /* Looks for a rail that passes near from, as nearest_rail_point. Kerwan has no rails to grind on, so the reach is
    always the same.
@@ -60,8 +61,8 @@ s32 l03_nearest_rail_point(Vec4 *from, Spline **rail, Vec4 *point, s32 *segment,
                            Spline *only) {
 #define HERO_LEVEL 3
 #include "overlays/shared/hero_features.h"
-#define level_rail_count registered_path_count
-#define level_rails l03_splines
+#define level_rail_count kerwan_rail_count
+#define level_rails kerwan_rails
 #include "overlays/shared/hero_nearest_rail.inc"
 #undef HERO_LEVEL
 #undef level_rail_count
@@ -83,25 +84,25 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int kerwan_frame_count MACRO_ADDR;
-extern int look_usage_timer SDATA(look_usage_timer);
-extern int look_usage_count SDATA(look_usage_count);
-extern unsigned char *kerwan_water_patches MACRO_ADDR;
-extern int kerwan_water_patch_count MACRO_ADDR;
+extern int kerwan_look_stat_timer SDATA(kerwan_look_stat_timer);
+extern int kerwan_look_stat_count SDATA(kerwan_look_stat_count);
+extern unsigned char *kerwan_pool_draw_tiles MACRO_ADDR;
+extern int kerwan_pool_draw_count MACRO_ADDR;
 extern CameraSystem l03_camera;
 
 extern Moby *kerwan_coll_sphere_moby_hits[];
 extern struct HeroEase kerwan_hero_joint_eases[];
 extern HeroAttack kerwan_attack_records[];
 extern HeroSpeedStep kerwan_hero_speed_steps[];
-extern float swim_animation_speed_scale_table[];
-extern float l03_ledge_shimmy_planar_speed_by_frame[];
+extern float kerwan_hero_swim_speed_by_frame[];
+extern float kerwan_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void HeroL03_UpdateStatePhysics(void) {
+void l03_hero_update_movement(void) {
 #define HERO_LEVEL 3
 #include "overlays/shared/hero_features.h"
 #define attack_records kerwan_attack_records
@@ -114,15 +115,15 @@ void HeroL03_UpdateStatePhysics(void) {
 #define hero_joint_eases kerwan_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps kerwan_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame l03_ledge_shimmy_planar_speed_by_frame
-#define l00_swim_speed_scale_by_animation_frame swim_animation_speed_scale_table
-#define level_frame_counter kerwan_frame_count
-#define look_usage_stat_update_count look_usage_count
+#define hero_ledge_shimmy_speeds kerwan_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame kerwan_hero_swim_speed_by_frame
+#define level_frame_count kerwan_frame_count
+#define look_stat_count kerwan_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer look_usage_timer
-#define water_patch_count kerwan_water_patch_count
-#define water_patches kerwan_water_patches
+#define look_stat_timer kerwan_look_stat_timer
+#define level_pool_draw_count kerwan_pool_draw_count
+#define level_pool_draw_tiles kerwan_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -135,13 +136,13 @@ void HeroL03_UpdateStatePhysics(void) {
 #undef hero_joint_eases
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

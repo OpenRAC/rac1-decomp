@@ -47,7 +47,7 @@ enum DebugModeRow {
 enum DebugControl {
     DEBUG_CONTROL_HERO = 0,
     DEBUG_CONTROL_CAMERA = 1, /* and all else stands still */
-    DEBUG_CONTROL_CAMERA_WITH_HERO = 2, /* the hero stays where he is on the screen */
+    DEBUG_CONTROL_CAMERA_WITH_HERO = 2, /* the hero stays where they are on the screen */
     DEBUG_CONTROL_CAMERA_LIVE = 3, /* the mobys and parts go on */
     DEBUG_CONTROL_COUNT = 4
 };

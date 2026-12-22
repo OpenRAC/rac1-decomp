@@ -37,7 +37,7 @@ u16 D_001B6180[448] DATA_SECTION(D_001B6180) = {0};
 
 int moby_class_rectify[224] DATA_SECTION(D_001B6880) = {0};
 
-u32 graphics_setup_command_stream[2304] DATA_SECTION(D_001C8A00) = {0};
+u32 shadow_command_stream[2304] DATA_SECTION(D_001C8A00) = {0};
 
 u32 s_tried_to_create_moby[] DATA_SECTION(D_001E86F0) = {
 #include "data_inc/D_001E86F0.inc"

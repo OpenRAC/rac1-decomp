@@ -96,7 +96,7 @@ void draw_electric_beam(void *moby) {
     }
     /* The beam. Each piece is a flat picture between two points; its sides are at right angles to the beam and to the
        way to the camera. Both ends of the beam come to a point. */
-    clear_u64_value(end_side);
+    clear_vector(end_side);
     {
         int piece;
         for (piece = 0; piece < BEAM_POINTS - 1; piece++) {
@@ -107,7 +107,7 @@ void draw_electric_beam(void *moby) {
                 FastVecCross(end_side, to_point, along);
                 vec_scale_to_length(end_side, end_side, BEAM_HALF_WIDTH);
             } else {
-                clear_u64_value(end_side);
+                clear_vector(end_side);
             }
             for (corner = 0; corner < 4; corner++) {
                 if (corner < 2)
@@ -122,7 +122,7 @@ void draw_electric_beam(void *moby) {
     }
     /* The branches, in the same way; but they start at their full width. */
     for (branch = 0; branch < BEAM_BRANCHES; branch++) {
-        clear_u64_value(end_side);
+        clear_vector(end_side);
         branch_at = vars->branch_at[branch];
         if (branch_at >= BEAM_POINTS - 1)
             continue;
@@ -136,7 +136,7 @@ void draw_electric_beam(void *moby) {
                 FastVecCross(end_side, to_point, along);
                 vec_scale_to_length(end_side, end_side, BEAM_HALF_WIDTH);
             } else {
-                clear_u64_value(end_side);
+                clear_vector(end_side);
             }
             if (piece == 0)
                 qcopy(start_side, end_side);

@@ -19,7 +19,7 @@
  * EE29_CORE), like libc.a; _mbtowc_r is newlib's own text.
  *
  * The memory functions are the ones the game uses most: memset in 14 files,
- * memcpy in 3 and memcmp for the save files. malloc serves only newlib.
+ * memcpy in 4 and memcmp for the save files. malloc serves only newlib.
  */
 
 int _lseek_r(int *errOut, void *a, void *b, void *c) {
@@ -60,7 +60,7 @@ typedef struct {
 } Stat;
 
 
-/* newlib __smakebuf: gives FP a buffer, the size of its device block; unbuffered when there is no memory. */
+/* newlib __smakebuf: gives FP a buffer of 1024 bytes; unbuffered when there is no memory. */
 void __smakebuf(FILE_nl *fp) {
     unsigned int size, couldbetty;
     void *p;

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int HelpL15_GetRecordValue(int a);
+extern int l15_hero_idle_sequence(int a);
 
 #endif /* OVERLAYS_SHARED_VARIANTS_H */

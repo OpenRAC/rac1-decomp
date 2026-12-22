@@ -16,7 +16,7 @@ float D_L11_00166A80[] DATA_SECTION(D_L11_00166A80) = {
 
 u32 l11_camera[80] DATA_SECTION(D_L11_00167700) = {0};
 
-u32 camera_pos_b358[2] DATA_SECTION(D_L11_00167840) = {0};
+u32 pokitaru_camera_pos[2] DATA_SECTION(D_L11_00167840) = {0};
 
 u32 pokitaru_camera_pos_z[2] DATA_SECTION(D_L11_00167848) = {0};
 
@@ -24,9 +24,9 @@ u32 pokitaru_camera_rot[2] DATA_SECTION(D_L11_00167850) = {0};
 
 u32 pokitaru_camera_yaw[126] DATA_SECTION(D_L11_00167858) = {0};
 
-u32 ocean_strip_orientation_basis[4] DATA_SECTION(D_L11_00167A50) = {0};
+u32 pokitaru_camera_matrix[4] DATA_SECTION(D_L11_00167A50) = {0};
 
-u32 ship_target_projection_offset_reference[] DATA_SECTION(D_L11_00167A60) = {
+u32 pokitaru_camera_lateral_axis[] DATA_SECTION(D_L11_00167A60) = {
 #include "data_inc/l11/D_L11_00167A60.inc"
 };
 
@@ -38,15 +38,15 @@ u32 pokitaru_render_setup_packet_default[] DATA_SECTION(D_L11_0016D200) = {
 #include "data_inc/l11/D_L11_0016D200.inc"
 };
 
-u32 resort_owner_completion_rotation_trigger_state[4] DATA_SECTION(D_L11_0016D2E0) = {0};
+u32 pokitaru_cutscene_state[4] DATA_SECTION(D_L11_0016D2E0) = {0};
 
-u32 pokitaru_cutscene_pose_request[116] DATA_SECTION(D_L11_0016D2F0) = {0};
+u32 pokitaru_cutscene_hero_pos[116] DATA_SECTION(D_L11_0016D2F0) = {0};
 
-u32 render_fog_context[44] DATA_SECTION(D_L11_0016D4C0) = {0};
+u32 pokitaru_view_params[44] DATA_SECTION(D_L11_0016D4C0) = {0};
 
 u32 pokitaru_view_tan_half_fov[420] DATA_SECTION(D_L11_0016D570) = {0};
 
-u32 pokitaru_texture_table[] DATA_SECTION(D_L11_0016DC00) = {
+u32 pokitaru_effect_textures[] DATA_SECTION(D_L11_0016DC00) = {
 #include "data_inc/l11/D_L11_0016DC00.inc"
 };
 
@@ -74,25 +74,25 @@ u8 D_L11_00170041[] DATA_SECTION(D_L11_00170041) = {
 #include "data_inc/l11/D_L11_00170041.inc"
 };
 
-u32 jet_fighter_collision_query_result[6] DATA_SECTION(D_L11_001748C0) = {0};
+u32 pokitaru_coll_hit[6] DATA_SECTION(D_L11_001748C0) = {0};
 
 u32 pokitaru_coll_hit_moby[2] DATA_SECTION(D_L11_001748D8) = {0};
 
-Vec4 rocket_impact_effect_origin[2] DATA_SECTION(D_L11_001748E0) = {0};
+Vec4 pokitaru_coll_hit_point[2] DATA_SECTION(D_L11_001748E0) = {0};
 
 Vec4 pokitaru_coll_hit_normal[1032] DATA_SECTION(D_L11_00174900) = {0};
 
-u32 sphere_query_moby_results[1158] DATA_SECTION(D_L11_00178980) = {0};
+u32 pokitaru_coll_sphere_moby_hits[1158] DATA_SECTION(D_L11_00178980) = {0};
 
-u32 pokitaru_pickup_message_buffer[] DATA_SECTION(D_L11_00179B98) = {
+u32 pokitaru_banner_text[] DATA_SECTION(D_L11_00179B98) = {
 #include "data_inc/l11/D_L11_00179B98.inc"
 };
 
-HeroIdleFidget l11_hero_idle_fidget_entries[] DATA_SECTION(D_L11_0017A310) = {
+HeroIdleFidget pokitaru_idle_fidgets[] DATA_SECTION(D_L11_0017A310) = {
 #include "data_inc/l11/D_L11_0017A310.inc"
 };
 
-u32 l11_hero_item_hold_animation_rows[] DATA_SECTION(D_L11_0017A540) = {
+u32 pokitaru_item_defs[] DATA_SECTION(D_L11_0017A540) = {
 #include "data_inc/l11/D_L11_0017A540.inc"
 };
 
@@ -108,11 +108,11 @@ HeroSpeedStep pokitaru_hero_speed_steps[] DATA_SECTION(D_L11_0017C838) = {
 #include "data_inc/l11/D_L11_0017C838.inc"
 };
 
-u32 pokitaru_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L11_0017C858) = {
+u32 pokitaru_hero_run_jump_anim_ids[] DATA_SECTION(D_L11_0017C858) = {
 #include "data_inc/l11/D_L11_0017C858.inc"
 };
 
-float level_11_hero_animation_blend_curves[] DATA_SECTION(D_L11_0017C870) = {
+float pokitaru_hero_anim_blend_curves[] DATA_SECTION(D_L11_0017C870) = {
 #include "data_inc/l11/D_L11_0017C870.inc"
 };
 
@@ -124,7 +124,7 @@ HeroVelocityKey pokitaru_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L11_0
 #include "data_inc/l11/D_L11_0017C9E0.inc"
 };
 
-u32 swim_animation_speed_factors[] DATA_SECTION(D_L11_0017CA40) = {
+u32 pokitaru_hero_swim_speed_by_frame[] DATA_SECTION(D_L11_0017CA40) = {
 #include "data_inc/l11/D_L11_0017CA40.inc"
 };
 
@@ -164,7 +164,7 @@ u16 D_L11_00180022[11] DATA_SECTION(D_L11_00180022) = {0};
 
 u32 D_L11_00180038[578] DATA_SECTION(D_L11_00180038) = {0};
 
-u32 water_light_heading_reference[] DATA_SECTION(D_L11_00180940) = {
+u32 pokitaru_directional_lights[] DATA_SECTION(D_L11_00180940) = {
 #include "data_inc/l11/D_L11_00180940.inc"
 };
 
@@ -408,7 +408,7 @@ u32 D_L11_001B0EB0[] DATA_SECTION(D_L11_001B0EB0) = {
 #include "data_inc/l11/D_L11_001B0EB0.inc"
 };
 
-u32 l11_paths[240] DATA_SECTION(D_L11_001B11B0) = {0};
+u32 pokitaru_paths[240] DATA_SECTION(D_L11_001B11B0) = {0};
 
 u32 D_L11_001B1570[] DATA_SECTION(D_L11_001B1570) = {
 #include "data_inc/l11/D_L11_001B1570.inc"
@@ -550,7 +550,7 @@ u32 D_L11_001B2320[] DATA_SECTION(D_L11_001B2320) = {
 #include "data_inc/l11/D_L11_001B2320.inc"
 };
 
-u32 rocket_smoke_texture[] DATA_SECTION(D_L11_001B2D80) = {
+u32 pokitaru_part_type_textures[] DATA_SECTION(D_L11_001B2D80) = {
 #include "data_inc/l11/D_L11_001B2D80.inc"
 };
 
@@ -1594,9 +1594,9 @@ u32 D_L11_001BB090[14] DATA_SECTION(D_L11_001BB090) = {0};
 
 u32 D_L11_001BB0C8[134] DATA_SECTION(D_L11_001BB0C8) = {0};
 
-CheckpointState l11_thruster_pack_lock_activation_state DATA_SECTION(D_L11_001BB2E0) = {0};
+CheckpointState pokitaru_current_level_state DATA_SECTION(D_L11_001BB2E0) = {0};
 
-u32 l11_thruster_pack_lock_restore_state[] DATA_SECTION(D_L11_001BBF40) = {
+u32 pokitaru_checkpoint_level_state[] DATA_SECTION(D_L11_001BBF40) = {
 #include "data_inc/l11/D_L11_001BBF40.inc"
 };
 
@@ -1708,7 +1708,7 @@ u32 D_L11_001C3C30[] DATA_SECTION(D_L11_001C3C30) = {
 #include "data_inc/l11/D_L11_001C3C30.inc"
 };
 
-u32 ledge_shimmy_speed_by_animation_frame[] DATA_SECTION(D_L11_001C4930) = {
+u32 pokitaru_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L11_001C4930) = {
 #include "data_inc/l11/D_L11_001C4930.inc"
 };
 
@@ -1814,11 +1814,11 @@ u32 l11_ocean_wave_grid_vertex_uvs DATA_SECTION(D_L11_001DA7E0) = 0;
 
 u32 D_L11_001DA7E4[127] DATA_SECTION(D_L11_001DA7E4) = {0};
 
-u32 l11_three_per_side_child_mobys[] DATA_SECTION(D_L11_001DA9E0) = {
+u32 building_bridge_arch_mobys[] DATA_SECTION(D_L11_001DA9E0) = {
 #include "data_inc/l11/D_L11_001DA9E0.inc"
 };
 
-u32 pokitaru_pool_tile_tex[80] DATA_SECTION(D_L11_001DAA00) = {0};
+u32 pokitaru_pool_tile_places[80] DATA_SECTION(D_L11_001DAA00) = {0};
 
 u8 l11_water_grids[21669] DATA_SECTION(D_L11_001DAB40) = {0};
 
@@ -1886,7 +1886,7 @@ u32 ship_hud_clut_backup[] DATA_SECTION(D_L11_001F1348) = {
 #include "data_inc/l11/D_L11_001F1348.inc"
 };
 
-float trail_quad_texture_coordinates[] DATA_SECTION(D_L11_001F1750) = {
+float blarg_ship_trail_uvs[] DATA_SECTION(D_L11_001F1750) = {
 #include "data_inc/l11/D_L11_001F1750.inc"
 };
 
@@ -1962,7 +1962,7 @@ u32 D_L11_001F4BA0[] DATA_SECTION(D_L11_001F4BA0) = {
 #include "data_inc/l11/D_L11_001F4BA0.inc"
 };
 
-u32 layered_effect_half_gray_table_entry_counts[] DATA_SECTION(D_L11_001F4C38) = {
+u32 green_pool_half_gray_vertex_counts[] DATA_SECTION(D_L11_001F4C38) = {
 #include "data_inc/l11/D_L11_001F4C38.inc"
 };
 
@@ -2142,11 +2142,11 @@ u32 D_L11_001F9B60[] DATA_SECTION(D_L11_001F9B60) = {
 #include "data_inc/l11/D_L11_001F9B60.inc"
 };
 
-u32 layered_effect_half_gray_rgba_tables[] DATA_SECTION(D_L11_001F9D08) = {
+u32 green_pool_half_gray_rgba_tables[] DATA_SECTION(D_L11_001F9D08) = {
 #include "data_inc/l11/D_L11_001F9D08.inc"
 };
 
-u32 layered_effect_quarter_gray_table_entry_counts[] DATA_SECTION(D_L11_001F9D38) = {
+u32 green_pool_quarter_gray_vertex_counts[] DATA_SECTION(D_L11_001F9D38) = {
 #include "data_inc/l11/D_L11_001F9D38.inc"
 };
 
@@ -2274,15 +2274,15 @@ u32 D_L11_001FF870[] DATA_SECTION(D_L11_001FF870) = {
 #include "data_inc/l11/D_L11_001FF870.inc"
 };
 
-u32 layered_effect_quarter_gray_rgba_tables[] DATA_SECTION(D_L11_001FF9F0) = {
+u32 green_pool_quarter_gray_rgba_tables[] DATA_SECTION(D_L11_001FF9F0) = {
 #include "data_inc/l11/D_L11_001FF9F0.inc"
 };
 
-u32 pokitaru_layered_uv_scroll[2] DATA_SECTION(D_L11_001FFA10) = {0};
+u32 green_pool_uv_scroll[2] DATA_SECTION(D_L11_001FFA10) = {0};
 
-u32 layered_effect_sine_output_pair[6] DATA_SECTION(D_L11_001FFA18) = {0};
+u32 green_pool_sine_output_pair[6] DATA_SECTION(D_L11_001FFA18) = {0};
 
-u32 layered_effect_offset_pairs_scratch[372] DATA_SECTION(D_L11_001FFA30) = {0};
+u32 green_pool_scrolled_uvs[372] DATA_SECTION(D_L11_001FFA30) = {0};
 
 u8 D_L11_00200000 DATA_SECTION(D_L11_00200000) = 0;
 
@@ -2312,7 +2312,7 @@ float D_L11_00200100[] DATA_SECTION(D_L11_00200100) = {
 #include "data_inc/l11/D_L11_00200100.inc"
 };
 
-u32 oil_tanker_render_batch_vertex_counts[] DATA_SECTION(D_L11_002009E8) = {
+u32 green_falls_texture_2a_batch_vertex_counts[] DATA_SECTION(D_L11_002009E8) = {
 #include "data_inc/l11/D_L11_002009E8.inc"
 };
 
@@ -2468,19 +2468,19 @@ u32 D_L11_00207AF0[] DATA_SECTION(D_L11_00207AF0) = {
 #include "data_inc/l11/D_L11_00207AF0.inc"
 };
 
-u32 oil_tanker_render_batch_triplet_sources[] DATA_SECTION(D_L11_00207B20) = {
+u32 green_falls_texture_2a_batch_position_tables[] DATA_SECTION(D_L11_00207B20) = {
 #include "data_inc/l11/D_L11_00207B20.inc"
 };
 
-u32 oil_tanker_render_batch_pair_sources[] DATA_SECTION(D_L11_00207B48) = {
+u32 green_falls_texture_2a_batch_uv_tables[] DATA_SECTION(D_L11_00207B48) = {
 #include "data_inc/l11/D_L11_00207B48.inc"
 };
 
-u32 oil_tanker_render_batch_color_tables[] DATA_SECTION(D_L11_00207B98) = {
+u32 green_falls_texture_2a_batch_color_tables[] DATA_SECTION(D_L11_00207B98) = {
 #include "data_inc/l11/D_L11_00207B98.inc"
 };
 
-u32 distance_faded_effect_batch_vertex_counts[] DATA_SECTION(D_L11_00207BC0) = {
+u32 green_falls_batch_vertex_counts[] DATA_SECTION(D_L11_00207BC0) = {
 #include "data_inc/l11/D_L11_00207BC0.inc"
 };
 
@@ -2804,19 +2804,19 @@ u32 D_L11_002152C8[] DATA_SECTION(D_L11_002152C8) = {
 #include "data_inc/l11/D_L11_002152C8.inc"
 };
 
-u32 render_batch_triplet_sources[] DATA_SECTION(D_L11_00215408) = {
+u32 green_falls_batch_position_tables[] DATA_SECTION(D_L11_00215408) = {
 #include "data_inc/l11/D_L11_00215408.inc"
 };
 
-u32 render_batch_pair_sources[] DATA_SECTION(D_L11_00215450) = {
+u32 green_falls_batch_uv_tables[] DATA_SECTION(D_L11_00215450) = {
 #include "data_inc/l11/D_L11_00215450.inc"
 };
 
-u32 distance_faded_effect_batch_color_tables[] DATA_SECTION(D_L11_002154E0) = {
+u32 green_falls_batch_color_tables[] DATA_SECTION(D_L11_002154E0) = {
 #include "data_inc/l11/D_L11_002154E0.inc"
 };
 
-u32 oil_tanker_front_texture_2b_batch_vertex_counts[] DATA_SECTION(D_L11_00215528) = {
+u32 green_falls_texture_2b_batch_vertex_counts[] DATA_SECTION(D_L11_00215528) = {
 #include "data_inc/l11/D_L11_00215528.inc"
 };
 
@@ -2900,23 +2900,23 @@ u32 D_L11_00217928[] DATA_SECTION(D_L11_00217928) = {
 #include "data_inc/l11/D_L11_00217928.inc"
 };
 
-u32 oil_tanker_front_texture_2b_batch_triplet_sources[] DATA_SECTION(D_L11_002179B8) = {
+u32 green_falls_texture_2b_batch_position_tables[] DATA_SECTION(D_L11_002179B8) = {
 #include "data_inc/l11/D_L11_002179B8.inc"
 };
 
-u32 oil_tanker_front_texture_2b_batch_pair_sources[] DATA_SECTION(D_L11_002179D0) = {
+u32 green_falls_texture_2b_batch_uv_tables[] DATA_SECTION(D_L11_002179D0) = {
 #include "data_inc/l11/D_L11_002179D0.inc"
 };
 
-u32 oil_tanker_front_texture_2b_batch_color_tables[] DATA_SECTION(D_L11_00217A00) = {
+u32 green_falls_texture_2b_batch_color_tables[] DATA_SECTION(D_L11_00217A00) = {
 #include "data_inc/l11/D_L11_00217A00.inc"
 };
 
-u32 l11_distance_faded_effect_uv_offsets[2] DATA_SECTION(D_L11_00217A18) = {0};
+u32 green_falls_uv_offsets[2] DATA_SECTION(D_L11_00217A18) = {0};
 
-u32 distance_faded_effect_sine_output_pair[4] DATA_SECTION(D_L11_00217A20) = {0};
+u32 green_falls_sine_output_pair[4] DATA_SECTION(D_L11_00217A20) = {0};
 
-u32 pokitaru_faded_scrolled_uvs[] DATA_SECTION(D_L11_00217A30) = {
+u32 green_falls_scrolled_uvs[] DATA_SECTION(D_L11_00217A30) = {
 #include "data_inc/l11/D_L11_00217A30.inc"
 };
 
@@ -3004,7 +3004,7 @@ char pokitaru_pool_tile_overflow_msg[80] DATA_SECTION(D_L11_0021B7B0) =
 
 u32 D_L11_0021B818[2] DATA_SECTION(D_L11_0021B818) = {0};
 
-char owner_linked_moby_hit_fmt[48] DATA_SECTION(D_L11_0021B820) =
+char parachute_hit_fmt[48] DATA_SECTION(D_L11_0021B820) =
 #include "data_inc/l11/D_L11_0021B820.inc"
     ;
 

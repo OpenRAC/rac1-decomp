@@ -3,12 +3,12 @@
 
 #include "structs/vector.h"
 
-/* Bits that MobySteerToward and ClassifyTargetInCone return */
+/* Bits that MobySteerToward and walk_moby_to_place return */
 #define WALK_TOUCHES 1
 #define WALK_BLOCKED 2 /* a wall, a steep place or an edge stops it */
 #define WALK_ARRIVED 4
 #define WALK_OFF_EDGE 8 /* it goes over an edge, as WALK_OVER_EDGES lets it */
-#define WALK_FACES_AWAY 0x10 /* ClassifyTargetInCone only */
+#define WALK_FACES_AWAY 0x10 /* walk_moby_to_place only */
 #define WALK_AT_EDGE 0x20 /* no ground, or too steep, or too far up or down: it stays or is put back */
 
 /* MobyWalk.flags */
@@ -18,7 +18,7 @@
 #define WALK_INTO_WATER 0x10 /* water does not stop it */
 #define WALK_NOT_ON_MOBYS 0x20 /* other mobys are no ground to walk on */
 
-/* How a moby walks to a place (MobySteerToward, ClassifyTargetInCone). All speeds are per frame. */
+/* How a moby walks to a place (MobySteerToward, walk_moby_to_place). All speeds are per frame. */
 typedef struct MobyWalk {
     s32 radius; /* 0x00 of the ball it is for collisions, in 1024ths */
     f32 height; /* 0x04 of the middle of that ball */

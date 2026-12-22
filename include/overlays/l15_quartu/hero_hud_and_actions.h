@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void HeroL15_UpdateStateTransitions(void);
+extern void l15_hero_update_transitions(void);
 
 #endif /* OVERLAYS_L15_QUARTU_HERO_HUD_AND_ACTIONS_H */

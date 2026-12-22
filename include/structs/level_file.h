@@ -89,7 +89,7 @@ typedef struct LevelShrubClassRow {
 typedef struct SwapClassRow {
     s32 data;
     s32 class_id;
-    s32 params; /* 0x08 the size of its packed data in bytes (swap_moby_class_params) */
+    s32 params; /* 0x08 the size of its packed data in bytes (swap_class_packed_sizes) */
     s32 pad_0C; /* 0x0C: 0 in the files */
 } SwapClassRow;
 

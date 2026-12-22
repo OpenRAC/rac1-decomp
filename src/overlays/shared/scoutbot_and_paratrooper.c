@@ -20,7 +20,7 @@
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "game/system/stub.h"
@@ -31,6 +31,7 @@
 #include "overlays/shared/type_49_particle.h"
 #include "overlays/shared/span_particle.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
 #include "core/libc/printf_rand.h"
 #include "structs/moby_anim.h"
 #include "structs/hit_message.h"
@@ -79,7 +80,7 @@ typedef struct ScoutbotVars {
     Moby *target; /* 0x218: lock.moby */
     s32 path; /* 0x21C: the edge of the place where it sees targets, in the paths of the level */
     Vec4 lamp_pos; /* 0x220 */
-    Manip lamp; /* 0x230 */
+    Manip head; /* 0x230: 3.6 times as big with the cheat for big heads */
 } ScoutbotVars;
 
 /* Moby.state of the Scoutbot */
@@ -126,7 +127,7 @@ void scoutbot_update(Moby *moby) {
     float offset[4];
     float hit_place[4];
 
-    apply_big_head_cheat(3.6f, moby, 2, &d->lamp);
+    apply_big_head_cheat(3.6f, moby, 2, &d->head);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, batalia_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 22;
@@ -145,7 +146,7 @@ void scoutbot_update(Moby *moby) {
             d->hover_height = 4.0f;
             d->bob_angle = random_angle_radians();
             d->bob_size = 0.5f;
-            clear_u64_value(&d->info.velocity);
+            clear_vector(&d->info.velocity);
             d->bob_speed = g_frame_time * DEG(120);
             d->info.look_range = truncate_float_to_s32(15.0f);
             d->info.look_height = truncate_float_to_s32(9.6f);
@@ -323,11 +324,11 @@ void scoutbot_update(Moby *moby) {
         }
         moby->glow_color = FastTweenColor(moby->glow_color, color, 0.1f);
         moby_point_position(moby, 3, d->lamp_pos.f);
-        AddDrawCallback(draw_scoutbot_glow_quad, moby);
+        add_late_draw_callback(draw_scoutbot_glow_quad, moby);
     }
 }
 extern char hero_globals_base[];
-extern char *l08_paths[];
+extern char *batalia_paths[];
 
 extern int FindNearestEligibleMoby_f(char *, void *, float, int, int, void *, int) __asm__("func_L00_00260FB0");
 
@@ -354,7 +355,7 @@ void update_scoutbot_health_and_target(char *m) {
     }
     ((Moby *)m)->hit_slot = MOBY_NO_HIT;
     if (((Moby *)m)->state != SCOUTBOT_STARTS && ((Moby *)m)->state != SCOUTBOT_FIRES) {
-        LevelPath *place = (LevelPath *)l08_paths[d->path];
+        LevelPath *place = (LevelPath *)batalia_paths[d->path];
         if (FindNearestEligibleMoby_f(m, d->lock.pos.f, SCOUTBOT_SIGHT, 0, 0, place->points, place->count) !=
             LOCK_NONE) {
             if (SCOUTBOT_SIGHT < vec_distance_xy(d->home.f, d->lock.pos.f)) {
@@ -372,8 +373,8 @@ extern void ClampVectorLength_v(float, void *) __asm__("func_L00_002607A8");
 extern short scoutbot_beam_colors; /* KEPT: four colours; a short makes the address in two parts */
 extern float scoutbot_beam_base_z;
 
-/* Draws the beam of a Scoutbot from its joint 2 to the target, at most 3 long: three pieces between two bends that turn
-   at random. Each piece is two crossed strips. The last one ends at three times beam_near.w. */
+/* Draws the beam of a Scoutbot from its joint 2 to the target, at most 3 far over the ground: three pieces between two
+   bends that turn at random. Each piece is two crossed strips. The last one ends at three times beam_near.w. */
 void draw_target_beam(Moby *m) {
     ScoutbotVars *data = (ScoutbotVars *)m->pvars;
     CornerQuad pk;
@@ -405,21 +406,21 @@ void draw_target_beam(Moby *m) {
     delta.f[2] = (data->target->pos.z + 0.25f) - pos.f[2];
     delta.f[3] = 1.0f;
     length = FastVecLength(&delta);
-    clear_u64_value(&angles);
+    clear_vector(&angles);
     angles.f[1] = -fast_atan2(vector_length_xy(&delta), delta.f[2]);
     angles.f[2] = fast_atan2(delta.f[0], delta.f[1]);
     euler_to_matrix(matrix, &angles);
     qcopy(&origin, &pos);
     origin.f[3] = 1.0f;
 
-    clear_u64_value(&pk.corner[0]);
+    clear_vector(&pk.corner[0]);
     pk.corner[0].f[2] = scoutbot_beam_base_z;
     pk.corner[0].f[3] = 1.0f;
     qcopy(&pk.corner[1], data->beam_near.f);
     pk.corner[1].f[0] = length * data->beam_near.f[3];
     pk.corner[1].f[2] += -0.25f;
     pk.corner[1].f[3] = 1.0f;
-    clear_u64_value(&pk.corner[2]);
+    clear_vector(&pk.corner[2]);
     pk.corner[2].f[2] = 0.0f;
     pk.corner[2].f[3] = 1.0f;
     qcopy(&pk.corner[3], data->beam_near.f);
@@ -473,7 +474,7 @@ void draw_target_beam(Moby *m) {
     pk.corner[0].f[0] = length * data->beam_far.f[3];
     pk.corner[0].f[2] += -0.25f;
     pk.corner[0].f[3] = 1.0f;
-    clear_u64_value(&pk.corner[1]);
+    clear_vector(&pk.corner[1]);
     pk.corner[1].f[0] = length * data->beam_near.f[3] * 3.0f;
     pk.corner[1].f[2] += scoutbot_beam_base_z;
     pk.corner[1].f[3] = 1.0f;
@@ -481,7 +482,7 @@ void draw_target_beam(Moby *m) {
     pk.corner[2].f[0] = length * data->beam_far.f[3];
     pk.corner[2].f[2] += 0.25f;
     pk.corner[2].f[3] = 1.0f;
-    clear_u64_value(&pk.corner[3]);
+    clear_vector(&pk.corner[3]);
     pk.corner[3].f[0] = length * data->beam_near.f[3] * 3.0f;
     pk.corner[3].f[2] = 0.0f;
     pk.corner[3].f[3] = 1.0f;
@@ -500,10 +501,10 @@ void draw_target_beam(Moby *m) {
     }
     draw_world_quad(&pk, matrix, 1);
 }
-extern float scoutbot_probe_correction_target_position[];
+extern float batalia_coll_resolved_pos[];
 
 /* Moves a Scoutbot by its velocity, which its brakes make smaller each frame, and up or down to the height it hovers
-   and bobs at. What it touches pushes it away. */
+   and bobs at. What it touches would push it away, but coll_point_query_stub always returns 0. */
 void update_scoutbot_movement(char *m) {
     ScoutbotVars *s = (ScoutbotVars *)((Moby *)m)->pvars;
     float speed = FastVecLength(&s->info.velocity) - g_frame_time_sq * 6.0f;
@@ -540,7 +541,7 @@ void update_scoutbot_movement(char *m) {
     push[2] += 0.5f;
     if (coll_point_query_stub(push, 400, 0, m, 0)) {
         float max_push;
-        FastVecSub(push, scoutbot_probe_correction_target_position, &((Moby *)m)->pos);
+        FastVecSub(push, batalia_coll_resolved_pos, &((Moby *)m)->pos);
         max_push = g_frame_time * SCOUTBOT_SPEED;
         if (max_push < push[2]) {
             push[2] = max_push;
@@ -625,18 +626,18 @@ extern f32 g_frame_time MACRO_ADDR;
 
 extern int batalia_frame_count MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern float moby_creation_default_timer_frames_gp SDATA(moby_creation_default_timer_frames_gp);
-extern float moby_creation_particle_count_limit_gp SDATA(moby_creation_particle_count_limit_gp);
-extern int moby_creation_initial_spark_word_gp SDATA(moby_creation_initial_spark_word_gp);
-extern int moby_creation_second_spark_word_gp SDATA(moby_creation_second_spark_word_gp);
-extern int moby_creation_initial_particle_word_gp SDATA(moby_creation_initial_particle_word_gp);
-extern int moby_creation_second_particle_word_gp SDATA(moby_creation_second_particle_word_gp);
-extern float moby_creation_particle_spread_speed_base_gp SDATA(moby_creation_particle_spread_speed_base_gp);
-extern int l08_turret_rocket_spark_first_frame_count_base SDATA(l08_turret_rocket_spark_first_frame_count_base);
-extern int l08_turret_rocket_spark_second_frame_count_base SDATA(l08_turret_rocket_spark_second_frame_count_base);
-extern int l08_turret_rocket_spark_third_frame_count_base SDATA(l08_turret_rocket_spark_third_frame_count_base);
-extern float moby_creation_particle_primary_motion_w_gp SDATA(moby_creation_particle_primary_motion_w_gp);
-extern float moby_creation_particle_secondary_motion_w_gp SDATA(moby_creation_particle_secondary_motion_w_gp);
+extern float turret_shell_life_frames SDATA(turret_shell_life_frames);
+extern float turret_shell_muzzle_puffs SDATA(turret_shell_muzzle_puffs);
+extern int turret_shell_muzzle_smoke_start_color SDATA(turret_shell_muzzle_smoke_start_color);
+extern int turret_shell_muzzle_smoke_end_color SDATA(turret_shell_muzzle_smoke_end_color);
+extern int turret_shell_muzzle_flash_start_color SDATA(turret_shell_muzzle_flash_start_color);
+extern int turret_shell_muzzle_flash_end_color SDATA(turret_shell_muzzle_flash_end_color);
+extern float turret_shell_muzzle_spread_speed SDATA(turret_shell_muzzle_spread_speed);
+extern int turret_shell_smoke_in_ticks SDATA(turret_shell_smoke_in_ticks);
+extern int turret_shell_smoke_mid_ticks SDATA(turret_shell_smoke_mid_ticks);
+extern int turret_shell_smoke_out_ticks SDATA(turret_shell_smoke_out_ticks);
+extern float turret_shell_muzzle_start_size SDATA(turret_shell_muzzle_start_size);
+extern float turret_shell_muzzle_end_size SDATA(turret_shell_muzzle_end_size);
 
 typedef struct ShellVars {
     Vec4 velocity; /* 0x00: per frame */
@@ -687,7 +688,7 @@ char *spawn_turret_shell(int owner, float *position, float *velocity_in, int tar
             data->spin = -1;
         euler_to_matrix(matrix, &moby->rot);
         i = 0;
-        if ((float)i < moby_creation_particle_count_limit_gp) {
+        if ((float)i < turret_shell_muzzle_puffs) {
             /* KEPT: pointers to the rows of the matrix: the sparks fly to its sides. */
             up_row = matrix[2];
             spark_velocity = velocity;
@@ -696,36 +697,33 @@ char *spawn_turret_shell(int owner, float *position, float *velocity_in, int tar
             do {
                 angle = random_angle_radians();
                 {
-                    float spread = (moby_creation_particle_spread_speed_base_gp);
+                    float spread = (turret_shell_muzzle_spread_speed);
                     magnitude = random_float_between(spread, spread + spread) * g_frame_time;
                 }
                 vec_scale_to_length(spark_velocity, up_row, magnitude * FastCos(angle));
                 vec_scale_to_length(spark_end, side_row, magnitude * FastSin(angle));
                 FastVecAdd(spark_velocity, spark_velocity, spark_end);
                 qcopy(spark_end, spark_velocity);
-                velocity[3] = (moby_creation_particle_primary_motion_w_gp);
-                offset[3] = (moby_creation_particle_secondary_motion_w_gp);
+                velocity[3] = (turret_shell_muzzle_start_size);
+                offset[3] = (turret_shell_muzzle_end_size);
                 i++;
-                spawn_spark_particle(&moby->pos, spark_velocity, moby_creation_initial_particle_word_gp,
-                                     moby_creation_second_particle_word_gp,
+                spawn_spark_particle(&moby->pos, spark_velocity, turret_shell_muzzle_flash_start_color,
+                                     turret_shell_muzzle_flash_end_color,
                                      random_int_between(scale_ticks(10), scale_ticks(20)), 1, 20000.0f);
-                in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    random_float_between((float)l08_turret_rocket_spark_first_frame_count_base,
-                                         (float)l08_turret_rocket_spark_first_frame_count_base * 1.2f)));
-                mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    random_float_between((float)l08_turret_rocket_spark_second_frame_count_base,
-                                         (float)l08_turret_rocket_spark_second_frame_count_base * 1.2f)));
-                out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    random_float_between((float)l08_turret_rocket_spark_third_frame_count_base,
-                                         (float)l08_turret_rocket_spark_third_frame_count_base * 1.5f)));
-                PartType02Spawn(&moby->pos, spark_velocity, spark_end, moby_creation_initial_spark_word_gp,
-                                moby_creation_second_spark_word_gp, in_ticks, mid_ticks, out_ticks, -1);
-            } while ((float)i < moby_creation_particle_count_limit_gp);
+                in_ticks = truncate_float_to_s32(scale_frames(random_float_between(
+                    (float)turret_shell_smoke_in_ticks, (float)turret_shell_smoke_in_ticks * 1.2f)));
+                mid_ticks = truncate_float_to_s32(scale_frames(random_float_between(
+                    (float)turret_shell_smoke_mid_ticks, (float)turret_shell_smoke_mid_ticks * 1.2f)));
+                out_ticks = truncate_float_to_s32(scale_frames(random_float_between(
+                    (float)turret_shell_smoke_out_ticks, (float)turret_shell_smoke_out_ticks * 1.5f)));
+                PartType02Spawn(&moby->pos, spark_velocity, spark_end, turret_shell_muzzle_smoke_start_color,
+                                turret_shell_muzzle_smoke_end_color, in_ticks, mid_ticks, out_ticks, -1);
+            } while ((float)i < turret_shell_muzzle_puffs);
         }
         if (g_current_level_index == LEVEL_HOVEN)
             data->timer = scale_ticks(120);
         else
-            data->timer = truncate_float_to_s32(scale_by_frame_scale_sq(moby_creation_default_timer_frames_gp));
+            data->timer = truncate_float_to_s32(scale_frames(turret_shell_life_frames));
         moby_build_matrix(moby);
     }
     return moby;
@@ -737,16 +735,16 @@ extern int coll_line_r(void *, void *, int, void *, void *) __asm__("func_L00_00
 extern void ClampVectorLength_v(float, void *) __asm__("func_L00_002607A8");
 extern void spawn_explosion_v(void *, void *, void *, float, float, int, int, int, float, float, float, int, float,
                               float, int, int, int, int) __asm__("func_L00_0025F4A8");
-extern float homing_projectile_trail_particle_count_limit_gp SDATA(homing_projectile_trail_particle_count_limit_gp);
-extern float homing_projectile_spin_rate_degrees_gp SDATA(homing_projectile_spin_rate_degrees_gp);
-extern int homing_projectile_trail_initial_spark_word_gp SDATA(homing_projectile_trail_initial_spark_word_gp);
-extern int homing_projectile_trail_second_spark_word_gp SDATA(homing_projectile_trail_second_spark_word_gp);
-extern float homing_projectile_trail_spread_speed_limit_gp SDATA(homing_projectile_trail_spread_speed_limit_gp);
-extern int l08_turret_rocket_spark_first_frame_count_base SDATA(l08_turret_rocket_spark_first_frame_count_base);
-extern int l08_turret_rocket_spark_second_frame_count_base SDATA(l08_turret_rocket_spark_second_frame_count_base);
-extern int l08_turret_rocket_spark_third_frame_count_base SDATA(l08_turret_rocket_spark_third_frame_count_base);
-extern float homing_projectile_trail_primary_motion_w_gp SDATA(homing_projectile_trail_primary_motion_w_gp);
-extern float homing_projectile_trail_secondary_motion_w_gp SDATA(homing_projectile_trail_secondary_motion_w_gp);
+extern float turret_shell_trail_puffs SDATA(turret_shell_trail_puffs);
+extern float turret_shell_spin_rate_degrees SDATA(turret_shell_spin_rate_degrees);
+extern int turret_shell_trail_smoke_start_color SDATA(turret_shell_trail_smoke_start_color);
+extern int turret_shell_trail_smoke_end_color SDATA(turret_shell_trail_smoke_end_color);
+extern float turret_shell_trail_spread_speed SDATA(turret_shell_trail_spread_speed);
+extern int turret_shell_smoke_in_ticks SDATA(turret_shell_smoke_in_ticks);
+extern int turret_shell_smoke_mid_ticks SDATA(turret_shell_smoke_mid_ticks);
+extern int turret_shell_smoke_out_ticks SDATA(turret_shell_smoke_out_ticks);
+extern float turret_shell_trail_start_size SDATA(turret_shell_trail_start_size);
+extern float turret_shell_trail_end_size SDATA(turret_shell_trail_end_size);
 extern float batalia_coll_hit_point[4];
 
 /* The part of the vars of a rocket (MOBY_CLASS_ROCKET_435) that its hunter reads: Projectile1B3Vars of
@@ -786,36 +784,33 @@ void turret_shell_update(Moby *moby) {
         DeleteMoby(moby);
         return;
     }
-    FastVecScale(direction, data, -1.0f / homing_projectile_trail_particle_count_limit_gp);
+    FastVecScale(direction, data, -1.0f / turret_shell_trail_puffs);
     qcopy(position, position_ptr);
     i = 0;
     timer_ptr = &data->timer;
-    while ((float)i < homing_projectile_trail_particle_count_limit_gp) {
+    while ((float)i < turret_shell_trail_puffs) {
         FastVecAdd(position, position, direction);
         angle = random_angle_radians();
-        spread = (homing_projectile_trail_spread_speed_limit_gp);
+        spread = (turret_shell_trail_spread_speed);
         magnitude = random_float_between(0.0f, spread) * g_frame_time;
         vec_scale_to_length(velocity, &moby->rot_row2, magnitude * FastCos(angle));
         vec_scale_to_length(offset, &moby->rot_row1, magnitude * FastSin(angle));
         FastVecAdd(velocity, velocity, offset);
         qcopy(offset, offset);
-        velocity[3] = (homing_projectile_trail_primary_motion_w_gp);
-        offset[3] = (homing_projectile_trail_secondary_motion_w_gp);
+        velocity[3] = (turret_shell_trail_start_size);
+        offset[3] = (turret_shell_trail_end_size);
         i++;
-        in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)(l08_turret_rocket_spark_first_frame_count_base),
-                                 (float)(l08_turret_rocket_spark_first_frame_count_base) * 1.2f)));
-        mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)(l08_turret_rocket_spark_second_frame_count_base),
-                                 (float)(l08_turret_rocket_spark_second_frame_count_base) * 1.2f)));
-        out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((float)(l08_turret_rocket_spark_third_frame_count_base),
-                                 (float)(l08_turret_rocket_spark_third_frame_count_base) * 1.5f)));
-        PartType02Spawn(position, velocity, offset, homing_projectile_trail_initial_spark_word_gp,
-                        homing_projectile_trail_second_spark_word_gp, in_ticks, mid_ticks, out_ticks, -1);
+        in_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((float)(turret_shell_smoke_in_ticks), (float)(turret_shell_smoke_in_ticks) * 1.2f)));
+        mid_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((float)(turret_shell_smoke_mid_ticks), (float)(turret_shell_smoke_mid_ticks) * 1.2f)));
+        out_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((float)(turret_shell_smoke_out_ticks), (float)(turret_shell_smoke_out_ticks) * 1.5f)));
+        PartType02Spawn(position, velocity, offset, turret_shell_trail_smoke_start_color,
+                        turret_shell_trail_smoke_end_color, in_ticks, mid_ticks, out_ticks, -1);
     }
-    moby->rot.x = FastAddRots(moby->rot.x,
-                              homing_projectile_spin_rate_degrees_gp * DEG_TO_RAD * g_frame_time * (float)data->spin);
+    moby->rot.x =
+        FastAddRots(moby->rot.x, turret_shell_spin_rate_degrees * DEG_TO_RAD * g_frame_time * (float)data->spin);
     target = data->target;
     if (target != 0) {
         if ((unsigned char)target->state == MOBY_FREE)
@@ -902,21 +897,21 @@ extern int eleven_entry_scrolled_base_uv_tables[];
 
 extern int eleven_entry_scrolled_vertex_position_tables[];
 
-extern IntPair scroll_pos_x[] MACRO_ADDR;
+extern IntPair batalia_mesh11_scroll_offset[] MACRO_ADDR;
 
 /* Draws the second mesh. */
 void draw_eleven_entry_scrolled_texture_batch(int layer) {
     int i;
     for (i = 0; i < SECOND_MESH_PIECES; i++) {
         add_uv_scroll_offset(batalia_scrolled_uvs, eleven_entry_scrolled_base_uv_tables[i],
-                             eleven_entry_batch_vertex_counts[i], &scroll_pos_x[layer]);
+                             eleven_entry_batch_vertex_counts[i], &batalia_mesh11_scroll_offset[layer]);
         draw_env_overlay_mesh(eleven_entry_batch_vertex_counts[i], eleven_entry_scrolled_vertex_position_tables[i],
                               eleven_entry_batch_colour_tables[i], batalia_scrolled_uvs, 1);
     }
 }
-extern int pair_offset_batch_input_pair_streams[];
+extern int pair_offset_batch_uv_source_streams[];
 
-extern int pair_offset_batch_packet_triplet_streams[];
+extern int pair_offset_batch_position_tables[];
 
 extern IntPair batalia_mesh8_scroll_offset[] MACRO_ADDR;
 
@@ -924,9 +919,9 @@ extern IntPair batalia_mesh8_scroll_offset[] MACRO_ADDR;
 void draw_eight_entry_scrolled_texture_batch(int layer) {
     int i;
     for (i = 0; i < THIRD_MESH_PIECES; i++) {
-        add_uv_scroll_offset(batalia_scrolled_uvs, pair_offset_batch_input_pair_streams[i],
+        add_uv_scroll_offset(batalia_scrolled_uvs, pair_offset_batch_uv_source_streams[i],
                              pair_offset_batch_vertex_counts[i], &batalia_mesh8_scroll_offset[layer]);
-        draw_env_overlay_mesh(pair_offset_batch_vertex_counts[i], pair_offset_batch_packet_triplet_streams[i],
+        draw_env_overlay_mesh(pair_offset_batch_vertex_counts[i], pair_offset_batch_position_tables[i],
                               pair_offset_batch_colour_tables[i], batalia_scrolled_uvs, 1);
     }
 }
@@ -986,41 +981,41 @@ typedef struct {
     float x, y;
 } V2;
 /* Each row is x and y. Both are 0 to 1 of the texture per second. */
-extern V2 l08_scroll_pair_rates[];
+extern V2 batalia_uv_scroll_speeds[];
 
 /* Slides the texture of a layer of the first mesh. */
 void advance_scroll_offsets(int layer) {
     *(float *)&batalia_uv_scroll[layer].a =
-        *(float *)&batalia_uv_scroll[layer].a + l08_scroll_pair_rates[layer].x * frame_delta_time;
+        *(float *)&batalia_uv_scroll[layer].a + batalia_uv_scroll_speeds[layer].x * frame_delta_time;
     if (*(float *)&batalia_uv_scroll[layer].a > 1.0f)
         *(float *)&batalia_uv_scroll[layer].a = *(float *)&batalia_uv_scroll[layer].a - 1.0f;
     if (*(float *)&batalia_uv_scroll[layer].a < -1.0f)
         *(float *)&batalia_uv_scroll[layer].a = *(float *)&batalia_uv_scroll[layer].a + 1.0f;
     *(float *)&batalia_uv_scroll[layer].b =
-        *(float *)&batalia_uv_scroll[layer].b + l08_scroll_pair_rates[layer].y * frame_delta_time;
+        *(float *)&batalia_uv_scroll[layer].b + batalia_uv_scroll_speeds[layer].y * frame_delta_time;
     if (*(float *)&batalia_uv_scroll[layer].b > 1.0f)
         *(float *)&batalia_uv_scroll[layer].b = *(float *)&batalia_uv_scroll[layer].b - 1.0f;
     if (*(float *)&batalia_uv_scroll[layer].b < -1.0f)
         *(float *)&batalia_uv_scroll[layer].b = *(float *)&batalia_uv_scroll[layer].b + 1.0f;
 }
-extern float scroll_entry_x_rates_gp SDATA(scroll_entry_x_rates_gp);
-extern float scroll_speed_y[] MACRO_ADDR;
-extern float scroll_pos_x_r[] __asm__("D_L08_00161EA0") MACRO_ADDR;
-extern float scroll_pos_y[] MACRO_ADDR;
+extern float batalia_mesh11_scroll_speeds SDATA(batalia_mesh11_scroll_speeds);
+extern float batalia_mesh11_scroll_speeds_y[] MACRO_ADDR;
+extern float batalia_mesh11_scroll_offset_r[] __asm__("D_L08_00161EA0") MACRO_ADDR;
+extern float batalia_mesh11_scroll_offset_y[] MACRO_ADDR;
 
 /* Slides the texture of a layer of the second mesh.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002937a0.c, FUN_L08_002f1378. */
 void advance_scroll_entry(int layer) {
     float *offset;
-    offset = &scroll_pos_x_r[layer * 2];
-    *offset += (&scroll_entry_x_rates_gp)[layer * 2] * frame_delta_time;
+    offset = &batalia_mesh11_scroll_offset_r[layer * 2];
+    *offset += (&batalia_mesh11_scroll_speeds)[layer * 2] * frame_delta_time;
     if (*offset > 1.0f)
         *offset -= 1.0f;
     if (*offset < -1.0f)
         *offset += 1.0f;
-    offset = &scroll_pos_y[layer * 2];
-    *offset += scroll_speed_y[layer * 2] * frame_delta_time;
+    offset = &batalia_mesh11_scroll_offset_y[layer * 2];
+    *offset += batalia_mesh11_scroll_speeds_y[layer * 2] * frame_delta_time;
     if (*offset > 1.0f)
         *offset -= 1.0f;
     if (*offset < -1.0f)
@@ -1050,21 +1045,20 @@ struct SparkEmitterVars {
     s32 timer; /* 0x3C */
 };
 
-extern s32 spark_emitter_default_initial_spark_word_gp SDATA(spark_emitter_default_initial_spark_word_gp);
-extern s32 spark_emitter_default_second_spark_word_gp SDATA(spark_emitter_default_second_spark_word_gp);
-extern f32 spark_emitter_default_primary_z_increment_base_gp SDATA(spark_emitter_default_primary_z_increment_base_gp);
-extern f32 spark_emitter_default_primary_magnitude_base_gp SDATA(spark_emitter_default_primary_magnitude_base_gp);
-extern f32 spark_emitter_default_secondary_z_increment_base_gp
-    SDATA(spark_emitter_default_secondary_z_increment_base_gp);
-extern f32 spark_emitter_default_secondary_magnitude_base_gp SDATA(spark_emitter_default_secondary_magnitude_base_gp);
-extern s32 spark_emitter_default_frame_count_base_gp SDATA(spark_emitter_default_frame_count_base_gp);
-extern s32 spark_emitter_default_second_frame_count_base_gp SDATA(spark_emitter_default_second_frame_count_base_gp);
-extern s32 spark_emitter_default_third_frame_count_base_gp SDATA(spark_emitter_default_third_frame_count_base_gp);
+extern s32 spark_emitter_default_start_color_gp SDATA(spark_emitter_default_start_color_gp);
+extern s32 spark_emitter_default_end_color_gp SDATA(spark_emitter_default_end_color_gp);
+extern f32 spark_emitter_default_start_rise_speed SDATA(spark_emitter_default_start_rise_speed);
+extern f32 spark_emitter_default_start_speed SDATA(spark_emitter_default_start_speed);
+extern f32 spark_emitter_default_end_rise_speed SDATA(spark_emitter_default_end_rise_speed);
+extern f32 spark_emitter_default_end_speed SDATA(spark_emitter_default_end_speed);
+extern s32 spark_emitter_default_in_ticks SDATA(spark_emitter_default_in_ticks);
+extern s32 spark_emitter_default_mid_ticks SDATA(spark_emitter_default_mid_ticks);
+extern s32 spark_emitter_default_out_ticks SDATA(spark_emitter_default_out_ticks);
 extern s32 spark_emitter_default_timer_reset_gp SDATA(spark_emitter_default_timer_reset_gp);
-extern f32 spark_emitter_default_primary_motion_w_gp SDATA(spark_emitter_default_primary_motion_w_gp);
-extern f32 spark_emitter_default_secondary_motion_w_gp SDATA(spark_emitter_default_secondary_motion_w_gp);
-extern f32 spark_emitter_default_primary_spread_limit_gp SDATA(spark_emitter_default_primary_spread_limit_gp);
-extern f32 spark_emitter_default_secondary_spread_limit_gp SDATA(spark_emitter_default_secondary_spread_limit_gp);
+extern f32 spark_emitter_default_start_size SDATA(spark_emitter_default_start_size);
+extern f32 spark_emitter_default_end_size SDATA(spark_emitter_default_end_size);
+extern f32 spark_emitter_default_start_side_speed_max SDATA(spark_emitter_default_start_side_speed_max);
+extern f32 spark_emitter_default_end_side_speed_max SDATA(spark_emitter_default_end_side_speed_max);
 
 /* A place that throws sparks the way it faces (class 648), one after every `interval` frames. KEPT: a random number
    that nothing uses. BUG: with the defaults, x gets its second push where z should.
@@ -1086,43 +1080,41 @@ void directional_spark_emitter_update(Moby *m) {
         pos[1] += random_float_between(-0.05f, 0.05f);
         pos[0] += random_float_between(-0.05f, 0.05f);
         random_float_between(-DEG(10), DEG(10));
-        vec_scale_to_length(start, matrix,
-                            random_float_between(spark_emitter_default_primary_magnitude_base_gp,
-                                                 spark_emitter_default_primary_magnitude_base_gp * 1.2f) *
-                                g_frame_time);
+        vec_scale_to_length(
+            start, matrix,
+            random_float_between(spark_emitter_default_start_speed, spark_emitter_default_start_speed * 1.2f) *
+                g_frame_time);
         vec_scale_to_length(side, matrix + 4,
-                            random_float_between(-spark_emitter_default_primary_spread_limit_gp,
-                                                 spark_emitter_default_primary_spread_limit_gp) *
+                            random_float_between(-spark_emitter_default_start_side_speed_max,
+                                                 spark_emitter_default_start_side_speed_max) *
                                 g_frame_time);
         FastVecAdd(start, start, side);
-        start[2] += random_float_between(spark_emitter_default_primary_z_increment_base_gp,
-                                         spark_emitter_default_primary_z_increment_base_gp * 1.2f) *
+        start[2] += random_float_between(spark_emitter_default_start_rise_speed,
+                                         spark_emitter_default_start_rise_speed * 1.2f) *
                     g_frame_time;
         qcopy(end, start);
-        vec_scale_to_length(end, matrix,
-                            random_float_between(spark_emitter_default_secondary_magnitude_base_gp,
-                                                 spark_emitter_default_secondary_magnitude_base_gp * 1.5f) *
-                                g_frame_time);
-        vec_scale_to_length(side, matrix + 4,
-                            random_float_between(-spark_emitter_default_secondary_spread_limit_gp,
-                                                 spark_emitter_default_secondary_spread_limit_gp) *
-                                g_frame_time);
+        vec_scale_to_length(
+            end, matrix,
+            random_float_between(spark_emitter_default_end_speed, spark_emitter_default_end_speed * 1.5f) *
+                g_frame_time);
+        vec_scale_to_length(
+            side, matrix + 4,
+            random_float_between(-spark_emitter_default_end_side_speed_max, spark_emitter_default_end_side_speed_max) *
+                g_frame_time);
         FastVecAdd(end, end, side);
-        end[2] += random_float_between(spark_emitter_default_secondary_z_increment_base_gp,
-                                       spark_emitter_default_secondary_z_increment_base_gp * 1.5f) *
-                  g_frame_time;
-        start[3] = (spark_emitter_default_primary_motion_w_gp);
-        end[3] = (spark_emitter_default_secondary_motion_w_gp);
-        in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(
-            (f32)spark_emitter_default_frame_count_base_gp, (f32)spark_emitter_default_frame_count_base_gp * 1.2f)));
-        mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-            random_float_between((f32)spark_emitter_default_second_frame_count_base_gp,
-                                 (f32)spark_emitter_default_second_frame_count_base_gp * 1.2f)));
-        out_ticks = truncate_float_to_s32(
-            scale_by_frame_scale_sq(random_float_between((f32)spark_emitter_default_third_frame_count_base_gp,
-                                                         (f32)spark_emitter_default_third_frame_count_base_gp * 1.2f)));
-        PartType02Spawn(pos, start, end, spark_emitter_default_initial_spark_word_gp,
-                        spark_emitter_default_second_spark_word_gp, in_ticks, mid_ticks, out_ticks, -1);
+        end[2] +=
+            random_float_between(spark_emitter_default_end_rise_speed, spark_emitter_default_end_rise_speed * 1.5f) *
+            g_frame_time;
+        start[3] = (spark_emitter_default_start_size);
+        end[3] = (spark_emitter_default_end_size);
+        in_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((f32)spark_emitter_default_in_ticks, (f32)spark_emitter_default_in_ticks * 1.2f)));
+        mid_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((f32)spark_emitter_default_mid_ticks, (f32)spark_emitter_default_mid_ticks * 1.2f)));
+        out_ticks = truncate_float_to_s32(scale_frames(
+            random_float_between((f32)spark_emitter_default_out_ticks, (f32)spark_emitter_default_out_ticks * 1.2f)));
+        PartType02Spawn(pos, start, end, spark_emitter_default_start_color_gp, spark_emitter_default_end_color_gp,
+                        in_ticks, mid_ticks, out_ticks, -1);
     } else {
         v->timer = v->interval;
         euler_to_matrix(matrix, &m->rot);
@@ -1142,12 +1134,11 @@ void directional_spark_emitter_update(Moby *m) {
         end[2] += random_float_between(v->end_rise, v->end_rise * 1.5f) * g_frame_time;
         start[3] = v->start_size;
         end[3] = v->end_size;
-        in_ticks = truncate_float_to_s32(
-            scale_by_frame_scale_sq(random_float_between((f32)v->in_ticks, (f32)v->in_ticks * 1.2f)));
-        mid_ticks = truncate_float_to_s32(
-            scale_by_frame_scale_sq(random_float_between((f32)v->mid_ticks, (f32)v->mid_ticks * 1.2f)));
-        out_ticks = truncate_float_to_s32(
-            scale_by_frame_scale_sq(random_float_between((f32)v->out_ticks, (f32)v->out_ticks * 1.2f)));
+        in_ticks = truncate_float_to_s32(scale_frames(random_float_between((f32)v->in_ticks, (f32)v->in_ticks * 1.2f)));
+        mid_ticks =
+            truncate_float_to_s32(scale_frames(random_float_between((f32)v->mid_ticks, (f32)v->mid_ticks * 1.2f)));
+        out_ticks =
+            truncate_float_to_s32(scale_frames(random_float_between((f32)v->out_ticks, (f32)v->out_ticks * 1.2f)));
         PartType02Spawn(pos, start, end, v->start_color, v->end_color, in_ticks, mid_ticks, out_ticks, -1);
     }
 }
@@ -1156,24 +1147,24 @@ void directional_spark_emitter_update(Moby *m) {
 extern int batalia_game_mode MACRO_ADDR;
 extern char paratrooper_invalid_wake_path_format[], paratrooper_invalid_jump_path_format[];
 extern char *batalia_coll_hit_moby NOT_SDA;
-extern float batalia_frame_cpu_load MACRO_ADDR;
+extern float batalia_cpu_frame_load MACRO_ADDR;
 extern float batalia_draw_frame_load MACRO_ADDR;
 extern float draw_load_gp SDATA(D_L08_0015F6B8); /* batalia_draw_frame_load. KEPT: from $gp */
 extern float paratrooper_shot_speed SDATA(paratrooper_shot_speed);
-extern float paratrooper_shot_drop_step SDATA(paratrooper_shot_drop_step);
+extern float paratrooper_shot_reach_step SDATA(paratrooper_shot_reach_step);
 extern int paratrooper_fire_delay SDATA(paratrooper_fire_delay);
 extern int paratrooper_max_hops SDATA(paratrooper_max_hops);
 extern float paratrooper_melee_range SDATA(paratrooper_melee_range);
 extern float paratrooper_hop_height SDATA(paratrooper_hop_height);
-extern float paratrooper_shove_dist SDATA(paratrooper_shove_dist);
-extern float paratrooper_shove_rate SDATA(paratrooper_shove_rate);
+extern float paratrooper_collision_height SDATA(paratrooper_collision_height);
+extern float paratrooper_collision_radius SDATA(paratrooper_collision_radius);
 extern float batalia_zero_vec[4] MACRO_ADDR;
 
 
 extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
 
 
-extern char *spawn_fire_bolt(char *pos, char *dir, int a2, int a3, int a4, int a5);
+extern char *spawn_fire_bolt(char *velocity, char *pos, int owner, int target, int life, int shot);
 extern void update_blarg_paratrooper_damage_and_state(Moby *m);
 
 typedef struct ParatrooperVars {
@@ -1183,10 +1174,11 @@ typedef struct ParatrooperVars {
     Knockback knockback; /* 0x70 */
     MobyWalk walk; /* 0xD0 */
     TargetLock lock; /* 0x120 */
-    Manip head; /* 0x170: 2.5 times as big as the model has it */
+    Manip head; /* 0x170: 2.5 times as big with the cheat for big heads */
     u8 pad_1B0[16];
     Vec4 jump_start; /* 0x1C0 */
-    s32 sight_path; /* 0x1D0: the edge of the place where it sees targets. All three are numbers in the paths of the level */
+    s32 sight_path; /* 0x1D0: the edge of the place where it sees targets. All paths are numbers in the paths of the
+                       level */
     s32 jump_path; /* 0x1D4: its two points are where it stands to fire; it jumps from one to the other */
     s16 alarm_timer; /* 0x1D8: after a Taunter called it; while it runs, it sees 6 further */
     s16 jumps; /* 0x1DA: since it rested */
@@ -1264,7 +1256,7 @@ void blarg_paratrooper_update(Moby *m) {
     update_blarg_paratrooper_damage_and_state(m);
     target = d->lock.moby;
     if (d->patrol_path != -1)
-        path = l08_paths[d->patrol_path];
+        path = batalia_paths[d->patrol_path];
     hero = &g_hero;
     if (hero->state.current == HERO_STATE_DYING && hero->state_timer < scale_ticks(30) &&
         m->state != PARATROOPER_CHEERS && m->state != PARATROOPER_THROWN && m->state != PARATROOPER_JUMPS &&
@@ -1309,7 +1301,7 @@ void blarg_paratrooper_update(Moby *m) {
             d->walk.arrive_distance = 0.2f;
             if (rand() & 1)
                 m->flags |= MOBY_MIRRORED;
-            qcopy(&m->pos, PATH_POINT(l08_paths[d->jump_path], 0));
+            qcopy(&m->pos, PATH_POINT(batalia_paths[d->jump_path], 0));
             if (path) {
                 int index;
                 short direction;
@@ -1340,21 +1332,21 @@ void blarg_paratrooper_update(Moby *m) {
                     d->point = index + 2 * d->direction;
                 }
             }
-            ClassifyTargetInCone(m, &d->walk, PATH_POINT(path, d->point), pos);
+            walk_moby_to_place(m, &d->walk, PATH_POINT(path, d->point), pos);
             if (target && d->lock.result != LOCK_NONE && fast_dec_timer(&d->wait_timer)) {
-                d->point = select_point_index_by_distance(&m->pos, l08_paths[d->jump_path], 0.0f);
+                d->point = select_point_index_by_distance(&m->pos, batalia_paths[d->jump_path], 0.0f);
                 m->state = PARATROOPER_GOES_TO_JUMP;
             }
             break;
         case PARATROOPER_GOES_TO_JUMP: {
             float distance;
-            d->point = select_point_index_by_distance(&m->pos, l08_paths[d->jump_path], 0.0f);
-            distance = vec_distance_xy(&m->pos, PATH_POINT(l08_paths[d->jump_path], d->point));
+            d->point = select_point_index_by_distance(&m->pos, batalia_paths[d->jump_path], 0.0f);
+            distance = vec_distance_xy(&m->pos, PATH_POINT(batalia_paths[d->jump_path], d->point));
             if (distance < 1.0f || distance < d->walk.speed) {
                 d->walk.speed = 0.0f;
                 m->state = PARATROOPER_WAITS;
             } else {
-                ClassifyTargetInCone(m, &d->walk, PATH_POINT(l08_paths[d->jump_path], d->point), pos);
+                walk_moby_to_place(m, &d->walk, PATH_POINT(batalia_paths[d->jump_path], d->point), pos);
                 if (m->next_seq != PARATROOPER_ANIM_WALK)
                     MobyBlendAnimation(m, PARATROOPER_ANIM_WALK, 0, rand() % 4 + 7);
             }
@@ -1387,7 +1379,7 @@ void blarg_paratrooper_update(Moby *m) {
                     qcopy(&d->jump_start, &m->pos);
                     d->point = (d->point + 1) & 1;
                     m->state = PARATROOPER_JUMPS;
-                    FastVecSub(pos, PATH_POINT(l08_paths[d->jump_path], d->point), &m->pos);
+                    FastVecSub(pos, PATH_POINT(batalia_paths[d->jump_path], d->point), &m->pos);
                     if (FastVecDot(&m->rot_row1, pos) < 0.0f) {
                         if (m->next_seq != PARATROOPER_ANIM_JUMP_RIGHT)
                             MobyBlendAnimation(m, PARATROOPER_ANIM_JUMP_RIGHT, 0, scale_ticks(5));
@@ -1416,7 +1408,7 @@ void blarg_paratrooper_update(Moby *m) {
                     t = 1.0f;
                 else if (t < 0.0f)
                     t = 0.0f;
-                lerp_vector(pos, &d->jump_start, PATH_POINT(l08_paths[d->jump_path], d->point), t);
+                lerp_vector(pos, &d->jump_start, PATH_POINT(batalia_paths[d->jump_path], d->point), t);
                 x = 2.0f * (t - 0.5f);
                 pos[2] += paratrooper_hop_height * (1.0f - x * x);
                 qcopy(&m->pos, pos);
@@ -1438,7 +1430,7 @@ void blarg_paratrooper_update(Moby *m) {
                     m->state = PARATROOPER_WAITS;
                     if (m->next_seq != PARATROOPER_ANIM_STAND)
                         MobyBlendAnimation(m, PARATROOPER_ANIM_STAND, 0, scale_ticks(5));
-                    d->wait_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(45.0f, 90.0f)));
+                    d->wait_timer = truncate_float_to_s32(scale_frames(random_float_between(45.0f, 90.0f)));
                 } else {
                     d->shot_reach = 1.0f;
                     m->state = PARATROOPER_FIRES;
@@ -1458,9 +1450,9 @@ void blarg_paratrooper_update(Moby *m) {
                 goto animate_melee;
             } else if (fast_dec_timer(&d->shot_timer)) {
                 d->shot_timer = scale_ticks(paratrooper_fire_delay +
-                                            truncate_float_to_s32(draw_load_gp * 1.3f + batalia_frame_cpu_load));
-                d->shot_reach += paratrooper_shot_drop_step;
-                if ((batalia_draw_frame_load < 0.8f && batalia_frame_cpu_load < 0.8f) ||
+                                            truncate_float_to_s32(draw_load_gp * 1.3f + batalia_cpu_frame_load));
+                d->shot_reach += paratrooper_shot_reach_step;
+                if ((batalia_draw_frame_load < 0.8f && batalia_cpu_frame_load < 0.8f) ||
                     !((*(unsigned short *)&d->shots) & 1)) {
                     char *shot;
                     moby_point_position(d->gun, 0, pos);
@@ -1480,7 +1472,7 @@ void blarg_paratrooper_update(Moby *m) {
                     (*(unsigned short *)&d->jumps)++;
                     d->point = (d->point + 1) & 1;
                     m->state = PARATROOPER_JUMPS;
-                    FastVecSub(pos, PATH_POINT(l08_paths[d->jump_path], d->point), &m->pos);
+                    FastVecSub(pos, PATH_POINT(batalia_paths[d->jump_path], d->point), &m->pos);
                     if (FastVecDot(&m->rot_row1, pos) < 0.0f) {
                         if (m->next_seq != PARATROOPER_ANIM_JUMP_RIGHT)
                             MobyBlendAnimation(m, PARATROOPER_ANIM_JUMP_RIGHT, 0, scale_ticks(5));
@@ -1498,11 +1490,11 @@ void blarg_paratrooper_update(Moby *m) {
                                      g_frame_time_sq * DEG(500), g_frame_time * DEG(720));
             frame = get_moby_anim_frame(m);
             if (frame > 12.0f && frame < 23.0f && m->anim_time == 0.0f) {
-                FastVecSub(pos, PATH_POINT(l08_paths[d->jump_path], 0), &m->pos);
+                FastVecSub(pos, PATH_POINT(batalia_paths[d->jump_path], 0), &m->pos);
                 ClampVectorLength(pos, g_frame_time * 24.0f);
-                MoveMobyWithCollision(m, pos, paratrooper_shove_dist, paratrooper_shove_rate, 0.0f, 0);
+                MoveMobyWithCollision(m, pos, paratrooper_collision_height, paratrooper_collision_radius, 0.0f, 0);
             } else if (m->anim_flags & MOBY_ANIM_LOOPED) {
-                d->wait_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(45.0f, 90.0f)));
+                d->wait_timer = truncate_float_to_s32(scale_frames(random_float_between(45.0f, 90.0f)));
                 m->state = PARATROOPER_WAITS;
                 if (m->next_seq != PARATROOPER_ANIM_STAND)
                     MobyBlendAnimation(m, PARATROOPER_ANIM_STAND, 0, scale_ticks(10));
@@ -1567,7 +1559,7 @@ void blarg_paratrooper_update(Moby *m) {
             if (step_moby_motion(m, &d->knockback) & (KNOCK_LOST | KNOCK_ANIM_ENDED | KNOCK_NEVER)) {
                 float *color;
                 void *rotation;
-                clear_u64_value(pos);
+                clear_vector(pos);
                 color = batalia_zero_vec;
                 SetDeathBits(m, 0, -1);
                 spawn_small_explosion(m, &m->pos, 0, 0.5f, 13.0f);
@@ -1594,8 +1586,8 @@ extern float l08_paratrooper_death_knockback_z_speed SDATA(l08_paratrooper_death
 extern char hero_globals_base[] NOT_SDA;
 
 /* The part of the paratrooper's frame that is the same in all states: its gun, which is a moby of its own in its hand
-   (joint 4), the hits on it, and its target. The wrench always throws it. One frame in four it looks for the target, in
-   the place its sight_path goes around and at most 3 higher or lower. */
+   (joint 4), the hits on it, and its target. The wrench throws it, or kills it. One frame in four it looks for the
+   target, in the place its sight_path goes around and at most 3 higher or lower. */
 /* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 void update_blarg_paratrooper_damage_and_state(Moby *m) {
     ParatrooperVars *d;
@@ -1739,7 +1731,7 @@ void update_blarg_paratrooper_damage_and_state(Moby *m) {
 
     if (d->info.taunter != 0) {
         value = random_float_between(180.0f, 240.0f);
-        value = scale_by_frame_scale_sq(value);
+        value = scale_frames(value);
         d->alarm_timer = (short)truncate_float_to_s32(value);
         d->info.taunter = 0;
     }
@@ -1751,7 +1743,7 @@ void update_blarg_paratrooper_damage_and_state(Moby *m) {
 
     if (random_integer_below(4) == 0) {
         {
-            LevelPath *place_path = (LevelPath *)l08_paths[d->sight_path];
+            LevelPath *place_path = (LevelPath *)batalia_paths[d->sight_path];
             response = FindNearestEligibleMoby_v(m, d->lock.pos.f, d->sight_range, 0, 0, place_path->points,
                                                  place_path->count);
         }
@@ -1798,7 +1790,7 @@ struct FireBoltVars {
 enum FireBoltState { FIRE_BOLT_FLIES = 1, FIRE_BOLT_ENDS = 2 };
 
 /* Fires a fire bolt (class 1292). `life` is scaled already by who calls, so it is scaled
-   twice; it matters only in PAL. 0 when no moby is free. */
+   twice: at 50 Hz it is too short. 0 when no moby is free. */
 /* FAKEMATCH: a redeclaration with another type can steer how the global is addressed. */
 char *spawn_fire_bolt(char *velocity, char *pos, int owner, int target, int life, int shot) {
     Moby *m = CreateMoby(MOBY_CLASS_FIRE_BOLT);
@@ -1841,7 +1833,7 @@ void fire_bolt_update(Moby *m) {
             if (target == 0 || target->state == MOBY_FREE || target->state == MOBY_DELETED) {
                 m->state = FIRE_BOLT_ENDS;
             }
-            if (batalia_draw_frame_load < 0.9f && batalia_frame_cpu_load < 0.9f) {
+            if (batalia_draw_frame_load < 0.9f && batalia_cpu_frame_load < 0.9f) {
                 int a;
                 float f = random_float_between(0.95f, 0.985f);
                 FastVecScale(sc, &d->vel, f);
@@ -1866,7 +1858,7 @@ void fire_bolt_update(Moby *m) {
                 m->state = FIRE_BOLT_ENDS;
             break;
         case FIRE_BOLT_ENDS:
-            if ((batalia_draw_frame_load < 0.85f && batalia_frame_cpu_load < 0.85f) || d->shot == 1) {
+            if ((batalia_draw_frame_load < 0.85f && batalia_cpu_frame_load < 0.85f) || d->shot == 1) {
                 spawn_small_explosion(m, &m->pos, -1, 0.25f, 13.0f);
             } else {
                 spawn_small_explosion(m, &m->pos, -1, 0.25f, 0.0f);
@@ -1878,15 +1870,14 @@ void fire_bolt_update(Moby *m) {
 
 /* ---- Rain and snow ---- */
 
-/* It rains on Batalia and snows on Hoven (class 1400). The wind changes now and then, and with more wind more falls. */
+/* It rains on Batalia and Oltanis and snows on Hoven (class 1400). The wind changes now and then, and with more wind
+   more falls. */
 
 extern float rain_and_snow_wind[2] MACRO_ADDR;
-extern float ground_particle_scatter_refresh_countdown MACRO_ADDR;
-extern int ground_particle_scatter_base_attempt_count MACRO_ADDR;
-extern float ground_particle_scatter_count_interpolation_start_override_gp
-    SDATA(ground_particle_scatter_count_interpolation_start_override_gp);
-extern float ground_particle_scatter_count_interpolation_end_override_gp
-    SDATA(ground_particle_scatter_count_interpolation_end_override_gp);
+extern float rain_and_snow_wind_countdown MACRO_ADDR;
+extern int rain_and_snow_drop_count MACRO_ADDR;
+extern float rain_and_snow_fewest_override_gp SDATA(rain_and_snow_fewest_override_gp);
+extern float rain_and_snow_most_override_gp SDATA(rain_and_snow_most_override_gp);
 
 /* Picks the next wind (both values per frame) and how long it stays, and from its strength how many drops or flakes
    come each frame. `snow` is 1 on Hoven: less wind, and fewer of them. The two values of the level, when they are not
@@ -1906,20 +1897,20 @@ void pick_next_wind(int snow) {
         most = 3.0f;
         fewest = 2.0f;
     }
-    if (ground_particle_scatter_count_interpolation_start_override_gp >= 0.0f)
-        fewest = ground_particle_scatter_count_interpolation_start_override_gp;
-    if (ground_particle_scatter_count_interpolation_end_override_gp >= 0.0f)
-        most = ground_particle_scatter_count_interpolation_end_override_gp;
+    if (rain_and_snow_fewest_override_gp >= 0.0f)
+        fewest = rain_and_snow_fewest_override_gp;
+    if (rain_and_snow_most_override_gp >= 0.0f)
+        most = rain_and_snow_most_override_gp;
     rain_and_snow_wind[0] = random_float_between(-(max_wind * g_frame_time), max_wind * g_frame_time);
     rain_and_snow_wind[1] = random_float_between(-(max_wind * g_frame_time), max_wind * g_frame_time);
-    min_time = scale_by_frame_scale_sq(min_time);
+    min_time = scale_frames(min_time);
     /* In snow the least time, 20, is longer than the most, 10. */
-    ground_particle_scatter_refresh_countdown = random_float_between(min_time, scale_by_frame_scale_sq(10.0f));
+    rain_and_snow_wind_countdown = random_float_between(min_time, scale_frames(10.0f));
     limit[0] = max_wind * g_frame_time;
     limit[1] = limit[0];
     /* BUG (assumed): FastVecLength takes three numbers and limit has two. */
     strength = vector_length_xy(rain_and_snow_wind) / FastVecLength(limit);
-    ground_particle_scatter_base_attempt_count = (int)(strength * (most - fewest) + fewest);
+    rain_and_snow_drop_count = (int)(strength * (most - fewest) + fewest);
 }
 typedef int u128_3091B0 __attribute__((mode(TI)));
 typedef struct WeatherVars {
@@ -1932,25 +1923,25 @@ enum WeatherState { WEATHER_STARTS = 0, WEATHER_FALLS = 2 };
 #define FULL_SPEED_DISTANCE 8.0f /* from the camera; farther away it falls slower, so that it looks far away */
 #define EYE ((CameraSystem *)(batalia_camera_pos - 320))
 
-extern u128_3091B0 batalia_ground_scatter_hero_offset MACRO_ADDR;
-extern float ground_particle_scatter_spawn_vector_y_bias_r __asm__("D_L08_001623F4") MACRO_ADDR;
-/* Short names for the values of the level, all from $gp */
-extern float min_fall_speed_gp SDATA(ground_particle_scatter_minimum_z_scale_gp);
-extern float sky_height_gp SDATA(ground_particle_scatter_reference_height_offset_gp);
-extern float far_radius_gp SDATA(ground_particle_scatter_xy_offset_random_range_gp);
-extern float min_fall_override_gp SDATA(ground_particle_scatter_minimum_z_scale_override_gp);
-extern void *far_drop_arg_gp SDATA(ground_particle_scatter_distant_spawn_argument_gp);
-extern float floor_depth_gp SDATA(ground_particle_scatter_ground_height_floor_offset_gp);
-extern float weather_floor_z SDATA(ground_particle_scatter_floor_z);
+extern u128_3091B0 batalia_particle_drift MACRO_ADDR;
+extern float rain_and_snow_wind_y_r __asm__("D_L08_001623F4") MACRO_ADDR;
+/* The values of the level, all from $gp */
+extern float rain_min_fall_speed_gp SDATA(rain_min_fall_speed_gp);
+extern float rain_and_snow_sky_height_gp SDATA(rain_and_snow_sky_height_gp);
+extern float rain_and_snow_far_radius_gp SDATA(rain_and_snow_far_radius_gp);
+extern float rain_and_snow_min_fall_speed_override_gp SDATA(rain_and_snow_min_fall_speed_override_gp);
+extern int rain_and_snow_far_kind_gp SDATA(rain_and_snow_far_kind_gp);
+extern float rain_and_snow_floor_depth_gp SDATA(rain_and_snow_floor_depth_gp);
+extern float batalia_particle_min_ground SDATA(batalia_particle_min_ground);
 
-extern void spawn_rain_drop_r(void *, void *, float, void *) __asm__("func_L08_00273A80");
+extern void spawn_rain_drop_r(void *, int, float, void *) __asm__("func_L08_00273A80");
 
 /* Makes the drops or flakes of one frame: some far in front of the camera, 1.4 times as many close around it, and in
-   the rain the splashes on the ground, within 30 and within 8. Each falls from sky_height_gp above the camera to the
-   ground, or to floor_depth_gp below the camera. Under a roof none falls. */
+   the rain the splashes on the ground, within 30 and within 8. Each falls from 10 above the camera to the ground, or to
+   5 below the camera. Under a roof none falls. */
 void rain_and_snow_update(Moby *m) {
     Vec4A top;
-    Vec4A dv;
+    Vec4A eye_moved;
     Vec4A base;
     Vec4A off;
     Vec4A velocity;
@@ -1964,7 +1955,8 @@ void rain_and_snow_update(Moby *m) {
     float slower;
     float spread;
     float ground;
-    float w;
+    float across;
+    float lowest; /* the least wind, then the height where a drop ends */
     float zero;
 
     if (g_current_level_index == LEVEL_HOVEN || g_current_level_index == 512 /* no level has this number */) {
@@ -1982,20 +1974,20 @@ void rain_and_snow_update(Moby *m) {
             break;
         case 0:
         default: {
-            float k = g_frame_time;
+            float given = g_frame_time;
             splashes = 1;
-            spread = k + k;
+            spread = given + given;
         }
             slower = 0.15f;
             fall_speed = 18.0f;
-            min_fall_speed = min_fall_speed_gp;
+            min_fall_speed = rain_min_fall_speed_gp;
             break;
     }
     {
-        float k = min_fall_override_gp;
+        float given = rain_and_snow_min_fall_speed_override_gp;
         zero = 0.0f;
-        if (zero <= k)
-            min_fall_speed = k;
+        if (zero <= given)
+            min_fall_speed = given;
     }
     vars = (WeatherVars *)m->pvars;
     switch (m->state) {
@@ -2005,70 +1997,70 @@ void rain_and_snow_update(Moby *m) {
             pick_next_wind(snow);
             break;
         case WEATHER_FALLS:
-            if (update_float_countdown(&ground_particle_scatter_refresh_countdown))
+            if (update_float_countdown(&rain_and_snow_wind_countdown))
                 pick_next_wind(snow);
-            FastVecSub(&dv, batalia_camera_pos, &vars->last_eye);
-            batalia_ground_scatter_hero_offset = *(u128_3091B0 *)&dv;
+            FastVecSub(&eye_moved, batalia_camera_pos, &vars->last_eye);
+            batalia_particle_drift = *(u128_3091B0 *)&eye_moved;
             *(u128_3091B0 *)&base = *(u128_3091B0 *)batalia_camera_pos;
-            count = ground_particle_scatter_base_attempt_count;
+            count = rain_and_snow_drop_count;
             AddSphericalOffset(&base, &base, 16.0f, EYE->rot.f[2], EYE->rot.f[1]);
-            base.z = EYE->pos.f[2] + sky_height_gp;
+            base.z = EYE->pos.f[2] + rain_and_snow_sky_height_gp;
             if (count > 0) {
-                Vec4A *po = &off;
+                Vec4A *from_eye = &off;
                 left = count;
                 do {
                     float distance;
                     float t;
                     float u;
                     *(u128_3091B0 *)&top = *(u128_3091B0 *)&base;
-                    w = FastCos(random_float_between(0.0f, DEG(360)));
-                    w = w * random_float_between(0.0f, far_radius_gp);
-                    top.x += w;
-                    w = FastSin(random_float_between(0.0f, DEG(360)));
-                    w = w * random_float_between(0.0f, far_radius_gp);
-                    top.y += w;
-                    FastVecSub(po, &top, batalia_camera_pos);
-                    distance = vector_length_xy(po);
+                    across = FastCos(random_float_between(0.0f, DEG(360)));
+                    across = across * random_float_between(0.0f, rain_and_snow_far_radius_gp);
+                    top.x += across;
+                    across = FastSin(random_float_between(0.0f, DEG(360)));
+                    across = across * random_float_between(0.0f, rain_and_snow_far_radius_gp);
+                    top.y += across;
+                    FastVecSub(from_eye, &top, batalia_camera_pos);
+                    distance = vector_length_xy(from_eye);
                     if (distance <= FULL_SPEED_DISTANCE) {
-                        w = -spread;
-                        velocity.x = rain_and_snow_wind[0] + random_float_between(w, spread);
-                        velocity.y = ground_particle_scatter_spawn_vector_y_bias_r + random_float_between(w, spread);
+                        lowest = -spread;
+                        velocity.x = rain_and_snow_wind[0] + random_float_between(lowest, spread);
+                        velocity.y = rain_and_snow_wind_y_r + random_float_between(lowest, spread);
                         velocity.z = -(fall_speed * g_frame_time);
                         velocity.w = 0.0f;
                     } else {
-                        float h = (distance - FULL_SPEED_DISTANCE) * slower;
-                        h = fall_speed - h;
-                        if (h < min_fall_speed)
-                            h = min_fall_speed;
-                        w = spread;
-                        w = -w;
-                        velocity.x = rain_and_snow_wind[0] + random_float_between(w, spread);
-                        velocity.y = ground_particle_scatter_spawn_vector_y_bias_r + random_float_between(w, spread);
-                        velocity.z = -(h * g_frame_time);
+                        float slow_speed = (distance - FULL_SPEED_DISTANCE) * slower;
+                        slow_speed = fall_speed - slow_speed;
+                        if (slow_speed < min_fall_speed)
+                            slow_speed = min_fall_speed;
+                        lowest = spread;
+                        lowest = -lowest;
+                        velocity.x = rain_and_snow_wind[0] + random_float_between(lowest, spread);
+                        velocity.y = rain_and_snow_wind_y_r + random_float_between(lowest, spread);
+                        velocity.z = -(slow_speed * g_frame_time);
                         velocity.w = 0.0f;
                     }
-                    weather_floor_z = EYE->pos.f[2] - floor_depth_gp;
+                    batalia_particle_min_ground = EYE->pos.f[2] - rain_and_snow_floor_depth_gp;
                     ground = ground_height_at(&top);
-                    if (ground < EYE->pos.f[2] + sky_height_gp) {
-                        void *arg;
-                        if (ground < weather_floor_z) {
-                            w = weather_floor_z;
+                    if (ground < EYE->pos.f[2] + rain_and_snow_sky_height_gp) {
+                        int kind;
+                        if (ground < batalia_particle_min_ground) {
+                            lowest = batalia_particle_min_ground;
                         } else {
-                            w = ground;
+                            lowest = ground;
                         }
-                        arg = 0;
+                        kind = 0; /* RAIN_THIN, WEATHER_SMALL */
                         if (FULL_SPEED_DISTANCE < distance)
-                            arg = far_drop_arg_gp;
+                            kind = rain_and_snow_far_kind_gp;
                         if (snow == 0)
-                            spawn_rain_drop_r(&top, arg, w, &velocity);
+                            spawn_rain_drop_r(&top, kind, lowest, &velocity);
                         if (snow == 1)
-                            spawn_weather_particle(&top, arg, w, &velocity);
+                            spawn_weather_particle(&top, kind, lowest, &velocity);
                     }
                 } while (--left != 0);
             }
             count = (int)((float)count * 1.4f);
             *(u128_3091B0 *)&base = *(u128_3091B0 *)batalia_camera_pos;
-            base.z = EYE->pos.f[2] + sky_height_gp;
+            base.z = EYE->pos.f[2] + rain_and_snow_sky_height_gp;
             if (count > 0) {
                 float s = -spread;
                 left = count;
@@ -2080,64 +2072,64 @@ void rain_and_snow_update(Moby *m) {
                     t = fall_speed * g_frame_time;
                     *(int *)&off.w = 0;
                     *(u128_3091B0 *)&top = *(u128_3091B0 *)&base;
-                    off.y = ground_particle_scatter_spawn_vector_y_bias_r + u;
+                    off.y = rain_and_snow_wind_y_r + u;
                     off.z = -t;
-                    w = FastCos(random_float_between(0.0f, DEG(360)));
-                    w = w * random_float_between(0.0f, 8.0f);
-                    top.x += w;
-                    w = FastSin(random_float_between(0.0f, DEG(360)));
-                    w = w * random_float_between(0.0f, 8.0f);
-                    top.y += w;
-                    weather_floor_z = EYE->pos.f[2] - floor_depth_gp;
+                    across = FastCos(random_float_between(0.0f, DEG(360)));
+                    across = across * random_float_between(0.0f, 8.0f);
+                    top.x += across;
+                    across = FastSin(random_float_between(0.0f, DEG(360)));
+                    across = across * random_float_between(0.0f, 8.0f);
+                    top.y += across;
+                    batalia_particle_min_ground = EYE->pos.f[2] - rain_and_snow_floor_depth_gp;
                     ground = ground_height_at(&top);
-                    if (ground < EYE->pos.f[2] + sky_height_gp) {
-                        if (ground < weather_floor_z) {
-                            w = weather_floor_z;
+                    if (ground < EYE->pos.f[2] + rain_and_snow_sky_height_gp) {
+                        if (ground < batalia_particle_min_ground) {
+                            lowest = batalia_particle_min_ground;
                         } else {
-                            w = ground;
+                            lowest = ground;
                         }
                         if (snow == 0)
-                            spawn_rain_drop_r(&top, 0, w, &off);
+                            spawn_rain_drop_r(&top, 0, lowest, &off);
                         if (snow == 1)
-                            spawn_weather_particle(&top, WEATHER_SMALL, w, &off);
+                            spawn_weather_particle(&top, WEATHER_SMALL, lowest, &off);
                     }
                 } while (--left != 0);
             }
             if (splashes != 0) {
                 int sign;
-                int h;
-                w = 30.0f;
+                int near_count;
+                float reach = 30.0f;
                 *(u128_3091B0 *)&base = *(u128_3091B0 *)batalia_camera_pos;
-                AddSphericalOffset(&base, &base, w, EYE->rot.f[2], EYE->rot.f[1]);
+                AddSphericalOffset(&base, &base, reach, EYE->rot.f[2], EYE->rot.f[1]);
                 sign = count >> 31;
-                base.z = EYE->pos.f[2] + sky_height_gp;
+                base.z = EYE->pos.f[2] + rain_and_snow_sky_height_gp;
                 if (count > 0) {
                     left = count;
                     do {
                         *(u128_3091B0 *)&top = *(u128_3091B0 *)&base;
-                        w = FastCos(random_float_between(0.0f, DEG(360)));
-                        w = w * random_float_between(0.0f, 30.0f);
-                        top.x += w;
-                        w = FastSin(random_float_between(0.0f, DEG(360)));
-                        w = w * random_float_between(0.0f, 30.0f);
-                        top.y += w;
+                        across = FastCos(random_float_between(0.0f, DEG(360)));
+                        across = across * random_float_between(0.0f, 30.0f);
+                        top.x += across;
+                        across = FastSin(random_float_between(0.0f, DEG(360)));
+                        across = across * random_float_between(0.0f, 30.0f);
+                        top.y += across;
                         spawn_rain_splash(&top);
                     } while (--left != 0);
                 }
                 *(u128_3091B0 *)&base = *(u128_3091B0 *)batalia_camera_pos;
                 AddSphericalOffset(&base, &base, 4.0f, EYE->rot.f[2], EYE->rot.f[1]);
-                base.z = EYE->pos.f[2] + sky_height_gp;
-                h = (count - sign) >> 1;
-                if (h > 0) {
-                    left = h;
+                base.z = EYE->pos.f[2] + rain_and_snow_sky_height_gp;
+                near_count = (count - sign) >> 1;
+                if (near_count > 0) {
+                    left = near_count;
                     do {
                         *(u128_3091B0 *)&top = *(u128_3091B0 *)&base;
-                        w = FastCos(random_float_between(0.0f, DEG(360)));
-                        w = w * random_float_between(0.0f, 8.0f);
-                        top.x += w;
-                        w = FastSin(random_float_between(0.0f, DEG(360)));
-                        w = w * random_float_between(0.0f, 8.0f);
-                        top.y += w;
+                        across = FastCos(random_float_between(0.0f, DEG(360)));
+                        across = across * random_float_between(0.0f, 8.0f);
+                        top.x += across;
+                        across = FastSin(random_float_between(0.0f, DEG(360)));
+                        across = across * random_float_between(0.0f, 8.0f);
+                        top.y += across;
                         spawn_rain_splash(&top);
                     } while (--left != 0);
                 }
@@ -2147,10 +2139,10 @@ void rain_and_snow_update(Moby *m) {
     qcopy(&vars->last_eye, batalia_camera_pos);
 }
 typedef int u128 __attribute__((mode(TI)));
-extern float ground_particle_scatter_spawn_vector_y_bias MACRO_ADDR;
+extern float rain_and_snow_wind_y MACRO_ADDR;
 
-struct RadialParticleVars {
-    s32 drop_arg; /* 0x00: spawn_rain_drop gets it */
+struct LocalRainVars {
+    s32 kind; /* 0x00: of the drops, RAIN_* of span_particle.c */
     f32 range; /* 0x04: it rains while the camera is this near */
     f32 radius_max; /* 0x08 */
     f32 radius_min; /* 0x0C */
@@ -2170,7 +2162,7 @@ void local_rain_update(Moby *moby) {
     float pos[4];
     float to_drop[4];
     float velocity[4];
-    struct RadialParticleVars *d = (struct RadialParticleVars *)moby->pvars;
+    struct LocalRainVars *d = (struct LocalRainVars *)moby->pvars;
     int i;
     FastVecSub(drop, batalia_camera_pos, &moby->pos);
     drop[2] = 0.0f;
@@ -2191,35 +2183,35 @@ void local_rain_update(Moby *moby) {
             FastVecSub(to_drop, drop, batalia_camera_pos);
             if (!(vector_length_xy(to_drop) <= d->camera_clear)) {
                 velocity[0] = rain_and_snow_wind[0] + random_float_between(-jitter, jitter);
-                velocity[1] = ground_particle_scatter_spawn_vector_y_bias + random_float_between(-jitter, jitter);
+                velocity[1] = rain_and_snow_wind_y + random_float_between(-jitter, jitter);
                 velocity[2] = -(random_float_between(d->fall_min, d->fall_max) * g_frame_time);
                 velocity[3] = 0.0f;
-                spawn_rain_drop(drop, (void *)d->drop_arg, velocity, moby->pos.z - d->floor);
+                spawn_rain_drop(drop, d->kind, velocity, moby->pos.z - d->floor);
             }
         }
     }
 }
-extern char *batalia_player_camera_current;
+extern char *batalia_current_camera;
 
 /* ---- Camera and wind ---- */
 
 /* Lets the camera of a scene jump to its place in the next frame (Camera.mode, of a pose camera). */
 void snap_scripted_camera_to_pose(void) {
-    ((Camera *)batalia_player_camera_current)->mode = POSE_CAMERA_SNAP;
+    ((Camera *)batalia_current_camera)->mode = POSE_CAMERA_SNAP;
 }
-extern float smoothed_below_reference_ground_fraction_gp SDATA(smoothed_below_reference_ground_fraction_gp);
+extern float batalia_wind_openness SDATA(batalia_wind_openness);
 
 typedef struct WindVars {
     VoiceDefinition *sound; /* 0x00 */
-    f32 low; /* 0x04: the pitch goes from low / (low + 1) to 1 */
+    f32 low; /* 0x04: the volume goes from low / (low + 1) of the full one to all of it */
     s32 voice; /* 0x08 */
 } WindVars;
 
 #define WIND_PROBES 20
 
 /* The sound of the wind, a SoundUpdater of the level (assumed). It looks at 20 places in a circle of 4 around the
-   camera: the more of them have their ground below the camera, the more open the place is, and the higher the wind
-   sounds. It gets higher in 5 seconds and lower in a bit more than one. */
+   camera: the more of them have their ground below the camera, the more open the place is, and the louder the
+   wind. It gets louder in 5 seconds and softer in a bit more than one. */
 void update_wind_sound(char *m) {
     float place[4];
     float off[4];
@@ -2241,21 +2233,20 @@ void update_wind_sound(char *m) {
             open += 1.0f / WIND_PROBES;
         angle += DEG(18);
     } while (angle < DEG(360));
-    if (smoothed_below_reference_ground_fraction_gp < open) {
-        smoothed_below_reference_ground_fraction_gp += frame_delta_time * 0.2f;
+    if (batalia_wind_openness < open) {
+        batalia_wind_openness += frame_delta_time * 0.2f;
     } else {
-        smoothed_below_reference_ground_fraction_gp -= frame_delta_time * 0.75f;
+        batalia_wind_openness -= frame_delta_time * 0.75f;
     }
-    if (1.0f < smoothed_below_reference_ground_fraction_gp) {
-        smoothed_below_reference_ground_fraction_gp = 1.0f;
-    } else if (smoothed_below_reference_ground_fraction_gp < 0.0f) {
-        smoothed_below_reference_ground_fraction_gp = 0.0f;
+    if (1.0f < batalia_wind_openness) {
+        batalia_wind_openness = 1.0f;
+    } else if (batalia_wind_openness < 0.0f) {
+        batalia_wind_openness = 0.0f;
     }
     {
         char *row = VIA_BASE(voice_pool) + d->voice * 112;
         if ((char *)((VoicePoolRow *)row)->owner_context == m && ((VoicePoolRow *)row)->state != 0) {
-            Sound_SetPitchBend(
-                d->voice, (int)((d->low + smoothed_below_reference_ground_fraction_gp) / (d->low + 1.0f) * 1024.0f));
+            Sound_SetVolume(d->voice, (int)((d->low + batalia_wind_openness) / (d->low + 1.0f) * 1024.0f));
         }
     }
     qcopy_nc(VIA_BASE(voice_positions) + d->voice * 112, batalia_camera_pos);

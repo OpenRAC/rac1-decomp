@@ -45,7 +45,7 @@ Times are in [ticks](README.md#words), lengths are in metres. The numbers of pat
    grind rails lead round it.
 6. At 150, 100 and 50 health the robot flies to a **green lock** on the other side of the arena, opens it, and raises
    the red lock again, with 1800, 1200 and 900 ticks.
-7. At 0 health it explodes and scene 3 plays. The hero has to slam a green lock once more. Then come scenes 4 and 5, the
+7. At 0 health it explodes and scene 3 plays. The hero has to slam a green lock. Then come scenes 4 and 5, the
    slide show, movie 11, and the menu of a won game.
 
 When the time at the red lock is over, scene 7 plays (the Deplanetizer fires) and the hero starts again at the
@@ -72,7 +72,8 @@ The robot has 350 health (data). `BossVars.phase` (`enum BossPhase`) goes up whe
 | 8, 9 | | | scenes 4 and 5 | |
 | 10, 11 | | | slide show, movie | |
 
-BUG: these times are scaled for the frame rate twice, so in PAL they are a sixth shorter.
+BUG: these times are scaled for the frame rate twice, so at 50 Hz they are shorter: 3600 ticks are 2500 frames, which
+is 50 seconds and not 60. (The 1800 ticks when the hero lands are scaled once, which is right.)
 
 Hits (code): the Tesla Claw does three times its damage and a Blaster shot two thirds. Its own rings and rockets do
 nothing, and mines only when the Suck Cannon fired them. The robot is as easy to reach as if its radius were half the

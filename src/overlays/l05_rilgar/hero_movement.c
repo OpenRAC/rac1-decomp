@@ -37,6 +37,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
 #include "enums/hero_anim.h"
@@ -50,7 +51,7 @@
 extern Hero g_hero;
 extern int g_controller_state_no_direction;
 
-/* Level 05 (Rilgar) code following help: candidate for Hero_UpdateMovement. */
+/* Level 05 (Rilgar) code following help: candidate for l05_hero_update_movement. */
 
 typedef int u128 __attribute__((mode(TI)));
 typedef float FVec4[4] __attribute__((aligned(16)));
@@ -68,18 +69,18 @@ extern int g_current_level_index MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int rilgar_frame_count MACRO_ADDR;
 
-extern int l05_look_timer_expiry_count SDATA(l05_look_timer_expiry_count);
-extern unsigned char *rilgar_water_patches MACRO_ADDR;
-extern int rilgar_water_patch_count MACRO_ADDR;
+extern int rilgar_look_stat_count SDATA(rilgar_look_stat_count);
+extern unsigned char *rilgar_pool_draw_tiles MACRO_ADDR;
+extern int rilgar_pool_draw_count MACRO_ADDR;
 extern CameraSystem l05_camera;
 
-extern Moby *rilgar_nearby_mobys[];
-extern FVec4 l05_hoverboard_trick_rotation_pivots[];
+extern Moby *rilgar_coll_sphere_moby_hits[];
+extern FVec4 rilgar_hoverboard_trick_pivots[];
 extern struct HeroEase rilgar_hero_joint_eases[];
 extern HeroAttack rilgar_attack_records[];
 extern HeroSpeedStep rilgar_hero_speed_steps[];
-extern float swim_motion_scale_samples[];
-extern float ledge_shimmy_planar_speed_samples[];
+extern float rilgar_hero_swim_speed_by_frame[];
+extern float rilgar_hero_ledge_shimmy_speeds[];
 
 /* turn_to and step_angle_toward_target with their arguments in the order that the hoverboard code needs. */
 extern void turn_to_v(float, float, float, int) __asm__("func_L00_002124E8");
@@ -89,29 +90,29 @@ extern int truncate_float_to_s32(float);
 extern float step_angle_toward_target_v(float *, float, int, float) __asm__("func_L00_0025CC58");
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void Hero_UpdateMovement(void) {
+void l05_hero_update_movement(void) {
 #define HERO_LEVEL 5
 #include "overlays/shared/hero_features.h"
 #define attack_records rilgar_attack_records
-#define camera_yaw rilgar_player_camera_yaw
+#define camera_yaw rilgar_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits rilgar_nearby_mobys
+#define coll_sphere_moby_hits rilgar_coll_sphere_moby_hits
 #define gCameraLvl l05_camera
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_joint_eases rilgar_hero_joint_eases
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps rilgar_hero_speed_steps
-#define hoverboard_trick_pivots l05_hoverboard_trick_rotation_pivots
-#define l00_ledge_shimmy_planar_speed_by_frame ledge_shimmy_planar_speed_samples
-#define l00_swim_speed_scale_by_animation_frame swim_motion_scale_samples
-#define level_frame_counter rilgar_frame_count
-#define look_usage_stat_update_count l05_look_timer_expiry_count
+#define hoverboard_trick_pivots rilgar_hoverboard_trick_pivots
+#define hero_ledge_shimmy_speeds rilgar_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame rilgar_hero_swim_speed_by_frame
+#define level_frame_count rilgar_frame_count
+#define look_stat_count rilgar_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l01_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer rilgar_usage_event_timer
-#define water_patch_count rilgar_water_patch_count
-#define water_patches rilgar_water_patches
+#define look_stat_timer rilgar_look_stat_timer
+#define level_pool_draw_count rilgar_pool_draw_count
+#define level_pool_draw_tiles rilgar_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -125,13 +126,13 @@ void Hero_UpdateMovement(void) {
 #undef hero_move_state_velocity
 #undef hero_speed_steps
 #undef hoverboard_trick_pivots
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

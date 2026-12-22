@@ -85,6 +85,7 @@
 #include "structs/water_pool.h"
 #include "enums/ground_type.h"
 #include "pvars/ripple.h"
+#include "overlays/shared/frame_counts.h"
 
 extern char hero_pos[];
 extern char gSpecialItems[];
@@ -92,12 +93,12 @@ extern Hero g_hero;
 extern char level_moby_killed[];
 extern unsigned char hero_globals_base[]; /* for VIA_BASE */
 extern unsigned char gemlik_available[]; /* level_available from level 13 on */
-extern LevelState l15_save_state;
-extern LevelState quartu_moby_state_bytes_base; /* the same for the level as it is now */
+extern LevelState quartu_checkpoint_level_state;
+extern LevelState quartu_current_level_state; /* the same for the level as it is now */
 extern int quartu_mobys MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
-extern int quartu_moby_killed[];
+extern int quartu_session_moby_killed[];
 extern char quartu_camera_pos[];
 
 /* The player has the coordinates of Kalebo III: the Ultra-Mechs are destroyed. */
@@ -171,7 +172,7 @@ void sliding_gate_update_l15(struct Moby *moby) {
             }
         check_lock:
             if (vars->saved != 0) {
-                if (l15_save_state.collected[(s16)moby->save_id] != 0 ||
+                if (quartu_checkpoint_level_state.collected[(s16)moby->save_id] != 0 ||
                     ((*(s32 *)(level_moby_killed + (g_current_level_index * 256 + ((s16)moby->save_id >> 5) * 4)) >>
                       (moby->save_id & 31)) &
                      1) != 0) {
@@ -201,7 +202,7 @@ void sliding_gate_update_l15(struct Moby *moby) {
                     mask = 1U << (moby->save_id & 31);
                     bits = (u32 *)(level_moby_killed + (((s16)moby->save_id >> 5) * 4 + g_current_level_index * 256));
                     *bits |= mask;
-                    quartu_moby_killed[((s16)moby->save_id >> 5)] |= 1U << (moby->save_id & 31);
+                    quartu_session_moby_killed[((s16)moby->save_id >> 5)] |= 1U << (moby->save_id & 31);
                     moby->state = GATE_STAYS_OPEN;
                 } else {
                     moby->state = GATE_OPEN;
@@ -265,7 +266,7 @@ typedef struct VerticalGateVars {
     int close_cuboid; /* 0x14 it stays open while the hero or the camera is in it */
     float travel; /* 0x18 how far it is open */
     int voice; /* 0x1C -1 none */
-    int giant_cuboid; /* 0x20 not -1: the big gate. Only Giant Clank opens it, and it shuts behind them in this cuboid */
+    int giant_cuboid; /* 0x20 not -1: the big gate. Only Giant Clank opens it; it shuts behind them in this cuboid */
     int guard; /* 0x24 number of an enemy: the gate opens when that is gone, -1 none */
     int stays_open; /* 0x28 */
 } VerticalGateVars;
@@ -275,7 +276,7 @@ extern Moby *quartu_mobys_gp SDATA(D_L15_00160058); /* KEPT: a pointer in $gp he
 /* KEPT: two names for one variable: the gate reads it by its address, the scenes below through $gp. */
 extern int quartu_alarm_on_r __asm__("D_L15_00161B48") MACRO_ADDR; /* not 0: a sentrybot has seen the hero */
 extern int quartu_alarm_on SDATA(quartu_alarm_on);
-extern int quartu_big_gate_open; /* the big gate is open */
+extern int quartu_map_filter_unlocked_flags; /* [0], for the map: 1 while the big gate is open */
 
 /* Three gates go up for the hero, one of them only when its sentrybot is gone and no alarm runs. The fourth is the big
    gate to the Ultra-Mechs: it goes down, five times as fast, and only for Giant Clank. */
@@ -299,7 +300,7 @@ void vertical_gate_update(Moby *moby) {
         case VGATE_CLOSED:
             vars->travel = 0;
             if (vars->giant_cuboid != -1) {
-                quartu_big_gate_open = 0;
+                quartu_map_filter_unlocked_flags = 0;
             }
             if (vars->guard != -1) {
                 Moby *guard = (Moby *)((char *)quartu_mobys_gp + (vars->guard << 8));
@@ -354,7 +355,7 @@ void vertical_gate_update(Moby *moby) {
             break;
         case VGATE_OPEN:
             if (vars->giant_cuboid != -1) {
-                quartu_big_gate_open = 1;
+                quartu_map_filter_unlocked_flags = 1;
             }
             if (is_point_in_cuboid(&HERO->motion.pos, vars->close_cuboid) != 0 ||
                 is_point_in_cuboid(quartu_camera_pos, vars->close_cuboid) != 0) {
@@ -384,7 +385,7 @@ void vertical_gate_update(Moby *moby) {
                 moby->state = VGATE_CLOSED;
                 if (vars->giant_cuboid != -1) {
                     moby->state = VGATE_AFTER_GIANT;
-                    quartu_big_gate_open = 0;
+                    quartu_map_filter_unlocked_flags = 0;
                 }
             }
             {
@@ -407,14 +408,14 @@ void vertical_gate_update(Moby *moby) {
         case VGATE_AFTER_GIANT:
             if (ULTRAMECHS_DESTROYED) {
                 moby->pos.z = vars->home.z - vertical_gate_travel;
-                quartu_big_gate_open = 1;
+                quartu_map_filter_unlocked_flags = 1;
             } else {
                 if (HERO->vehicle_mode == HERO_AS_GIANT_CLANK) {
                     break;
                 }
                 moby->pos.z = vars->home.z;
                 moby->state = VGATE_CLOSED;
-                quartu_big_gate_open = 0;
+                quartu_map_filter_unlocked_flags = 0;
             }
             break;
     }
@@ -434,7 +435,7 @@ typedef struct DoorVars {
     s32 voice; /* 0x18 */
 } DoorVars;
 
-extern char *quartu_moby_list MACRO_ADDR;
+extern char *quartu_updated_mobys MACRO_ADDR;
 extern struct Moby *quartu_mobys_r __asm__("D_L15_00160058") MACRO_ADDR;
 extern f32 swinging_door_open_angle SDATA(swinging_door_open_angle); /* -35 degrees */
 extern f32 swinging_door_open_time SDATA(swinging_door_open_time); /* 0.2 seconds */
@@ -463,7 +464,7 @@ void swinging_door_update(struct Moby *moby) {
                        !is_point_in_cuboid(quartu_camera_pos, vars->close_cuboid)) {
                 closes = 1;
             }
-            for (other = (struct Moby *)quartu_moby_list; other != 0; other = other->next) {
+            for (other = (struct Moby *)quartu_updated_mobys; other != 0; other = other->next) {
                 /* only what can be a target: enemies */
                 if (get_moby_target_info_lvl(other) == 0) {
                     continue;
@@ -586,7 +587,7 @@ void radial_exploding_prop_update(struct Moby *moby) {
     HitMessage *hit = 0;
     Vec4 velocity, push, piece_push, offset, hit_place;
     PieceClasses pieces;
-    u32 colors[4];
+    u32 scratch[4]; /* a sum or a difference that is copied or not used, then the DebrisKinds */
     Vec4 position;
     int i, index, slot_index;
     s32 *piece;
@@ -640,11 +641,11 @@ void radial_exploding_prop_update(struct Moby *moby) {
             offset.f[1] = FastSin(angle) * radius;
             offset.f[2] = 0.0f;
             offset.f[2] = random_float_between(1.0f, 7.0f);
-            add_vectors(colors, &offset, &moby->pos);
-            FastVecSub(colors, hit_place_p, &offset);
-            velocity.q = *(VecQuad *)colors;
+            add_vectors(scratch, &offset, &moby->pos);
+            FastVecSub(scratch, hit_place_p, &offset);
+            velocity.q = *(VecQuad *)scratch;
             vec_scale_to_length_v(g_frame_time * 5.0f, &velocity, &velocity);
-            add_vectors(colors, &velocity, &piece_push);
+            add_vectors(scratch, &velocity, &piece_push);
             velocity.f[2] += g_frame_time * 3.0f;
             factor = random_float_between(0.75f, 1.25f);
             FastVecScale_v(factor, &velocity, &velocity);
@@ -661,10 +662,10 @@ void radial_exploding_prop_update(struct Moby *moby) {
         offset.q = *(VecQuad *)&moby->pos;
         offset.f[2] += 10.0f;
         radius = 1.0f;
-        FastVecSub(colors, hit_place_p, &offset);
-        velocity.q = *(VecQuad *)colors;
+        FastVecSub(scratch, hit_place_p, &offset);
+        velocity.q = *(VecQuad *)scratch;
         vec_scale_to_length_v(g_frame_time * 5.0f, &velocity, &velocity);
-        add_vectors(colors, &velocity, &piece_push);
+        add_vectors(scratch, &velocity, &piece_push);
         velocity.f[2] += g_frame_time * 3.0f;
         factor = random_float_between(0.75f, 1.25f);
         FastVecScale_v(factor, &velocity, &velocity);
@@ -674,7 +675,7 @@ void radial_exploding_prop_update(struct Moby *moby) {
             FastVecScale_v(0.35f, &((Moby *)effect)->rot, &((Moby *)effect)->rot);
         }
     }
-    clear_u64_value(&velocity);
+    clear_vector(&velocity);
     spawn_explosion_v(moby, &velocity, hit_place_p, 0.0f, 0.0f, 20, 3, 4, 10.0f, 5.0f, 100000.0f, 0, 3.0f, 15.0f, 1, 1,
                       -1, 0);
 
@@ -682,7 +683,7 @@ void radial_exploding_prop_update(struct Moby *moby) {
     do {
         float radius, angle;
         int color, color2, duration;
-        __builtin_memcpy(colors, &quartu_prop_debris_kinds, 12);
+        __builtin_memcpy(scratch, &quartu_prop_debris_kinds, 12);
         radius = random_float_between(0.0f, 1.5f);
         angle = random_angle_radians();
         if (moby->oclass == BIG_PROP_CLASS) {
@@ -700,13 +701,13 @@ void radial_exploding_prop_update(struct Moby *moby) {
         factor = random_float_between(0.75f, 1.25f);
         FastVecScale_v(factor, &velocity, &velocity);
         factor = random_float_between(0.25f, 1.0f);
-        color = call_through_wrapper(factor, 0x7f000000, 0x7f182030);
+        color = tween_color(factor, 0x7f000000, 0x7f182030);
         factor = random_float_between(0.5f, 1.0f);
-        color2 = call_through_wrapper(factor, 0, 0x5f5f5f);
+        color2 = tween_color(factor, 0, 0x5f5f5f);
         factor = random_float_between(1.0f, 3.0f) * 210000.0f;
         duration = scale_ticks(180);
         index = random_integer_below(3);
-        effect = spawn_debris_particle(&offset, &velocity, color, color2, factor, duration, colors[index]);
+        effect = spawn_debris_particle(&offset, &velocity, color, color2, factor, duration, scratch[index]);
         if (effect != 0) {
             *(float *)((char *)effect + 44) = moby->pos.z - 0.5f /* Particle.f0B: the ground */;
         }
@@ -745,9 +746,9 @@ void exploding_prop_update(struct Moby *moby) {
     HitMessage *hit = 0;
     Vec4 velocity, push, piece_push, offset, center;
     u32 pieces[4];
-    u32 colors[4];
+    u32 scratch[4]; /* a sum or a difference that is copied or not used, then the DebrisKinds */
     Vec4 delta;
-    int spark, puff, pick, hit_record_index;
+    int piece_index, puff, pick, hit_record_index;
     u32 *piece;
     float factor;
     void *debris;
@@ -779,7 +780,7 @@ void exploding_prop_update(struct Moby *moby) {
             center.f[2] += 6.0f;
         }
 
-        for (spark = 0; spark < 25; spark++) {
+        for (piece_index = 0; piece_index < 25; piece_index++) {
             float radius, angle;
             int life;
             angle = random_float_between(moby->rot.z, DEG(90));
@@ -792,11 +793,11 @@ void exploding_prop_update(struct Moby *moby) {
             offset.f[1] = radius;
             offset.f[2] = 0.0f;
             offset.f[2] = random_float_between(1.0f, 7.0f);
-            add_vectors(colors, &offset, &moby->pos);
-            FastVecSub(colors, &center, &offset);
-            velocity.q = *(VecQuad *)colors;
+            add_vectors(scratch, &offset, &moby->pos);
+            FastVecSub(scratch, &center, &offset);
+            velocity.q = *(VecQuad *)scratch;
             vec_scale_to_length(&velocity, &velocity, g_frame_time * 5.0f);
-            add_vectors(colors, &velocity, &piece_push);
+            add_vectors(scratch, &velocity, &piece_push);
             velocity.f[2] += g_frame_time * 3.0f;
             factor = random_float_between(0.75f, 1.25f);
             FastVecScale(&velocity, &velocity, factor);
@@ -807,14 +808,14 @@ void exploding_prop_update(struct Moby *moby) {
             factor = random_float_between(3.0f, 7.0f);
             spawn_debris_moby_v(&offset, &velocity, *piece, radius, life, factor, 0.15f, 2.0f, 1);
         }
-        clear_u64_value(&velocity);
+        clear_vector(&velocity);
         spawn_explosion(moby, &velocity, &center, 0.0f, 0.0f, 20, 3, 4, 10.0f, 5.0f, 100000.0f, 3.0f, 0, 15.0f, 1, 1,
                         -1, 0);
 
         for (puff = 0; puff < 20; puff++) {
             float radius, angle;
             int color1, color2, life;
-            __builtin_memcpy(colors, quartu_square_prop_debris_kinds, 12);
+            __builtin_memcpy(scratch, quartu_square_prop_debris_kinds, 12);
             angle = random_float_between(moby->rot.z, DEG(90));
             radius = FastCos(angle);
             radius *= random_float_between(-3.0f, 3.0f);
@@ -833,13 +834,13 @@ void exploding_prop_update(struct Moby *moby) {
             factor = random_float_between(0.75f, 1.25f);
             FastVecScale(&velocity, &velocity, factor);
             factor = random_float_between(0.25f, 1.0f);
-            color1 = call_through_wrapper(factor, 0x7f000000, 0x7f182030);
+            color1 = tween_color(factor, 0x7f000000, 0x7f182030);
             factor = random_float_between(0.5f, 1.0f);
-            color2 = call_through_wrapper(factor, 0, 0x5f5f5f);
+            color2 = tween_color(factor, 0, 0x5f5f5f);
             factor = random_float_between(1.0f, 3.0f) * 210000.0f;
             life = scale_ticks(180);
             pick = random_integer_below(3);
-            debris = spawn_debris_particle(&offset, &velocity, color1, color2, factor, life, colors[pick]);
+            debris = spawn_debris_particle(&offset, &velocity, color1, color2, factor, life, scratch[pick]);
             if (debris != 0) {
                 *(float *)((char *)debris + 44) = moby->pos.z - 0.5f /* the ground */;
             }
@@ -894,7 +895,7 @@ typedef struct ArmVars {
 
 extern int truncate_float_to_s32(float);
 
-extern int l15_moby_group_member_lists[]; /* a list of numbers for each group; the last one has the sign bit */
+extern int quartu_moby_groups[]; /* a list of numbers for each group; the last one has the sign bit */
 extern float g_frame_time_sq MACRO_ADDR;
 extern float quartu_zero_vec[] MACRO_ADDR;
 extern float g_frame_scale_sq SDATA(g_frame_scale_sq);
@@ -926,16 +927,16 @@ void construction_arm_update(char *moby) {
     if (m->state != ARM_STARTS) {
         float g = g_frame_scale_sq;
         float v = vars->yaw;
-        float a = g * 0.03f;
-        float b = g * 0.3f;
+        float stiffness = g * 0.03f;
+        float damping = g * 0.3f;
         vars->turn.yaw = v;
-        update_joint_turn(moby, &vars->turn, 0, a, b);
+        update_joint_turn(moby, &vars->turn, 0, stiffness, damping);
     }
     switch (m->state) {
         case ARM_STARTS: {
-            float a = scale_by_frame_scale_sq(construction_arm_wait_min * 60.0f);
-            float b = scale_by_frame_scale_sq(construction_arm_wait_max * 60.0f);
-            int d = truncate_float_to_s32(random_float_between(a, b));
+            float wait_min = scale_frames(construction_arm_wait_min * 60.0f);
+            float wait_max = scale_frames(construction_arm_wait_max * 60.0f);
+            int d = truncate_float_to_s32(random_float_between(wait_min, wait_max));
             vars->timer = d;
             vars->yaw = 0;
             vars->side = 0;
@@ -956,7 +957,7 @@ void construction_arm_update(char *moby) {
             {
                 alone = 1;
                 if (m->group != MOBY_NO_GROUP /* it has a group */) {
-                    int group_list = l15_moby_group_member_lists[m->group];
+                    int group_list = quartu_moby_groups[m->group];
                     others_at_work = 0;
                     if (group_list == 0) {
                         break;
@@ -1053,11 +1054,11 @@ void construction_arm_update(char *moby) {
                 add_vectors(unused, velocity, aside_velocity); /* adds to velocity */
                 moby_point_position(m, 1, place);
                 {
-                    int ra = scale_ticks(construction_arm_puff_life_min);
-                    int rb = scale_ticks(construction_arm_puff_life_max);
-                    int c = random_int_between(ra, rb);
-                    spawn_spark_particle(place, velocity, construction_arm_puff_color, construction_arm_puff_color, c,
-                                         1, 40000.0f);
+                    int life_min = scale_ticks(construction_arm_puff_life_min);
+                    int life_max = scale_ticks(construction_arm_puff_life_max);
+                    int life = random_int_between(life_min, life_max);
+                    spawn_spark_particle(place, velocity, construction_arm_puff_color, construction_arm_puff_color,
+                                         life, 1, 40000.0f);
                 }
             }
             if (!FastDecTimer(&vars->timer)) {
@@ -1072,21 +1073,21 @@ void construction_arm_update(char *moby) {
             break;
         }
         case ARM_GOES_UP: {
-            float a;
-            float b;
-            int r;
+            float wait_min;
+            float wait_max;
+            int ticks;
             if (m->next_seq != ARM_ANIM_UP(vars->side)) {
                 break;
             }
             if (!(m->anim_flags & MOBY_ANIM_LOOPED)) {
                 break;
             }
-            a = scale_by_frame_scale_sq(construction_arm_wait_min * 60.0f);
-            b = scale_by_frame_scale_sq(construction_arm_wait_max * 60.0f);
-            number = truncate_float_to_s32(random_float_between(a, b));
+            wait_min = scale_frames(construction_arm_wait_min * 60.0f);
+            wait_max = scale_frames(construction_arm_wait_max * 60.0f);
+            number = truncate_float_to_s32(random_float_between(wait_min, wait_max));
             vars->timer = number;
-            r = scale_ticks(6);
-            MobyBlendAnimation(m, 0, 0, r);
+            ticks = scale_ticks(6);
+            MobyBlendAnimation(m, 0, 0, ticks);
             m->state = ARM_WAITS;
             break;
         }
@@ -1255,9 +1256,9 @@ float compute_helicopter_flocking_steering_point(struct Moby *moby, float *out, 
     Moby *other;
     dist = vec_distance_xy(&moby->pos, &goal);
     nearest = 1;
-    clear_u64_value(out);
+    clear_vector(out);
     weights = 0.0f;
-    for (other = (Moby *)quartu_moby_list; other != 0; other = other->next) {
+    for (other = (Moby *)quartu_updated_mobys; other != 0; other = other->next) {
         if (other == moby) {
             continue;
         }
@@ -1672,11 +1673,11 @@ void helicopter_update(Moby *moby) {
             if (vars->pilot != 0) {
                 vars->pilot->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
             }
-            quartu_moby_state_bytes_base.collected[(short)moby->save_id] = 0;
-            l15_save_state.collected[(short)moby->save_id] = 0;
+            quartu_current_level_state.collected[(short)moby->save_id] = 0;
+            quartu_checkpoint_level_state.collected[(short)moby->save_id] = 0;
             *(int *)(level_moby_killed + (((short)moby->save_id >> 5) * 4 + (g_current_level_index << 8))) &=
                 ~(1 << (moby->save_id & 0x1F));
-            quartu_moby_killed[(short)moby->save_id >> 5] &= ~(1 << (moby->save_id & 0x1F));
+            quartu_session_moby_killed[(short)moby->save_id >> 5] &= ~(1 << (moby->save_id & 0x1F));
             if (HERO->vehicle_mode != HERO_AS_GIANT_CLANK) {
                 moby->pos.z = vars->height - 7.5f;
                 moby->scale *= 2.0f;
@@ -1702,7 +1703,7 @@ void helicopter_update(Moby *moby) {
         float z = moby->pos.z - helicopter_bob_amplitude * FastCos(vars->bob);
         float arg = helicopter_bob_period * 60.0f;
         moby->pos.z = z;
-        vars->bob = FastAddRots(vars->bob, DEG(360) / scale_by_frame_scale_sq(arg));
+        vars->bob = FastAddRots(vars->bob, DEG(360) / scale_frames(arg));
     }
     moby->pos.z += helicopter_bob_amplitude * FastCos(vars->bob);
     if (vars->pilot != 0) {
@@ -1878,8 +1879,8 @@ float compute_ultramech_flocking_steering_point(void *moby_, void *out, float si
     Moby *other;
     FindNearestTargetMoby(moby, &lock, sight);
     dist = vec_distance_xy(&moby->pos, &lock);
-    clear_u64_value(out);
-    for (other = (Moby *)quartu_moby_list; other != 0; other = other->next) {
+    clear_vector(out);
+    for (other = (Moby *)quartu_updated_mobys; other != 0; other = other->next) {
         if (other == moby) {
             continue;
         }
@@ -1925,7 +1926,7 @@ extern float compute_ultramech_flocking_steering_point(void *, void *, float);
 
 /* KEPT: the headers have the arguments of these in another order, and then they are loaded in another order too. */
 extern float SteerAngleWithVelocity_v(void *, float, void *, float, float, float) __asm__("func_L00_0025CE58");
-extern void InitDirectionalHitQuery_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
+extern void make_hit_descriptor_v(void *, void *, int, void *, float) __asm__("func_L00_0025A8C0");
 extern void coll_sphere_mobys_v(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
 
 extern float frame_scale MACRO_ADDR;
@@ -1936,8 +1937,8 @@ extern float ultramech_projectile_speed_gp SDATA(ultramech_projectile_speed_gp);
 extern float ultramech_approach_target_range_gp SDATA(ultramech_approach_target_range_gp); /* 20 */
 extern float ultramech_melee_range_gp SDATA(ultramech_melee_range_gp); /* 12 */
 extern float ultramech_firing_animation_speed_gp SDATA(ultramech_firing_animation_speed_gp); /* 1 */
-extern float ultramech_death_effect_basis_scale_gp SDATA(ultramech_death_effect_basis_scale_gp); /* -0.045 */
-extern float ultramech_death_effect_vertical_offset_gp SDATA(ultramech_death_effect_vertical_offset_gp); /* 0.18 */
+extern float ultramech_pieces_forward_speed SDATA(ultramech_pieces_forward_speed); /* -0.045 */
+extern float ultramech_pieces_rise_speed SDATA(ultramech_pieces_rise_speed); /* 0.18 */
 
 /* The Ultra-Mechs come in waves like the helicopters, each along its entry path. One fires rounds of 6 rockets. When
    its target is near it walks to it and punches, or it jumps to the next point of its jump paths; a hit makes it jump
@@ -2075,7 +2076,7 @@ void ultramech_unlimited_update(Moby *moby) {
             done = fast_vec_dist(&moby->pos, PATH_END(path));
             /* BUG: the way in 26 ticks is speed times 26, not speed divided by it. So the landing animation does not
                start: the state ends about 2 metres before the end of the path. */
-            if (done < speed / scale_by_frame_scale_sq(MECH_LAND_TICKS) && moby->next_seq != MECH_ANIM_LAND) {
+            if (done < speed / scale_frames(MECH_LAND_TICKS) && moby->next_seq != MECH_ANIM_LAND) {
                 MobyBlendAnimation(moby, MECH_ANIM_LAND, 0, scale_ticks(6));
             }
             FastVecSub(&vec_b, (Vec4 *)path + (piece + 2), (Vec4 *)path + (piece + 1));
@@ -2109,10 +2110,9 @@ void ultramech_unlimited_update(Moby *moby) {
                 z = probe_ground_height(&vec_a, 0, 0.5f);
                 /* BUG: velocity.z is below 0 here, so it takes away from the way of the fall and does not add to it.
                    The landing animation starts late, or not at all in a fast fall. */
-                if (moby->pos.z - z < vars->info.velocity.z * scale_by_frame_scale_sq(MECH_LAND_TICKS) +
+                if (moby->pos.z - z < vars->info.velocity.z * scale_frames(MECH_LAND_TICKS) +
                                           ultramech_path_gravity_gp * g_frame_time_sq * 0.5f *
-                                              scale_by_frame_scale_sq(MECH_LAND_TICKS) *
-                                              scale_by_frame_scale_sq(MECH_LAND_TICKS) &&
+                                              scale_frames(MECH_LAND_TICKS) * scale_frames(MECH_LAND_TICKS) &&
                     moby->next_seq != MECH_ANIM_LAND) {
                     MobyBlendAnimation(moby, MECH_ANIM_LAND, 0, scale_ticks(6));
                 }
@@ -2178,7 +2178,8 @@ void ultramech_unlimited_update(Moby *moby) {
                     FastVecSub(&vec_b, &target->pos, &vec_a);
                     vec_b.f[2] += 0.5f;
                     vec_scale_to_length(&vec_b, &vec_b, ultramech_projectile_speed_gp * g_frame_time);
-                    /* BUG: both ways to 0, so the rocket always flies level (assumed: one was a limit below 0) */
+                    /* BUG: both ways to 0, so the rocket always starts level (assumed: one was a limit below 0). It
+                       turns up or down only while it follows Giant Clank. */
                     if (0.0f < vec_b.f[2]) {
                         vec_b.f[2] = 0.0f;
                     }
@@ -2196,7 +2197,7 @@ void ultramech_unlimited_update(Moby *moby) {
                     if (moby->next_seq != MECH_ANIM_STAND) {
                         MobyBlendAnimation(moby, MECH_ANIM_STAND, 0, scale_ticks(10));
                     }
-                    vars->timer = truncate_float_to_s32(scale_by_frame_scale_sq(vars->pause * 60.0f));
+                    vars->timer = truncate_float_to_s32(scale_frames(vars->pause * 60.0f));
                 } else if (vars->only_fires == 0 &&
                            vec_distance_xy(&moby->pos, &target->pos) < ultramech_approach_target_range_gp) {
                     moby->state = MECH_WALKS;
@@ -2355,7 +2356,7 @@ void ultramech_unlimited_update(Moby *moby) {
                     push.f[0] = FastCos(moby->rot.z);
                     push.f[1] = FastSin(moby->rot.z);
                     push.f[2] = 1.0f;
-                    InitDirectionalHitQuery_v(&vec_a, moby, HIT_FROM_MOBY | 7, &push, 4.0f);
+                    make_hit_descriptor_v(&vec_a, moby, HIT_FROM_MOBY | 7, &push, 4.0f);
                     coll_sphere_mobys_v(&hand, COLL_NO_LEVEL | COLL_ONLY_HIT_TAKERS, moby, &vec_a, 2.5f);
                     coll_line(&shoulder, &hand, 0, moby, &vec_a);
                     sweep_line_hits(&shoulder, &hand, &shoulder, &vars->old_hand, moby, &vec_a, 5);
@@ -2398,8 +2399,8 @@ void ultramech_unlimited_update(Moby *moby) {
             break;
         }
         case MECH_BREAKS:
-            FastVecScale(&vec_a, &moby->rot_row0, ultramech_death_effect_basis_scale_gp * frame_scale);
-            vec_a.f[2] += ultramech_death_effect_vertical_offset_gp * frame_scale;
+            FastVecScale(&vec_a, &moby->rot_row0, ultramech_pieces_forward_speed * frame_scale);
+            vec_a.f[2] += ultramech_pieces_rise_speed * frame_scale;
             SpawnBreakFragment(moby, MOBY_CLASS_ULTRAMECH_PIECE_1610, &moby->pos, &moby->rot, scale_ticks(90), 0,
                                g_frame_time_sq * 12.0f, &vec_a, quartu_zero_vec, quartu_zero_vec);
             SpawnBreakFragment(moby, MOBY_CLASS_ULTRAMECH_PIECE_1611, &moby->pos, &moby->rot, scale_ticks(90), 0,
@@ -2413,11 +2414,11 @@ void ultramech_unlimited_update(Moby *moby) {
             moby->collision = 0;
             moby->flags = (moby->flags | (MOBY_HIDDEN | MOBY_NO_ANIM)) & ~MOBY_IS_TARGET & 0xFFFF;
             vars->info.look_range = 0;
-            quartu_moby_state_bytes_base.collected[(short)moby->save_id] = 0;
-            l15_save_state.collected[(short)moby->save_id] = 0;
+            quartu_current_level_state.collected[(short)moby->save_id] = 0;
+            quartu_checkpoint_level_state.collected[(short)moby->save_id] = 0;
             *(int *)(level_moby_killed + (((short)moby->save_id >> 5) * 4 + (g_current_level_index << 8))) &=
                 ~(1 << (moby->save_id & 0x1F));
-            quartu_moby_killed[(short)moby->save_id >> 5] &= ~(1 << (moby->save_id & 0x1F));
+            quartu_session_moby_killed[(short)moby->save_id >> 5] &= ~(1 << (moby->save_id & 0x1F));
             if (hero_vehicle_mode[0] != HERO_AS_GIANT_CLANK) {
                 moby->state = MECH_STARTS;
             }
@@ -2638,7 +2639,7 @@ typedef struct DoorPartVars {
     s32 door; /* 0x00 number of the moby of the door half, -1 none */
 } DoorPartVars;
 
-extern float linked_state_yaw_rate_degrees_gp SDATA(linked_state_yaw_rate_degrees_gp); /* -180 a second */
+extern float quartu_door_part_turn_speed SDATA(quartu_door_part_turn_speed); /* -180 a second */
 
 /* Four of these stand at each half of a door that swings, and turn while it opens or closes. */
 void door_part_update(char *moby) {
@@ -2650,12 +2651,12 @@ void door_part_update(char *moby) {
         int state = door->state;
         float step;
         if (state == DOOR_OPENS) {
-            step = linked_state_yaw_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
+            step = quartu_door_part_turn_speed * DEG_TO_RAD * g_frame_time;
             if (door_vars->mirrored != 0) {
                 step = -step;
             }
         } else if (state == DOOR_CLOSES) {
-            step = linked_state_yaw_rate_degrees_gp * DEG_TO_RAD * g_frame_time;
+            step = quartu_door_part_turn_speed * DEG_TO_RAD * g_frame_time;
             if (door_vars->mirrored == 0) {
                 step = -step;
             }
@@ -2685,7 +2686,7 @@ void conveyor_belt_update(char *moby) {
         switch (state) {
             case BELT_STARTS: {
                 char *velocity = (char *)&vars->info.velocity.x;
-                clear_u64_value(velocity);
+                clear_vector(velocity);
                 vars->ride.flags |= MOBY_RIDE_FULL_STEP;
                 belt->state = BELT_RUNS;
                 break;
@@ -2725,7 +2726,7 @@ char *spawn_poison_vessel(void *unused, void *pos) {
         moby->state = VESSEL_FALLS;
         moby->command = 0;
         vars->belt = 0;
-        clear_u64_value(vars);
+        clear_vector(vars);
         qcopy(&moby->pos, pos);
         pclass = moby->pclass;
         moby->collision = pclass->collision;
@@ -2744,8 +2745,9 @@ extern char *quartu_coll_sphere_moby_hits[];
 extern int Sound_PlayClassSound_r(int, int, void *, int) __asm__("func_L00_0028EF68");
 extern int coll_sphere_mobys_r(void *, int, void *, void *, float) __asm__("func_L00_001F2BE8");
 
-/* Falls until it lies on something that carries it, a conveyor belt, and rides on that. Whatever else it touches makes
-   it explode: the hero, a hit of the hero, a wall, or a fall of more than 9.8 metres a second. */
+/* Falls until it lies on something that carries it, a conveyor belt, and rides on that. It explodes
+   when it touches any other moby, as the hero, when the hero hits it, or when it reaches the ground with more than 9.8
+   metres a second. */
 void poison_vessel_update(Moby *moby) {
     Vec4 old_pos;
     Vec4 bounce;
@@ -2757,7 +2759,7 @@ void poison_vessel_update(Moby *moby) {
     HitMessage *hit;
 
     old_pos.q = *(VecQuad *)&moby->pos;
-    clear_u64_value(&bounce);
+    clear_vector(&bounce);
     if (coll_sphere(0.5f, &moby->pos, COLL_NO_LEVEL, moby)) {
         if (quartu_coll_hit_moby == 0 || get_moby_ride(quartu_coll_hit_moby) == 0) {
             moby->command = POISON_VESSEL_BREAKS;
@@ -2831,8 +2833,8 @@ enum GrabberState { GRABBER_STARTS = 0, GRABBER_LIES = 1, GRABBER_IN_SCENE = 2, 
 #define GRABBER_SCENE 5
 
 extern float bolt_grabber_scale_multiplier_gp SDATA(bolt_grabber_scale_multiplier_gp); /* 1 */
-extern unsigned char race_gates_base[]; /* row 13 is whether the player has the Bolt Grabber */
-extern int quartu_dialogue_message_duration MACRO_ADDR;
+extern unsigned char items_acquired_from_21[]; /* row 13 is whether the player has the Bolt Grabber */
+extern int quartu_banner_frames_left MACRO_ADDR;
 extern int quartu_game_mode MACRO_ADDR;
 
 /* Lies there and turns. When the hero is within 3 metres it plays a scene, and after it the player gets the Bolt
@@ -2845,7 +2847,7 @@ void bolt_grabber_update(unsigned char *m) {
     switch (moby->state) {
         case GRABBER_STARTS:
             start_infobot_sparkles((char *)moby);
-            if (race_gates_base[13] != 0) {
+            if (items_acquired_from_21[13] != 0) {
                 DeleteMoby(moby);
                 return;
             }
@@ -2863,7 +2865,7 @@ void bolt_grabber_update(unsigned char *m) {
         case GRABBER_IN_SCENE:
             if (quartu_game_mode != GAME_MODE_CUTSCENE) {
                 queue_dialogue_message(TEXT_FOUND_BOLT_GRABBER, -1);
-                quartu_dialogue_message_duration = scale_ticks(180);
+                quartu_banner_frames_left = scale_ticks(180);
                 grant_inventory_item(ITEM_BOLT_GRABBER, 1);
                 memcard_Save(0, -1);
                 moby->state = GRABBER_TAKEN;
@@ -2892,13 +2894,13 @@ void poison_vessel_spawner_update(Moby *moby) {
     VesselMakerVars *vars = (VesselMakerVars *)moby->pvars;
     switch (moby->state) {
         case MAKER_STARTS:
-            vars->timer = truncate_float_to_s32(scale_by_frame_scale_sq(vars->first_wait * 60.0f));
+            vars->timer = truncate_float_to_s32(scale_frames(vars->first_wait * 60.0f));
             moby->state = MAKER_RUNS;
             moby->update_dist = 255;
             break;
         case MAKER_RUNS:
             if (fast_dec_timer(&vars->timer)) {
-                vars->timer = truncate_float_to_s32(scale_by_frame_scale_sq(poison_vessel_spawn_interval * 60.0f));
+                vars->timer = truncate_float_to_s32(scale_frames(poison_vessel_spawn_interval * 60.0f));
                 spawn_poison_vessel(moby, &moby->pos);
             }
             break;
@@ -2934,8 +2936,8 @@ extern int ripple_mesh_buffers_alpha_1_fix SDATA(ripple_mesh_buffers_alpha_1_fix
 extern int ripple_mesh_buffers_effect_texture_id SDATA(ripple_mesh_buffers_effect_texture_id);
 extern int ripple_mesh_buffers_vertex_alpha SDATA(ripple_mesh_buffers_vertex_alpha);
 extern float ripple_mesh_buffers_radial_wavelength_gp SDATA(ripple_mesh_buffers_radial_wavelength_gp); /* 8 metres */
-extern float ripple_mesh_buffers_phase_advance_divisor_gp
-    SDATA(ripple_mesh_buffers_phase_advance_divisor_gp); /* 1.14 seconds for a wave */
+extern float ripple_mesh_buffers_wave_seconds_gp
+    SDATA(ripple_mesh_buffers_wave_seconds_gp); /* 1.14 seconds for a wave */
 extern float quartu_ripple_wave_height SDATA(quartu_ripple_wave_height); /* 0.1 */
 extern float quartu_ripple_uv_scroll_rate SDATA(quartu_ripple_uv_scroll_rate); /* 0.1 */
 extern UvPairs ripple_mesh_buffers_uv_scroll_factors;
@@ -2955,9 +2957,8 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase =
-        FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(ripple_mesh_buffers_phase_advance_divisor_gp) *
-                                     DEG_TO_RAD * g_frame_time);
+    vars->phase = FastAddRots(vars->phase,
+                              360.0f / scale_frames(ripple_mesh_buffers_wave_seconds_gp) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     color = (ripple_mesh_buffers_vertex_alpha << 24) | (b << 16) | (g << 8) | r;
     for (i = 0; i < RIPPLE_STRIPS; i++) {
@@ -2991,7 +2992,7 @@ void draw_moby_radial_ripple_mesh_buffers(char *moby) {
                                 fast_fmod(scroll * uv_scroll_factors.p[i].v[1], 1.0f);
             }
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (draw_buffer_index = 0; draw_buffer_index < RIPPLE_STRIPS; draw_buffer_index++) {
             draw_env_overlay_mesh(((int *)&ripple_mesh_buffers_vertex_counts)[draw_buffer_index],
                                   ((int *)&ripple_mesh_buffers_world_vertex_tables)[draw_buffer_index],
@@ -3015,10 +3016,10 @@ extern int ripple_mesh_colour_tables[1] SDATA(D_L15_001621D0);
 extern int ripple_mesh_alpha_1_fix SDATA(ripple_mesh_alpha_1_fix);
 extern int ripple_mesh_effect_texture_id SDATA(ripple_mesh_effect_texture_id);
 extern int ripple_mesh_vertex_alpha SDATA(ripple_mesh_vertex_alpha);
-extern float ring_wave_wavelength SDATA(ring_wave_wavelength);
-extern float ripple_mesh_phase_advance_divisor_gp SDATA(ripple_mesh_phase_advance_divisor_gp);
-extern float ring_wave_height SDATA(ring_wave_height);
-extern float ring_wave_uv_scroll_rate SDATA(ring_wave_uv_scroll_rate);
+extern float ripple_mesh_wavelength SDATA(ripple_mesh_wavelength);
+extern float ripple_mesh_wave_seconds_gp SDATA(ripple_mesh_wave_seconds_gp);
+extern float ripple_mesh_height SDATA(ripple_mesh_height);
+extern float ripple_mesh_uv_scroll_rate SDATA(ripple_mesh_uv_scroll_rate);
 
 /* draw_moby_radial_ripple_mesh_buffers for the smaller sheet, which is one part of 68 points. */
 void draw_small_ripple_mesh(Moby *moby) {
@@ -3036,14 +3037,14 @@ void draw_small_ripple_mesh(Moby *moby) {
     float scroll;
     UvScrollFactors *v_scroll_factors;
     float *output_vertex;
-    scroll = IntToFloat(quartu_frame_count) * (ring_wave_uv_scroll_rate * g_frame_time);
+    scroll = IntToFloat(quartu_frame_count) * (ripple_mesh_uv_scroll_rate * g_frame_time);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ripple_mesh_effect_texture_id));
     VU1_addGSregister(GS_REG_ALPHA, ((long)ripple_mesh_alpha_1_fix << 32) | GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(ripple_mesh_phase_advance_divisor_gp) *
-                                               DEG_TO_RAD * g_frame_time);
+    vars->phase =
+        FastAddRots(vars->phase, 360.0f / scale_frames(ripple_mesh_wave_seconds_gp) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &r, &g, &b);
     /* The second float of each pair in uv_scroll_factors: v_scroll_factors->f[0] is f[1], v_scroll_factors->f[2] is
        f[3]. */
@@ -3055,13 +3056,13 @@ void draw_small_ripple_mesh(Moby *moby) {
         float x = template_vertex[0];
         float y = template_vertex[1];
         float rad = square_root(x * x + y * y);
-        float radius_remainder = fast_fmod(rad, ring_wave_wavelength);
-        float w = FastNormalizeAngle(radius_remainder * DEG(360) / ring_wave_wavelength);
+        float radius_remainder = fast_fmod(rad, ripple_mesh_wavelength);
+        float w = FastNormalizeAngle(radius_remainder * DEG(360) / ripple_mesh_wavelength);
         float z = FastSin(FastAddRots(w, vars->phase));
         output_vertex[0] = template_vertex[0] + moby->pos.x;
         *(float *)((char *)ripple_mesh_world_vertices + 4 + output_vertex_byte_offset) =
             template_vertex[1] + moby->pos.y;
-        output_vertex[2] = template_vertex[2] + moby->pos.z + ring_wave_height * z;
+        output_vertex[2] = template_vertex[2] + moby->pos.z + ripple_mesh_height * z;
         ripple_mesh_colours[i] = color;
         i++;
         output_vertex_byte_offset += 12;
@@ -3075,7 +3076,7 @@ void draw_small_ripple_mesh(Moby *moby) {
             ripple_mesh_scrolled_uvs[n][1] =
                 ripple_mesh_template_uvs[n][1] + fast_fmod(scroll * v_scroll_factors->f[j * 2], 1.0f);
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (k = 0; k < 1; k++) {
             draw_env_overlay_mesh(ripple_mesh_vertex_counts[k], ripple_mesh_world_vertex_tables[k],
                                   ripple_mesh_colour_tables[k], (void *)ripple_mesh_scrolled_uv_tables[k], 1);
@@ -3162,7 +3163,7 @@ void secure_area_end_update(Moby *moby) {
 /* The words of a line appear letter by letter, one every 4 frames, and then a cursor blinks (assumed: the last
    character of the format). */
 
-extern CutsceneState g_mission; /* the scene that plays */
+extern CutsceneState quartu_cutscene_state; /* the scene that plays */
 extern char quartu_cutscene_msg_format[];
 extern int quartu_cutscene_msg_x SDATA(quartu_cutscene_msg_x); /* 150 */
 extern int quartu_cutscene_msg_y SDATA(quartu_cutscene_msg_y); /* 150 */
@@ -3175,7 +3176,7 @@ void draw_quartu_cutscene_messages(void) {
     char buf[80];
     int shows = 0;
     int typed = 0;
-    CutsceneState *state = &g_mission;
+    CutsceneState *state = &quartu_cutscene_state;
     int length;
     CutsceneState *state2;
     CutsceneState *state3;
@@ -3187,7 +3188,7 @@ void draw_quartu_cutscene_messages(void) {
                 typed = (state->frame - scale_ticks(181)) >> 2;
             }
         }
-        state2 = &g_mission;
+        state2 = &quartu_cutscene_state;
         if (scale_ticks(450) < state2->frame) {
             if (state2->frame < scale_ticks(640)) {
                 shows = 1;
@@ -3195,7 +3196,7 @@ void draw_quartu_cutscene_messages(void) {
                 typed = (state2->frame - scale_ticks(450)) >> 2;
             }
         }
-        state3 = &g_mission;
+        state3 = &quartu_cutscene_state;
         if (scale_ticks(750) < state3->frame) {
             if (state3->frame < scale_ticks(930)) {
                 shows = 1;
@@ -3232,9 +3233,9 @@ void draw_quartu_cutscene_messages(void) {
 /* ---- Puffs (1425) ---- */
 
 /* KEPT: the header has the arguments in another order, and then they are loaded in another order too. */
-extern void PartType34Spawn_v(float, float, char *, float *) __asm__("func_L00_0026FF20");
+extern void spawn_bubble_particle_v(float, float, char *, float *) __asm__("func_L00_0026FF20");
 extern int l15_puff_emission_random_range SDATA(l15_puff_emission_random_range); /* 3 */
-extern float vertical_effect_motion_scale_gp SDATA(vertical_effect_motion_scale_gp); /* 6 metres a second */
+extern float quartu_puff_rise_speed SDATA(quartu_puff_rise_speed); /* 6 metres a second */
 
 /* Blows a puff up in every second frame, on the average. Its first variable goes to the puff: -1 for one of the six, 8
    for the others (assumed: how far it goes). */
@@ -3243,9 +3244,9 @@ void puff_emitter_update(Moby *moby) {
     float *data = ((float *)moby->pvars);
     if (random_integer_below(l15_puff_emission_random_range - 1) == 0) {
         char *pos = (char *)&moby->pos;
-        clear_u64_value(velocity);
-        velocity[2] = random_float_between(0.75f, 1.5f) * vertical_effect_motion_scale_gp * g_frame_time;
-        PartType34Spawn_v(random_float_between(0.06f, 0.12f) * 210000.0f, *data, pos, velocity);
+        clear_vector(velocity);
+        velocity[2] = random_float_between(0.75f, 1.5f) * quartu_puff_rise_speed * g_frame_time;
+        spawn_bubble_particle_v(random_float_between(0.06f, 0.12f) * 210000.0f, *data, pos, velocity);
     }
 }
 
@@ -3289,7 +3290,7 @@ char *spawn_codebot(char *pos, char *rot) {
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l15/gameplay/vendor/002e73c0.c, FUN_L15_002ebf28. */
 void set_moby_list_visibility(int group, int show) {
-    short *entry = (short *)l15_moby_group_member_lists[group];
+    short *entry = (short *)quartu_moby_groups[group];
     if (entry == 0) {
         return;
     }
@@ -3312,7 +3313,7 @@ void set_moby_list_visibility(int group, int show) {
 
 /* How many mobys of a group are gone. */
 int count_missing_or_dying_mobys_in_list(int group) {
-    unsigned short *entry = (unsigned short *)l15_moby_group_member_lists[group];
+    unsigned short *entry = (unsigned short *)quartu_moby_groups[group];
     int gone = 0;
     int base;
     if (entry == 0) {
@@ -3330,7 +3331,7 @@ int count_missing_or_dying_mobys_in_list(int group) {
 
 INCLUDE_ASM("asm/overlays", func_L15_002ED3C4);
 extern int gBolts MACRO_ADDR;
-extern int quartu_codebot_slot_done; /* 1 when the Codebot is in; nothing that reads it is known */
+extern int quartu_map_filter_unlocked_flags_1; /* [1], for the map: 1 when the Codebot is in */
 extern unsigned char special_items_base[]; /* for VIA_BASE */
 extern void set_moby_list_visibility(int, int);
 extern char *spawn_codebot(char *pos, char *vec);
@@ -3365,7 +3366,7 @@ void codebot_slot_update(char *moby) {
     switch (slot->state) {
         case SLOT_STARTS: {
             unsigned short save_id = slot->save_id;
-            if (l15_save_state.collected[(short)save_id] != 0) {
+            if (quartu_checkpoint_level_state.collected[(short)save_id] != 0) {
                 slot->state = SLOT_DONE;
                 break;
             }
@@ -3375,7 +3376,7 @@ void codebot_slot_update(char *moby) {
                 slot->state = SLOT_DONE;
                 break;
             }
-            quartu_codebot_slot_done = 0;
+            quartu_map_filter_unlocked_flags_1 = 0;
             slot->state = SLOT_WAITS;
             {
                 int *room = vars->rooms;
@@ -3412,7 +3413,7 @@ void codebot_slot_update(char *moby) {
             place[1] = a + a;
             place[2] = 0.0f;
             add_vectors(&unused, place, &slot->pos);
-            clear_u64_value(rot);
+            clear_vector(rot);
             rot[2] = FastAddRots(slot->rot.z, DEG(90));
             rot[1] = DEG(90);
             vars->codebot = (Moby *)spawn_codebot((char *)place, (char *)rot);
@@ -3422,7 +3423,7 @@ void codebot_slot_update(char *moby) {
             place[2] = 0.0f;
             add_vectors(&unused, place, &slot->pos);
             place[2] = probe_ground_height(place, 0, 0.5f);
-            clear_u64_value(rot);
+            clear_vector(rot);
             rot[2] = FastAddRots(slot->rot.z, DEG(90));
             place_hero(place, rot, HERO_STATE_STAND_STILL, 0);
             {
@@ -3440,7 +3441,7 @@ void codebot_slot_update(char *moby) {
             if (vars->codebot == 0) {
                 break;
             }
-            distance = 360.0f / scale_by_frame_scale_sq(360.0f);
+            distance = 360.0f / scale_frames(360.0f);
             vars->angle = FastAddRots(vars->angle, distance * DEG_TO_RAD);
             distance = FastCos(vars->angle) + 1.0f; /* from 2 metres to 0.5 */
             place[0] = FastCos(FastAddRots(slot->rot.z, -DEG(90))) * distance;
@@ -3457,7 +3458,7 @@ void codebot_slot_update(char *moby) {
                 }
                 {
                     unsigned short save_id = slot->save_id;
-                    quartu_moby_killed[(short)save_id >> 5] |= 1 << (save_id & 0x1F);
+                    quartu_session_moby_killed[(short)save_id >> 5] |= 1 << (save_id & 0x1F);
                 }
                 slot->state = SLOT_DONE;
             }
@@ -3465,7 +3466,7 @@ void codebot_slot_update(char *moby) {
         }
         case SLOT_DONE: {
             Moby *codebot;
-            quartu_codebot_slot_done = 1;
+            quartu_map_filter_unlocked_flags_1 = 1;
             codebot = *(Moby **)&vars->codebot; /* KEPT: as vars->codebot it is loaded before the store above */
             if (codebot == 0) {
                 float a = FastAddRots(slot->rot.z, -DEG(90));
@@ -3473,7 +3474,7 @@ void codebot_slot_update(char *moby) {
                 place[1] = FastSin(FastAddRots(slot->rot.z, -DEG(90))) * 0.5f;
                 place[2] = 0.0f;
                 add_vectors(&unused, place, &slot->pos);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = FastAddRots(slot->rot.z, DEG(90));
                 rot[1] = DEG(90);
                 *(VecQuad *)&unused = *(VecQuad *)&slot->pos;
@@ -3484,7 +3485,7 @@ void codebot_slot_update(char *moby) {
                 place[1] = FastSin(FastAddRots(slot->rot.z, -DEG(90))) * 0.5f;
                 place[2] = 0.0f;
                 add_vectors(&unused, place, &slot->pos);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = FastAddRots(slot->rot.z, DEG(90));
                 rot[1] = DEG(90);
                 *(VecQuad *)&vars->codebot->pos = *(VecQuad *)place;

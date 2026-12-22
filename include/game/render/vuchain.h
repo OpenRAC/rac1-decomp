@@ -21,7 +21,7 @@ extern void append_dma_tag(int);
 extern void select_level_vu_chain(void);
 extern void vu1_add_vif_code(int);
 extern void vu1_gs_regs_alt(void);
-extern void vu1_gs_regs_font(void);
+extern void VU1_gsRegsDrawEnvironment(void);
 extern void write_vif_unpack_packet(int, void *, int);
 
 #endif /* GAME_RENDER_VUCHAIN_H */

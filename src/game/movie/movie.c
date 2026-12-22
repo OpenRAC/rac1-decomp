@@ -25,25 +25,26 @@
 
 extern int decoder_buffer_address MACRO_ADDR;
 extern int movie_play_step MACRO_ADDR;
-extern int movie_clear_gp SDATA(D_00161318);
+extern int movie_frame_count_gp SDATA(D_00161318);
 extern MovieState *decoder_state MACRO_ADDR;
-extern MovieState *movie_gp_base SDATA(D_0016130C);
+extern MovieState *decoder_state_gp SDATA(D_0016130C);
 
 extern int initAll(int, int, int);
 extern int read_mpeg(VideoDec *, ReadBuf *, StrFile *);
 extern void termAll(void);
-/* movie_play_step: how far it came, for when it hangs. */
-/* Plays a movie: `buffer` is for the pictures, `state` for everything else (MovieState). `language` says which sound.
+/* Plays a movie: `buffer` is for the unpacked pictures and what makes and sends them (MOVIE_PACKETS and on), `state`
+   for everything else (MovieState). `language` says which sound.
+   movie_play_step says how far it came, for when it hangs (assumed: nothing here reads it).
    KEPT: both names of the state. */
 int play_mpeg_movie(int sector, int size, int buffer, char *state, int language) {
     decoder_buffer_address = buffer;
     decoder_state = (MovieState *)state;
     movie_play_step = 0;
-    movie_clear_gp = 0;
+    movie_frame_count_gp = 0;
     change_thread_priority(get_thread_id(), 1);
     movie_play_step = 1;
     if (initAll(sector, size, language)) {
-        MovieState *movie = movie_gp_base;
+        MovieState *movie = decoder_state_gp;
         movie_play_step = 2;
         read_mpeg(&movie->video, &movie->read, &movie->file);
     }
@@ -218,14 +219,15 @@ extern void handler_endimage();
 extern void videoDecMain();
 extern int videoCallback();
 extern int pcmCallback();
-/* Makes the rings, the decoders and the thread that unpacks the pictures, and starts the interrupts. */
+/* Makes the rings, the decoders and the thread that unpacks the pictures, opens the film on the disc and starts the
+   interrupts. Returns whether the film could be opened. */
 int initAll(int sector, int size, int language) {
     ThreadArgs args;
     int thread_id;
     int is_open;
     *((volatile int *)DMA_CONTROL) |= 3 /* on, and it lets the CPU work too */;
     *((volatile int *)DMA_STATUS) = 1 << DMA_CHANNEL_GIF;
-    readBufCreate(movie_gp_base);
+    readBufCreate(decoder_state_gp);
     sce_mpeg_init();
     videoDecCreate(&decoder_state->video, decoder_buffer_address + MOVIE_WORK, MOVIE_WORK_SIZE,
                    decoder_state->video_data, decoder_buffer_address + MOVIE_TAGS, VI_SLOTS, decoder_state->stamps,
@@ -258,15 +260,15 @@ int initAll(int sector, int size, int language) {
     return is_open;
 }
 
-extern int movie_thread_gp SDATA(D_00161310);
+extern int decoder_thread_gp SDATA(D_00161310);
 
-/* Ends all of that. KEPT: another name of decoder_thread. */
+/* Ends all that initAll started, and waits for the disc. KEPT: both names of decoder_thread. */
 void termAll(void) {
     sce_cd_sync(0);
     readBufDelete(decoder_state);
     voBufDelete(&decoder_state->output);
-    terminate_thread(movie_thread_gp);
-    delete_thread(movie_thread_gp);
+    terminate_thread(decoder_thread_gp);
+    delete_thread(decoder_thread_gp);
     disable_dmac_atomic(DMA_CHANNEL_GIF);
     remove_dmac_handler(DMA_CHANNEL_GIF, decoder_state->dmac_handler_id);
     disable_intc_atomic(INTERRUPT_VBLANK);

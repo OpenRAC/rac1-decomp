@@ -36,7 +36,7 @@ void l18_apply_hero_ground_effects(void) {
 }
 
 extern s32 veldin2_game_mode MACRO_ADDR;
-extern struct HitMessage l18_moby_hurt_response_records[];
+extern struct HitMessage veldin2_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
@@ -51,7 +51,7 @@ s32 l18_hero_check_damage(s32 arg) {
 #include "overlays/shared/hero_features.h"
 #define HeroEnterMoveState l18_HeroEnterMoveState
 #define level_game_mode veldin2_game_mode
-#define moby_hits l18_moby_hurt_response_records
+#define moby_hits veldin2_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

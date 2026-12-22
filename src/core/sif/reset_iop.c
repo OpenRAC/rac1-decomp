@@ -98,7 +98,7 @@ extern void sceSifInitRpc(int);
 extern void sceSifExitRpc(void);
 
 /* sceSifRebootIop: reset the IOP with "rom0:UDNL " + img (at most 80
-   characters). Adapted from Lombyte's project (GPL-3.0) for PAL. */
+   bytes together, with the ending 0). Adapted from Lombyte's project (GPL-3.0) for PAL. */
 int sce_sif_reboot_iop(char *img) {
     char *prefix = iop_reboot_udnl_prefix;
     char param[80];

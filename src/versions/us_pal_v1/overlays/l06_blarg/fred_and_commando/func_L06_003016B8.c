@@ -11,7 +11,7 @@ void containment_tube_break(Moby *tube, int burst) {
     broken = CreateMoby(MOBY_CLASS_CONTAINMENT_TUBE_BROKEN);
     broken->draw_dist = 64;
     broken->visible = 1;
-    broken->spawn_frame = tube->spawn_frame;
+    broken->light = tube->light;
     broken->flags = tube->flags;
     qcopy(&broken->pos, &tube->pos);
     qcopy(&broken->rot, &tube->rot);

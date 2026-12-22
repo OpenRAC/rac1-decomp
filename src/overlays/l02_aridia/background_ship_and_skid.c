@@ -45,6 +45,8 @@
 #include "overlays/shared/camera_modes_and_scripts.h"
 #include "overlays/shared/camera_switch_and_update.h"
 #include "overlays/shared/cutscene_and_movie_playback.h"
+#include "overlays/shared/draw_lists.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/hero_idle_and_animation.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
 #include "overlays/shared/moby_frame_packet.h"
@@ -66,8 +68,8 @@ extern char voice_pool[];
 extern int truncate_float_to_s32(float);
 
 /* update_joint_turn. KEPT: with the arguments in this order. */
-extern void EaseManipulatorOffsets_r(float accel, float damping, Moby *moby, JointTurn *turn,
-                                     int joint) __asm__("func_L00_00263950");
+extern void update_joint_turn_r(float accel, float damping, Moby *moby, JointTurn *turn,
+                                int joint) __asm__("func_L00_00263950");
 
 extern char hero_globals_base[];
 extern unsigned char help_stats_base[];
@@ -82,7 +84,7 @@ extern CutsceneState aridia_cutscene_state;
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
-extern LevelCuboid *l02_cuboids MACRO_ADDR;
+extern LevelCuboid *aridia_cuboids MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern float aridia_fade_level MACRO_ADDR;
 
@@ -114,8 +116,8 @@ enum SkidsAgentStep {
 /* Skid's agent (MOBY_CLASS_SKIDS_AGENT) */
 typedef struct SkidsAgentVars {
     DialogState dialog; /* 0x00 */
-    JointTurn body; /* 0x40 joint 0 */
-    JointTurn head; /* 0xC0 joint 1 */
+    JointTurn head; /* 0x40 joint 0 */
+    JointTurn body; /* 0xC0 joint 1 */
     s32 unk_140; /* 0x140 600 in the level; no code here reads it */
     u8 pad_144[8];
     s32 unk_14C; /* 0x14C 3 in the level; no code here reads it */
@@ -144,7 +146,7 @@ void skids_agent_update(Moby *moby) {
     float v3[4];
     float v4[4];
     SkidsAgentVars *vars = (SkidsAgentVars *)moby->pvars;
-    float rate, head_rate;
+    float rate, damping;
     int looks;
     attach_big_head_cheat_manipulator_to_matching_moby(moby);
     switch (moby->state) {
@@ -158,7 +160,7 @@ void skids_agent_update(Moby *moby) {
             vars->prop = (Moby *)CreateMoby(AGENT_PROP_CLASS);
             vars->prop->draw_dist = 64;
             vars->prop->visible = 1;
-            *(long *)&vars->prop->spawn_frame = *(long *)&moby->spawn_frame; /* the same light */
+            *(long *)&vars->prop->light = *(long *)&moby->light;
             vars->prop->flags |= MOBY_OWN_MATRIX;
             break;
         case AGENT_WAITS:
@@ -172,7 +174,8 @@ void skids_agent_update(Moby *moby) {
                 moby->state = AGENT_TALKS;
             } else if (item_available[ITEM_SONIC_SUMMONER] == 0 &&
                        vec_distance_xy(&moby->pos, &HERO_BASE->motion.pos) < 3.0f) {
-                /* the hint: not at the first visit, and only after 18 seconds away (last_time counts in tens) */
+                /* the hint: not at the first visit, and only after 8 to 18 seconds away at 60 Hz
+                   (last_time counts in tens) */
                 MoveUsage *records = help_records;
                 if (records[HELP_RECORD_WIN_HOVERBOARD_RACE].count != 0) {
                     int elapsed, unit;
@@ -202,8 +205,7 @@ void skids_agent_update(Moby *moby) {
                 }
             }
             if (moby->next_seq == 0 && FastDecTimer(&vars->fidget_timer) != 0) {
-                vars->fidget_timer =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(1200.0f, 2400.0f)));
+                vars->fidget_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
@@ -217,7 +219,7 @@ void skids_agent_update(Moby *moby) {
                 if (vars->dialog.last_step == AGENT_STEP_FIRST_TALK) {
                     mission_set_done(moby->mission);
                     if (vars->checkpoint_cuboid != -1) {
-                        LevelCuboid *place = &l02_cuboids[vars->checkpoint_cuboid];
+                        LevelCuboid *place = &aridia_cuboids[vars->checkpoint_cuboid];
                         set_checkpoint(&place->pos, &place->rot);
                     }
                 } else if (vars->dialog.last_step == AGENT_STEP_SELLS) {
@@ -228,7 +230,7 @@ void skids_agent_update(Moby *moby) {
                         vars->prop->flags |= MOBY_HIDDEN;
                         vars->prop->visible = 0;
                     }
-                    PlayMovieEntryIfIdle(2);
+                    play_extra_movie(2);
                     moby->state = AGENT_SHOWS_MOVIE;
                 }
             } else {
@@ -238,7 +240,7 @@ void skids_agent_update(Moby *moby) {
                     vec_scale_to_length(&scene->hero_pos, &moby->rot_row0, 2.5f);
                     FastVecAdd(&scene->hero_pos, &scene->hero_pos, &moby->pos);
                     scene->hero_pos.f[2] = probe_ground_height(&scene->hero_pos, 0, 0.5f);
-                    clear_u64_value(&scene->hero_rot);
+                    clear_vector(&scene->hero_rot);
                     scene->hero_rot.f[2] = FastAddRots(moby->rot.z, 3.14159f);
                     scene->moves_hero = 1;
                 }
@@ -251,9 +253,10 @@ void skids_agent_update(Moby *moby) {
         case AGENT_CAMERA_LEAVES:
             ApproachWithVelocity(&vars->camera_t, &vars->camera_speed, 1.0f, g_frame_time_sq * 0.1f,
                                  g_frame_time_sq * 0.25f, g_frame_time * 0.5f);
-            lerp_vector(v0, &l02_cuboids[vars->camera_from].pos, &l02_cuboids[vars->camera_to].pos, vars->camera_t);
+            lerp_vector(v0, &aridia_cuboids[vars->camera_from].pos, &aridia_cuboids[vars->camera_to].pos,
+                        vars->camera_t);
             {
-                LevelCuboid *cuboids = l02_cuboids;
+                LevelCuboid *cuboids = aridia_cuboids;
                 qcopy(v2, &cuboids[vars->camera_from].rot);
                 qcopy(v3, &cuboids[vars->camera_to].rot);
             }
@@ -295,7 +298,7 @@ void skids_agent_update(Moby *moby) {
         moby_build_matrix(vars->prop);
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     looks = 0;
     if (moby->next_seq == 0) {
         Vec4 *hero_pos = &HERO_BASE->motion.pos;
@@ -314,7 +317,7 @@ void skids_agent_update(Moby *moby) {
         }
         if (FastDecTimer(&vars->look_timer)) {
             float heading;
-            vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&vars->look_target, &vars->look_target, &moby->pos);
@@ -322,7 +325,7 @@ void skids_agent_update(Moby *moby) {
         if (vars->notice_timer) {
             qcopy(v0, &HERO_BASE->motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(v0, &vars->look_target);
         }
@@ -343,14 +346,14 @@ void skids_agent_update(Moby *moby) {
             pitch = DEG(30);
         else if (pitch < -DEG(30))
             pitch = -DEG(30);
-        vars->body.pitch = pitch;
-        vars->body.yaw = yaw * 0.7f;
-        vars->head.yaw = yaw * 0.3f;
+        vars->head.pitch = pitch;
+        vars->head.yaw = yaw * 0.7f;
+        vars->body.yaw = yaw * 0.3f;
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
-        vars->body.scale = 2.75f;
-    EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, &vars->body, 0);
-    EaseManipulatorOffsets_r(rate * g_frame_scale_sq, head_rate * g_frame_scale_sq, moby, &vars->head, 1);
+        vars->head.scale = 2.75f;
+    update_joint_turn_r(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->head, 0);
+    update_joint_turn_r(rate * g_frame_scale_sq, damping * g_frame_scale_sq, moby, &vars->body, 1);
 }
 
 /* ---- Skid ---- */
@@ -372,7 +375,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
     char *p;
     Hero *hero;
     float rate;
-    float head_rate;
+    float damping;
     int looks;
     float target[4];
     float eye[4];
@@ -415,8 +418,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
             }
             if (moby->next_seq == 0 && FastDecTimer(&vars->fidget_timer)) {
                 int fidget;
-                vars->fidget_timer =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(1200.0f, 2400.0f)));
+                vars->fidget_timer = truncate_float_to_s32(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 fidget = 1;
                 if (random_integer_below(2) == 0)
                     fidget = 2;
@@ -433,7 +435,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
                 FastVecAdd(&scene->hero_pos, &scene->hero_pos, &moby->pos);
                 scene->hero_pos.f[2] += 10.0f;
                 scene->hero_pos.f[2] = probe_ground_height(&scene->hero_pos, 0, 0.5f);
-                clear_u64_value(&scene->hero_rot);
+                clear_vector(&scene->hero_rot);
                 scene->hero_rot.f[2] = FastAddRots(moby->rot.z, 3.14159f);
                 scene->moves_hero = 1;
             }
@@ -442,7 +444,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
         } break;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     looks = 0;
     if (moby->next_seq == 0) {
         p = (char *)&g_hero.motion.pos;
@@ -460,7 +462,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
         }
         if (fast_dec_timer(&vars->look_timer)) {
             float heading;
-            vars->look_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
             FastVecAdd(&vars->look_target, &vars->look_target, &moby->pos);
@@ -468,7 +470,7 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
         if (vars->notice_timer != 0) {
             qcopy(target, &g_hero.motion.body_center);
             rate = 0.04f;
-            head_rate = 0.3f;
+            damping = 0.3f;
         } else {
             qcopy(target, &vars->look_target);
         }
@@ -489,14 +491,14 @@ void SkidMcMarxAridiaUpdate(Moby *moby) {
             pitch = DEG(30);
         else if (pitch < -DEG(30))
             pitch = -DEG(30);
-        vars->body.pitch = pitch;
-        vars->body.yaw = yaw * 0.6f;
-        vars->head.yaw = yaw * 0.4f;
+        vars->head.pitch = pitch;
+        vars->head.yaw = yaw * 0.6f;
+        vars->body.yaw = yaw * 0.4f;
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS] != 0)
-        vars->body.scale = 2.75f;
-    update_joint_turn(moby, &vars->body, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(moby, &vars->head, 1, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+        vars->head.scale = 2.75f;
+    update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->body, 1, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 extern char hero_pos[];
@@ -535,7 +537,7 @@ void update_skid_mcmarx_relocation_sequence(Moby *moby) {
         vars->nests_element = -1;
         set_hud_element_flags(vars->sharks_element, 0);
         /* KEPT: the address of the cuboid is made of its parts, in this order */
-        cuboids = (char *)l02_cuboids;
+        cuboids = (char *)aridia_cuboids;
         place_offset = vars->meeting_cuboid << 7;
         base = cuboids;
         vars->sharks_element = -1;
@@ -545,7 +547,7 @@ void update_skid_mcmarx_relocation_sequence(Moby *moby) {
         qcopy(hero_goal, &moby->pos);
         hero_goal[0] += FastCos(yaw) * 1.5f;
         hero_goal[1] += FastSin(moby->rot.z) * 1.5f;
-        clear_u64_value(hero_rot);
+        clear_vector(hero_rot);
         hero_rot[2] = FastAddRots(moby->rot.z, DEG(180));
         place_hero(hero_goal, hero_rot, HERO_STATE_IDLE, 1);
         {
@@ -709,7 +711,7 @@ void lift_car_update(Moby *moby) {
 
 /* ---- Sea ---- */
 
-extern int aridia_ocean_clip_culling_override MACRO_ADDR; /* draw all of it; nothing found sets it */
+extern int aridia_occl_fallback_mode MACRO_ADDR; /* draw all of it; nothing found sets it */
 
 /* The pieces of the sea, TexturedGrid each, and the packet with their animated picture */
 extern char aridia_ocean_first_clip_draw_data[], aridia_ocean_last_clip_draw_data[];
@@ -717,7 +719,9 @@ extern char aridia_ocean_middle_clip_first_draw_data[], aridia_ocean_middle_clip
 extern char aridia_ocean_zone1_part1[], aridia_ocean_zone1_part2[], aridia_ocean_zone1_part3[];
 extern char aridia_ocean_animated_frame_packet[];
 
-extern void prepare_scaled_table_on_stack_r(void) __asm__("func_L02_002A59D8");
+/* Calls restore_view_after_textured_grid. In the list of functions it is one with call_with_stack_grid, which
+   differs only in the function that it calls. */
+extern void restore_view_after_ocean(void) __asm__("func_L02_002A59D8");
 /* Draws one piece: textured_grid_transform_cells and textured_grid_build_gif_packet. In this level this function is at
    the address; the name RefreshPointLight, which it has in the list of functions, belongs to another one of the same
    shape. */
@@ -743,11 +747,11 @@ void func_L02_002EB480_r(Moby *moby) {
        pictures from number 40. */
     begin_animated_frame_rendering(0.0f, 260080.0f, 255.0f, 0.0f, 15, 15, 25, 30, 40, 64,
                                    aridia_ocean_animated_frame_packet);
-    if (aridia_ocean_clip_culling_override != 0 ||
+    if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[0] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[0]))) {
         draw_ocean_piece(aridia_ocean_first_clip_draw_data);
     }
-    if (aridia_ocean_clip_culling_override != 0 ||
+    if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[1] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[1]))) {
         draw_ocean_piece(aridia_ocean_middle_clip_first_draw_data);
         draw_ocean_piece(aridia_ocean_zone1_part1);
@@ -755,23 +759,23 @@ void func_L02_002EB480_r(Moby *moby) {
         draw_ocean_piece(aridia_ocean_zone1_part3);
         draw_ocean_piece(aridia_ocean_middle_clip_last_draw_data);
     }
-    if (aridia_ocean_clip_culling_override != 0 ||
+    if (aridia_occl_fallback_mode != 0 ||
         (vars->cuboids[2] != -1 && is_point_in_cuboid(aridia_camera_pos, vars->cuboids[2]))) {
         draw_ocean_piece(aridia_ocean_last_clip_draw_data);
     }
-    prepare_scaled_table_on_stack_r();
+    restore_view_after_ocean();
 }
 
 /* The sea: sets the size of its waves once, then has itself drawn in every frame. */
 void ocean_aridia_update(Moby *moby) {
     switch (moby->state) {
         case OCEAN_STARTS:
-            prepare_scaled_table_on_stack(0.16666667f);
+            call_with_stack_grid(0.16666667f);
             moby->state = OCEAN_IS_DRAWN;
             moby->update_dist = 255;
             break;
         case OCEAN_IS_DRAWN:
-            AddDrawCallback(draw_aridia_ocean_parts, moby);
+            add_draw_callback_before_shrubs(draw_aridia_ocean_parts, moby);
             break;
     }
 }
@@ -788,7 +792,7 @@ typedef struct ParticlePictures {
 extern short rocket_sink_rate SDATA(launcher_rocket_sink_rate); /* a float: 15 */
 extern short rocket_smoke_color SDATA(l02_rocket_projectile_particle_color_argb);
 extern s32 launcher_rocket_flame_color MACRO_ADDR; /* of its flame: only the alpha is used */
-extern ParticlePictures l02_projectile_trail_particle_tint_source;
+extern ParticlePictures aridia_part_type_textures;
 extern int launcher_rocket_light_r SDATA(launcher_rocket_light_r); /* of the light on it */
 extern int launcher_rocket_light_g SDATA(launcher_rocket_light_g),
     launcher_rocket_light_b SDATA(launcher_rocket_light_b);
@@ -827,7 +831,7 @@ void launcher_rocket_update(Moby *moby) {
     FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
     ApproachValue(&vars->velocity.f[2], 0.0f, ROCKET_SINK_RATE * g_frame_time_sq);
     moby->rot.y = DEG(90) - fast_atan2(vector_length_xy(&vars->velocity), vars->velocity.f[2]);
-    /* two puffs of smoke on the way of this frame */
+    /* two puffs of smoke: here, and about half a frame's way further on */
     qcopy(&pos, &moby->pos);
     FastVecScale(&half, &vars->velocity, 0.5f);
     FastVecScale(&back, &vars->velocity, -0.1f);
@@ -837,14 +841,14 @@ void launcher_rocket_update(Moby *moby) {
             &pos, &back, life, ROCKET_SMOKE_COLOR >> 24, ROCKET_SMOKE_COLOR & PART_RGB, 3,
             random_float_between(300000.0f, 500000.0f), 10000.0f, 1.0f, -0.0002f, 0.0f);
         if (smoke) {
-            smoke->texture = *l02_projectile_trail_particle_tint_source.smoke;
+            smoke->texture = *aridia_part_type_textures.smoke;
             smoke->draw_range = truncate_float_to_s32(4.0f) - 128;
         }
         FastVecAdd(&pos, &pos, &half);
         random_vector(&jitter, 0.5f, 1.5f);
         FastVecAdd(&pos, &pos, &jitter);
     }
-    /* and one at its end */
+    /* and a short one here, the flame */
     smoke = (struct PartBase *)spawn_cloud_particle(&moby->pos, &back, scale_ticks(6),
                                                     launcher_rocket_flame_color >> 24, ROCKET_SMOKE_COLOR & PART_RGB, 3,
                                                     250000.0f, 5000.0f, 1.0f, -0.0004f, 0.0f);
@@ -885,7 +889,7 @@ char *spawn_launcher_rocket(char *launcher, void *pos, float *velocity) {
 
 extern ItemDef aridia_item_defs[];
 extern unsigned char special_items_base[];
-extern unsigned char menu_item_enabled_115[];
+extern unsigned char special_item_veldin2_red_lock_down[];
 extern unsigned short usage_stats_entry20_count NOT_SDA; /* usage_stats[USAGE_QUICK_SELECT].count */
 extern unsigned short item_usage_entry36_last_time NOT_SDA; /* item_usage[36].last_time */
 extern unsigned short usage_stats_entry8_count NOT_SDA; /* usage_stats[USAGE_TURN_CAMERA].count */
@@ -977,7 +981,7 @@ void help_hints_update_l02(Moby *moby) {
                 unsigned char *skill_points = VIA_BASE(gSkillPoints);
                 if (skill_points[SKILL_POINT_SWING] == 0) {
                     skill_points[SKILL_POINT_SWING] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
@@ -1066,8 +1070,8 @@ void help_hints_update_l02(Moby *moby) {
         }
     }
 
-    /* Needs the Swingshot: at once, and again only when they were away for 18 seconds (last_time counts in tens; while
-       they stay it is moved on). */
+    /* Needs the Swingshot: at once, and again only when they were away for 8 to 18 seconds at 60 Hz (last_time
+       counts in tens; while they stay it is moved on). */
     if (((ItemFlags *)VIA_BASE(item_available))->has[ITEM_SWINGSHOT] == 0) {
         if (is_point_in_cuboid(VIA_BASE(hero_pos), vars->swingshot_cuboid) != 0) {
             MoveUsage *records = HELP_RECORDS;
@@ -1123,7 +1127,7 @@ void help_hints_update_l02(Moby *moby) {
             Hero *hero = (Hero *)VIA_BASE(g_hero);
             if (hero->state.current == HERO_STATE_STAND_STILL) {
                 Moby *ground = hero->ground_moby;
-                if (ground != 0 && ground->oclass == MOBY_CLASS_TRESSPASSER_PAD) {
+                if (ground != 0 && ground->oclass == MOBY_CLASS_TRESPASSER_PAD) {
                     if (lock_count == 0) {
                         help_request(HELP_INVINCO_LOCK, HELP_RECORD_INVINCO_LOCK);
                     } else if (records[HELP_RECORD_TRESPASSER_CONTROLS].count == 0) {
@@ -1152,8 +1156,7 @@ void help_hints_update_l02(Moby *moby) {
 
 /* The numbers of the two kinds of vent, from the level's data: for a second, and ticks at 60 frames. A `variation` is
    the part of a value that is random: 0.1 is up to ten percent more or less. The fourth number of a velocity is the
-   size of the particle. The names with `_acceleration_` are not accelerations but the velocity (and size) at the end.
-   */
+   size of the particle. */
 /* smoke of the kind that changes, and of the small one */
 extern float changing_vent_smoke_speed SDATA(changing_vent_smoke_speed);
 extern float changing_vent_smoke_end_rise_speed SDATA(changing_vent_smoke_end_rise_speed);
@@ -1246,7 +1249,7 @@ typedef struct SmokeVentVars {
 } SmokeVentVars;
 
 #define RANDOM_PART(variation) (random_float_between(-(variation), (variation)) + 1.0f)
-#define RANDOM_TICKS(value) truncate_float_to_s32(scale_by_frame_scale_sq(value))
+#define RANDOM_TICKS(value) truncate_float_to_s32(scale_frames(value))
 #define RANDOM_COLOR(from, to) FastTweenColor(from, to, random_float_between(0.0f, 1.0f))
 
 /* Every now and then one spark; one time in seven 5 to 9. SET is the front of the names of the numbers. */
@@ -1289,7 +1292,7 @@ typedef struct SmokeVentVars {
             rise = rise * part;                                                                         \
         }                                                                                               \
         rise = rise * g_frame_time;                                                                     \
-        clear_u64_value(&end_velocity);                                                                 \
+        clear_vector(&end_velocity);                                                                    \
         end_velocity.z = rise;                                                                          \
         {                                                                                               \
             float speed = random_float_between(-SET##_end_side_speed_max, SET##_end_side_speed_max);    \

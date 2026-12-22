@@ -15,6 +15,10 @@ extern void follow_camera_approach(void *);
 extern void follow_camera_set_distance(float, float, int);
 extern void follow_camera_set_height(float x, float y);
 extern void follow_camera_set_lateral_spring(float, float);
+/* The function after it does the same for the spring that follows the hero up and down (up_stiffness, up_damping). They
+   differ only in these offsets, so the project counts them as one function and gives them one symbol. This name says
+   where the game calls the second one; the byte check cannot tell them apart. */
+#define follow_camera_set_up_spring follow_camera_set_lateral_spring
 extern void follow_camera_set_look_height(int, float, float);
 extern void follow_camera_springs(void *);
 extern void follow_camera_start_slide(void);

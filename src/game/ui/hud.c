@@ -796,7 +796,8 @@ void draw_hud_sprite_rect(int tex, int x0, int y0, int x1, int y1, int u0, int v
 
 extern void sceGsSetDefLoadImage_v(void *, int, int, int, int, int, int, int) __asm__("func_00122630");
 
-/* Uploads pixels of 32 bits to block dbp of GS memory: now, or with the next draw packets when immediate is 0. */
+/* Uploads pixels of 8 bits to block dbp of GS memory, in the form psm: now, or with the next draw packets when
+   immediate is 0. */
 void Hud_sendTexture(char *data, int dbp, int psm, int width_log2, int height_log2, int immediate) {
     char buf[96];
     int quadwords;

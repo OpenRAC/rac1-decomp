@@ -88,11 +88,11 @@ typedef struct {
     u8 pack_anim2; /* for the second moby */
 } PackAnim;
 
-extern PackAnim hero_slot3_item2_seq_table[];
-extern PackAnim hero_slot3_item3_seq_table[];
+extern PackAnim heli_pack_hero_anims[];
+extern PackAnim thruster_pack_hero_anims[];
 /* A table like the others, but retail reaches it through $gp, which
    under -G2 takes a declaration of at most two bytes. */
-extern PackAnim hero_slot3_item4_seq_table SDATA(hero_slot3_item4_seq_table);
+extern PackAnim hydro_pack_hero_anims SDATA(hydro_pack_hero_anims);
 
 /* The other way round: finds the animation of the hero that the pack's animation `key` belongs to. 0 when the pack
    has no table or key is not in it. */
@@ -101,12 +101,12 @@ int lookup_hero_slot3_animation_key(int key, int *out) {
     int row;
 
     if (hero_slot_item_id(3) == ITEM_HELI_PACK) {
-        table = hero_slot3_item2_seq_table;
+        table = heli_pack_hero_anims;
     } else if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
-        table = hero_slot3_item3_seq_table;
+        table = thruster_pack_hero_anims;
     } else {
         int pack = hero_slot_item_id(3);
-        table = &hero_slot3_item4_seq_table;
+        table = &hydro_pack_hero_anims;
         if (pack != ITEM_HYDRO_PACK) {
             table = 0;
         }
@@ -187,12 +187,12 @@ int select_hero_slot3_animation_pair(int id, int *anim, int *anim2) {
     count = 0;
     want = return_hero_animation_id_unchanged(id);
     if (hero_slot_item_id(3) == ITEM_HELI_PACK) {
-        table = hero_slot3_item2_seq_table;
+        table = heli_pack_hero_anims;
     } else if (hero_slot_item_id(3) == ITEM_THRUSTER_PACK) {
-        table = hero_slot3_item3_seq_table;
+        table = thruster_pack_hero_anims;
     } else {
         int pack = hero_slot_item_id(3);
-        table = &hero_slot3_item4_seq_table;
+        table = &hydro_pack_hero_anims;
         if (pack != ITEM_HYDRO_PACK) {
             table = 0;
         }
@@ -235,11 +235,11 @@ void sync_hero_slot3_animation_speed(void) {
         g_hero.items[3].moby2->anim_speed = g_hero.anim_speed;
     }
 }
-extern short *key_value_pair_tables; /* Hero.linked_anims */
+extern short *hero_linked_anims; /* Hero.linked_anims */
 /* The animation of the linked moby that goes with the hero's animation key. The table (Hero.linked_anims) has pairs
    of the two and ends with -1. */
-int lookup_s16_pair_value(int key, int *out) {
-    short *table = key_value_pair_tables;
+int find_linked_animation(int key, int *out) {
+    short *table = hero_linked_anims;
     short *pair;
     if (!table)
         return 0;
@@ -259,7 +259,7 @@ missing:
 }
 INCLUDE_ASM("asm/overlays", func_L00_00232A30);
 INCLUDE_ASM("asm/overlays", func_L00_00232A3C);
-extern int lookup_s16_pair_value(int, int *);
+extern int find_linked_animation(int, int *);
 
 /* The hero starts animation `anim` at frame `frame`, so the linked moby (the hoverboard) starts the one that goes
    with it, with a blend of `blend` frames. With none, it goes back to its animation 0. */
@@ -269,7 +269,7 @@ void blend_hero_mapped_moby_animation(int anim, int frame, float blend) {
 
     if (g_hero.linked_moby != 0) {
         if (g_hero.linked_anims != 0) {
-            found = lookup_s16_pair_value(anim, linked_anim);
+            found = find_linked_animation(anim, linked_anim);
             if (found != 0) {
                 MobyBlendAnimation(g_hero.linked_moby, linked_anim[0], frame, (int)blend);
             } else if (g_hero.linked_moby->next_seq != 0) {
@@ -283,7 +283,7 @@ void sync_hero_mapped_moby_animation_speed(void) {
     int linked_anim[4];
 
     if (g_hero.linked_moby != 0 && g_hero.linked_anims != 0 &&
-        lookup_s16_pair_value(g_hero.moby->next_seq, linked_anim) != 0) {
+        find_linked_animation(g_hero.moby->next_seq, linked_anim) != 0) {
         g_hero.linked_moby->anim_speed = g_hero.anim_speed;
     }
 }
@@ -702,8 +702,8 @@ float compute_hero_ground_aligned_heading(void) {
     transform_vector(dir, dir, matrix);
     if (hero->ground_normal.f[0] != zero || hero->ground_normal.f[1] != zero) {
         normal = *(QVec *)&hero->ground_normal;
-        clear_u64_value(turn);
-        clear_u64_value(tip);
+        clear_vector(turn);
+        clear_vector(tip);
         turn[2] = -fast_atan2(hero->ground_normal.f[0], hero->ground_normal.f[1]);
         euler_to_matrix(matrix, turn);
         transform_vector(dir, dir, matrix);
@@ -774,7 +774,7 @@ void transform_hero_polar_offset_to_world(float *out, float r, float angle, floa
 void transform_hero_local_offset_to_world(float *out, float x, float y, float z) {
     char *hero;
 
-    clear_u64_value(out);
+    clear_vector(out);
     hero = (char *)&g_hero;
     out[0] = x;
     out[1] = y;
@@ -824,7 +824,7 @@ void add_hero_up_offset(float *dst, float *src, float dz) {
             break;
         case HERO_GRAVITY_OPPOSITE_GROUND_NORMAL:
         case HERO_GRAVITY_TOWARD_REFERENCE_POINT:
-            clear_u64_value(offset);
+            clear_vector(offset);
             offset[2] = dz;
             euler_to_matrix(matrix, &g_hero.moby->rot);
             transform_vector(offset, offset, matrix);
@@ -883,7 +883,7 @@ float gravity_z(float *v) {
             return v[2];
         case HERO_GRAVITY_OPPOSITE_GROUND_NORMAL:
         case HERO_GRAVITY_TOWARD_REFERENCE_POINT:
-            clear_u64_value(axis);
+            clear_vector(axis);
             axis[2] = 1.0f;
             euler_to_matrix(matrix, &g_hero.moby->rot);
             transform_vector(axis, axis, matrix);
@@ -909,17 +909,17 @@ void gravity_set_z(float *dst, float *src, float z) {
     }
 }
 
-/* dst is src made z long along the hero's ground; its part up stays. */
-void set_gravity_relative_vector_length_xy(float *dst, float *src, float z) {
+/* dst is src made `length` long along the hero's ground; its part up stays. */
+void set_gravity_relative_vector_length_xy(float *dst, float *src, float length) {
 
     switch (g_hero.gravity_mode) {
         case HERO_GRAVITY_WORLD_DOWN:
-            vec_set_length_xy(dst, src, z);
+            vec_set_length_xy(dst, src, length);
             break;
         case HERO_GRAVITY_OPPOSITE_GROUND_NORMAL:
         case HERO_GRAVITY_TOWARD_REFERENCE_POINT:
             transform_vector(dst, src, g_hero.inv_rot_matrix);
-            vec_set_length_xy(dst, dst, z);
+            vec_set_length_xy(dst, dst, length);
             transform_vector(dst, dst, g_hero.rot_matrix);
             break;
     }
@@ -1171,8 +1171,8 @@ void update_hero_attachment(void) {
     if (g_hero.attach_flags & (ATTACH_PLACE | ATTACH_YAW)) {
         mode = ATTACH_HOLD;
     }
-    clear_u64_value(&carry);
-    clear_u64_value(&carried_pos);
+    clear_vector(&carry);
+    clear_vector(&carried_pos);
     if (frames_off != 0.0f) {
         full_speed = vector_length_xy(&g_hero.attached_moby_move);
         speed_z = g_hero.attached_moby_move.f[2];
@@ -1222,10 +1222,10 @@ void update_hero_attachment(void) {
                 FastVecSub(&carry, &anchor_pos, &g_hero.motion.pos);
                 len = FastVecLength(&carry);
                 if (len < 0.0001f) {
-                    clear_u64_value(&carry);
+                    clear_vector(&carry);
                     qcopy(&g_hero.motion.pos, &anchor_pos);
                 } else if (2.0f < len) {
-                    clear_u64_value(&carry);
+                    clear_vector(&carry);
                     g_hero.attach_flags &= ~ATTACH_YAW;
                     g_hero.attach_flags &= ~ATTACH_PLACE;
                 }
@@ -1406,9 +1406,9 @@ void HeroAttachManipulators(Moby *obj) {
     update_hero_slot4_and_slot5_mobys((int)obj);
 }
 
-extern char source_bone4_joints_class1b1[];
-extern char source_bone4_pose_buffer[];
-extern char source_bone4_joints_default[];
+extern char sonic_summoner_joints[];
+extern char hero_headgear_packed_pose[];
+extern char hero_headgear_joints[];
 
 /* Puts a moby on joint 4, the head, of the cutscene moby id, and gives it the pose of the head: the helmet, the
    mask, or the Sonic Summoner, which has more joints than those. */
@@ -1421,14 +1421,14 @@ void configure_moby_from_source_bone4(int id, Moby *moby) {
     copy_matrix3x4(&item->rot_row0, head);
     refresh_moby_spatial_bounds_from_basis(item);
     if (item->oclass == MOBY_CLASS_SONIC_SUMMONER) {
-        pack_pose(source_bone4_joints_class1b1, source_bone4_pose_buffer, item->pclass, 6, id);
+        pack_pose(sonic_summoner_joints, hero_headgear_packed_pose, item->pclass, 6, id);
     } else {
-        pack_pose(source_bone4_joints_default, source_bone4_pose_buffer, item->pclass, 0, id);
+        pack_pose(hero_headgear_joints, hero_headgear_packed_pose, item->pclass, 0, id);
     }
     /* KEPT: this order, and the four frame and seq bytes cleared as one word. */
-    item->cur_frame_data = source_bone4_pose_buffer;
+    item->cur_frame_data = hero_headgear_packed_pose;
     *(int *)&item->anim_time = 0;
-    item->next_frame_data = source_bone4_pose_buffer;
+    item->next_frame_data = hero_headgear_packed_pose;
     *(int *)&item->frame = 0;
 }
 

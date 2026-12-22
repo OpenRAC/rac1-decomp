@@ -32,6 +32,7 @@
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/hero_mapped_animations.h"
 #include "overlays/shared/hero_animation_slots.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/audio/sound.h"
 #include "overlays/l02_aridia/hero_idle_and_item_input.h"
 #include "game/moby/mobyutil.h"
@@ -52,21 +53,20 @@ extern int g_controller_state_no_direction;
 
 extern int g_current_level_index MACRO_ADDR;
 
-/* Updates the pickup/aim flags after a state change, and requests a follow-up state when the target is in range.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l02/ui_help_0021b698.c, FUN_L02_0021b698. */
 /* Acts on the kind of ground (ground_type) the hero is on. First a flag for it, then the states that such ground
-   starts. See apply_hero_ground_effects, which other levels have. */
+   starts. See apply_hero_ground_effects, which other levels have.
+   Adapted from Lombyte's project (GPL-3.0) for PAL: src/overlays/l02/ui_help_0021b698.c, FUN_L02_0021b698. */
 void l02_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL02_SetMoveState
+#define HeroEnterMoveState l02_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
 }
 
 extern s32 aridia_game_mode MACRO_ADDR;
-extern struct HitMessage l02_moby_hurt_response_entries[];
+extern struct HitMessage aridia_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
@@ -78,9 +78,9 @@ extern f32 g_frame_time MACRO_ADDR;
 s32 l02_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL02_SetMoveState
+#define HeroEnterMoveState l02_HeroEnterMoveState
 #define level_game_mode aridia_game_mode
-#define moby_hits l02_moby_hurt_response_entries
+#define moby_hits aridia_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -121,11 +121,9 @@ void l02_update_hero_ground_contact_and_surface_slopes(void) {
 
 extern float frame_scale MACRO_ADDR;
 
-/* Probes up to eight candidate camera positions and pulls the camera back if the view is blocked. */
-extern Hero hero __asm__("D_0013F450");
 
-/* Pushes the hero out of what they are in, 8 times at most. Returns 1 when that worked, and -1 when it moved them
-   too far; with tries 15, the last call, it then moves them by one radius that way. */
+/* Pushes the hero out of what they are in, 8 times at most. Returns 1, or -1 when it moved them more than 1.5 radii of
+   the capsule; with tries 15, the last call, it then moves them by one radius that way. */
 int l02_resolve_hero_current_position_collisions(int tries) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
@@ -148,34 +146,34 @@ extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 
-extern int l02_look_timer_expiration_count SDATA(l02_look_timer_expiration_count);
+extern int aridia_look_stat_count SDATA(aridia_look_stat_count);
 extern CameraSystem l02_camera;
 
-extern Moby *l02_sphere_query_moby_results[];
+extern Moby *aridia_coll_sphere_moby_hits[];
 extern HeroAttack aridia_attack_records[];
 extern HeroSpeedStep aridia_hero_speed_steps[];
-extern float ledge_shimmy_planar_speed_by_anim_frame[];
+extern float aridia_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void update_hero_state_motion(void) {
+void l02_hero_update_movement(void) {
 #define HERO_LEVEL 2
 #include "overlays/shared/hero_features.h"
 #define attack_records aridia_attack_records
-#define camera_yaw aridia_player_camera_yaw
+#define camera_yaw aridia_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits l02_sphere_query_moby_results
+#define coll_sphere_moby_hits aridia_coll_sphere_moby_hits
 #define gCameraLvl l02_camera
 #define hero_idle_sequence l01_hero_idle_sequence
 #define hero_move_state_velocity l02_hero_move_state_velocity
 #define hero_speed_steps aridia_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame ledge_shimmy_planar_speed_by_anim_frame
-#define look_usage_stat_update_count l02_look_timer_expiration_count
+#define hero_ledge_shimmy_speeds aridia_hero_ledge_shimmy_speeds
+#define look_stat_count aridia_look_stat_count
 #define steer_hero_planar_velocity l01_steer_hero_planar_velocity
 #define update_hero_target_speed_from_stick l02_update_hero_target_speed_from_stick
-#define veldin1_look_stat_timer aridia_usage_event_timer
+#define look_stat_timer aridia_look_stat_timer
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -187,9 +185,9 @@ void update_hero_state_motion(void) {
 #undef hero_idle_sequence
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef look_usage_stat_update_count
+#undef hero_ledge_shimmy_speeds
+#undef look_stat_count
 #undef steer_hero_planar_velocity
 #undef update_hero_target_speed_from_stick
-#undef veldin1_look_stat_timer
+#undef look_stat_timer
 }

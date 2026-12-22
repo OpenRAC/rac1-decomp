@@ -31,28 +31,28 @@
 
 extern MapState level_map_selection;
 
-/* Is this point of the map on the near side of one fixed line? Returns what point_is_clockwise returns. */
-int Menu_IsPointInFixedQuad(int x1, int y1) {
+/* On which side of one fixed line is this point of the map? Returns what point_is_clockwise returns. */
+int is_point_left_of_fixed_line(int x1, int y1) {
     return point_is_clockwise(x1, y1, 211, 219, 297, 249);
 }
 
-extern unsigned char menu_item_enabled_0 NOT_SDA;
+extern unsigned char special_item_novalis_crank_1_done NOT_SDA;
 
-/* Map filter: shown once menu item flag 0 is set. */
+/* Map filter: shown once the first bolt crank of Novalis (52) is done (special item 12). */
 int map_filter_l01_1(void) {
-    return menu_item_enabled_0 != 0;
+    return special_item_novalis_crank_1_done != 0;
 }
 
-extern unsigned char g_menu_item_enabled_1 NOT_SDA;
+extern unsigned char special_item_novalis_crank_2_done NOT_SDA;
 
-/* Map filter: shown once menu item flag 1 is set. */
+/* Map filter: shown once the second bolt crank of Novalis (53) is done (special item 13). */
 int map_filter_l01_2(void) {
-    return g_menu_item_enabled_1 != 0;
+    return special_item_novalis_crank_2_done != 0;
 }
 
 extern unsigned char special_item_aridia_rocks_gone NOT_SDA;
 
-/* Map filter: shown once menu item flag 9 is set. */
+/* Map filter: shown once the rocks of Aridia are gone (special item 21). */
 int map_filter_l02_0(void) {
     return special_item_aridia_rocks_gone != 0;
 }
@@ -60,8 +60,8 @@ int map_filter_l02_0(void) {
 extern Hero g_hero;
 
 /* Map filters: is this point of the map (px, py) explored by a hero who stands at x, y, z? They tell apart parts of a
-   level that lie over each other on the map. This one: out of the water at a height of 39.5 to 42.5, or on the right
-   half above 87. */
+   level that lie over each other on the map. This one: in the upper part out of the water at a height of 39.5 to 42.5,
+   or in the lower part above 87 when they do not slide. */
 int map_filter_l01_3(int px, int py, float x, float y, float z) {
     Hero *hero = &g_hero;
     int sliding = hero->state.control_mode == HERO_MODE_SLIDE;
@@ -78,14 +78,15 @@ int map_filter_l01_3(int px, int py, float x, float y, float z) {
 }
 
 extern int hero_control_mode_early __asm__("D_001414DC") NOT_SDA;
-extern unsigned char menu_item_enabled_2 NOT_SDA;
+extern unsigned char special_item_novalis_cave_open NOT_SDA;
 
-/* Map filter: on the left half once flag 2 is set, or on the right half at a height of 58 to 86. */
+/* Map filter: on the left half once the cave is open (special item 14), or on the right half at a height of 58 to 86
+   when they do not slide. */
 int map_filter_l01_4(int px, int py, float x, float y, float z) {
     int sliding = hero_control_mode_early == HERO_MODE_SLIDE;
 
     if (px < 256) {
-        if (menu_item_enabled_2 != 0) {
+        if (special_item_novalis_cave_open != 0) {
             return 1;
         }
     } else if (z >= 58.0f && z <= 86.0f && !sliding) {
@@ -104,58 +105,59 @@ int map_filter_l01_5(int px, int py, float x, float y, float z) {
     return (z >= 95.0f) ? 1 : 0;
 }
 
-extern int menu_selection_count SDATA(menu_selection_count);
+extern int map_filter_l03_0_closed SDATA(map_filter_l03_0_closed);
 
-/* Map filter: shown while the menu selection count is zero. */
+/* Map filter: shown while a number is 0 that nothing found sets. */
 int map_filter_l03_0(void) {
-    return menu_selection_count == 0;
+    return map_filter_l03_0_closed == 0;
 }
 
-extern unsigned char menu_item_enabled_16 NOT_SDA;
+extern unsigned char special_item_eudora_lock_1_open NOT_SDA;
 
-/* Map filter: shown once menu item flag 16 is set. */
+/* Map filter: shown once the first lock of Eudora is open (special item 28). */
 int map_filter_l04_0(void) {
-    return menu_item_enabled_16 != 0;
+    return special_item_eudora_lock_1_open != 0;
 }
 
-extern unsigned char menu_item_enabled_17 NOT_SDA;
+extern unsigned char special_item_eudora_lock_2_open NOT_SDA;
 
-/* Map filter: shown once menu item flag 17 is set. */
+/* Map filter: shown once the second lock of Eudora is open (special item 29). */
 int map_filter_l04_1(void) {
-    return menu_item_enabled_17 != 0;
+    return special_item_eudora_lock_2_open != 0;
 }
 
-extern unsigned char menu_item_enabled_18 NOT_SDA;
+extern unsigned char special_item_eudora_crank_1_done NOT_SDA;
 
-/* Map filter: shown once menu item flag 18 is set. */
+/* Map filter: shown once the first bolt crank of Eudora is done (special item 30). */
 int map_filter_l04_2(void) {
-    return menu_item_enabled_18 != 0;
+    return special_item_eudora_crank_1_done != 0;
 }
 
-extern unsigned char menu_item_enabled_19 NOT_SDA;
+extern unsigned char special_item_eudora_crank_2_done NOT_SDA;
 
-/* Map filter: shown once menu item flag 19 is set. */
+/* Map filter: shown once the second bolt crank of Eudora is done (special item 31). */
 int map_filter_l04_3(void) {
-    return menu_item_enabled_19 != 0;
+    return special_item_eudora_crank_2_done != 0;
 }
 
-extern unsigned char menu_item_enabled_25 NOT_SDA;
+extern unsigned char special_item_blarg_trespasser_used NOT_SDA;
 
-/* Map filter: shown once menu item flag 25 is set. */
+/* Map filter: shown once the Trespasser was used on Blarg Station (special item 37). */
 int map_filter_l06_0(void) {
-    return menu_item_enabled_25 != 0;
+    return special_item_blarg_trespasser_used != 0;
 }
 
 typedef u32 u128 __attribute__((mode(TI), aligned(16)));
-extern s32 region_enabled[];
-union RegionVector {
-    u128 region_center;
+extern s32 map_filter_flag_2[];
+union MapPlace {
+    u128 q;
     f32 f[4];
 };
 extern s32 point_is_clockwise(s32, s32, s32, s32, s32, s32);
-extern f32 vec_distance_xy_r(union RegionVector *, union RegionVector *) __asm__("func_001F9D48");
-/* Map filter: three areas with lines as their sides: one from height 43.9 up, one around a fixed place, and one in the
-   water.
+extern f32 vec_distance_xy_r(union MapPlace *, union MapPlace *) __asm__("func_001F9D48");
+/* The flags in the filters of Umbris and Quartu are MapState.filter_flags, which the level sets.
+   Map filter: three areas with lines as their sides: one from height 43.9 up; one while they are within 7 of a fixed
+   place, and a part of it also while flag 2 is set; and one in the water.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/fun_00206bd8.c, passes_projected_region_callback_0. */
 int map_filter_l07_0(int px, int py, float x, float y, float z) {
@@ -169,19 +171,19 @@ int map_filter_l07_0(int px, int py, float x, float y, float z) {
             return 0;
         }
     } else if (point_is_clockwise(px, py, 401, 205, 210, 315)) {
-        union RegionVector position;
-        union RegionVector region_center;
+        union MapPlace position;
+        union MapPlace centre;
 
-        position.region_center = 0;
-        region_center.region_center = 0;
+        position.q = 0;
+        centre.q = 0;
         position.f[0] = x;
         position.f[1] = y;
-        region_center.f[0] = 337.5f;
-        region_center.f[1] = 250.0f;
-        if (vec_distance_xy_r(&position, &region_center) <= 7.0f) {
+        centre.f[0] = 337.5f;
+        centre.f[1] = 250.0f;
+        if (vec_distance_xy_r(&position, &centre) <= 7.0f) {
             return 1;
         }
-        if (point_is_clockwise(px, py, 322, 298, 371, 252) && region_enabled[0]) {
+        if (point_is_clockwise(px, py, 322, 298, 371, 252) && map_filter_flag_2[0]) {
             return 1;
         }
         return 0;
@@ -199,15 +201,15 @@ int map_filter_l07_0(int px, int py, float x, float y, float z) {
     return 0;
 }
 
-extern int map_region_enabled_0 NOT_SDA;
+extern int map_filter_flag_0 NOT_SDA;
 
-/* Map filter: the lower area once region 0 is open and from height 47.7 up, or an area in the water. */
+/* Map filter: the lower area while flag 0 is set and from height 47.7 up, or an area in the water. */
 int map_filter_l07_1(int px, int py, float x, float y, float z) {
     Hero *hero = &g_hero;
     int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
                    hero->in_water == 1;
 
-    if (point_is_clockwise(px, py, 147, 360, 386, 360) != 0 && py >= 309 && map_region_enabled_0 != 0 && z >= 47.7f) {
+    if (point_is_clockwise(px, py, 147, 360, 386, 360) != 0 && py >= 309 && map_filter_flag_0 != 0 && z >= 47.7f) {
         return 1;
     }
     if (!in_water) {
@@ -220,7 +222,8 @@ int map_filter_l07_1(int px, int py, float x, float y, float z) {
     return 0;
 }
 
-/* Map filter: the upper area inside four lines, or the lower one right of one line of each of three pairs. */
+/* Map filter: the upper area inside four lines, or the lower one where point_is_clockwise is true for a line of each
+   of three pairs. */
 int map_filter_l07_2(int px, int py, float x, float y, float z) {
     if (py < 233) {
         if (point_is_clockwise(px, py, 306, 160, 351, 216) && point_is_clockwise(px, py, 333, 216, 385, 154) &&
@@ -256,16 +259,16 @@ int map_filter_l07_2(int px, int py, float x, float y, float z) {
 /* Padding: the next function starts at a multiple of 8. */
 __asm__(".section .text\n\tnop\n");
 
-extern int map_region_enabled_5 NOT_SDA;
+extern int map_filter_flag_5 NOT_SDA;
 
-/* Map filter: the upper part out of the water once region 5 is open, or the lower part at a height of 51.5 to 54. */
+/* Map filter: the upper part out of the water while flag 5 is set, or the lower part at a height of 51.5 to 54. */
 int map_filter_l07_3(int px, int py, float x, float y, float z) {
     if (py < 187) {
         Hero *hero = &g_hero;
         int in_water = hero->state.control_mode == HERO_MODE_SWIM ||
                        hero->state.control_mode == HERO_MODE_WATER_SURFACE || hero->in_water == 1;
 
-        if (!in_water && map_region_enabled_5 != 0) {
+        if (!in_water && map_filter_flag_5 != 0) {
             return 1;
         }
         return 0;
@@ -276,15 +279,15 @@ int map_filter_l07_3(int px, int py, float x, float y, float z) {
     return 0;
 }
 
-extern int map_region_enabled_3 NOT_SDA;
+extern int map_filter_flag_3 NOT_SDA;
 
-/* Map filter: two areas, once region 3 is open. */
+/* Map filter: two areas, while flag 3 is set. */
 int map_filter_l07_4(int px, int py, float x, float y, float z) {
     int a = point_is_clockwise(px, py, 153, 237, 352, 279);
     int b = point_is_clockwise(px, py, 270, 247, 317, 281);
     int r = 0;
 
-    if (map_region_enabled_3 != 0) {
+    if (map_filter_flag_3 != 0) {
         r = 1;
         if (a == 0) {
             r = 0;
@@ -296,29 +299,29 @@ int map_filter_l07_4(int px, int py, float x, float y, float z) {
     return r;
 }
 
-extern int map_region_enabled_6 NOT_SDA;
-extern int map_region_enabled_4 NOT_SDA;
+extern int map_filter_flag_6 NOT_SDA;
+extern int map_filter_flag_4 NOT_SDA;
 
-/* Map filter: the upper part at a height of 73.5 to 80 once region 6 is open, the lower part at 51.5 to 54 once region
-   4 is open. */
+/* Map filter: the upper part at a height of 73.5 to 80 while flag 6 is set, the lower part at 51.5 to 54 while flag
+   4 is set. */
 int map_filter_l07_5(int px, int py, float x, float y, float z) {
     if (py < 157) {
-        if (z < 73.5f || z > 80.0f || map_region_enabled_6 == 0) {
+        if (z < 73.5f || z > 80.0f || map_filter_flag_6 == 0) {
             return 0;
         }
         return 1;
     } else {
-        if (z < 51.5f || z > 54.0f || map_region_enabled_4 == 0) {
+        if (z < 51.5f || z > 54.0f || map_filter_flag_4 == 0) {
             return 0;
         }
         return 1;
     }
 }
 
-extern int map_region_enabled_1 NOT_SDA;
+extern int map_filter_flag_1 NOT_SDA;
 extern int point_is_clockwise(int, int, int, int, int, int);
 
-/* Map filter: the lowest part from height 47.7 up once region 1 is open; above it in the water, but not in one area. */
+/* Map filter: the lowest part from height 47.7 up while flag 1 is set; above it in the water, but not in one area. */
 int map_filter_l07_6(int px, int py, float x, float y, float z) {
     Hero *hero = &g_hero;
     int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
@@ -326,7 +329,7 @@ int map_filter_l07_6(int px, int py, float x, float y, float z) {
     int result;
 
     if (py >= 261) {
-        if (map_region_enabled_1 == 0) {
+        if (map_filter_flag_1 == 0) {
             return 0;
         }
         return (z >= 47.7f) ? 1 : 0;
@@ -359,15 +362,16 @@ int map_filter_l07_7(int px, int py, float x, float y, float z) {
     return point_is_clockwise(px, py, 400, 137, 209, 251) == 0;
 }
 
-extern unsigned char menu_item_enabled_41 NOT_SDA;
+extern unsigned char special_item_batalia_pad_door_open NOT_SDA;
 extern int hero_control_mode NOT_SDA;
 
-/* Map filter: the lower part needs hero control mode 15, else menu item flag 41. */
+/* Map filter: the lower part while they grind on a rail, the upper part once the door with the Trespasser pad is open
+   (special item 53). */
 int map_filter_l08_0(int px, int py, float x, float y, float z) {
     if (py >= 257) {
         return hero_control_mode == HERO_MODE_GRIND;
     }
-    return menu_item_enabled_41 != 0;
+    return special_item_batalia_pad_door_open != 0;
 }
 
 /* Map filter: the left part from height 47.75 up, the right part below 29. */
@@ -402,115 +406,118 @@ int map_filter_l08_4(int px, int py, float x, float y, float z) {
     return (z <= 38.0f) ? 1 : 0;
 }
 
-extern unsigned char menu_item_enabled_36 NOT_SDA;
-extern unsigned char menu_item_enabled_37 NOT_SDA;
-extern unsigned char menu_item_enabled_38 NOT_SDA;
-extern unsigned char menu_item_enabled_55 NOT_SDA;
-extern unsigned char menu_item_enabled_56 NOT_SDA;
-extern unsigned char menu_item_enabled_57 NOT_SDA;
+extern unsigned char special_item_batalia_gate_0_open NOT_SDA;
+extern unsigned char special_item_batalia_gate_1_open NOT_SDA;
+extern unsigned char special_item_batalia_gate_2_open NOT_SDA;
+extern unsigned char special_item_gaspar_barrier_0_broken NOT_SDA;
+extern unsigned char special_item_gaspar_barrier_1_broken NOT_SDA;
+extern unsigned char special_item_gaspar_barrier_2_broken NOT_SDA;
 
-/* Map filter: shown once menu item flag 36 is set. */
+/* Map filter: shown once gate 0 of Batalia is open (special item 48). */
 int map_filter_l08_5(void) {
-    return menu_item_enabled_36 != 0;
+    return special_item_batalia_gate_0_open != 0;
 }
 
-/* Map filter: shown once menu item flag 37 is set. */
+/* Map filter: shown once gate 1 of Batalia is open (special item 49). */
 int map_filter_l08_6(void) {
-    return menu_item_enabled_37 != 0;
+    return special_item_batalia_gate_1_open != 0;
 }
 
-/* Map filter: shown once menu item flag 38 is set. */
+/* Map filter: shown once gate 2 of Batalia is open (special item 50). */
 int map_filter_l08_7(void) {
-    return menu_item_enabled_38 != 0;
+    return special_item_batalia_gate_2_open != 0;
 }
 
-/* Map filter: shown once menu item flag 55 is set. */
+/* Map filter: shown once barrier 0 of Gaspar is broken (special item 67). */
 int map_filter_l09_0(void) {
-    return menu_item_enabled_55 != 0;
+    return special_item_gaspar_barrier_0_broken != 0;
 }
 
-/* Map filter: shown once menu item flag 56 is set. */
+/* Map filter: shown once barrier 1 of Gaspar is broken (special item 68). */
 int map_filter_l09_1(void) {
-    return menu_item_enabled_56 != 0;
+    return special_item_gaspar_barrier_1_broken != 0;
 }
 
-/* Map filter: shown once menu item flag 57 is set. */
+/* Map filter: shown once barrier 2 of Gaspar is broken (special item 69). */
 int map_filter_l09_2(void) {
-    return menu_item_enabled_57 != 0;
+    return special_item_gaspar_barrier_2_broken != 0;
 }
 
-extern unsigned char menu_item_enabled_68 NOT_SDA;
-/* Map filter: the right part once flag 68 is set, the left part from height 58.5 up. */
+extern unsigned char special_item_orxon_gate_open NOT_SDA;
+/* Map filter: the right part once the gate is open (special item 80), the left part from height 58.5 up. */
 int map_filter_l10_0(int px, int py, float x, float y, float z) {
     if (px >= 190)
-        return menu_item_enabled_68 != 0;
+        return special_item_orxon_gate_open != 0;
     return (z >= 58.5f) ? 1 : 0;
 }
 
-extern unsigned char menu_item_enabled_64 NOT_SDA;
-extern unsigned char menu_item_enabled_65 NOT_SDA;
-extern unsigned char menu_item_enabled_66 NOT_SDA;
-extern unsigned char menu_item_enabled_67 NOT_SDA;
-extern unsigned char menu_item_enabled_69 NOT_SDA;
+extern unsigned char special_item_orxon_door_0_opened NOT_SDA;
+extern unsigned char special_item_orxon_door_1_opened NOT_SDA;
+extern unsigned char special_item_orxon_door_2_opened NOT_SDA;
+extern unsigned char special_item_orxon_door_3_opened NOT_SDA;
+extern unsigned char special_item_81 NOT_SDA;
 
-/* Map filter: shown once menu item flag 64 is set. */
+/* Map filter: shown once door 0 of Orxon was opened (special item 76; no door is known to have that number). */
 int map_filter_l10_1(void) {
-    return menu_item_enabled_64 != 0;
+    return special_item_orxon_door_0_opened != 0;
 }
 
-/* Map filter: shown once menu item flag 65 is set. */
+/* Map filter: shown once door 1 of Orxon was opened (special item 77). */
 int map_filter_l10_2(void) {
-    return menu_item_enabled_65 != 0;
+    return special_item_orxon_door_1_opened != 0;
 }
 
-/* Map filter: shown once menu item flag 66 is set. */
+/* Map filter: shown once door 2 of Orxon was opened (special item 78). */
 int map_filter_l10_3(void) {
-    return menu_item_enabled_66 != 0;
+    return special_item_orxon_door_2_opened != 0;
 }
 
-/* Map filter: shown once menu item flag 67 is set. */
+/* Map filter: shown once door 3 of Orxon was opened (special item 79). */
 int map_filter_l10_4(void) {
-    return menu_item_enabled_67 != 0;
+    return special_item_orxon_door_3_opened != 0;
 }
 
-/* Map filter: shown once menu item flag 69 is set. */
+/* Map filter: shown once special item 81 is set; what it is, is not known. */
 int map_filter_l10_5(void) {
-    return menu_item_enabled_69 != 0;
+    return special_item_81 != 0;
 }
 
-extern unsigned char menu_item_enabled_74 NOT_SDA;
+extern unsigned char special_item_pokitaru_bridge_built NOT_SDA;
 
-/* Map filter: height band 232-235 plus flag 74 on the left part, else height at most 180. */
+/* Map filter: the left part at 232 to 235 once the bridge is built (special item 86), else height at most 180. */
 int map_filter_l11_0(int px, int py, float x, float y, float z) {
     if (px < 221) {
-        return z >= 232.0f && z <= 235.0f && menu_item_enabled_74 != 0;
+        return z >= 232.0f && z <= 235.0f && special_item_pokitaru_bridge_built != 0;
     }
     return (z <= 180.0f) ? 1 : 0;
 }
 
-extern unsigned char menu_item_enabled_75 NOT_SDA;
+extern unsigned char special_item_pokitaru_sewer_door_0_open NOT_SDA;
 
-/* Map filter: height at least 242 on the left part, else height at most 180 plus flag 75. */
+/* Map filter: height at least 242 on the left part, else height at most 180 once sewer door 0 is open (special item
+   87). */
 int map_filter_l11_1(int px, int py, float x, float y, float z) {
     if (px < 221) {
         return (z >= 242.0f) ? 1 : 0;
     }
-    return z <= 180.0f && menu_item_enabled_75 != 0;
+    return z <= 180.0f && special_item_pokitaru_sewer_door_0_open != 0;
 }
 
-extern unsigned char menu_item_enabled_76 NOT_SDA;
+extern unsigned char special_item_pokitaru_sewer_door_1_open NOT_SDA;
 
-/* Map filter: height band 238-241 on the left part, else height at most 180 plus flag 76. */
+/* Map filter: height band 238-241 on the left part, else height at most 180 once sewer door 1 is open (special item
+   88). */
 int map_filter_l11_2(int px, int py, float x, float y, float z) {
     if (px < 221) {
         return (z >= 238.0f && z <= 241.0f) ? 1 : 0;
     }
-    return z <= 180.0f && menu_item_enabled_76 != 0;
+    return z <= 180.0f && special_item_pokitaru_sewer_door_1_open != 0;
 }
 
-extern unsigned char menu_item_enabled_78 NOT_SDA;
+extern unsigned char special_item_pokitaru_curved_door_open NOT_SDA;
 
-/* Map filter: the left part in the water from height 200 up, the right part at 233 to 235 once flag 78 is set. */
+/* Map filter: the left part in the water from height 200 up, the right part at 233 to 235 once the curved door is
+   open (special item 90). */
 int map_filter_l11_3(int px, int py, float x, float y, float z) {
     struct Hero *hero = &g_hero;
     int in_water = hero->state.control_mode == HERO_MODE_SWIM || hero->state.control_mode == HERO_MODE_WATER_SURFACE ||
@@ -519,24 +526,25 @@ int map_filter_l11_3(int px, int py, float x, float y, float z) {
     if (px < 351) {
         return (z >= 200.0f) ? in_water : 0;
     }
-    return z >= 233.0f && z <= 235.0f && menu_item_enabled_78 != 0;
+    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_door_open != 0;
 }
 
-extern unsigned char menu_item_enabled_79 NOT_SDA;
+extern unsigned char special_item_pokitaru_curved_gate_open NOT_SDA;
 
-/* Map filter: height band 228-230 on the left part, else band 233-235 plus flag 79. */
+/* Map filter: height band 228-230 on the left part, else band 233-235 once the curved gate is open (special item
+   91). */
 int map_filter_l11_4(int px, int py, float x, float y, float z) {
     if (px < 351) {
         return (z >= 228.0f && z <= 230.0f) ? 1 : 0;
     }
-    return z >= 233.0f && z <= 235.0f && menu_item_enabled_79 != 0;
+    return z >= 233.0f && z <= 235.0f && special_item_pokitaru_curved_gate_open != 0;
 }
 
-extern unsigned char menu_item_enabled_77 NOT_SDA;
+extern unsigned char special_item_pokitaru_sewer_door_2_open NOT_SDA;
 
-/* Map filter: shown once menu item flag 77 is set. */
+/* Map filter: shown once sewer door 2 of Pokitaru is open (special item 89). */
 int map_filter_l11_5(void) {
-    return menu_item_enabled_77 != 0;
+    return special_item_pokitaru_sewer_door_2_open != 0;
 }
 
 /* Map filter: the lower part, and the upper part from height 63.5 up. */
@@ -561,9 +569,9 @@ int map_filter_l12_2(void) {
 
 typedef float FVec4[4] __attribute__((aligned(16)));
 
-/* Map filter: within 35 points of one place, or everywhere once region 0 is open. */
+/* Map filter: within 35 points of one place, or everywhere while flag 0 is set. */
 int map_filter_l15_0(int px, int py, float x, float y, float z) {
-    if (map_region_enabled_0 == 0) {
+    if (map_filter_flag_0 == 0) {
         FVec4 p = {(float)px, (float)py};
         FVec4 c = {0};
 
@@ -574,37 +582,37 @@ int map_filter_l15_0(int px, int py, float x, float y, float z) {
     return 1;
 }
 
-extern unsigned char menu_item_enabled_102 NOT_SDA;
+extern unsigned char special_item_kalebo3_room_0_beaten NOT_SDA;
 
-/* Map filter: shown once menu item flag 102 is set. */
+/* Map filter: shown once the test dummies of room 0 are beaten (special item 114). */
 int map_filter_l16_0(void) {
-    return menu_item_enabled_102 != 0;
+    return special_item_kalebo3_room_0_beaten != 0;
 }
 
-extern unsigned char menu_item_enabled_103 NOT_SDA;
+extern unsigned char special_item_kalebo3_room_1_beaten NOT_SDA;
 
-/* Map filter: shown once menu item flag 103 is set. */
+/* Map filter: shown once the test dummies of room 1 are beaten (special item 115). */
 int map_filter_l16_1(void) {
-    return menu_item_enabled_103 != 0;
+    return special_item_kalebo3_room_1_beaten != 0;
 }
 
-extern unsigned char menu_item_enabled_104 NOT_SDA;
-extern unsigned char menu_item_enabled_105 NOT_SDA;
-extern unsigned char menu_item_enabled_115 NOT_SDA;
+extern unsigned char special_item_kalebo3_room_2_beaten NOT_SDA;
+extern unsigned char special_item_kalebo3_room_3_beaten NOT_SDA;
+extern unsigned char special_item_veldin2_red_lock_down NOT_SDA;
 
-/* Map filter: shown once menu item flag 104 is set. */
+/* Map filter: shown once the test dummies of room 2 are beaten (special item 116). */
 int map_filter_l16_2(void) {
-    return menu_item_enabled_104 != 0;
+    return special_item_kalebo3_room_2_beaten != 0;
 }
 
-/* Map filter: shown once menu item flag 105 is set. */
+/* Map filter: shown once the test dummies of room 3 are beaten (special item 117). */
 int map_filter_l16_3(void) {
-    return menu_item_enabled_105 != 0;
+    return special_item_kalebo3_room_3_beaten != 0;
 }
 
-/* Map filter: shown once menu item flag 115 is set. */
+/* Map filter: shown once a red lock of Veldin is slammed down (special item 127). */
 int map_filter_l18_0(void) {
-    return menu_item_enabled_115 != 0;
+    return special_item_veldin2_red_lock_down != 0;
 }
 
 #define MAP_PAGE_SIZE 2048 /* of a level, in the save */
@@ -794,11 +802,11 @@ LINKER_REMNANT("asm/remnants/text", func_00208858);
 extern NibbleBits map_coverage_nibble_contribution_table;
 extern unsigned char *map_coverage_buffer;
 
-/* Saves what was seen with less detail: one bit for each 4x4 points, set when at least 8 of them were seen. The first
-   byte gets the mark that says it is not packed. */
+/* Saves what was seen with less detail: one bit for each 4x4 points, set when at least 8 of them are still hidden. The
+   first byte gets the mark that says it is not packed. */
 void downsample_map_coverage(void *buffer) {
     unsigned char *dst = buffer;
-    int seen[128];
+    int hidden[128];
     NibbleBits bits;
     unsigned char *src;
     unsigned char *out;
@@ -809,24 +817,24 @@ void downsample_map_coverage(void *buffer) {
     out = dst;
     for (i = 0; i < 512; i++) {
         if ((i & 3) == 0) {
-            FastMemSet(seen, 0, sizeof(seen));
+            FastMemSet(hidden, 0, sizeof(hidden));
         }
         for (j = 0; j < 128; j += 2) {
             unsigned int b = *src++;
-            seen[j] += bits.n[b & 0xF];
-            seen[j + 1] += bits.n[b >> 4];
+            hidden[j] += bits.n[b & 0xF];
+            hidden[j + 1] += bits.n[b >> 4];
         }
         if (i % 4 == 3) {
             for (k = 0; k < 128; k++) {
-                if (seen[k] < 8) {
-                    seen[k] = 0;
+                if (hidden[k] < 8) {
+                    hidden[k] = 0;
                 } else {
-                    seen[k] = 1 << (k % 8);
+                    hidden[k] = 1 << (k % 8);
                 }
             }
             for (m = 0; m < 128; m += 8) {
-                *out++ = seen[m] | seen[m + 1] | seen[m + 2] | seen[m + 3] | seen[m + 4] | seen[m + 5] | seen[m + 6] |
-                         seen[m + 7];
+                *out++ = hidden[m] | hidden[m + 1] | hidden[m + 2] | hidden[m + 3] | hidden[m + 4] | hidden[m + 5] |
+                         hidden[m + 6] | hidden[m + 7];
             }
         }
     }
@@ -922,44 +930,44 @@ extern HudState hud_state;
 
 /* Draws the markers of the level inside this rectangle: squares, or icons that grow a little with the zoom. */
 void draw_map_markers(int left, int top, int right, int bottom) {
-    float nx;
-    float ny;
-    int n = level_map_selection.marker_count;
-    MapMarker *m = level_map_selection.markers;
+    float map_x;
+    float map_y;
+    int markers_left = level_map_selection.marker_count;
+    MapMarker *marker = level_map_selection.markers;
 
-    while (n-- != 0) {
-        int sx;
-        int sy;
+    while (markers_left-- != 0) {
+        int x;
+        int y;
 
-        world_to_map_coords(&nx, &ny, g_current_level_index, m->x, m->y);
-        sx = left + (int)((float)(right - left) * nx);
-        sy = top + (int)((float)(bottom - top) * ny);
-        if (sx < -409 || sy < -409 || sx >= 8602 || sy >= 7066) {
-            m++;
+        world_to_map_coords(&map_x, &map_y, g_current_level_index, marker->x, marker->y);
+        x = left + (int)((float)(right - left) * map_x);
+        y = top + (int)((float)(bottom - top) * map_y);
+        if (x < -409 || y < -409 || x >= 8602 || y >= 7066) {
+            marker++;
             continue;
         }
-        if (m->icon == -1) {
-            append_screen_rect_packet(sx - marker_half_size, sy - marker_half_size, sx + marker_half_size,
-                                      sy + marker_half_size, m->frame, 1);
+        if (marker->icon == -1) {
+            append_screen_rect_packet(x - marker_half_size, y - marker_half_size, x + marker_half_size,
+                                      y + marker_half_size, marker->frame, 1);
         } else {
-            int tex = GetIconFrame(m->icon, m->frame);
+            int icon_frame = GetIconFrame(marker->icon, marker->frame);
             MapState *map = &level_map_selection;
             HudState *hud = &hud_state;
-            HudTexture *image = &hud->images[hud->frames[tex].image];
+            HudTexture *image = &hud->images[hud->frames[icon_frame].image];
             float scale = (2.0f * map->zoom[map->level] + 5.0f) / 13.0f;
-            float w = scale * (float)(1 << (image->width_log2 + 4));
+            float width = scale * (float)(1 << (image->width_log2 + 4));
 
-            draw_hud_sprite_subpixel(tex, sx - (int)(scale * (float)(1 << (image->width_log2 + 3))),
-                                     sy - (int)(scale * (float)(1 << (image->height_log2 + 3))), (int)w,
+            draw_hud_sprite_subpixel(icon_frame, x - (int)(scale * (float)(1 << (image->width_log2 + 3))),
+                                     y - (int)(scale * (float)(1 << (image->height_log2 + 3))), (int)width,
                                      (int)(scale * (float)(1 << (image->height_log2 + 4))), 128);
         }
-        m++;
+        marker++;
     }
 }
 
 extern int level_object_index_boundaries[];
-extern void *menu_action_messages[];
-extern char level_object_states[];
+extern void *map_point_mobys[];
+extern char global_map_points[];
 
 /* Keeps the place and the angle of each object of this level, so the map can show them from another level. */
 void copy_level_object_positions(void) {
@@ -968,8 +976,8 @@ void copy_level_object_positions(void) {
         int start = level_object_index_boundaries[i];
         int end = level_object_index_boundaries[i + 1];
         if (start < end) {
-            void **sbase = menu_action_messages;
-            char *dbase = level_object_states;
+            void **sbase = map_point_mobys;
+            char *dbase = global_map_points;
             float *dst = (float *)(dbase + start * 16);
             void **src = &sbase[start];
             start = end - start;
@@ -1053,14 +1061,14 @@ extern int memory_card_state_i[] __asm__("D_0013D390");
 #define CARD_LAST_RESULT memory_card_state_i[49] /* result */
 #define CARD_SAVE_REQUESTS memory_card_state_i[63]
 
-/* Begins to look at the card, and forgets that it had a save of this game. */
+/* Begins to look at the card, and turns saving off until the player saves or loads again. */
 void save_card_state_init(void) {
     mode_freeze_state = CARD_MENU_START;
     CARD_SAVE_REQUESTS = 0;
     CARD_RESULT = CARD_LAST_RESULT;
 }
 
-/* There is a save of this game on the card: waits for an error, an auto save, or the card to go. */
+/* The player has saved or loaded on this card: waits for an error, an auto save, or the card to go. */
 void save_card_state_good_save(void) {
     int flags = mode_freeze_flags;
     MemoryCardState *card;
@@ -1161,7 +1169,8 @@ void save_card_state_unformatted(void) {
 
 extern int boot_level_active MACRO_ADDR;
 
-/* Asks to format the card. No goes back (or to the start of the game), yes formats it. */
+/* Asks to format the card. No goes back to the page for a card without format (at the start of the game: to the one for
+   then), yes formats it. */
 void save_card_state_prompt_format(void) {
     int flags;
     if (memory_card_status != MC_NO_FORMAT) {
@@ -1232,7 +1241,7 @@ void save_card_state_check_save(void) {
 extern char memory_card_state[];
 
 /* Waits for the search: there is a save, there is none, or there is not even room for one (350 KB). */
-void CardMenu_State11MarkSlotChoose(void) {
+void card_menu_looking(void) {
     MemoryCardState *card = (MemoryCardState *)memory_card_state;
     int save;
     if (card->state > CARD_IDLE || card->job >= 0) {
@@ -1273,7 +1282,8 @@ void save_card_state_no_save(void) {
     }
 }
 
-/* Asks to make a save file. No goes back (or to the start of the game), yes makes it. */
+/* Asks to make a save file. No goes back to the page for a card without a save (at the start of the game: to the one
+   for then), yes makes it. */
 void save_card_state_prompt_create_save(void) {
     int flags;
     if (memory_card_status != 0) {
@@ -1323,7 +1333,8 @@ void save_card_state_creating_save(void) {
     }
 }
 
-/* There is a save file on the card: waits until it is known to be of this game, or for something to go wrong. */
+/* There is a save file on the card: waits until the player has saved or loaded (save_requests), or for something to go
+   wrong. */
 void CardMenu_State16NextState(void) {
     int flags;
     MemoryCardState *card;
@@ -1418,7 +1429,7 @@ void save_card_state_save_failed(void) {
 }
 
 /* Waits for the auto save. It can fail. */
-void CardMenu_State22StartOrFinish(void) {
+void card_menu_auto_saving(void) {
     MemoryCardState *card = (MemoryCardState *)memory_card_state;
     if (card->state <= CARD_IDLE && card->job < 0) {
         if (card->error != 0) {

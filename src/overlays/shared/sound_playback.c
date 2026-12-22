@@ -16,7 +16,7 @@
 #include "enums/game_mode.h"
 #include "enums/item_id.h"
 #include "enums/special_item.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/math/fastfunc.h"
 #include "game/system/space.h"
 #include "game/moby/mobyutil.h"
@@ -97,16 +97,16 @@ int play_voice(int sound, int flags, SoundUpdater *box, int volume) {
     return voice;
 }
 
-extern unsigned char l00_grouped_voice_definition_offsets_by_level[];
+extern unsigned char footstep_sounds_by_level[];
 /* KEPT: a name of its own, for the way in which the address is made. */
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
-extern int grouped_voice_definition_base_index MACRO_ADDR;
+extern int footstep_sounds_base MACRO_ADDR;
 
 /* Plays the sound of a footstep. Each level has its own set of them: four for each kind of GROUND, one for each FOOT
    without and with the Magneboots. Returns the index of the voice, or -1. */
 int play_footstep(int ground, int foot, int magneboots, int flags, Moby *moby) {
-    int sound = l00_grouped_voice_definition_offsets_by_level[g_current_level_index_m] + ground * 4 + foot * 2 +
-                magneboots + grouped_voice_definition_base_index;
+    int sound =
+        footstep_sounds_by_level[g_current_level_index_m] + ground * 4 + foot * 2 + magneboots + footstep_sounds_base;
     int voice;
 
     if (sound >= level_sound_slot_count) {
@@ -172,7 +172,7 @@ extern char pad0_pressed[];
 extern unsigned char gHaveMorphORay[] NOT_SDA; /* item_available from ITEM_MORPH_O_RAY on */
 extern unsigned char level_available_base[] NOT_SDA; /* level_available from LEVEL_KERWAN on */
 extern short ship_index[] NOT_SDA; /* SpaceFlight.ship_model and SpaceFlight.skip */
-extern char g_debug_camera[];
+extern char level_camera_pos[];
 extern char ship_entry_point_offsets[] NOT_SDA; /* a place beside each ship */
 extern int ship_level_exit_requested MACRO_ADDR;
 extern int level_game_mode MACRO_ADDR;
@@ -184,7 +184,7 @@ extern int level_game_mode MACRO_ADDR;
 
 #define PROMPT_SHIP 2 /* number of the question for the help window */
 #define SHIP_PLAYS_SCENES 42 /* Moby.state */
-#define DEG_PER_TICK 0.024543693f /* 2 pi / 256 */
+#define COMMAND_TO_ANGLE 0.024543693f /* 2 pi / 256: a whole turn of the byte Moby.command */
 
 /* Scenes and a movie of Orxon. */
 #define SCENE_CLANK_LEAVES 9
@@ -213,14 +213,14 @@ void update_hero_ship(Moby *ship) {
     if (ship->state != SHIP_PLAYS_SCENES) {
         if (ship->visible != 0) {
             ship->command += 2;
-            light = (int)(FastCos(IntToFloat((unsigned char)ship->command - 128) * DEG_PER_TICK) * 50.0f) + 150;
+            light = (int)(FastCos(IntToFloat((unsigned char)ship->command - 128) * COMMAND_TO_ANGLE) * 50.0f) + 150;
             if (ship->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                 ship->glow_color = (light >> 1) | (light << 8) | (light << 16);
             } else {
                 ship->glow_color = light | (light << 8) | (light << 16);
             }
-            AddDrawCallback(render_environment_mapped_object, ship);
-            if (vec_distance_xy(&ship->pos, g_debug_camera) < 32.0f) {
+            add_late_draw_callback(render_environment_mapped_object, ship);
+            if (vec_distance_xy(&ship->pos, level_camera_pos) < 32.0f) {
                 AddDrawCallback(draw_light_flare, ship);
             }
         }

@@ -97,7 +97,7 @@ they lead to each other. With them it would run after the hero on the leg rig.
 
 There are 63. One hit breaks one. It wanders around its home, or patrols a path and saws at the cuboids on it. When it
 sees the hero within 16 m (data), it chases them at 3 m/s. One that is within 1.5 m of the hero attacks at once; of the
-others only the closest one does. The rest keep on a ring of 4.5 to 5.5 m, and all stay 3 m away from each other
+others only the closest one does. The rest keep on a ring of 4.5 to 5.5 m, and stay 3 m away from each other
 (`compute_circular_saw_flock_steering`). The saw does 1 damage in the frames 15 to 44.
 
 The Suck Cannon can take one: `SAW_IN_CANNON`, until its shot has flown.
@@ -128,7 +128,7 @@ after the hero for 240 ticks, and changes to its other path.
 Seventeen, with 2 health; seven of them saw wood until they see a target (data). It sees 10 m far, one of them 15
 (data). Then it jumps once, runs after the target and swings its saw within 3 m: 1 damage in the frames 16 to 27. It
 does not leave the area of its path; when the target is outside it goes home, or for 240 ticks after a hit waits at the
-edge. After a hit it staggers and jumps away from the hero, at up to 6.7 m/s. It tries the angles 30, 45, 15, 61 and 0
+edge. After a hit it staggers and jumps away from the hero, at up to 6.7 m/s. It tries the angles 30, 45, 15, 60 and 0
 degrees until one is free.
 
 | State | Name | |
@@ -156,9 +156,9 @@ carry a load, which is a moby of its own.
 
 ## Doors
 
-A half opens for one second. The upper ones go up at 1.3 m/s, the lower ones down at 2.05 (class 1102) or 2.55 (class
-1531, whose upper half is 1532). It watches a Trespasser lock, or the lieutenant for the last door. When its lock was
-solved before, it is open at once.
+A half moves for one second and stays open. The upper ones go up at 1.3 m/s, the lower ones down at 2.05 (class 1102)
+or 2.55 (class 1531, whose upper half is 1532). It watches a Trespasser lock, or the lieutenant for the last door. When
+it was opened before, it opens at the start of the level.
 
 ## Butterflies (86)
 
@@ -186,7 +186,7 @@ One moby gives all hints of the level, each at its place (`EudoraHelpRecord`, a 
 | Trespasser | at the first lock: it is needed, and later how to use it |
 | Invinco lock, map, wall kick, last weapon | each at its cuboid |
 
-It also sets the map flags 16 to 19, when the locks 496 and 497 and the cranks 148 and 149 are done. They open parts of
+It also sets the special items 28 to 31, when the locks 496 and 497 and the cranks 148 and 149 are done. They open parts of
 the map (assumed).
 
 BUG: the time since the Glove of Doom was used is read 20 rows too far in `item_usage`, so using it does not hold the

@@ -67,7 +67,7 @@ INCLUDE_ASM("asm/overlays", func_L00_0024EF28);
 extern int fred_place_state NOT_SDA; /* the state of point 47: Fred on Blarg Station */
 extern unsigned char gSpecialItems[];
 
-/* Whether point 47 (a row of level_object_states) was reached, and on Blarg Station both the lift and the warship. */
+/* Whether point 47 (a row of global_map_points) was reached, and on Blarg Station both the lift and the warship. */
 int mission_cond_blarg_escape(void) {
     if (fred_place_state != 0) {
         if (gSpecialItems[SPECIAL_ITEM_BLARG_LIFT_REACHED] != 0 &&
@@ -78,14 +78,14 @@ int mission_cond_blarg_escape(void) {
     return 0;
 }
 
-extern MapPoint level_object_states[];
+extern MapPoint global_map_points[];
 extern unsigned char item_available[];
 
 /* The step of a mission: 1 from point 20 to 24, 2 with the Heli-Pack from point 24 to 22, else 0, also at the end. */
 int GetMapPointMissionStatus(void) {
-    if (level_object_states[20].state && !level_object_states[24].state)
+    if (global_map_points[20].state && !global_map_points[24].state)
         return 1;
-    if (level_object_states[24].state && item_available[ITEM_HELI_PACK] && !level_object_states[22].state)
+    if (global_map_points[24].state && item_available[ITEM_HELI_PACK] && !global_map_points[22].state)
         return 2;
     return 0;
 }
@@ -93,25 +93,25 @@ int GetMapPointMissionStatus(void) {
 /* The rest of that function, from its second test on. */
 INCLUDE_ASM("asm/overlays", func_L00_0024F198);
 
-extern u8 menu_item_enabled_20 NOT_SDA; /* gSpecialItems[SPECIAL_ITEM_BLARG_LIFT_REACHED] */
+extern u8 blarg_lift_reached NOT_SDA; /* gSpecialItems[SPECIAL_ITEM_BLARG_LIFT_REACHED] */
 
 /* The step of a mission on Blarg Station: 0 before point 47, then 1, and 2 when the lift was reached. */
-int mission_cond_obj2f_variant(void) {
+int mission_cond_blarg_lift_step(void) {
     if (fred_place_state == 0)
         return 0;
-    if (menu_item_enabled_20 == 0)
+    if (blarg_lift_reached == 0)
         return 1;
     return 2;
 }
 
 extern u8 gHaveMorphORay NOT_SDA;
-extern int race_gates_87_status NOT_SDA; /* the state of point 87 */
+extern int map_point_87_state NOT_SDA; /* the state of point 87 */
 
 /* The step of the mission for the Morph-o-Ray: 2 with it, else 1 once point 87 was reached. */
 int GetMorphORayStatus(void) {
     if (gHaveMorphORay)
         return 2;
-    return race_gates_87_status != 0;
+    return map_point_87_state != 0;
 }
 
 /* The step of the mission for the Hologuise: 2 with it, else 1 with the Map-O-Matic. */
@@ -124,7 +124,7 @@ int mission_get_hologuise_or_map_status(void) {
 /* KEPT: addresses as bytes, for the same code. */
 extern u8 *level_mobys_end MACRO_ADDR;
 extern u8 *moby_array_last MACRO_ADDR;
-extern u32 level_frame_counter MACRO_ADDR;
+extern u32 level_frame_count MACRO_ADDR;
 extern s32 free_moby_slot_count MACRO_ADDR;
 
 /* Counts how many mobys can still be made, among those that are not the level's own: the free ones that may be used
@@ -136,7 +136,7 @@ void count_free_mobys(void) {
     s32 past_end = 0;
     free_moby_slot_count = 0;
     for (moby = level_mobys_end; moby < moby_array_last; moby += sizeof(Moby)) {
-        if ((((Moby *)moby)->state >= MOBY_FREE && level_frame_counter >= ((Moby *)moby)->spawn_frame) || past_end) {
+        if ((((Moby *)moby)->state >= MOBY_FREE && level_frame_count >= ((Moby *)moby)->free_until) || past_end) {
             free_moby_slot_count++;
             if (((Moby *)moby)->state == MOBY_LIST_END)
                 past_end = 1;

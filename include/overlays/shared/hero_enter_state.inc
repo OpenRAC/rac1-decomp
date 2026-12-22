@@ -69,7 +69,7 @@
     create_missing_hero_item_slot_animations(g_hero.state.prev, g_hero.state.current);
     g_hero.rand_timer.range = 0; /* no blinking, unless the state asks for it */
     switch (state) {
-        /* Stands still. On ice or a slope the hero slides on instead. */
+        /* Stands still. On ice, when still moving, or on slippery ground the hero slides on instead. */
         case HERO_STATE_IDLE:
             g_hero.state.control_mode = HERO_MODE_IDLE;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
@@ -103,7 +103,7 @@
         case HERO_STATE_AT_TARGET_POSE:
             g_hero.state.control_mode = HERO_MODE_IDLE;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            clear_u64_value(&g_hero.motion.momentum);
+            clear_vector(&g_hero.motion.momentum);
             g_hero.rand_timer.range = HERO_BLINK_RANGE;
             if (play_anim) {
                 if (hero_idle_sequence(0) == HERO_ANIM_IDLE_HURT) {
@@ -113,8 +113,8 @@
                 }
             }
             break;
-        /* Ends an idle animation (FIDGET) early: 8 frames of blending back, then the next state. The mode stays
-           IDLE. */
+        /* Ends an idle animation (FIDGET) early: blends back to standing; the next state comes after 8 frames. The mode
+           stays IDLE. */
         case HERO_STATE_FIDGET_END: {
             int blend = scale_ticks(9);
             set_hero_animation(hero_idle_sequence(0), 0, blend);
@@ -132,8 +132,8 @@
                 set_hero_animation(HERO_ANIM_DYING, 0, scale_ticks(12));
             break;
 #if HERO_HAS_ICE_WATER
-        /* Killed at once by a hit of moby 1259 or 1368 (hero_check_damage). Keeps at most 3.5 per second of
-           speed. */
+        /* Killed at once by a hit of an electric arc light or a turret shot (hero_check_damage). Keeps at most 3.5 per
+           second of speed. */
         case HERO_STATE_ELECTRIC_DEATH:
             g_hero.state.control_mode = HERO_MODE_DYING;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
@@ -143,8 +143,7 @@
             if (play_anim)
                 set_hero_animation(HERO_ANIM_ELECTRIC_DEATH, 0, scale_ticks(12));
             break;
-        /* Fell into GROUND_ICE_WATER: dead at once, floats at its surface while a moby (1322) fades in around them. Ice
-           water that freezes the hero (assumed). */
+        /* Fell into GROUND_ICE_WATER: dead at once, floats at its surface while an ice cube fades in around them. */
         case HERO_STATE_FREEZE_IN_WATER:
             g_hero.state.control_mode = HERO_MODE_DYING;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
@@ -168,7 +167,7 @@
             g_hero.item_select_blocked = 1;
             g_hero.water_spring_vel = 0.0f;
             if (g_hero.state.prev_control_mode == HERO_MODE_WATER_SURFACE) {
-                allocate_hero_voice_for_entry(3, 0);
+                play_hero_sound(3, 0);
                 g_hero.state.step = STEP_DIVES;
             } else {
                 g_hero.swim_enter_timer = scale_ticks(45);
@@ -190,7 +189,7 @@
             g_hero.item_select_blocked = 1;
             g_hero.swim_enter_timer = scale_ticks(60);
             if (g_hero.state.prev_control_mode == HERO_MODE_WATER_SURFACE) {
-                allocate_hero_voice_for_entry(3, 0);
+                play_hero_sound(3, 0);
                 g_hero.state.step = STEP_DIVES;
             }
             g_hero.swim_enter_frames = 0;
@@ -226,16 +225,16 @@
             g_hero.splash_effect_timer = 0;
             if (g_hero.state.prev_control_mode == HERO_MODE_SWIM) {
                 emit_hero_surface_effect_burst(3, 10, 0);
-                if (water_patches != 0) {
-                    pool_splash(water_patches, water_patch_count, 0, g_hero.motion.pos.f[0], g_hero.motion.pos.f[1],
-                                0.4f, 0.3f);
+                if (level_pool_draw_tiles != 0) {
+                    pool_splash(level_pool_draw_tiles, level_pool_draw_count, 0, g_hero.motion.pos.f[0],
+                                g_hero.motion.pos.f[1], 0.4f, 0.3f);
                 }
             } else if (g_hero.motion.displacement.f[2] < g_frame_time * -0.5f) {
                 int drops = truncate_float_to_s32(absolute_float(g_hero.motion.displacement.f[2]) * 300.0f);
                 emit_hero_surface_effect_burst(3, drops < 40 ? drops : 40, 1);
-                if (water_patches != 0) {
-                    pool_splash(water_patches, water_patch_count, 0, g_hero.motion.pos.f[0], g_hero.motion.pos.f[1],
-                                0.5f, -0.4f);
+                if (level_pool_draw_tiles != 0) {
+                    pool_splash(level_pool_draw_tiles, level_pool_draw_count, 0, g_hero.motion.pos.f[0],
+                                g_hero.motion.pos.f[1], 0.5f, -0.4f);
                 }
                 g_hero.splash_effect_timer = scale_ticks(75);
             }
@@ -268,7 +267,7 @@
             if (play_anim)
                 set_hero_animation(HERO_ANIM_WATER_SURFACE_ENTRY, 0, scale_ticks(22));
             break;
-        /* Hurt in the water: half the speed, one health less, and nothing hurts for 77 frames. */
+        /* Hurt in the water: half the speed, less health (what the hit says), and nothing hurts for 77 frames. */
         case HERO_STATE_WATER_SURFACE_HURT:
         case HERO_STATE_SWIM_HURT: {
             HitMessage *hit;
@@ -284,8 +283,8 @@
                 hero_change_health(1);
             }
             {
-                int t = scale_ticks(77);
-                g_hero.invulnerable_frames = t;
+                int frames = scale_ticks(77);
+                g_hero.invulnerable_frames = frames;
                 if (play_anim) {
                     if (g_hero.state.current == HERO_STATE_WATER_SURFACE_HURT) {
                         set_hero_animation(HERO_ANIM_WATER_SURFACE_HURT, 3, -3.0f);
@@ -448,7 +447,7 @@
             if (drops > 40)
                 count = 40;
             emit_hero_surface_effect_burst(3, count, 1);
-            allocate_hero_voice_for_entry(3, 0);
+            play_hero_sound(3, 0);
             g_hero.splash_effect_timer = scale_ticks(75);
             g_hero.surface_bob_vel = g_hero.motion.displacement.f[2] * 0.3f;
             if (g_hero.surface_bob_vel < g_frame_time * -5.7f)
@@ -461,7 +460,7 @@
             } else if (g_hero.surface_bob < -0.2f) {
                 g_hero.surface_bob = -0.2f;
             }
-            clear_u64_value(&g_hero.motion.velocity);
+            clear_vector(&g_hero.motion.velocity);
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             gravity_flatten(g_hero.motion.momentum.f, g_hero.motion.momentum.f);
             ClampVectorLength(&g_hero.motion.momentum, g_frame_time * 9.5f);
@@ -507,7 +506,7 @@
             int anim;
             g_hero.state.control_mode = HERO_MODE_IDLE;
             g_hero.camera_id = HERO_CAMERA_LOOK;
-            veldin1_look_stat_timer = scale_ticks(60);
+            look_stat_timer = scale_ticks(60);
             if (g_hero.item_anim_held == 0) {
                 anim = hero_idle_sequence(1);
                 if (g_hero.moby->next_seq != anim && play_anim) {
@@ -718,7 +717,7 @@
             qcopy(&g_hero.motion.momentum, &g_hero.motion.resolved_velocity);
             ClampVectorLength(&g_hero.motion.momentum, g_frame_time * 7.0f);
             if (g_frame_time * 3.5f < g_hero.motion.forward_speed)
-                allocate_hero_voice_for_entry(12, 0);
+                play_hero_sound(12, 0);
             if (play_anim) {
                 if (g_hero.moby->seq == hero_idle_sequence(0)) {
                     set_hero_animation(HERO_ANIM_CROUCH, 2, scale_ticks(9));
@@ -785,7 +784,7 @@
             g_hero.swing_rope_spring_k = g_frame_scale_sq * 0.025f;
             g_hero.swing_rope_damping = g_frame_scale_sq * 0.33f;
             g_hero.swing_rope_max_speed = g_frame_time * 11.0f;
-            clear_u64_value(&g_hero.motion.rot_spring_vel);
+            clear_vector(&g_hero.motion.rot_spring_vel);
             g_hero.grapple_lockout_timer = scale_ticks(40);
             if (target->rope_spring != 0.0f)
                 g_hero.swing_rope_spring_k = target->rope_spring;
@@ -812,14 +811,14 @@
         case HERO_STATE_GRAPPLE_SWING_FALL:
             g_hero.state.control_mode = HERO_MODE_FALL;
             g_hero.camera_id = HERO_CAMERA_SWINGSHOT;
-            clear_u64_value(&g_hero.motion.rot_spring_vel);
+            clear_vector(&g_hero.motion.rot_spring_vel);
             qcopy(&g_hero.motion.velocity, &g_hero.motion.resolved_velocity);
             if (play_anim)
                 set_hero_animation(HERO_ANIM_FALL, 0, scale_ticks(15));
             break;
 #endif
-        /* R1 or R2 in the air with the Thruster-Pack: up for 12 frames, and from frame 33 down hard, hitting what is
-           below. */
+        /* R1 or R2 in the air with the Thruster-Pack: speeds up for 12 frames, rises on, and from frame 33 the
+           gravity pulls down hard, hitting what is below. */
         case HERO_STATE_THRUSTER_SLAM:
             g_hero.state.control_mode = HERO_MODE_THRUSTER_SLAM;
             g_hero.slam_target_anim_frame = 39.0f;
@@ -964,7 +963,7 @@
             g_hero.stickless_decel = g_frame_time_sq * 7.0f;
             if (g_hero.state.current == HERO_STATE_FATAL_FALL) {
                 if (g_hero.vehicle_mode == HERO_AS_RATCHET) {
-                    g_hero.health.fall_voice_slot = allocate_hero_voice_for_entry(23, 32);
+                    g_hero.health.fall_voice_slot = play_hero_sound(23, 32);
                 }
                 g_hero.pivot_rot_x_target = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
                 g_hero.fatal_fall_tumble_target_y = randf_sym(g_frame_time * DEG(180), g_frame_time * DEG(250));
@@ -991,9 +990,9 @@
                 }
             }
             break;
-        /* R1 twice with the Thruster-Pack: floats just above the ground, at most at 4.5 per second. */
+        /* R1 twice with the Thruster-Pack: floats just above the ground. Starts at 4.5 per second at most. */
         case HERO_STATE_THRUSTER_HOVER: {
-            int t81 = -2;
+            int blend = -2;
             g_hero.state.control_mode = HERO_MODE_RUN;
             g_hero.hover_active = 1;
             g_hero.rand_timer.range = HERO_BLINK_RANGE;
@@ -1003,13 +1002,13 @@
             }
             qcopy(&g_hero.motion.velocity, &g_hero.motion.resolved_velocity);
             if (play_anim) {
-                set_hero_animation(HERO_ANIM_PACK_GLIDE, 0, t81);
+                set_hero_animation(HERO_ANIM_PACK_GLIDE, 0, blend);
             }
             break;
         }
         /* Cross held in the air with the Heli-Pack or the Thruster-Pack: sinks slowly. */
         case HERO_STATE_PACK_GLIDE: {
-            int t8 = -2;
+            int blend = -2;
             g_hero.state.control_mode = HERO_MODE_GLIDE;
             g_hero.rand_timer.range = HERO_BLINK_RANGE;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
@@ -1018,7 +1017,7 @@
             }
             qcopy(&g_hero.motion.velocity, &g_hero.motion.displacement);
             if (play_anim) {
-                set_hero_animation(HERO_ANIM_PACK_GLIDE, 0, t8);
+                set_hero_animation(HERO_ANIM_PACK_GLIDE, 0, blend);
             }
             break;
         }
@@ -1063,7 +1062,7 @@
             }
 #if HERO_HAS_QUICKSAND
             if (g_hero.state.current == HERO_STATE_QUICKSAND_JUMP)
-                allocate_hero_voice_for_entry(10, 0);
+                play_hero_sound(10, 0);
 #endif
             g_hero.smoothed_ground_z = g_hero.motion.pos.f[2];
             g_hero.jump_gravity = g_frame_time_sq * 29.7f;
@@ -1109,7 +1108,8 @@
                 g_hero.fall_gravity = g_hero.jump_gravity * 1.17f;
 #if HERO_HAS_SWIM
             } else if (g_hero.state.current == HERO_STATE_WATER_JUMP) {
-                /* In shallow water a normal jump; in deep water its speed comes from a table (velocity_keys). */
+                /* In water below 1.25 deep a jump of about 1.95; in deeper water the speed comes from a table
+                   (velocity_keys). */
                 g_hero.jump_height = 0.1f;
                 g_hero.takeoff_frame = scale_ticks(2);
                 g_hero.jump_capsule_bottom = 0.6f;
@@ -1175,21 +1175,21 @@
 #if HERO_HAS_QUICKSAND
             } else if (g_hero.state.current == HERO_STATE_QUICKSAND_JUMP) {
                 /* Out of quicksand: as high as they are deep in it, and 1.7 more. */
-                float v;
+                float depth;
                 g_hero.state.control_mode = HERO_MODE_QUICKSAND;
                 if (g_hero.motion.pos.f[2] < g_hero.sink_surface_z) {
-                    v = g_hero.sink_surface_z - g_hero.motion.pos.f[2];
+                    depth = g_hero.sink_surface_z - g_hero.motion.pos.f[2];
                 } else {
-                    v = g_hero.fall_gravity;
+                    depth = g_hero.fall_gravity;
                 }
-                g_hero.jump_height = v + 1.7f;
+                g_hero.jump_height = depth + 1.7f;
                 g_hero.takeoff_frame = scale_ticks(5);
                 g_hero.jump_capsule_bottom = 0.6f;
                 g_hero.apex_anim_frame = 18.0f;
                 g_hero.target_anim_frame = 30.0f;
                 g_hero.jump_land_anim_frame = 12.0f;
-                g_hero.jump_height_max = v + 1.75f;
-                g_hero.jump_height_start = v + 1.7f;
+                g_hero.jump_height_max = depth + 1.75f;
+                g_hero.jump_height_start = depth + 1.7f;
                 g_hero.jump_rise_frames = scale_ticks(19);
 #endif
 #if HERO_HAS_GRIND
@@ -1207,19 +1207,19 @@
                 g_hero.jump_gravity = g_frame_time_sq * 27.0f;
                 g_hero.state.control_mode = HERO_MODE_GRIND;
                 g_hero.rail_gap_jump = 0;
-                /* Ground of type 5 makes it higher, at one place even more (which one was not looked up). */
+                /* GROUND_JUMP_BOOST makes it higher, and near one place even more. */
                 if (g_hero.on_jump_boost_ground != 0) {
-                    float h = 4.7f;
-                    g_hero.jump_height += h;
-                    g_hero.jump_height_start += h;
-                    g_hero.jump_height_max += h;
+                    float extra = 4.7f;
+                    g_hero.jump_height += extra;
+                    g_hero.jump_height_start += extra;
+                    g_hero.jump_height_max += extra;
                     g_hero.jump_gravity = g_frame_time_sq * 14.0f;
                     dir = (Vec4A){331.0f, 104.0f, 145.0f};
                     if (fast_vec_dist(&g_hero.motion.pos, &dir) < 10.0f) {
-                        h = 0.7f;
-                        g_hero.jump_height += h;
-                        g_hero.jump_height_start += h;
-                        g_hero.jump_height_max += h;
+                        extra = 0.7f;
+                        g_hero.jump_height += extra;
+                        g_hero.jump_height_start += extra;
+                        g_hero.jump_height_max += extra;
                     }
                 }
 #endif
@@ -1428,16 +1428,16 @@
                 g_hero.can_chain_high_jump = 1;
             } else if (g_hero.state.current == HERO_STATE_DOUBLE_JUMP) {
                 /* Higher when the hero is still near the ground. No takeoff: they are in the air already. */
-                float v = 0.7f;
+                float height = 0.7f;
                 if (g_hero.ground_distance < 2.0f)
-                    v = (2.5f - g_hero.ground_distance) * 0.5f + 0.7f;
+                    height = (2.5f - g_hero.ground_distance) * 0.5f + 0.7f;
                 g_hero.jump_capsule_bottom = 0.6f;
                 g_hero.apex_anim_frame = 32.0f;
                 g_hero.target_anim_frame = 43.0f;
                 g_hero.jump_land_anim_frame = 19.0f;
-                g_hero.jump_height_max = v + 0.05f;
-                g_hero.jump_height = v;
-                g_hero.jump_height_start = v;
+                g_hero.jump_height_max = height + 0.05f;
+                g_hero.jump_height = height;
+                g_hero.jump_height_start = height;
                 g_hero.takeoff_frame = -1;
                 g_hero.jump_rise_frames = scale_ticks(14);
                 g_hero.jump_anim_retime_scale = 1.0f;
@@ -1595,7 +1595,7 @@
                     break;
                 /* Throws the wrench (hero_update_movement lets it go). */
                 case HERO_STATE_WRENCH_THROW:
-                    COUNT_USE(usage_stats[USAGE_CROUCH_SWING])
+                    COUNT_USE(usage_stats[USAGE_WRENCH_THROW])
                     COUNT_USE(item_usage[37]) /* no item has this number */
                     g_hero.attack_record = HERO_ATTACK_WRENCH_THROW;
                     g_hero.saved_item[0] = 0;
@@ -1763,7 +1763,7 @@
                     MobyBlendAnimation(wrench, swing + WRENCH_ANIM_BOUNCE, 5, blend);
             }
             break;
-        /* Jumped into a wall head on, too fast. */
+        /* A long jump with a pack ended at a wall, faster than 7 per second. */
         case HERO_STATE_WALL_BONK:
             g_hero.state.control_mode = HERO_MODE_PUSHBACK;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
@@ -1806,7 +1806,7 @@
             }
             g_hero.state.control_mode = HERO_MODE_QUICKSAND;
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
-            allocate_hero_voice_for_entry(9, 0);
+            play_hero_sound(9, 0);
             g_hero.rand_timer.range = HERO_BLINK_RANGE;
             g_hero.target_speed = 0.0f;
             g_hero.ground_speed = 0.0f;
@@ -1820,7 +1820,7 @@
             if (g_current_level_index == LEVEL_QUARTU)
                 spawn_hero_radial_particle_burst();
             g_hero.collision_off_frames = 10000; /* until the hero starts again */
-            allocate_hero_voice_for_entry(9, 0);
+            play_hero_sound(9, 0);
             g_hero.rand_timer.range = HERO_BLINK_RANGE;
             if (play_anim)
                 set_hero_animation(HERO_ANIM_QUICKSAND, 0, scale_ticks(8));
@@ -1830,13 +1830,13 @@
         /* Burnt to death by the ground. On Blarg Station they die like anywhere else, but the colour fades. */
         case HERO_STATE_BURN_DEATH:
             if (g_current_level_index == LEVEL_BLARG) {
-                int c0;
-                int c1;
-                int c2;
+                int red;
+                int green;
+                int blue;
                 HeroEnterMoveState(HERO_STATE_DYING, 1);
                 g_hero.color_fade_active = 1;
-                get_moby_color(g_hero.moby, &c0, &c1, &c2);
-                g_hero.tint_color = (c2 << 16) | ((c1 << 8) | 0x80000000) | c0;
+                get_moby_color(g_hero.moby, &red, &green, &blue);
+                g_hero.tint_color = (blue << 16) | ((green << 8) | 0x80000000) | red;
                 return 0;
             }
             g_hero.state.control_mode = HERO_MODE_DYING;
@@ -1844,7 +1844,7 @@
             g_hero.health.hp = 0;
             g_hero.collision_off_frames = 10000; /* until the hero starts again */
             g_hero.sink_surface_z = g_hero.ground_z.f;
-            allocate_hero_voice_for_entry(9, 0);
+            play_hero_sound(9, 0);
             if (play_anim)
                 set_hero_animation(HERO_ANIM_QUICKSAND, 0, scale_ticks(8));
             break;
@@ -2134,8 +2134,8 @@
             if (g_frame_time * 2.5f < g_hero.grind_base_speed)
                 g_hero.grind_base_speed = g_frame_time * 2.5f;
             g_hero.grind_slope_speed.i = 0;
-            clear_u64_value(&g_hero.motion.velocity);
-            clear_u64_value(&g_hero.motion.displacement);
+            clear_vector(&g_hero.motion.velocity);
+            clear_vector(&g_hero.motion.displacement);
             g_hero.motion.velocity.f[2] = g_frame_time * 10.0f;
             if (play_anim)
                 set_hero_animation(HERO_ANIM_HURT, 2, -3.0f);
@@ -2191,7 +2191,7 @@
             g_hero.camera_id = HERO_CAMERA_FOLLOW;
             g_hero.item_select_blocked = 1;
             g_hero.item_use_locked = 1;
-            clear_u64_value(&g_hero.motion.velocity);
+            clear_vector(&g_hero.motion.velocity);
             if (play_anim)
                 set_hero_animation(HERO_ANIM_FALL, 0, -1.0f);
             break;

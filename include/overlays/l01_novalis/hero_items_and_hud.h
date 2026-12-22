@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern void HeroL01_UpdateStateTransitions(void);
+extern void l01_hero_update_transitions(void);
 
 #endif /* OVERLAYS_L01_NOVALIS_HERO_ITEMS_AND_HUD_H */

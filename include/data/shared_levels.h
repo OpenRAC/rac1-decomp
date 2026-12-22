@@ -10,15 +10,15 @@ extern char cheat_scale_manipulator[];
 extern char cheat_scale_manipulator_giant_clank[];
 extern char clank_cheat_scale_manipulator[];
 extern char coll_hit_moby_record[];
-extern int dialogue_entry_ids[];
-extern int dialogue_entry_level_starts[];
+extern int level_point_mobys[];
+extern int level_point_starts[];
 extern int level_camera_present_flags[];
 extern int glove_of_doom_ring[];
 extern char hero_scale_manipulator[];
 extern int level_item_ids[];
 extern unsigned char level_point_light_data[];
 extern unsigned char *part_type23_textures;
-extern char player_camera_matrix[];
+extern char level_camera_matrix[];
 extern int session_moby_killed[];
 
 #endif /* DATA_SHARED_LEVELS_H */

@@ -1,5 +1,5 @@
 /* The Plasmabot (MOBY_CLASS_PLASMABOT_28) of Oltanis and Quartu, its hatch and the pieces it leaves. After it: helpers
-   of the bolt thief of Oltanis and Kalebo III (its update is in the files of those levels) and its mine; the electric
+   of the MineBot of Oltanis and Kalebo III (its update is in the files of those levels) and its mine; the electric
    beam across a way (vendor_beam.c draws it); and the moby that keeps the plasma beams of a level. Starts at
    0x002B2A28. */
 #include "common.h"
@@ -19,7 +19,7 @@
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/moby_path_and_manipulators.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "game/render/vuchain.h"
@@ -31,6 +31,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/gs_packet.h"
 #include "structs/moby_anim.h"
 #include "structs/hit_message.h"
@@ -65,7 +66,7 @@ typedef struct PlasmabotVars {
     Knockback knockback; /* 0x60 */
     ColorFade color_fade; /* 0xC0 */
     TargetLock lock; /* 0xD0 */
-    Manip head; /* 0x120: it turns to the target; 2.5 times as big as the model has it */
+    Manip head; /* 0x120: it turns to the target; 2.5 times as big with the cheat for big heads */
     Manip gun; /* 0x160: and the arm with the gun, which sweeps */
     u8 pad_1A0[64];
     Vec4 jet; /* 0x1E0: the light of its jet. All five are places in the level */
@@ -141,7 +142,7 @@ enum PlasmabotAnim {
 #define DEBRIS_IS_THROWN 1
 
 extern char hero_globals_base[];
-extern int *l14_paths[];
+extern int *oltanis_paths[];
 extern int oltanis_game_mode MACRO_ADDR;
 extern char plasmabot_missing_intro_path_format[];
 extern char plasmabot_empty_intro_path_format[];
@@ -150,7 +151,7 @@ extern char plasmabot_empty_bound_path_format[];
 extern char plasmabot_missing_hatch_index_format[];
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
-extern u8 oltanis_collision_hit_point[];
+extern u8 oltanis_coll_hit_point[];
 extern int plasmabot_path_traversal_delay_frames SDATA(plasmabot_path_traversal_delay_frames);
 extern int l14_plasmabot_aim_sweep_duration_frames SDATA(l14_plasmabot_aim_sweep_duration_frames);
 extern float l14_plasmabot_aim_sweep_half_angle SDATA(l14_plasmabot_aim_sweep_half_angle);
@@ -165,7 +166,7 @@ void plasmabot_start_path(char *moby);
 extern int truncate_float_to_s32(float);
 
 void deactivate_plasmabot(char *moby);
-extern float ProbeGroundHeight_v(float, void *, int) __asm__("func_00214358");
+extern float probe_ground_height_v(float, void *, int) __asm__("func_00214358");
 
 int request_plasmabot_hatch_open(int i);
 extern int check_listed_plasmabots_not_starting_path_traversal(unsigned char *);
@@ -248,7 +249,7 @@ void plasmabot_update(Moby *m) {
                     DeleteMoby(m);
                     return;
                 }
-                if (*l14_paths[data->path] == 0) {
+                if (*oltanis_paths[data->path] == 0) {
                     STUB_printf(plasmabot_empty_intro_path_format, (short)m->save_id);
                     DeleteMoby(m);
                     return;
@@ -259,7 +260,7 @@ void plasmabot_update(Moby *m) {
                 DeleteMoby(m);
                 return;
             }
-            if (*l14_paths[data->sight_path] == 0) {
+            if (*oltanis_paths[data->sight_path] == 0) {
                 STUB_printf(plasmabot_empty_bound_path_format, (short)m->save_id);
                 DeleteMoby(m);
                 return;
@@ -274,7 +275,7 @@ void plasmabot_update(Moby *m) {
             }
             plasmabot_start_path(m);
             if (data->path != -1) {
-                qcopy(&m->pos, &((LevelPath *)l14_paths[data->path])->points[0]);
+                qcopy(&m->pos, &((LevelPath *)oltanis_paths[data->path])->points[0]);
             }
             data->info.weight = 1;
             data->info.wrench_sound = 0;
@@ -304,7 +305,7 @@ void plasmabot_update(Moby *m) {
                 m->state = PLASMABOT_IN_HATCH;
                 return;
             }
-            m->pos.z = ProbeGroundHeight_v(0.5f, &m->pos, 0);
+            m->pos.z = probe_ground_height_v(0.5f, &m->pos, 0);
             if (data->path == -1) {
                 m->state = PLASMABOT_STANDS;
             } else {
@@ -326,7 +327,7 @@ void plasmabot_update(Moby *m) {
             activate_plasmabot(m);
             m->state = PLASMABOT_JUMPS_OUT;
             MobySetAnimation(m, PLASMABOT_ANIM_JUMP_OUT, 0);
-            path = (LevelPath *)l14_paths[data->path];
+            path = (LevelPath *)oltanis_paths[data->path];
             m->rot.z = fast_atan2(path->points[1].x - path->points[0].x, path->points[1].y - path->points[0].y);
             data->gun_yaw = 0.0f;
             data->path_direction = 1.0f;
@@ -351,7 +352,7 @@ void plasmabot_update(Moby *m) {
             }
             break;
         case PLASMABOT_GOES_IN: {
-            LevelPath *path = (LevelPath *)l14_paths[data->path];
+            LevelPath *path = (LevelPath *)oltanis_paths[data->path];
             Spring(&m->pos.x, &data->velocity[0], path->points[0].x, 0.01f, 0.2f, 0.0f);
             Spring(&m->pos.y, &data->velocity[1], path->points[0].y, 0.01f, 0.2f, 0.0f);
             if ((m->anim_flags & MOBY_ANIM_LOOPED) && m->seq == m->next_seq) {
@@ -427,7 +428,7 @@ void plasmabot_update(Moby *m) {
                     int last = data->path_point - 1;
                     LevelPath *path;
                     data->path_point = last;
-                    path = (LevelPath *)l14_paths[data->path];
+                    path = (LevelPath *)oltanis_paths[data->path];
                     data->path_dist = path->points[last].w;
                 }
                 data->path_direction = -1.0f;
@@ -507,7 +508,7 @@ void plasmabot_update(Moby *m) {
             hit_info.source_class = (unsigned short)m->oclass;
             hit_info.kind = HIT_KIND_WRENCH;
             if (coll_line(place[3], beam_end, 0, m, &hit_info) != 0) {
-                qcopy(beam_end, oltanis_collision_hit_point);
+                qcopy(beam_end, oltanis_coll_hit_point);
             }
             set_beam_origin_transform_and_endpoint(m, place, beam_end);
             if (FastDecTimer(&data->sweep_timer) != 0) {
@@ -584,8 +585,10 @@ extern f32 plasmabot_beam_bone_z_offset_gp SDATA(plasmabot_beam_bone_z_offset_gp
 extern void draw_plasmabot_glow_quad_r(struct Moby *) __asm__("func_L14_002B4C70");
 extern void draw_plasmabot_effect_quads_r(struct Moby *) __asm__("func_L14_002B3B78");
 extern void AddDrawCallback_r(void (*)(struct Moby *), struct Moby *) __asm__("func_001F49B0");
-extern void Moby_GetJointWorldPos_r(struct Moby *, s32, void *) __asm__("func_L00_00250800");
-extern void MobyTransformScaledVertex_r(struct Moby *, s32, void *) __asm__("func_0020DAF8");
+#define add_draw_callback_before_mobys_r AddDrawCallback_r /* see draw_lists.h */
+#define add_late_draw_callback_r AddDrawCallback_r
+extern void moby_point_position_r(struct Moby *, s32, void *) __asm__("func_L00_00250800");
+extern void get_moby_joint_matrix_in_level_r(struct Moby *, s32, void *) __asm__("func_0020DAF8");
 
 /* The jet of the Plasmabot at its joint 1, and where its lights are; draw_plasmabot_effect_quads draws them.
    BUG (assumed): the three flames of the jet follow FLICKER_AT_PVARS_E0. That is lock.rot of a Plasmabot; its jet is at
@@ -606,8 +609,8 @@ void update_plasmabot_visual_effects(struct Moby *m) {
     f32 step;
 
     data = (PlasmabotVars *)m->pvars;
-    AddDrawCallback_r(draw_plasmabot_glow_quad_r, m);
-    Moby_GetJointWorldPos_r(m, 1, &pos);
+    add_draw_callback_before_mobys_r(draw_plasmabot_glow_quad_r, m);
+    moby_point_position_r(m, 1, &pos);
     FastVecSub(&dir, &pos, &oltanis_camera_pos_r);
     vec_scale_to_length(&dir, &dir, -0.5f);
     FastVecAdd(&data->jet, &pos, &dir);
@@ -633,11 +636,11 @@ void update_plasmabot_visual_effects(struct Moby *m) {
         fade->color = 0x7F7F7F;
         fade->inv_life = step;
     }
-    Moby_GetJointWorldPos_r(m, 6, &data->red_light);
-    MobyTransformScaledVertex_r(m, 7, mat);
+    moby_point_position_r(m, 6, &data->red_light);
+    get_moby_joint_matrix_in_level_r(m, 7, mat);
     FastVecScale(&dx, &mat[0], plasmabot_nozzle_bone_x_offset_gp);
     FastVecAdd(&data->green_light, &mat[3], &dx);
-    MobyTransformScaledVertex_r(m, 2, mat);
+    get_moby_joint_matrix_in_level_r(m, 2, mat);
     FastVecScale(&dx, &mat[0], plasmabot_beam_bone_x_offset_gp);
     FastVecScale(&dy, &mat[1], plasmabot_beam_endpoint_bone_y_offset_gp);
     FastVecScale(&dz, &mat[2], plasmabot_beam_bone_z_offset_gp);
@@ -646,13 +649,13 @@ void update_plasmabot_visual_effects(struct Moby *m) {
     FastVecAdd(&data->eyes[0], &data->eyes[0], &dz);
     FastVecScale(&dy, &dy, -2.0f);
     FastVecAdd(&data->eyes[1], &data->eyes[0], &dy);
-    AddDrawCallback_r(draw_plasmabot_effect_quads_r, m);
+    add_late_draw_callback_r(draw_plasmabot_effect_quads_r, m);
 }
 
 extern Vec4 plasmabot_effect_quad_corners[];
 extern f32 plasmabot_green_glow_camera_offset SDATA(plasmabot_green_glow_camera_offset);
-extern f32 plasmabot_red_glow_camera_offset SDATA(plasmabot_red_glow_camera_offset);
-extern f32 plasmabot_red_glow_size SDATA(plasmabot_red_glow_size);
+extern f32 plasmabot_blue_light_camera_offset SDATA(plasmabot_blue_light_camera_offset);
+extern f32 plasmabot_blue_light_size SDATA(plasmabot_blue_light_size);
 
 /* Turns `m` so that a picture at m[3] faces the camera */
 #define FACE_CAMERA()                             \
@@ -665,102 +668,102 @@ extern f32 plasmabot_red_glow_size SDATA(plasmabot_red_glow_size);
 /* Draws the five lights of a Plasmabot: white for the jet, one red, one green, and two blue ones. */
 void draw_plasmabot_effect_quads(Moby *moby) {
     PlasmabotVars *data = (PlasmabotVars *)moby->pvars;
-    CornerQuad pk;
+    CornerQuad quad;
     Vec4 m[4];
-    Vec4 w;
-    char *pp;
-    char *q;
-    char *r;
+    Vec4 to_camera;
+    char *eye_1;
+    char *green_light;
+    char *eye_0;
     int i;
     int j;
-    int a;
+    int alpha;
 
     qcopy(&m[3], &data->jet);
     m[3].f[3] = 1.0f;
     FACE_CAMERA();
-    pk.tex0 = GetEffectTex(EFFECT_GLOW);
-    pk.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
-    pk.tex1 = GS_TEX1_SMOOTH;
-    pk.clamp = GS_CLAMP_EDGE;
-    pk.color[3] = 0x80FFFFFF;
-    pk.color[2] = 0x80FFFFFF;
-    pk.color[1] = 0x80FFFFFF;
-    pk.color[0] = 0x80FFFFFF;
-    pk.uv[0][0] = 0.0f;
-    pk.uv[0][1] = 0.0f;
-    pk.uv[1][0] = 0.0f;
-    pk.uv[1][1] = 1.0f;
-    pk.uv[2][0] = 1.0f;
-    pk.uv[2][1] = 0.0f;
-    pk.uv[3][0] = 1.0f;
-    pk.uv[3][1] = 1.0f;
+    quad.tex0 = GetEffectTex(EFFECT_GLOW);
+    quad.alpha = GS_BLEND_ADD | GS_BLEND_FIXED(128);
+    quad.tex1 = GS_TEX1_SMOOTH;
+    quad.clamp = GS_CLAMP_EDGE;
+    quad.color[3] = 0x80FFFFFF;
+    quad.color[2] = 0x80FFFFFF;
+    quad.color[1] = 0x80FFFFFF;
+    quad.color[0] = 0x80FFFFFF;
+    quad.uv[0][0] = 0.0f;
+    quad.uv[0][1] = 0.0f;
+    quad.uv[1][0] = 0.0f;
+    quad.uv[1][1] = 1.0f;
+    quad.uv[2][0] = 1.0f;
+    quad.uv[2][1] = 0.0f;
+    quad.uv[3][0] = 1.0f;
+    quad.uv[3][1] = 1.0f;
     for (i = 0; i < 4; i++) {
-        FastVecScale(&pk.corner[i], &plasmabot_effect_quad_corners[i], 0.4f);
-        transform_vector(&pk.corner[i], &pk.corner[i], &m[0]);
+        FastVecScale(&quad.corner[i], &plasmabot_effect_quad_corners[i], 0.4f);
+        transform_vector(&quad.corner[i], &quad.corner[i], &m[0]);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 
     qcopy(&m[3], &data->red_light);
-    pp = (char *)&data->eyes[1];
+    eye_1 = (char *)&data->eyes[1];
     FastVecSub(&m[0], oltanis_camera_pos, &m[3]);
-    r = (char *)&data->eyes[0];
-    q = (char *)&data->green_light;
+    eye_0 = (char *)&data->eyes[0];
+    green_light = (char *)&data->green_light;
     vec_scale_to_length(&m[0], &m[0], 1.0f);
     FastVecCross(&m[1], &m[0], hero_gravity_dir);
     vec_scale_to_length(&m[1], &m[1], -1.0f);
     FastVecCross(&m[2], &m[1], &m[0]);
-    pk.color[3] = 0x202020FF;
-    pk.color[2] = 0x202020FF;
-    pk.color[1] = 0x202020FF;
-    pk.color[0] = 0x202020FF;
+    quad.color[3] = 0x202020FF;
+    quad.color[2] = 0x202020FF;
+    quad.color[1] = 0x202020FF;
+    quad.color[0] = 0x202020FF;
     for (j = 0; j < 4; j++) {
-        FastVecScale(&pk.corner[j], &plasmabot_effect_quad_corners[j], 0.2f);
-        transform_vector(&pk.corner[j], &pk.corner[j], &m[0]);
+        FastVecScale(&quad.corner[j], &plasmabot_effect_quad_corners[j], 0.2f);
+        transform_vector(&quad.corner[j], &quad.corner[j], &m[0]);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 
-    qcopy(&m[3], q);
+    qcopy(&m[3], green_light);
     FACE_CAMERA();
-    FastVecScale(&w, &m[0], plasmabot_green_glow_camera_offset);
-    FastVecAdd(&m[3], &m[3], &w);
-    pk.color[3] = 0x4020FF20;
-    pk.color[2] = 0x4020FF20;
-    pk.color[1] = 0x4020FF20;
-    pk.color[0] = 0x4020FF20;
-    a = 64;
+    FastVecScale(&to_camera, &m[0], plasmabot_green_glow_camera_offset);
+    FastVecAdd(&m[3], &m[3], &to_camera);
+    quad.color[3] = 0x4020FF20;
+    quad.color[2] = 0x4020FF20;
+    quad.color[1] = 0x4020FF20;
+    quad.color[0] = 0x4020FF20;
+    alpha = 64;
     for (j = 0; j < 4; j++) {
-        FastVecScale(&pk.corner[j], &plasmabot_effect_quad_corners[j], 0.2f);
-        transform_vector(&pk.corner[j], &pk.corner[j], &m[0]);
+        FastVecScale(&quad.corner[j], &plasmabot_effect_quad_corners[j], 0.2f);
+        transform_vector(&quad.corner[j], &quad.corner[j], &m[0]);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 
-    qcopy(&m[3], r);
+    qcopy(&m[3], eye_0);
     FACE_CAMERA();
-    FastVecScale(&w, &m[0], plasmabot_red_glow_camera_offset);
-    FastVecAdd(&m[3], &m[3], &w);
-    pk.color[3] = (a << 24) | 0xFF2020;
-    pk.color[2] = (a << 24) | 0xFF2020;
-    pk.color[1] = (a << 24) | 0xFF2020;
-    pk.color[0] = (a << 24) | 0xFF2020;
+    FastVecScale(&to_camera, &m[0], plasmabot_blue_light_camera_offset);
+    FastVecAdd(&m[3], &m[3], &to_camera);
+    quad.color[3] = (alpha << 24) | 0xFF2020;
+    quad.color[2] = (alpha << 24) | 0xFF2020;
+    quad.color[1] = (alpha << 24) | 0xFF2020;
+    quad.color[0] = (alpha << 24) | 0xFF2020;
     for (j = 0; j < 4; j++) {
-        FastVecScale(&pk.corner[j], &plasmabot_effect_quad_corners[j], plasmabot_red_glow_size);
-        transform_vector(&pk.corner[j], &pk.corner[j], &m[0]);
+        FastVecScale(&quad.corner[j], &plasmabot_effect_quad_corners[j], plasmabot_blue_light_size);
+        transform_vector(&quad.corner[j], &quad.corner[j], &m[0]);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 
-    qcopy(&m[3], pp);
+    qcopy(&m[3], eye_1);
     FACE_CAMERA();
-    FastVecScale(&w, &m[0], plasmabot_red_glow_camera_offset);
-    FastVecAdd(&m[3], &m[3], &w);
-    pk.color[3] = (a << 24) | 0xFF2020;
-    pk.color[2] = (a << 24) | 0xFF2020;
-    pk.color[1] = (a << 24) | 0xFF2020;
-    pk.color[0] = (a << 24) | 0xFF2020;
+    FastVecScale(&to_camera, &m[0], plasmabot_blue_light_camera_offset);
+    FastVecAdd(&m[3], &m[3], &to_camera);
+    quad.color[3] = (alpha << 24) | 0xFF2020;
+    quad.color[2] = (alpha << 24) | 0xFF2020;
+    quad.color[1] = (alpha << 24) | 0xFF2020;
+    quad.color[0] = (alpha << 24) | 0xFF2020;
     for (j = 0; j < 4; j++) {
-        FastVecScale(&pk.corner[j], &plasmabot_effect_quad_corners[j], plasmabot_red_glow_size);
-        transform_vector(&pk.corner[j], &pk.corner[j], &m[0]);
+        FastVecScale(&quad.corner[j], &plasmabot_effect_quad_corners[j], plasmabot_blue_light_size);
+        transform_vector(&quad.corner[j], &quad.corner[j], &m[0]);
     }
-    draw_world_quad(&pk, 0, 0);
+    draw_world_quad(&quad, 0, 0);
 }
 extern f32 plasmabot_target_range SDATA(plasmabot_target_range);
 
@@ -774,7 +777,7 @@ void update_plasmabot_target_range(struct Moby *m) {
     PlasmabotVars *data = (PlasmabotVars *)m->pvars;
 
     if (data->info.taunter != 0) {
-        data->alarm_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        data->alarm_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         data->info.taunter = 0;
     }
     fast_dec_timer_r(&data->alarm_timer);
@@ -790,7 +793,7 @@ extern float plasmabot_knockback_lift_factor SDATA(plasmabot_knockback_lift_fact
 
 extern int truncate_float_to_s32(float);
 
-#define NO_HARM_CLASS 880 /* its hits do nothing to a Plasmabot; what it is is not known */
+#define TURRET_SHOT_CLASS 880 /* of the machine-gun turret on Umbris; its hits do nothing to a Plasmabot */
 
 /* Takes the hits on a Plasmabot, except those of other Plasmabots. */
 void update_plasmabot_hits(char *moby) {
@@ -810,7 +813,7 @@ void update_plasmabot_hits(char *moby) {
     damage = 0.0f;
     hit = MobyGetHitMessage(m, HIT_HURTS_ENEMIES, 0);
     if (hit != 0 && hit->source != 0 &&
-        (((Moby *)hit->source)->oclass == m->oclass || ((Moby *)hit->source)->oclass == NO_HARM_CLASS)) {
+        (((Moby *)hit->source)->oclass == m->oclass || ((Moby *)hit->source)->oclass == TURRET_SHOT_CLASS)) {
         hit = 0;
     }
     response = ComputeHitResponse(m, hit, &d->info.health, 0, &hit_result, &damage, 0, 4);
@@ -885,14 +888,14 @@ void update_plasmabot_hits(char *moby) {
     StepColorFade(m, &d->color_fade);
 }
 extern char hero_globals_base[];
-extern int *l14_paths[];
+extern int *oltanis_paths[];
 extern int FindNearestEligibleMoby_v(char *, char *, float, int, int, int *, int) __asm__("func_L00_00260FB0");
 
 /* Looks for the target of a Plasmabot: in the place its sight_path goes around, within sight_range. The hero when
    there is none; lock.result says so. */
 void update_plasmabot_target(char *moby) {
     PlasmabotVars *data = (PlasmabotVars *)((Moby *)moby)->pvars;
-    LevelPath *place = (LevelPath *)l14_paths[data->sight_path];
+    LevelPath *place = (LevelPath *)oltanis_paths[data->sight_path];
     if (FindNearestEligibleMoby_v(moby, (char *)&data->lock, data->sight_range, 0, 0, place->points, place->count) !=
         LOCK_NONE) {
         if (data->sight_range < vec_distance_xy(&((Moby *)moby)->pos, &data->lock)) {
@@ -931,7 +934,7 @@ void plasmabot_start_path(char *moby) {
     d->velocity[0] = d->path_dist;
     if (d->path == -1)
         return;
-    path = (LevelPath *)l14_paths[d->path];
+    path = (LevelPath *)oltanis_paths[d->path];
     for (i = 0; i < path->count; i++) {
         path->points[i].w = fast_vec_dist(&path->points[i], &path->points[(i + 1) % path->count]);
     }
@@ -950,7 +953,7 @@ int follow_plasmabot_path(char *moby) {
     float from[4];
     float along[4];
     PlasmabotVars *data = (PlasmabotVars *)((Moby *)moby)->pvars;
-    int at_end = sample_path(l14_paths[data->path], goal, &data->path_point, &data->path_dist, 0,
+    int at_end = sample_path(oltanis_paths[data->path], goal, &data->path_point, &data->path_dist, 0,
                              plasmabot_path_speed * g_frame_time * data->path_direction);
     float yaw;
     float acceleration;
@@ -981,7 +984,7 @@ void plasmabot_glide(char *moby) {
 extern float SteerAngleWithVelocity_r2(float *, float, float *, float, float, float) __asm__("func_L00_0025CE58");
 
 /* Turns the gun of a Plasmabot to yaw `yaw`, at most GUN_REACH to a side, and with `aim_down` also up or down to
-   the feet of the target. Returns how far the gun still has to turn. */
+   1.5 above the feet of the target, seen from the place of the Plasmabot. Returns how far the gun still has to turn. */
 float update_plasmabot_aim_quaternion(char *moby, int aim_down, float yaw) {
     PlasmabotVars *d = (PlasmabotVars *)((Moby *)moby)->pvars;
     Moby *target = d->lock.moby;
@@ -1047,8 +1050,8 @@ extern short *oltanis_moby_groups[];
 #define NO_GROUP 255 /* Moby.group */
 extern char *oltanis_mobys MACRO_ADDR;
 
-/* After one Plasmabot of a group began to fire, all of them wait plasmabot_beam_cooldown_frames. The last one in a
-   group has the top bit of its number set. */
+/* When one Plasmabot of a group begins to raise its gun, all of them wait plasmabot_beam_cooldown_frames. The last one
+   in a group has the top bit of its number set. */
 void reset_listed_plasmabot_beam_cooldowns(int idx) {
     short *p;
     if (idx != -1) {
@@ -1175,7 +1178,7 @@ enum PlasmabotHatchState {
     HATCH_WAITS_FOR_RACE = 1,
     HATCH_OPENS_FOR_RACE = 2,
     HATCH_OPEN_FOR_RACE = 3,
-    HATCH_DONE = 4, /* after the race it stays shut for good */
+    HATCH_DONE = 4, /* after the pictures of the race it stays shut for good */
     HATCH_OPENS = 5, /* for a Plasmabot */
     HATCH_IS_OPEN = 6,
     HATCH_CLOSES = 7
@@ -1274,9 +1277,9 @@ typedef struct PlasmabotDebrisVars {
 #define DRAG(speed, drag) speed *= ((drag) - 1.0f) * frame_scale + 1.0f
 
 extern f32 g_frame_scale_sq MACRO_ADDR;
-extern float spinning_debris_drag_min_speed SDATA(spinning_debris_drag_min_speed);
-extern float spinning_debris_drag SDATA(spinning_debris_drag);
-extern float spinning_debris_gravity SDATA(spinning_debris_gravity);
+extern float plasmabot_debris_drag_min_speed SDATA(plasmabot_debris_drag_min_speed);
+extern float plasmabot_debris_drag SDATA(plasmabot_debris_drag);
+extern float plasmabot_debris_gravity SDATA(plasmabot_debris_gravity);
 
 extern float oltanis_zero_vector[] MACRO_ADDR;
 
@@ -1293,21 +1296,21 @@ void plasmabot_death_debris_update(Moby *moby) {
     DriftingGlowData *glow;
 
     if (random_integer_below(2) != 0) {
-        AddDrawCallback((void (*)(void))draw_spinning_debris, moby);
+        add_late_draw_callback((void (*)(void))draw_spinning_debris, moby);
     }
     FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
     speed = absolute_float(vars->velocity.f[0]);
-    if (spinning_debris_drag_min_speed * frame_scale < speed) {
-        DRAG(vars->velocity.f[0], spinning_debris_drag);
+    if (plasmabot_debris_drag_min_speed * frame_scale < speed) {
+        DRAG(vars->velocity.f[0], plasmabot_debris_drag);
     }
     speed = absolute_float(vars->velocity.f[1]);
-    if (spinning_debris_drag_min_speed * frame_scale < speed) {
-        DRAG(vars->velocity.f[1], spinning_debris_drag);
+    if (plasmabot_debris_drag_min_speed * frame_scale < speed) {
+        DRAG(vars->velocity.f[1], plasmabot_debris_drag);
     }
     if (vars->velocity.f[2] > 0.0f) {
-        DRAG(vars->velocity.f[2], spinning_debris_drag);
+        DRAG(vars->velocity.f[2], plasmabot_debris_drag);
     }
-    vars->velocity.f[2] -= spinning_debris_gravity * g_frame_scale_sq;
+    vars->velocity.f[2] -= plasmabot_debris_gravity * g_frame_scale_sq;
     moby->rot.x = FastAddRots(moby->rot.x, vars->spin[0]);
     moby->rot.y = FastAddRots(moby->rot.y, vars->spin[1]);
     moby->rot.z = FastAddRots(moby->rot.z, vars->spin[2]);
@@ -1395,14 +1398,14 @@ extern void spawn_explosion_r(struct Moby *, void *, void *, f32, f32, s32, s32,
                               s32, s32, s32) __asm__("func_L00_0025F4A8");
 extern void DeleteMoby_r(struct Moby *) __asm__("func_0020D678");
 
-extern LevelRail *race_paths MACRO_ADDR; /* the rails of the grind race */
+extern LevelRail *oltanis_rails MACRO_ADDR; /* the rails of the grind race */
 
 /* A burning piece (MOBY_CLASS_BURNING_DEBRIS) */
 typedef struct PathDebrisVars {
     struct Moby *owner; /* 0x00: it flies through that one */
     s32 timer; /* 0x04 */
     f32 path_speed; /* 0x08: per frame */
-    s32 path; /* 0x0C: number in race_paths */
+    s32 path; /* 0x0C: number in oltanis_rails */
     s32 path_point; /* 0x10 */
     f32 path_dist; /* 0x14: from that point */
     f32 offset_x; /* 0x18: how far it went this frame */
@@ -1413,12 +1416,12 @@ typedef struct PathDebrisVars {
     u8 pad2C[4];
     f32 velocity[3]; /* 0x30: per frame, of one that is thrown */
 } PathDebrisVars;
-extern f32 path_debris_gravity SDATA(path_debris_gravity);
-extern f32 path_debris_drag SDATA(path_debris_drag);
-extern f32 path_debris_drag_min_speed SDATA(path_debris_drag_min_speed);
+extern f32 burning_debris_gravity SDATA(burning_debris_gravity);
+extern f32 burning_debris_drag SDATA(burning_debris_drag);
+extern f32 burning_debris_drag_min_speed SDATA(burning_debris_drag_min_speed);
 
 /* On a path the piece slides along a rail of the grind race and explodes at the end of its time. Thrown, it flies,
-   turns and falls until it touches something.
+   turns and falls until it touches something or its time is over.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002b17d8.c, FUN_L14_002dfd10. */
 void burning_debris_update(struct Moby *moby) {
@@ -1430,7 +1433,7 @@ void burning_debris_update(struct Moby *moby) {
     f32 speed;
 
     if (moby->state == DEBRIS_ON_PATH) {
-        points = race_paths[data->path].spline;
+        points = oltanis_rails[data->path].spline;
         qcopy(&probe, &moby->pos);
         sample_path(points, &moby->pos, &data->path_point, &data->path_dist, 0, data->path_speed);
         FastVecSub(vec, &moby->pos, &probe);
@@ -1451,14 +1454,14 @@ void burning_debris_update(struct Moby *moby) {
     velocity = data->velocity;
     FastVecAdd(&moby->pos, &moby->pos, velocity);
     speed = absolute_float(data->velocity[0]);
-    if (path_debris_drag_min_speed * frame_scale < speed)
-        DRAG(data->velocity[0], path_debris_drag);
+    if (burning_debris_drag_min_speed * frame_scale < speed)
+        DRAG(data->velocity[0], burning_debris_drag);
     speed = absolute_float(data->velocity[1]);
-    if (path_debris_drag_min_speed * frame_scale < speed)
-        DRAG(data->velocity[1], path_debris_drag);
+    if (burning_debris_drag_min_speed * frame_scale < speed)
+        DRAG(data->velocity[1], burning_debris_drag);
     if (data->velocity[2] > 0.0f)
-        DRAG(data->velocity[2], path_debris_drag);
-    data->velocity[2] -= path_debris_gravity * g_frame_scale_sq;
+        DRAG(data->velocity[2], burning_debris_drag);
+    data->velocity[2] -= burning_debris_gravity * g_frame_scale_sq;
     moby->rot.x = FastAddRots(moby->rot.x, data->spin_x);
     moby->rot.y = FastAddRots(moby->rot.y, data->spin_y);
     moby->rot.z = FastAddRots(moby->rot.z, data->spin_z);
@@ -1481,10 +1484,10 @@ void burning_debris_update(struct Moby *moby) {
         spawn_burning_debris_trail_r(moby);
 }
 
-extern float path_debris_min_speed SDATA(path_debris_min_speed);
-extern float path_debris_max_speed SDATA(path_debris_max_speed);
-extern float path_debris_min_rise SDATA(path_debris_min_rise);
-extern float path_debris_max_rise SDATA(path_debris_max_rise);
+extern float burning_debris_min_speed SDATA(burning_debris_min_speed);
+extern float burning_debris_max_speed SDATA(burning_debris_max_speed);
+extern float burning_debris_min_rise SDATA(burning_debris_min_rise);
+extern float burning_debris_max_rise SDATA(burning_debris_max_rise);
 
 /* Throws a burning piece off `owner`. DEBRIS_ON_PATH: it slides along the rail of the racer `owner` at *scale per
    second. Other modes: it is thrown away from the hero, and `scale` is not used. */
@@ -1507,7 +1510,7 @@ unsigned char *spawn_burning_debris(char *owner, float *scale, int mode) {
             LevelRail *rails;
             int *fields = (int *)d;
             d->timer = scale_ticks(90);
-            rails = race_paths;
+            rails = oltanis_rails;
             d->path_speed = *scale * g_frame_time;
             index = *(int *)(((char *)((Moby *)owner)->pvars) + 0x60); /* the rail of the racer */
             fields[5] = 0; /* path_dist, path and path_point */
@@ -1522,12 +1525,12 @@ unsigned char *spawn_burning_debris(char *owner, float *scale, int mode) {
             vec[2] = 0.0f;
             vec_scale_to_length(
                 vec, vec,
-                random_float_between(path_debris_min_speed * frame_scale, path_debris_max_speed * frame_scale));
+                random_float_between(burning_debris_min_speed * frame_scale, burning_debris_max_speed * frame_scale));
             FastVecCross(vec + 4, hero_pos + 0x210, vec); /* KEPT: nothing uses it */
             angle = randf_sym(DEG(33), DEG(80));
             rotate_vector_around_axis(d->velocity, vec, hero_pos + 0x210, angle); /* 0x210: hero_gravity_dir */
             d->velocity[2] =
-                random_float_between(path_debris_min_rise * frame_scale, path_debris_max_rise * frame_scale);
+                random_float_between(burning_debris_min_rise * frame_scale, burning_debris_max_rise * frame_scale);
             d->spin_x = randf_sym(0.0f, DEG(0.5));
             d->spin_y = randf_sym(DEG(3), DEG(8));
             d->spin_z = randf_sym(0.0f, DEG(1));
@@ -1629,28 +1632,28 @@ void spawn_burning_debris_trail(Moby *m) {
     }
 }
 
-/* ---- Bolt thief of Oltanis and Kalebo III; its update is in the file of the level ---- */
+/* ---- MineBot of Oltanis and Kalebo III; its update is in the file of the level ---- */
 
-typedef struct BoltThiefVars {
+typedef struct MineBotVars {
     u8 pad_00[208];
     s32 path_point; /* 0xD0 */
     f32 path_dist; /* 0xD4: from that point */
-    s32 path; /* 0xD8: the way it goes when it is found */
-    s32 other_path; /* 0xDC: a second one, for one that has a mine */
+    s32 path; /* 0xD8: the way in, when the hero comes into its cuboid */
+    s32 other_path; /* 0xDC: the way out, for one that brings a mine */
     u8 pad_E0[4];
     f32 velocity[3]; /* 0xE4: per frame */
     f32 turn_velocity; /* 0xF0 */
     Moby *mine; /* 0xF4: what it carries, 0 when it let go */
     u8 pad_F8[4];
-    s32 mode; /* 0xFC: 1: it has no mine and no second path */
-} BoltThiefVars;
+    s32 mode; /* 0xFC: 1: it comes without a mine, and stays */
+} MineBotVars;
 
-/* Puts the thief at the start of its path, and works out how long each piece of its paths is. */
+/* Puts the MineBot at the start of its path, and works out how long each piece of its paths is. */
 void minebot_start_path(Moby *moby) {
-    BoltThiefVars *data = (BoltThiefVars *)moby->pvars;
+    MineBotVars *data = (MineBotVars *)moby->pvars;
     LevelPath *p;
     int i;
-    p = (LevelPath *)l14_paths[data->path];
+    p = (LevelPath *)oltanis_paths[data->path];
     for (i = 0; i < p->count - 1; i++) {
         p->points[i].w = fast_vec_dist(&p->points[i], &p->points[i + 1]);
     }
@@ -1660,36 +1663,38 @@ void minebot_start_path(Moby *moby) {
     moby->rot.z = fast_atan2(p->points[1].x - p->points[0].x, p->points[1].y - p->points[0].y);
     data->turn_velocity = data->velocity[0] = data->velocity[1] = data->velocity[2] = 0.0f;
     if (data->mode != 1) {
-        p = (LevelPath *)l14_paths[data->other_path];
+        p = (LevelPath *)oltanis_paths[data->other_path];
         for (i = 0; i < p->count - 1; i++) {
             p->points[i].w = fast_vec_dist(&p->points[i], &p->points[i + 1]);
         }
     }
 }
-extern float linked_moby_offset_x SDATA(linked_moby_offset_x);
-extern float linked_moby_offset_y SDATA(linked_moby_offset_y);
+extern float minebot_mine_forward SDATA(minebot_mine_forward);
+extern float minebot_mine_up SDATA(minebot_mine_up);
 
-/* Holds the mine that the thief carries at its place in front of it. */
+/* Holds the mine that the MineBot carries at its place: a little in front of it and above it, along its own
+   axes. */
 void minebot_carry_mine(Moby *moby) {
-    BoltThiefVars *data = (BoltThiefVars *)moby->pvars;
+    MineBotVars *data = (MineBotVars *)moby->pvars;
     float offset[4];
     if (data->mine != 0) {
         Vec4f *pos;
-        vec_scale_to_length(offset, &moby->rot_row0, linked_moby_offset_x);
+        vec_scale_to_length(offset, &moby->rot_row0, minebot_mine_forward);
         FastVecAdd(&data->mine->pos, &moby->pos, offset);
-        vec_scale_to_length(offset, &moby->rot_row2, linked_moby_offset_y);
+        vec_scale_to_length(offset, &moby->rot_row2, minebot_mine_up);
         pos = &data->mine->pos;
         FastVecAdd(pos, pos, offset);
     }
 }
 extern float oltanis_zero_vector[] MACRO_ADDR;
-extern float offset_particles_first_offset_x SDATA(offset_particles_first_offset_x);
-extern float offset_particles_first_offset_y SDATA(offset_particles_first_offset_y);
-extern float offset_particles_second_offset_x SDATA(offset_particles_second_offset_x);
-extern float offset_particles_second_offset_y SDATA(offset_particles_second_offset_y);
-extern int offset_particles_color SDATA(offset_particles_color);
+extern float minebot_jet_first_offset_forward SDATA(minebot_jet_first_offset_forward);
+extern float minebot_jet_first_offset_up SDATA(minebot_jet_first_offset_up);
+extern float minebot_jet_second_offset_forward SDATA(minebot_jet_second_offset_forward);
+extern float minebot_jet_second_offset_up SDATA(minebot_jet_second_offset_up);
+extern int minebot_jet_color SDATA(minebot_jet_color);
 
-/* The lights of the jet of the thief: a cloud at one place under it and three white lights at another.
+/* The lights of the jet of the MineBot, behind it and above its place: an orange cloud at one point and three white
+   lights at another.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002b17d8.c, FUN_L14_002feca8. */
 void spawn_minebot_jet(Moby *m) {
@@ -1700,16 +1705,16 @@ void spawn_minebot_jet(Moby *m) {
     int spin;
     int life;
     float size;
-    FastVecScale(off, &m->rot_row0, offset_particles_first_offset_x);
+    FastVecScale(off, &m->rot_row0, minebot_jet_first_offset_forward);
     FastVecAdd(pos, &m->pos, off);
-    FastVecScale(off, &m->rot_row2, offset_particles_first_offset_y);
+    FastVecScale(off, &m->rot_row2, minebot_jet_first_offset_up);
     FastVecAdd(pos, pos, off);
     for (i = 0; i < 2; i++) {
         Particle *part;
         DriftingGlowData *glow;
         spin = random_integer_below(16);
         part = spawn_drifting_glow_particle(pos, 0.2f, 1.0f, 0.9f, random_integer_below(2) == 0 ? spin : -spin,
-                                            oltanis_zero_vector, 100000.0f, offset_particles_color);
+                                            oltanis_zero_vector, 100000.0f, minebot_jet_color);
         if (part) {
             glow = (DriftingGlowData *)part->data;
             part->timer = scale_ticks(12);
@@ -1718,9 +1723,9 @@ void spawn_minebot_jet(Moby *m) {
             glow->max_timer = part->timer;
         }
     }
-    FastVecScale(off, &m->rot_row0, offset_particles_second_offset_x);
+    FastVecScale(off, &m->rot_row0, minebot_jet_second_offset_forward);
     FastVecAdd(pos, &m->pos, off);
-    FastVecScale(off, &m->rot_row2, offset_particles_second_offset_y);
+    FastVecScale(off, &m->rot_row2, minebot_jet_second_offset_up);
     FastVecAdd(pos, pos, off);
     spin = 16;
     life = scale_ticks(2);
@@ -1745,9 +1750,9 @@ void spawn_minebot_jet(Moby *m) {
 extern struct Hero g_hero;
 extern s32 g_current_level_index MACRO_ADDR;
 extern f32 g_frame_scale_sq MACRO_ADDR;
-/* The mine of the bolt thief, MOBY_CLASS_MINE_933; some are placed in the level without a thief. */
+/* The mine of the MineBot, MOBY_CLASS_MINE_933; some are placed in the level without a MineBot. */
 typedef struct FloatMineVars {
-    struct Moby *thief; /* 0x00: who carries it, or 0 */
+    struct Moby *minebot; /* 0x00: who carries it, or 0 */
     f32 rest_z; /* 0x04: the height it stays at, -1 when not known yet */
     f32 z_speed; /* 0x08 */
     f32 phase; /* 0x0C: of its light, an angle */
@@ -1756,17 +1761,17 @@ typedef struct FloatMineVars {
 
 enum FloatMineState {
     MINE_CARRIED = 0, /* or it starts */
-    MINE_WAITS = 1, /* bolt_thief_update sets it when the thief lets go (let_minebot_mine_go) */
+    MINE_WAITS = 1, /* minebot_update_l14 sets it when the MineBot lets go (let_minebot_mine_go) */
     MINE_IS_GONE = 2 /* it exploded and comes back when nobody sees its place */
 };
 
 #define MINE_HEIGHT 0.7f /* over the ground */
 #define MINE_LOOKS_FOR (HIT_HURTS_ENEMIES & ~0x100000)
 
-/* A bound to tell the mines of the level from those that a thief brought (assumed): only the first come back. */
-extern char *floating_mine_respawn_address_limit MACRO_ADDR;
+/* A bound to tell the mines of the level from those that a MineBot brought (assumed): only the first come back. */
+extern char *oltanis_mobys_end MACRO_ADDR;
 extern float floating_mine_glow_phase_step_gp SDATA(floating_mine_glow_phase_step_gp);
-extern float ProbeGroundHeight_v(float, void *, int) __asm__("func_00214358");
+extern float probe_ground_height_v(float, void *, int) __asm__("func_00214358");
 extern void Spring_r(float *, float *, float, float, float, float) __asm__("func_L00_0025C918");
 extern HitMessage *MobyGetHitMessage_r(struct Moby *, int, int) __asm__("func_L00_0025B478");
 
@@ -1776,7 +1781,7 @@ extern int ComputeHitResponse_r(struct Moby *, HitMessage *, MobyTargetInfo *, i
 extern int FastBSphereCheck_r(float *, float) __asm__("func_L00_00200290");
 
 /* The mine turns, glows, and explodes on a hit or when the hero touches it; then it hurts the hero too. On Kalebo III
-   it floats, and one that a thief brought goes away when the hero is not on a rail.
+   it floats, and one that a MineBot brought goes away when the hero is not on a rail.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002b17d8.c, FUN_L14_002ff640. */
 void minebot_mine_update(struct Moby *moby) {
@@ -1795,23 +1800,23 @@ void minebot_mine_update(struct Moby *moby) {
     switch (moby->state) {
         case MINE_CARRIED:
             vars->rest_z = -1.0f;
-            if (vars->thief == 0) {
-                moby->pos.z = ProbeGroundHeight_v(0.5f, &moby->pos, 0) + MINE_HEIGHT;
+            if (vars->minebot == 0) {
+                moby->pos.z = probe_ground_height_v(0.5f, &moby->pos, 0) + MINE_HEIGHT;
                 vars->spin[0] = random_float_between(DEG(0.6), DEG(1.2));
                 vars->spin[1] = random_float_between(DEG(0.4), DEG(0.8));
                 vars->spin[2] = random_float_between(DEG(0.2), DEG(0.4));
                 moby->state = MINE_WAITS;
-            } else if ((s8)vars->thief->state < 0) {
+            } else if ((s8)vars->minebot->state < 0) {
                 moby->state = MINE_WAITS;
             }
             break;
         case MINE_WAITS: {
             if (g_current_level_index == LEVEL_KALEBO3) {
                 if (vars->rest_z < 0.0f)
-                    vars->rest_z = ProbeGroundHeight_v(0.5f, &moby->pos, 0) + MINE_HEIGHT;
+                    vars->rest_z = probe_ground_height_v(0.5f, &moby->pos, 0) + MINE_HEIGHT;
                 Spring_r(&moby->pos.z, &vars->z_speed, vars->rest_z, g_frame_scale_sq * 0.03f, g_frame_scale_sq * 0.3f,
                          0.0f);
-                if ((char *)moby > floating_mine_respawn_address_limit && g_hero.state.control_mode != HERO_MODE_GRIND)
+                if ((char *)moby > oltanis_mobys_end && g_hero.state.control_mode != HERO_MODE_GRIND)
                     goto remove;
             }
             hit = MobyGetHitMessage_r(moby, MINE_LOOKS_FOR, 0);
@@ -1824,7 +1829,7 @@ void minebot_mine_update(struct Moby *moby) {
             ComputeHitResponse_r(moby, hit, &scratch.info, 0, &hit_result, 0, 0, 4);
             if ((hit_result >= HIT_RESULT_HIT && hit != 0 && ((Moby *)hit->source)->oclass != MOBY_CLASS_PATH_MINE) ||
                 g_hero.coll_hit_moby == (u8 *)moby) {
-                clear_u64_value(vel);
+                clear_vector(vel);
                 Moby_PlaySound(0, 0, moby);
                 if (g_hero.coll_hit_moby == (u8 *)moby)
                     spawn_explosion(moby, vel, &moby->pos, 3.0f, 1.0f, 10, 20, 60, 3.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f, 1,
@@ -1832,7 +1837,7 @@ void minebot_mine_update(struct Moby *moby) {
                 else
                     spawn_explosion(moby, vel, &moby->pos, 0.0f, 0.0f, 10, 20, 60, 3.0f, 5.0f, 9.0f, 1.0f, -1, 15.0f, 1,
                                     1, -1, 0);
-                if ((char *)moby < floating_mine_respawn_address_limit) {
+                if ((char *)moby < oltanis_mobys_end) {
                     moby->state = MINE_IS_GONE;
                     moby->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                     moby->hit_slot = MOBY_NO_HIT;
@@ -1867,12 +1872,12 @@ void minebot_mine_update(struct Moby *moby) {
     moby->rot.z = FastAddRots(moby->rot.z, vars->spin[2]);
 }
 
-/* Makes the mine that the thief `owner` carries. */
+/* Makes the mine that the MineBot `owner` carries. */
 unsigned char *spawn_minebot_mine(Moby *owner, char *pos) {
     Moby *m = CreateMoby(MOBY_CLASS_MINE_933);
     if (m != 0) {
         FloatMineVars *d = (FloatMineVars *)m->pvars;
-        d->thief = owner;
+        d->minebot = owner;
         d->z_speed = 0.0f;
         d->phase = 0.0f;
         d->rest_z = -1.0f;
@@ -1889,7 +1894,7 @@ unsigned char *spawn_minebot_mine(Moby *owner, char *pos) {
     }
     return m;
 }
-/* The thief lets go of its mine, so that it falls or waits: MINE_WAITS. */
+/* The MineBot lets go of its mine, so that it falls or waits: MINE_WAITS. */
 void let_minebot_mine_go(Moby *moby) {
     moby->state = MINE_WAITS;
 }
@@ -1907,9 +1912,9 @@ enum ElectricBeamState {
 extern short l14_electric_beam_update_disabled;
 extern short electric_beam_damage_disabled_gp;
 extern short l14_electric_beam_pending_pulse_count;
-extern short vendor_beam_anim_disabled;
-extern short vendor_beam_fade_end_ticks_s __asm__("D_L14_00162198");
-extern short vendor_beam_draw_disabled;
+extern short electric_beam_anim_disabled;
+extern short electric_beam_fade_end_ticks_s __asm__("D_L14_00162198");
+extern short electric_beam_draw_disabled;
 extern LevelCuboid *l14_cuboids_t __asm__("D_L14_001601AC") MACRO_ADDR;
 
 extern void start_electric_beam_pulse(char *);
@@ -1979,14 +1984,14 @@ void electric_beam_update(Moby *m) {
         }
     }
     if (vars->pulse != 0) {
-        if (*(int *)&vendor_beam_anim_disabled == 0) {
+        if (*(int *)&electric_beam_anim_disabled == 0) {
             update_electric_beam_animation(m);
         }
-        if (*(int *)&vendor_beam_fade_end_ticks_s < vars->pulse) {
-            if (*(int *)&vendor_beam_draw_disabled != 0) {
+        if (*(int *)&electric_beam_fade_end_ticks_s < vars->pulse) {
+            if (*(int *)&electric_beam_draw_disabled != 0) {
                 return;
             }
-            AddDrawCallback(draw_electric_beam, m);
+            add_late_draw_callback(draw_electric_beam, m);
         }
     }
 }
@@ -1998,11 +2003,11 @@ extern int electric_beam_min_pulse_duration_frames_gp SDATA(electric_beam_min_pu
 extern int electric_beam_max_pulse_duration_frames_gp SDATA(electric_beam_max_pulse_duration_frames_gp);
 extern float electric_beam_displacement_radius_gp SDATA(electric_beam_displacement_radius_gp);
 extern float electric_beam_max_point_speed_gp SDATA(electric_beam_max_point_speed_gp);
-extern int electric_beam_spark_initial_word_gp SDATA(electric_beam_spark_initial_word_gp);
-extern int electric_beam_spark_second_word_gp SDATA(electric_beam_spark_second_word_gp);
-extern float electric_beam_spark_step_w_gp SDATA(electric_beam_spark_step_w_gp);
-extern int vendor_beam_spark_tex_a SDATA(vendor_beam_spark_tex_a);
-extern int electric_beam_branch_end_spark_color_gp SDATA(electric_beam_branch_end_spark_color_gp);
+extern int electric_beam_spark_start_color_gp SDATA(electric_beam_spark_start_color_gp);
+extern int electric_beam_spark_end_color_gp SDATA(electric_beam_spark_end_color_gp);
+extern float electric_beam_spark_size SDATA(electric_beam_spark_size);
+extern int electric_beam_spark_tex_a SDATA(electric_beam_spark_tex_a);
+extern int electric_beam_spark_tex_b SDATA(electric_beam_spark_tex_b);
 
 void start_electric_beam_pulse(char *m);
 #define BEAM_STILL 3 /* so many points at each end start on the line; the third is moved by the one after it */
@@ -2043,8 +2048,8 @@ void start_electric_beam_pulse(char *moby) {
         y_offset = y_offset / last;
         y_offset = (0.5f - y_offset) * length;
         if (i < BEAM_STILL || i > BEAM_POINTS - 1 - BEAM_STILL) {
-            clear_u64_value(&path[i]);
-            clear_u64_value(&path_steps[i]);
+            clear_vector(&path[i]);
+            clear_vector(&path_steps[i]);
         } else {
             random_vector(&path[i], 0.0f, electric_beam_displacement_radius_gp);
             random_vector(&path_steps[i], 0.0f, electric_beam_max_point_speed_gp * g_frame_time);
@@ -2094,30 +2099,28 @@ void start_electric_beam_pulse(char *moby) {
             Vec4 *p = &beam->point[l];
             transform_vector(&work, p, matrix);
             qcopy(&delta, &p[BEAM_POINTS]); /* its velocity */
-            delta.f[3] = electric_beam_spark_step_w_gp;
-            texture = random_integer_below(2) ? vendor_beam_spark_tex_a : electric_beam_branch_end_spark_color_gp;
+            delta.f[3] = electric_beam_spark_size;
+            texture = random_integer_below(2) ? electric_beam_spark_tex_a : electric_beam_spark_tex_b;
             life = scale_ticks(random_integer_below(10) + 20);
-            PartType02Spawn(&work, &delta, &delta, electric_beam_spark_initial_word_gp,
-                            electric_beam_spark_second_word_gp, l >> 1, 15, life, texture);
+            PartType02Spawn(&work, &delta, &delta, electric_beam_spark_start_color_gp, electric_beam_spark_end_color_gp,
+                            l >> 1, 15, life, texture);
         }
         for (k = 0; k < 2; k++) {
             int life, unused_texture;
             transform_vector(&work, &beam->branch[3][k], matrix);
             qcopy(&delta, &beam->branch_velocity[3][k]);
-            delta.f[3] = electric_beam_spark_step_w_gp;
+            delta.f[3] = electric_beam_spark_size;
             /* KEPT: this draw of a number is not used */
-            unused_texture =
-                random_integer_below(2) ? vendor_beam_spark_tex_a : electric_beam_branch_end_spark_color_gp;
+            unused_texture = random_integer_below(2) ? electric_beam_spark_tex_a : electric_beam_spark_tex_b;
             life = scale_ticks(random_integer_below(10) + 20);
-            PartType02Spawn(&work, &delta, &delta, electric_beam_spark_initial_word_gp,
-                            electric_beam_spark_second_word_gp, beam->branch_at[k] >> 1, 15, life,
-                            electric_beam_branch_end_spark_color_gp);
+            PartType02Spawn(&work, &delta, &delta, electric_beam_spark_start_color_gp, electric_beam_spark_end_color_gp,
+                            beam->branch_at[k] >> 1, 15, life, electric_beam_spark_tex_b);
         }
     }
 }
 
 extern int electric_beam_color_transition_countdown_gp SDATA(electric_beam_color_transition_countdown_gp);
-extern int vendor_beam_fade_end_ticks SDATA(vendor_beam_fade_end_ticks);
+extern int electric_beam_fade_end_ticks SDATA(electric_beam_fade_end_ticks);
 extern int electric_beam_transition_color_gp SDATA(electric_beam_transition_color_gp);
 extern int electric_beam_initial_color_gp SDATA(electric_beam_initial_color_gp);
 extern int electric_beam_final_color_gp SDATA(electric_beam_final_color_gp);
@@ -2150,9 +2153,9 @@ void update_electric_beam_animation(char *moby) {
             float part = IntToFloat(left - electric_beam_color_transition_countdown_gp) /
                          IntToFloat(d->full_pulse - electric_beam_color_transition_countdown_gp);
             d->color = FastTweenColor(electric_beam_transition_color_gp, electric_beam_initial_color_gp, part);
-        } else if (vendor_beam_fade_end_ticks < left) {
-            float part = IntToFloat(left - vendor_beam_fade_end_ticks) /
-                         IntToFloat(electric_beam_color_transition_countdown_gp - vendor_beam_fade_end_ticks);
+        } else if (electric_beam_fade_end_ticks < left) {
+            float part = IntToFloat(left - electric_beam_fade_end_ticks) /
+                         IntToFloat(electric_beam_color_transition_countdown_gp - electric_beam_fade_end_ticks);
             d->color = FastTweenColor(electric_beam_final_color_gp, electric_beam_transition_color_gp, part);
         } else {
             d->color = 0;
@@ -2161,12 +2164,12 @@ void update_electric_beam_animation(char *moby) {
 }
 extern char hero_pos[];
 extern LevelCuboid *l14_cuboids_r __asm__("D_L14_001601AC") MACRO_ADDR;
-extern u8 oltanis_collision_hit_point_r[] __asm__("D_L14_00174660");
+extern u8 oltanis_coll_hit_point_r[] __asm__("D_L14_00174660");
 
 extern int coll_line_r(void *, void *, int, void *, void *) __asm__("func_L00_001EFFF0");
 
 /* Hurts what stands in the beam: four lines, damage_radius from its middle to four sides. A hit pushes away from the
-   beam. The beam ends at the first wall on each side of the middle; those two places are looked for once.
+   beam. The beam ends at the first wall on each side of the middle; each side is looked at until a wall is found.
    Adapted from Lombyte's project (GPL-3.0) for PAL: overlays/shared/gameplay/vendor/003015d0.c, FUN_L14_00302538. */
 void apply_electric_beam_damage(char *moby) {
     struct Moby *m = (struct Moby *)moby;
@@ -2181,7 +2184,7 @@ void apply_electric_beam_damage(char *moby) {
     hit.damage = 1.0f;
     hit.has_push = 1;
     hit.source = m;
-    clear_u64_value(&hit);
+    clear_vector(&hit);
     hit.push.f[2] = 1.0f;
     hit.strength = 1;
     hit.push.f[3] = HIT_PUSH_MARK;
@@ -2203,7 +2206,7 @@ void apply_electric_beam_damage(char *moby) {
     if (d->trace_up) {
         FastVecAdd(&end_a, &base, &l14_cuboids_r[d->cuboid].axis[1]);
         if (coll_line_r(&base, &end_a, 0, m, 0)) {
-            FastVecSub(&from, oltanis_collision_hit_point_r, &base);
+            FastVecSub(&from, oltanis_coll_hit_point_r, &base);
             len = FastVecLength(&from);
             FastVecScale(&from, &from, len * 0.98f / len);
             FastVecAdd(&d->end[0], &base, &from);
@@ -2215,7 +2218,7 @@ void apply_electric_beam_damage(char *moby) {
     if (d->trace_down) {
         FastVecSub(&end_b, &base, &l14_cuboids_r[d->cuboid].axis[1]);
         if (coll_line_r(&base, &end_b, 0, m, 0)) {
-            FastVecSub(&from, oltanis_collision_hit_point_r, &base);
+            FastVecSub(&from, oltanis_coll_hit_point_r, &base);
             len = FastVecLength(&from);
             FastVecScale(&from, &from, len * 0.98f / len);
             FastVecAdd(&d->end[1], &base, &from);
@@ -2255,8 +2258,9 @@ enum BeamSlotState {
     SLOT_WAS_DRAWN = 4 /* when that is not called again by the next frame, the beam ends */
 };
 
-/* The moby that keeps the three plasma beams of Oltanis: it draws those that fire, and frees the ones that stopped or
-   whose owner is gone. beam_slot_controller_update does the same in another level. */
+/* The moby that keeps the three plasma beams of Oltanis (Quartu has the class too): it draws those that fire, and frees
+   the ones that stopped or whose owner is gone. beam_slot_controller_update does the same on the first Veldin, but does
+   not look whether the owner is gone. */
 void beam_slots_update(Moby *m) {
     int i;
     int j;
@@ -2290,7 +2294,7 @@ void beam_slots_update(Moby *m) {
                 }
             }
             if (drawn != 0) {
-                AddDrawCallback(draw_active_beam_slots, m);
+                add_late_draw_callback(draw_active_beam_slots, m);
             }
             break;
     }

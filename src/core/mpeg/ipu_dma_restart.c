@@ -14,13 +14,13 @@
  */
 
 /* The MPEG_CB_STOP_DMA callback of the decoder. */
-void mpeg_stop_ipu_dma(struct sceMpeg *mp) {
-    sce_ipu_stop_dma(&mp->sys->ipu_dma_state);
+void mpeg_stop_ipu_dma(struct sceMpeg *mpeg) {
+    sce_ipu_stop_dma(&mpeg->sys->ipu_dma_state);
 }
 
 /* The MPEG_CB_RESTART_DMA callback of the decoder. */
-void mpeg_restart_ipu_dma(struct sceMpeg *mp) {
-    sce_ipu_restart_dma(&mp->sys->ipu_dma_state);
+void mpeg_restart_ipu_dma(struct sceMpeg *mpeg) {
+    sce_ipu_restart_dma(&mpeg->sys->ipu_dma_state);
 }
 
 INCLUDE_ASM("asm/nonmatchings/core_text", func_0012CC8C);

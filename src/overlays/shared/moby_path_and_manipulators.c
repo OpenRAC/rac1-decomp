@@ -32,6 +32,7 @@
 #include "core/libc/sprintf.h"
 #include "overlays/shared/particle_type_registry.h"
 #include "overlays/shared/effect_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/hud.h"
 #include "enums/hud_icon.h"
 #include "enums/cheat.h"
@@ -95,7 +96,7 @@ void spawn_randomized_bolt_drop(Moby *moby, int least, int most, int flags, int 
     fives = 0;
     twenties = 0;
     fifties = 0;
-    clear_u64_value(moby_vel);
+    clear_vector(moby_vel);
     if (!(flags & DROP_NOT_COUNTED)) {
         if (moby->mission != MISSION_NONE &&
             (unsigned)(*(unsigned short *)&moby->oclass - CRATE_CLASS_FIRST) >= CRATE_CLASSES) {
@@ -415,10 +416,10 @@ s32 line_crosses_path(s32 path_index, Vec4 *start, Vec4 *end) {
     FastVecSub(&direction, end, start);
     direction.i[2] = 0;
     vec_scale_to_length(&direction, &direction, 1.0f / FastVecLength(&direction));
-    clear_u64_value(&across);
+    clear_vector(&across);
     across.f[0] = direction.f[1];
     across.f[1] = -direction.f[0];
-    clear_u64_value(&up);
+    clear_vector(&up);
     path = &level_paths[path_index];
     up.f[2] = 1.0f;
     FastVecSub(&first, &(*path)->points[0], start);
@@ -460,10 +461,10 @@ int find_path_crossing(int path_index, void *start, void *end, void *crossing) {
     FastVecSub(direction, end, start);
     direction[2] = 0;
     vec_scale_to_length(direction, direction, 1.0f / FastVecLength(direction));
-    clear_u64_value(across);
+    clear_vector(across);
     across[0] = direction[1];
     across[1] = -direction[0];
-    clear_u64_value(up);
+    clear_vector(up);
     up[2] = 1.0f;
     best = 1.0f;
     FastVecSub(first, (char *)level_paths[path_index] + 16, start);
@@ -712,7 +713,7 @@ void add_moby_trail_copy(struct MobyTrail *trail, int alpha, int delay) {
             Moby *copy = CreateMoby(trail->source->oclass);
             if (copy != 0) {
                 copy->draw_dist = trail->source->draw_dist;
-                copy->spawn_frame = trail->source->spawn_frame;
+                copy->light = trail->source->light;
                 copy->visible = 1;
                 copy->flags = MOBY_NO_UPDATE | 0x808;
                 copy->update_dist = 0;
@@ -805,7 +806,7 @@ LINKER_REMNANT("asm/overlays", func_L00_00263938);
 
 /* ---- Turning a joint, bobbing ---- */
 
-extern float SpringAngle_v(char *, char *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
+extern float spring_angle_v(char *, char *, float, float, float, float, int) __asm__("func_L00_0025CCF0");
 
 /* One frame of a JointTurn (structs/joint_turn.h): turns `joint` of a moby towards the goal with a spring, and scales
    it. The goal and the scale are for this frame only; without a new goal the joint goes back, and the manipulator comes
@@ -829,9 +830,9 @@ void update_joint_turn(int moby, JointTurn *turn, int joint, float stiffness, fl
             DetachManipulator(moby, turn);
         return;
     }
-    SpringAngle_v((char *)turn->rot, (char *)turn->velocity, turn->roll, stiffness, damping, 0.0f, 0);
-    SpringAngle_v((char *)&turn->rot[1], (char *)&turn->velocity[1], turn->pitch, stiffness, damping, 0.0f, 0);
-    SpringAngle_v((char *)&turn->rot[2], (char *)&turn->velocity[2], turn->yaw, stiffness, damping, 0.0f, 0);
+    spring_angle_v((char *)turn->rot, (char *)turn->velocity, turn->roll, stiffness, damping, 0.0f, 0);
+    spring_angle_v((char *)&turn->rot[1], (char *)&turn->velocity[1], turn->pitch, stiffness, damping, 0.0f, 0);
+    spring_angle_v((char *)&turn->rot[2], (char *)&turn->velocity[2], turn->yaw, stiffness, damping, 0.0f, 0);
     if (!turn->manipulator.attached)
         AttachManipulator(moby, joint, turn);
     build_quaternion_from_axis_rotations(&turn->manipulator.quat, &turn->rot[0]);
@@ -839,7 +840,7 @@ void update_joint_turn(int moby, JointTurn *turn, int joint, float stiffness, fl
     turn->manipulator.scale.f[0] = scale;
     turn->manipulator.scale.f[1] = scale;
     turn->manipulator.scale.f[2] = scale;
-    clear_u64_value(&turn->roll);
+    clear_vector(&turn->roll);
     turn->scale = 1.0f;
 }
 
@@ -893,7 +894,7 @@ LINKER_REMNANT("asm/overlays", func_L00_00264130);
 /* ---- Auto-aim and the height map ---- */
 
 extern struct Moby *updated_mobys MACRO_ADDR;
-extern u8 g_debug_camera_r[] __asm__("D_L00_00166EC0"); /* where the camera is */
+extern u8 level_camera_pos_r[] __asm__("D_L00_00166EC0"); /* where the camera is */
 
 void BuildSphericalOffset_v(Vec4 *, float, float, float) __asm__("func_00215C00");
 
@@ -962,7 +963,7 @@ struct Moby *select_auto_aim_target_moby(void *shooter, Vec4 *pos_in, Vec4 *dir_
             if (radius < dist)
                 angle -= half_width;
         }
-        if (angle < max_angle && !coll_line_v(g_debug_camera_r, &target, COLL_NO_SHAPES | COLL_MOVES, shooter, 0)) {
+        if (angle < max_angle && !coll_line_v(level_camera_pos_r, &target, COLL_NO_SHAPES | COLL_MOVES, shooter, 0)) {
             best = m;
             best_dist = dist;
             *pitch = -to_pitch;
@@ -995,7 +996,7 @@ float ground_height_at(V *place_in) {
 /* ---- Particles ---- */
 
 extern CameraSystem gCameraLvl;
-extern V collision_hit_point;
+extern V level_coll_hit_point;
 
 /* A drop of rain splashes on the ground at a place: the height map says about where that is, and a line down finds it.
    Not when it is more than 5 above the camera. The splash is clearer the further away it is. BUG: from 60 units on its
@@ -1014,16 +1015,16 @@ void spawn_rain_splash(V *place) {
         to = from;
         to.f[2] = to.f[2] - (map_step + map_step);
         if (coll_line(&from, &to, COLL_NO_SHAPES | COLL_BOTH_SIDES, 0, 0)) {
-            FastVecSub(&from_camera, &collision_hit_point, &camera->pos);
-            spawn_ground_splash_particle((char *)&collision_hit_point,
+            FastVecSub(&from_camera, &level_coll_hit_point, &camera->pos);
+            spawn_ground_splash_particle((char *)&level_coll_hit_point,
                                          (unsigned char)(int)(vector_length_xy(&from_camera) / 60.0f * 191.0f + 64.0f));
         }
     }
 }
 typedef int u128 __attribute__((mode(TI)));
 
-extern float g_debug_camera[]; /* where the camera is */
-extern float offset_effect_quad_corners[]; /* four, with y and z of 1 or -1 (assumed) */
+extern float level_camera_pos[]; /* where the camera is */
+extern float camera_glow_corners[]; /* four, with y and z of 1 or -1 (assumed) */
 
 /* Draws a round glow that faces the camera, `nearer` in front of a place so that what is there does not hide it. */
 void draw_glow_facing_camera(float *place_in, int color, float size, float nearer) {
@@ -1051,7 +1052,7 @@ void draw_glow_facing_camera(float *place_in, int color, float size, float neare
     quad.uv[3][0] = one;
     quad.uv[3][1] = one;
     qcopy(place, place_in);
-    FastVecSub(to_camera, g_debug_camera, place);
+    FastVecSub(to_camera, level_camera_pos, place);
     vec_scale_to_length(to_camera, to_camera, one);
     FastVecCross(side, to_camera, up);
     vec_scale_to_length(side, side, one);
@@ -1062,7 +1063,7 @@ void draw_glow_facing_camera(float *place_in, int color, float size, float neare
     quad.color[2] = color;
     quad.color[1] = color;
     quad.color[0] = color;
-    from = offset_effect_quad_corners;
+    from = camera_glow_corners;
     corner = quad.corner[0];
     for (i = 3; i >= 0; i--) {
         FastVecScale(corner, from, size);
@@ -1180,7 +1181,8 @@ void reset_joint_turn_scale(JointTurn *turn) {
 }
 LINKER_REMNANT("asm/overlays", func_L00_00264BD8);
 
-extern void *PartType23Spawn_c(void *, int, void *, float, float, float, float, int) __asm__("func_L00_0026DEA0");
+extern void *spawn_drifting_glow_particle_c(void *, int, void *, float, float, float, float,
+                                            int) __asm__("func_L00_0026DEA0");
 
 /* The flame of an engine for a frame: two orange lights at one place that stay half a second, and three white ones at
    another that stay a tenth. Both fly with `vel`.
@@ -1191,8 +1193,8 @@ void spawn_engine_flame(void *orange_pos, void *white_pos, void *vel, float oran
     int i, j, spin;
     for (i = 0; i < 2; i++) {
         int random = random_integer_below(16);
-        part = PartType23Spawn_c(orange_pos, random_integer_below(2) == 0 ? random : -random, vel, 0.1f, 1.0f, 0.9f,
-                                 orange_size, 0x7F204080);
+        part = spawn_drifting_glow_particle_c(orange_pos, random_integer_below(2) == 0 ? random : -random, vel, 0.1f,
+                                              1.0f, 0.9f, orange_size, 0x7F204080);
         if (part) {
             data = (DriftingGlowData *)part->data;
             part->timer = scale_ticks(30);
@@ -1204,7 +1206,7 @@ void spawn_engine_flame(void *orange_pos, void *white_pos, void *vel, float oran
     }
     spin = 16;
     for (j = 0; j < 3; j++) {
-        part = PartType23Spawn_c(white_pos, spin, vel, 0.05f, 1.0f, 0.97f, white_size, 0x7FFFFFFF);
+        part = spawn_drifting_glow_particle_c(white_pos, spin, vel, 0.05f, 1.0f, 0.97f, white_size, 0x7FFFFFFF);
         spin = -spin;
         if (part) {
             data = (DriftingGlowData *)part->data;
@@ -1221,23 +1223,23 @@ void spawn_engine_flame(void *orange_pos, void *white_pos, void *vel, float oran
 /* ---- Messages ---- */
 
 extern int banner_frames_left MACRO_ADDR; /* frames that the message still shows */
-extern char l00_dialogue_message_text_buffer[];
+extern char level_banner_text[];
 
 /* Shows a text of the game (enums/text_id.h) as a message on the screen, for so many frames; -1 is three seconds. */
 void queue_dialogue_message(int text, int frames) {
     if (frames == -1) {
         frames = scale_ticks(180);
     }
-    libc_strcpy(l00_dialogue_message_text_buffer, msg_string(text));
+    libc_strcpy(level_banner_text, msg_string(text));
     banner_frames_left = frames;
 }
-extern char l00_dialogue_message_text_buffer[] NOT_SDA;
+extern char level_banner_text[] NOT_SDA;
 
 /* As queue_dialogue_message, with a text that has a place for a number or another text in it. */
 void queue_formatted_dialogue_message(int text, int value, int frames) {
     if (frames == -1)
         frames = scale_ticks(180);
-    sprintf(l00_dialogue_message_text_buffer, msg_string(text), value);
+    sprintf(level_banner_text, msg_string(text), value);
     banner_frames_left = frames;
 }
 
@@ -1288,7 +1290,7 @@ void spawn_moby_break_fragments(char *moby, int first_class, int count, int firs
         found = get_random_points_in_moby(moby, small_count, points, (void *)65535, 1000.0f);
         if (found) {
             for (i = 0; i < small_count && i < found; i++) {
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[0] = random_angle_radians();
                 rot[1] = random_angle_radians();
                 rot[2] = random_angle_radians();
@@ -1318,7 +1320,7 @@ void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int lif
         m->visible = 1;
         m->flags |= MOBY_OWN_MATRIX;
         vars = (BreakPieceVars *)m->pvars;
-        *(long *)&m->spawn_frame = *(long *)&((Moby *)source)->spawn_frame;
+        *(long *)&m->light = *(long *)&((Moby *)source)->light;
         m->state = MOBY_RUNS;
         qcopy(&m->pos, pos);
         euler_rotation_basis(&m->rot_row0, rot);
@@ -1326,7 +1328,7 @@ void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int lif
         m->draw_dist = 128;
         m->collision = 0;
         if (life == 0)
-            vars->life = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(60.0f, 120.0f)));
+            vars->life = truncate_float_to_s32(scale_frames(random_float_between(60.0f, 120.0f)));
         else
             vars->life = life;
         vars->flags = flags;
@@ -1369,8 +1371,8 @@ void *SpawnBreakFragment(char *source, int class, float *pos, void *rot, int lif
 
 /* ---- Timed help messages ---- */
 
-extern int timed_hud_frames_left MACRO_ADDR; /* 0: it stays until something takes it away */
-extern int timed_hud_visible MACRO_ADDR; /* the text that shows, 0 none */
+extern int help_message_frames_left MACRO_ADDR; /* 0: it stays until something takes it away */
+extern int shown_help_message MACRO_ADDR; /* the text that shows, 0 none */
 /* KEPT: ints, read through `short` so that they come from $gp. */
 extern short timed_hud_handle; /* the id of its HUD element, -1 none */
 extern short timed_hud_visibility_gate; /* 0: help messages do not show (assumed) */
@@ -1380,18 +1382,18 @@ extern short timed_hud_visibility_gate; /* 0: help messages do not show (assumed
 /* One frame of the help message at the edge of the screen, as "press triangle to talk": counts its time down, and shows
    it as long as there is one. help_message_removal.c takes it away. */
 void update_timed_help_message(void) {
-    if (timed_hud_frames_left != 0) {
-        timed_hud_frames_left = timed_hud_frames_left - 1;
-        if (timed_hud_frames_left == 0) {
-            timed_hud_visible = 0;
+    if (help_message_frames_left != 0) {
+        help_message_frames_left = help_message_frames_left - 1;
+        if (help_message_frames_left == 0) {
+            shown_help_message = 0;
         }
     }
-    if (timed_hud_visible == 0 || TIMED_HUD_VISIBILITY_GATE == 0) {
+    if (shown_help_message == 0 || TIMED_HUD_VISIBILITY_GATE == 0) {
         TIMED_HUD_HANDLE = -1;
     } else if (TIMED_HUD_HANDLE == -1) {
         /* KEPT: init_hud_counter_short, as a place after another function. */
         TIMED_HUD_HANDLE = show_hud_element(HUD_SLOT_TEXT, 0, (void *)((char *)draw_morphoray_hud_meter + 832),
-                                            call_through_wrapper, draw_text_hud, 0, 0);
+                                            update_text_hud, draw_text_hud, 0, 0);
     } else {
         hud_keep_visible(TIMED_HUD_HANDLE, 10);
     }

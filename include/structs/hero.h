@@ -89,7 +89,7 @@ enum HeroJoint {
 
 /* A manipulator record eased by update_hero_easing_record: it moves rot and pos toward
    their targets, then rebuilds quat, scale3 and translation (the part
-   attach_manipulator, FUN_0020cb10, hands to the moby) from them. */
+   AttachManipulator hands to the moby) from them. */
 struct HeroEase {
     u8 joint; /* 0x00 */
     u8 attached; /* 0x01: attached to its moby (attach_manipulator / detach_manipulator) */
@@ -162,11 +162,11 @@ struct HeroItemSlot {
     s32 dust_frames; /* 0x38: frames left */
     s16 dust_count; /* 0x3C: puffs a frame at each foot */
     u16 dust_flags; /* 0x3E: 1 flies the way the hero faces, 0x80 off */
-    s32 locked_on; /* 0x40: items[6]: aim lock (func_L00_002B33E8) */
+    s32 locked_on; /* 0x40: items[6]: aim lock (devastator_update) */
     u8 pad_44[4];
     struct Moby
-        *lock_target; /* 0x48: items[6]: the moby the weapons lock on to while locked_on is set (func_L00_002B33E8) */
-    f32 lock_yaw; /* 0x4C: items[6]: aim yaw (func_L00_002CDAB8) */
+        *lock_target; /* 0x48: items[6]: the moby the weapons lock on to while locked_on is set (devastator_update) */
+    f32 lock_yaw; /* 0x4C: items[6]: aim yaw (ryno_update) */
 };
 
 /*
@@ -540,7 +540,7 @@ struct Hero {
     f32 surface_z; /* 0x69C: the water surface, followed with a spring */
     s32 surface_z_vel; /* 0x6A0 */
     struct Moby *freeze_moby; /* 0x6A4 */
-    f32 bob_phase; /* 0x6A8: an angle; the hero goes up and down while sinking and on the hoverboard */
+    f32 bob_phase; /* 0x6A8: an angle; the hero goes up and down in freezing water and on the hoverboard */
     f32 bob_offset; /* 0x6AC: how far up they are now */
     f32 rock_phase_a; /* 0x6B0 */
     f32 rock_phase_b; /* 0x6B4 */
@@ -785,7 +785,7 @@ struct Hero {
     u8 pad_1618[8];
     struct Moby *clank_pack_moby; /* 0x1620: Clank's own pack, when you play as Clank */
     struct Moby *antenna_moby; /* 0x1624: glow of Clank's antenna, when you play as Clank */
-    f32 glow_phase; /* 0x1628: phase of the hero moby's colour pulse (func_L00_002086C8) */
+    f32 glow_phase; /* 0x1628: phase of the hero moby's colour pulse (update_hero_and_equipped_item_glows) */
     f32 antenna_glow_size; /* 0x162C */
     s32 vehicle_hp; /* 0x1630: health of Giant Clank, 200 at the start */
     s16 vehicle_hud_element; /* 0x1634: the HUD element with the health of giant Clank, -1 none */
@@ -812,7 +812,7 @@ struct Hero {
     f32 draw_queue_f0[8]; /* 0x1E70: size/param0 */
     f32 draw_queue_f1[8]; /* 0x1E90: size/param1 */
     s16 draw_queue_count; /* 0x1EB0: queued quad count */
-    s16 glow_draw_queued; /* 0x1EB2: once flag for queueing FUN_L00_00207d40 */
+    s16 glow_draw_queued; /* 0x1EB2: 1: draw_hero_glow_quads is asked for in this frame */
     u8 pad_1EB4[12];
     MobyWalk bot_walk; /* 0x1EC0: of the Doom Bot that gets its turn */
     MobyHop bot_hop; /* 0x1F10 */
@@ -839,7 +839,7 @@ struct Hero {
     struct HeroState state; /* 0x2084 */
     u8 vehicle_mode; /* 0x20A4: HERO_AS_*: who the player is */
     u8 hide_hero; /* 0x20A5: also hides the items */
-    u8 force_slot0_item8; /* 0x20A6: forces slot 0 to item 8 */
+    u8 force_wrench; /* 0x20A6: takes the Wrench in hand (hero_switch_item) */
     u8 item_select_blocked; /* 0x20A7: no item can be taken in hand */
     u8 item_anim_active; /* 0x20A8: an item is in use */
     u8 wading; /* 0x20A9: in water 0.25 to 0.85 deep */
@@ -849,8 +849,8 @@ struct Hero {
     u8 tilt_disabled; /* 0x20AD: the hero neither tilts nor moves by themselves */
     u8 hide_wrench; /* 0x20AE: hides the item in hand when it is the Wrench */
     u8 hide_item; /* 0x20AF: hides the item in hand */
-    u8 hydro_tank_full; /* 0x20B0: a 0/1 flag; read unsigned by func_L00_002E0E50 (Lombyte's project: s8) */
-    u8 fall_fade_pending; /* 0x20B1 */
+    u8 hydro_tank_full; /* 0x20B0: a 0/1 flag; read unsigned by hydrodisplacer_update (Lombyte's project: s8) */
+    u8 fall_fade_pending; /* 0x20B1: the screen is black and the level starts again, after any death */
     u8 quick_drops; /* 0x20B2: on a hoverboard: bolts fly to the hero at once (SetDeathBits) */
     u8 gravity_mode; /* 0x20B3: enum HeroGravityMode */
     u8 short_flames; /* 0x20B4: how often the Pyrocitor was only used for a moment; three times gives a help text */
@@ -873,7 +873,7 @@ struct Hero {
     struct HeroDelayedSound delayed_sounds[8]; /* 0x21D8 */
     union {
         struct {
-            s32 grind_voice; /* 0x2218: voice of sound slot 0, -1 = none (slots 0-7 run to 0x2234, FUN_L00_00206c08) */
+            s32 grind_voice; /* 0x2218: voice of sound slot 0, -1 = none (slots 0-7 run to 0x2234) */
             s32 wrench_voice; /* 0x221C: voice of sound slot 1: the wrench in the air */
             s32 voice_slot2; /* 0x2220 */
             s32 voice_slot3; /* 0x2224 */
@@ -926,7 +926,7 @@ struct Hero {
     f32 slot4_glow_phase; /* 0x22E8: of items[4].moby */
     f32 slot4_glow_phase2; /* 0x22EC: of items[4].moby2 */
     f32 slot5_glow_phase; /* 0x22F0: of items[5].moby, and the turn of its joint */
-    s32 color_fade_active; /* 0x22F4: the hero turns to tint_color */
+    s32 color_fade_active; /* 0x22F4: tint_color gets darker each frame, down to black */
     s32 tint_color; /* 0x22F8 */
     s16 antenna_flash_timer; /* 0x22FC: frames left of the flash of Clank's antenna */
     s16 antenna_flash_kind; /* 0x22FE: its colour: 1 to 4 */

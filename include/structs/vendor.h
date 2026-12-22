@@ -140,7 +140,7 @@ typedef struct VendorItemInfo {
     s32 text_id; /* 0x10 */
 } VendorItemInfo;
 
-/* How the vendor holds an item (vendor_item_slot1_placement on the screen, vendor_item_slot3_placement as a
+/* How the vendor holds an item (vendor_item_screen_placement on the screen, vendor_item_hologram_placement as a
    hologram). */
 typedef struct VendorItemPlace {
     Vec4 center; /* 0x00: the item turns around this point */
@@ -148,7 +148,7 @@ typedef struct VendorItemPlace {
     Vec4 offset; /* 0x20: w: up by this much above a price, and once more above a second price */
 } VendorItemPlace;
 
-/* The same for the ammo of an item (vendor_item_slot2_placement). */
+/* The same for the ammo of an item (vendor_ammo_hologram_placement). */
 typedef struct VendorAmmoPlace {
     Vec4 center;
     Vec4 rot; /* 0x10 */

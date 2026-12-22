@@ -33,6 +33,7 @@
 #include "game/audio/sound.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby_anim.h"
 #include "enums/hero_anim.h"
@@ -60,26 +61,26 @@ extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
 extern int g_current_level_index MACRO_ADDR;
-extern int level_frame_counter MACRO_ADDR;
-extern int veldin1_look_stat_timer SDATA(veldin1_look_stat_timer);
-extern int look_usage_stat_update_count SDATA(look_usage_stat_update_count);
-extern unsigned char *water_patches MACRO_ADDR;
-extern int water_patch_count MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
+extern int look_stat_timer SDATA(look_stat_timer);
+extern int look_stat_count SDATA(look_stat_count);
+extern unsigned char *level_pool_draw_tiles MACRO_ADDR;
+extern int level_pool_draw_count MACRO_ADDR;
 extern CameraSystem gCameraLvl;
 extern float camera_yaw;
 extern int *coll_sphere_moby_hits[];
 extern ItemDef item_defs[];
 extern struct HeroEase hero_joint_eases[];
-extern float veldin1_hero_spline_tilt[];
+extern float hero_lean_angles[];
 extern HeroAttack attack_records[];
 extern HeroSpeedStep hero_speed_steps[];
-extern float l00_swim_speed_scale_by_animation_frame[];
-extern float l00_ledge_shimmy_planar_speed_by_frame[];
-extern float l00_alt_ledge_shimmy_speed_by_frame[];
+extern float hero_swim_speed_by_frame[];
+extern float hero_ledge_shimmy_speeds[];
+extern float clank_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
-extern int Spline_AdvanceByDistance_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
+extern int sample_path_v(void *, void *, int *, float *, float, int) __asm__("func_L00_0025E860");
 
 /* Moves the hero this frame, in the way of the state they are in. */
 void hero_update_movement(void){

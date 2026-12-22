@@ -48,7 +48,7 @@ int vfprintf_sprint(FILE_nl *fp, struct __suio *uio) {
     return (err);
 }
 
-/* vfprintf and fflush return int here; the declarations above say void. */
+/* vfprintf is defined further down. fflush returns int; exit_fflush.h says void. */
 extern int vfprintf_f(FILE_nl *, const char *, void *) __asm__("func_001170A0");
 extern int libc_fflush_f(FILE_nl *) __asm__("func_00113968");
 
@@ -98,7 +98,7 @@ int vfprintf(FILE_nl *fp, const char *fmt0, void *ap) {
     return _vfprintf_r_int(fp->_data, fp, fmt0, ap);
 }
 
-extern struct _reent_nl *vfprintf_reent_117118[] __asm__("D_0012F86C") __attribute__((section(".data")));
+extern struct _reent_nl *_impure_ptr_d[] __asm__("D_0012F86C") __attribute__((section(".data")));
 extern s32 vfprintf_mb_cur_max[] __attribute__((section(".data")));
 extern const char vfprintf_blanks_pad[];
 extern const char vfprintf_zeroes_pad[];
@@ -165,7 +165,7 @@ s32 _vfprintf_r(struct _reent_nl *data, FILE_nl *fp, const char *fmt0, va_list a
     ret = 0;
     for (;;) {
         cp = fmt;
-        while ((n = libc_mbtowc_r(vfprintf_reent_117118[0], &wc, fmt, vfprintf_mb_cur_max[0], &state)) > 0) {
+        while ((n = libc_mbtowc_r(_impure_ptr_d[0], &wc, fmt, vfprintf_mb_cur_max[0], &state)) > 0) {
             fmt += n;
             if (wc == '%') {
                 fmt--;

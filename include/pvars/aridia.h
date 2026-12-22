@@ -19,8 +19,8 @@ enum SharkHunt {
    his vars: SandSharkVars.counter and SandSharkNestVars.counter say which moby he is. */
 typedef struct SkidVars {
     DialogState dialog; /* 0x00 */
-    JointTurn body; /* 0x40 */
-    JointTurn head; /* 0xC0 */
+    JointTurn head; /* 0x40 joint 0 */
+    JointTurn body; /* 0xC0 joint 1 */
     u8 pad_140[4];
     s32 checkpoint_cuboid; /* 0x144 no code reads it (assumed: as in SkidsAgentVars) */
     s32 hunt_cuboid; /* 0x148 */

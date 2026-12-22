@@ -6,7 +6,7 @@ int update_snagglebeast_chase_movement(Moby *m, SnagglebeastVars *vars, void *go
     int r = WALK_ARRIVED;
     LevelPath *path = UMBRIS_PATH(vars->chase_path);
     if (near < d) {
-        r = ClassifyTargetInCone(m, &vars->walk, next, &vars->move);
+        r = walk_moby_to_place(m, &vars->walk, next, &vars->move);
         if (r == WALK_BLOCKED) {
             int i = select_point_index_by_distance(mp, path, 0.0f);
             FastVecSub(v, &path->points[i], mp);

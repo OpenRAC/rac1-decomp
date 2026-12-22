@@ -41,7 +41,7 @@ typedef enum SaveGameBlockId {
     SAVE_BLOCK_CHEATS_UNLOCKED = 37, /* selector_available, a byte for each: the ones that the player may turn on */
     SAVE_BLOCK_TOTAL_PLAY_TIME = 1003, /* gameplay_event_frame_count, in frames */
     SAVE_BLOCK_TOTAL_DEATHS = 1005,
-    SAVE_BLOCK_HELP_LOG = 1010, /* active_message_records */
+    SAVE_BLOCK_HELP_LOG = 1010, /* help_history */
     SAVE_BLOCK_HELP_LOG_POS = 1011 /* how many there are */
 } SaveGameBlockId;
 

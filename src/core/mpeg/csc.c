@@ -23,23 +23,23 @@ extern void dispatch_mpeg_callback();
 
 /* _doCSC: converts MB_COUNT macroblocks to RGB at ADDRESS in one go; at most 1023 fit in the command. Runs the
    MPEG_CB_BACKGROUND callback while the IPU works, then waits for the end. */
-void do_csc(void *decoder, unsigned int address, int mb_count) {
-    struct MpegDecoder *p = (struct MpegDecoder *)((char *)decoder);
-    int r;
+void do_csc(void *decoder_arg, unsigned int address, int mb_count) {
+    struct MpegDecoder *decoder = (struct MpegDecoder *)((char *)decoder_arg);
+    int interrupts_were_on;
     int event[8];
 
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
-    r = disable_interrupts();
+    interrupts_were_on = disable_interrupts();
     HW_REG(DMA_FROM_IPU_ADDRESS) = address & 0x0FFFFFFF;
     HW_REG(DMA_FROM_IPU_COUNT) = (unsigned int)mb_count << 6;
     HW_REG(DMA_FROM_IPU_CONTROL) = 0x100;
-    if (r != 0) {
+    if (interrupts_were_on != 0) {
         enable_interrupts();
     }
-    send_ipu_command(decoder, mb_count | 0x70000000);
+    send_ipu_command(decoder_arg, mb_count | 0x70000000);
     event[0] = MPEG_CB_BACKGROUND;
-    dispatch_mpeg_callback((int)p->mpeg, event);
+    dispatch_mpeg_callback((int)decoder->mpeg, event);
     while (((HW_REG(DMA_FROM_IPU_CONTROL) >> 8) & 1) != 0) {
     }
     while (*(volatile int *)IPU_CONTROL < 0) {
@@ -63,13 +63,13 @@ typedef struct {
 
 /* _doCSC2: as do_csc for a larger picture: in pieces of 1023 macroblocks. The interrupt handler of the DMA from the IPU
    starts each next piece and counts in REC; this waits until all are done. */
-void do_csc2(void *decoder, unsigned int address, int mb_count) {
-    struct MpegDecoder *p = (struct MpegDecoder *)((char *)decoder);
+void do_csc2(void *decoder_arg, unsigned int address, int mb_count) {
+    struct MpegDecoder *decoder = (struct MpegDecoder *)((char *)decoder_arg);
     int event[8];
     CscRec rec;
     CscRec *rp;
-    int h;
-    int r;
+    int handler_id;
+    int interrupts_were_on;
 
     rec.total = mb_count / 0x3FF + 1;
     rec.size = mb_count;
@@ -79,10 +79,10 @@ void do_csc2(void *decoder, unsigned int address, int mb_count) {
     rp = &rec;
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
-    h = add_dmac_handler2_r(3, (void *)do_csc2_dma_handler, 0, rp);
+    handler_id = add_dmac_handler2_r(3, (void *)do_csc2_dma_handler, 0, rp);
     HW_REG(DMA_STATUS) = 8;
     enable_dmac_atomic(3);
-    r = disable_interrupts();
+    interrupts_were_on = disable_interrupts();
     {
         volatile unsigned int *madr = (volatile unsigned int *)DMA_FROM_IPU_ADDRESS;
         volatile unsigned int *qwc = (volatile unsigned int *)DMA_FROM_IPU_COUNT;
@@ -91,21 +91,21 @@ void do_csc2(void *decoder, unsigned int address, int mb_count) {
         *qwc = 0xFFC0;
         *chcr = 0x100;
     }
-    if (r != 0) {
+    if (interrupts_were_on != 0) {
         enable_interrupts();
     }
     HW_REG(IPU_COMMAND) = 0x700003FF;
     event[0] = MPEG_CB_BACKGROUND;
-    dispatch_mpeg_callback(p->mpeg, event);
+    dispatch_mpeg_callback(decoder->mpeg, event);
     while (rec.done < rec.total) {
     }
     if (rec.err != 0) {
-        _Error(p, csc_handler_error_msg);
+        _Error(decoder, csc_handler_error_msg);
     }
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
     disable_dmac_atomic(3);
-    remove_dmac_handler(3, h);
+    remove_dmac_handler(3, handler_id);
 }
 
 ASM_FUNC("asm/handwritten/core_text", func_0012A718);
@@ -116,69 +116,69 @@ extern void enable_dmac_atomic(int);
 extern void do_csc2(void *, unsigned int, int);
 extern void csc_store_ref_image_dma_handler();
 
-/* Converts the picture ARG1 to RGB with the IPU (CSC) and sends it to the output address, a strip of macroblocks at a
-   time. */
-void _csc_storeRefImage(void *decoder, int *image) {
-    struct MpegDecoder *p = (struct MpegDecoder *)((char *)decoder);
-    int ev[8];
-    int loc[4];
-    int n, small, r, addr;
+/* Converts the picture IMAGE to RGB with the IPU (CSC), into out_addr. The whole picture goes to the IPU by DMA, in
+   pieces of 0xFFFF quadwords when it is larger; do_csc or do_csc2 (0x400 macroblocks or more) takes what comes out. */
+void _csc_storeRefImage(void *decoder_arg, int *image) {
+    struct MpegDecoder *decoder = (struct MpegDecoder *)((char *)decoder_arg);
+    int event[8];
+    int to_ipu[4];
+    int mb_count, small, interrupts_were_on, addr;
     unsigned int mask;
-    void *h;
+    void *handler_id;
 
-    ev[0] = MPEG_CB_STOP_DMA;
-    n = image[3] * image[4];
-    dispatch_mpeg_callback_result(p->mpeg, ev);
+    event[0] = MPEG_CB_STOP_DMA;
+    mb_count = image[3] * image[4];
+    dispatch_mpeg_callback_result(decoder->mpeg, event);
     if ((HW_REG(IPU_CONTROL) & 0x4000) != 0) {
         HW_REG(IPU_CONTROL) = 0x40000000;
     }
-    small = n < 0x400;
+    small = mb_count < 0x400;
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
-    send_ipu_command(decoder, 0);
+    send_ipu_command(decoder_arg, 0);
     addr = image[0];
     while (*(volatile int *)IPU_CONTROL < 0) {
     }
     mask = 0x0FFFFFFF;
-    loc[1] = addr & mask;
-    loc[0] = n * 0x18;
-    if ((unsigned int)loc[0] > 0xFFFF) {
-        h = add_dmac_handler2(4, (void *)csc_store_ref_image_dma_handler, 0, &loc[0]);
+    to_ipu[1] = addr & mask;
+    to_ipu[0] = mb_count * 0x18;
+    if ((unsigned int)to_ipu[0] > 0xFFFF) {
+        handler_id = add_dmac_handler2(4, (void *)csc_store_ref_image_dma_handler, 0, &to_ipu[0]);
         HW_REG(DMA_STATUS) = 0x10;
         enable_dmac_atomic(4);
-        r = disable_interrupts();
-        HW_REG(DMA_TO_IPU_ADDRESS) = loc[1];
+        interrupts_were_on = disable_interrupts();
+        HW_REG(DMA_TO_IPU_ADDRESS) = to_ipu[1];
         HW_REG(DMA_TO_IPU_COUNT) = 0xFFFF;
         HW_REG(DMA_TO_IPU_CONTROL) = 0x101;
-        if (r != 0) {
+        if (interrupts_were_on != 0) {
             enable_interrupts();
         }
-        loc[1] = (loc[1] + 0xFFFF0) & mask;
-        loc[0] = loc[0] - 0xFFFF;
+        to_ipu[1] = (to_ipu[1] + 0xFFFF0) & mask;
+        to_ipu[0] = to_ipu[0] - 0xFFFF;
         if (small) {
-            do_csc(decoder, p->out_addr, n);
+            do_csc(decoder_arg, decoder->out_addr, mb_count);
         } else {
-            do_csc2(decoder, p->out_addr, n);
+            do_csc2(decoder_arg, decoder->out_addr, mb_count);
         }
         disable_dmac_atomic(4);
-        remove_dmac_handler(4, (int)h);
+        remove_dmac_handler(4, (int)handler_id);
     } else {
-        r = disable_interrupts();
+        interrupts_were_on = disable_interrupts();
         HW_REG(DMA_TO_IPU_ADDRESS) = image[0] & mask;
-        HW_REG(DMA_TO_IPU_COUNT) = loc[0];
+        HW_REG(DMA_TO_IPU_COUNT) = to_ipu[0];
         HW_REG(DMA_TO_IPU_CONTROL) = 0x101;
-        if (r != 0) {
+        if (interrupts_were_on != 0) {
             enable_interrupts();
         }
-        loc[0] = 0;
+        to_ipu[0] = 0;
         if (small) {
-            do_csc(decoder, p->out_addr, n);
+            do_csc(decoder_arg, decoder->out_addr, mb_count);
         } else {
-            do_csc2(decoder, p->out_addr, n);
+            do_csc2(decoder_arg, decoder->out_addr, mb_count);
         }
     }
-    ev[0] = MPEG_CB_RESTART_DMA;
-    dispatch_mpeg_callback_result(p->mpeg, ev);
+    event[0] = MPEG_CB_RESTART_DMA;
+    dispatch_mpeg_callback_result(decoder->mpeg, event);
 }
 
 extern long sysbit_flush(void *, int);
@@ -249,7 +249,7 @@ void sysbit_jump(void *bs, int n) {
     sysbit_flush(p, 0);
 }
 
-/* The address of bit ARG1 of the stream, wrapped around the ring buffer. */
+/* The address of bit BIT_OFFSET of the stream, wrapped around the ring buffer. */
 unsigned int sysbit_ptr(BitStream *bs, int bit_offset) {
     unsigned int v = (unsigned int)bs->start0 + (bit_offset >> 3);
     if (v >= (unsigned int)bs->end) {

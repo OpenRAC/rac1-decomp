@@ -3,8 +3,8 @@
 
 /* The steps of the memory card menu (mode_freeze_state). Each has a handler in menu_state_handlers. */
 enum CardMenuState {
-    CARD_MENU_READY = 1, /* there is a save of this game on the card */
-    CARD_MENU_REMOVED = 2, /* the card with the save of this game is gone */
+    CARD_MENU_READY = 1, /* the player has saved or loaded on this card */
+    CARD_MENU_REMOVED = 2, /* that card is gone */
     CARD_MENU_START = 3,
     CARD_MENU_CHECK_CARD = 4,
     CARD_MENU_UNFORMATTED = 5,

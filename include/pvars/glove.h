@@ -42,7 +42,7 @@ typedef struct MineGloveVars {
       get_ammo(-1)) ||                                                                                       \
      (g_hero.state.current == HERO_STATE_GLOVE_THROW && g_hero.state_timer == scale_ticks(16)))
 
-/* Where the throwing hand is, to the right of the hero, whatever its animation does. */
+/* Where the throwing hand is, in front of the hero and a little to the right, whatever its animation does. */
 #define GLOVE_HAND_POS(pos, hero, height)                                                                        \
     (pos)[0] = FastCos(FastAddRots(-0.361968011f, fast_atan2((hero).facing_x, (hero).facing_y))) * 0.859039009f; \
     (pos)[1] = FastSin(FastAddRots(-0.361968011f, fast_atan2((hero).facing_x, (hero).facing_y))) * 0.859039009f; \

@@ -42,22 +42,22 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                 animation_table =
                     (u8 *)screen->data.scene.buffer + ((AnimationTableHeader *)((u8 *)header + (k << 3)))->offset;
                 (*moby_class)->seqs[k + 1] = (struct AnimSeq *)animation_table;
-                relocate_asset_entry_pointers((char *)*moby_class, k + 1);
+                relocate_moby_sequence((char *)*moby_class, k + 1);
             }
             screen->data.scene.step = HELPER_TALKS;
             if (challenge_mode_count == 0) {
-                screen->data.scene.ratchet->state = HELPER_SAYS_1;
+                screen->data.scene.ratchet->state = HELPER_LOADS_1;
             } else {
-                screen->data.scene.ratchet->state = HELPER_SAYS_3;
+                screen->data.scene.ratchet->state = HELPER_LOADS_3;
             }
             screen->data.scene.ratchet->command = 0;
             break;
         case HELPER_TALKS:
             moby = screen->data.scene.ratchet;
             switch (moby->state) {
-                case HELPER_SAYS_1:
-                case HELPER_SAYS_2:
-                case HELPER_SAYS_3:
+                case HELPER_LOADS_1:
+                case HELPER_LOADS_2:
+                case HELPER_LOADS_3:
                     animation_index = moby->state >> 1;
                     if (moby->command == 0) {
                         queued_dialogue_id[0] = animation_index * 6 + 60005;
@@ -76,15 +76,15 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                     moby->state++;
                     MobyBlendAnimation(moby, animation_index + 1, 0, scale_game_frame_count(24));
                     break;
-                case HELPER_MOVES_1:
-                case HELPER_MOVES_2:
-                case HELPER_MOVES_3:
+                case HELPER_SAYS_1:
+                case HELPER_SAYS_2:
+                case HELPER_SAYS_3:
                     if (moby->command == 0 && moby->seq == moby->next_seq) {
                         continue_audio_stream_if_ready();
                         moby->command = 1;
                     }
                     if (moby->anim_flags & 2) {
-                        if (moby->state == HELPER_MOVES_1) {
+                        if (moby->state == HELPER_SAYS_1) {
                             moby->state = moby->state + 1;
                         } else {
                             moby->state = HELPER_WAITS;
@@ -103,9 +103,9 @@ s32 update_streamed_moby_animation(MenuScreen *screen) {
                         return 0;
                     }
                     if (challenge_mode_count == 0) {
-                        moby->state = HELPER_SAYS_1;
+                        moby->state = HELPER_LOADS_1;
                     } else {
-                        moby->state = HELPER_SAYS_3;
+                        moby->state = HELPER_LOADS_3;
                     }
                     moby->command = 0;
                     break;

@@ -35,15 +35,14 @@ typedef struct LensFlare {
 } LensFlare;
 extern u8 camera_position[];
 extern ScreenExtent g_screen_extent;
-extern LensFlare effect_ribbon;
+extern LensFlare lens_flare;
 
 extern s32 truncate_float_to_s32(f32);
 
-extern s64 get_effect_texture(s32) __asm__("func_001F4868"); /* KEPT: GetEffectTex, read as the whole 64-bit tex0 */
+extern s64 GetEffectTex_l(s32) __asm__("func_001F4868"); /* KEPT: GetEffectTex, read as the whole 64-bit tex0 */
 
 /* Draws the flares of a light that is on the screen. They get weaker when the light is less than 6 units away, and
    when it is near the edge of the screen.
-   Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50.
    Adapted from Lombyte's project (GPL-3.0) for PAL: rendering/effects/fun_001edc50.c, FUN_001edc50. */
 void draw_lens_flare(void) {
     f32 light[4];
@@ -64,26 +63,26 @@ void draw_lens_flare(void) {
     s32 x;
     s32 y;
 
-    if (effect_ribbon.state != 1 || (effect_ribbon.moby->state & MOBY_GONE)) {
-        effect_ribbon.state = 0;
+    if (lens_flare.state != 1 || (lens_flare.moby->state & MOBY_GONE)) {
+        lens_flare.state = 0;
         return;
     }
-    if (effect_ribbon.intensity <= 0.0f) {
+    if (lens_flare.intensity <= 0.0f) {
         return;
     }
-    dist = fast_vec_dist(camera_position, &effect_ribbon.moby->pos);
+    dist = fast_vec_dist(camera_position, &lens_flare.moby->pos);
     centre[0] = IntToFloat(g_screen_extent.half_width);
     centre[1] = IntToFloat(g_screen_extent.half_height);
-    project_to_screen(light, &effect_ribbon.moby->pos);
+    project_to_screen(light, &lens_flare.moby->pos);
     light[0] = (light[0] - IntToFloat(g_screen_extent.left)) * (1.0f / 16.0f);
     light[1] = (light[1] - IntToFloat(g_screen_extent.top)) * (1.0f / 16.0f);
     way[0] = centre[0] - light[0];
     way[1] = centre[1] - light[1];
     for (i = 0; i < LENS_FLARES; i++) {
-        texture = get_effect_texture(effect_ribbon.texture[i] + 6);
+        texture = GetEffectTex_l(lens_flare.texture[i] + 6);
         size = (i != 0) ? 32 : 64;
-        offset[0] = way[0] * effect_ribbon.place[i];
-        offset[1] = way[1] * effect_ribbon.place[i];
+        offset[0] = way[0] * lens_flare.place[i];
+        offset[1] = way[1] * lens_flare.place[i];
         place[0] = centre[0] + offset[0];
         place[1] = centre[1] + offset[1];
         fade = dist - 5.0f;
@@ -105,14 +104,14 @@ void draw_lens_flare(void) {
             fade_y = 0.0f;
         }
         fade = fade * (fade_x * fade_y);
-        color = (truncate_float_to_s32(fade * effect_ribbon.alpha[i]) << 24) | (effect_ribbon.color[i] & 0xFFFFFF);
-        width = truncate_float_to_s32(size * effect_ribbon.scale[i]);
+        color = (truncate_float_to_s32(fade * lens_flare.alpha[i]) << 24) | (lens_flare.color[i] & 0xFFFFFF);
+        width = truncate_float_to_s32(size * lens_flare.scale[i]);
         half = width >> 1;
         x = truncate_float_to_s32(place[0] - half);
         y = truncate_float_to_s32(place[1] - half);
         DrawTexturedQuad(x, y, width, width, 0, 0, size, size, color, texture);
     }
-    effect_ribbon.intensity = 0.0f;
+    lens_flare.intensity = 0.0f;
 }
 
 #define SPRITE_SIZE 40.0f /* pixels for a size of 1 */
@@ -189,7 +188,8 @@ extern SpriteQueue rotated_sprite_queue;
 
 extern void draw_queued_sprite(void *, float, float);
 
-/* Draws the pictures of the queue whose moby is still there, and empties it. */
+/* Draws the pictures of the queue whose moby is still there, and empties it. While a camera shows something
+   (HERO_STATE_STAND_STILL) it draws none. */
 void render_queued_rotated_sprites(void) {
     float centre[4];
     float pos[4];
@@ -225,7 +225,7 @@ LINKER_REMNANT("asm/remnants/text", func_001EE850);
 #define REGION_HAS_FOG 2 /* CameraEnvironmentRegion.flags */
 
 extern struct CameraEnvironmentRegion camera_environment_regions[];
-extern FogPreset fog_color_red MACRO_ADDR;
+extern FogPreset level_fog MACRO_ADDR;
 
 extern s32 truncate_float_to_s32(f32);
 
@@ -233,9 +233,6 @@ extern s32 truncate_float_to_s32(f32);
    one on the other side.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/textbin/update_camera_environment_from_regions.c, update_camera_environment_from_regions; the fog preset
-   written as the struct src/game/render/draw.c reads.
-   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/textbin/update_camera_environment_from_regions.c, * update_camera_environment_from_regions; the fog preset
    written as the struct src/game/render/draw.c reads. */
 void update_camera_environment_from_regions(void *position) {
     f32 blend;
@@ -275,14 +272,14 @@ void update_camera_environment_from_regions(void *position) {
     negative_blue = (negative_color >> 16) & 0xFF;
     red = (s32)(positive_red + negative_red) >> 8;
     green = (s32)(positive_green + negative_green) >> 8;
-    fog_color_red.b = (s32)(positive_blue * positive_weight + negative_blue * negative_weight) >> 8;
-    fog_color_red.r = red;
-    fog_color_red.g = green;
-    fog_color_red.f[0] = (region->positive_near * blend + region->negative_near * inverse_blend) * 1024.0f;
-    fog_color_red.f[1] = (region->positive_far * blend + region->negative_far * inverse_blend) * 1024.0f;
-    fog_color_red.f[2] =
+    level_fog.b = (s32)(positive_blue * positive_weight + negative_blue * negative_weight) >> 8;
+    level_fog.r = red;
+    level_fog.g = green;
+    level_fog.near = (region->positive_near * blend + region->negative_near * inverse_blend) * 1024.0f;
+    level_fog.far = (region->positive_far * blend + region->negative_far * inverse_blend) * 1024.0f;
+    level_fog.near_intensity =
         255.0f - (region->positive_near_fog * blend + region->negative_near_fog * inverse_blend) * 255.0f;
-    fog_color_red.f[3] =
+    level_fog.far_intensity =
         255.0f - (region->positive_far_fog * blend + region->negative_far_fog * inverse_blend) * 255.0f;
 }
 

@@ -5,6 +5,6 @@
 
 #include "common.h"
 
-extern int Hero_TryMoveStateL08(int, int);
+extern int l08_HeroEnterMoveState(int, int);
 
 #endif /* OVERLAYS_L08_BATALIA_HERO_IDLE_AND_ITEMS_H */

@@ -40,7 +40,7 @@ enum DrawMask {
 };
 
 /* The program that is in the VU1 now (loaded_vu1_program). */
-enum VuProgram { VU_PROGRAM_NONE = -1, VU_PROGRAM_MOBYS = 6, VU_PROGRAM_FONT = 7, VU_PROGRAM_PARTS = 8 };
+enum VuProgram { VU_PROGRAM_NONE = -1, VU_PROGRAM_MOBYS = 6, VU_PROGRAM_STRIPS = 7, VU_PROGRAM_PARTS = 8 };
 
 /* Some textures of effect_texture_definitions. */
 enum EffectTextureId {

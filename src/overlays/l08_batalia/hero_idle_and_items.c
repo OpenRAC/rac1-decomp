@@ -46,36 +46,37 @@ extern float frame_scale MACRO_ADDR;
 
 extern unsigned char gCheats[] MACRO_ADDR;
 
-extern short batalia_hero_idle_anim_modes;
+extern short batalia_hero_run_step_start_frames;
 extern short
     batalia_hero_state_f_jump_velocity_keys; /* KEPT: a small type, for the gp-relative address; HeroVelocityKey[] */
 extern HeroVelocityKey batalia_hero_state_d_jump_velocity_keys[];
-extern unsigned char batalia_hero_run_jump_land_anim_by_frame[];
+extern unsigned char batalia_hero_run_jump_anim_ids[];
 extern HeroAttack batalia_attack_records[];
-extern float hero_animation_blend_curves[][25];
+extern float batalia_hero_anim_blend_curves[][25];
 extern HeroVelocityKey batalia_hero_state_12_jump_velocity_keys[];
 extern void *batalia_pool_draw_tiles MACRO_ADDR;
 extern int batalia_pool_draw_count MACRO_ADDR;
 
 /* Puts the hero into a state: its mode, its camera, its speeds, and its animation when play_anim is set (2: also while
-   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place. */
-int Hero_TryMoveStateL08(int state, int play_anim) {
+   a cutscene runs). Returns 0 when the state is refused, or when another one starts in its place; but 1 when IDLE
+   becomes the idle state of Clank, of Giant Clank or of the Hologuise. */
+int l08_HeroEnterMoveState(int state, int play_anim) {
 #define HERO_LEVEL 8
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL08
+#define HeroEnterMoveState l08_HeroEnterMoveState
 #define attack_records batalia_attack_records
 #define level_game_mode batalia_game_mode
-#define hero_anim_blend_curves hero_animation_blend_curves
+#define hero_anim_blend_curves batalia_hero_anim_blend_curves
 #define hero_idle_sequence l01_hero_idle_sequence
-#define hero_run_jump_anim_ids batalia_hero_run_jump_land_anim_by_frame
-#define hero_run_step_start_frames batalia_hero_idle_anim_modes
+#define hero_run_jump_anim_ids batalia_hero_run_jump_anim_ids
+#define hero_run_step_start_frames batalia_hero_run_step_start_frames
 #define hero_state_12_jump_velocity_keys batalia_hero_state_12_jump_velocity_keys
 #define hero_state_d_jump_velocity_keys batalia_hero_state_d_jump_velocity_keys
 #define hero_state_f_jump_velocity_keys batalia_hero_state_f_jump_velocity_keys
 #define set_hero_idle_state_for_vehicle_mode l01_set_hero_idle_state_for_vehicle_mode
-#define veldin1_look_stat_timer batalia_usage_event_timer
-#define water_patch_count batalia_pool_draw_count
-#define water_patches batalia_pool_draw_tiles
+#define look_stat_timer batalia_look_stat_timer
+#define level_pool_draw_count batalia_pool_draw_count
+#define level_pool_draw_tiles batalia_pool_draw_tiles
 #define stick_target_v(relative, speed) stick_target(speed, relative)
 #include "overlays/shared/hero_enter_state.inc"
 #undef HERO_LEVEL
@@ -90,8 +91,8 @@ int Hero_TryMoveStateL08(int state, int play_anim) {
 #undef hero_state_d_jump_velocity_keys
 #undef hero_state_f_jump_velocity_keys
 #undef set_hero_idle_state_for_vehicle_mode
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 #undef stick_target_v
 }

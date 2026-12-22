@@ -1,6 +1,6 @@
 /*
- * The memory card. The save folder has five saves (save0.bin to save4.bin), an icon, and a file that is not read
- * again. A save has the data of the game, then the data of 20 levels; mc_gamedata and mc_leveldata list what goes
+ * The memory card. The save folder has five saves (save0.bin to save4.bin), icon.sys, an icon, and a file that is not
+ * read again. A save has the data of the game, then the data of 20 levels; mc_gamedata and mc_leveldata list what goes
  * in.
  *
  * memcard_update_state runs once a frame. The menus ask for a job (MemoryCardState.job), the step it is at is in
@@ -36,9 +36,9 @@ extern char memcard_icon_path_b[];
 extern char memcard_folder_named_file_path[];
 extern char memcard_slot_path_format[];
 
-/* Fills in the name of the save folder, "/BESCES-50916RATCHET", from the first sector of the disc, where the number
-   of the game (SCES_509.16) is at byte 16. The third letter of that number says the region: E, P (Japan, written as
-   I), or else A stays (America). The other names are files in that folder. */
+/* Fills in the name of the save folder, "/BESCES-50916RATCHET", from the file SYSTEM.CNF of the disc (`record`), where
+   the number of the game (SCES_509.16) is at byte 16. The third letter of that number says the region: E, P (Japan,
+   written as I), or else A stays (America). The other names are files in that folder. */
 void memcard_get_name(void *record) {
     unsigned char *a = (unsigned char *)record;
     unsigned char region = a[0x12];
@@ -85,7 +85,7 @@ int check_memory_card_at_start(void) {
     while (sce_mc_sync(1, &CARD_COMMAND, &CARD_RESULT) == 0) {
         sce_gs_sync_v(0);
     }
-    if (CARD_RESULT == MC_NO_CARD || CARD_RESULT < -9 || type != CARD_TYPE_PS2) {
+    if (CARD_RESULT == MC_DENIED || CARD_RESULT < -9 || type != CARD_TYPE_PS2) {
         return CARD_CHECK_NO_CARD;
     }
     if (CARD_RESULT != MC_NO_FORMAT && format != 0) {
@@ -182,7 +182,7 @@ typedef struct {
     u8 pad14[12];
     char name[32]; /* 0x20 */
 } McDirEntry;
-extern McDirEntry mc_directory[] __asm__("D_001A0980"); /* memcard_dir_entries */
+extern McDirEntry memcard_dir_entries_d[] __asm__("D_001A0980"); /* memcard_dir_entries */
 extern char memcard_icon_path_a_filename[], memcard_icon_path_b_filename[], special_items_base[],
     memcard_slot_file_prefix[], memcard_slot_file_suffix[];
 extern void libc_memset(void *, s32, s32);
@@ -373,7 +373,7 @@ void memcard_update_state(void) {
         case CARD_LOOK_FOR_SAVES:
             if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
                                memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path, 0,
-                               SAVE_FILES + 1, mc_directory) == 0) {
+                               SAVE_FILES + 1, memcard_dir_entries_d) == 0) {
                 memory_card_state_m.sub = LOOK_STEP_COUNT_FILES;
                 memory_card_state_m.state = CARD_CHECK_SAVES;
             }
@@ -394,8 +394,8 @@ void memcard_update_state(void) {
                         icon2 = 0;
                         blocks = 0;
                         for (i = 0; i < memory_card_state_m.result; i++) {
-                            McDirEntry *entry = &mc_directory[i];
-                            char *filename = (char *)((s32)mc_directory + i * 64 + 32);
+                            McDirEntry *entry = &memcard_dir_entries_d[i];
+                            char *filename = (char *)((s32)memcard_dir_entries_d + i * 64 + 32);
                             s32 slot;
                             blocks += (entry->size + 1023U) >> 10;
                             if (libc_strcmp(filename, memcard_icon_path_a_filename) == 0)
@@ -459,10 +459,10 @@ void memcard_update_state(void) {
                     } else {
                         memory_card_state_m.card[memory_card_state_m.cur].save_index = CARD_NO_SAVES;
                         memory_card_state_m.error_card = memory_card_state_m.cur;
-                        if (memory_card_state_m.result == MC_DENIED) {
+                        if (memory_card_state_m.result == MC_TOO_MANY_OPEN) {
+                            memory_card_state_m.error = CARD_ERROR_SIZES_TOO_MANY_OPEN;
+                        } else if (memory_card_state_m.result == MC_DENIED) {
                             memory_card_state_m.error = CARD_ERROR_SIZES_DENIED;
-                        } else if (memory_card_state_m.result == MC_NO_CARD) {
-                            memory_card_state_m.error = CARD_ERROR_SIZES_NO_CARD;
                         } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                             memory_card_state_m.error = CARD_ERROR_SIZES_OPEN_NOT_FOUND;
                         } else if (memory_card_state_m.result == MC_FULL) {
@@ -513,8 +513,8 @@ void memcard_update_state(void) {
                             }
                             break;
                         }
-                        if (memory_card_state_m.result == MC_NO_CARD) {
-                            memory_card_state_m.error = CARD_ERROR_SIZES_NO_CARD;
+                        if (memory_card_state_m.result == MC_DENIED) {
+                            memory_card_state_m.error = CARD_ERROR_SIZES_DENIED;
                         } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                             memory_card_state_m.error = CARD_ERROR_SIZES_NOT_FOUND;
                         } else if (memory_card_state_m.result == MC_FULL) {
@@ -752,7 +752,7 @@ void memcard_update_state(void) {
                 case DELETE_STEP_FIND_FIRST:
                     if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
                                        memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path,
-                                       0, 1, mc_directory) == 0) {
+                                       0, 1, memcard_dir_entries_d) == 0) {
                         memory_card_state_m.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
@@ -770,8 +770,8 @@ void memcard_update_state(void) {
                             memory_card_state_m.sub = DELETE_STEP_DELETE_FOLDER;
                         } else {
                             memory_card_state_m.error_card = memory_card_state_m.cur;
-                            if (memory_card_state_m.result == MC_NO_CARD) {
-                                memory_card_state_m.error = CARD_ERROR_DELETE_NO_CARD;
+                            if (memory_card_state_m.result == MC_DENIED) {
+                                memory_card_state_m.error = CARD_ERROR_DELETE_DENIED;
                             } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                                 memory_card_state_m.error = CARD_ERROR_DELETE_NOT_FOUND;
                             } else if (memory_card_state_m.result == MC_NO_FORMAT) {
@@ -788,7 +788,7 @@ void memcard_update_state(void) {
                 case DELETE_STEP_FIND_NEXT:
                     if (sce_mc_get_dir(memory_card_state_m.card[memory_card_state_m.cur].port,
                                        memory_card_state_m.card[memory_card_state_m.cur].slot, memcard_dir_search_path,
-                                       1, 1, mc_directory) == 0) {
+                                       1, 1, memcard_dir_entries_d) == 0) {
                         memory_card_state_m.sub = DELETE_STEP_DELETE_FILE;
                     }
                     break;
@@ -805,8 +805,8 @@ void memcard_update_state(void) {
                         memory_card_state_m.error_card = memory_card_state_m.cur;
                         if (memory_card_state_m.result == MC_NOT_EMPTY) {
                             memory_card_state_m.error = CARD_ERROR_DELETE_NOT_EMPTY;
-                        } else if (memory_card_state_m.result == MC_NO_CARD) {
-                            memory_card_state_m.error = CARD_ERROR_DELETE_NO_CARD;
+                        } else if (memory_card_state_m.result == MC_DENIED) {
+                            memory_card_state_m.error = CARD_ERROR_DELETE_DENIED;
                         } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                             memory_card_state_m.error = CARD_ERROR_DELETE_NOT_FOUND;
                         } else if (memory_card_state_m.result == MC_NO_FORMAT) {
@@ -877,10 +877,10 @@ void memcard_update_state(void) {
                         memory_card_state_m.sub = LOAD_STEP_READ_SIZES;
                     } else {
                         memory_card_state_m.error_card = memory_card_state_m.cur;
-                        if (memory_card_state_m.result == MC_DENIED) {
+                        if (memory_card_state_m.result == MC_TOO_MANY_OPEN) {
+                            memory_card_state_m.error = CARD_ERROR_LOAD_TOO_MANY_OPEN;
+                        } else if (memory_card_state_m.result == MC_DENIED) {
                             memory_card_state_m.error = CARD_ERROR_LOAD_DENIED;
-                        } else if (memory_card_state_m.result == MC_NO_CARD) {
-                            memory_card_state_m.error = CARD_ERROR_LOAD_NO_CARD;
                         } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                             memory_card_state_m.error = CARD_ERROR_LOAD_OPEN_NOT_FOUND;
                         } else if (memory_card_state_m.result == MC_FULL) {
@@ -922,8 +922,8 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (memory_card_state_m.result == MC_NO_CARD) {
-                        memory_card_state_m.error = CARD_ERROR_LOAD_NO_CARD;
+                    if (memory_card_state_m.result == MC_DENIED) {
+                        memory_card_state_m.error = CARD_ERROR_LOAD_DENIED;
                     } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                         memory_card_state_m.error = CARD_ERROR_LOAD_NOT_FOUND;
                     } else if (memory_card_state_m.result == MC_FULL) {
@@ -974,8 +974,8 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (memory_card_state_m.result == MC_NO_CARD) {
-                        memory_card_state_m.error = CARD_ERROR_LOAD_NO_CARD;
+                    if (memory_card_state_m.result == MC_DENIED) {
+                        memory_card_state_m.error = CARD_ERROR_LOAD_DENIED;
                     } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                         memory_card_state_m.error = CARD_ERROR_LOAD_NOT_FOUND;
                     } else if (memory_card_state_m.result == MC_FULL) {
@@ -1024,8 +1024,8 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (memory_card_state_m.result == MC_NO_CARD) {
-                        memory_card_state_m.error = CARD_ERROR_LOAD_NO_CARD;
+                    if (memory_card_state_m.result == MC_DENIED) {
+                        memory_card_state_m.error = CARD_ERROR_LOAD_DENIED;
                     } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                         memory_card_state_m.error = CARD_ERROR_LOAD_NOT_FOUND;
                     } else if (memory_card_state_m.result == MC_FULL) {
@@ -1092,10 +1092,10 @@ void memcard_update_state(void) {
                         memory_card_state_m.sub = SAVE_STEP_SEEK_GAME;
                     } else {
                         memory_card_state_m.error_card = memory_card_state_m.cur;
-                        if (memory_card_state_m.result == MC_DENIED) {
+                        if (memory_card_state_m.result == MC_TOO_MANY_OPEN) {
+                            memory_card_state_m.error = CARD_ERROR_SAVE_TOO_MANY_OPEN;
+                        } else if (memory_card_state_m.result == MC_DENIED) {
                             memory_card_state_m.error = CARD_ERROR_SAVE_DENIED;
-                        } else if (memory_card_state_m.result == MC_NO_CARD) {
-                            memory_card_state_m.error = CARD_ERROR_SAVE_NO_CARD;
                         } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                             memory_card_state_m.error = CARD_ERROR_SAVE_OPEN_NOT_FOUND;
                         } else if (memory_card_state_m.result == MC_FULL) {
@@ -1145,8 +1145,8 @@ void memcard_update_state(void) {
                         }
                         break;
                     }
-                    if (memory_card_state_m.result == MC_NO_CARD) {
-                        memory_card_state_m.error = CARD_ERROR_SAVE_NO_CARD;
+                    if (memory_card_state_m.result == MC_DENIED) {
+                        memory_card_state_m.error = CARD_ERROR_SAVE_DENIED;
                     } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                         memory_card_state_m.error = CARD_ERROR_SAVE_NOT_FOUND;
                     } else if (memory_card_state_m.result == MC_FULL) {
@@ -1203,8 +1203,8 @@ void memcard_update_state(void) {
                         break;
                     }
                     /* BUG: 24 and 28 are the numbers for loading; 34 and 38 above are those for saving. */
-                    if (memory_card_state_m.result == MC_NO_CARD) {
-                        memory_card_state_m.error = CARD_ERROR_SAVE_NO_CARD;
+                    if (memory_card_state_m.result == MC_DENIED) {
+                        memory_card_state_m.error = CARD_ERROR_SAVE_DENIED;
                     } else if (memory_card_state_m.result == MC_NOT_FOUND) {
                         memory_card_state_m.error = CARD_ERROR_SAVE_NOT_FOUND;
                     } else if (memory_card_state_m.result == MC_FULL) {
@@ -1376,16 +1376,17 @@ void memcard_Init(void) {
     }
 }
 
-/* How many bytes memcard_PrepData makes for a list: 8 for its header, 8 and the data for each row, 8 for the end. */
-int memcard_GetDataSize(int *p) {
-    int n = 8;
-    while (p[0] != 0) {
-        n += 8;
-        n += p[1];
-        p += 4;
-        n = (n + 3) & ~3;
+/* How many bytes memcard_PrepData makes for a list: 8 for its header, 8 and the data for each row, filled up to 4
+   bytes, and 8 for the end. */
+int memcard_GetDataSize(int *row) {
+    int size = 8;
+    while (row[0] != 0) {
+        size += 8;
+        size += row[1];
+        row += 4;
+        size = (size + 3) & ~3;
     }
-    return n + 8;
+    return size + 8;
 }
 
 /* A CRC of 16 bits with the polynomial 0x1F45, or 0 for more than 0x1800 bytes. It starts from the polynomial of

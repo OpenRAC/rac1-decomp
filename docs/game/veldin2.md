@@ -62,7 +62,7 @@ about 10 m apart (data). A tank has 6 health.
 It sees the hero or a decoy from 30 m. The hero within 10 m comes before a decoy. It fires a rocket from each barrel in
 turn, at frames 4 and 10 of its animation, at 20 m/s. Rockets fly straight on, but home when the hero is within 10 m. It
 starts to aim 10 m in front of itself and gets to 30 m while it fires, and the turret goes 5 degrees to and fro. A
-rocket lives 4 seconds. A destroyed tank does not come back.
+rocket lives 240 ticks. A destroyed tank does not come back.
 
 **Scenery (885 and others).** Only a hit of Giant Clank (his punch or his charged blast) breaks it, and then the whole group. The tall pieces
 (892) burst into fire; the others fly away and explode where they land.
@@ -85,8 +85,8 @@ Scenes of the level by number (`CutsceneState.scene`). The robot starts all of t
 | 5 | after scene 4 | a trail, ticks 138 to 264 |
 | 7 | the time at the red lock is over | the shot of the gun, about four times as fast |
 
-**The shot** is three effects, one after the other: a glow in the mouth of the gun, a beam straight down that grows to
-200 m, and a flash that fills the screen.
+**The shot** is three effects, one after the other: a glow in the mouth of the gun, a beam that grows to
+200 m, down in scene 7 and up in scene 4 (the gun is upside down then; the same length goes the other way through the gun), and a flash that fills the screen.
 
 | | Scene 4 | Scene 7 |
 |---|---|---|
@@ -94,8 +94,9 @@ Scenes of the level by number (`CutsceneState.scene`). The robot starts all of t
 | beam | 190 to 365 | 70 to 100 |
 | flash | from 355, full at 365, to 380 | from 80, full at 90 |
 
-BUG: scene 7 works out how far an effect is in frames, as if they were ticks. In PAL each effect starts a little below
-0, and the glow and the beam end before they are complete.
+BUG: scene 7 works out how far an effect is in frames, as if they were ticks. At 50 Hz each effect starts below 0
+and ends too soon: the beam begins at -80 m, the wrong way, and gets to 80 m and not 200, the glow gets to 204 and not
+255, and the flash is full in frame 90 and not 75.
 
 **The gun (1434, 1435, 1568).** Four mobys. When the robot is beaten the gun is turned upside down, once, while it is
 hidden in scene 3. If the level starts after that, 1434 and 1435 are turned in the first five frames; 1568 is not.

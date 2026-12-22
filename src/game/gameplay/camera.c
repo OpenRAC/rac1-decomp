@@ -121,10 +121,10 @@ extern u8 gCamPrevState[];
 
 extern s32 truncate_float_to_s32(f32 transition_duration);
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/textbin/fun_001ebf10.c, switch_active_camera_record. */
 /* Makes next_camera the current one. How the view gets there depends on how the old camera lets go
-   (transition_state) and on what the new one asks for (blend_kind). */
+   (transition_state) and on what the new one asks for (blend_kind).
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/textbin/fun_001ebf10.c, switch_active_camera_record. */
 void switch_active_camera_record(Camera *next_camera) {
 
     Camera *previous_camera;
@@ -397,7 +397,7 @@ void compute_camera_angles(float *out, void *p0, void *p1, void *dir0, void *dir
     if (lenPerp == 0.0f) {
         lenPerp = 0.0001f;
     }
-    /* An arc cosine has no sign; the side vector tells left from right. 1.5707964 is a quarter turn. */
+    /* An arc cosine has no sign; the side vector tells left from right. */
     angle1 = FastArcSin(d2 / lenPerp);
     a0 = DEG(90) - angle1;
 
@@ -592,8 +592,8 @@ typedef struct {
 /* One frame of the orbit blend toward cam: turns yaw, pitch and distance a step closer and rebuilds the view from
    them. Returns 1 once its frames are used up.
    Adapted from Lombyte's project (GPL-3.0) for PAL: src/gameplay/camera/fun_001eccd8.c, FUN_001eccd8. */
-int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
-    Vec ang;
+int step_camera_orbit_blend(Camera *cam, CamBlendOrbit *orbit) {
+    Vec goal;
     Vec fwd;
     Vec side;
     Vec up;
@@ -601,67 +601,68 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     Vec pos;
     Vec diff;
     Vec proj;
-    Vec m[3];
-    Vec r0;
-    Vec r1;
-    Vec r2;
-    Vec q;
+    Vec view[3];
+    Vec new_fwd;
+    Vec new_side;
+    Vec turned_fwd; /* first the quaternion of `turn` */
+    Vec turn_quat;
     float step;
     float dyaw;
     float dpitch;
     float yaw;
     float turn;
     float sign;
-    float s2;
-    float d;
-    struct Hero *g;
+    float pitch_sign;
+    float dot;
+    struct Hero *hero;
 
-    if (o->frames_left <= 0) {
+    if (orbit->frames_left <= 0) {
         return 1;
     }
-    step = 1.0f / cosine_interpolate(1.0f, (float)o->frames, (float)o->frames_left * o->inv_frames);
+    step = 1.0f / cosine_interpolate(1.0f, (float)orbit->frames, (float)orbit->frames_left * orbit->inv_frames);
     if (gCamera.blend.kind == CAM_BLEND_ORBIT_HERO) {
         qcopy(&target, hero_pos);
-        qcopy(&fwd, &o->fwd);
-        qcopy(&up, &o->up);
+        qcopy(&fwd, &orbit->fwd);
+        qcopy(&up, &orbit->up);
         FastVecCross(&side, &fwd, &up);
-        compute_camera_angles(ang.v, &cam->pos, &target, &fwd, &side, &up);
+        compute_camera_angles(goal.v, &cam->pos, &target, &fwd, &side, &up);
     } else {
         /* Around the new camera the goal is distance 0, half a turn from the hero's forward. */
         qcopy(&target, &cam->pos);
-        g = (struct Hero *)g_hero;
-        fast_vec_normalize(&fwd, &g->moby->rot_row0, 1.0f);
-        fast_vec_normalize(&up, &g->moby->rot_row2, 1.0f);
-        ang.v[2] = 0.0f;
-        ang.v[1] = 0.0f;
-        ang.v[0] = DEG(180);
+        hero = (struct Hero *)g_hero;
+        fast_vec_normalize(&fwd, &hero->moby->rot_row0, 1.0f);
+        fast_vec_normalize(&up, &hero->moby->rot_row2, 1.0f);
+        goal.v[2] = 0.0f;
+        goal.v[1] = 0.0f;
+        goal.v[0] = DEG(180);
     }
-    dyaw = FastSubRots(ang.v[0], o->yaw);
-    o->yaw = FastAddRots(o->yaw, dyaw * step);
-    dpitch = FastSubRots(ang.v[1], o->pitch);
-    o->pitch = FastAddRots(o->pitch, dpitch * step);
-    o->dist = o->dist + (ang.v[2] - o->dist) * step;
-    fast_vec_normalize(&pos, &fwd, o->dist);
-    rotate_vector_around_axis(&pos, &pos, &up, o->yaw);
+    dyaw = FastSubRots(goal.v[0], orbit->yaw);
+    orbit->yaw = FastAddRots(orbit->yaw, dyaw * step);
+    dpitch = FastSubRots(goal.v[1], orbit->pitch);
+    orbit->pitch = FastAddRots(orbit->pitch, dpitch * step);
+    orbit->dist = orbit->dist + (goal.v[2] - orbit->dist) * step;
+    fast_vec_normalize(&pos, &fwd, orbit->dist);
+    rotate_vector_around_axis(&pos, &pos, &up, orbit->yaw);
     FastVecCross(&side, &pos, &up);
     fast_vec_normalize(&side, &side, 1.0f);
-    rotate_vector_around_axis(&pos, &pos, &side, o->pitch);
-    FastVecAdd(&o->pos, &target, &pos);
+    rotate_vector_around_axis(&pos, &pos, &side, orbit->pitch);
+    FastVecAdd(&orbit->pos, &target, &pos);
     if (debug_menu_state.control == 0) {
-        qcopy(&gCamera.pos, &o->pos);
+        qcopy(&gCamera.pos, &orbit->pos);
     }
-    /* The turn left to the new camera's forward, about the view's own up axis (m[2]). */
-    quaternion_to_rotation_basis(&o->rot, m);
-    d = FastVecDot(&m[2], cam);
-    FastVecScale(&proj, &m[2], d);
+    /* The turn left to the new camera's forward, about the view's own up axis (view[2]). `yaw` is that turn; after it
+       the turn up or down. */
+    quaternion_to_rotation_basis(&orbit->rot, view);
+    dot = FastVecDot(&view[2], cam);
+    FastVecScale(&proj, &view[2], dot);
     FastVecSub(&diff, cam, &proj);
-    yaw = DEG(90) - FastArcSin(FastVecDot(&m[0], &diff) / FastVecLength(&diff));
+    yaw = DEG(90) - FastArcSin(FastVecDot(&view[0], &diff) / FastVecLength(&diff));
     sign = -1.0f;
-    if (FastVecDot(&diff, &m[1]) >= 0.0f) {
+    if (FastVecDot(&diff, &view[1]) >= 0.0f) {
         sign = 1.0f;
     }
     yaw = yaw * sign;
-    /* Past a quarter turn, turn the view the same way round as the orbit goes. 6.2831855 is a full turn. */
+    /* Past a quarter turn, turn the view the same way round as the orbit goes. */
     if (absolute_float(dyaw) > DEG(90) && ((dyaw >= 0.0f && sign < 0.0f) || (dyaw < 0.0f && sign >= 0.0f))) {
         if (yaw < 0.0f) {
             yaw += DEG(360);
@@ -672,35 +673,35 @@ int advance_alternate_camera_transition(Camera *cam, CamBlendOrbit *o) {
     turn = yaw * step;
     /* A turn this small gives no usable quaternion axis (assumed). */
     if (absolute_float(turn) < 1e-5f) {
-        qcopy(&r0, &m[0]);
-        qcopy(&r1, &m[1]);
+        qcopy(&new_fwd, &view[0]);
+        qcopy(&new_side, &view[1]);
     } else {
-        build_quaternion_from_axis_angle(&r2, &m[2], turn);
-        rotate_vector_by_quaternion(&r0, &m[0], &r2);
-        rotate_vector_by_quaternion(&r1, &m[1], &r2);
+        build_quaternion_from_axis_angle(&turned_fwd, &view[2], turn);
+        rotate_vector_by_quaternion(&new_fwd, &view[0], &turned_fwd);
+        rotate_vector_by_quaternion(&new_side, &view[1], &turned_fwd);
     }
     if (absolute_float(yaw) < 1e-5f) {
-        qcopy(&r2, &m[0]);
+        qcopy(&turned_fwd, &view[0]);
     } else {
-        build_quaternion_from_axis_angle(&q, &m[2], yaw);
-        rotate_vector_by_quaternion(&r2, &m[0], &q);
+        build_quaternion_from_axis_angle(&turn_quat, &view[2], yaw);
+        rotate_vector_by_quaternion(&turned_fwd, &view[0], &turn_quat);
     }
-    yaw = DEG(90) - FastArcSin(FastVecDot(&r2, cam));
-    d = FastVecDot(&r2, &cam->basis[2]);
-    s2 = -1.0f;
-    if (d >= 0.0f) {
-        s2 = 1.0f;
+    yaw = DEG(90) - FastArcSin(FastVecDot(&turned_fwd, cam));
+    dot = FastVecDot(&turned_fwd, &cam->basis[2]);
+    pitch_sign = -1.0f;
+    if (dot >= 0.0f) {
+        pitch_sign = 1.0f;
     }
-    yaw *= s2;
-    rotate_vector_around_axis(&r0, &r0, &r1, yaw * step);
+    yaw *= pitch_sign;
+    rotate_vector_around_axis(&new_fwd, &new_fwd, &new_side, yaw * step);
     /* Side and up are rebuilt from gravity, so the view never rolls. */
-    fast_vec_normalize(&gCamera.matrix[0], &r0, 1.0f);
+    fast_vec_normalize(&gCamera.matrix[0], &new_fwd, 1.0f);
     FastVecCross(&gCamera.matrix[1], &gCamera.matrix[0], hero_gravity_dir);
     fast_vec_normalize(&gCamera.matrix[1], &gCamera.matrix[1], -1.0f);
     FastVecCross(&gCamera.matrix[2], &gCamera.matrix[1], &gCamera.matrix[0]);
-    extract_matrix_rotation_quaternion(&o->saved_rot, gCamera.matrix);
-    extract_matrix_rotation_quaternion(&o->rot, gCamera.matrix);
-    fast_dec_timer(&o->frames_left);
+    extract_matrix_rotation_quaternion(&orbit->saved_rot, gCamera.matrix);
+    extract_matrix_rotation_quaternion(&orbit->rot, gCamera.matrix);
+    fast_dec_timer(&orbit->frames_left);
     return 0;
 }
 
@@ -712,7 +713,7 @@ void update_camera_blend(Camera *cam) {
     if (b->kind == CAM_BLEND_LERP) {
         result = step_camera_blend(cam, &b->lerp);
     } else {
-        result = advance_alternate_camera_transition(cam, &b->orbit);
+        result = step_camera_orbit_blend(cam, &b->orbit);
     }
     if (result != 0) {
         if (debug_menu_state.control == 0) {
@@ -761,10 +762,10 @@ __asm__(".section .text\n\tnop\n");
 extern struct Hero g_hero_r __asm__("D_0013F450");
 extern f32 Cam_InterpValues_r(f32 *vel, f32 from, f32 to, f32 stiffness, f32 damping, f32 max) __asm__("func_001EC120");
 
-/* Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
-   src/gameplay/camera/fun_001ed470.c, FUN_001ed470. */
 /* Tracks the hero for the cameras: a smoothed up direction and height, the movement along and across up, the last
-   yaws, and the moby the hero stands on. */
+   yaws, and the moby the hero stands on.
+   Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
+   src/gameplay/camera/fun_001ed470.c, FUN_001ed470. */
 void update_camera_tracking_state(void) {
     Vec4 dir;
     Vec4 proj;

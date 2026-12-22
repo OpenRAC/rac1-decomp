@@ -145,7 +145,7 @@ void snagglebeast_update(Moby *m) {
     if (m->command % 3U == STAGE_FALLEN)
         d->hud_value += 15;
     if (m->state != SNAGGLEBEAST_SUCKS && m->state != SNAGGLEBEAST_STARTS)
-        suck_beam_queue_draw((int)m);
+        fade_snagglebeast_suction_beam((int)m);
     if (d->shield_mode == SHIELD_GROWS) {
         if (d->voice == -1)
             d->voice = Moby_PlaySound(SOUND_SHIELD, VOICE_LOOPS, (int)m);
@@ -220,7 +220,7 @@ void snagglebeast_update(Moby *m) {
             d->exit_goal = -1;
             d->hud_element = -1;
             d->start_waypoint = select_point_index_by_distance(&m->pos, umbris_paths[d->waypoint_path], 0.0f);
-            suck_reset(m);
+            reset_snagglebeast_suction_beam(m);
             m->scale *= 1.75f;
             d->wants_suction = 0;
             d->walk.walk_angle = DEG(100);
@@ -653,19 +653,19 @@ void snagglebeast_update(Moby *m) {
                     FallSceneVars *scene1 = (FallSceneVars *)LEVEL_MOBY(d->fall_scenes[k])->pvars;
                     FallSceneVars *scene2 = (FallSceneVars *)LEVEL_MOBY(d->fall_scenes[k2])->pvars;
                     if (scene1->hero_point != -1 && scene2->hero_point != -1) {
-                        float d1 = vec_distance_xy(&g_hero.motion.pos, &l07_cuboids[scene1->hero_point].pos);
+                        float d1 = vec_distance_xy(&g_hero.motion.pos, &umbris_cuboids[scene1->hero_point].pos);
                         int sel;
-                        if (vec_distance_xy(&g_hero.motion.pos, &l07_cuboids[scene2->hero_point].pos) < d1) {
+                        if (vec_distance_xy(&g_hero.motion.pos, &umbris_cuboids[scene2->hero_point].pos) < d1) {
                             sel = scene2->hero_point;
                             k = k2;
                         } else {
                             sel = scene1->hero_point;
                         }
-                        m->rot.z =
-                            fast_atan2(l07_cuboids[sel].pos.f[0] - m->pos.x, l07_cuboids[sel].pos.f[1] - m->pos.y);
+                        m->rot.z = fast_atan2(umbris_cuboids[sel].pos.f[0] - m->pos.x,
+                                              umbris_cuboids[sel].pos.f[1] - m->pos.y);
                     }
                 }
-                level_mobys[d->fall_scenes[k]].command = CAMERA_TRIGGER_STARTS;
+                umbris_mobys[d->fall_scenes[k]].command = CAMERA_TRIGGER_STARTS;
             }
             break;
         }
@@ -726,11 +726,11 @@ void snagglebeast_update(Moby *m) {
                         if (m->next_seq != BEAST_ANIM_LAST_FALL)
                             MobyBlendAnimation(m, BEAST_ANIM_LAST_FALL, 0, random_int_between(10, 13));
                         if (d->checkpoint_cuboid != -1) {
-                            set_moby_dialogue_record_value(m, 1);
+                            set_moby_map_point_state(m, 1);
                             SetDeathBits(m, 0, -1);
                             mission_set_done(m->mission);
-                            set_checkpoint(&l07_cuboids[d->checkpoint_cuboid].pos,
-                                           &l07_cuboids[d->checkpoint_cuboid].rot);
+                            set_checkpoint(&umbris_cuboids[d->checkpoint_cuboid].pos,
+                                           &umbris_cuboids[d->checkpoint_cuboid].rot);
                         }
                         m->state = SNAGGLEBEAST_DIES;
                     } else {
@@ -787,7 +787,7 @@ void snagglebeast_update(Moby *m) {
                 qcopy(&m->pos, &d->turn_target);
                 m->rot.z = d->turn_target.f[3];
                 if (d->fall_scenes[d->pit] != -1) {
-                    level_mobys[d->fall_scenes[d->pit]].command = CAMERA_TRIGGER_OFF;
+                    umbris_mobys[d->fall_scenes[d->pit]].command = CAMERA_TRIGGER_OFF;
                 }
                 m->anim_speed = 1.5f;
                 m->command += 1;
@@ -901,7 +901,7 @@ void snagglebeast_update(Moby *m) {
                                 pidx = select_point_index_by_distance(&g_hero.motion.pos, path, 0.0f);
                                 do {
                                     d->ammo_path_distance += 10.0f;
-                                    Spline_AdvanceByDistance_v(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
+                                    sample_path_v(path, &ve, &pidx, &pfrac, d->ammo_path_distance, 1);
                                     d1 = vec_distance_xy(&g_hero.motion.pos, &ve);
                                     d2 = vec_distance_xy(&m->pos, &ve);
                                 } while (d1 < 8.0f || d2 < 12.0f);
@@ -1070,7 +1070,7 @@ void snagglebeast_update(Moby *m) {
                                   -1, 0);
                 m->flags |= MOBY_HIDDEN | MOBY_NO_ANIM;
                 if (d->reward_moby != -1)
-                    infobot_appear(&level_mobys[d->reward_moby]);
+                    infobot_appear(&umbris_mobys[d->reward_moby]);
                 m->state = SNAGGLEBEAST_IS_GONE;
                 m->pos.z = 20.0f;
             }

@@ -269,7 +269,7 @@ int libc_glue_isatty(void) {
     return 1;
 }
 
-/* fstat for newlib: a character device of size 0. */
+/* fstat for newlib: every file is a character device, with block size 0. */
 int libc_glue_fstat(void *fd, void *st) {
     char *p = (char *)st;
     *(long *)(p + 0x48) = 0;

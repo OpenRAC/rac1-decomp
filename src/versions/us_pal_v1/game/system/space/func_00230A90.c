@@ -34,22 +34,22 @@ void update_resident_gameplay_state(void) {
             noop_callback_g();
             UpdateParts();
             gFade_s -= 0.125f;
-            sequence_s.camera_frame++;
-            sequence_s.frame++;
+            render_sequence_s.camera_frame++;
+            render_sequence_s.frame++;
             if (gFade_s < 0.0f) {
                 gFade_s = 0.0f;
             }
             chunk_frames = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
             skip = level_render_state.skip;
-            if ((pad0_pressed_s[0] & (PAD_TRIANGLE | PAD_CROSS)) && scale_game_frame_count(30) < sequence_s.frame &&
-                gFade_s == 0.0f) {
+            if ((pad0_pressed_s[0] & (PAD_TRIANGLE | PAD_CROSS)) &&
+                scale_game_frame_count(30) < render_sequence_s.frame && gFade_s == 0.0f) {
                 if (level_render_state.stage == SPACE_FLIGHT_BOARDS &&
-                    sequence_s.frame <
+                    render_sequence_s.frame <
                         scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model] - 30)) {
                     skip = 1;
                 }
                 if (level_render_state.stage == SPACE_FLIGHT_LANDS &&
-                    sequence_s.frame < sequence_s.length - scale_game_frame_count(30)) {
+                    render_sequence_s.frame < render_sequence_s.length - scale_game_frame_count(30)) {
                     skip = 1;
                 }
             }
@@ -59,11 +59,11 @@ void update_resident_gameplay_state(void) {
                     cd_read_state_s.secondary.state = STREAM_STOP;
                 }
                 if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
-                    sequence_s.frame =
+                    render_sequence_s.frame =
                         scale_game_frame_count(((s32 *)&resident_duration_base)[level_render_state.ship_model]);
-                    sequence_s.chunk = sequence_s.frame / chunk_frames;
-                    parse_space_scene_chunk(sequence_s.chunk);
-                    sequence_s.camera_frame = sequence_s.frame % chunk_frames;
+                    render_sequence_s.chunk = render_sequence_s.frame / chunk_frames;
+                    parse_space_scene_chunk(render_sequence_s.chunk);
+                    render_sequence_s.camera_frame = render_sequence_s.frame % chunk_frames;
                     if (level_render_state.skip) {
                         level_render_state.skip = 0;
                     } else {
@@ -71,10 +71,10 @@ void update_resident_gameplay_state(void) {
                     }
                     gFade_s = 1.0f;
                 } else {
-                    sequence_s.frame = sequence_s.length;
+                    render_sequence_s.frame = render_sequence_s.length;
                 }
             }
-            if (sequence_s.frame >= sequence_s.length) {
+            if (render_sequence_s.frame >= render_sequence_s.length) {
                 if (cd_read_state_s.secondary.state != STREAM_STOPPING &&
                     cd_read_state_s.secondary.state != STREAM_ENDED) {
                     cd_read_state_s.secondary.state = STREAM_STOP;
@@ -83,8 +83,8 @@ void update_resident_gameplay_state(void) {
                 view_tan_half_fov_s[0] = SPACE_TAN_HALF_FOV;
                 UpdateViewContext();
                 /* BUG: gives the O2 Mask free once for each actor. */
-                for (old_index = 0; old_index < sequence_s.moby_count; old_index++) {
-                    old_moby = sequence_s.mobys[old_index];
+                for (old_index = 0; old_index < render_sequence_s.moby_count; old_index++) {
+                    old_moby = render_sequence_s.mobys[old_index];
                     if (old_moby != 0) {
                         old_moby->pclass->seq_count--;
                         old_moby->pclass->seqs[old_moby->pclass->seq_count] = 0;
@@ -104,12 +104,12 @@ void update_resident_gameplay_state(void) {
                 if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                     open_pause_menu(MENU_OPEN);
                     menu_system_s = 14;
-                    space_load_in_progress_s[0] = 1;
+                    frame_drawing_stops_s[0] = 1;
                     return;
                 }
                 g_game_mode_s = 0;
                 music_Unpause();
-                space_load_in_progress_s[0] = 1;
+                frame_drawing_stops_s[0] = 1;
                 hero_hidden_s[0] = 0;
                 noop_callback_j();
                 if (level_render_state.keeps_hero_place != 0) {
@@ -120,10 +120,10 @@ void update_resident_gameplay_state(void) {
                 return;
             }
             frames_in_chunk = pal_mode_s ? 80 : SCENE_CHUNK_FRAMES;
-            if (sequence_s.camera_frame >= frames_in_chunk) {
-                parse_space_scene_chunk(++sequence_s.chunk);
+            if (render_sequence_s.camera_frame >= frames_in_chunk) {
+                parse_space_scene_chunk(++render_sequence_s.chunk);
             }
-            key = &sequence_s.camera_path[sequence_s.camera_frame];
+            key = &render_sequence_s.camera_path[render_sequence_s.camera_frame];
             key_rot = key->rot;
             cut = key->cut;
             view_tan_half_fov_s[0] = key_rot[3];
@@ -148,14 +148,14 @@ void update_resident_gameplay_state(void) {
             if (gCheats[CHEAT_MIRRORED_LEVELS] != 0) {
                 FastVecCross(&gCamera_s.matrix[1], &gCamera_s.matrix[2], &gCamera_s.matrix[0]);
             }
-            for (i = 0; i < sequence_s.moby_count; i++) {
-                moby = sequence_s.mobys[i];
-                frame = sequence_s.camera_frame >> 1;
+            for (i = 0; i < render_sequence_s.moby_count; i++) {
+                moby = render_sequence_s.mobys[i];
+                frame = render_sequence_s.camera_frame >> 1;
                 moby->frame = frame;
                 moby->next_frame = frame + 1;
                 update_moby_animation_state_s(moby);
-                moby->anim_time = IntToFloat(sequence_s.camera_frame & 1) * 0.5f;
-                if (cut != 0 && (sequence_s.camera_frame & 1)) {
+                moby->anim_time = IntToFloat(render_sequence_s.camera_frame & 1) * 0.5f;
+                if (cut != 0 && (render_sequence_s.camera_frame & 1)) {
                     moby->anim_time = 1.0f;
                 }
                 places = moby->pvars;
@@ -171,12 +171,12 @@ void update_resident_gameplay_state(void) {
                     if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
                         if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
                             moby->shadow_range = 0;
-                        } else if (sequence_s.frame <= scale_game_frame_count(62)) {
+                        } else if (render_sequence_s.frame <= scale_game_frame_count(62)) {
                             moby->shadow_range = 24;
                         } else {
                             moby->shadow_range = 0;
                         }
-                    } else if (scale_game_frame_count(360) < sequence_s.frame) {
+                    } else if (scale_game_frame_count(360) < render_sequence_s.frame) {
                         if (g_current_level_index_r == LEVEL_ORXON && item_available_s[ITEM_O2_MASK] == 0) {
                             moby->shadow_range = 0;
                         } else {
@@ -187,12 +187,12 @@ void update_resident_gameplay_state(void) {
                     }
                 } else if (moby->oclass == MOBY_CLASS_CLANK_10) {
                     if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
-                        if (sequence_s.frame <= scale_game_frame_count(350)) {
+                        if (render_sequence_s.frame <= scale_game_frame_count(350)) {
                             moby->shadow_range = 24;
                         } else {
                             moby->shadow_range = 0;
                         }
-                    } else if (sequence_s.frame <= scale_game_frame_count(524)) {
+                    } else if (render_sequence_s.frame <= scale_game_frame_count(524)) {
                         moby->shadow_range = 0;
                     } else {
                         moby->shadow_range = 24;
@@ -212,7 +212,7 @@ void update_resident_gameplay_state(void) {
                             level_render_state.mask = CreateMoby_s(MOBY_CLASS_O2_MASK);
                             level_render_state.mask->draw_dist = 64;
                             level_render_state.mask->flags |= 0x800 | MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
-                            level_render_state.mask->spawn_frame = moby->spawn_frame;
+                            level_render_state.mask->light = moby->light;
                             if (level_render_state.mask->pclass->metal_part_count != 0) {
                                 level_render_state.mask->metal_dist = 24;
                             }
@@ -224,15 +224,15 @@ void update_resident_gameplay_state(void) {
                     add_draw_callback_after_particles(render_environment_mapped_object_s, moby);
                     AddDrawCallback_s(draw_light_flare_s, moby);
                     if (level_render_state.stage == SPACE_FLIGHT_BOARDS) {
-                        if (sequence_s.frame < scale_game_frame_count(360)) {
-                            s32 light = BLINK(sequence_s.frame);
+                        if (render_sequence_s.frame < scale_game_frame_count(360)) {
+                            s32 light = BLINK(render_sequence_s.frame);
                             if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                                 moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                             } else {
                                 moby->glow_color = GREY(light);
                             }
-                        } else if (sequence_s.frame < scale_game_frame_count(504)) {
-                            s32 light = (s32)(((f32)sequence_s.frame - multiply_global_scale(360.0f)) *
+                        } else if (render_sequence_s.frame < scale_game_frame_count(504)) {
+                            s32 light = (s32)(((f32)render_sequence_s.frame - multiply_global_scale(360.0f)) *
                                               (frame_scale_s * 1.25f));
                             if (light >= 256) {
                                 light = 255;
@@ -242,14 +242,14 @@ void update_resident_gameplay_state(void) {
                             } else {
                                 moby->glow_color = GREY(light);
                             }
-                            if (scale_game_frame_count(420) < sequence_s.frame) {
+                            if (scale_game_frame_count(420) < render_sequence_s.frame) {
                                 level_render_state.ship->command =
-                                    (s32)(((f32)sequence_s.frame - multiply_global_scale(420.0f)) *
+                                    (s32)(((f32)render_sequence_s.frame - multiply_global_scale(420.0f)) *
                                           (frame_scale_s * 1.2f));
                                 level_render_state.ship->save_id = 0;
                                 AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                             }
-                            if (scale_game_frame_count(464) < sequence_s.frame) {
+                            if (scale_game_frame_count(464) < render_sequence_s.frame) {
                                 white_fade_level_s += 0.025f;
                                 if (white_fade_level_s > 1.0f) {
                                     white_fade_level_s = 1.0f;
@@ -262,13 +262,13 @@ void update_resident_gameplay_state(void) {
                                 white_fade_level_s = 0.0f;
                             }
                         }
-                    } else if (sequence_s.frame < scale_game_frame_count(240)) {
+                    } else if (render_sequence_s.frame < scale_game_frame_count(240)) {
                         s32 light;
-                        if (sequence_s.frame < scale_game_frame_count(200)) {
+                        if (render_sequence_s.frame < scale_game_frame_count(200)) {
                             spawn_engine_dust_s(moby, g_frame_time_s * -4.0f);
                             spawn_engine_dust_s(moby, g_frame_time_s * -3.0f);
                         }
-                        light = BLINK(sequence_s.frame);
+                        light = BLINK(render_sequence_s.frame);
                         if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
@@ -277,23 +277,24 @@ void update_resident_gameplay_state(void) {
                         moby->command = FLAMES_BRIGHTNESS;
                         moby->save_id = FLAMES_FLICKER;
                         AddDrawCallback_s(DRAW_FLAMES, moby);
-                    } else if (sequence_s.frame <= scale_game_frame_count(360)) {
+                    } else if (render_sequence_s.frame <= scale_game_frame_count(360)) {
                         s32 light;
-                        if (sequence_s.frame < scale_game_frame_count(300)) {
+                        if (render_sequence_s.frame < scale_game_frame_count(300)) {
                             level_render_state.ship->command =
-                                (s32)((multiply_global_scale(300.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.5f));
+                                (s32)((multiply_global_scale(300.0f) - (f32)render_sequence_s.frame) *
+                                      (frame_scale_s * 1.5f));
                             level_render_state.ship->save_id = 0;
                             AddDrawCallback_s(DRAW_FLAMES, level_render_state.ship);
                         }
-                        light =
-                            (s32)((multiply_global_scale(360.0f) - (f32)sequence_s.frame) * (frame_scale_s * 1.25f));
+                        light = (s32)((multiply_global_scale(360.0f) - (f32)render_sequence_s.frame) *
+                                      (frame_scale_s * 1.25f));
                         if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light << 8) | (light << 16);
                         } else {
                             moby->glow_color = GREY(light);
                         }
                     } else {
-                        s32 light = BLINK(sequence_s.frame);
+                        s32 light = BLINK(render_sequence_s.frame);
                         if (moby->oclass == MOBY_CLASS_HERO_SHIP_PURPLE) {
                             moby->glow_color = (light >> 1) | (light << 8) | (light << 16);
                         } else {
@@ -336,13 +337,13 @@ void update_resident_gameplay_state(void) {
                     level_render_state.ratchet->lod_dist = 255;
                     level_render_state.ratchet->collision = 0;
                     level_render_state.ratchet->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
-                    level_render_state.ratchet->spawn_frame = g_hero_s.moby->spawn_frame;
+                    level_render_state.ratchet->light = g_hero_s.moby->light;
                     level_render_state.clank = CreateMoby_s(10);
                     level_render_state.clank->draw_dist = 511;
                     level_render_state.clank->lod_dist = 255;
                     level_render_state.clank->collision = 0;
                     level_render_state.clank->flags |= MOBY_NO_UPDATE | MOBY_NO_BOUNDS;
-                    level_render_state.clank->spawn_frame = g_hero_s.moby->spawn_frame;
+                    level_render_state.clank->light = g_hero_s.moby->light;
                 }
                 noop_callback_a(&gCamera_s.pos, &gCamera_s.rot, 1, 0, 0);
                 level_render_state.camera_blend = 0.0f;
@@ -393,7 +394,7 @@ void update_resident_gameplay_state(void) {
                                        1.0f, accel, accel, g_frame_time_s * 0.5f);
                 lerp_vector(&vec[0], &resident_cuboids_s[level_render_state.camera_from].pos,
                             &resident_cuboids_s[level_render_state.camera_to].pos, level_render_state.camera_blend);
-                clear_u64_value(&vec[1]);
+                clear_vector(&vec[1]);
                 vec[1].f[1] = FastSubRots(resident_cuboids_s[level_render_state.camera_to].rot.f[1],
                                           resident_cuboids_s[level_render_state.camera_from].rot.f[1]) *
                               level_render_state.camera_blend;
@@ -454,10 +455,10 @@ void update_resident_gameplay_state(void) {
                         level_render_state.speed * g_frame_time_s / level_render_state.first_leg;
                     if ((f32)(active_path->count - 1) < level_render_state.path_progress || gFade_s >= 1.0f) {
                         *(s32 *)&space_load_pending_s = 1;
-                        space_load_in_progress_s[0] = 1;
+                        frame_drawing_stops_s[0] = 1;
                     } else {
-                        sample_path_s(active_path, 1, &level_render_state.ship->pos, &level_render_state.ship->rot, 0,
-                                      level_render_state.path_progress);
+                        sample_camera_path_s(active_path, 1, &level_render_state.ship->pos,
+                                             &level_render_state.ship->rot, 0, level_render_state.path_progress);
                         level_render_state.ship->rot.x = level_render_state.ship->rot.w;
                         level_render_state.trail_newest =
                             (level_render_state.trail_newest + 1) & (SPACE_TRAIL_POINTS - 1);
@@ -478,7 +479,7 @@ void update_resident_gameplay_state(void) {
                                    &level_render_state.trail[1][level_render_state.trail_newest],
                                    &level_render_state.ship->pos);
                         level_render_state.trail[1][level_render_state.trail_newest].f[3] = 1.0f;
-                        AddDrawCallback_s(draw_trails_s, level_render_state.ship);
+                        AddDrawCallback_s(draw_ship_engine_trails_s, level_render_state.ship);
                         if (gFade_s > 0.0f) {
                             gFade_s += 0.0625f;
                             if (gFade_s > 1.0f) {
@@ -491,7 +492,7 @@ void update_resident_gameplay_state(void) {
                     Moby *p = level_render_state.ship;
                     Moby *vec = level_render_state.ratchet;
                     qcopy(&vec->rot, &p->rot);
-                    transform_vector_by_basis(&vec->pos, &ratchet_places_s[level_render_state.ship_model],
+                    transform_vector_by_basis(&vec->pos, &space_ship_ratchet_places_s[level_render_state.ship_model],
                                               &p->rot_row0);
                 }
                 FastVecAdd(&level_render_state.ratchet->pos, &level_render_state.ratchet->pos,
@@ -501,7 +502,8 @@ void update_resident_gameplay_state(void) {
                     Moby *vec = level_render_state.clank;
                     Moby *p = level_render_state.ship;
                     qcopy(&vec->rot, &p->rot);
-                    transform_vector_by_basis(&vec->pos, &clank_places_s[level_render_state.ship_model], &p->rot_row0);
+                    transform_vector_by_basis(&vec->pos, &space_ship_clank_places_s[level_render_state.ship_model],
+                                              &p->rot_row0);
                 }
                 FastVecAdd(&level_render_state.clank->pos, &level_render_state.clank->pos,
                            &level_render_state.ship->pos);

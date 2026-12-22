@@ -10,9 +10,9 @@
 extern int g_current_level_index MACRO_ADDR;
 extern int depth_buffer_address MACRO_ADDR;
 
-/* Draws the sky of this level, three shells that turn, with particles, and turns the depth test on again after it. The
-   sky of any other level would stand still. */
-void DrawSkyUmbris(void) {
+/* Draws the sky of this level: three shells, the last of which turns, with particles. Then it sets the depth and alpha
+   tests for what comes after the sky. The sky of any other level would stand still. */
+void l07_draw_level_sky(void) {
     SetupSkyGifPaging();
     if (g_current_level_index == LEVEL_UMBRIS) {
         draw_three_sky_shells_with_particles_and_modulo_50000_rotation();

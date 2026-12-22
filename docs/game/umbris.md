@@ -38,12 +38,13 @@ Times are in [ticks](README.md#words). A mission is done when its byte in `saved
 
 ## Taxi platforms (38, 1474)
 
-A platform takes the hero along a path of `umbris_paths`, 46 and 50, in 4 seconds (data). `Moby.command` says what it
+A platform takes the hero along a path of `umbris_paths`, 46 and 50. Its `duration` is 4 seconds (data); a trip takes
+half a second more, because it needs the first second to get to its full speed. `Moby.command` says what it
 does: `TAXI_WAITS`, `TAXI_TRAVELS`, `TAXI_SHRINKS`. At the end it shrinks for a second and is back at the start in full
-size. The hero has to be 2 away from it before it takes him again. When it comes down on him it stops for half a second.
+size. The hero has to be 2 away from it before it takes them again. When it comes down on them it stops for half a second.
 
-The one of class 1474 is only there when its mission was done before the level was loaded. At the end it waits until he
-has left, and then shrinks.
+The one of class 1474 is only there when its mission was done before the level was loaded. At the end it waits until they
+have left, and then shrinks.
 
 ## Scenes (436)
 
@@ -92,7 +93,7 @@ between the ground and the tile it belongs to, and that depth is its `command`:
 
 | Depth | Command | What it does |
 |---|---|---|
-| above 0.68 | `SHARK_WATER_DEEP` | swims, chases the hero, and kills him when it reaches him. No weapon hurts it |
+| above 0.68 | `SHARK_WATER_DEEP` | swims, chases the hero, and kills them when it reaches them. No weapon hurts it |
 | between | `SHARK_WATER_LOW` | walks, and bites for 1 damage |
 | below 0.41 | `SHARK_WATER_NONE` | lies on the ground |
 
@@ -109,7 +110,7 @@ time.
 | 1, 2 | `SHARK_FLOATS`, `SHARK_SWIMS` | deep water, no hero |
 | 4 | `SHARK_CHASES` | until it is 3 away |
 | 5 | `SHARK_LUNGES` | its head goes to the hero, who dies |
-| 6 | `SHARK_SWIMS_OFF` | with him |
+| 6 | `SHARK_SWIMS_OFF` | with them |
 | 7, 8 | `SHARK_STANDS`, `SHARK_WALKS` | low water, no hero |
 | 9, 10, 11 | `SHARK_WALKS_TO_HERO`, `SHARK_BITES`, `SHARK_AFTER_BITE` | |
 | 12, 13, 14 | `SHARK_IS_THROWN`, `SHARK_IS_HURT`, `SHARK_DIES` | after hits |
@@ -122,7 +123,7 @@ Three bridges of 5, 6 and 5 plates cross the pits of the arena (data). A plate t
 (middle 0, others 5 or 10 ticks, data) and falls; the middle one also sends the boss into its pit.
 
 A plate that floats waits 15 below until the boss climbs out. Then it comes up to `float_z`, 34.5 (data), and sways. It
-sinks slowly and tilts while the hero stands on it, so he can use it to leave the pit (assumed).
+sinks slowly and tilts while the hero stands on it, so they can use it to leave the pit (assumed).
 
 ## Falling boards (1080)
 
@@ -150,7 +151,8 @@ height 2 and does not come back.
   and the test for the end is the wrong way round. No state of the scenes asks for it.
 - **Ammo spawner (1142).** Works once, when the hero comes into its cuboid above the arena. The Bomb Glove, the Blaster and
   the Glove of Doom each get what is missing, and at least a quarter of the most they can have (data). It lies in three
-  parts (and a rest) on path 44, which goes round the arena, not within 12 of the boss. A weapon with full ammo gets none.
+  parts (and a rest) on path 44, which goes round the arena, not within 12 of the boss. From piece to piece it is the random
+  distance of the first one, and 2 to a tenth of the path more each time. A weapon with full ammo gets none.
 
 ## Things that break (1650, 1663, 1686)
 
@@ -166,5 +168,5 @@ again and again, with bolts each time (assumed: if it can be hit).
 - `register_level07_moby_draw_callback` (`moby_draw_callback.c`): the ship mirrors its surroundings in scene 4.
 
 After scene 4 `uncover_map_rectangle` (`menu_cache_entry.c`) uncovers a piece of the map, 86 by 60 points.
-`DrawSkyUmbris` (`variants.c`) draws the sky: three shells that turn, with particles. `is_first_moby_in_group`
+`l07_draw_level_sky` (`variants.c`) draws the sky: three shells, the last of which turns, with particles. `is_first_moby_in_group`
 (`moby_group_first.c`) tells a water tile whether it leads its group.

@@ -46,6 +46,7 @@
 #include "overlays/shared/rig_probe_setup.h"
 #include "overlays/shared/vendor_screen_init.h"
 #include "overlays/shared/moby_drops_and_death.h"
+#include "overlays/shared/frame_counts.h"
 #include "core/libc/printf_rand.h"
 #include "structs/pad.h"
 #include "enums/cheat.h"
@@ -84,8 +85,8 @@ extern unsigned char help_stats_base[] NOT_SDA;
 extern char voice_pool[];
 extern unsigned char saved_mission_state[][16];
 extern unsigned char gCheats[] MACRO_ADDR;
-extern unsigned char menu_item_enabled_0 NOT_SDA;
-extern unsigned char g_menu_item_enabled_1 NOT_SDA;
+extern unsigned char special_item_novalis_crank_1_done NOT_SDA;
+extern unsigned char special_item_novalis_crank_2_done NOT_SDA;
 extern unsigned char gHaveHeliPack[] NOT_SDA;
 extern unsigned char item_available_5 NOT_SDA;
 extern int g_current_level_index MACRO_ADDR;
@@ -99,13 +100,13 @@ extern const float g_frame_time_c __asm__("D_0015EE6C") MACRO_ADDR;
 
 extern CheckpointState novalis_checkpoint_level_state;
 extern Moby *novalis_mobys MACRO_ADDR;
-extern Moby *novalis_moby_list MACRO_ADDR;
+extern Moby *novalis_updated_mobys MACRO_ADDR;
 extern LevelCuboid *novalis_cuboids MACRO_ADDR;
 extern CollisionHit novalis_coll_hit;
 extern Vec4 novalis_coll_hit_point;
 extern float novalis_coll_hit_point_z;
 extern Moby *novalis_coll_hit_moby;
-extern int novalis_camera_moby;
+extern int novalis_current_camera;
 extern int novalis_game_mode SDATA(novalis_game_mode);
 extern s32 novalis_game_mode_r __asm__("D_L01_0015F6A8") MACRO_ADDR;
 extern s32 novalis_frame_count MACRO_ADDR;
@@ -142,7 +143,7 @@ extern int pool_wave_source_slot_index SDATA(pool_wave_source_slot_index);
 extern int pool_wave_next_source_slot_index SDATA(pool_wave_next_source_slot_index);
 extern int ripple_draw_buffer SDATA(ripple_draw_buffer);
 extern float pool_wave_step_accumulator SDATA(pool_wave_step_accumulator);
-extern PoolTile *pool_draw_tiles MACRO_ADDR;
+extern PoolTile *novalis_pool_draw_tiles MACRO_ADDR;
 extern void step_pool_wave_simulation_r(PoolTile *, int) __asm__("func_L01_002B90E8");
 
 /* PoolTile.height: the waves between two steps. */
@@ -165,10 +166,10 @@ extern void step_pool_wave_simulation_r(PoolTile *, int) __asm__("func_L01_002B9
 
 extern union PacketCursor l01_packet MACRO_ADDR;
 
-#define FONT_STATE_WATER 7
-extern int novalis_font_vu_state MACRO_ADDR; /* the program that VU1 has now */
-extern unsigned short font_vu_program_tag NOT_SDA;
-extern char font_vu_program[];
+#define VU_PROGRAM_STRIPS 7
+extern int novalis_loaded_vu1_program MACRO_ADDR; /* the program that VU1 has now */
+extern unsigned short strip_vu_program_rows NOT_SDA;
+extern char strip_vu_program[];
 extern char water_setup_dma_block[];
 /* What the last tile had, so that the packet only has the changes. */
 extern unsigned cached_water_alpha_1_fix_gp SDATA(cached_water_alpha_1_fix_gp);
@@ -177,12 +178,12 @@ extern unsigned cached_water_second_texture_id_gp SDATA(cached_water_second_text
 extern unsigned water_last_alpha2 SDATA(water_last_alpha2);
 #define NO_WATER_STATE 0xFFFFFFFFu
 
-extern char l01_water_render_camera_state[]; /* ViewParams */
+extern char novalis_view_params[]; /* ViewParams */
 
-/* The matrices before camera_pos, for places taken from the camera and times 1024. */
-#define VIEW_TO_SCREEN (camera_pos - 256)
-#define VIEW_TO_FAR_CLIP (camera_pos - 128) /* the GS clips nothing inside of this one */
-#define VIEW_TO_CLIP (camera_pos - 64)
+/* The matrices before novalis_camera_pos, for places taken from the camera and times 1024. */
+#define VIEW_TO_SCREEN (novalis_camera_pos - 256)
+#define VIEW_TO_FAR_CLIP (novalis_camera_pos - 128) /* the GS clips nothing inside of this one */
+#define VIEW_TO_CLIP (novalis_camera_pos - 64)
 
 /* ---- A thing that always looks at the camera and hits what it meets */
 
@@ -192,14 +193,14 @@ typedef struct BillboardVars {
     s32 timer; /* 0x00 */
     u8 pad_04[8];
     f32 roll_speed; /* 0x0C */
-    s32 unk_10; /* 0x10 set to 0 while it flies; nothing here sets another value */
+    s32 unk_10; /* 0x10 set to 0 when it starts to fade; nothing here sets another value */
     u8 pad_14[4];
     s32 no_hit_moby; /* 0x18 the moby that it goes through */
     u8 pad_1C[4];
     Vec4 velocity; /* 0x20 */
 } BillboardVars;
-extern s32 moby_motion_particle_random_sign_base_gp SDATA(moby_motion_particle_random_sign_base_gp);
-extern f32 moby_motion_collision_radius_gp SDATA(moby_motion_collision_radius_gp);
+extern s32 billboard_projectile_particle_spin_speed_gp SDATA(billboard_projectile_particle_spin_speed_gp);
+extern f32 billboard_projectile_hit_radius_gp SDATA(billboard_projectile_hit_radius_gp);
 
 /* ---- Bolt crank */
 
@@ -226,8 +227,8 @@ typedef struct BoltCrankVars {
         f32 f;
         s32 i;
     } fall_speed; /* 0x24 of the hero; zeroed as an int */
-    f32 camera_accel_y; /* 0x28 */
-    f32 camera_accel_z; /* 0x2C */
+    f32 camera_start_slope; /* 0x28 how the move of the camera starts and ends: set_pose_camera_ease_slopes */
+    f32 camera_end_slope; /* 0x2C */
     f32 turns; /* 0x30 how many whole turns it needs */
     s32 checkpoint; /* 0x34 cuboid where the hero starts again, -1 none */
     s32 hero_may_stay; /* 0x38 not 0: the crank goes on as CRANK_WAITS when it is done */
@@ -309,7 +310,7 @@ typedef struct SandMouseVars {
 } SandMouseVars;
 extern SandMouseWalk sand_mouse_move_ctl;
 extern float sand_mouse_move_ctl_turn_vel[];
-extern float sand_mouse_follow_ground_probe_up_distance;
+extern float sand_mouse_move_ctl_max_step_down;
 extern char sand_mouse_already_completed_message[];
 extern char sand_mouse_missing_start_house_message[];
 extern float sand_mouse_spawn_target_range_gp SDATA(sand_mouse_spawn_target_range_gp);
@@ -319,20 +320,18 @@ extern float sand_mouse_spawn_offset_toward_target_distance_gp SDATA(sand_mouse_
 extern float sand_mouse_spawn_and_fallback_aim_height_offset_gp
     SDATA(sand_mouse_spawn_and_fallback_aim_height_offset_gp);
 extern int sand_mouse_projectile_spawn_interval_frames_gp SDATA(sand_mouse_projectile_spawn_interval_frames_gp);
-extern float hover_target_yaw_spring_strength_degrees_gp SDATA(hover_target_yaw_spring_strength_degrees_gp);
-extern float hover_target_yaw_damping_degrees_gp SDATA(hover_target_yaw_damping_degrees_gp);
-extern float hover_target_yaw_turn_rate_limit_degrees_gp SDATA(hover_target_yaw_turn_rate_limit_degrees_gp);
+extern float sand_mouse_enemy_yaw_spring_strength_degrees_gp SDATA(sand_mouse_enemy_yaw_spring_strength_degrees_gp);
+extern float sand_mouse_enemy_yaw_damping_degrees_gp SDATA(sand_mouse_enemy_yaw_damping_degrees_gp);
+extern float sand_mouse_enemy_yaw_turn_rate_limit_degrees_gp SDATA(sand_mouse_enemy_yaw_turn_rate_limit_degrees_gp);
 extern float hover_ground_animation_height_threshold_gp SDATA(hover_ground_animation_height_threshold_gp);
 extern int sand_mouse_follow_duration_frames_gp SDATA(sand_mouse_follow_duration_frames_gp);
 extern int sand_mouse_follow_projectile_count_limit_gp SDATA(sand_mouse_follow_projectile_count_limit_gp);
 extern int sand_mouse_fade_duration_frames_gp SDATA(sand_mouse_fade_duration_frames_gp);
-extern int sand_mouse_fade_particle_random_integer_min_gp SDATA(sand_mouse_fade_particle_random_integer_min_gp);
-extern int sand_mouse_fade_particle_random_integer_max_gp SDATA(sand_mouse_fade_particle_random_integer_max_gp);
+extern int sand_mouse_fade_particle_min_lifetime_gp SDATA(sand_mouse_fade_particle_min_lifetime_gp);
+extern int sand_mouse_fade_particle_max_lifetime_gp SDATA(sand_mouse_fade_particle_max_lifetime_gp);
 extern float sand_mouse_fade_particle_position_jitter_gp SDATA(sand_mouse_fade_particle_position_jitter_gp);
-extern float sand_mouse_fade_particle_random_float_range_start_gp
-    SDATA(sand_mouse_fade_particle_random_float_range_start_gp);
-extern float sand_mouse_fade_particle_random_float_range_end_gp
-    SDATA(sand_mouse_fade_particle_random_float_range_end_gp);
+extern float sand_mouse_fade_particle_min_size_gp SDATA(sand_mouse_fade_particle_min_size_gp);
+extern float sand_mouse_fade_particle_max_size_gp SDATA(sand_mouse_fade_particle_max_size_gp);
 extern int sand_mouse_fade_particle_color_alpha_gp SDATA(sand_mouse_fade_particle_color_alpha_gp);
 extern float sand_mouse_fade_particle_time_squared_coefficient_gp
     SDATA(sand_mouse_fade_particle_time_squared_coefficient_gp);
@@ -367,41 +366,34 @@ enum AmoeboidAnim {
     AMOEBOID_ANIM_LAND = 5
 };
 
-extern char amoeboid_pvar130_data; /* suck.anims */
-extern char small_amoeboid_pvar130_data;
-extern float large_amoeboid_path_lunge_distance_threshold_gp SDATA(large_amoeboid_path_lunge_distance_threshold_gp);
+extern char amoeboid_suck_anims; /* suck.anims */
+extern char small_amoeboid_suck_anims;
+extern float large_amoeboid_jump_distance SDATA(large_amoeboid_jump_distance);
 extern int amoeboid_color_cycle_start_gp SDATA(amoeboid_color_cycle_start_gp);
 extern int amoeboid_color_cycle_end_gp SDATA(amoeboid_color_cycle_end_gp);
 extern const float l01_smaller_amoeboid_knockback_xy_scale SDATA(l01_smaller_amoeboid_knockback_xy_scale);
 extern const float l01_smaller_amoeboid_knockback_z_scale SDATA(l01_smaller_amoeboid_knockback_z_scale);
 /* The mobys of each group: their numbers, the last one with the highest bit. */
-extern short *moby_lists_by_group[] __asm__("D_L01_001ABFC0");
+extern short *novalis_moby_groups_v[] __asm__("D_L01_001ABFC0");
 #define MOBY_LIST_INDEX 0x7FFF
 extern Moby *novalis_mobys_gp SDATA(D_L01_00160058);
 
 /* The blobs that an amoeboid leaves on its way: two kinds. */
-extern s32 amoeboid_first_movement_particle_spawn_gate_modulus_plus_one_gp
-    SDATA(amoeboid_first_movement_particle_spawn_gate_modulus_plus_one_gp);
-extern s32 amoeboid_second_movement_particle_spawn_gate_modulus_plus_one_gp
-    SDATA(amoeboid_second_movement_particle_spawn_gate_modulus_plus_one_gp);
+extern s32 amoeboid_first_movement_particle_chance_gp SDATA(amoeboid_first_movement_particle_chance_gp);
+extern s32 amoeboid_second_movement_particle_chance_gp SDATA(amoeboid_second_movement_particle_chance_gp);
 extern f32 amoeboid_movement_particle_max_spawn_radius_gp SDATA(amoeboid_movement_particle_max_spawn_radius_gp);
-extern f32 amoeboid_first_movement_particle_base_scale_max_gp SDATA(amoeboid_first_movement_particle_base_scale_max_gp);
-extern f32 amoeboid_first_movement_particle_secondary_sample_max_gp
-    SDATA(amoeboid_first_movement_particle_secondary_sample_max_gp);
+extern f32 amoeboid_first_movement_particle_min_end_size_gp SDATA(amoeboid_first_movement_particle_min_end_size_gp);
+extern f32 amoeboid_first_movement_particle_max_end_size_gp SDATA(amoeboid_first_movement_particle_max_end_size_gp);
 extern s32 amoeboid_first_movement_particle_lifetime_max_gp SDATA(amoeboid_first_movement_particle_lifetime_max_gp);
 extern s32 amoeboid_first_movement_particle_lifetime_min_gp SDATA(amoeboid_first_movement_particle_lifetime_min_gp);
-extern s32 amoeboid_first_movement_particle_header_and_data_value_gp
-    SDATA(amoeboid_first_movement_particle_header_and_data_value_gp);
-extern s32 amoeboid_first_movement_particle_data_value_gp SDATA(amoeboid_first_movement_particle_data_value_gp);
-extern f32 amoeboid_second_movement_particle_base_scale_max_gp
-    SDATA(amoeboid_second_movement_particle_base_scale_max_gp);
-extern f32 amoeboid_second_movement_particle_secondary_sample_max_gp
-    SDATA(amoeboid_second_movement_particle_secondary_sample_max_gp);
+extern s32 amoeboid_first_movement_particle_start_color_gp SDATA(amoeboid_first_movement_particle_start_color_gp);
+extern s32 amoeboid_first_movement_particle_end_color_gp SDATA(amoeboid_first_movement_particle_end_color_gp);
+extern f32 amoeboid_second_movement_particle_min_end_size_gp SDATA(amoeboid_second_movement_particle_min_end_size_gp);
+extern f32 amoeboid_second_movement_particle_max_end_size_gp SDATA(amoeboid_second_movement_particle_max_end_size_gp);
 extern s32 amoeboid_second_movement_particle_lifetime_max_gp SDATA(amoeboid_second_movement_particle_lifetime_max_gp);
 extern s32 amoeboid_second_movement_particle_lifetime_min_gp SDATA(amoeboid_second_movement_particle_lifetime_min_gp);
-extern s32 amoeboid_second_movement_particle_header_and_data_value_gp
-    SDATA(amoeboid_second_movement_particle_header_and_data_value_gp);
-extern s32 amoeboid_second_movement_particle_data_value_gp SDATA(amoeboid_second_movement_particle_data_value_gp);
+extern s32 amoeboid_second_movement_particle_start_color_gp SDATA(amoeboid_second_movement_particle_start_color_gp);
+extern s32 amoeboid_second_movement_particle_end_color_gp SDATA(amoeboid_second_movement_particle_end_color_gp);
 
 /* And what flies off when it is hit. */
 extern s32 amoeboid_burst_group_count_gp SDATA(amoeboid_burst_group_count_gp);
@@ -413,29 +405,23 @@ extern f32 amoeboid_burst_radial_speed_min_gp SDATA(amoeboid_burst_radial_speed_
 extern f32 amoeboid_burst_radial_speed_max_gp SDATA(amoeboid_burst_radial_speed_max_gp);
 extern f32 amoeboid_burst_vertical_speed_min_gp SDATA(amoeboid_burst_vertical_speed_min_gp);
 extern f32 amoeboid_burst_vertical_speed_max_gp SDATA(amoeboid_burst_vertical_speed_max_gp);
-extern f32 amoeboid_burst_downward_velocity_adjustment_factor_gp
-    SDATA(amoeboid_burst_downward_velocity_adjustment_factor_gp);
-extern f32 amoeboid_spark_start_w SDATA(amoeboid_spark_start_w);
-extern f32 amoeboid_spark_end_w SDATA(amoeboid_spark_end_w);
-extern s32 amoeboid_burst_spark_spawn_color_randomization_start_gp
-    SDATA(amoeboid_burst_spark_spawn_color_randomization_start_gp);
-extern s32 amoeboid_burst_spark_secondary_color_randomization_start_gp
-    SDATA(amoeboid_burst_spark_secondary_color_randomization_start_gp);
-extern s32 amoeboid_burst_spark_spawn_color_randomization_end_gp
-    SDATA(amoeboid_burst_spark_spawn_color_randomization_end_gp);
-extern s32 amoeboid_burst_spark_secondary_color_randomization_end_gp
-    SDATA(amoeboid_burst_spark_secondary_color_randomization_end_gp);
-extern s32 amoeboid_burst_spark_header_frame_count_gp SDATA(amoeboid_burst_spark_header_frame_count_gp);
-extern s32 amoeboid_burst_downward_velocity_adjustment_frames_gp
-    SDATA(amoeboid_burst_downward_velocity_adjustment_frames_gp);
-extern s32 amoeboid_burst_spark_duration_base_gp SDATA(amoeboid_burst_spark_duration_base_gp);
+extern f32 amoeboid_burst_spark_gravity_gp SDATA(amoeboid_burst_spark_gravity_gp);
+extern f32 amoeboid_spark_start_size SDATA(amoeboid_spark_start_size);
+extern f32 amoeboid_spark_end_size SDATA(amoeboid_spark_end_size);
+extern s32 amoeboid_burst_spark_start_color_a_gp SDATA(amoeboid_burst_spark_start_color_a_gp);
+extern s32 amoeboid_burst_spark_end_color_a_gp SDATA(amoeboid_burst_spark_end_color_a_gp);
+extern s32 amoeboid_burst_spark_start_color_b_gp SDATA(amoeboid_burst_spark_start_color_b_gp);
+extern s32 amoeboid_burst_spark_end_color_b_gp SDATA(amoeboid_burst_spark_end_color_b_gp);
+extern s32 amoeboid_burst_spark_in_ticks_gp SDATA(amoeboid_burst_spark_in_ticks_gp);
+extern s32 amoeboid_burst_spark_mid_ticks_gp SDATA(amoeboid_burst_spark_mid_ticks_gp);
+extern s32 amoeboid_burst_spark_out_ticks_gp SDATA(amoeboid_burst_spark_out_ticks_gp);
 extern f32 amoeboid_burst_input_motion_scale_max_gp SDATA(amoeboid_burst_input_motion_scale_max_gp);
 
 /* ---- Buried bolts */
 
 /* KEPT: this is a word, but the code only matches when it is read through a short. */
-extern short area_moby_init_index SDATA(area_moby_init_index);
-#define AREA_MOBY_INIT_INDEX (*(s32 *)&area_moby_init_index)
+extern short buried_bolt_next_index SDATA(buried_bolt_next_index);
+#define AREA_MOBY_INIT_INDEX (*(s32 *)&buried_bolt_next_index)
 extern u8 buried_bolt_states[];
 
 /* ---- What moves along smooth paths */
@@ -451,7 +437,7 @@ typedef struct AttachedMobyVars {
 
 extern s32 smooth_paths_stopped SDATA(smooth_paths_stopped);
 extern char smooth_path_missing_warning[];
-extern void *smooth_path_update MACRO_ADDR;
+extern void *novalis_bomb_hit_skip_update_fn MACRO_ADDR;
 
 void spawn_amoeboid_burst_sparks(unsigned char *moby, f32 *push);
 void spawn_amoeboid_movement_particles(Moby *moby);
@@ -630,7 +616,7 @@ void draw_pool_tile_block(PoolTile *tile, s32 block, s32 clip) {
         near_bits = 0;
         far_bits = 0;
         for (i = 0; i < 4; i++) {
-            FastVecSub(near_clip, corners[i], camera_pos);
+            FastVecSub(near_clip, corners[i], novalis_camera_pos);
             FastVecScale(far_clip, near_clip, 1024.0f);
             FastVecScale(near_clip, near_clip, 1024.0f);
             transform_vector(far_clip, far_clip, VIEW_TO_FAR_CLIP);
@@ -674,6 +660,10 @@ void draw_pool_tile_block(PoolTile *tile, s32 block, s32 clip) {
     ripple_emit_sub_block(clip, first_point);
 }
 
+/* Sends draw_environment, the registers of a picture. The level has six functions that send a packet, which
+   differ only in its address and size; they have one symbol, that of AA_BlurPass. */
+#define send_draw_environment AA_BlurPass
+
 /* Starts the packet that draws water: the program of VU1, its matrices and the fog. */
 void build_water_render_setup_packet(void) {
     f32 to_camera[4][4];
@@ -682,11 +672,11 @@ void build_water_render_setup_packet(void) {
     ViewParams *view;
 
     set_scale_matrix(to_camera, 1024.0f);
-    FastVecScale(to_camera[3], camera_pos, -1024.0f);
+    FastVecScale(to_camera[3], novalis_camera_pos, -1024.0f);
     to_camera[3][3] = 1.0f;
-    if (novalis_font_vu_state != FONT_STATE_WATER) {
-        VU1_addDataRef(font_vu_program, font_vu_program_tag);
-        novalis_font_vu_state = FONT_STATE_WATER;
+    if (novalis_loaded_vu1_program != VU_PROGRAM_STRIPS) {
+        VU1_addDataRef(strip_vu_program, strip_vu_program_rows);
+        novalis_loaded_vu1_program = VU_PROGRAM_STRIPS;
     }
     l01_packet.tag->tag = DMA_CNT(0); /* gets its length at the end */
     l01_packet.tag->addr = 0;
@@ -703,7 +693,7 @@ void build_water_render_setup_packet(void) {
     base[10].tag = 0x8000;
     base[10].addr = 0x303EC000;
     base[10].vif0 = 0x412;
-    view = (ViewParams *)l01_water_render_camera_state;
+    view = (ViewParams *)novalis_view_params;
     *(f32 *)&base[10].vif1 = view->fog_scale;
     cursor = (u8 *)(base + 11);
     qcopy(cursor, &view->scale);
@@ -720,7 +710,7 @@ void build_water_render_setup_packet(void) {
     cursor = (u8 *)(base + 15);
     l01_packet.tag->tag |= ((cursor - (u8 *)l01_packet.tag) >> 4) - 1;
     l01_packet.bytes = cursor;
-    AA_BlurPass();
+    send_draw_environment();
     l01_packet.tag->tag = DMA_REF(7);
     l01_packet.tag->addr = (u32)water_setup_dma_block;
     l01_packet.tag->vif0 = 0;
@@ -780,7 +770,7 @@ void render_water_grids(PoolTile *tile, s32 count) {
             near_bits = 0;
             far_bits = 0;
             for (j = 0; j < 4; j++) {
-                FastVecSub(near_clip, corners[j], camera_pos);
+                FastVecSub(near_clip, corners[j], novalis_camera_pos);
                 FastVecScale(far_clip, near_clip, 1024.0f);
                 FastVecScale(near_clip, near_clip, 1024.0f);
                 transform_vector(far_clip, far_clip, VIEW_TO_FAR_CLIP);
@@ -906,7 +896,7 @@ void novalis_elevator_update(Moby *moby) {
             novalis_checkpoint_level_state.mobys.killed[(short)(id = moby->save_id)] != 0 || SAVED_AS_KILLED(id)) {
             if (vars->start_volume != -1) {
                 level_moby_killed[g_current_level_index][(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
-                moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+                novalis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
                 vars->start_volume = -1;
             }
             works = 1;
@@ -947,7 +937,7 @@ void novalis_elevator_update(Moby *moby) {
                     (to_end = fast_vec_dist(&g_hero.motion.pos, &path->points[path->count - 1]),
                      fast_vec_dist(&g_hero.motion.pos, path->points) < to_end)) {
                     moby->command = ELEVATOR_MOVES;
-                    vars->max_step = -1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->max_step = -1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->hero_left = 0;
                 }
             }
@@ -959,7 +949,7 @@ void novalis_elevator_update(Moby *moby) {
                     (to_start = fast_vec_dist(&g_hero.motion.pos, path->points),
                      fast_vec_dist(&g_hero.motion.pos, &path->points[path->count - 1]) < to_start)) {
                     moby->command = ELEVATOR_MOVES;
-                    vars->max_step = 1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->max_step = 1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->hero_left = 0;
                 }
             }
@@ -1057,7 +1047,7 @@ void spawn_collision_particle_bursts(void) {
     float pos[4];
     float pitch;
     int i;
-    FastVecSub(direction, camera_pos, &novalis_coll_hit_point);
+    FastVecSub(direction, novalis_camera_pos, &novalis_coll_hit_point);
     pitch = -fast_atan2(vector_length_xy(direction), direction[2]);
     fast_atan2(direction[0], direction[1]); /* not used */
     for (i = 19; i >= 0; i--) {
@@ -1088,7 +1078,7 @@ void spawn_collision_particle_bursts(void) {
    src/overlays/shared/gameplay/entities/002b8c08.c, FUN_L01_002c7530. */
 void billboard_projectile_update(Moby *moby) {
     BillboardVars *vars = (BillboardVars *)moby->pvars;
-    char *camera = camera_pos;
+    char *camera = novalis_camera_pos;
     HitInfo hit;
     float normal[4];
     float distance;
@@ -1102,10 +1092,10 @@ void billboard_projectile_update(Moby *moby) {
     FastVecAdd(&moby->pos, &moby->pos, &vars->velocity);
     switch (moby->state) {
         case BILLBOARD_FLIES:
-            spawn_attached_particle(moby_motion_particle_random_sign_base_gp, moby);
+            spawn_attached_particle(billboard_projectile_particle_spin_speed_gp, moby);
             vec_scale_to_length(normal, &vars->velocity, 1.0f);
             make_hit_descriptor(&hit, moby, 0, 0.0f, normal);
-            if (coll_sphere_mobys(moby_motion_collision_radius_gp, &moby->pos, COLL_BOTH_SIDES,
+            if (coll_sphere_mobys(billboard_projectile_hit_radius_gp, &moby->pos, COLL_BOTH_SIDES,
                                   (void *)vars->no_hit_moby, &hit) &&
                 !noop_callback_l(moby)) {
                 CollisionHit *contact = &novalis_coll_hit;
@@ -1136,19 +1126,19 @@ void billboard_projectile_update(Moby *moby) {
     }
 }
 
-/* Two bolt cranks of Novalis open a place in the menu (the two bytes menu_item_enabled_0 and 1, assumed) when they
-   are done. */
+/* Notes that the bolt cranks 52 and 53 of Novalis are done, each in its special item. The map of the level then shows
+   more (map_filter_l01_1 and _2). */
 void set_novalis_bolt_crank_completion_flags(Moby *moby) {
     int level = g_current_level_index;
     if (level != LEVEL_NOVALIS)
         return;
     if ((short)moby->save_id == 52 && moby->oclass == MOBY_CLASS_BOLT_CRANK && moby->state == CRANK_DONE) {
-        menu_item_enabled_0 = level;
+        special_item_novalis_crank_1_done = level;
     }
     level = g_current_level_index;
     if (level == LEVEL_NOVALIS && (short)moby->save_id == 53 && moby->oclass == MOBY_CLASS_BOLT_CRANK &&
         moby->state == CRANK_DONE) {
-        g_menu_item_enabled_1 = level;
+        special_item_novalis_crank_2_done = level;
     }
 }
 
@@ -1184,7 +1174,7 @@ void bolt_crank_update(Moby *moby) {
     if (the_hero()->state.current != HERO_STATE_CRANK) {
         if (moby->state == CRANK_TURNS) {
             moby->state = CRANK_WAITS;
-            if (novalis_camera_moby == 0) {
+            if (novalis_current_camera == 0) {
                 return;
             }
             pose_camera_end(4);
@@ -1222,7 +1212,7 @@ void bolt_crank_update(Moby *moby) {
                                     no_enemy_near = 1;
                                     vars->idle_frames = 0;
                                     bolt_crank_radial_correction_step_gp = 0.0f;
-                                    for (other = novalis_moby_list; other != 0; other = other->next) {
+                                    for (other = novalis_updated_mobys; other != 0; other = other->next) {
                                         if (other->flags & MOBY_IS_TARGET) {
                                             if (vec_distance_xy(&moby->pos, &other->pos) < 3.25f) {
                                                 no_enemy_near = 0;
@@ -1233,11 +1223,12 @@ void bolt_crank_update(Moby *moby) {
                                     if (no_enemy_near == 0) {
                                         goto done;
                                     }
-                                    l01_hero_set_state(HERO_STATE_CRANK, 1);
-                                    pose_camera_start(camera_pos, camera_pos + 0x10, 3, scale_ticks(180), 0);
+                                    l01_HeroEnterMoveState(HERO_STATE_CRANK, 1);
+                                    pose_camera_start(novalis_camera_pos, novalis_camera_pos + 0x10, 3,
+                                                      scale_ticks(180), 0);
                                     set_camera_rotation(&novalis_cuboids[vars->camera_cuboid].rot);
                                     set_camera_position(&novalis_cuboids[vars->camera_cuboid].pos);
-                                    set_pose_camera_ease_slopes(vars->camera_accel_y, vars->camera_accel_z);
+                                    set_pose_camera_ease_slopes(vars->camera_start_slope, vars->camera_end_slope);
                                     moby->state = CRANK_TURNS;
                                     vars->fall_speed.i = 0;
                                     vars->angle = vars->progress * (vars->turns * DEG(360));
@@ -1265,7 +1256,7 @@ void bolt_crank_update(Moby *moby) {
                 if (vars->checkpoint != -1 &&
                     ((unsigned char *)saved_mission_state)[moby->mission + (g_current_level_index << 4)] !=
                         MISSION_DONE) {
-                    save_moby_bytes(vars, 4, moby, 2, novalis_saved_moby_bytes);
+                    save_moby_bytes(vars, 4, moby, 2, novalis_current_moby_states);
                     mission_set_done(moby->mission);
                     if (vars->checkpoint != -1) {
                         LevelCuboid *start = &novalis_cuboids[vars->checkpoint];
@@ -1286,26 +1277,26 @@ void bolt_crank_update(Moby *moby) {
             goto done;
         case CRANK_TURNS:
             place.q = 0;
-            place.f[2] = novalis_player_camera_yaw;
+            place.f[2] = novalis_camera_yaw;
             camera_rot = place;
             old_yaw = fast_atan2(the_hero()->motion.pos.f[0] - moby->pos.x, the_hero()->motion.pos.f[1] - moby->pos.y);
             {
                 if ((pad_pressed_within(PAD_SQUARE, scale_ticks(7), 0) != 0 &&
                      scale_ticks(60) < the_hero()->state_timer) ||
                     vars->progress == 1.0f) {
-                    l01_hero_set_state(HERO_STATE_IDLE, 1);
+                    l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                     if (vars->hero_may_stay != 0) {
                         moby->state = CRANK_WAITS;
                     } else if (vars->progress == 1.0f) {
-                        save_moby_bytes(vars, 4, moby, 2, novalis_saved_moby_bytes);
+                        save_moby_bytes(vars, 4, moby, 2, novalis_current_moby_states);
                         moby->state = CRANK_SINKS;
                         KILLED_BITS(moby->save_id) |= 1 << (moby->save_id & 0x1F);
-                        moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+                        novalis_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
                         Moby_PlaySound_r(0, 0, moby);
                         if (vars->checkpoint != -1 &&
                             ((unsigned char *)saved_mission_state)[moby->mission + (g_current_level_index << 4)] !=
                                 MISSION_DONE) {
-                            save_moby_bytes(vars, 4, moby, 2, novalis_saved_moby_bytes);
+                            save_moby_bytes(vars, 4, moby, 2, novalis_current_moby_states);
                             mission_set_done(moby->mission);
                             if (vars->checkpoint != -1) {
                                 LevelCuboid *start = &novalis_cuboids[vars->checkpoint];
@@ -1514,8 +1505,7 @@ void compute_sand_mouse_follow_target(Moby *moby, SandMouseVars *vars) {
     FastVecAdd(&vars->target, &side, &up);
     FastVecAdd(&vars->target, &vars->target, &hero->motion);
     if (*(int *)&vars->enemy == 0) {
-        if (probe_vertical_ground_collision(&vars->target, (int)moby, 0, sand_mouse_follow_ground_probe_up_distance,
-                                            2.0f)) {
+        if (probe_vertical_ground_collision(&vars->target, (int)moby, 0, sand_mouse_move_ctl_max_step_down, 2.0f)) {
             vars->target.f[2] = novalis_coll_hit_point_z;
         }
     } else {
@@ -1547,7 +1537,7 @@ void *select_sand_mouse_spawn_target(void *shooter, void *muzzle, void *aim_rot,
     Moby *best = 0;
     float best_score = 1.0e9f;
     Moby *moby;
-    for (moby = novalis_moby_list; moby != 0; moby = moby->next) {
+    for (moby = novalis_updated_mobys; moby != 0; moby = moby->next) {
         CollisionHit *hit = &novalis_coll_hit;
         Hero *hero = &g_hero;
         float *health;
@@ -1698,9 +1688,9 @@ void update_sand_mouse_hover(Moby *moby, SandMouseVars *vars) {
     } else {
         yaw = fast_atan2(enemy->pos.x - moby->pos.x, enemy->pos.y - moby->pos.y);
         MobySpringTurn_r(moby, yaw, sand_mouse_move_ctl_turn_vel,
-                         hover_target_yaw_spring_strength_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
-                         hover_target_yaw_damping_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
-                         hover_target_yaw_turn_rate_limit_degrees_gp * DEG_TO_RAD * g_frame_time);
+                         sand_mouse_enemy_yaw_spring_strength_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                         sand_mouse_enemy_yaw_damping_degrees_gp * DEG_TO_RAD * g_frame_time_sq,
+                         sand_mouse_enemy_yaw_turn_rate_limit_degrees_gp * DEG_TO_RAD * g_frame_time);
     }
     FastVecScale(step, step, frame_scale * 0.04f);
     FastVecSub(step, step, &vars->velocity);
@@ -1881,7 +1871,7 @@ void sand_mouse_update(Moby *moby) {
                                 g_hero.items[2].moby->state = SUMMONER_MOUSE_COMES;
                             }
                             sand_mouse_move_ctl.moby = moby;
-                            l01_hero_set_state(HERO_STATE_STAND_STILL_31, 0);
+                            l01_HeroEnterMoveState(HERO_STATE_STAND_STILL_31, 0);
                             set_hero_animation(0, 0, (float)scale_ticks(6));
                             if (vars->house != -1) {
                                 novalis_mobys[vars->house].command = HOUSE_OPEN;
@@ -1913,7 +1903,7 @@ void sand_mouse_update(Moby *moby) {
             yaw = fast_atan2(vars->target.f[0] - moby->pos.x, vars->target.f[1] - moby->pos.y);
             MobySpringTurn_r(moby, yaw, &sand_mouse_move_ctl.walk.turn_velocity, g_frame_time_sq * DEG(660),
                              g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
-            if ((ClassifyTargetInCone(moby, &sand_mouse_move_ctl, &vars->target, &vars->velocity) &
+            if ((walk_moby_to_place(moby, &sand_mouse_move_ctl, &vars->target, &vars->velocity) &
                  (WALK_BLOCKED | WALK_ARRIVED)) ||
                 vec_distance_xy(&moby->pos, g_hero.motion.pos.f) < 1.0f) {
                 qzero(&vars->velocity);
@@ -1928,7 +1918,7 @@ void sand_mouse_update(Moby *moby) {
             }
             break;
         case SAND_MOUSE_ARRIVES:
-            l01_hero_set_state(HERO_STATE_IDLE, 1);
+            l01_HeroEnterMoveState(HERO_STATE_IDLE, 1);
             moby->flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
             if (vars->house != -1) {
                 novalis_mobys[vars->house].flags &= ~(MOBY_HIDDEN | MOBY_NO_ANIM);
@@ -1987,10 +1977,9 @@ void sand_mouse_update(Moby *moby) {
                 if (vars->timer & 1) {
                     spin = -spin;
                 }
-                life = random_int_between(sand_mouse_fade_particle_random_integer_min_gp,
-                                          sand_mouse_fade_particle_random_integer_max_gp);
-                size = random_float_between(sand_mouse_fade_particle_random_float_range_start_gp,
-                                            sand_mouse_fade_particle_random_float_range_end_gp);
+                life = random_int_between(sand_mouse_fade_particle_min_lifetime_gp,
+                                          sand_mouse_fade_particle_max_lifetime_gp);
+                size = random_float_between(sand_mouse_fade_particle_min_size_gp, sand_mouse_fade_particle_max_size_gp);
                 spawn_flare_particle(place, life, color, 2, spin, goal, size, 0.001f,
                                      sand_mouse_fade_particle_time_squared_coefficient_gp * g_frame_time_sq);
                 moby->flags |= MOBY_FADES;
@@ -2017,7 +2006,7 @@ void sand_mouse_update(Moby *moby) {
             MobySpringTurn_r(moby, yaw, &sand_mouse_move_ctl.walk.turn_velocity, g_frame_time_sq * DEG(660),
                              g_frame_time_sq * DEG(180), g_frame_time * DEG(660));
             z = moby->pos.z;
-            result = ClassifyTargetInCone(moby, &sand_mouse_move_ctl, &vars->target, &vars->velocity);
+            result = walk_moby_to_place(moby, &sand_mouse_move_ctl, &vars->target, &vars->velocity);
             moby->pos.z = z;
             if (result & WALK_ARRIVED) {
                 if (moby->next_seq != SAND_MOUSE_ANIM_STAND) {
@@ -2051,7 +2040,7 @@ void smoke_trail_projectile_update(Moby *moby_) {
             qcopy(old_pos, &moby->pos);
             FastVecAdd(&moby->pos, &moby->pos, vars);
             moby->rot.z = fast_atan2(vars->vel_x, vars->vel_y);
-            clear_u64_value(no_velocity);
+            clear_vector(no_velocity);
             spawn_growing_spark_particle(&moby->pos, no_velocity, 0x6F00AFFF, 255,
                                          scale_ticks(random_int_between(15, 22)), 40, random_int_between(20, 35), 1);
             spawn_growing_spark_particle(&moby->pos, no_velocity, 0x1FFFFFFF, 0x4F4F4F,
@@ -2110,7 +2099,7 @@ void large_amoeboid_update(Moby *moby) {
         return;
     }
     apply_big_head_cheat(2.9f, (int)moby, 0, &vars->scale);
-    if (moby->visible != 0 && fast_vec_dist(&moby->pos, camera_pos) < 28.0f) {
+    if (moby->visible != 0 && fast_vec_dist(&moby->pos, novalis_camera_pos) < 28.0f) {
         set_ground_height_band(moby);
         moby->shadow_range = 22;
     }
@@ -2139,9 +2128,9 @@ void large_amoeboid_update(Moby *moby) {
             vars->info.aim_height = vars->size;
             vars->glow_angle = random_angle_radians();
             if (moby->oclass == MOBY_CLASS_SMALL_AMOEBOID)
-                vars->suck.anims = &small_amoeboid_pvar130_data;
+                vars->suck.anims = &small_amoeboid_suck_anims;
             else
-                vars->suck.anims = &amoeboid_pvar130_data;
+                vars->suck.anims = &amoeboid_suck_anims;
             vars->info.wrench_sound = 1;
             if (vars->pool_tile != 0) {
                 vars->info.health = 1.0f;
@@ -2183,7 +2172,7 @@ void large_amoeboid_update(Moby *moby) {
                         moby->state = AMOEBOID_CHASES;
                         if (moby->next_seq != AMOEBOID_ANIM_WALK)
                             MobyBlendAnimation(moby, AMOEBOID_ANIM_WALK, 0, scale_ticks(10));
-                        clear_u64_value(&vars->info.velocity);
+                        clear_vector(&vars->info.velocity);
                         vars->wander_angle = random_float_between(-DEG(20), DEG(20));
                     } else {
                         vars->lock.result = LOCK_NONE;
@@ -2217,7 +2206,7 @@ void large_amoeboid_update(Moby *moby) {
                     moby->state = AMOEBOID_NOTICES;
                     if (moby->next_seq != AMOEBOID_ANIM_STAND)
                         MobyBlendAnimation(moby, AMOEBOID_ANIM_STAND, 0, scale_ticks(10));
-                    clear_u64_value(&vars->info.velocity);
+                    clear_vector(&vars->info.velocity);
                     angle = random_float_between(-DEG(20), DEG(20));
                     distance = vars->speed * g_frame_time;
                     vars->wander_angle = angle;
@@ -2270,7 +2259,7 @@ void large_amoeboid_update(Moby *moby) {
             unsigned char path_hit;
             target_position = (char *)&target->pos;
             distance = vec_distance_xy(&moby->pos, target_position);
-            if (distance < large_amoeboid_path_lunge_distance_threshold_gp) {
+            if (distance < large_amoeboid_jump_distance) {
                 moby->state = AMOEBOID_JUMPS_AT_TARGET;
                 vars->walk.max_speed = (vars->speed + vars->speed) * g_frame_time;
                 if (moby->next_seq != AMOEBOID_ANIM_JUMP)
@@ -2406,7 +2395,7 @@ void large_amoeboid_update(Moby *moby) {
                 moby->state = AMOEBOID_CHASES;
                 if (moby->next_seq != AMOEBOID_ANIM_WALK)
                     MobyBlendAnimation(moby, AMOEBOID_ANIM_WALK, 0, scale_ticks(10));
-                clear_u64_value(&vars->info.velocity);
+                clear_vector(&vars->info.velocity);
                 angle = random_float_between(-DEG(20), DEG(20));
                 distance = vars->speed * g_frame_time;
                 vars->wander_angle = angle;
@@ -2440,8 +2429,9 @@ void large_amoeboid_update(Moby *moby) {
     }
 }
 
-/* The hits that an amoeboid gets, and what it sees. A hit turns it into two smaller ones that fly to the left and to
-   the right; a small one is gone. */
+/* The hits that an amoeboid gets, and what it sees. Each hit takes 1 health. When some is left, two smaller ones fly to
+   the left and to the right in its place; else it is gone. One that starts in a pool has only
+   1, and bursts under the water. */
 void process_amoeboid_hits_and_update_targeting(Moby *moby) {
     Vec4 place;
     Vec4 source;
@@ -2580,8 +2570,8 @@ void process_amoeboid_hits_and_update_targeting(Moby *moby) {
     }
     moby->hit_slot = MOBY_NO_HIT;
     tile = vars->pool_tile;
-    if (tile != 0 && moby->state != 0 && moby->pos.z < pool_draw_tiles[tile].z) {
-        clear_u64_value(&place);
+    if (tile != 0 && moby->state != 0 && moby->pos.z < novalis_pool_draw_tiles[tile].z) {
+        clear_vector(&place);
         spawn_amoeboid_burst_sparks((unsigned char *)moby, (float *)&place);
         DeleteMoby(moby);
         return;
@@ -2641,7 +2631,7 @@ char *activate_smaller_amoeboid(void *arg) {
     } else if (moby->oclass == MOBY_CLASS_MEDIUM_AMOEBOID) {
         oclass = MOBY_CLASS_SMALL_AMOEBOID;
     }
-    list = *(short **)(moby_lists_by_group + moby->group);
+    list = *(short **)(novalis_moby_groups_v + moby->group);
     if (list != 0) {
         mobys = novalis_mobys_gp;
         goto scan;
@@ -2671,9 +2661,9 @@ none:
             other->update_dist = update_dist;
             *(u16 *)&other->draw_dist = *(u16 *)&moby->draw_dist;
             {
-                u64 spawn_frame = moby->spawn_frame;
+                u64 light = moby->light;
                 other->visible = 1;
-                other->spawn_frame = spawn_frame;
+                other->light = light;
             }
             other->collision = other->pclass->collision;
             other->flags = moby->flags;
@@ -2690,7 +2680,7 @@ none:
 
 /* The nearest living Extermibot of a group, within 120; 0 when there is none. */
 char *find_nearest_extermibot_moby_in_list(char *self, int group) {
-    short *list = (short *)l01_moby_index_lists_by_group[group];
+    short *list = (short *)novalis_moby_groups[group];
     float nearest = 120.0f;
     char *found = 0;
     if (list == 0) {
@@ -2722,14 +2712,14 @@ void spawn_amoeboid_movement_particles(Moby *moby) {
     float pos[3];
     vars = (AmoeboidVars *)moby->pvars;
     if (moby->visible != 0) {
-        if (random_integer_below(amoeboid_first_movement_particle_spawn_gate_modulus_plus_one_gp - 1) == 0) {
+        if (random_integer_below(amoeboid_first_movement_particle_chance_gp - 1) == 0) {
             float angle = random_angle_radians();
             float zero = 0.0f;
             float distance = random_float_between(zero, amoeboid_movement_particle_max_spawn_radius_gp);
             float start_size =
-                random_float_between(zero, amoeboid_first_movement_particle_base_scale_max_gp) * vars->size;
-            float end_size = random_float_between(amoeboid_first_movement_particle_base_scale_max_gp,
-                                                  amoeboid_first_movement_particle_secondary_sample_max_gp) *
+                random_float_between(zero, amoeboid_first_movement_particle_min_end_size_gp) * vars->size;
+            float end_size = random_float_between(amoeboid_first_movement_particle_min_end_size_gp,
+                                                  amoeboid_first_movement_particle_max_end_size_gp) *
                              vars->size;
             int ticks =
                 truncate_float_to_s32(random_float_between((float)amoeboid_first_movement_particle_lifetime_min_gp,
@@ -2738,17 +2728,17 @@ void spawn_amoeboid_movement_particles(Moby *moby) {
             pos[1] = FastSin(angle) * distance;
             pos[2] = zero;
             FastVecAdd(pos, pos, &moby->pos);
-            spawn_tween_particle(pos, start_size, end_size, amoeboid_first_movement_particle_header_and_data_value_gp,
-                                 amoeboid_first_movement_particle_data_value_gp, scale_ticks(ticks));
+            spawn_tween_particle(pos, start_size, end_size, amoeboid_first_movement_particle_start_color_gp,
+                                 amoeboid_first_movement_particle_end_color_gp, scale_ticks(ticks));
         }
-        if (random_integer_below(amoeboid_second_movement_particle_spawn_gate_modulus_plus_one_gp - 1) == 0) {
+        if (random_integer_below(amoeboid_second_movement_particle_chance_gp - 1) == 0) {
             float angle = random_angle_radians();
             float zero = 0.0f;
             float distance = random_float_between(zero, amoeboid_movement_particle_max_spawn_radius_gp);
             float start_size =
-                random_float_between(zero, amoeboid_second_movement_particle_base_scale_max_gp) * vars->size;
-            float end_size = random_float_between(amoeboid_second_movement_particle_base_scale_max_gp,
-                                                  amoeboid_second_movement_particle_secondary_sample_max_gp) *
+                random_float_between(zero, amoeboid_second_movement_particle_min_end_size_gp) * vars->size;
+            float end_size = random_float_between(amoeboid_second_movement_particle_min_end_size_gp,
+                                                  amoeboid_second_movement_particle_max_end_size_gp) *
                              vars->size;
             int ticks =
                 truncate_float_to_s32(random_float_between((float)amoeboid_second_movement_particle_lifetime_min_gp,
@@ -2757,8 +2747,8 @@ void spawn_amoeboid_movement_particles(Moby *moby) {
             pos[1] = FastSin(angle) * distance;
             pos[2] = zero;
             FastVecAdd(pos, pos, &moby->pos);
-            spawn_tween_particle(pos, start_size, end_size, amoeboid_second_movement_particle_header_and_data_value_gp,
-                                 amoeboid_second_movement_particle_data_value_gp, scale_ticks(ticks));
+            spawn_tween_particle(pos, start_size, end_size, amoeboid_second_movement_particle_start_color_gp,
+                                 amoeboid_second_movement_particle_end_color_gp, scale_ticks(ticks));
         }
     }
 }
@@ -2799,26 +2789,23 @@ void spawn_amoeboid_burst_sparks(unsigned char *moby, f32 *push) {
             velocity[2] += scaled_up;
             qcopy(end_velocity, velocity_p);
             next = i + 1;
-            end_velocity[2] -= amoeboid_burst_downward_velocity_adjustment_factor_gp * g_frame_time_sq *
-                               (f32)scale_ticks(amoeboid_burst_downward_velocity_adjustment_frames_gp);
+            end_velocity[2] -=
+                amoeboid_burst_spark_gravity_gp * g_frame_time_sq * (f32)scale_ticks(amoeboid_burst_spark_mid_ticks_gp);
             for (k = 0; k < amoeboid_burst_sparks_per_group_gp; k++) {
                 cosine = random_float_between(0.5f, 1.5f);
-                velocity[3] = cosine * amoeboid_spark_start_w;
-                end_velocity[3] = cosine * amoeboid_spark_end_w;
+                velocity[3] = cosine * amoeboid_spark_start_size;
+                end_velocity[3] = cosine * amoeboid_spark_end_size;
                 add_random_offset_to_vector_xyz(pos, amoeboid_burst_spark_position_jitter_bound_gp);
                 add_random_offset_to_vector_xyz(end_velocity,
                                                 amoeboid_burst_spark_velocity_jitter_bound_gp * g_frame_time);
-                lower = FastTweenColor_r(random_float_between(0.0f, 1.0f),
-                                         amoeboid_burst_spark_spawn_color_randomization_start_gp,
-                                         amoeboid_burst_spark_spawn_color_randomization_end_gp);
-                upper = FastTweenColor_r(random_float_between(0.0f, 1.0f),
-                                         amoeboid_burst_spark_secondary_color_randomization_start_gp,
-                                         amoeboid_burst_spark_secondary_color_randomization_end_gp);
-                ticks_a = scale_ticks(amoeboid_burst_spark_header_frame_count_gp);
-                ticks_b = scale_ticks(amoeboid_burst_downward_velocity_adjustment_frames_gp);
-                duration = truncate_float_to_s32(
-                    scale_by_frame_scale_sq(random_float_between((f32)amoeboid_burst_spark_duration_base_gp * 0.5f,
-                                                                 (f32)amoeboid_burst_spark_duration_base_gp * 2.5f)));
+                lower = FastTweenColor_r(random_float_between(0.0f, 1.0f), amoeboid_burst_spark_start_color_a_gp,
+                                         amoeboid_burst_spark_start_color_b_gp);
+                upper = FastTweenColor_r(random_float_between(0.0f, 1.0f), amoeboid_burst_spark_end_color_a_gp,
+                                         amoeboid_burst_spark_end_color_b_gp);
+                ticks_a = scale_ticks(amoeboid_burst_spark_in_ticks_gp);
+                ticks_b = scale_ticks(amoeboid_burst_spark_mid_ticks_gp);
+                duration = truncate_float_to_s32(scale_frames(random_float_between(
+                    (f32)amoeboid_burst_spark_out_ticks_gp * 0.5f, (f32)amoeboid_burst_spark_out_ticks_gp * 2.5f)));
                 PartType02Spawn(pos, velocity_p, end_velocity, lower, upper, ticks_a, ticks_b, duration, -1);
             }
             i = next;
@@ -2843,7 +2830,9 @@ int process_amoeboid_suck_cannon_suction(Moby *moby, void *pos, void *cannon) {
     return state;
 }
 
-/* The Suck Cannon stores an amoeboid. KEPT: the four arguments go on as they came; the code touches none of them. */
+/* The Suck Cannon stores an amoeboid. The function that fires one differs only in what it calls
+   (launch_suck_cannon_projectile), so the project gives them one symbol. KEPT: the four arguments go on as they came;
+   the code touches none of them. */
 int store_amoeboid_in_suck_cannon(Moby *moby, void *pos, Moby *target, float height) {
     int state = store_moby_in_suck_cannon(moby, pos, target, height);
     if (state == 0) {
@@ -2892,25 +2881,27 @@ s32 reserve_expired_frame_slot(s32 *end_frames, s32 count, s32 frames) {
 #define STATE_IN_SUCK_CANNON 7
 #define STATE_NORMAL 1
 
-/* Hooks of the Suck Cannon for classes whose state 7 is "in the cannon" and whose state 1 is the normal one. It is
-   called while the beam pulls at one and when it stores one; the state goes back to 1 when the beam loses it.
-   KEPT: the four arguments go on as they came. */
-int store_moby_in_suck_cannon_state_7(Moby *moby, void *pos, void *target, float height) {
-    int state = process_moby_suck_cannon_suction(moby, pos, target, height);
-    if (state == 0) {
+/* Hook of the Suck Cannon for classes whose state 7 is "in the cannon" and whose state 1 is the normal one: the beam
+   pulls at one, and the state goes back to 1 when the beam loses it. The hooks that store one and, on some levels, fire
+   one differ only in what they call, so the project gives them all this symbol, although its name says "store". KEPT:
+   the four arguments go on as they came. */
+int pull_at_moby_in_state_7(Moby *moby, void *pos, void *target, float height) {
+    int pulled = process_moby_suck_cannon_suction(moby, pos, target, height);
+    if (pulled == 0) {
         if (moby->state == STATE_IN_SUCK_CANNON)
             moby->state = STATE_NORMAL;
     } else {
         moby->state = STATE_IN_SUCK_CANNON;
     }
-    return state;
+    return pulled;
 }
 
-/* It fires one. One that begins to roll makes its sound 2. */
+/* The cannon fires one at `target`. Returns 2, or 0 when it cannot; then state 7 goes back to 1. One that begins to
+   roll at once makes its sound 2. */
 int fire_moby_from_suck_cannon_state_7(Moby *moby, int velocity, int target, float height) {
     SuckRecord *record = get_moby_suck_cannon_record(moby);
-    int state = launch_suck_cannon_projectile(moby, (float *)velocity, (Moby *)target, height);
-    if (state != 0) {
+    int fired = launch_suck_cannon_projectile(moby, (float *)velocity, (Moby *)target, height);
+    if (fired != 0) {
         moby->state = STATE_IN_SUCK_CANNON;
     } else if (moby->state == STATE_IN_SUCK_CANNON) {
         moby->state = STATE_NORMAL;
@@ -2920,7 +2911,7 @@ int fire_moby_from_suck_cannon_state_7(Moby *moby, int velocity, int target, flo
             Moby_PlaySound(2, 0, (int)moby);
         }
     }
-    return state;
+    return fired;
 }
 
 /* It lets one go. */
@@ -3219,7 +3210,7 @@ void follow_smooth_path(Moby *moby) {
             if (vars->horn_timer != -1) {
                 if (!FastDecTimer(&vars->horn_timer))
                     break;
-                if (fast_vec_dist(&moby->pos, camera_pos) < 30.0f)
+                if (fast_vec_dist(&moby->pos, novalis_camera_pos) < 30.0f)
                     Moby_PlaySound(1, 0, (int)moby);
             }
             vars->horn_timer =
@@ -3400,7 +3391,7 @@ void follow_smooth_path(Moby *moby) {
             SpringTurn(&vars->roll_velocity, moby->rot.x, angle, vars->roll_rate * 10.0f * k * g_frame_time_sq,
                        vars->roll_rate * 5.0f * k * g_frame_time_sq, vars->roll_rate * k * g_frame_time);
     } else {
-        clear_u64_value(&moby->rot);
+        clear_vector(&moby->rot);
         moby->rot.z = fast_atan2(vars->next_pos.f[0] - vars->pos.f[0], vars->next_pos.f[1] - vars->pos.f[1]);
     }
     vars->progress += step;
@@ -3445,9 +3436,9 @@ void follow_smooth_path(Moby *moby) {
         HitMessage *hit = (HitMessage *)MobyGetHitMessage(moby, HIT_HURTS_TRAFFIC, 0);
         if (hit != 0 && *(u16 *)&hit->kind != (HIT_KIND_BOMB | 1 << 8)) {
             Vec4 *current_pos;
-            s32 k;
+            s32 sound;
             Vec4 *dir;
-            clear_u64_value(&point[0]);
+            clear_vector(&point[0]);
             if (moby->oclass == TRAFFIC_CLASS_51) {
                 point[0].f[0] = FastCos(moby->rot.z) * -2.7470f;
                 point[0].f[1] = FastSin(moby->rot.z) * -2.7470f;
@@ -3464,15 +3455,15 @@ void follow_smooth_path(Moby *moby) {
                gets a1 before the class tests and &point[1] gets s0, as in retail. */
             if (never)
                 dir = (Vec4 *)scale_ticks(0);
-            k = -1;
+            sound = -1;
             if (moby->oclass == TRAFFIC_CLASS_1330 || moby->oclass == TRAFFIC_CLASS_1339 ||
                 moby->oclass == TRAFFIC_CLASS_1340)
-                k = 1;
-            spawn_explosion(moby, dir, &point[0], 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, k, 15.0f, 1, 1, -1,
-                            0);
+                sound = 1;
+            spawn_explosion(moby, dir, &point[0], 0.0f, 0.0f, 20, 3, 4, 4.0f, 2.0f, 100000.0f, 3.0f, sound, 15.0f, 1, 1,
+                            -1, 0);
         }
     }
-    smooth_path_update = (void *)follow_smooth_path;
+    novalis_bomb_hit_skip_update_fn = (void *)follow_smooth_path;
     moby->hit_slot = MOBY_NO_HIT;
     if (vars->gone_timer == 0)
         return;

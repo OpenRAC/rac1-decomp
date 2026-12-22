@@ -30,9 +30,9 @@ Times are in [ticks](README.md#words). A mission is done when its byte in `saved
 | 713 | transport pod | `transport_pod_update` | 1 |
 | 792, 789 | lift car and its pole | `lift_car_update` | 1 |
 | 735, 736 | doors of the rocket | `rocket_door1_update` | 1 of each |
-| 615 | Trespasser pad | `tresspasser_pad_update` (shared) | 1 |
-| 743, 744 | halves of the Trespasser door | `tresspasser_door1_update`, `..._door2_update` | 1 of each |
-| 1005 | the Trespasser itself | `tresspasser_update` (shared) | 1 |
+| 615 | Trespasser pad | `trespasser_pad_update` (shared) | 1 |
+| 743, 744 | halves of the Trespasser door | `trespasser_door1_update`, `..._door2_update` | 1 of each |
+| 1005 | the Trespasser that lies there | `gadget_pickup_update` (shared) | 1 |
 | 762 | rocks that block a way | `rocks_update` | 1 |
 | 707, 734 | platform that turns | `RotatePlatformUpdate` | 3 and 1 |
 | 758, 803 | targets for the Swingshot | `swingshot_versatarget_update` (shared) | 11 and 6 |
@@ -92,7 +92,7 @@ when a target is near. Under the sand only a trail of dust shows.
 A hit makes its whole group angry for 4 to 5 seconds. A dead shark stays as a hidden object while its group has a nest.
 
 **Nest (668).** Throws dead sharks of its group out again, one after another. It has 3 health, and fire kills it at
-once. It waits 15 frames longer for each time the hero died in its mission, for at most 20 deaths. The bolts of the new
+once. It waits 15 ticks longer for each time the hero died in its mission, for at most 20 deaths. The bolts of the new
 sharks are taken from the nest's own, twice for each throw. But the nest always keeps at least 1, so each later shark
 can still carry 1.
 
@@ -129,7 +129,7 @@ open from the start. In cutscenes they are hidden as long as `command` is 0.
 It waits where it stands until the hero has the Sonic Summoner, and is gone after that.
 
 - Without the Sonic Summoner, whoever comes within 3 is told about the race on Rilgar. Not at the first visit, and only
-  when 18 seconds have passed since they were last there.
+  when 8 to 18 seconds (7 to 22 at 50 Hz) have passed since they were last there (the time is noted in units of 10).
 - Step 0 of the talk does its mission and sets a checkpoint. Step 2 is the trade: the agent hides, movie 2 plays, the
   hero gets the Sonic Summoner and the game is saved.
 - `AGENT_CAMERA_LEAVES` flies the camera between two cuboids and fades the picture out. Nothing found sets that state.
@@ -147,7 +147,7 @@ One unseen object. Each hint has its cuboid and its row in `help_records`, which
 | try the Pyrocitor | they have it and died 6 times there |
 | camera stick | the camera was not turned three times yet |
 | camera is reversed | both directions are reversed in the options |
-| needs the Swingshot | at once, and again after 18 seconds away |
+| needs the Swingshot | at once, and again after 8 to 18 seconds (7 to 22 at 50 Hz) away |
 | use the Swingshot | they have it; the first visit is only noted |
 | swing farther | let go twice and still at the target |
 | Trespasser pad | stands on one; ten seconds later how it is controlled |

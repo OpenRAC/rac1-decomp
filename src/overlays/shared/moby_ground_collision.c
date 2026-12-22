@@ -35,6 +35,7 @@
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/mine_bomb_and_debris.h"
 #include "overlays/shared/crates_and_veldin_ship.h"
+#include "overlays/shared/frame_counts.h"
 #include "core/vu0/vector.h"
 #include "asm_functions/shared_levels.h"
 #include "core/libc/printf_rand.h"
@@ -200,8 +201,8 @@ int probe_vertical_ground_collision(AlignedVec *pos, int ignored, int no_mobys, 
     return found;
 }
 
-extern Vec4 collision_hit_point;
-extern Vec4 coll_hit_position;
+extern Vec4 level_coll_hit_point;
+extern Vec4 level_coll_resolved_pos;
 extern float probe_ground_height_under_water_f(void *) __asm__("func_L00_0025A748");
 
 extern int coll_line_p(void *, void *, int, void *, int) __asm__("func_L00_001EFFF0");
@@ -270,7 +271,7 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
     }
     if (!(flags & 2)) {
         middle_height = height + radius;
-        point = (unsigned char *)&collision_hit_point;
+        point = (unsigned char *)&level_coll_hit_point;
         result = (CollisionHit *)(point - 32);
         tries = 0;
         do {
@@ -281,7 +282,7 @@ int move_moby_xy_with_collision_constraints(void *ignored, Vec4 *old, Vec4 *pos,
             }
             angle = fast_atan2(vec_distance_xy(pos, point), result->point.f[2] - pos->f[2]);
             if (result->moby != 0 || slope < angle) {
-                qcopy(pos, &coll_hit_position);
+                qcopy(pos, &level_coll_resolved_pos);
                 free = 0;
                 pos->f[2] -= middle_height;
             }
@@ -325,7 +326,7 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
         FastVecAdd(&end, &reach, pos);
         end.a[2] += height;
         if (coll_line(&from, &end, line_flag, (int)m, 0)) {
-            FastVecSub(pos, (char *)&collision_hit_point, &reach);
+            FastVecSub(pos, (char *)&level_coll_hit_point, &reach);
             result = 1;
             m->pos.z -= height;
         }
@@ -334,7 +335,7 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
         qcopy(&from, place);
         from.a[2] += height;
         if (coll_sphere_v(&from, radius, line_flag | COLL_MOVES, m)) {
-            qcopy(place, &coll_hit_position);
+            qcopy(place, &level_coll_resolved_pos);
             result |= 1;
             m->pos.z -= height;
         } else {
@@ -364,11 +365,11 @@ int MoveMobyWithCollision(Moby *m, char *step, int flags, float height, float ra
     return result;
 }
 
-extern void move_4318_c(int, int, float, float, float, int) __asm__("func_L00_00259868");
+extern void MoveMobyWithCollision_c(int, int, float, float, float, int) __asm__("func_L00_00259868");
 
 /* MoveMobyWithCollision with the radius in 1024ths. */
 void move_moby_with_collision_integer_radius(int m, int step, int radius, int flags, float height, float foot_height) {
-    move_4318_c(m, step, height, IntToFloat(radius) * (1.0f / 1024.0f), foot_height, flags);
+    MoveMobyWithCollision_c(m, step, height, IntToFloat(radius) * (1.0f / 1024.0f), foot_height, flags);
 }
 
 extern f32 g_frame_time_sq SDATA(g_frame_time_sq);
@@ -497,10 +498,10 @@ done:
    frames more. Returns the results of MobySteerToward, and WALK_FACES_AWAY; but WALK_BLOCKED only when it faces the
    place within 0.1 (6 degrees).
    BUG: in the frames more, `pace` is below 0, so it can walk backwards. */
-int ClassifyTargetInCone(Moby *m, MobyWalk *walk, float *goal, char *step) {
+int walk_moby_to_place(Moby *m, MobyWalk *walk, float *goal, char *step) {
     int result = 0;
     float yaw, way_off;
-    clear_u64_value(step);
+    clear_vector(step);
     if (fast_vec_dist(&m->pos, goal) < walk->arrive_distance) {
         result = WALK_ARRIVED;
     }
@@ -726,7 +727,7 @@ LINKER_REMNANT("asm/overlays", func_L00_0025A848);
 /* Does the collision of a moby have triangles? The third word of its data is their size. Without them it is only
    balls and other shapes.
    From Lombyte's project (GPL-3.0), FUN_L00_00259830 (PR #66), adapted to PAL. */
-int test_moby_linked_record_word8(Moby *m) {
+int moby_has_collision_triangles(Moby *m) {
     char *collision = (char *)m->collision;
     if (collision && *(int *)(collision + 8))
         return 1;
@@ -739,7 +740,7 @@ void initialize_hit_descriptor(HitInfo *hit, Moby *source, int flags, float dama
     hit->flags = flags;
     hit->damage = damage;
     hit->has_push = 0;
-    clear_u64_value(&hit->push);
+    clear_vector(&hit->push);
 }
 
 /* Describes a hit that pushes. */
@@ -810,7 +811,7 @@ void record_moby_hit(Moby *m, HitInfo *info) {
             return;
     }
     message = &moby_hits[slot];
-    clear_u64_value(message);
+    clear_vector(message);
     qcopy(&moby_hits[slot].push, &info->push);
     message->source = info->source;
     message->flags = info->flags;
@@ -1292,7 +1293,7 @@ float get_jump_rise_speed(float *from, float *to, float *time, float speed, floa
 }
 
 /* KEPT: the float first, and two names for nearly the same function. */
-extern void f_vscale_BCF8(float, void *, void *) __asm__("func_001F9C30");
+extern void FastVecScale_v(float, void *, void *) __asm__("func_001F9C30");
 extern void scale_vector_v(float, void *, void *) __asm__("func_001F9C48");
 extern void divide_vector_xyz_v(float, void *, void *) __asm__("func_L00_001FF328");
 
@@ -1301,9 +1302,9 @@ extern void divide_vector_xyz_v(float, void *, void *) __asm__("func_L00_001FF32
 
 extern int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask) __asm__("func_L00_0025BCF8");
 /* get_random_points_in_moby: writes random points inside the collision shapes of a moby to `out`, `density` for each
-   cubic unit but at most `maximum`, and returns how many. Shapes whose bit in `mask` is 0 are left out. Larger shapes
-   get more points. The size is only right for balls: a capsule counts as half of its cylinder, and a cylinder as half
-   of it and a ball. KEPT: variables with the same name in inner blocks.
+   cubic unit but at most `maximum`, and returns how many. Shapes whose bit in `mask` is 0, and those without
+   SHAPE_STOPS_SHOTS, are left out. Larger shapes get more points. The size is only right for balls: a capsule counts
+   as half of its cylinder, and a cylinder as half of it and a ball. KEPT: variables with the same name in inner blocks.
    Adapted from Lombyte's project (GPL-3.0), FUN_L00_0025aca0; the sphere case transforms its point inside the retry
    loop, where Lombyte's project has a do-while (0). */
 int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask) {
@@ -1356,7 +1357,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                                 qcopy(&middle, JOINT_PLACE(*(int *)list));
                                 qcopy(&point, &((CollisionShape *)entry)->place);
                                 FastVecAdd(&middle, &middle, &point);
-                                f_vscale_BCF8(m->scale * TO_METRES, &middle, &middle);
+                                FastVecScale_v(m->scale * TO_METRES, &middle, &middle);
                                 radius = m->scale;
                                 radius = *(float *)(list + 8) * radius * TO_METRES;
                             }
@@ -1366,7 +1367,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                         case SHAPE_COLUMN: {
                             float radius, size;
                             qcopy(&middle, &((CollisionShape *)entry)->place);
-                            f_vscale_BCF8(m->scale, &middle, &middle);
+                            FastVecScale_v(m->scale, &middle, &middle);
                             radius = middle.f[3] * m->scale;
                             radius *= TO_METRES;
                             size = *(float *)list * (m->scale * TO_METRES);
@@ -1410,13 +1411,13 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                 float radius, size;
                 if (type < SHAPE_BALL_AT_JOINT) {
                     qcopy(&middle, &((CollisionShape *)entry)->place);
-                    f_vscale_BCF8(m->scale, &middle, &middle);
+                    FastVecScale_v(m->scale, &middle, &middle);
                     size = middle.f[3] * m->scale;
                 } else {
                     qcopy(&middle, JOINT_PLACE(((CollisionShape *)entry)->at.joint));
                     qcopy(&point, &((CollisionShape *)entry)->place);
                     FastVecAdd(&middle, &middle, &point);
-                    f_vscale_BCF8(m->scale, &middle, &middle);
+                    FastVecScale_v(m->scale, &middle, &middle);
                     size = ((CollisionShape *)entry)->radius * m->scale;
                 }
                 size *= TO_METRES;
@@ -1437,7 +1438,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
             case SHAPE_COLUMN: {
                 float radius, size, weight, random, angle;
                 qcopy(&middle, &((CollisionShape *)entry)->place);
-                f_vscale_BCF8(m->scale, &middle, &middle);
+                FastVecScale_v(m->scale, &middle, &middle);
                 radius = middle.f[3] * m->scale;
                 size = ((CollisionShape *)entry)->at.length * m->scale;
                 divide_vector_xyz_v(1024.0f, &middle, &middle);
@@ -1461,7 +1462,7 @@ int func_L00_0025BCF8_r(float density, Moby *m, int maximum, Vec4 *out, int mask
                 sceVu0ScaleVector(m->scale, &point, JOINT_PLACE(*(short *)(list + 2)));
                 FastVecSub(&way, &point, &middle);
                 weight = random_float_between(0.0f, 1.0f);
-                f_vscale_BCF8(weight, &way, &way);
+                FastVecScale_v(weight, &way, &way);
                 FastVecAdd(&on_axis, &way, &middle);
                 divide_vector_xyz_v(1024.0f, &on_axis, &on_axis);
                 size = ((CollisionShape *)entry)->radius * m->scale;
@@ -1516,7 +1517,7 @@ int update_arc_motion(Moby *m, char *state) {
             rise_speed = hop->rise_speed - hop->gravity;
             hop->rise_speed = rise_speed;
             if (rise_speed < 0.0f) {
-                frames = scale_by_frame_scale_sq(hop->land_frames + hop->land_frames + 10.0f);
+                frames = scale_frames(hop->land_frames + hop->land_frames + 10.0f);
                 if (moby->pos.z <=
                     hop->target.f[2] - (hop->rise_speed * frames - hop->gravity * 0.5f * frames * frames)) {
                     MobyBlendAnimation(moby, hop->land_anim, 0, 10);
@@ -1570,7 +1571,7 @@ float interpolate_angle(float a, float b, float t) {
 
 /* Changes the velocity of a spring: `accel` is the part of the way it gains, `damping` the part of itself it loses.
    It is limited by max (0: no limit) and by the way that is left. */
-void advance_damped_scalar_velocity(float *velocity, float way, float accel, float damping, float max) {
+void step_spring_velocity(float *velocity, float way, float accel, float damping, float max) {
     float value = *velocity + (accel * way - damping * (*velocity));
 
     *velocity = value;
@@ -1588,11 +1589,11 @@ void advance_damped_scalar_velocity(float *velocity, float way, float accel, flo
     }
 }
 
-/* Moves a value to a goal as a spring does; returns how far it is from it. It stops at the goal when it is near
-   enough for its speed. */
+/* Moves a value to a goal as a spring does; returns how far it is from it. It stops at the goal when it is nearer
+   than a hundredth of max. */
 float Spring(float *value, float *velocity, float goal, float accel, float damping, float max) {
     float next, left;
-    advance_damped_scalar_velocity(velocity, goal - *value, accel, damping, max);
+    step_spring_velocity(velocity, goal - *value, accel, damping, max);
     next = *value + *velocity;
     left = goal - next;
     *value = next;
@@ -1617,19 +1618,19 @@ float compute_directed_angle_delta(int direction, float goal, float angle) {
 }
 
 /* KEPT: compute_directed_angle_delta with its arguments in this order. */
-extern float directed_angle_delta(float goal, int direction, float angle) __asm__("func_L00_0025CB90");
+extern float compute_directed_angle_delta_v(float goal, int direction, float angle) __asm__("func_L00_0025CB90");
 
 /* Turns an angle to a goal by at most `step`, in a direction as compute_directed_angle_delta has it; returns the way
    that is left. */
 float step_angle_toward_target(float *angle, int direction, float goal, float step) {
-    float way = directed_angle_delta(goal, direction, *angle);
+    float way = compute_directed_angle_delta_v(goal, direction, *angle);
     if (step < way) {
         way = step;
     } else if (way < -step) {
         way = -step;
     }
     *angle = FastAddRots(*angle, way);
-    return directed_angle_delta(goal, direction, *angle);
+    return compute_directed_angle_delta_v(goal, direction, *angle);
 }
 
 /* Spring for an angle, in a direction as compute_directed_angle_delta has it. Direction 2: the short way, but not
@@ -1648,9 +1649,9 @@ float spring_angle(float *angle, float *velocity, int direction, float goal, flo
             direction = 0;
         }
     }
-    advance_damped_scalar_velocity(velocity, directed_angle_delta(goal, direction, *angle), accel, damping, max);
+    step_spring_velocity(velocity, compute_directed_angle_delta_v(goal, direction, *angle), accel, damping, max);
     *angle = FastAddRots(*angle, *velocity);
-    way = directed_angle_delta(goal, direction, *angle);
+    way = compute_directed_angle_delta_v(goal, direction, *angle);
     if (absolute_float(way) < max * 0.01f) {
         *angle = goal;
         *(int *)velocity = 0;
@@ -1742,7 +1743,7 @@ unsigned swap_packed_color_channels(unsigned color, int mask) {
 }
 
 /* One part (0 to 2) of the way from a place to another, in the space of a matrix. */
-float compute_transformed_delta_component(void *from, void *matrix, void *to, int part) {
+float way_part_in_matrix_space(void *from, void *matrix, void *to, int part) {
     float way[4], turned[4], inverse[16];
     float *result = turned;
     FastVecSub(way, to, from);
@@ -1983,11 +1984,11 @@ int step_moby_motion(Moby *m, Knockback *knock) {
     value = FastVecLength(&knock->velocity);
     if ((float)knock->radius * to_metres < value) {
         coll_line_p(from, middle, COLL_SOLID, m, 0);
-        qcopy(middle, &collision_hit_point);
+        qcopy(middle, &level_coll_hit_point);
     }
     if (coll_sphere_v(middle, IntToFloat(knock->radius) * to_metres, COLL_SOLID, m) != 0) {
         result |= KNOCK_TOUCHES;
-        pushed = &coll_hit_position;
+        pushed = &level_coll_resolved_pos;
         qcopy(&m->pos, pushed);
         one = 1.0f;
         m->pos.z = m->pos.z - knock->height;
@@ -2027,13 +2028,12 @@ int step_moby_motion(Moby *m, Knockback *knock) {
 
 extern u8 g_hero_moby[];
 
-/* Gives a moby the light that falls on the hero (Moby.spawn_frame holds it while the moby lives, assumed). KEPT: the
-   value goes through the second argument.
+/* Gives a moby the light that is on the hero. KEPT: the value goes through the second argument.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/0025d1b8.c, FUN_L00_0025d1b8. */
 void copy_hero_light(Moby *m, s64 light) {
-    light = (*(Moby **)&g_hero_moby[0])->spawn_frame;
-    m->spawn_frame = light;
+    light = (*(Moby **)&g_hero_moby[0])->light;
+    m->light = light;
 }
 
 /* Cuts the line from `from` to `end` off where it leaves the level at 0 (x, y or z): moves its end to 0.1.
@@ -2280,7 +2280,7 @@ void project_onto_path_piece_xy(float *out, float *pos, float *a, float *b) {
     vec_distance_xy(pos, out);
 }
 
-extern float project_level_path_point_onto_segment_f(void *, void *, void *, void *) __asm__("func_L00_0025EB58");
+extern float project_onto_path_piece_xy_f(void *, void *, void *, void *) __asm__("func_L00_0025EB58");
 
 
 /* The place nearest to `pos` on the line from a to b; returns how far it is. When both are less than `height` higher
@@ -2296,7 +2296,7 @@ float get_nearest_point_on_path_piece(Quad *out, Quad *pos, Quad *a, Quad *b, fl
     int part;
     if (height > 0.0f && absolute_float(((float *)pos)[2] - ((float *)a)[2]) < height &&
         absolute_float(((float *)pos)[2] - ((float *)b)[2]) < height) {
-        distance = project_level_path_point_onto_segment_f(out, pos, a, b);
+        distance = project_onto_path_piece_xy_f(out, pos, a, b);
         height = vec_distance_xy(a, out);
         length = vec_distance_xy(a, b);
         work[0] = *a;
@@ -2339,7 +2339,7 @@ float get_nearest_point_on_path_piece(Quad *out, Quad *pos, Quad *a, Quad *b, fl
 }
 
 extern f32 DistanceWithHeightTolerance_r(void *, void *, f32) __asm__("func_L00_0025EAC8");
-extern s32 Spline_AdvanceByDistance_r(s32 *, Quad *, s32 *, f32 *, f32, s32) __asm__("func_L00_0025E860");
+extern s32 sample_path_r(s32 *, Quad *, s32 *, f32 *, f32, s32) __asm__("func_L00_0025E860");
 
 /* The place on a path that is nearest to `point`, with the number of its piece and how far along that it is. Returns 0
    when the path is empty, or further than `limit` and a step. It first walks the path in steps of `step`, then looks at
@@ -2364,13 +2364,13 @@ s32 find_nearest_path_point(s32 *path, Quad *point, Quad *nearest, s32 *segment,
     distance = DistanceWithHeightTolerance_r(&work[0], &work[1], height_tolerance);
     best_segment = 0;
     if (*path == 0) {
-        clear_u64_value(nearest);
+        clear_vector(nearest);
         return 0;
     }
 
     expanded_limit = step + limit;
     do {
-        passed_end = Spline_AdvanceByDistance_r(path, &work[0], &current, &current_fraction, step, loops);
+        passed_end = sample_path_r(path, &work[0], &current, &current_fraction, step, loops);
         work[1] = *point;
         next_distance = DistanceWithHeightTolerance_r(&work[0], &work[1], height_tolerance);
         if (next_distance < distance) {
@@ -2384,10 +2384,10 @@ s32 find_nearest_path_point(s32 *path, Quad *point, Quad *nearest, s32 *segment,
 
     start = best_segment;
     current_fraction = best_fraction;
-    Spline_AdvanceByDistance_r(path, &work[0], &start, &current_fraction, -step, loops);
+    sample_path_r(path, &work[0], &start, &current_fraction, -step, loops);
     current_fraction = best_fraction;
     end = best_segment;
-    Spline_AdvanceByDistance_r(path, &work[0], &end, &current_fraction, step, loops);
+    sample_path_r(path, &work[0], &end, &current_fraction, step, loops);
     end = offset_path_index(path, end, 1, loops);
     current = start;
     distance = 1000000000.0f;
@@ -2501,23 +2501,22 @@ typedef struct {
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
 extern float level_draw_frame_load MACRO_ADDR;
 extern float cpu_frame_load MACRO_ADDR;
-extern char g_debug_camera[];
-extern CameraSystem player_camera_r __asm__("D_L00_00166D80");
-extern FlashLight beam_explosion_blast_params;
-extern FlashLight beam_explosion_alt_color_blast_params;
-extern BurstColors color_swapped_burst_colors_r __asm__("D_L00_001E93B0");
-extern BurstColors color_swapped_burst_fade_colors_r __asm__("D_L00_001E93C8");
+extern char level_camera_pos[];
+extern CameraSystem gCameraLvl_r __asm__("D_L00_00166D80");
+extern FlashLight explosion_flash;
+extern FlashLight explosion_flash_other_color;
+extern BurstColors burst_first_color_palette_r __asm__("D_L00_001E93B0");
+extern BurstColors burst_second_color_palette_r __asm__("D_L00_001E93C8");
 extern int free_moby_slot_count MACRO_ADDR;
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 extern unsigned swap_packed_color_channels_r(unsigned, int) __asm__("func_L00_0025D140");
-extern int rand_range_r(int, int) __asm__("func_L00_00258BC8");
+extern int random_int_between_r(int, int) __asm__("func_L00_00258BC8");
 extern void initialize_hit_descriptor_r(void *, void *, int, float) __asm__("func_L00_0025A890");
 
-extern void *spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v(void *, void *, int, int, int, int,
-                                                                                 int, int,
-                                                                                 float) __asm__("func_L00_0026CA10");
+extern void *spawn_falling_spark_particle_v(void *, void *, int, int, int, int, int, int,
+                                            float) __asm__("func_L00_0026CA10");
 
 extern void *SpawnFallingSpark_r(void *, void *, int, int, int) __asm__("func_L00_002B0738");
 
@@ -2534,7 +2533,7 @@ extern void *SpawnFallingSpark_r(void *, void *, int, int, int) __asm__("func_L0
 void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damage, int sparks, int fires, int smokes,
                      float glow_size, float white_glow_size, float glow_distance, float size, int sound,
                      float light_size, int shakes, int pieces, int simpler, unsigned char gold) {
-    PlainVec up;
+    PlainVec rise;
     PlainVec way;
     float distance;
     float load;
@@ -2545,7 +2544,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
     *(VecQuad *)&way = 0;
     way.f[2] = g_frame_time_r * 8.0f * size;
     load = level_draw_frame_load + cpu_frame_load;
-    *(VecQuad *)&up = *(VecQuad *)&way;
+    *(VecQuad *)&rise = *(VecQuad *)&way;
     if (simpler == -1) {
         simpler = 0;
         if (1.7f < load)
@@ -2576,13 +2575,13 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             BuildSphericalOffset(&way2, size * (random_float_between(7.0f, 10.5f) * g_frame_time_r), b, a);
             way2.f[2] += g_frame_time_r * 3.0f;
             distance = size * 40000.0f;
-            spawn_shrinking_effect_particle_with_gravity_and_secondary_spawns_v(
-                pos, &way2, swap_packed_color_channels_r(0x4F007FFF, gold),
-                swap_packed_color_channels_r(0x1F00007F, gold),
-                rand_range_r(scale_ticks(60), scale_ticks(120)) - simpler * 10, 1, -1, -1, distance);
+            spawn_falling_spark_particle_v(pos, &way2, swap_packed_color_channels_r(0x4F007FFF, gold),
+                                           swap_packed_color_channels_r(0x1F00007F, gold),
+                                           random_int_between_r(scale_ticks(60), scale_ticks(120)) - simpler * 10, 1,
+                                           -1, -1, distance);
         }
     }
-    FastVecSub(&way, g_debug_camera, pos);
+    FastVecSub(&way, level_camera_pos, pos);
     distance = FastVecLength(&way);
     {
         if (pieces != 0) {
@@ -2600,7 +2599,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
                 vec_scale_to_length(&way, &way, (distance + distance) * g_frame_time_r);
                 FastVecAdd(&push, &push, &way);
                 clamp_vec_length(&push, &push, g_frame_time_r * 10.0f);
-                SpawnFallingSpark_r(pos, &push, rand_range_r(scale_ticks(60), scale_ticks(90)), 0, 0);
+                SpawnFallingSpark_r(pos, &push, random_int_between_r(scale_ticks(60), scale_ticks(90)), 0, 0);
             }
             pieces = pieces - 1;
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
@@ -2623,7 +2622,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
                 smokes2 = 0;
                 if (i % 3 == 0)
                     smokes2 = 1;
-                SpawnFallingSpark_r(pos, &random, rand_range_r(scale_ticks(60), scale_ticks(90)), smokes2, 0);
+                SpawnFallingSpark_r(pos, &random, random_int_between_r(scale_ticks(60), scale_ticks(90)), smokes2, 0);
             }
         }
     }
@@ -2642,24 +2641,25 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             BurstColors fade_colors;
             float fire_size;
             fire_size = random_float_between(8.0f, 10.0f) * g_frame_time_r;
-            colors = color_swapped_burst_colors_r;
-            fade_colors = color_swapped_burst_fade_colors_r;
+            colors = burst_first_color_palette_r;
+            fade_colors = burst_second_color_palette_r;
             fire_size = fire_size - near * g_frame_time_r;
             fire_size = fire_size * size;
-            spawn_fire_particle(pos, &up, swap_packed_color_channels_r(colors.color[random_integer_below(6)], gold),
+            spawn_fire_particle(pos, &rise, swap_packed_color_channels_r(colors.color[random_integer_below(6)], gold),
                                 swap_packed_color_channels_r(fade_colors.color[random_integer_below(6)], gold),
-                                size * 400000.0f, rand_range_r(scale_ticks(15), scale_ticks(20)) - simpler * 3,
-                                rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 0, 0, fire_size);
-            spawn_fire_particle(pos, &up, 0x7FFFFFFF, 0xFFFFFF, size * 400000.0f,
-                                rand_range_r(scale_ticks(5), scale_ticks(10)) - simpler * 2,
-                                rand_range_r(scale_ticks(15), scale_ticks(20)) - simpler * 3, 0, 0, fire_size * 0.5f);
+                                size * 400000.0f, random_int_between_r(scale_ticks(15), scale_ticks(20)) - simpler * 3,
+                                random_int_between_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 0, 0, fire_size);
+            spawn_fire_particle(pos, &rise, 0x7FFFFFFF, 0xFFFFFF, size * 400000.0f,
+                                random_int_between_r(scale_ticks(5), scale_ticks(10)) - simpler * 2,
+                                random_int_between_r(scale_ticks(15), scale_ticks(20)) - simpler * 3, 0, 0,
+                                fire_size * 0.5f);
         }
     }
     {
         int i;
         for (i = 0; i < smokes; i++) {
-            BurstColors colors = color_swapped_burst_colors_r;
-            BurstColors fade_colors = color_swapped_burst_fade_colors_r;
+            BurstColors colors = burst_first_color_palette_r;
+            BurstColors fade_colors = burst_second_color_palette_r;
             PlainVec velocity;
             PlainVec random;
             int color;
@@ -2673,7 +2673,7 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             color = swap_packed_color_channels_r(colors.color[random_integer_below(6)], gold);
             fade_color = swap_packed_color_channels_r(fade_colors.color[random_integer_below(6)], gold);
             spawn_smoke_particle(pos, &velocity, color, fade_color,
-                                 rand_range_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 200000.0f);
+                                 random_int_between_r(scale_ticks(30), scale_ticks(45)) - simpler * 5, 200000.0f);
         }
     }
     if (m != 0 && glow_size > 0.0f) {
@@ -2688,13 +2688,13 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
         }
         red_part = red & 255;
         if (cpu_frame_load < 0.95f && glow_distance < distance) {
-            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
-            spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(22), red_part, 127, 80, 32);
+            spawn_glow_particle(m, pos, &rise, glow_size, scale_ticks(16), first_red, 150, first_blue, 32);
+            spawn_glow_particle(m, pos, &rise, glow_size, scale_ticks(22), red_part, 127, 80, 32);
         }
-        spawn_glow_particle(m, pos, &up, glow_size, scale_ticks(30), red_part, 127, 0, 48);
+        spawn_glow_particle(m, pos, &rise, glow_size, scale_ticks(30), red_part, 127, 0, 48);
     }
     if (m != 0 && white_glow_size > 0.0f) {
-        spawn_glow_particle(m, pos, &up, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
+        spawn_glow_particle(m, pos, &rise, white_glow_size, scale_ticks(27), 255, 255, 255, 32);
     }
     {
         if (shakes) {
@@ -2702,8 +2702,8 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             *(VecQuad *)&ball = *(VecQuad *)pos;
             ball.f[3] = 2.0f;
             if (FastBSphereCheck(&ball, 10.0f) != -1) {
-                player_camera_r.shake[0].amplitude = (distance < 20.0f) ? 0.4f - distance * 0.0175f : 0.050000012f;
-                player_camera_r.shake[0].frames = scale_ticks(25);
+                gCameraLvl_r.shake[0].amplitude = (distance < 20.0f) ? 0.4f - distance * 0.0175f : 0.050000012f;
+                gCameraLvl_r.shake[0].frames = scale_ticks(25);
             }
         }
     }
@@ -2717,28 +2717,28 @@ void spawn_explosion(Moby *m, void *unused, char *pos, float radius, float damag
             ball.f[3] = light_size;
             if (FastBSphereCheck(&ball, 100.0f) != -1) {
                 if (0.0f < light_size) {
-                    beam_explosion_blast_params.radius_max = light_size;
-                    beam_explosion_blast_params.radius_min = light_size;
-                    beam_explosion_blast_params.radius_start = light_size;
+                    explosion_flash.radius_max = light_size;
+                    explosion_flash.radius_min = light_size;
+                    explosion_flash.radius_start = light_size;
                 } else {
-                    beam_explosion_blast_params.radius_max = 15.0f;
-                    beam_explosion_blast_params.radius_min = 15.0f;
-                    beam_explosion_blast_params.radius_start = 15.0f;
+                    explosion_flash.radius_max = 15.0f;
+                    explosion_flash.radius_min = 15.0f;
+                    explosion_flash.radius_start = 15.0f;
                 }
                 if (gold) {
-                    spawn_flash_light(&beam_explosion_alt_color_blast_params, pos, 0, 0);
+                    spawn_flash_light(&explosion_flash_other_color, pos, 0, 0);
                 } else {
-                    spawn_flash_light(&beam_explosion_blast_params, pos, 0, 0);
+                    spawn_flash_light(&explosion_flash, pos, 0, 0);
                 }
             }
         }
     }
 }
 
-extern BurstColors color_swapped_burst_colors_r2 __asm__("D_L00_001E93B0");
-extern BurstColors color_swapped_burst_fade_colors_r2 __asm__("D_L00_001E93C8");
-extern CameraSystem player_camera_r2 __asm__("D_L00_00166D80");
-extern FlashLight explosion_flash_descriptor NOT_SDA;
+extern BurstColors burst_first_color_palette_r2 __asm__("D_L00_001E93B0");
+extern BurstColors burst_second_color_palette_r2 __asm__("D_L00_001E93C8");
+extern CameraSystem gCameraLvl_r2 __asm__("D_L00_00166D80");
+extern FlashLight small_explosion_flash NOT_SDA;
 
 
 /* A small explosion at a place: three clouds of fire, two glows, a shake of the camera when it is in view, a sound
@@ -2747,14 +2747,14 @@ void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float ligh
     Vec4A still;
     int left;
     float fire_size, cloud_size, glow_size, glow_size2;
-    clear_u64_value(&still);
+    clear_vector(&still);
     for (left = 2; left >= 0; left--) {
         BurstColors colors;
         BurstColors fade_colors;
         fire_size = random_float_between(8.0f, 10.0f) * g_frame_time;
         cloud_size = size * 400000.0f;
-        colors = color_swapped_burst_colors_r2;
-        fade_colors = color_swapped_burst_fade_colors_r2;
+        colors = burst_first_color_palette_r2;
+        fade_colors = burst_second_color_palette_r2;
         spawn_fire_particle(pos, &still, colors.color[random_integer_below(6)],
                             fade_colors.color[random_integer_below(6)], cloud_size,
                             random_int_between(scale_ticks(15), scale_ticks(20)),
@@ -2771,7 +2771,7 @@ void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float ligh
         *(VecQuad *)&ball = *(VecQuad *)pos;
         ball.w = 2.0f;
         if (FastBSphereCheck(&ball, 10.0f) != -1) {
-            CameraSystem *camera = &player_camera_r2;
+            CameraSystem *camera = &gCameraLvl_r2;
             camera->shake[0].amplitude = size * 0.1f;
             camera->shake[0].frames = scale_ticks(20);
         }
@@ -2781,15 +2781,15 @@ void spawn_small_explosion(Moby *m, char *pos, int sound, float size, float ligh
     }
     if (light_size != 0.0f) {
         if (light_size > 0.0f) {
-            explosion_flash_descriptor.radius_max = light_size;
-            explosion_flash_descriptor.radius_min = light_size;
-            explosion_flash_descriptor.radius_start = light_size;
+            small_explosion_flash.radius_max = light_size;
+            small_explosion_flash.radius_min = light_size;
+            small_explosion_flash.radius_start = light_size;
         } else {
-            explosion_flash_descriptor.radius_max = 13.0f;
-            explosion_flash_descriptor.radius_min = 13.0f;
-            explosion_flash_descriptor.radius_start = 13.0f;
+            small_explosion_flash.radius_max = 13.0f;
+            small_explosion_flash.radius_min = 13.0f;
+            small_explosion_flash.radius_start = 13.0f;
         }
-        spawn_flash_light(&explosion_flash_descriptor, pos, 0, 0);
+        spawn_flash_light(&small_explosion_flash, pos, 0, 0);
     }
 }
 
@@ -2804,7 +2804,7 @@ void spawn_small_gold_explosion(char *m, char *pos, float size, float light_size
     int glow[3];
     int left;
     float fire_size, cloud_size, glow_size, glow_size2;
-    clear_u64_value(&still);
+    clear_vector(&still);
     for (left = 2; left >= 0; left--) {
         fire_size = random_float_between(8.0f, 10.0f) * g_frame_time;
         cloud_size = size * 500000.0f;
@@ -2833,15 +2833,15 @@ void spawn_small_gold_explosion(char *m, char *pos, float size, float light_size
     }
     if (light_size != 0.0f) {
         if (light_size > 0.0f) {
-            explosion_flash_descriptor.radius_max = light_size;
-            explosion_flash_descriptor.radius_min = light_size;
-            explosion_flash_descriptor.radius_start = light_size;
+            small_explosion_flash.radius_max = light_size;
+            small_explosion_flash.radius_min = light_size;
+            small_explosion_flash.radius_start = light_size;
         } else {
-            explosion_flash_descriptor.radius_max = 13.0f;
-            explosion_flash_descriptor.radius_min = 13.0f;
-            explosion_flash_descriptor.radius_start = 13.0f;
+            small_explosion_flash.radius_max = 13.0f;
+            small_explosion_flash.radius_min = 13.0f;
+            small_explosion_flash.radius_start = 13.0f;
         }
-        spawn_flash_light(&explosion_flash_descriptor, pos, 0, 0);
+        spawn_flash_light(&small_explosion_flash, pos, 0, 0);
     }
 }
 
@@ -3200,7 +3200,9 @@ int RotateWithMoby(int ignored, char *m, char *pos, void *rot, char *new_pos, vo
 extern int pose_to_moby_space(int, char *, float *, float *, float *, float *);
 
 /* Where something is that hangs on moby `o`: turns its place and rotation in the space of that moby into ones in the
-   level, and adds the step of the moby when that is updated after `m`. Returns 0 when the moby has no MobyRide. */
+   level, and adds the step of the moby (at most 1) when that is updated after `m`. With MOBY_RIDE_FULL_STEP it always
+   adds the whole step, and writes the new place and rotation in the moby to pos and rot. Returns 0 when the moby has
+   no MobyRide. */
 int pose_from_moby_space(Moby *m, Moby *carrier, float *pos, float *rot, float *level_pos, float *level_rot) {
     float carrier_turn[16] __attribute__((aligned(16)));
     float turn[16] __attribute__((aligned(16)));

@@ -42,14 +42,14 @@ typedef struct BootArchive {
 struct DiscTable {
     u8 pad_0[8];
     struct DiscFile debug_font; /* 0x8 */
-    struct DiscFile memcard_data; /* 0x10, read by memcard_update_state and memcard_restore_game */
+    struct DiscFile memcard_data; /* 0x10, read by memcard_update_state and memcard_restore_new_game */
     struct DiscFile animation_streams[48]; /* 0x18, streamed animations by archive index */
     struct DiscFile shopkeeper; /* 0x198, animations of the robot in the vendor */
     struct DiscFile music_10000[37]; /* 0x1A0, speech 10000.. */
     struct DiscFile split_picture_left[6]; /* 0x2C8, one per language (update_menu_split_picture) */
     struct DiscFile split_picture_right[6]; /* 0x2F8, the other half */
     u8 pad_328[464];
-    struct DiscFile level_chunk; /* 0x4F8, read by load_level_chunk_from_disc */
+    struct DiscFile level_chunk; /* 0x4F8, read by load_level_chunk_from_disc in place of a level */
     u8 pad_500[800];
     struct DiscFile level_maps[19]; /* 0x820, by level */
     struct DiscFile level_maps_with_secrets[19]; /* 0x8B8, the same with what the Map-O-Matic shows */
@@ -81,8 +81,8 @@ struct DiscTable {
     struct DiscFile story_movies_50hz[19]; /* 0x18A0 */
     struct DiscFile movies[12]; /* 0x1938, level transition movies */
     struct DiscFile movies_alt[12]; /* 0x1998, the same at 50 Hz (pal_mode) */
-    struct DiscFile unk_19F8[3]; /* 0x19F8, no code found that reads these; at 60 Hz (assumed) */
-    struct DiscFile unk_1A10[3]; /* 0x1A10, the same at 50 Hz (assumed) */
+    struct DiscFile extra_movies[3]; /* 0x19F8, at 60 Hz: of Aridia, Batalia and Kalebo III (play_extra_movie) */
+    struct DiscFile extra_movies_50hz[3]; /* 0x1A10 */
     struct DiscFile movies_one_language[5]; /* 0x1A28, movies with no speech (assumed) */
     struct DiscFile movies_one_language_50hz[5]; /* 0x1A50 */
     struct DiscFile start_movies[4]; /* 0x1A78, played by play_title_movie */
@@ -90,8 +90,8 @@ struct DiscTable {
     s32 help_voices[6][150]; /* 0x1AB8, tracks 30000.., one row for each language */
     u8 pad_28C8[160]; /* from 0x2960 on it is the table of the level archive */
     struct DiscFile shared_archive; /* 0x2968, the core file: what the level is made of (CommonArchive) */
-    struct DiscFile sound_archive; /* 0x2970, not sounds: the gameplay file, packed (structs/level_file.h) */
-    struct DiscFile sound_archive_alt; /* 0x2978, the same for 50 Hz (pal_mode) */
+    struct DiscFile gameplay_archive; /* 0x2970, the gameplay file, packed (structs/level_file.h) */
+    struct DiscFile gameplay_archive_alt; /* 0x2978, the same for 50 Hz (pal_mode) */
     u8 pad_2980[8];
     struct DiscFile music_20000[36]; /* 0x2988, speech 20000.. */
     s32 music_tracks[1]; /* 0x2AA8, the music, by track number */
@@ -112,7 +112,7 @@ typedef struct CommonArchive {
 enum LevelLoadStage {
     LEVEL_LOAD_COMMON = 0, /* starts to read the core file of the level */
     LEVEL_LOAD_LEVEL = 1, /* the ship of the hero */
-    LEVEL_LOAD_SOUND = 2, /* the gameplay file */
+    LEVEL_LOAD_GAMEPLAY = 2, /* the gameplay file */
     LEVEL_LOAD_STOP_SOUNDS = 3,
     LEVEL_LOAD_FREE_BANK = 4,
     LEVEL_LOAD_LINK_SOUNDS = 5,
@@ -125,7 +125,7 @@ typedef struct LevelArchiveLoad {
     u16 stage; /* enum LevelLoadStage */
     s16 busy; /* level_archive_load_busy */
     CommonArchive *shared; /* level_root: the core file */
-    u8 *sound; /* gameplay_file: the gameplay file */
+    u8 *gameplay; /* gameplay_file: the gameplay file */
     u8 *level; /* ship_file: the ship */
 } LevelArchiveLoad;
 

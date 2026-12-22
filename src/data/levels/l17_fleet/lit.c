@@ -29,9 +29,9 @@ u32 D_L17_0015F3E8[] DATA_SECTION(D_L17_0015F3E8) = {
 #include "data_inc/l17/D_L17_0015F3E8.inc"
 };
 
-u32 fighter_jet_transition_fade_value[9] DATA_SECTION(D_L17_0015F4FC) = {0};
+u32 fleet_fade_level[9] DATA_SECTION(D_L17_0015F4FC) = {0};
 
-u32 fighter_jet_hp_bar_clut_lookup_base[] DATA_SECTION(D_L17_0015F520) = {
+u32 fleet_effect_texture_data_base[] DATA_SECTION(D_L17_0015F520) = {
 #include "data_inc/l17/D_L17_0015F520.inc"
 };
 
@@ -47,17 +47,17 @@ u32 fleet_frame_count[14] DATA_SECTION(D_L17_0015F6B0) = {0};
 
 u32 fleet_occl_fallback_mode[12] DATA_SECTION(D_L17_0015F6E8) = {0};
 
-u32 fleet_hero_fall_state_height[] DATA_SECTION(D_L17_0015F718) = {
+u32 fleet_death_height[] DATA_SECTION(D_L17_0015F718) = {
 #include "data_inc/l17/D_L17_0015F718.inc"
 };
 
-float fleet_hero_double_tap_timer[] DATA_SECTION(D_L17_0015F758) = {
+float fleet_hero_hover_end_tap_timer[] DATA_SECTION(D_L17_0015F758) = {
 #include "data_inc/l17/D_L17_0015F758.inc"
 };
 
 u32 fleet_look_stat_timer DATA_SECTION(D_L17_0015F768) = 0;
 
-u32 l17_look_usage_event_count[] DATA_SECTION(D_L17_0015F76C) = {
+u32 fleet_look_stat_count[] DATA_SECTION(D_L17_0015F76C) = {
 #include "data_inc/l17/D_L17_0015F76C.inc"
 };
 
@@ -65,7 +65,7 @@ u32 fleet_hero_run_step_start_frames DATA_SECTION(D_L17_0015F7B8) =
 #include "data_inc/l17/D_L17_0015F7B8.inc"
     ;
 
-u32 l17_hero_run_start_frame[] DATA_SECTION(D_L17_0015F7BC) = {
+u32 fleet_hero_run_step_start_frames_1[] DATA_SECTION(D_L17_0015F7BC) = {
 #include "data_inc/l17/D_L17_0015F7BC.inc"
 };
 
@@ -233,15 +233,15 @@ u32 D_L17_00160040[6] DATA_SECTION(D_L17_00160040) = {0};
 
 u32 fleet_mobys DATA_SECTION(D_L17_00160058) = 0;
 
-u32 fleet_moby_array_end DATA_SECTION(D_L17_0016005C) = 0;
+u32 fleet_mobys_end DATA_SECTION(D_L17_0016005C) = 0;
 
-u32 l17_moby_array_last DATA_SECTION(D_L17_00160060) = 0;
+u32 fleet_moby_array_last DATA_SECTION(D_L17_00160060) = 0;
 
-u32 fighter_jet_contact_moby_list_head[] DATA_SECTION(D_L17_00160064) = {
+u32 fleet_updated_mobys[] DATA_SECTION(D_L17_00160064) = {
 #include "data_inc/l17/D_L17_00160064.inc"
 };
 
-u32 fleet_camera_points[] DATA_SECTION(D_L17_0016016C) = {
+u32 fleet_cuboids[] DATA_SECTION(D_L17_0016016C) = {
 #include "data_inc/l17/D_L17_0016016C.inc"
 };
 
@@ -507,9 +507,9 @@ u32 D_L17_00160F28[] DATA_SECTION(D_L17_00160F28) = {
 #include "data_inc/l17/D_L17_00160F28.inc"
 };
 
-u32 fleet_water_patches[2] DATA_SECTION(D_L17_00161350) = {0};
+u32 fleet_pool_draw_tiles[2] DATA_SECTION(D_L17_00161350) = {0};
 
-u32 fleet_water_patch_count[] DATA_SECTION(D_L17_00161358) = {
+u32 fleet_pool_draw_count[] DATA_SECTION(D_L17_00161358) = {
 #include "data_inc/l17/D_L17_00161358.inc"
 };
 
@@ -517,75 +517,75 @@ u32 fleet_beam_endpoint_axis_offset[] DATA_SECTION(D_L17_00161518) = {
 #include "data_inc/l17/D_L17_00161518.inc"
 };
 
-u32 fleet_turret_aim_vertex_indices[] DATA_SECTION(D_L17_00161A00) = {
+u32 fleet_turret_aim_joints[] DATA_SECTION(D_L17_00161A00) = {
 #include "data_inc/l17/D_L17_00161A00.inc"
 };
 
-float fleet_radial_rotation_rate_degrees_factor DATA_SECTION(D_L17_00161BF8) =
+float spinning_blades_turn_speed_scale DATA_SECTION(D_L17_00161BF8) =
 #include "data_inc/l17/D_L17_00161BF8.inc"
     ;
 
-float fleet_radial_base_elevation_degrees DATA_SECTION(D_L17_00161BFC) =
+float spinning_blades_base_elevation_degrees DATA_SECTION(D_L17_00161BFC) =
 #include "data_inc/l17/D_L17_00161BFC.inc"
     ;
 
-float fleet_ring_arc_deg DATA_SECTION(D_L17_00161C00) =
+float spinning_blades_arc_deg DATA_SECTION(D_L17_00161C00) =
 #include "data_inc/l17/D_L17_00161C00.inc"
     ;
 
-float fleet_radial_radius DATA_SECTION(D_L17_00161C04) =
+float spinning_blades_radius DATA_SECTION(D_L17_00161C04) =
 #include "data_inc/l17/D_L17_00161C04.inc"
     ;
 
-u32 fleet_radial_particles_per_emission DATA_SECTION(D_L17_00161C08) =
+u32 spinning_blades_particles_per_emission DATA_SECTION(D_L17_00161C08) =
 #include "data_inc/l17/D_L17_00161C08.inc"
     ;
 
-float fleet_radial_particle_scale DATA_SECTION(D_L17_00161C0C) =
+float spinning_blades_particle_scale DATA_SECTION(D_L17_00161C0C) =
 #include "data_inc/l17/D_L17_00161C0C.inc"
     ;
 
-float fleet_radial_particle_lifetime_range_end DATA_SECTION(D_L17_00161C10) =
+float spinning_blades_particle_lifetime_max DATA_SECTION(D_L17_00161C10) =
 #include "data_inc/l17/D_L17_00161C10.inc"
     ;
 
-u32 fleet_radial_particle_color DATA_SECTION(D_L17_00161C14) =
+u32 spinning_blades_particle_color DATA_SECTION(D_L17_00161C14) =
 #include "data_inc/l17/D_L17_00161C14.inc"
     ;
 
-u32 fleet_ring_alpha_a DATA_SECTION(D_L17_00161C18) = 0;
+u32 spinning_blades_blend_a DATA_SECTION(D_L17_00161C18) = 0;
 
-u32 fleet_radial_blend_subtract_color_selector DATA_SECTION(D_L17_00161C1C) =
+u32 spinning_blades_blend_b DATA_SECTION(D_L17_00161C1C) =
 #include "data_inc/l17/D_L17_00161C1C.inc"
     ;
 
-u32 fleet_radial_blend_alpha_factor_selector DATA_SECTION(D_L17_00161C20) = 0;
+u32 spinning_blades_blend_c DATA_SECTION(D_L17_00161C20) = 0;
 
-u32 fleet_radial_blend_add_color_selector[] DATA_SECTION(D_L17_00161C24) = {
+u32 spinning_blades_blend_d[] DATA_SECTION(D_L17_00161C24) = {
 #include "data_inc/l17/D_L17_00161C24.inc"
 };
 
-u32 fleet_ring_quad_color DATA_SECTION(D_L17_00161C38) =
+u32 spinning_blades_quad_color DATA_SECTION(D_L17_00161C38) =
 #include "data_inc/l17/D_L17_00161C38.inc"
     ;
 
-float fleet_ring_scroll_rate DATA_SECTION(D_L17_00161C3C) =
+float spinning_blades_scroll_rate DATA_SECTION(D_L17_00161C3C) =
 #include "data_inc/l17/D_L17_00161C3C.inc"
     ;
 
-float fleet_ring_v_scroll_scale[] DATA_SECTION(D_L17_00161C40) = {
+float spinning_blades_v_scroll_scale[] DATA_SECTION(D_L17_00161C40) = {
 #include "data_inc/l17/D_L17_00161C40.inc"
 };
 
-u32 fleet_ring_u_scroll_scale[] DATA_SECTION(D_L17_00161C48) = {
+u32 spinning_blades_u_scroll_scale[] DATA_SECTION(D_L17_00161C48) = {
 #include "data_inc/l17/D_L17_00161C48.inc"
 };
 
-float l17_bobbing_vertical_amplitude DATA_SECTION(D_L17_00161DAC) =
+float floating_mine_bob_vertical_amplitude DATA_SECTION(D_L17_00161DAC) =
 #include "data_inc/l17/D_L17_00161DAC.inc"
     ;
 
-u32 fleet_bobbing_phase_rate_degrees[] DATA_SECTION(D_L17_00161DB0) = {
+u32 floating_mine_bob_phase_rate_degrees[] DATA_SECTION(D_L17_00161DB0) = {
 #include "data_inc/l17/D_L17_00161DB0.inc"
 };
 
@@ -625,7 +625,7 @@ float fighter_jet_cruise_speed_return_factor_gp DATA_SECTION(D_L17_00162090) =
 #include "data_inc/l17/D_L17_00162090.inc"
     ;
 
-u32 l17_fighter_jet_steering_startup_count_threshold DATA_SECTION(D_L17_00162094) =
+u32 l17_fighter_jet_steering_start_frame DATA_SECTION(D_L17_00162094) =
 #include "data_inc/l17/D_L17_00162094.inc"
     ;
 
@@ -665,7 +665,7 @@ float fleet_jet_near_cam_x DATA_SECTION(D_L17_001620BC) =
 #include "data_inc/l17/D_L17_001620BC.inc"
     ;
 
-float fighter_jet_camera_secondary_offset_z_gp DATA_SECTION(D_L17_001620C0) =
+float fleet_jet_near_cam_z DATA_SECTION(D_L17_001620C0) =
 #include "data_inc/l17/D_L17_001620C0.inc"
     ;
 
@@ -681,7 +681,7 @@ float fighter_jet_camera_pitch_bias_gp[] DATA_SECTION(D_L17_001620CC) = {
 #include "data_inc/l17/D_L17_001620CC.inc"
 };
 
-float fleet_jet_idle_anim_speed DATA_SECTION(D_L17_001620D4) =
+float fleet_jet_ground_shadow_size DATA_SECTION(D_L17_001620D4) =
 #include "data_inc/l17/D_L17_001620D4.inc"
     ;
 
@@ -705,7 +705,7 @@ u32 fleet_jet_max_ammo DATA_SECTION(D_L17_001620E8) =
 #include "data_inc/l17/D_L17_001620E8.inc"
     ;
 
-float fighter_jet_aim_direction_base_length_gp DATA_SECTION(D_L17_001620EC) =
+float fighter_jet_shot_speed DATA_SECTION(D_L17_001620EC) =
 #include "data_inc/l17/D_L17_001620EC.inc"
     ;
 
@@ -713,7 +713,7 @@ u32 l17_fighter_jet_projectile_cooldown_reload DATA_SECTION(D_L17_001620F0) =
 #include "data_inc/l17/D_L17_001620F0.inc"
     ;
 
-float fighter_jet_rocket_base_scale_gp DATA_SECTION(D_L17_001620F4) =
+float fighter_jet_rocket_speed DATA_SECTION(D_L17_001620F4) =
 #include "data_inc/l17/D_L17_001620F4.inc"
     ;
 
@@ -745,7 +745,7 @@ float fleet_frame_scale[] DATA_SECTION(D_L17_00162120) = {
 #include "data_inc/l17/D_L17_00162120.inc"
 };
 
-float fighter_jet_horizontal_steering_error_gain_gp DATA_SECTION(D_L17_0016212C) =
+float fighter_jet_horizontal_steering_stiffness_gp DATA_SECTION(D_L17_0016212C) =
 #include "data_inc/l17/D_L17_0016212C.inc"
     ;
 
@@ -753,15 +753,15 @@ float fighter_jet_horizontal_steering_velocity_damping_gp DATA_SECTION(D_L17_001
 #include "data_inc/l17/D_L17_00162130.inc"
     ;
 
-float fighter_jet_horizontal_steering_settle_threshold_scale_gp DATA_SECTION(D_L17_00162134) =
+float fighter_jet_horizontal_steering_max_speed_gp DATA_SECTION(D_L17_00162134) =
 #include "data_inc/l17/D_L17_00162134.inc"
     ;
 
-float fighter_jet_rescaled_horizontal_steering_settle_threshold_scale_gp DATA_SECTION(D_L17_00162138) =
+float fighter_jet_sharp_horizontal_steering_max_speed_gp DATA_SECTION(D_L17_00162138) =
 #include "data_inc/l17/D_L17_00162138.inc"
     ;
 
-float fighter_jet_vertical_steering_error_gain_gp DATA_SECTION(D_L17_0016213C) =
+float fighter_jet_vertical_steering_stiffness_gp DATA_SECTION(D_L17_0016213C) =
 #include "data_inc/l17/D_L17_0016213C.inc"
     ;
 
@@ -769,15 +769,15 @@ float fighter_jet_vertical_steering_velocity_damping_gp DATA_SECTION(D_L17_00162
 #include "data_inc/l17/D_L17_00162140.inc"
     ;
 
-float fighter_jet_vertical_steering_settle_threshold_scale_gp DATA_SECTION(D_L17_00162144) =
+float fighter_jet_vertical_steering_max_speed_gp DATA_SECTION(D_L17_00162144) =
 #include "data_inc/l17/D_L17_00162144.inc"
     ;
 
-float fighter_jet_rescaled_vertical_steering_settle_threshold_scale_gp DATA_SECTION(D_L17_00162148) =
+float fighter_jet_sharp_vertical_steering_max_speed_gp DATA_SECTION(D_L17_00162148) =
 #include "data_inc/l17/D_L17_00162148.inc"
     ;
 
-float fighter_jet_roll_error_gain_gp DATA_SECTION(D_L17_0016214C) =
+float fighter_jet_roll_stiffness_gp DATA_SECTION(D_L17_0016214C) =
 #include "data_inc/l17/D_L17_0016214C.inc"
     ;
 
@@ -785,11 +785,11 @@ float fighter_jet_roll_velocity_damping_gp DATA_SECTION(D_L17_00162150) =
 #include "data_inc/l17/D_L17_00162150.inc"
     ;
 
-float fighter_jet_roll_settle_threshold_scale_gp[] DATA_SECTION(D_L17_00162154) = {
+float fighter_jet_roll_max_speed_gp[] DATA_SECTION(D_L17_00162154) = {
 #include "data_inc/l17/D_L17_00162154.inc"
 };
 
-float fighter_jet_camera_roll_error_gain_gp DATA_SECTION(D_L17_00162170) =
+float fighter_jet_camera_roll_stiffness_gp DATA_SECTION(D_L17_00162170) =
 #include "data_inc/l17/D_L17_00162170.inc"
     ;
 
@@ -797,11 +797,11 @@ float fighter_jet_camera_roll_velocity_damping_gp DATA_SECTION(D_L17_00162174) =
 #include "data_inc/l17/D_L17_00162174.inc"
     ;
 
-float fighter_jet_camera_roll_settle_threshold_scale_gp DATA_SECTION(D_L17_00162178) =
+float fighter_jet_camera_roll_max_speed_gp DATA_SECTION(D_L17_00162178) =
 #include "data_inc/l17/D_L17_00162178.inc"
     ;
 
-float fighter_jet_camera_pitch_error_gain_gp DATA_SECTION(D_L17_0016217C) =
+float fighter_jet_camera_pitch_stiffness_gp DATA_SECTION(D_L17_0016217C) =
 #include "data_inc/l17/D_L17_0016217C.inc"
     ;
 
@@ -809,11 +809,11 @@ float fighter_jet_camera_pitch_velocity_damping_gp DATA_SECTION(D_L17_00162180) 
 #include "data_inc/l17/D_L17_00162180.inc"
     ;
 
-float fighter_jet_camera_pitch_settle_threshold_scale_gp DATA_SECTION(D_L17_00162184) =
+float fighter_jet_camera_pitch_max_speed_gp DATA_SECTION(D_L17_00162184) =
 #include "data_inc/l17/D_L17_00162184.inc"
     ;
 
-float fighter_jet_camera_yaw_error_gain_gp DATA_SECTION(D_L17_00162188) =
+float fighter_jet_camera_yaw_stiffness_gp DATA_SECTION(D_L17_00162188) =
 #include "data_inc/l17/D_L17_00162188.inc"
     ;
 
@@ -821,11 +821,11 @@ float fighter_jet_camera_yaw_velocity_damping_gp DATA_SECTION(D_L17_0016218C) =
 #include "data_inc/l17/D_L17_0016218C.inc"
     ;
 
-float fighter_jet_camera_yaw_settle_threshold_scale_gp DATA_SECTION(D_L17_00162190) =
+float fighter_jet_camera_yaw_max_speed_gp DATA_SECTION(D_L17_00162190) =
 #include "data_inc/l17/D_L17_00162190.inc"
     ;
 
-float fighter_jet_camera_offset_x_error_gain_gp DATA_SECTION(D_L17_00162194) =
+float fighter_jet_camera_offset_x_stiffness_gp DATA_SECTION(D_L17_00162194) =
 #include "data_inc/l17/D_L17_00162194.inc"
     ;
 
@@ -833,11 +833,11 @@ float fighter_jet_camera_offset_x_velocity_damping_gp DATA_SECTION(D_L17_0016219
 #include "data_inc/l17/D_L17_00162198.inc"
     ;
 
-float fighter_jet_camera_offset_x_settle_threshold_scale_gp DATA_SECTION(D_L17_0016219C) =
+float fighter_jet_camera_offset_x_max_speed_gp DATA_SECTION(D_L17_0016219C) =
 #include "data_inc/l17/D_L17_0016219C.inc"
     ;
 
-float fighter_jet_camera_offset_y_error_gain_gp DATA_SECTION(D_L17_001621A0) =
+float fighter_jet_camera_offset_y_stiffness_gp DATA_SECTION(D_L17_001621A0) =
 #include "data_inc/l17/D_L17_001621A0.inc"
     ;
 
@@ -845,11 +845,11 @@ float fighter_jet_camera_offset_y_velocity_damping_gp DATA_SECTION(D_L17_001621A
 #include "data_inc/l17/D_L17_001621A4.inc"
     ;
 
-float fighter_jet_camera_offset_y_settle_threshold_scale_gp DATA_SECTION(D_L17_001621A8) =
+float fighter_jet_camera_offset_y_max_speed_gp DATA_SECTION(D_L17_001621A8) =
 #include "data_inc/l17/D_L17_001621A8.inc"
     ;
 
-float fighter_jet_camera_offset_z_error_gain_gp DATA_SECTION(D_L17_001621AC) =
+float fighter_jet_camera_offset_z_stiffness_gp DATA_SECTION(D_L17_001621AC) =
 #include "data_inc/l17/D_L17_001621AC.inc"
     ;
 
@@ -857,7 +857,7 @@ float fighter_jet_camera_offset_z_velocity_damping_gp DATA_SECTION(D_L17_001621B
 #include "data_inc/l17/D_L17_001621B0.inc"
     ;
 
-float fighter_jet_camera_offset_z_settle_threshold_scale_gp DATA_SECTION(D_L17_001621B4) =
+float fighter_jet_camera_offset_z_max_speed_gp DATA_SECTION(D_L17_001621B4) =
 #include "data_inc/l17/D_L17_001621B4.inc"
     ;
 
@@ -881,7 +881,7 @@ float fighter_jet_boost_fov_gp DATA_SECTION(D_L17_001621C8) =
 #include "data_inc/l17/D_L17_001621C8.inc"
     ;
 
-float fighter_jet_fov_error_gain_gp DATA_SECTION(D_L17_001621CC) =
+float fighter_jet_fov_stiffness_gp DATA_SECTION(D_L17_001621CC) =
 #include "data_inc/l17/D_L17_001621CC.inc"
     ;
 
@@ -889,7 +889,7 @@ float fighter_jet_fov_velocity_damping_gp DATA_SECTION(D_L17_001621D0) =
 #include "data_inc/l17/D_L17_001621D0.inc"
     ;
 
-float fighter_jet_fov_settle_threshold_scale_gp[] DATA_SECTION(D_L17_001621D4) = {
+float fighter_jet_fov_max_speed_gp[] DATA_SECTION(D_L17_001621D4) = {
 #include "data_inc/l17/D_L17_001621D4.inc"
 };
 
@@ -939,7 +939,7 @@ float fleet_jet_default_heading_target[] DATA_SECTION(D_L17_00162270) = {
 #include "data_inc/l17/D_L17_00162270.inc"
 };
 
-u32 class1382_move_params[] DATA_SECTION(D_L17_00162280) = {
+u32 robot_dog_1382_suck_anims[] DATA_SECTION(D_L17_00162280) = {
 #include "data_inc/l17/D_L17_00162280.inc"
 };
 
@@ -1027,19 +1027,19 @@ char ring_ripple_vertex_alpha[4] DATA_SECTION(D_L17_0016233C) =
 #include "data_inc/l17/D_L17_0016233C.inc"
     ;
 
-float ring_ripple_radial_phase_distance_scale_gp DATA_SECTION(D_L17_00162340) =
+float ring_ripple_wavelength DATA_SECTION(D_L17_00162340) =
 #include "data_inc/l17/D_L17_00162340.inc"
     ;
 
-float ring_ripple_phase_period_gp DATA_SECTION(D_L17_00162344) =
+float ring_ripple_wave_seconds DATA_SECTION(D_L17_00162344) =
 #include "data_inc/l17/D_L17_00162344.inc"
     ;
 
-float ring_ripple_z_amplitude_gp DATA_SECTION(D_L17_00162348) =
+float ring_ripple_wave_height DATA_SECTION(D_L17_00162348) =
 #include "data_inc/l17/D_L17_00162348.inc"
     ;
 
-float ring_ripple_uv_scroll_rate_gp DATA_SECTION(D_L17_0016234C) =
+float ring_ripple_uv_scroll_speed DATA_SECTION(D_L17_0016234C) =
 #include "data_inc/l17/D_L17_0016234C.inc"
     ;
 
@@ -1047,31 +1047,31 @@ u32 ring_ripple_uv_scroll_factors[] DATA_SECTION(D_L17_00162350) = {
 #include "data_inc/l17/D_L17_00162350.inc"
 };
 
-u32 radial_ripple_vertex_counts[] DATA_SECTION(D_L17_001623C0) = {
+u32 fleet_light_ring_vertex_counts[] DATA_SECTION(D_L17_001623C0) = {
 #include "data_inc/l17/D_L17_001623C0.inc"
 };
 
-u32 radial_ripple_world_vertex_tables[] DATA_SECTION(D_L17_001623E0) = {
+u32 fleet_light_ring_world_vertex_tables[] DATA_SECTION(D_L17_001623E0) = {
 #include "data_inc/l17/D_L17_001623E0.inc"
 };
 
-u32 radial_ripple_scrolled_uv_tables[] DATA_SECTION(D_L17_001623E8) = {
+u32 fleet_light_ring_scrolled_uv_tables[] DATA_SECTION(D_L17_001623E8) = {
 #include "data_inc/l17/D_L17_001623E8.inc"
 };
 
-u32 radial_ripple_colour_tables DATA_SECTION(D_L17_001623F0) =
+u32 fleet_light_ring_colour_tables DATA_SECTION(D_L17_001623F0) =
 #include "data_inc/l17/D_L17_001623F0.inc"
     ;
 
-u32 radial_ripple_alpha_1_fix DATA_SECTION(D_L17_001623F4) =
+u32 fleet_light_ring_alpha_1_fix DATA_SECTION(D_L17_001623F4) =
 #include "data_inc/l17/D_L17_001623F4.inc"
     ;
 
-char radial_ripple_effect_texture_id[4] DATA_SECTION(D_L17_001623F8) =
+char fleet_light_ring_effect_texture_id[4] DATA_SECTION(D_L17_001623F8) =
 #include "data_inc/l17/D_L17_001623F8.inc"
     ;
 
-char radial_ripple_vertex_alpha[4] DATA_SECTION(D_L17_001623FC) =
+char fleet_light_ring_vertex_alpha[4] DATA_SECTION(D_L17_001623FC) =
 #include "data_inc/l17/D_L17_001623FC.inc"
     ;
 
@@ -1091,7 +1091,7 @@ float fleet_light_ring_uv_scroll_speed DATA_SECTION(D_L17_0016240C) =
 #include "data_inc/l17/D_L17_0016240C.inc"
     ;
 
-float radial_ripple_uv_scroll_factors[] DATA_SECTION(D_L17_00162410) = {
+float fleet_light_ring_uv_scroll_factors[] DATA_SECTION(D_L17_00162410) = {
 #include "data_inc/l17/D_L17_00162410.inc"
 };
 
@@ -1103,23 +1103,23 @@ u32 shuttle_scale_near[] DATA_SECTION(D_L17_0016242C) = {
 #include "data_inc/l17/D_L17_0016242C.inc"
 };
 
-u32 backdrop_scrolling_quad_color[] DATA_SECTION(D_L17_00162438) = {
+u32 far_beam_quad_color[] DATA_SECTION(D_L17_00162438) = {
 #include "data_inc/l17/D_L17_00162438.inc"
 };
 
-float fleet_backdrop_beam_scroll_speeds[] DATA_SECTION(D_L17_00162440) = {
+float far_beam_scroll_speeds[] DATA_SECTION(D_L17_00162440) = {
 #include "data_inc/l17/D_L17_00162440.inc"
 };
 
-float fleet_backdrop_bend_length DATA_SECTION(D_L17_00162450) =
+float far_beam_bend_length DATA_SECTION(D_L17_00162450) =
 #include "data_inc/l17/D_L17_00162450.inc"
     ;
 
-float fleet_backdrop_base_length DATA_SECTION(D_L17_00162454) =
+float far_beam_base_length DATA_SECTION(D_L17_00162454) =
 #include "data_inc/l17/D_L17_00162454.inc"
     ;
 
-u32 fleet_backdrop_length_divisor[] DATA_SECTION(D_L17_00162458) = {
+u32 far_beam_length_divisor[] DATA_SECTION(D_L17_00162458) = {
 #include "data_inc/l17/D_L17_00162458.inc"
 };
 
@@ -1139,7 +1139,7 @@ u32 reflection_strip_pair0_unused_pair_tables[] DATA_SECTION(D_L17_00162480) = {
 #include "data_inc/l17/D_L17_00162480.inc"
 };
 
-u32 reflection_strip_pair0_direction_tables[] DATA_SECTION(D_L17_00162488) = {
+u32 reflection_strip_pair0_normal_tables[] DATA_SECTION(D_L17_00162488) = {
 #include "data_inc/l17/D_L17_00162488.inc"
 };
 
@@ -1159,7 +1159,7 @@ u32 reflection_strip0_unused_pair_tables[] DATA_SECTION(D_L17_001624C8) = {
 #include "data_inc/l17/D_L17_001624C8.inc"
 };
 
-u32 reflection_strip0_direction_tables[] DATA_SECTION(D_L17_001624D0) = {
+u32 reflection_strip0_normal_tables[] DATA_SECTION(D_L17_001624D0) = {
 #include "data_inc/l17/D_L17_001624D0.inc"
 };
 

@@ -95,7 +95,7 @@ typedef struct FighterJetVars {
                       that shot it down */
     s32 target_class; /* 0x124 -1 none */
     s32 unk_128; /* 0x128 only set to -1 */
-    s32 exit_cuboid; /* 0x12C where the hero stands after he broke off, -1 where the jet started */
+    s32 exit_cuboid; /* 0x12C where the hero stands after they broke off, -1 where the jet started */
     s32 entry_cuboid; /* 0x130 where the flight starts, -1 where it stands */
     s32 enter_cuboid; /* 0x134 the hero gets in by going there, -1 none */
     s32 lock_ticks; /* 0x138 the locking takes this less 500 */
@@ -217,7 +217,7 @@ typedef struct StarfighterVars {
     s32 unk_128; /* 0x128 10 from the level data, nothing reads it */
     s32 end_camera; /* 0x12C the path camera that shows how it falls */
     s32 end_cuboid; /* 0x130 its direction is the first one of the fall */
-    s32 jet; /* 0x134 the jet of the hero, in level_mobys */
+    s32 jet; /* 0x134 the jet of the hero, in umbris_mobys */
     u16 lines_said; /* 0x138 bits, for lines that come once in a stage; in STARFIGHTER_HAS_WON how many */
     u8 line_waits; /* 0x13A a line is asked for but does not play yet */
     u8 path; /* 0x13B which of `paths` */

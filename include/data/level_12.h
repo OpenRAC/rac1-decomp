@@ -9,6 +9,6 @@ struct LevelPath;
 
 extern float hoven_camera_yaw;
 extern int hoven_look_stat_timer SDATA(hoven_look_stat_timer);
-extern struct LevelPath *l12_paths[];
+extern struct LevelPath *hoven_paths[];
 
 #endif /* DATA_LEVEL_12_H */

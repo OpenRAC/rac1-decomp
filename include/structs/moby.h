@@ -67,7 +67,7 @@ enum MobyFlags {
 /* Moby.state: from here on the moby is not there (any more), and 255 ends the list of the mobys. */
 #define MOBY_GONE 0x80
 #define MOBY_DELETED 253 /* one of the level's own: never used again */
-#define MOBY_FREE 254 /* CreateMoby may use it again from Moby.spawn_frame on */
+#define MOBY_FREE 254 /* CreateMoby may use it again from Moby.free_until on */
 #define MOBY_LIST_END 255
 
 /* Moby.state of the many simple mobys that only set themselves up in their first frame, and then run. */
@@ -96,7 +96,7 @@ struct Moby {
     u8 state;                         /* from MOBY_GONE on it is not there; see above */
     u8 group; /* linked group: index into the level moby-list table level_moby_groups (0xFF: none) */
     u8 class_slot; /* class slot: pclass = moby_class_resources[class_slot] */
-    u8 alpha; /* 0x80 by default; 0x40 for the smoke trail spawn_turret_shot spawns */
+    u8 alpha; /* 0x80 by default; 0x40 for the shot that spawn_turret_shot makes */
     struct MobyClass *pclass;
     struct Moby *next;
     f32 scale; /* draw scale (spawn_birdbot_projectile halves it, update_hero_lean_and_sway_parameters divides by it) */
@@ -105,10 +105,13 @@ struct Moby {
     s16 draw_dist; /* draw distance; 0xFF (0x7F for beams), set by spawners */
     u16 flags;
     u16 occlusion; /* its bit in the occlusion data: byte << 8 | mask; 0x7F80: always seen */
-    /* 0x38: of a free moby: the frame from which it may be used again. Else the light on it: byte 0 is a row of the
-       directional lights, byte 1 another one, byte 2 how much of that one, and the high half is ambient_color */
-    u64 spawn_frame;
-    Vec4f rot; /* z: yaw (FUN_L00_00266448 compares it with atan2 to the hero) */
+    /* 0x38 */
+    union {
+        u64 light; /* the light on it: byte 0 is a row of the directional lights, byte 1 another one, byte 2 how much
+                      of that one, and the high half is a colour, as in ambient_color */
+        u64 free_until; /* of a deleted moby: the frame from which its place may be used again */
+    };
+    Vec4f rot; /* x: roll, y: pitch, z: yaw, in radians */
     /* The moby shows a pose between frame of seq and next_frame of next_seq. */
     u8 frame;
     u8 next_frame;
@@ -159,7 +162,7 @@ struct Moby {
     u8 command; /* external command byte */
     u8 shadow_light; /* 0xBD: which direction its shadow falls: 0, the hero 1 (assumed) */
     u8 padBE[2];
-    Vec4f rot_row0; /* 0xC0: rows of the matrix built from rot (FUN_001fa030) */
+    Vec4f rot_row0; /* 0xC0: rows of the matrix built from rot (euler_rotation_basis) */
     Vec4f rot_row1;
     Vec4f rot_row2;
     Vec4f frame_bsphere; /* 0xF0: the sphere around the model in bounds_frame; kept with the pose of a blend */

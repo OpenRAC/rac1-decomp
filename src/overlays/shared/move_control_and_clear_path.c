@@ -48,10 +48,10 @@ int count_active_moby_group_members(int group, int state) {
     int n = 0;
     SignedStateMoby *m;
 
-    if (l01_moby_index_lists_by_group[group] == 0) {
+    if (novalis_moby_groups[group] == 0) {
         return 0;
     }
-    number = l01_moby_index_lists_by_group[group];
+    number = novalis_moby_groups[group];
     do {
         m = (SignedStateMoby *)(((*number & 0x7FFF) << 8) + (int)novalis_mobys); /* 0x8000 marks the last one */
         if (m->state >= 0 && (state == -1 || (unsigned char)m->state != state)) {
@@ -66,7 +66,7 @@ extern char *novalis_mobys MACRO_ADDR;
 
 /* Gives a command to every moby of a group. What a number means is up to the class of each. */
 void set_group_command(int group, int command) {
-    unsigned short *list = l01_moby_index_lists_by_group[group];
+    unsigned short *list = novalis_moby_groups[group];
     unsigned short *number;
     if (list != 0) {
         number = list;
@@ -79,7 +79,7 @@ void set_group_command(int group, int command) {
 /* Puts every moby of a group that is still there in a state. */
 void set_moby_list_state(int group, int state) {
     unsigned short *number;
-    unsigned short *list = (unsigned short *)l01_moby_index_lists_by_group[group];
+    unsigned short *list = (unsigned short *)novalis_moby_groups[group];
     if (list != 0) {
         number = list;
         do {
@@ -178,8 +178,8 @@ typedef struct { /* LevelPath, whose points can be copied with qcopy */
 } Path;
 
 /* KEPT: compute_clear_path_point_mask with the radius third, which is the order that this caller works them out in */
-extern s32 free_path_points(s32 *walls, s32 wall_count, f32 radius, s32 path_index,
-                            Vec4 *pos) __asm__("func_L01_00277A38");
+extern s32 compute_clear_path_point_mask_v(s32 *walls, s32 wall_count, f32 radius, s32 path_index,
+                                           Vec4 *pos) __asm__("func_L01_00277A38");
 
 /* Where should a walker at `pos` go next, to get to `target` without crossing a wall? Gives the target itself when the
    way is free, else a point of the path: of those that are free to go to and on a shortest way, the one nearest to the
@@ -224,8 +224,8 @@ s32 follow_path(s32 *walls, s32 wall_count, s32 path_index, f32 radius, Vec4 *po
     }
     if (hit) {
         path = novalis_paths[path_index];
-        from_mask = free_path_points(walls, wall_count, radius, path_index, pos);
-        to_mask = free_path_points(walls, wall_count, radius, path_index, target);
+        from_mask = compute_clear_path_point_mask_v(walls, wall_count, radius, path_index, pos);
+        to_mask = compute_clear_path_point_mask_v(walls, wall_count, radius, path_index, target);
         mask = expand_path_mask_to_intersection(path_index, from_mask, to_mask);
         if (mask != 0) {
             nearest = 10000.0f;
@@ -272,7 +272,7 @@ void set_hero_in_front_of_moby_after_scene(float distance, Moby *moby) {
     qcopy(&novalis_cutscene_state.hero_pos, &moby->pos);
     novalis_cutscene_state.hero_pos.f[0] += FastCos(moby->rot.z) * distance;
     novalis_cutscene_state.hero_pos.f[1] += FastSin(moby->rot.z) * distance;
-    clear_u64_value(&novalis_cutscene_state.hero_rot);
+    clear_vector(&novalis_cutscene_state.hero_rot);
     novalis_cutscene_state.hero_rot.f[2] = FastAddRots(moby->rot.z, DEG(180));
 }
 
@@ -296,7 +296,7 @@ void spawn_moby_from_placement(struct Moby *src, int oClass) {
         m->scale = m->scale * (src->scale / src->pclass->scale);
         qcopy(&m->pos, &src->pos);
         qcopy(&m->rot, &src->rot);
-        m->spawn_frame = src->spawn_frame;
+        m->light = src->light;
         m->update_dist = 0;
         m->flags = 0;
         moby_build_matrix(m);

@@ -1,12 +1,12 @@
 /* Level 05 (Rilgar): the double doors that a floor button opens. See docs/game/rilgar.md.
-   A file of its own: it reads level_mobys at its full address, and electric_gate.c does so through $gp.
+   A file of its own: it reads umbris_mobys at its full address, and electric_gate.c does so through $gp.
    Starts at 0x00317B68 (was vendor_00317B68.c). */
 #include "common.h"
 #include "structs/moby.h"
 #include "asm_functions/executable.h"
 #include "game/audio/sound.h"
 
-extern Moby *moby_pool_4f60 MACRO_ADDR; /* level_mobys */
+extern Moby *rilgar_mobys MACRO_ADDR; /* umbris_mobys */
 extern float g_frame_time_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 
@@ -20,7 +20,7 @@ enum SwingDoorState { SWING_DOOR_STARTS = 0, SWING_DOOR_IS_SHUT = 1, SWING_DOOR_
 typedef struct SwingDoorVars {
     s32 is_mirrored; /* 0x00 the wing on the other side, which turns the other way */
     f32 velocity; /* 0x04 of rot.z */
-    s32 button; /* 0x08 the floor button in level_mobys */
+    s32 button; /* 0x08 the floor button in umbris_mobys */
     f32 middle_angle; /* 0x0C Moby.rot.z at the start: shut it is 90 degrees from there, open 40 */
 } SwingDoorVars;
 
@@ -42,7 +42,7 @@ void swing_door_update(Moby *moby) {
             }
             /* fall through */
         case SWING_DOOR_IS_SHUT:
-            if (moby_pool_4f60[vars->button].command != 0) {
+            if (rilgar_mobys[vars->button].command != 0) {
                 Moby_PlaySound(0, 0, moby);
                 moby->state = SWING_DOOR_OPENS;
             }

@@ -13,7 +13,7 @@
  *
  * newlib (the SDK's libc.a), six members back to back: printf.o, rand.o
  * (srand, rand), readr.o (_read_r), two of fdlibm's number tests
- * (isinf and isnan by what they do; one is named libc_isinf here)
+ * (isinf and isnan by what they do)
  * and sbrkr.o (_sbrk_r). Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE),
  * like libc.a.
  *
@@ -51,10 +51,10 @@ int rand(void) {
 }
 
 /* newlib _read_r: read, with its errno put in *ERROUT. */
-int reentrant_read(int *errOut, void *a, void *b, void *c) {
+int reentrant_read(int *errOut, void *fd, void *buf, void *size) {
     int r;
     SbrkErrno = 0;
-    r = libc_glue_read(a, b, c);
+    r = libc_glue_read(fd, buf, size);
     if (r == -1 && SbrkErrno != 0) {
         *errOut = SbrkErrno;
     }

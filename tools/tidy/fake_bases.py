@@ -25,7 +25,7 @@ import prune_externs as pe  # noqa: E402
 
 ROOT = mv.ROOT
 BASES = ("hero_globals_base", "help_stats_base", "pad_globals_base", "special_items_base", "screen_globals_base",
-         "race_gates_base", "level_render_state_base", "level_available_base", "menu_item_enabled_115")
+         "items_acquired_from_21", "level_render_state_base", "level_available_base", "special_item_veldin2_red_lock_down")
 HERO_TYPES = r"(?:struct\s+)?Hero"
 
 

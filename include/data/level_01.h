@@ -5,11 +5,11 @@
 
 #include "common.h"
 
-extern char camera_pos[];
-extern int moby_killed[];
-extern unsigned short *l01_moby_index_lists_by_group[];
+extern char novalis_camera_pos[];
+extern int novalis_moby_killed[];
+extern unsigned short *novalis_moby_groups[];
 extern char *novalis_paths[];
-extern float novalis_player_camera_yaw;
-extern char novalis_saved_moby_bytes[];
+extern float novalis_camera_yaw;
+extern char novalis_current_moby_states[];
 
 #endif /* DATA_LEVEL_01_H */

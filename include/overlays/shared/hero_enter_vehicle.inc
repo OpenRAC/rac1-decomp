@@ -2,7 +2,7 @@
    play as, which takes the place of Ratchet's. Ratchet's own moby stays, hidden and without collision. The body of
    enter_hero_vehicle_mode, for every level: see hero_features.h. */
     cancel_hero_item_animation();
-    g_hero.force_slot0_item8 = 1; /* back to the Wrench */
+    g_hero.force_wrench = 1; /* back to the Wrench */
     hero_update_items();
     g_hero.moby = g_hero.own_moby;
     end_moby_trail(&g_hero.trail);

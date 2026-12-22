@@ -20,7 +20,7 @@
 
 extern Hero g_hero;
 extern s32 batalia_game_mode MACRO_ADDR;
-extern struct HitMessage l08_moby_hit_records[];
+extern struct HitMessage batalia_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
@@ -32,9 +32,9 @@ extern f32 g_frame_time MACRO_ADDR;
 s32 l08_hero_check_damage(s32 arg) {
 #define HERO_LEVEL 8
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState Hero_TryMoveStateL08
+#define HeroEnterMoveState l08_HeroEnterMoveState
 #define level_game_mode batalia_game_mode
-#define moby_hits l08_moby_hit_records
+#define moby_hits batalia_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

@@ -26,13 +26,13 @@ u32 D_L16_0016A4C0[] DATA_SECTION(D_L16_0016A4C0) = {
 #include "data_inc/l16/D_L16_0016A4C0.inc"
 };
 
-u32 kalebo3_look_release_reset_word[] DATA_SECTION(D_L16_0016CC00) = {
+u32 kalebo3_render_setup_packet_default[] DATA_SECTION(D_L16_0016CC00) = {
 #include "data_inc/l16/D_L16_0016CC00.inc"
 };
 
 u32 kalebo3_cutscene_state[12] DATA_SECTION(D_L16_0016CCE0) = {0};
 
-u32 kalebo3_cutscene_scene_id[] DATA_SECTION(D_L16_0016CD10) = {
+u32 kalebo3_cutscene_scene[] DATA_SECTION(D_L16_0016CD10) = {
 #include "data_inc/l16/D_L16_0016CD10.inc"
 };
 
@@ -74,11 +74,11 @@ u32 kalebo3_coll_sphere_moby_hits[] DATA_SECTION(D_L16_00178380) = {
 #include "data_inc/l16/D_L16_00178380.inc"
 };
 
-float l16_hoverboard_trick_pivots_by_air_pose[] DATA_SECTION(D_L16_00179C60) = {
+float kalebo3_hoverboard_trick_pivots[] DATA_SECTION(D_L16_00179C60) = {
 #include "data_inc/l16/D_L16_00179C60.inc"
 };
 
-HeroIdleFidget l16_idle_fidget_entries[] DATA_SECTION(D_L16_00179D70) = {
+HeroIdleFidget kalebo3_idle_fidgets[] DATA_SECTION(D_L16_00179D70) = {
 #include "data_inc/l16/D_L16_00179D70.inc"
 };
 
@@ -100,11 +100,11 @@ HeroSpeedStep kalebo3_hero_speed_steps[] DATA_SECTION(D_L16_0017C298) = {
 #include "data_inc/l16/D_L16_0017C298.inc"
 };
 
-u32 kalebo3_hero_run_jump_land_anim_by_frame[] DATA_SECTION(D_L16_0017C2B8) = {
+u32 kalebo3_hero_run_jump_anim_ids[] DATA_SECTION(D_L16_0017C2B8) = {
 #include "data_inc/l16/D_L16_0017C2B8.inc"
 };
 
-float level16_hero_animation_blend_curves[] DATA_SECTION(D_L16_0017C2D0) = {
+float kalebo3_hero_anim_blend_curves[] DATA_SECTION(D_L16_0017C2D0) = {
 #include "data_inc/l16/D_L16_0017C2D0.inc"
 };
 
@@ -116,7 +116,7 @@ HeroVelocityKey kalebo3_hero_state_12_jump_velocity_keys[] DATA_SECTION(D_L16_00
 #include "data_inc/l16/D_L16_0017C440.inc"
 };
 
-u32 swim_animation_speed_profile[] DATA_SECTION(D_L16_0017C4A0) = {
+u32 kalebo3_hero_swim_speed_by_frame[] DATA_SECTION(D_L16_0017C4A0) = {
 #include "data_inc/l16/D_L16_0017C4A0.inc"
 };
 
@@ -360,7 +360,7 @@ u16 D_L16_001B0026[] DATA_SECTION(D_L16_001B0026) = {
 #include "data_inc/l16/D_L16_001B0026.inc"
 };
 
-u32 kalebo3_path_table[240] DATA_SECTION(D_L16_001B0C30) = {0};
+u32 kalebo3_paths[240] DATA_SECTION(D_L16_001B0C30) = {0};
 
 u32 D_L16_001B0FF0[] DATA_SECTION(D_L16_001B0FF0) = {
 #include "data_inc/l16/D_L16_001B0FF0.inc"
@@ -1648,7 +1648,7 @@ u32 D_L16_001C36B0[] DATA_SECTION(D_L16_001C36B0) = {
 #include "data_inc/l16/D_L16_001C36B0.inc"
 };
 
-u32 level16_ledge_shimmy_planar_speed_by_frame[] DATA_SECTION(D_L16_001C43B0) = {
+u32 kalebo3_hero_ledge_shimmy_speeds[] DATA_SECTION(D_L16_001C43B0) = {
 #include "data_inc/l16/D_L16_001C43B0.inc"
 };
 
@@ -1734,11 +1734,11 @@ float test_dummy_glow_quad_points[] DATA_SECTION(D_L16_001D3400) = {
 #include "data_inc/l16/D_L16_001D3400.inc"
 };
 
-float linked_pair_ribbon_vertex_positions[] DATA_SECTION(D_L16_001D3440) = {
+float kalebo3_barrier_corners[] DATA_SECTION(D_L16_001D3440) = {
 #include "data_inc/l16/D_L16_001D3440.inc"
 };
 
-u32 linked_pair_ribbon_uvs[] DATA_SECTION(D_L16_001D3480) = {
+u32 kalebo3_barrier_uvs[] DATA_SECTION(D_L16_001D3480) = {
 #include "data_inc/l16/D_L16_001D3480.inc"
 };
 
@@ -1758,7 +1758,7 @@ float grindrail_gate_local_trigger_bounds[] DATA_SECTION(D_L16_001D9A20) = {
 #include "data_inc/l16/D_L16_001D9A20.inc"
 };
 
-float bounds_trigger_box[] DATA_SECTION(D_L16_001D9A38) = {
+float small_grindrail_gate_box[] DATA_SECTION(D_L16_001D9A38) = {
 #include "data_inc/l16/D_L16_001D9A38.inc"
 };
 
@@ -1838,9 +1838,9 @@ u32 D_L16_001DC868[] DATA_SECTION(D_L16_001DC868) = {
 #include "data_inc/l16/D_L16_001DC868.inc"
 };
 
-u32 envmap_a_bounding_spheres[12] DATA_SECTION(D_L16_001DC8D0) = {0};
+u32 reflection_mesh_trio_bounding_spheres[12] DATA_SECTION(D_L16_001DC8D0) = {0};
 
-u32 envmap_a_uvs[300] DATA_SECTION(D_L16_001DC900) = {0};
+u32 reflection_mesh_trio_uvs[300] DATA_SECTION(D_L16_001DC900) = {0};
 
 float D_L16_001DCDB0[] DATA_SECTION(D_L16_001DCDB0) = {
 #include "data_inc/l16/D_L16_001DCDB0.inc"
@@ -1858,7 +1858,7 @@ u32 D_L16_001DDD58[] DATA_SECTION(D_L16_001DDD58) = {
 #include "data_inc/l16/D_L16_001DDD58.inc"
 };
 
-float envmap_b_uvs[] DATA_SECTION(D_L16_001DDF50) = {
+float single_reflection_mesh_uvs[] DATA_SECTION(D_L16_001DDF50) = {
 #include "data_inc/l16/D_L16_001DDF50.inc"
 };
 
@@ -1894,9 +1894,9 @@ u32 D_L16_001DF548[] DATA_SECTION(D_L16_001DF548) = {
 #include "data_inc/l16/D_L16_001DF548.inc"
 };
 
-u32 envmap_c_bounding_spheres[8] DATA_SECTION(D_L16_001DF580) = {0};
+u32 reflection_mesh_pair_bounding_spheres[8] DATA_SECTION(D_L16_001DF580) = {0};
 
-float envmap_c_uvs[] DATA_SECTION(D_L16_001DF5A0) = {
+float reflection_mesh_pair_uvs[] DATA_SECTION(D_L16_001DF5A0) = {
 #include "data_inc/l16/D_L16_001DF5A0.inc"
 };
 
@@ -1984,7 +1984,7 @@ u32 D_L16_001E2AC8[] DATA_SECTION(D_L16_001E2AC8) = {
 #include "data_inc/l16/D_L16_001E2AC8.inc"
 };
 
-float level16_reflection_mesh_coordinate_scratch[] DATA_SECTION(D_L16_001E2BA0) = {
+float reflection_mesh_batch_uvs[] DATA_SECTION(D_L16_001E2BA0) = {
 #include "data_inc/l16/D_L16_001E2BA0.inc"
 };
 
@@ -2036,7 +2036,7 @@ u32 D_L16_001E55A0[] DATA_SECTION(D_L16_001E55A0) = {
 #include "data_inc/l16/D_L16_001E55A0.inc"
 };
 
-u32 envmap_e_bounding_spheres[] DATA_SECTION(D_L16_001E5660) = {
+u32 reflection_mesh_trio_b_bounding_spheres[] DATA_SECTION(D_L16_001E5660) = {
 #include "data_inc/l16/D_L16_001E5660.inc"
 };
 
@@ -2116,23 +2116,23 @@ u32 D_L16_001E864C[] DATA_SECTION(D_L16_001E864C) = {
 
 u32 D_L16_001E8994[3] DATA_SECTION(D_L16_001E8994) = {0};
 
-char crate_platform_no_path_msg[56] DATA_SECTION(D_L16_001E89A0) =
+char kalebo3_minebot_no_path_msg[56] DATA_SECTION(D_L16_001E89A0) =
 #include "data_inc/l16/D_L16_001E89A0.inc"
     ;
 
-char crate_platform_empty_path_msg[72] DATA_SECTION(D_L16_001E89D8) =
+char kalebo3_minebot_empty_path_msg[72] DATA_SECTION(D_L16_001E89D8) =
 #include "data_inc/l16/D_L16_001E89D8.inc"
     ;
 
-char crate_platform_no_other_path_msg[56] DATA_SECTION(D_L16_001E8A20) =
+char kalebo3_minebot_no_other_path_msg[56] DATA_SECTION(D_L16_001E8A20) =
 #include "data_inc/l16/D_L16_001E8A20.inc"
     ;
 
-char crate_platform_empty_other_path_msg[72] DATA_SECTION(D_L16_001E8A58) =
+char kalebo3_minebot_empty_other_path_msg[72] DATA_SECTION(D_L16_001E8A58) =
 #include "data_inc/l16/D_L16_001E8A58.inc"
     ;
 
-char crate_platform_no_trigger_msg[64] DATA_SECTION(D_L16_001E8AA0) =
+char kalebo3_minebot_no_trigger_msg[64] DATA_SECTION(D_L16_001E8AA0) =
 #include "data_inc/l16/D_L16_001E8AA0.inc"
     ;
 

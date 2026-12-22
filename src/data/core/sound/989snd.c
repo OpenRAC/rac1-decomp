@@ -9,9 +9,9 @@ u32 snd_command_buffer1[1024] DATA_SECTION(D_00133380) = {0};
 
 u32 snd_command_buffer2[1024] DATA_SECTION(D_00134380) = {0};
 
-u32 snd_stream_buffer1[1024] DATA_SECTION(D_00135380) = {0};
+u32 snd_batch_callbacks1[1024] DATA_SECTION(D_00135380) = {0};
 
-u32 snd_stream_buffer2[1024] DATA_SECTION(D_00136380) = {0};
+u32 snd_batch_callbacks2[1024] DATA_SECTION(D_00136380) = {0};
 
 u32 snd_return_buffer1[272] DATA_SECTION(D_00137380) = {0};
 
@@ -55,7 +55,7 @@ u32 snd_bank_load_from_ee_cd_busy_string[] DATA_SECTION(D_00153FF8) = {
 
 short snd_current_buffer[2] DATA_SECTION(D_0015ED80) = {0};
 
-u32 snd_current_buffer_index DATA_SECTION(D_0015ED84) = 0;
+u32 snd_current_buffer_count DATA_SECTION(D_0015ED84) = 0;
 
 short snd_cd_load_error[2] DATA_SECTION(D_0015ED88) = {0};
 
@@ -88,7 +88,7 @@ s32 D_0015EDAC DATA_SECTION(D_0015EDAC) = {
 };
 
 #include "data_inc/D_0015EDB0.refs"
-u32 snd_stream_buffers DATA_SECTION(D_0015EDB0) =
+u32 snd_batch_callbacks DATA_SECTION(D_0015EDB0) =
 #include "data_inc/D_0015EDB0.inc"
     ;
 
@@ -111,14 +111,14 @@ short snd_batch_index[2] DATA_SECTION(D_0015EDC0) = {0};
 
 u32 D_0015EDC4 DATA_SECTION(D_0015EDC4) = 0;
 
-short snd_cd_callback_pending[4] DATA_SECTION(D_0015EDC8) = {0};
+short snd_bank_load_pending[4] DATA_SECTION(D_0015EDC8) = {0};
 
-short snd_cd_callback_fn[4] DATA_SECTION(D_0015EDD0) = {0};
+short snd_bank_load_callback[4] DATA_SECTION(D_0015EDD0) = {0};
 
-u32 snd_cd_callback_data[2] DATA_SECTION(D_0015EDD8) = {0};
+u32 snd_bank_load_callback_data[2] DATA_SECTION(D_0015EDD8) = {0};
 
 short snd_return_callback[4] DATA_SECTION(D_0015EDE0) = {0};
 
 short snd_return_callback_data[12] DATA_SECTION(D_0015EDE8) = {0};
 
-unsigned int snd_cd_callback_arg[16] DATA_SECTION(D_0015EE00) = {0};
+unsigned int snd_bank_load_result[16] DATA_SECTION(D_0015EE00) = {0};

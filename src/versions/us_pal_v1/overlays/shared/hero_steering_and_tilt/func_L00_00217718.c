@@ -11,13 +11,13 @@ void place_hero(Vec4 *pos, Vec4 *rot, int state, int reset_camera) {
     g_hero.air_frames.s = 1; /* as if in the air, until the ground is looked for */
     g_hero.attach_flags &= ~2; /* nor a direction */
     g_hero.platform_moby = 0;
-    clear_u64_value(&g_hero.motion.platform_delta);
-    clear_u64_value(&g_hero.motion.velocity);
-    clear_u64_value(&g_hero.motion.displacement);
-    clear_u64_value(&g_hero.motion.resolved_velocity);
-    clear_u64_value(&g_hero.motion.resolved_velocity_z);
-    clear_u64_value(&g_hero.motion.momentum);
-    clear_u64_value(&g_hero.motion.rot_spring_vel);
+    clear_vector(&g_hero.motion.platform_delta);
+    clear_vector(&g_hero.motion.velocity);
+    clear_vector(&g_hero.motion.displacement);
+    clear_vector(&g_hero.motion.resolved_velocity);
+    clear_vector(&g_hero.motion.resolved_velocity_z);
+    clear_vector(&g_hero.motion.momentum);
+    clear_vector(&g_hero.motion.rot_spring_vel);
     g_hero.motion.yaw_rate = 0.0f;
     g_hero.hover_active = 0;
     reset_pad_history();

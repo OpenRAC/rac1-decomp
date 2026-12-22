@@ -84,13 +84,13 @@ void update_hero_hoverboard_race_progress(void) {
     if (fell_off != 0 || (FastDiffRots(g_hero.motion.rot.f[2], track_yaw) > DEG(90) && g_hero.trick_input == 0)) {
         g_hero.off_course_frames++;
         if (g_hero.off_course_frames > scale_ticks(180)) {
-            if (race_respawn_request_active == 0) {
-                race_respawn_request_active = 1;
-                race_respawn_gate_state = 0;
-                rilgar_off_course_reset_rate = frame_scale * 0.08f;
+            if (rilgar_screen_fade_active == 0) {
+                rilgar_screen_fade_active = 1;
+                rilgar_screen_fade_phase = 0;
+                rilgar_screen_fade_step = frame_scale * 0.08f;
             }
             g_hero.off_course_reset_pending = 1; /* 1: the screen is dark now (assumed). */
-            if (race_respawn_gate_state == 1) {
+            if (rilgar_screen_fade_phase == 1) {
                 g_hero.off_course_reset_pending = 0;
                 compute_hero_hoverboard_respawn_transform(place, place_2);
                 g_hero.off_course_frames = 0;
@@ -117,7 +117,7 @@ void update_hero_hoverboard_race_progress(void) {
         n1 = path->count + 1;
         next = (i + n1) % path->count;
         segment_yaw = fast_atan2(path->points[next].x - path->points[i].x, path->points[next].y - path->points[i].y);
-        qcopy(place, &moby_pool_4f60_r2[board->racers[j]].pos);
+        qcopy(place, &rilgar_mobys_r2[board->racers[j]].pos);
         if (FastDiffRots(segment_yaw, fast_atan2(place[0] - path->points[i].x, place[1] - path->points[i].y)) <
             DEG(90)) {
             g_hero.racer_path_point[j] = next;
@@ -169,7 +169,7 @@ void update_hero_hoverboard_race_progress(void) {
         if (t >= g_hero.race_time_frames) {
             if (gSkillPoints_r[SKILL_POINT_FAST_RACE] == 0) {
                 gSkillPoints_r[SKILL_POINT_FAST_RACE] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -177,9 +177,9 @@ void update_hero_hoverboard_race_progress(void) {
             return;
         }
         if (gSpecialItems[SPECIAL_ITEM_ZOOMERATOR] == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
+            rilgar_mobys_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
+            g_hero.race_prize_giver = &rilgar_mobys_r2[board->prize_giver];
             ((void (*)(int, int))mode_freeze_init)(0, 0);
         }
         if (race_best_times[RACE_RILGAR] == 0) {
@@ -193,7 +193,7 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records[RACE_RILGAR] = g_hero.race_score;
             gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
+        rilgar_mobys_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;
@@ -204,9 +204,9 @@ void update_hero_hoverboard_race_progress(void) {
             return;
         }
         if (gHaveHologuise_r == 0 && g_hero.race_position == 1) {
-            moby_pool_4f60_r2[board->prize_giver].command = RACE_WON;
+            rilgar_mobys_r2[board->prize_giver].command = RACE_WON;
         } else {
-            g_hero.race_prize_giver = &moby_pool_4f60_r2[board->prize_giver];
+            g_hero.race_prize_giver = &rilgar_mobys_r2[board->prize_giver];
             ((void (*)(int, int))mode_freeze_init)(0, 0);
         }
         if (race_best_times[RACE_KALEBO3] == 0) {
@@ -220,7 +220,7 @@ void update_hero_hoverboard_race_progress(void) {
             race_best_records[RACE_KALEBO3] = g_hero.race_score;
             gBolts += RACE_BOLTS;
         }
-        moby_pool_4f60_r2[board->prize_giver].update_dist = 255;
+        rilgar_mobys_r2[board->prize_giver].update_dist = 255;
         if (g_hero.trick_hud_handle != -1) {
             set_hud_element_flags(g_hero.trick_hud_handle, 0);
             g_hero.trick_hud_handle = -1;

@@ -70,6 +70,7 @@
 #include "structs/color_fade.h"
 #include "structs/hit_response.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
 extern u8 gSpecialItems[];
 extern Hero g_hero;
 extern u8 saved_mission_state[];
@@ -121,17 +122,17 @@ extern int *l09_packet MACRO_ADDR;
 #define PACKET_AGAIN (*(int **)&l09_packet)
 #define PACKET_VOLATILE (*(int *volatile *)&l09_packet)
 
-extern int textured_grid_view_settings_mode MACRO_ADDR;
-extern u64 scaled_entries_texture_register_value MACRO_ADDR;
-extern unsigned short font_vu_program_tag[];
-extern int font_vu_program[];
+extern int gaspar_visibomb_missile_cam_flag MACRO_ADDR;
+extern u64 gaspar_textured_grid_tex0 MACRO_ADDR;
+extern unsigned short strip_vu_program_rows[];
+extern int strip_vu_program[];
 extern int scaled_entries_gs_setup_packet[];
 extern float gaspar_camera_pos[];
-extern ViewParams level09_view_context;
-extern float saved_textured_grid_fog_near_distance MACRO_ADDR;
-extern float saved_textured_grid_fog_far_distance MACRO_ADDR;
-extern float saved_textured_grid_fog_near_intensity MACRO_ADDR;
-extern float saved_textured_grid_fog_far_intensity MACRO_ADDR; /* the last of the four: fog_far_intensity */
+extern ViewParams gaspar_view_params;
+extern float gaspar_textured_grid_saved_fog_near_distance MACRO_ADDR;
+extern float gaspar_textured_grid_saved_fog_far_distance MACRO_ADDR;
+extern float gaspar_textured_grid_saved_fog_near_intensity MACRO_ADDR;
+extern float gaspar_textured_grid_saved_fog_far_intensity MACRO_ADDR; /* the last of the four: fog_far_intensity */
 
 /* The matrices before gaspar_camera_pos, for places taken from the camera and times 1024. */
 #define VIEW_TO_SCREEN (gaspar_camera_pos - 64)
@@ -161,16 +162,16 @@ void build_packet_and_draw_scaled_entries(void *grid_ptr, void *surfaces, int co
     u64 fog_color;
     int *vertex_colors;
     int vertex_color;
-    ViewParams *view = &level09_view_context;
+    ViewParams *view = &gaspar_view_params;
     float old_near = view->fog_near;
     float old_far = view->fog_far;
     float old_near_intensity = view->fog_near_intensity;
     float old_far_intensity = view->fog_far_intensity;
-    saved_textured_grid_fog_near_distance = old_near;
-    saved_textured_grid_fog_far_distance = old_far;
-    saved_textured_grid_fog_near_intensity = old_near_intensity;
-    saved_textured_grid_fog_far_intensity = old_far_intensity;
-    if (textured_grid_view_settings_mode != GRID_FOG_OF_LEVEL) {
+    gaspar_textured_grid_saved_fog_near_distance = old_near;
+    gaspar_textured_grid_saved_fog_far_distance = old_far;
+    gaspar_textured_grid_saved_fog_near_intensity = old_near_intensity;
+    gaspar_textured_grid_saved_fog_far_intensity = old_far_intensity;
+    if (gaspar_visibomb_missile_cam_flag != GRID_FOG_OF_LEVEL) {
         view->fog_near = grid->fog_near;
         view->fog_far = grid->fog_far;
         view->fog_near_intensity = grid->fog_near_intensity;
@@ -182,7 +183,7 @@ void build_packet_and_draw_scaled_entries(void *grid_ptr, void *surfaces, int co
     FastVecScale(offset, gaspar_camera_pos, -1024.0f); /* KEPT: nothing uses it */
     offset[3] = 1.0f;
     /* The VU program that draws text and flat shapes, with the matrices of this view */
-    VU1_addDataRef(font_vu_program, font_vu_program_tag[0]);
+    VU1_addDataRef(strip_vu_program, strip_vu_program_rows[0]);
     {
         int *setup;
         int *setup_end;
@@ -241,7 +242,7 @@ void build_packet_and_draw_scaled_entries(void *grid_ptr, void *surfaces, int co
     l09_packet = packet + 4;
     fog_color = grid->fog_color[0] | grid->fog_color[1] << 8 | grid->fog_color[2] << 16;
     /* KEPT: read as a cast, so that it comes after the stores of the cursor. */
-    if (*(int *)&textured_grid_view_settings_mode == GRID_FOG_OF_LEVEL) {
+    if (*(int *)&gaspar_visibomb_missile_cam_flag == GRID_FOG_OF_LEVEL) {
         fog_color = (long)(view->fog_color[0] | (view->fog_color[1] << 8) | (view->fog_color[2] << 16));
     }
     {
@@ -254,7 +255,7 @@ void build_packet_and_draw_scaled_entries(void *grid_ptr, void *surfaces, int co
         *(u64 *)&regs[2] = (value << 32) | GS_BLEND_MIX_FIXED; /* KEPT: the cast stores it before the next read */
         test = test <= 96U ? GS_DEPTH_CLOSER | GS_FAIL_COLOUR | 0x70B : GS_DEPTH_CLOSER | GS_FAIL_COLOUR | 0x60A;
         value = test;
-        regs[4] = *(u64 *)&scaled_entries_texture_register_value;
+        regs[4] = *(u64 *)&gaspar_textured_grid_tex0;
         vertex_color = 0x757C8E;
         regs[5] = GS_REG_TEX0;
         regs[6] = (long)fog_color;
@@ -368,14 +369,14 @@ Moby *spawn_airship_part(Moby *leader, Vec4 *pos, int cls) {
     return m;
 }
 
-extern Moby *gaspar_moby_list MACRO_ADDR;
+extern Moby *gaspar_updated_mobys MACRO_ADDR;
 
 /* The moby of a class that is nearest to pos, or 0. Its distance goes to *dist if given. */
 Moby *find_nearest_moby_by_class(void *pos, int wanted_class, float *dist) {
     Moby *best = 0;
     float best_dist = 100000.0f;
     Moby *m;
-    for (m = gaspar_moby_list; m != 0; m = m->next) {
+    for (m = gaspar_updated_mobys; m != 0; m = m->next) {
         if (m->oclass == wanted_class) {
             float d = fast_vec_dist(pos, &m->pos);
             if (d < best_dist) {
@@ -402,7 +403,8 @@ typedef union AirshipScratch {
 } AirshipScratch;
 
 /* KEPT: the header has other types for it, and those give other code. */
-extern void PartType11Spawn_v(void *, void *, int, int, int, int, int, int, float, float) __asm__("func_L00_0026B890");
+extern void spawn_fire_particle_v(void *, void *, int, int, int, int, int, int, float,
+                                  float) __asm__("func_L00_0026B890");
 
 extern int truncate_float_to_s32(float);
 extern float g_frame_time MACRO_ADDR;
@@ -413,18 +415,18 @@ extern ColorPair airship_part_smoke_colors;
 
 /* The splash where a part meets the liquid: how many particles, their colours, their velocity at the start and at the
    end (up, and out), how long they take for each of their three phases, and their size. */
-extern int splash_count SDATA(airship_part_impact_count);
-extern int splash_start_color SDATA(airship_part_impact_lower);
-extern int splash_end_color SDATA(airship_part_impact_upper);
-extern float splash_start_rise SDATA(airship_part_impact_start_rise);
-extern float splash_end_rise SDATA(airship_part_impact_end_rise);
-extern float splash_start_spread SDATA(airship_part_impact_start_spread);
-extern float splash_end_spread SDATA(airship_part_impact_end_spread);
-extern int splash_in_time SDATA(airship_part_impact_time_a);
-extern int splash_mid_time SDATA(airship_part_impact_time_b);
-extern int splash_out_time SDATA(airship_part_impact_time_c);
-extern float splash_start_size SDATA(airship_part_impact_start_w);
-extern float splash_end_size SDATA(airship_part_impact_end_w);
+extern int splash_count SDATA(airship_part_splash_count);
+extern int splash_start_color SDATA(airship_part_splash_start_color);
+extern int splash_end_color SDATA(airship_part_splash_end_color);
+extern float splash_start_rise SDATA(airship_part_splash_start_rise);
+extern float splash_end_rise SDATA(airship_part_splash_end_rise);
+extern float splash_start_spread SDATA(airship_part_splash_start_spread);
+extern float splash_end_spread SDATA(airship_part_splash_end_spread);
+extern int splash_in_time SDATA(airship_part_splash_in_ticks);
+extern int splash_mid_time SDATA(airship_part_splash_mid_ticks);
+extern int splash_out_time SDATA(airship_part_splash_out_ticks);
+extern float splash_start_size SDATA(airship_part_splash_start_size);
+extern float splash_end_size SDATA(airship_part_splash_end_size);
 /* How a part falls. Classes 1185 and 1186 have numbers of their own. Angles are in degrees. */
 extern float part_min_gravity SDATA(airship_part_initial_downward_acceleration_range_start_gp);
 extern float part_max_gravity SDATA(airship_part_initial_downward_acceleration_range_end_gp);
@@ -592,17 +594,17 @@ void airship_part_update(Moby *moby) {
                 return;
             }
             if (random_integer_below(3) == 0) {
-                clear_u64_value(&vec);
+                clear_vector(&vec);
                 scratch.smoke = airship_part_smoke_colors;
-                PartType11Spawn_v(&moby->pos, &vec, 0x2F3F3F7F, scratch.smoke.color[random_integer_below(2)],
-                                  random_int_between(scale_ticks(15), scale_ticks(20)),
-                                  random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, 400000.0f,
-                                  random_float_between(8.0f, 16.0f) * g_frame_time);
+                spawn_fire_particle_v(&moby->pos, &vec, 0x2F3F3F7F, scratch.smoke.color[random_integer_below(2)],
+                                      random_int_between(scale_ticks(15), scale_ticks(20)),
+                                      random_int_between(scale_ticks(25), scale_ticks(30)), 0, 0, 400000.0f,
+                                      random_float_between(8.0f, 16.0f) * g_frame_time);
             }
             if (moby->pos.z < LIQUID_HEIGHT) {
                 int i;
-                /* BUG: nothing sets x and y of the two velocities before the first particle, and each particle adds to
-                   those of the last one. */
+                /* BUG: nothing sets x and y of the two velocities before the first particle (only the smoke above
+                   clears the first one, in one frame of three), and each particle adds to those of the last one. */
                 for (i = 0; i < splash_count; i++) {
                     float angle = random_angle_radians();
                     qcopy(&scratch.v[1], &moby->pos);
@@ -616,14 +618,12 @@ void airship_part_update(Moby *moby) {
                     scratch.v[0].f[1] += FastSin(angle) * splash_end_spread;
                     vec.f[3] = splash_start_size;
                     scratch.v[0].f[3] = splash_end_size;
-                    PartType02Spawn(&scratch.v[1], &vec, &scratch.v[0], splash_start_color, splash_end_color,
-                                    truncate_float_to_s32(scale_by_frame_scale_sq(
-                                        random_float_between(splash_in_time, splash_in_time * 2))),
-                                    truncate_float_to_s32(scale_by_frame_scale_sq(
-                                        random_float_between(splash_mid_time, splash_mid_time * 2))),
-                                    truncate_float_to_s32(scale_by_frame_scale_sq(
-                                        random_float_between(splash_out_time, splash_out_time * 2))),
-                                    -1);
+                    PartType02Spawn(
+                        &scratch.v[1], &vec, &scratch.v[0], splash_start_color, splash_end_color,
+                        truncate_float_to_s32(scale_frames(random_float_between(splash_in_time, splash_in_time * 2))),
+                        truncate_float_to_s32(scale_frames(random_float_between(splash_mid_time, splash_mid_time * 2))),
+                        truncate_float_to_s32(scale_frames(random_float_between(splash_out_time, splash_out_time * 2))),
+                        -1);
                 }
                 FastVecScale(&vars->velocity, &vars->velocity, 0.45f);
                 vars->spin_x *= 0.9f;
@@ -835,7 +835,7 @@ Moby *spawn_path_following_asteroid(Moby *belt) {
         vars->spin_x = random_float_between(-DEG(0.3), DEG(0.3));
         vars->spin_y = random_float_between(-DEG(0.3), DEG(0.3));
         if (vars->path >= 0) {
-            path = (LevelPath *)l09_paths[vars->path];
+            path = (LevelPath *)gaspar_paths[vars->path];
             to_side = random_float_between(-30.0f, 30.0f);
             /* Out of the plane of the first and the last piece of the path, but level */
             FastVecSub(&way, &path->points[path->count - 1], &path->points[path->count - 2]);
@@ -906,9 +906,10 @@ extern Moby *spawn_radially_scattered_moby(void *unused, Vec4 *origin, Vec4 *dir
 /* KEPT: the camera of the level, found from its position; its own name gives other code here. */
 #define GASPAR_CAMERA ((CameraSystem *)((char *)gaspar_camera_pos - 0x140))
 
-#define IMPACT_SOUND_CLASS MOBY_CLASS_CHOMPER_193 /* the class whose sound 6 an impact uses, an octave lower */
+#define IMPACT_SOUND_CLASS \
+    MOBY_CLASS_CHOMPER_193 /* the class whose sound 6 an impact uses, with its pitch bent by 2048 */
 
-/* A falling asteroid. When it hits ground above the liquid, it bursts into fire and ten fragments, with a deep sound,
+/* A falling asteroid. When it hits ground above the liquid, it bursts into fire and ten fragments, with a sound,
    and shakes the camera if that is within 15 and the hero does not ride. In the liquid it makes a splash and slows
    down. A few frames later it is deleted. Moby.state counts the frames since the impact. */
 void update_falling_asteroid(Moby *m) {
@@ -972,15 +973,15 @@ void update_falling_asteroid(Moby *m) {
                     end_color = &end_colors.color[random_integer_below(6)];
                     start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                     end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                    PartType11Spawn_v(&vars->place, &way, *start_color, *end_color, start_time, end_time, 0, 0,
-                                      400000.0f, size_per_frame);
+                    spawn_fire_particle_v(&vars->place, &way, *start_color, *end_color, start_time, end_time, 0, 0,
+                                          400000.0f, size_per_frame);
                 }
                 for (i = 9; i >= 0; i--) {
                     spawn_fading_asteroid_debris(m, velocity.f);
                 }
                 vars->voice = voice = Sound_PlayClassSound(6, 0, (int)m, IMPACT_SOUND_CLASS);
                 if (voice != 0) {
-                    Sound_SetPitchBend(voice, 2048);
+                    Sound_SetVolume(voice, 2 * VOICE_MAX_VOLUME);
                 }
                 if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(&vars->place, gaspar_camera_pos);
@@ -1041,15 +1042,15 @@ void update_falling_asteroid(Moby *m) {
                     end_color = &end_colors.color[random_integer_below(6)];
                     start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                     end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                    PartType11Spawn_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
-                                      size_per_frame);
+                    spawn_fire_particle_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
+                                          size_per_frame);
                 }
                 for (i = 9; i >= 0; i--) {
                     spawn_fading_asteroid_debris(m, velocity.f);
                 }
                 vars->voice = voice = Sound_PlayClassSound(6, 0, (int)m, IMPACT_SOUND_CLASS);
                 if (voice != 0) {
-                    Sound_SetPitchBend(voice, 2048);
+                    Sound_SetVolume(voice, 2 * VOICE_MAX_VOLUME);
                 }
                 if (g_hero.state.current != HERO_STATE_RIDE) {
                     float dist = fast_vec_dist(&vars->place, gaspar_camera_pos);
@@ -1107,8 +1108,8 @@ void update_falling_asteroid(Moby *m) {
                 end_color = &end_colors.color[random_integer_below(6)];
                 start_time = random_int_between(scale_ticks(15), scale_ticks(20));
                 end_time = random_int_between(scale_ticks(25), scale_ticks(30));
-                PartType11Spawn_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
-                                  size_per_frame);
+                spawn_fire_particle_v(&to, &from, *start_color, *end_color, start_time, end_time, 0, 0, 1200000.0f,
+                                      size_per_frame);
             }
             if (m->state >= 3) {
                 DeleteMoby(m);
@@ -1142,7 +1143,7 @@ void AsteroidBeltUpdate(Moby *m) {
         vars->speed = g_frame_time * 10.0f;
         vars->center.f[0] = vars->center.f[1] = vars->center.f[2] = 0.0f;
         if (vars->path >= 0) {
-            LevelPath *ring = (LevelPath *)l09_paths[vars->path];
+            LevelPath *ring = (LevelPath *)gaspar_paths[vars->path];
             for (i = 0; i < ring->count; i++) {
                 FastVecAdd(&vars->center, &vars->center, &ring->points[i]);
             }
@@ -1188,7 +1189,7 @@ void AsteroidBeltUpdate(Moby *m) {
         return;
     }
     qcopy_nc(&m->pos, &vars->place);
-    path = (LevelPath *)l09_paths[vars->path];
+    path = (LevelPath *)gaspar_paths[vars->path];
     if (m->command == BELT_ITSELF && vars->count < BELT_SIZE && fast_dec_timer(&vars->timer)) {
         vars->timer = scale_ticks(15) + random_integer_below(scale_ticks(30));
         spawn_path_following_asteroid(m);
@@ -1278,8 +1279,9 @@ Moby *spawn_damaged_display(Moby *owner, int cls) {
 extern int g_current_level_index MACRO_ADDR;
 
 /* A display that breaks in three steps, one for each hit: MOBY_CLASS_DISPLAY, 1298, 1299, and at last 1300, the
-   remains, which have no update. Each hit throws out sparks and small explosions. Once broken it stays so on later
-   visits. Moby.command counts down the time in which it cannot be hit.
+   remains, which have no update. Each hit throws out sparks and small explosions. BUG: SetDeathBits gets the third
+   moby, which was made here and has save_id 0, and not the display that the level placed. So that one is whole again
+   on a later visit (assumed). Moby.command counts down the time in which it cannot be hit.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/l09/gameplay/entities/0021e538.c, FUN_L09_002edc30. */
 void display_update(Moby *moby) {
@@ -1440,7 +1442,7 @@ Moby *spawn_destructible_prop_wreck(Moby *owner, void *position, float angle) {
         qcopy(&moby->pos, copy);
         qcopy(&moby->rot, &owner->rot);
         moby->rot.z = angle;
-        moby->spawn_frame = owner->spawn_frame;
+        moby->light = owner->light;
         moby_build_matrix(moby);
     }
     return moby;
@@ -1497,7 +1499,7 @@ void tumbling_debris_update(Moby *moby) {
         reflect_vector(&vars->velocity, &vars->velocity, &gaspar_coll_hit.normal);
         FastVecScale(&vars->velocity, &vars->velocity, random_float_between(0.45f, 0.75f));
         if (FastVecLength(&vars->velocity) < g_frame_time_sq * 10.0f) {
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
         }
         vec_scale_to_length(&gaspar_coll_hit.normal, &gaspar_coll_hit.normal, 0.05f);
         FastVecAdd(pos, &gaspar_coll_hit.point, &gaspar_coll_hit.normal);
@@ -1542,7 +1544,7 @@ Moby *spawn_tumbling_debris(Moby *owner, Vec4 *pos, Vec4 *velocity, int model, f
         m->update_dist = 127;
         m->draw_dist = 127;
         m->visible = 1;
-        m->spawn_frame = owner->spawn_frame;
+        m->light = owner->light;
         m->rot.x = random_angle_radians();
         m->rot.y = random_angle_radians();
         m->rot.z = random_angle_radians();
@@ -1639,7 +1641,7 @@ Moby *spawn_turret_base(Moby *turret, Vec4 *position, float angle) {
         spawned->draw_dist = dist;
         qcopy(&spawned->pos, copy);
         qcopy(&spawned->rot, &owner->rot);
-        spawned->spawn_frame = owner->spawn_frame;
+        spawned->light = owner->light;
         moby_build_matrix(moby);
     }
     return moby;
@@ -1829,7 +1831,7 @@ void help_hints_update_l09(Moby *moby) {
             skill_points = gSkillPoints;
             if (skill_points[SKILL_POINT_GASPAR_AIRSHIPS] == 0) {
                 skill_points[SKILL_POINT_GASPAR_AIRSHIPS] = 1;
-                allocate_voice_for_bank_entry(1, 0, 0);
+                Moby_PlayCommonSound(1, 0, 0);
                 queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
             }
         }
@@ -1853,8 +1855,8 @@ void help_hints_update_l09(Moby *moby) {
         }
     }
 }
-extern CheckpointState l09_moby_collection_state;
-extern int elevator_activation_save_id_bits[];
+extern CheckpointState gaspar_checkpoint_level_state;
+extern int gaspar_moby_killed[];
 
 /* The word with the bit of a moby among those that are gone for good. */
 #define KILLED_WORD(id) (*(int *)(level_moby_killed + (g_current_level_index << 8) + (((short)(id) >> 5) << 2)))
@@ -1873,15 +1875,15 @@ void PathPlatformL09_Update(Moby *moby) {
     if (vars->path == -1) {
         return;
     }
-    path = (LevelPath *)l09_paths[vars->path];
+    path = (LevelPath *)gaspar_paths[vars->path];
     if (vars->start_volume != -1) {
         unsigned short id;
         if (is_point_in_cuboid(&g_hero.motion.pos, vars->start_volume) ||
-            l09_moby_collection_state.mobys.killed[(short)(id = m->save_id)] != 0 ||
+            gaspar_checkpoint_level_state.mobys.killed[(short)(id = m->save_id)] != 0 ||
             (KILLED_WORD(id) >> (id & 0x1F)) & 1) {
             if (vars->start_volume != -1) {
                 KILLED_WORD(m->save_id) |= 1 << (m->save_id & 0x1F);
-                elevator_activation_save_id_bits[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
+                gaspar_moby_killed[(short)m->save_id >> 5] |= 1 << (m->save_id & 0x1F);
                 vars->start_volume = -1;
             }
             works = 1;
@@ -1925,7 +1927,7 @@ void PathPlatformL09_Update(Moby *moby) {
                         HeroEnterMoveState(HERO_STATE_STAND_STILL, 1);
                     }
                     m->command = ELEVATOR_MOVES;
-                    vars->max_step = -1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->max_step = -1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->hero_left = 0;
                 }
             }
@@ -1941,7 +1943,7 @@ void PathPlatformL09_Update(Moby *moby) {
                     }
                     Moby_PlaySound(1, 0, (int)moby);
                     m->command = ELEVATOR_MOVES;
-                    vars->max_step = 1.0f / scale_by_frame_scale_sq(vars->travel_time * 60.0f);
+                    vars->max_step = 1.0f / scale_frames(vars->travel_time * 60.0f);
                     vars->hero_left = 0;
                 }
             }
@@ -2165,7 +2167,7 @@ typedef struct ChainLinkVars {
     MobyTargetInfo info; /* 0x20 */
     s32 above; /* 0x60 */
     s32 below; /* 0x64 */
-    u8 is_loose; /* 0x68 nothing holds it any more from here down */
+    u8 is_still; /* 0x68 1: it does not move: a neighbour is gone, or the one below is no link (the station) */
     s8 airship; /* 0x69 number of its airship, -1 none */
     s16 timer; /* 0x6A frames until it explodes */
     s32 linked_moby; /* 0x6C another moby that gets the command, -1 none */
@@ -2176,7 +2178,7 @@ enum ChainLinkState { LINK_STARTS = 0, LINK_HANGS = 1, LINK_BURNS = 2, LINK_EXPL
 
 #define CHAIN_LINK_LENGTH 1.3f
 
-extern char linked_moby_hit_fmt[];
+extern char chain_link_hit_fmt[];
 
 /* As handle_refueling_station_damage, for a link of a chain, which passes the command to both sides. Nothing in the C
    code calls it: the links cannot be shot.
@@ -2190,7 +2192,7 @@ void damage_chain_link(Moby *moby, ChainLinkVars *vars, MobyTargetInfo *info) {
     if (moby->state != LINK_EXPLODES) {
         hit = MobyGetHitMessage(moby, HIT_HURTS_ENEMIES, 0);
         if (hit != 0) {
-            STUB_printf(linked_moby_hit_fmt, moby->oclass, (double)hit->damage);
+            STUB_printf(chain_link_hit_fmt, moby->oclass, (double)hit->damage);
         }
         switch (ComputeHitResponse(moby, hit, info, 0, &result, 0, 0, 4)) {
             case HIT_KILLS:
@@ -2238,7 +2240,7 @@ Moby *find_nearby_chain_attachment(Moby *self, Vec4 *pos, int point) {
     Moby *m;
     Vec4 *from_ptr = &from; /* KEPT: a pointer to it, for the register */
     from.q = pos->q;
-    for (m = gaspar_moby_list; m != 0; m = m->next) {
+    for (m = gaspar_updated_mobys; m != 0; m = m->next) {
         if (m == self) {
             continue;
         }
@@ -2275,7 +2277,8 @@ extern char chain_link_no_hull_msg[];
 extern char chain_link_no_next_msg[];
 
 /* A link of the chain between a station and an airship (MOBY_CLASS_AIRSHIP_PART_1181). It finds the two it hangs
-   between, stays 1.3 from them, and hangs down if one is gone. The command from either side makes it drop, and 10
+   between and stays 1.3 from them. It stands still when one of them is gone. The link on the station never moves, and
+   the one above that only turns. The command from either side makes it drop, and 10
    frames later it passes the command to both and explodes: the chain burns up link by link. */
 void airship_chain_link_update(Moby *m) {
     ChainLinkVars *vars = (ChainLinkVars *)m->pvars;
@@ -2335,14 +2338,14 @@ void airship_chain_link_update(Moby *m) {
             if (vars->below != -1) {
                 below = &gaspar_mobys[vars->below];
                 if (!IS_PRESENT(below)) {
-                    vars->is_loose = 0;
+                    vars->is_still = 0;
                     below = 0;
-                } else if (((ChainLinkVars *)below->pvars)->is_loose == 0) {
-                    vars->is_loose = 0;
+                } else if (((ChainLinkVars *)below->pvars)->is_still == 0) {
+                    vars->is_still = 0;
                 }
             }
-            if (vars->is_loose == 0 && above != 0 && below != 0 && below->oclass == MOBY_CLASS_AIRSHIP_PART_1181) {
-                if (((ChainLinkVars *)below->pvars)->is_loose != 0) {
+            if (vars->is_still == 0 && above != 0 && below != 0 && below->oclass == MOBY_CLASS_AIRSHIP_PART_1181) {
+                if (((ChainLinkVars *)below->pvars)->is_still != 0) {
                     /* It only turns to the one above. */
                     dist = vec_distance_xy(&m->pos, &above->pos);
                     m->rot.y =
@@ -2373,7 +2376,7 @@ void airship_chain_link_update(Moby *m) {
                         FastSubRots(fast_atan2(above->pos.x - m->pos.x, above->pos.y - m->pos.y), m->rot.z) * 0.1f);
                 }
             } else {
-                vars->is_loose = 1;
+                vars->is_still = 1;
             }
             if (m->command == BLOW_UP) {
                 if (vars->linked_moby != -1) {
@@ -2441,7 +2444,7 @@ extern s32 aim_is_inverted MACRO_ADDR;
 /* Where the camera is: this far from the middle of the turret, the way the barrels point, and this much higher. */
 extern float turret_camera_offset_length_gp SDATA(turret_camera_offset_length_gp);
 extern float turret_camera_z_offset_gp SDATA(turret_camera_z_offset_gp);
-extern short turret_beam_local_offset_gp; /* KEPT: a Vec4; the short is for its address from $gp */
+extern short turret_lamp_local_offset_gp; /* KEPT: a Vec4; the short is for its address from $gp */
 
 /* Moby.state of the turret */
 enum TurretState { TURRET_STARTS = 0, TURRET_WAITS = 4, TURRET_IS_USED = 5 };
@@ -2584,7 +2587,7 @@ void turret_update(Moby *moby) {
                                                   0.01f) *
                                   0.9f;
                 moby->rot.z = FastAddRots(moby->rot.z, vars->yaw_speed);
-                transform_vector_by_basis(&tmp, &turret_beam_local_offset_gp, &moby->rot_row0);
+                transform_vector_by_basis(&tmp, &turret_lamp_local_offset_gp, &moby->rot_row0);
                 FastVecAdd(&tmp, &tmp, &seat);
                 if (vars->lamp == -1) {
                     vars->lamp_frames = 0;
@@ -2758,7 +2761,7 @@ extern char damage_causer_contact_log_format[];
 /* KEPT: the arguments in the order of the definition; the header has another one, which gives other code here. */
 extern void initialize_hit_descriptor_v(void *, void *, int, float) __asm__("func_L00_0025A890");
 
-/* Hurts whoever is in it: a row of spheres along the direction of the moby. It hums. */
+/* Hurts whoever is in it: a row of spheres along the z axis of the moby. It hums. */
 void damage_causer_update(Moby *moby) {
     DamageCauserVars *vars = (DamageCauserVars *)moby->pvars;
     Vec4 step;
@@ -2930,12 +2933,12 @@ extern float wreck_tilt_per_unit
 extern float wreck_sink_speed SDATA(floating_ship_piece_sink_speed_gp);
 extern float wreck_rise_rate
     SDATA(floating_ship_piece_height_return_rate_gp); /* the part of the way back in a second */
-extern float wreck_loaded_tilt_accel SDATA(floating_ship_piece_loaded_tilt_time_squared_gain_gp);
-extern float wreck_loaded_tilt_damping SDATA(floating_ship_piece_loaded_tilt_frame_scale_squared_gain_gp);
-extern float wreck_loaded_tilt_speed SDATA(floating_ship_piece_loaded_tilt_snap_tolerance_scale_gp);
-extern float wreck_free_tilt_accel SDATA(floating_ship_piece_return_tilt_time_squared_gain_gp);
-extern float wreck_free_tilt_damping SDATA(floating_ship_piece_return_tilt_frame_scale_squared_gain_gp);
-extern float wreck_free_tilt_speed SDATA(floating_ship_piece_return_tilt_snap_tolerance_scale_gp);
+extern float wreck_loaded_tilt_accel SDATA(floating_ship_piece_loaded_tilt_stiffness_gp);
+extern float wreck_loaded_tilt_damping SDATA(floating_ship_piece_loaded_tilt_damping_gp);
+extern float wreck_loaded_tilt_speed SDATA(floating_ship_piece_loaded_tilt_max_speed_gp);
+extern float wreck_free_tilt_accel SDATA(floating_ship_piece_return_tilt_stiffness_gp);
+extern float wreck_free_tilt_damping SDATA(floating_ship_piece_return_tilt_damping_gp);
+extern float wreck_free_tilt_speed SDATA(floating_ship_piece_return_tilt_max_speed_gp);
 
 /* Moby.state of a wreck of an airship */
 enum WreckState {
@@ -3071,7 +3074,7 @@ void floating_ship_piece_update(Moby *moby) {
    done it starts at the far end. */
 void shuttle_1766_update(Moby *moby) {
     ShuttleVars *vars = (ShuttleVars *)moby->pvars;
-    LevelPath *path = (LevelPath *)l09_paths[vars->path];
+    LevelPath *path = (LevelPath *)gaspar_paths[vars->path];
     Vec4 *position = (Vec4 *)&moby->pos;
     Vec4 step;
     Vec4 old_rot;
@@ -3095,7 +3098,7 @@ void shuttle_1766_update(Moby *moby) {
             if (vars->flies != 0) {
                 LevelPath *path;
                 AttachManipulator(moby, 0, &vars->rotor);
-                path = (LevelPath *)l09_paths[vars->path];
+                path = (LevelPath *)gaspar_paths[vars->path];
                 moby->state = SHUTTLE_WAITS;
                 if (saved_mission_state[moby->mission + (g_current_level_index << 4)] == MISSION_DONE) {
                     vars->direction = SHUTTLE_BACK;

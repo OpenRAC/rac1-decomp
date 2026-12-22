@@ -32,7 +32,7 @@ src/game/gameplay/freeze.c	forget_and_refuse	kept	the same as refuse_card_questi
 src/game/gameplay/freeze.c	mode_freeze_init	kept	each case has its own pointer to the screen, and its last store is at the start of the box
 src/game/gameplay/freeze.c	update_mode_freeze	kept	each case has its own variable for the buttons; with one for all the game uses other registers
 src/game/gameplay/freeze.c	update_mode_freeze	kept	the step of the race box, and then the handle of a number on the screen
-src/game/gameplay/missionfunc.c	-	kept	level_object_states is an int here too
+src/game/gameplay/missionfunc.c	-	kept	global_map_points is an int here too
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	-	padding	retail's padding between functions
 src/game/gameplay/missionfunc.c	collect_mission_ids	kept	texts is indexed with count
@@ -85,15 +85,15 @@ src/game/render/shrubfunc.c	DrawShrubs	kept	the packet goes through a variable
 src/game/render/skyfunc.c	-	kept	a struct; an array gives other code
 src/game/render/skyfunc.c	-	padding	retail's padding between functions
 src/game/render/skyfunc.c	DoSkyGifPaging	kept	the first step goes through a variable
-src/game/render/skyfunc.c	func_0022CA00_r	kept	(&parts[i])->corners; as parts[i].corners the code is different
-src/game/render/skyfunc.c	func_0022CC40_r	kept	(&parts[i])->corners; as parts[i].corners the code is different
+src/game/render/skyfunc.c	func_0022CA00_r	kept	(&parts[i])->faces; as parts[i].faces the code is different
+src/game/render/skyfunc.c	func_0022CC40_r	kept	(&parts[i])->faces; as parts[i].faces the code is different
 src/game/render/tiefunc.c	-	kept	a struct, as the compiler then knows that the stores before do not change it
 src/game/render/tiefunc.c	-	kept	the blocks with variables of
 src/game/render/tiefunc.c	DrawTies_1	kept	the packet goes through a variable
-src/game/render/vuchain.c	-	kept	
 src/game/render/vuchain.c	-	kept	the same cursor again, as rows: a pointer to int gives one instruction less
 src/game/render/vuchain.c	-	padding	retail's padding between functions
 src/game/render/vuchain.c	DMAC_VIF1_Enable	kept	the store is not volatile, unlike the one in DMAC_VIF1_Disable
+src/game/render/vuchain.c	VU1_sendChain	kept	vif_chain_flags is volatile, so its store stays out of the delay slot
 src/game/system/initonce.c	InitMemSlots	kept	the order
 src/game/system/loaders.c	-	kept	
 src/game/system/loaders.c	-	kept	here the width and the height are signed; with the shared type five functions change. The
@@ -122,7 +122,7 @@ src/game/system/space.c	-	kept	the original has five more nops after this functi
 src/game/system/space.c	-	kept	the parts of level_archive_load_state, declared with no size so that they are not small data
 src/game/system/space.c	-	kept	the plain name is declared as an int for its address
 src/game/system/space.c	-	padding	retail's padding between functions
-src/game/system/space.c	build_object_rotation_matrix	kept	sequence_b is declared so that its address is loaded in two steps, as the game does it here
+src/game/system/space.c	update_flight_camera	kept	render_sequence_b is declared so that its address is loaded in two steps, as the game does it here
 src/game/system/space.c	update_flight_in_space	marked	the u16 copy gives the second 2 its own register
 src/game/system/stash.c	-	kept	names of their own; with stash_state here the code changes
 src/game/system/stash.c	-	padding	retail's padding between functions
@@ -198,11 +198,11 @@ src/game/ui/transition.c	transition_load_wad	kept	the locals, and offset again f
 src/game/ui/transition.c	transition_load_wad	marked	table, also in the next two; it gives the address a register of its own
 src/game/ui/vendor.c	-	kept	as bytes, so the copy is the unaligned one of the game
 src/game/ui/vendor.c	-	kept	the
-src/game/ui/vendor.c	-	kept	the two
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
 src/game/ui/vendor.c	-	padding	retail's padding between functions
+src/game/ui/vendor.c	draw_vendor_exit_label	kept	the two tests for ammo; one test in their place changes the code
 src/game/ui/vendor.c	render_vendor_buy_label_pass	kept	the size in a variable keeps the order of the multiply
 src/game/ui/vendor.c	render_vendor_item_icon_strip_pass	kept	the same row as rows[...], with the offset worked out once
 src/overlays/l00_veldin1/sky_shells.c	-	kept	one function under two names, or the compiler joins the cases of Hoven and Kalebo III
@@ -240,7 +240,7 @@ src/overlays/l02_aridia/background_ship_and_skid.c	-	kept	with the arguments in 
 src/overlays/l02_aridia/background_ship_and_skid.c	func_L02_002EB480_r	kept	the floats come first here, after the fourth int in the definition (sand_shark.c). Both use the same
 src/overlays/l02_aridia/background_ship_and_skid.c	update_skid_mcmarx_relocation_sequence	kept	the address of the cuboid is made of its parts, in this order
 src/overlays/l02_aridia/hero_idle_and_item_input.c	-	kept	a small type, for the gp-relative address; HeroVelocityKey[]
-src/overlays/l02_aridia/hud_frame_and_sky_shells.c	-	kept	it asks for the level, though only
+src/overlays/l02_aridia/hud_frame_and_sky_shells.c	-	kept	it asks for the
 src/overlays/l02_aridia/sand_shark.c	-	kept	a nest calls it twice for each throw, once
 src/overlays/l02_aridia/sand_shark.c	-	kept	a vector. `short` reads its address from $gp
 src/overlays/l02_aridia/sand_shark.c	-	kept	its animations for the Suck Cannon; `short`: address from $gp
@@ -266,7 +266,7 @@ src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	from a neighbour
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	g_current_level_index, read from $gp
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	g_hero.motion.platform_carry, by its own name
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	item_available from ITEM_HELI_PACK on
-src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	l03_cuboids, with the address made from kerwan_mobys
+src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	kerwan_cuboids, with the address made from kerwan_mobys
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	the hero again from &hero->motion.pos: the code keeps only that address
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	these names for DeleteMoby, coll_sphere_mobys, Moby_PlaySound and FastTweenColor: with other arguments, or wit
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	-	kept	these with the address made from a neighbour (via_base.h)
@@ -275,7 +275,7 @@ src/overlays/l03_kerwan/taxi_and_mine_layer.c	fixed_view_camera_activate	kept	th
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	fixed_view_camera_activate	kept	the state read again for each part
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	fixed_view_camera_exit	kept	a sum of numbers, for the order of the addition
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	has_heli_pack	kept	item_available[ITEM_HELI_PACK], read through a pointer
-src/overlays/l03_kerwan/taxi_and_mine_layer.c	helga_update	kept	the jump into the loop, for `mission is none, or done and not to come back`
+src/overlays/l03_kerwan/taxi_and_mine_layer.c	helga_update	kept	the jump into the loop, for `mission is none, or done since the level was loaded`
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	homing_rocket_update	kept	`state` for the 1 that HIT_KIND_SHOT and the strength are
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	robot_qwark_update	kept	`kind`, which is also the number of the broken state
 src/overlays/l03_kerwan/taxi_and_mine_layer.c	spawn_path_mover	kept	the last point
@@ -342,7 +342,7 @@ src/overlays/l07_umbris/scene_mobys_and_trails.c	boss_riser_update	kept	the numb
 src/overlays/l07_umbris/scene_mobys_and_trails.c	cutscene_effects_update	kept	the mode, which is 2 here, stands for SCENE_SECOND_BOSS
 src/overlays/l07_umbris/snagglebeast.c	-	kept	configure_timed_point_light with its arguments in another order, for the same code
 src/overlays/l07_umbris/snagglebeast.c	-	kept	g_hero.gravity_dir, reached from hero_pos as in the rest of the function
-src/overlays/l07_umbris/snagglebeast.c	-	kept	level_mobys[n] adds the two the other way round in some places
+src/overlays/l07_umbris/snagglebeast.c	-	kept	umbris_mobys[n] adds the two the other way round in some places
 src/overlays/l07_umbris/snagglebeast_sphere_draw.c	-	kept	start_alpha and end_alpha do nothing: an alpha between them is worked out from the bottom to the top, but 0 is
 src/overlays/l07_umbris/snagglebeast_sphere_draw.c	draw_snagglebeast_shield	kept	0.8 above the lowest point of the sphere, though the rings start from 0.375 below theirs
 src/overlays/l07_umbris/taxi_platform.c	-	kept	MobySpringTurn and handle_sharkigator_contact_attack with their arguments in another order, for the same
@@ -475,7 +475,7 @@ src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	-	kept	these with the
 src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	count_live_mobys_in_list	kept	&gemlik_mobys[id] adds the other way round
 src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	forcefield_update	kept	scroll in a variable of its own; with vars->scroll all along the code is different
 src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	gemlik_bobbing_pool_tile_update	kept	[vars->tile] adds the other way round
-src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	spawn_forcefield_contact_effects	kept	found[i], with the sum the other way round
+src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	hurt_mobys_at_forcefield	kept	found[i], with the sum the other way round
 src/overlays/l13_gemlik/qwark_starfighter_and_forcefield.c	update_commando_wave	kept	they share one place on the stack, as in the game
 src/overlays/l13_gemlik/scene_controller.c	poison_vessel_fragment_update	kept	with a variable of its own it is kept in a register, 16 bytes more
 src/overlays/l13_gemlik/space_fighters_and_rockets.c	-	kept	`high` is 1023 less `low`, but the compiler would not work that out before the game runs
@@ -513,7 +513,7 @@ src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	-	kept	with the declara
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	init_rail_electricity	kept	goes on by one point each time; indexes give other code
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	is_turret_group_activated_or_empty	kept	the jumps; a plain loop gives other code
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	machinegun_turret_update	kept	TURRET_WATCHES puts a TargetLock into goal, which goes on over the next four
-src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	move_rail_racer_to_rail_start	kept	race_paths[vars->rail] gives other code
+src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	move_rail_racer_to_rail_start	kept	oltanis_rails[vars->rail] gives other code
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	path_platform_update_l14	kept	0.0f gives other code
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	path_platform_update_l14	kept	the unsigned index keeps retail's (count - 1) << 4; a signed one folds the -1 into the pointer
 src/overlays/l14_oltanis/heavy_interceptor_and_turrets.c	update_hovertank_oscillation	kept	with one variable the code is 4 bytes shorter
@@ -522,12 +522,13 @@ src/overlays/l14_oltanis/ribbon_effects.c	-	kept	the last of the 20 stays where 
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	[level][mission] and [level][id >> 5] give other code
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	spawn_explosion with s32 where the header has float; the code is not the same with that
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	the floats first in both; the order of the arguments decides the order of the code
-src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	the name InitDirectionalHitQuery is another address in this level's copy
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	the name SpawnExplosionFx is another address in this level's copy
+src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	the name make_hit_descriptor is another address in this level's copy
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	this function reaches both tables through one base
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	unsigned here, signed in
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	-	kept	used as a short, but declared larger
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	draw_wind_sparks	kept	spark_pos[i][3] gives other code
+src/overlays/l14_oltanis/wind_lightning_and_taxi.c	taxi_update_l14	kept	the literals stay in locals: this keeps the GCSE table size, and so the register order of moby->pos and
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	update_branched_lightning_arc	kept	`*&`
 src/overlays/l14_oltanis/wind_lightning_and_taxi.c	update_wind_sparks	kept	the second store does nothing, but the registers depend on it
 src/overlays/l15_quartu/gates_helicopters_ultramechs.c	-	kept	a pointer in $gp here, else the code is not the same
@@ -593,12 +594,12 @@ src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	move_gadgebot_toward_targe
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	scene_effects_update	kept	both set before the calls
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	scene_effects_update	kept	retail has more room for it than the five sizes need
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	spawn_deplanetizer_gun_trail_effects	kept	set before the loop
-src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	tell_arena_links_piece_is_broken	kept	not &veldin2_moby_table[number]: that adds the two the other way round
+src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	tell_arena_links_piece_is_broken	kept	not &veldin2_mobys[number]: that adds the two the other way round
 src/overlays/l18_veldin2/deplanetizer_and_gadgebots.c	update_gadgebot_hits_and_target	kept	two variables, each with two uses that have nothing to do with each other
 src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	ApproachWithVelocity with its arguments in a third order
 src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	ApproachWithVelocity with its arguments in another order. As in the header, other code comes out
 src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	a place whose first two numbers are copied as one of 64 bits
-src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	the moby of an entry; &veldin2_moby_table[number] adds the two numbers the other way round
+src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	the moby of an entry; &veldin2_mobys[number] adds the two numbers the other way round
 src/overlays/l18_veldin2/drek_boss_fight.c	-	kept	with the test for 0 in one row; in brackets of their own the two tests become one
 src/overlays/l18_veldin2/drek_boss_fight.c	drek_final_boss_robot_update	kept	in a local; the number is scaled before the call is set up
 src/overlays/l18_veldin2/drek_boss_fight.c	drek_final_boss_robot_update	kept	in locals, as above
@@ -615,9 +616,9 @@ src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	a byte: red. The next th
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	a second symbol for the point before, as in points_base[i] == points[i - 1]
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	a vector as one struct, set and copied at once
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	another name for the function, declared another way than in the header, for the same code
-src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as InitDirectionalHitQuery_v
-src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as InitDirectionalHitQuery_v
-src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as InitDirectionalHitQuery_v
+src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as make_hit_descriptor_v
+src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as make_hit_descriptor_v
+src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	as make_hit_descriptor_v
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	the colours as one struct, copied at once
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	the first of four numbers each
 src/overlays/l18_veldin2/rockets_and_platforms.c	-	kept	the function by another name, before it is defined with another type
@@ -631,10 +632,8 @@ src/overlays/l18_veldin2/rockets_and_platforms.c	draw_rocket_target_pulse_quad	k
 src/overlays/l18_veldin2/rockets_and_platforms.c	drek_boss_damage_ring_update	kept	g_hero.moby, from the place of the hero
 src/overlays/l18_veldin2/rockets_and_platforms.c	update_drek_fight_missile_trail_and_queue_effects	kept	vars->trail[vars->trail_head], by its offset
 src/overlays/shared/alpha_fade_particle_updates.c	-	kept	the last 20 of its animation_streams as an array of their own
-src/overlays/shared/alpha_fade_particle_updates.c	-	kept	the name of its symbol is that of another small function with the same code
 src/overlays/shared/alpha_fade_particle_updates.c	update_animated_glow_on_joint_particle	kept	alpha_step through a pointer
 src/overlays/shared/alpha_fade_particle_updates.c	update_cloud_particle	kept	Hero.gravity_dir
-src/overlays/shared/alpha_fade_particle_updates.c	update_spark_on_moby_particle	kept	FastTweenColor by another name
 src/overlays/shared/alpha_fade_particle_updates.c	update_three_phase_pulled_particle	kept	sets timer 0 of the machine to 0, for a measurement (assumed)
 src/overlays/shared/bolts_and_wrench.c	-	kept	coll_sphere_mobys with the radius as the second argument, as the code sets it up in that order
 src/overlays/shared/bolts_and_wrench.c	-	kept	spawn_flare_particle with its floats behind the rest; with the order of the header the code is different
@@ -650,7 +649,7 @@ src/overlays/shared/bolts_and_wrench.c	wrench_update	kept	the hero from the addr
 src/overlays/shared/camera_modes_and_scripts.c	-	kept	copies a whole vector at once
 src/overlays/shared/camera_modes_and_scripts.c	-	kept	its symbol has the name of another small function with the same code
 src/overlays/shared/camera_modes_and_scripts.c	-	kept	three floats, 1, 1.3 and 1.6 degrees a frame
-src/overlays/shared/camera_modes_and_scripts.c	first_person_camera_check	kept	camera_view is gCameraLvl.follow, and the block is reached from it as retail does
+src/overlays/shared/camera_modes_and_scripts.c	first_person_camera_check	kept	level_camera_follow is gCameraLvl.follow, and the block is reached from it as retail does
 src/overlays/shared/camera_modes_and_scripts.c	initialize_first_person_camera_pose	kept	camera + 16 as a camera: its basis[0] is basis[1], the side
 src/overlays/shared/camera_modes_and_scripts.c	turn_camera_view_toward_hero	kept	hero_place + 0x2004 is g_hero.state.current, read from the position pointer as retail does
 src/overlays/shared/camera_modes_and_scripts.c	update_first_person_camera	kept	basis is a 128-bit integer, so its y has no field
@@ -680,7 +679,7 @@ src/overlays/shared/cutscene_and_movie_playback.c	-	kept	called as if it gave an
 src/overlays/shared/cutscene_and_movie_playback.c	-	kept	the US version and PAL v1.00 reach skip_frame another way in the next two functions
 src/overlays/shared/cutscene_and_movie_playback.c	-	kept	the names that end in _r, with the symbol given apart: the compiler sorts the addresses by the spelling
 src/overlays/shared/cutscene_and_movie_playback.c	finish_cutscene	kept	back from the place to the start of the hero; with pos[2] the code is different
-src/overlays/shared/debug_menu_and_text.c	-	kept	the bytes need the name of an
+src/overlays/shared/debug_menu_and_text.c	-	kept	the bytes need the name of an earlier field
 src/overlays/shared/debug_menu_and_text.c	-	kept	the calls below pass the floats before the text. The registers are the same
 src/overlays/shared/debug_menu_and_text.c	draw_debug_menu	kept	&gold_weapon_purchased. VIA_BASE gives other registers
 src/overlays/shared/debug_menu_and_text.c	update_debug_menu	kept	char and char[] are addressed differently at -G2
@@ -688,12 +687,10 @@ src/overlays/shared/draw_buffers_and_walker_gait.c	reset_walker_leg_turns	kept	l
 src/overlays/shared/draw_buffers_and_walker_gait.c	save_screen_picture	kept	as two shifts, which make a short number of it
 src/overlays/shared/draw_buffers_and_walker_gait.c	walker_gait_mask	kept	front.to; back.from is 4 further on, and so on
 src/overlays/shared/effect_particle_updates.c	-	kept	the data as bytes
-src/overlays/shared/effect_particle_updates.c	-	kept	the name of its symbol is that of another small function with the same code
 src/overlays/shared/effect_particle_updates.c	update_animated_glow_on_moby_particle	kept	alpha_step through a pointer
 src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a byte never has this bit, but the test gives both factors the registers they need
 src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	a test of something that is not set, with the same in both branches. Without it GCC orders the code of
-src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	collision_hit_point, from the normal
-src/overlays/shared/effect_particle_updates.c	update_pulse_at_place_particle	kept	FastTweenColor by another name
+src/overlays/shared/effect_particle_updates.c	update_configured_particle	kept	level_coll_hit_point, from the normal
 src/overlays/shared/effect_particle_updates.c	update_pulsing_particle	kept	the order of these arguments changes the code
 src/overlays/shared/effect_particle_updates.c	update_three_phase_particle	kept	sets timer 0 of the machine to 0, for a measurement (assumed)
 src/overlays/shared/electric_water.c	-	kept	a second symbol for the point before, as in points_prev[i] == points[i - 1]
@@ -795,7 +792,7 @@ src/overlays/shared/level_runtime_and_menus.c	run_level_main_loop	kept	a variabl
 src/overlays/shared/light_header_loading.c	-	kept	addresses as numbers: as pointers, and with a struct for a texture, the code changes
 src/overlays/shared/map_menu_filters.c	-	kept	the double loop, the pointers that step by 4 words (one MapSquare), and unpacked++ and --; they keep the
 src/overlays/shared/map_menu_filters.c	CardMenu_AdvanceOnCardStatus	kept	memory_card_status is memory_card_state.card[0].result by a name of its own; by its field the code is
-src/overlays/shared/map_menu_filters.c	MarkSelectedCardSlot	kept	&card->card[card->cur].request, worked out by hand
+src/overlays/shared/map_menu_filters.c	card_menu_looking_level	kept	&card->card[card->cur].request, worked out by hand
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	as BlastColors
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	both, with the test for 0 inside: the compiler makes other code of !IS_GONE, or of that test outside
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	one number with two names: it is compared as an int and subtracted as a byte
@@ -804,8 +801,10 @@ src/overlays/shared/mine_bomb_and_debris.c	-	kept	the colours of a fire as a str
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	the next ones by way of basis[2]
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	the next ones take their floats in another order than the headers say
 src/overlays/shared/mine_bomb_and_debris.c	-	kept	the three early ends are written out in full; with one shared end the code is
+src/overlays/shared/mine_bomb_and_debris.c	bomb_update	kept	here `velocity2` holds the place and `place` the velocity
 src/overlays/shared/mine_bomb_and_debris.c	bomb_update	kept	the third argument of the splash, as a variable: it is one more instruction when GCSE sizes
-src/overlays/shared/mine_bomb_and_debris.c	nanotech_crate_fragment_update	kept	coll_hit_result.pushed
+src/overlays/shared/mine_bomb_and_debris.c	crate_debris_update	kept	coll_hit_result.pushed
+src/overlays/shared/mine_bomb_and_debris.c	mine_update	kept	here `velocity` holds the place and `place` the velocity; with vectors of their
 src/overlays/shared/mine_bomb_and_debris.c	predict_throw_landing	kept	gold_weapon_purchased[ITEM_BOMB_GLOVE]
 src/overlays/shared/mission_conditions.c	-	kept	addresses as bytes, for the same code
 src/overlays/shared/moby_context_table.c	save_moby_bytes	kept	a short is enough for the difference
@@ -814,7 +813,7 @@ src/overlays/shared/moby_drops_and_death.c	-	kept	with CheckpointState the code 
 src/overlays/shared/moby_frame_packet.c	-	kept	a second name, as the declaration above has other types
 src/overlays/shared/moby_frame_packet.c	apply_nearest_environment_sample	kept	crossfade_state == 0 and requested_track == -1, read as one word
 src/overlays/shared/moby_frame_packet.c	apply_nearest_environment_sample	kept	the address is worked out again for each part
-src/overlays/shared/moby_frame_packet.c	set_moby_local_table_entry	kept	collision is read as a pointer
+src/overlays/shared/moby_frame_packet.c	set_moby_collision_capsule	kept	collision is read as a pointer
 src/overlays/shared/moby_ground_collision.c	-	kept	
 src/overlays/shared/moby_ground_collision.c	-	kept	`void`,
 src/overlays/shared/moby_ground_collision.c	-	kept	an int, and the goto into the
@@ -824,9 +823,9 @@ src/overlays/shared/moby_ground_collision.c	-	kept	names for the same thing with
 src/overlays/shared/moby_ground_collision.c	-	kept	no return, though callers use
 src/overlays/shared/moby_ground_collision.c	-	kept	not aligned, though it is copied as 16 bytes
 src/overlays/shared/moby_ground_collision.c	-	kept	reads the moby it stored back
-src/overlays/shared/moby_ground_collision.c	-	kept	the
 src/overlays/shared/moby_ground_collision.c	-	kept	the float first, and two names for nearly the same function
 src/overlays/shared/moby_ground_collision.c	-	kept	the users of this one do arithmetic with `a`, in places that no other code can have an alias to
+src/overlays/shared/moby_ground_collision.c	-	kept	the value goes through the second argument
 src/overlays/shared/moby_ground_collision.c	-	kept	variables with the same name in inner blocks
 src/overlays/shared/moby_ground_collision.c	-	kept	with the damage before the push
 src/overlays/shared/moby_ground_collision.c	get_moby_ride	kept	an int
@@ -872,12 +871,12 @@ src/overlays/shared/nanotech_ball_and_suck_cannon.c	process_moby_suck_cannon_suc
 src/overlays/shared/nanotech_ball_and_suck_cannon.c	suckcannon_update	kept	a test that is always true. Then the first moby in the slots goes
 src/overlays/shared/npc_dialog_and_pad_history.c	DialogRequest_Init	kept	how far the flags are in the step as a variable of its own
 src/overlays/shared/npc_dialog_and_pad_history.c	Npc_TryStartDialog	kept	angle holds it, for the registers
-src/overlays/shared/npc_dialog_and_pad_history.c	get_dialogue_entry	kept	the callers pass one argument, the definition takes two
+src/overlays/shared/npc_dialog_and_pad_history.c	get_moby_map_point	kept	the callers pass one argument, the definition takes two
 src/overlays/shared/npc_dialog_and_pad_history.c	stream_slot_clear_state	kept	volatile, as retail does not use the delay slot
 src/overlays/shared/npc_dialog_and_pad_history.c	stream_slot_clear_state	volatile	volatile on an ordinary variable forces a load or store order
 src/overlays/shared/numeric_hud_sprites.c	-	kept	g_hero, by a second name for the same code
 src/overlays/shared/numeric_hud_sprites.c	-	kept	with a colour of 64 bits
-src/overlays/shared/numeric_hud_sprites.c	below_bottom	kept	written so for the same code
+src/overlays/shared/numeric_hud_sprites.c	above_bottom	kept	written so for the same code
 src/overlays/shared/numeric_hud_sprites.c	update_trick_combo_hud	kept	a pointer for each part; with one for all of them the code is different
 src/overlays/shared/particle_spawns_and_path_splines.c	compute_sampled_spline_path_lengths	kept	the float arguments before the int one: the calling convention puts both in the same registers, but this
 src/overlays/shared/particle_spawns_and_path_splines.c	initialize_path_descriptor	kept	adds 0.5 to the z of each point and takes it away again
@@ -939,7 +938,7 @@ src/overlays/shared/space_commando_and_door_lock.c	draw_space_commando_wave	kept
 src/overlays/shared/space_commando_and_door_lock.c	draw_space_commando_wave	kept	the order of these
 src/overlays/shared/space_commando_and_door_lock.c	spawn_space_commando_wave_sparks	kept	the double minus
 src/overlays/shared/space_commando_and_door_lock.c	spawn_spinning_moby_fragment	kept	both are copied first
-src/overlays/shared/spawner_and_chase_enemies.c	-	kept	
+src/overlays/shared/spawner_and_chase_enemies.c	-	kept	`free_slot` in a block opened at its call, and d->count read at each
 src/overlays/shared/spawner_and_chase_enemies.c	-	kept	`target`
 src/overlays/shared/spawner_and_chase_enemies.c	-	kept	here with the float first
 src/overlays/shared/spawner_and_chase_enemies.c	-	kept	no brackets around them: with brackets the compiler makes one test of the two
@@ -958,7 +957,7 @@ src/overlays/shared/trespasser_pad_and_background_ships.c	-	kept	these four with
 src/overlays/shared/trespasser_pad_and_background_ships.c	try_select_camera_offset_effect_moby	redeclared	a redeclaration with another type can steer how the global is addressed
 src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	ApproachWithVelocity with the floats first; the order of the arguments decides the order of the code
 src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	GetEffectTex returning a long; with its own type the stores after it are in another order
-src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	moby_pool_4f60 through the gp register, for the next function; apply_spatial_trigger_to_moby does not
+src/overlays/shared/trigger_switches_and_hoverboard.c	-	kept	rilgar_mobys through the gp register, for the next function; apply_spatial_trigger_to_moby does not
 src/overlays/shared/trigger_switches_and_hoverboard.c	boost_racer_at_rings_and_pads	kept	a second pointer for the same registers
 src/overlays/shared/trigger_switches_and_hoverboard.c	breakable_lamp_update	marked	the distance passes through a second variable; assigned directly,
 src/overlays/shared/trigger_switches_and_hoverboard.c	floor_button_update	kept	the two loops with do and PATH_FROM_POINT; a for, or points[i], gives other code
@@ -983,7 +982,7 @@ src/overlays/shared/walloper_and_beam_effects.c	-	kept	a HitInfo without what co
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	a row of a matrix, moved as one
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	a struct, as UsageTable is; with an index the code is different
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	as bytes
-src/overlays/shared/walloper_and_beam_effects.c	-	kept	coll_hit_result.moby, as it is found from collision_hit_point
+src/overlays/shared/walloper_and_beam_effects.c	-	kept	coll_hit_result.moby, as it is found from level_coll_hit_point
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	floats, declared as shorts
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	its alpha is a short, declared as an int
 src/overlays/shared/walloper_and_beam_effects.c	-	kept	morphoray_ring_vertices[-1]
@@ -995,6 +994,8 @@ src/overlays/shared/walloper_and_beam_effects.c	select_morphoray_target_and_adju
 src/overlays/shared/walloper_and_beam_effects.c	update_morphoray_beam	kept	`node` is the last row of `basis` on the stack
 src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	kept	tests may_change and hit_wait together
 src/overlays/shared/walloper_and_beam_effects.c	update_tesla_beam	marked	a never-taken branch (cprop proves dead == 0, then jump deletes it). Retail
+src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	
+src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	the four arguments go on as they came;
 src/overlays/shared/water_pool_and_sand_mouse.c	-	kept	this is a word, but the code only matches when it is read through a short
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	kept	the order of the two ways to return 0, for the registers
 src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked	volatile: nops stay in the delay slots (28/296 bytes differ without it)
@@ -1002,8 +1003,6 @@ src/overlays/shared/water_pool_and_sand_mouse.c	activate_smaller_amoeboid	marked
 src/overlays/shared/water_pool_and_sand_mouse.c	billboard_projectile_update	kept	from the start of the camera, for the registers
 src/overlays/shared/water_pool_and_sand_mouse.c	follow_smooth_path	marked	duplicating the reset preserves retail's voice-call argument scheduling
 src/overlays/shared/water_pool_and_sand_mouse.c	follow_smooth_path	marked	the never-taken call keeps gcse from propagating &point[1] into the call, so dir
-src/overlays/shared/water_pool_and_sand_mouse.c	store_amoeboid_in_suck_cannon	kept	the four arguments go on as they came; the code touches none of them
-src/overlays/shared/water_pool_and_sand_mouse.c	store_moby_in_suck_cannon_state_7	kept	the four arguments go on as they came
 src/overlays/shared/water_pool_and_sand_mouse.c	the_hero	kept	the address of the hero has to go through a register here
 src/overlays/shared/weapon_hud_and_counters.c	-	kept	as a short the first one is reached through $gp
 src/overlays/shared/weapon_hud_and_counters.c	-	kept	only as a short is its address taken through $gp

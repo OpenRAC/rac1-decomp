@@ -29,6 +29,7 @@
 #include "structs/voice.h"
 #include "asm_functions/executable.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
+#include "overlays/shared/frame_counts.h"
 #include "game/ui/hud.h"
 #include "structs/hero_speed_step.h"
 #include "structs/moby.h"
@@ -58,10 +59,10 @@ extern float frame_scale MACRO_ADDR;
 extern float g_frame_scale_sq MACRO_ADDR;
 extern float g_frame_time MACRO_ADDR;
 extern float g_frame_time_sq MACRO_ADDR;
-extern float veldin1_hero_fall_state_height MACRO_ADDR;
-extern int timed_hud_visible MACRO_ADDR;
+extern float level_death_height MACRO_ADDR;
+extern int shown_help_message MACRO_ADDR;
 extern int hero_run_step_start_frames_1 MACRO_ADDR;
-extern int veldin1_hero_double_tap_timer SDATA(veldin1_hero_double_tap_timer);
+extern int hero_hover_end_tap_timer SDATA(hero_hover_end_tap_timer);
 extern CameraSystem gCameraLvl;
 extern float camera_yaw;
 extern int level_render_setup_packet_default;

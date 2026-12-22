@@ -89,8 +89,8 @@ goes on only while the camera sees one of it. A ship rolls in turns, and has an 
 ticks, and puffs or a trail of rings (235), each only for some of the classes. `ShipVars` is an older form of
 `PathFollowerVars`.
 
-A hit, but not of a weak bomb, breaks a ship into three pieces (1705 to 1727; red ships and blimps have none) and gives
-bolts: 10 to 20 for the hero, 3 to 5 else. It flies on unseen for 600 ticks. Bug of the game (assumed): it shows again
+A hit, but not of a weak bomb, breaks a ship into three pieces (1705 to 1727; the red ships 75 and the blimps have none)
+and gives bolts: 10 to 20 for the hero, 3 to 5 else. It flies on unseen for 600 ticks. Bug of the game (assumed): it shows again
 only when its place is out of sight in the very frame when that time ends, else never.
 
 ## Robot dogs (573)

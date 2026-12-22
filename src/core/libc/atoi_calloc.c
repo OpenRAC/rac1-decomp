@@ -51,17 +51,17 @@ extern void *libc_memset(void *, int, unsigned int); /* memset */
 /* _calloc_r (newlib): allocate, then zero the chunk's usable size.
    Adapted from Lombyte's project (GPL-3.0) for PAL. */
 void *_calloc_r(void *ptr, unsigned int n, unsigned int elem_size) {
-    unsigned int sz = n * elem_size;
+    unsigned int bytes = n * elem_size;
     void *mem;
 
-    mem = _malloc_r(ptr, sz);
+    mem = _malloc_r(ptr, bytes);
     if (mem == 0) {
         return 0;
     } else {
         unsigned int *p = (unsigned int *)((char *)mem - 4);
-        unsigned int csz = *p & ~(unsigned int)3;
+        unsigned int chunk_bytes = *p & ~(unsigned int)3;
 
-        MALLOC_ZERO(mem, csz - 4);
+        MALLOC_ZERO(mem, chunk_bytes - 4);
         return mem;
     }
 }

@@ -50,6 +50,7 @@
 #include "overlays/shared/geometry_quad_packet.h"
 #include "overlays/shared/camera_update_callbacks.h"
 #include "overlays/shared/hero_update_ground_material.h"
+#include "overlays/shared/frame_counts.h"
 #include "enums/cheat.h"
 #include "structs/gs_packet.h"
 #include "structs/camera.h"
@@ -196,15 +197,15 @@ LINKER_REMNANT("asm/overlays", func_L02_002A5218);
 #define VIEW_TO_SCREEN (aridia_camera_pos - 256)
 #define VIEW_TO_FAR_CLIP (aridia_camera_pos - 128)
 #define GRID_TEXTURE_BYTES 0x4000
-extern u8 scaled_table_output[];
-extern float scaled_table_source[];
-extern s32 scaled_table_header_first_word SDATA(scaled_table_header_first_word);
-extern s32 scaled_table_header_second_word MACRO_ADDR;
-extern s32 scaled_table_header_third_word MACRO_ADDR;
-extern s32 scaled_table_header_final_word MACRO_ADDR;
+extern u8 textured_grid_points[];
+extern float textured_grid_base_points[];
+extern s32 textured_grid_points_vif_stmask SDATA(textured_grid_points_vif_stmask);
+extern s32 textured_grid_points_vif_mask MACRO_ADDR;
+extern s32 textured_grid_points_vif_nop MACRO_ADDR;
+extern s32 textured_grid_points_vif_unpack MACRO_ADDR;
 
-/* Fills scaled_table_output with the numbers of scaled_table_source times `scale`, after four words of its own, and
-   keeps `alpha` for the grid.
+/* Fills textured_grid_points with the numbers of textured_grid_base_points times `scale`, after four words of its
+   own, and keeps `alpha` for the grid.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_002a4038.c, FUN_L02_002a4058. */
 void setup_textured_grid(TexturedGrid *grid, int alpha, float scale) {
@@ -213,12 +214,12 @@ void setup_textured_grid(TexturedGrid *grid, int alpha, float scale) {
     float *q;
     float *base;
     grid->alpha = alpha;
-    *(s32 *)(scaled_table_output + 0) = (scaled_table_header_first_word);
-    *(s32 *)(scaled_table_output + 4) = scaled_table_header_second_word;
-    *(s32 *)(scaled_table_output + 8) = scaled_table_header_third_word;
-    *(s32 *)(scaled_table_output + 12) = scaled_table_header_final_word;
-    p = (float *)(scaled_table_output + 16);
-    base = scaled_table_source;
+    *(s32 *)(textured_grid_points + 0) = (textured_grid_points_vif_stmask);
+    *(s32 *)(textured_grid_points + 4) = textured_grid_points_vif_mask;
+    *(s32 *)(textured_grid_points + 8) = textured_grid_points_vif_nop;
+    *(s32 *)(textured_grid_points + 12) = textured_grid_points_vif_unpack;
+    p = (float *)(textured_grid_points + 16);
+    base = textured_grid_base_points;
     q = base + 4;
     for (i = 247; i >= 0; i--) {
         *p = *q * scale;
@@ -241,20 +242,20 @@ typedef struct GridFrame {
 } GridFrame;
 
 extern ViewParams aridia_view_params_r __asm__("D_L02_0016D0C0");
-extern int textured_grid_fog_source_mode MACRO_ADDR;
-extern float textured_grid_saved_fog_near_distance_r __asm__("D_L02_00161378") MACRO_ADDR;
-extern float textured_grid_saved_fog_far_distance_r __asm__("D_L02_0016137C") MACRO_ADDR;
-extern float textured_grid_saved_fog_near_intensity_r __asm__("D_L02_00161380") MACRO_ADDR;
-extern float textured_grid_saved_fog_far_intensity_r __asm__("D_L02_00161384") MACRO_ADDR;
-extern unsigned short font_vu_program_tag NOT_SDA;
-extern char font_vu_program[];
+extern int aridia_visibomb_missile_cam_flag MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_near_distance_r __asm__("D_L02_00161378") MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_distance_r __asm__("D_L02_0016137C") MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_near_intensity_r __asm__("D_L02_00161380") MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_intensity_r __asm__("D_L02_00161384") MACRO_ADDR;
+extern unsigned short strip_vu_program_rows NOT_SDA;
+extern char strip_vu_program[];
 extern int *l02_packet_r __asm__("D_L02_00161240") MACRO_ADDR;
 extern char interpolated_draw_gif_preamble[];
-extern GridFrame l02_interpolated_frame_source_index_table[];
-extern int frame_counter_ref_r __asm__("D_L02_0015F6B0") MACRO_ADDR;
-extern char *interpolated_frame_source_data MACRO_ADDR;
+extern GridFrame aridia_effect_textures[];
+extern int aridia_frame_count_r __asm__("D_L02_0015F6B0") MACRO_ADDR;
+extern char *aridia_effect_texture_data_base MACRO_ADDR;
 extern int g_gs_texture_allocation_cursor MACRO_ADDR;
-extern long quad_texture_state MACRO_ADDR;
+extern long aridia_textured_grid_tex0 MACRO_ADDR;
 
 /* Puts all that comes before the triangles of a grid on the draw list: the view and the fog, a texture between the
    two pictures nearest in time, and the registers to draw with it. */
@@ -267,11 +268,11 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     long test;
     unsigned int most_alpha;
 
-    textured_grid_saved_fog_near_distance_r = aridia_view_params_r.fog_near;
-    textured_grid_saved_fog_far_distance_r = aridia_view_params_r.fog_far;
-    textured_grid_saved_fog_near_intensity_r = aridia_view_params_r.fog_near_intensity;
-    textured_grid_saved_fog_far_intensity_r = aridia_view_params_r.fog_far_intensity;
-    if (textured_grid_fog_source_mode != GRID_FOG_OF_LEVEL) {
+    aridia_textured_grid_saved_fog_near_distance_r = aridia_view_params_r.fog_near;
+    aridia_textured_grid_saved_fog_far_distance_r = aridia_view_params_r.fog_far;
+    aridia_textured_grid_saved_fog_near_intensity_r = aridia_view_params_r.fog_near_intensity;
+    aridia_textured_grid_saved_fog_far_intensity_r = aridia_view_params_r.fog_far_intensity;
+    if (aridia_visibomb_missile_cam_flag != GRID_FOG_OF_LEVEL) {
         aridia_view_params_r.fog_near = grid->fog_near;
         aridia_view_params_r.fog_far = grid->fog_far;
         aridia_view_params_r.fog_near_intensity = grid->fog_near_intensity;
@@ -282,7 +283,7 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     set_scale_matrix(to_camera, 1024.0f);
     FastVecScale(&to_camera[12], aridia_camera_pos, -1024.0f);
     to_camera[15] = 1.0f;
-    VU1_addDataRef(font_vu_program, font_vu_program_tag);
+    VU1_addDataRef(strip_vu_program, strip_vu_program_rows);
     l02_packet_r[0] = DMA_CNT(0); /* gets its length below */
     l02_packet_r[1] = 0;
     l02_packet_r[2] = VIF_FLUSH;
@@ -334,23 +335,23 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
         GridFrame *now;
         GridFrame *next;
         char *now_first, *now_second, *next_first, *next_second;
-        ticks = frame_counter_ref_r;
+        ticks = aridia_frame_count_r;
         picture = ticks / grid->frame_ticks;
         part = (float)ticks / (float)grid->frame_ticks - (float)picture;
-        now = &l02_interpolated_frame_source_index_table[grid->first_frame + picture % grid->frame_count];
-        next = &l02_interpolated_frame_source_index_table[grid->first_frame + (picture + 1) % grid->frame_count];
-        now_first = interpolated_frame_source_data + now->first_half * 16;
-        now_second = interpolated_frame_source_data + now->second_half * 16;
-        next_second = interpolated_frame_source_data + next->second_half * 16;
-        next_first = interpolated_frame_source_data + next->first_half * 16;
+        now = &aridia_effect_textures[grid->first_frame + picture % grid->frame_count];
+        next = &aridia_effect_textures[grid->first_frame + (picture + 1) % grid->frame_count];
+        now_first = aridia_effect_texture_data_base + now->first_half * 16;
+        now_second = aridia_effect_texture_data_base + now->second_half * 16;
+        next_second = aridia_effect_texture_data_base + next->second_half * 16;
+        next_first = aridia_effect_texture_data_base + next->first_half * 16;
         packet = grid->packet;
         *(long *)packet = 0x0800000000000400; /* GIF tag: 1024 quadwords of picture */
         *(long *)(grid->packet + 8) = 0;
         vu0_lerp_vertex_table_pairs(grid->packet + 16, now_first, now_second, next_first, next_second, 4096, part);
     }
-    quad_texture_state = (g_gs_texture_allocation_cursor >> 8) | 0x18100000 | 0x580000000;
+    aridia_textured_grid_tex0 = (g_gs_texture_allocation_cursor >> 8) | 0x18100000 | 0x580000000;
     fog_color = grid->fog_color[0] | grid->fog_color[1] << 8 | grid->fog_color[2] << 16;
-    if (textured_grid_fog_source_mode == GRID_FOG_OF_LEVEL) {
+    if (aridia_visibomb_missile_cam_flag == GRID_FOG_OF_LEVEL) {
         fog_color = aridia_view_params_r.fog_color[0] | aridia_view_params_r.fog_color[1] << 8 |
                     aridia_view_params_r.fog_color[2] << 16;
     }
@@ -364,7 +365,7 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     c[1] = 0xEEEEEEEE;
     c[2] = GS_BLEND_FIXED(grid->alpha) | GS_BLEND_MIX_FIXED;
     c[3] = GS_REG_ALPHA;
-    c[4] = quad_texture_state;
+    c[4] = aridia_textured_grid_tex0;
     c[5] = GS_REG_TEX0;
     c[6] = fog_color;
     c[7] = GS_REG_FOGCOL;
@@ -398,12 +399,16 @@ void build_interpolated_dma_packet(TexturedGrid *grid) {
     g_gs_texture_allocation_cursor += GRID_TEXTURE_BYTES;
 }
 
-extern float textured_grid_saved_fog_near_distance MACRO_ADDR;
-extern float textured_grid_saved_fog_far_distance MACRO_ADDR;
-extern float textured_grid_saved_fog_near_intensity MACRO_ADDR;
-extern float textured_grid_saved_fog_far_intensity MACRO_ADDR;
-extern ViewParams level02_camera_view_state;
+extern float aridia_textured_grid_saved_fog_near_distance MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_distance MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_near_intensity MACRO_ADDR;
+extern float aridia_textured_grid_saved_fog_far_intensity MACRO_ADDR;
+extern ViewParams aridia_view_params;
 extern int *l02_packet MACRO_ADDR;
+
+/* Sends the GS the packet for an alpha test from 128 on, with GS_BLEND_MIX. The level has six functions that
+   send a packet, which differ only in its address and size; they have one symbol, that of AA_BlurPass. */
+#define send_alpha_test_packet AA_BlurPass
 
 /* Gives the view the fog back that it had before the grid. */
 void restore_view_after_textured_grid(void) {
@@ -411,11 +416,11 @@ void restore_view_after_textured_grid(void) {
     long *regs;
     int *tag;
     vu1_add_vif_code(VIF_FLUSHA);
-    view = &level02_camera_view_state;
-    view->fog_near = textured_grid_saved_fog_near_distance;
-    view->fog_far = textured_grid_saved_fog_far_distance;
-    view->fog_near_intensity = textured_grid_saved_fog_near_intensity;
-    view->fog_far_intensity = textured_grid_saved_fog_far_intensity;
+    view = &aridia_view_params;
+    view->fog_near = aridia_textured_grid_saved_fog_near_distance;
+    view->fog_far = aridia_textured_grid_saved_fog_far_distance;
+    view->fog_near_intensity = aridia_textured_grid_saved_fog_near_intensity;
+    view->fog_far_intensity = aridia_textured_grid_saved_fog_far_intensity;
     UpdateViewContext();
     update_camera_view_matrices();
     l02_packet[0] = DMA_CNT(2);
@@ -430,15 +435,15 @@ void restore_view_after_textured_grid(void) {
     regs[2] = (long)view->fog_color[0] | ((long)view->fog_color[1] << 8) | ((long)view->fog_color[2] << 16);
     regs[3] = GS_REG_FOGCOL;
     l02_packet = tag + 12;
-    AA_BlurPass();
+    send_alpha_test_packet();
 }
 
-extern unsigned int l02_trackdrive_left_moby_address_cutoff MACRO_ADDR;
+extern unsigned int aridia_mobys_end MACRO_ADDR;
 
 /* Stops the animation of the wheels of a track that the level has placed. Those that were made later go on turning
    (assumed). */
 void trackdrive_left_update(struct Moby *moby) {
-    if ((unsigned int)moby < l02_trackdrive_left_moby_address_cutoff) {
+    if ((unsigned int)moby < aridia_mobys_end) {
         moby->anim_speed = 0;
         moby->flags |= MOBY_NO_ANIM;
     }
@@ -448,28 +453,28 @@ void trackdrive_left_update(struct Moby *moby) {
 #define STATE_IS_FREE 1
 #define STATE_IN_SUCK_CANNON 9
 
-/* One of a class's Suck Cannon hooks (grab, place or fire), which the catalogue folds: each copy
-   calls its own one, the fire with (moby, velocity, target, height), so the arguments go on as
-   they came (retail touches none of a1, a2 and $f12 before its call). */
-int Moby_UpdateState9FromCheck(struct Moby *moby, void *pos, void *target, float h) {
-    int r = process_moby_suck_cannon_suction(moby, pos, target, h);
-    if (r == 0) {
+/* Hook of the Suck Cannon: the beam pulls at the moby. The hook that fires it on Aridia, and the one that stores a
+   class on Eudora, differ only in what they call, so the project gives them one symbol. The arguments go on as they
+   came (retail touches none of a1, a2 and $f12 before its call); the fire gets (moby, velocity, target, height). */
+int Moby_UpdateState9FromCheck(struct Moby *moby, void *pos, void *target, float height) {
+    int pulled = process_moby_suck_cannon_suction(moby, pos, target, height);
+    if (pulled == 0) {
         if (moby->state == STATE_IN_SUCK_CANNON)
             moby->state = STATE_IS_FREE;
     } else {
         moby->state = STATE_IN_SUCK_CANNON;
     }
-    return r;
+    return pulled;
 }
 
-extern CameraSystem aridia_player_camera_r __asm__("D_L02_00167300");
-extern LevelCuboid *l02_cuboids MACRO_ADDR;
+extern CameraSystem l02_camera_r __asm__("D_L02_00167300");
+extern LevelCuboid *aridia_cuboids MACRO_ADDR;
 
 /* Where the camera of a puzzle goes: to the cuboid of the pad, or else beside the hero, on the side where the camera
    is now.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002a4038.c, FUN_L02_002d8910. */
-void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby) {
+void compute_trespasser_pad_camera_transform(float *pos, float *rot, Moby *moby) {
     struct TrespasserPuzzleVars *vars = (struct TrespasserPuzzleVars *)moby->pvars;
     float middle[4] __attribute__((aligned(16)));
     float left;
@@ -484,8 +489,7 @@ void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby
     if (cuboid == -1) {
         left = FastAddRots(moby->rot.z, DEG(90));
         right = FastAddRots(moby->rot.z, -DEG(90));
-        to_camera =
-            fast_atan2(aridia_player_camera_r.pos.f[0] - moby->pos.x, aridia_player_camera_r.pos.f[1] - moby->pos.y);
+        to_camera = fast_atan2(l02_camera_r.pos.f[0] - moby->pos.x, l02_camera_r.pos.f[1] - moby->pos.y);
         left_turn = FastDiffRots(to_camera, left);
         side = left_turn < FastDiffRots(to_camera, right) ? left : right;
         FastVecAdd(middle, hero_pos, &moby->pos);
@@ -498,7 +502,7 @@ void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby
         rot[1] = 0;
         rot[2] = FastAddRots(side, DEG(180));
     } else {
-        cuboids = l02_cuboids;
+        cuboids = aridia_cuboids;
         qcopy(pos, &cuboids[cuboid].pos);
         qcopy(rot, &cuboids[cuboid].rot);
     }
@@ -506,24 +510,24 @@ void compute_tresspasser_pad_camera_transform(float *pos, float *rot, Moby *moby
 
 extern int Moby_PlaySound_r(int, int, Moby *) __asm__("func_0022ED80");
 
-extern void align_hero_to_tresspasser_pad_r(Moby *) __asm__("func_L02_002DA728");
-extern void compute_tresspasser_pad_camera_transform_r(void *, void *, Moby *) __asm__("func_L02_002D9D48");
+extern void align_hero_to_trespasser_pad_r(Moby *) __asm__("func_L02_002DA728");
+extern void compute_trespasser_pad_camera_transform_r(void *, void *, Moby *) __asm__("func_L02_002D9D48");
 extern float ApproachWithVelocity_r(float *, float *, float, float, float, float) __asm__("func_00214D88");
 
 extern void AddDrawCallback_r(void (*)(void), Moby *) __asm__("func_001F49B0");
-extern void draw_tresspasser_puzzle_r(void) __asm__("func_L02_002DA820");
+extern void draw_trespasser_puzzle_r(void) __asm__("func_L02_002DA820");
 
 extern float trespasser_arrow_corners_r[4][4] __asm__("D_L02_001D3680");
-extern CheckpointState aridia_moby_collected;
+extern CheckpointState aridia_checkpoint_level_state;
 extern int g_current_level_index_r __asm__("D_0015EE84") MACRO_ADDR;
 extern char level_moby_killed[];
 extern Vec4A aridia_camera_pos_r2[] __asm__("D_L02_00167440");
 extern float g_frame_time_sq_r __asm__("D_0015EE70") MACRO_ADDR;
 extern float g_frame_time_r __asm__("D_0015EE6C") MACRO_ADDR;
-extern int aridia_tresspasser_pad_camera_set;
-extern CameraSystem aridia_player_camera_r2 __asm__("D_L02_00167300");
+extern int aridia_hud_skip_update;
+extern CameraSystem l02_camera_r2 __asm__("D_L02_00167300");
 extern HelpState aridia_help_popup_state_r __asm__("D_L02_00179A90");
-extern int aridia_moby_killed[];
+extern int aridia_session_moby_killed[];
 extern int puzzle_texture_offset_gp SDATA(D_L02_00161BAC);
 extern int pad_color_empty_gp SDATA(D_L02_00161B38);
 extern int pad_color_no_tool_gp SDATA(D_L02_00161B34);
@@ -540,7 +544,7 @@ extern char pad_globals_base_r[] __asm__("D_0013A5E0");
 /* A pad where the Trespasser opens a lock. With the Trespasser in hand the hero starts the puzzle: left and right
    turn a ring by one place, up and down choose the ring. When light reaches all targets the lock is open. It stays
    so if the pad has a mission. */
-void tresspasser_pad_update(Moby *moby) {
+void trespasser_pad_update(Moby *moby) {
     Vec4A camera_pos, camera_rot;
     struct TrespasserPuzzleVars *vars = (struct TrespasserPuzzleVars *)moby->pvars;
     int i;
@@ -562,7 +566,7 @@ void tresspasser_pad_update(Moby *moby) {
             trespasser_arrow_corners_r[0][0] = 17.0f;
             puzzle_texture_offset_gp = vars->texture_offset;
             if (moby->mission != MISSION_NONE) {
-                if (aridia_moby_collected.mobys.killed[(short)moby->save_id] != 0 ||
+                if (aridia_checkpoint_level_state.mobys.killed[(short)moby->save_id] != 0 ||
                     (LEVEL_KILLED_BITS[(short)moby->save_id >> 5] >> (moby->save_id & 31)) & 1) {
                     moby->state = PUZZLE_DONE;
                 }
@@ -587,7 +591,7 @@ void tresspasser_pad_update(Moby *moby) {
                     vars->timer = scale_ticks(300);
                     vars->unk_11C = 0;
                     vars->tried = 0;
-                    HeroL02_SetMoveState(HERO_STATE_STAND_STILL, 0);
+                    l02_HeroEnterMoveState(HERO_STATE_STAND_STILL, 0);
                     set_hero_animation(HERO_ANIM_TRESPASSER_START, 0, scale_ticks(6));
                     pose_camera_start(&aridia_camera_pos_r2[0], &aridia_camera_pos_r2[1], 1, 0, 0);
                     moby->state = PUZZLE_PLAYS;
@@ -602,8 +606,8 @@ void tresspasser_pad_update(Moby *moby) {
             }
             break;
         case PUZZLE_PLAYS:
-            align_hero_to_tresspasser_pad_r(moby);
-            compute_tresspasser_pad_camera_transform_r(&camera_pos, &camera_rot, moby);
+            align_hero_to_trespasser_pad_r(moby);
+            compute_trespasser_pad_camera_transform_r(&camera_pos, &camera_rot, moby);
             ApproachWithVelocity_r(&vars->camera_progress, &vars->camera_velocity, 1.0f,
                                    g_frame_time_sq_r + g_frame_time_sq_r, g_frame_time_sq_r + g_frame_time_sq_r,
                                    g_frame_time_r + g_frame_time_r);
@@ -614,15 +618,14 @@ void tresspasser_pad_update(Moby *moby) {
                 FastAddRots(FastSubRots(camera_rot.y, vars->camera_rot.y) * vars->camera_progress, vars->camera_rot.y);
             set_camera_position(&camera_pos);
             set_camera_rotation(&camera_rot);
-            aridia_tresspasser_pad_camera_set = 1;
+            aridia_hud_skip_update = 1;
             force_help_message(6, 0);
-            if (aridia_player_camera_r2.current != 0 && aridia_player_camera_r2.current->id != CAMERA_ID_POSE) {
-                pose_camera_start(&aridia_player_camera_r2.pos, &aridia_player_camera_r2.rot, 1, 0, 0);
+            if (l02_camera_r2.current != 0 && l02_camera_r2.current->id != CAMERA_ID_POSE) {
+                pose_camera_start(&l02_camera_r2.pos, &l02_camera_r2.rot, 1, 0, 0);
             }
             i = 0;
-            if (0.99f <= vars->camera_progress &&
-                FastDiffRots(aridia_player_camera_r2.rot.f[2], camera_rot.z) < DEG(1)) {
-                AddDrawCallback_r(draw_tresspasser_puzzle_r, moby);
+            if (0.99f <= vars->camera_progress && FastDiffRots(l02_camera_r2.rot.f[2], camera_rot.z) < DEG(1)) {
+                AddDrawCallback_r(draw_trespasser_puzzle_r, moby);
                 for (i = 0; i < PUZZLE_SLOTS; i++) {
                     if (vars->targets.slot[i] == PUZZLE_TARGET_DARK) {
                         break;
@@ -706,10 +709,10 @@ void tresspasser_pad_update(Moby *moby) {
             if (g_hero_r.anim_flags & MOBY_ANIM_LOOPED) {
                 if (moby->mission != MISSION_NONE) {
                     LEVEL_KILLED_BITS[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
-                    aridia_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
+                    aridia_session_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 31);
                 }
                 pose_camera_end(1);
-                HeroL02_SetMoveState(HERO_STATE_IDLE, 1);
+                l02_HeroEnterMoveState(HERO_STATE_IDLE, 1);
                 moby->command = 1;
                 moby->state = PUZZLE_DONE;
             }
@@ -722,7 +725,7 @@ extern char hero_globals_base[];
 extern float g_frame_time MACRO_ADDR;
 
 /* Moves the hero to the middle of the pad and turns them to the lock, a bit each frame. */
-void align_hero_to_tresspasser_pad(struct Moby *moby) {
+void align_hero_to_trespasser_pad(struct Moby *moby) {
     float to_pad[4];
     float *pos;
     float turn;
@@ -745,59 +748,57 @@ void align_hero_to_tresspasser_pad(struct Moby *moby) {
     hero->motion.rot.f[2] = FastAddRots(turn, hero->motion.rot.f[2]);
 }
 
-extern void draw_tresspasser_puzzle_ring_arc(int, u32, float, float, float, float);
+extern void draw_trespasser_puzzle_ring_arc(int, u32, float, float, float, float);
 
 /* The arrow to draw. */
 enum PuzzleArrow { PUZZLE_ARROW_HITS = 0, PUZZLE_ARROW_LIT = 1, PUZZLE_ARROW_DARK = 2 };
 
-extern void draw_tresspasser_puzzle_arrow(int, int, int, float, float);
-extern void draw_tresspasser_puzzle_radial_strip(void *, f32, f32, f32, s32);
+extern void draw_trespasser_puzzle_arrow(int, int, int, float, float);
+extern void draw_trespasser_puzzle_radial_strip(void *, f32, f32, f32, s32);
 
-extern int tresspasser_third_ring_arc_second_boundary_radius_gp
-    SDATA(tresspasser_third_ring_arc_second_boundary_radius_gp);
-extern int tresspasser_third_ring_arc_first_boundary_radius_gp
-    SDATA(tresspasser_third_ring_arc_first_boundary_radius_gp);
-extern int tresspasser_third_ring_arrow_distance_gp SDATA(tresspasser_third_ring_arrow_distance_gp);
-extern int tresspasser_second_ring_arc_second_boundary_radius_gp
-    SDATA(tresspasser_second_ring_arc_second_boundary_radius_gp);
-extern int tresspasser_second_ring_arc_first_boundary_radius_gp
-    SDATA(tresspasser_second_ring_arc_first_boundary_radius_gp);
-extern int tresspasser_second_ring_arrow_distance_gp SDATA(tresspasser_second_ring_arrow_distance_gp);
-extern int tresspasser_first_ring_arc_second_boundary_radius_gp
-    SDATA(tresspasser_first_ring_arc_second_boundary_radius_gp);
-extern int tresspasser_first_ring_arc_first_boundary_radius_gp
-    SDATA(tresspasser_first_ring_arc_first_boundary_radius_gp);
-extern int tresspasser_first_ring_arrow_distance_gp SDATA(tresspasser_first_ring_arrow_distance_gp);
-extern int tresspasser_marker_arc_second_boundary_radius_gp SDATA(tresspasser_marker_arc_second_boundary_radius_gp);
-extern int tresspasser_marker_arc_first_boundary_radius_gp SDATA(tresspasser_marker_arc_first_boundary_radius_gp);
-extern int tresspasser_unintercepted_strip_endpoint_distance_gp
-    SDATA(tresspasser_unintercepted_strip_endpoint_distance_gp);
-extern int tresspasser_selected_ring_base_color_gp SDATA(tresspasser_selected_ring_base_color_gp);
-extern int tresspasser_unselected_ring_color_gp SDATA(tresspasser_unselected_ring_color_gp);
-extern int tresspasser_arrow_unused_argument_gp SDATA(tresspasser_arrow_unused_argument_gp);
-extern int tresspasser_default_radial_strip_color_gp SDATA(tresspasser_default_radial_strip_color_gp);
-extern int tresspasser_reached_marker_strip_color_gp SDATA(tresspasser_reached_marker_strip_color_gp);
-extern int tresspasser_reverse_radial_strip_color_gp SDATA(tresspasser_reverse_radial_strip_color_gp);
-extern int tresspasser_unreached_marker_arc_flag_clear_color_gp
-    SDATA(tresspasser_unreached_marker_arc_flag_clear_color_gp);
-extern int tresspasser_unreached_marker_arc_flag_set_color_gp SDATA(tresspasser_unreached_marker_arc_flag_set_color_gp);
-extern int tresspasser_reached_marker_arc_color_gp SDATA(tresspasser_reached_marker_arc_color_gp);
-extern void draw_tresspasser_puzzle_textured_quads(void);
-extern s32 frame_counter_ref MACRO_ADDR;
+extern int trespasser_third_ring_arc_second_boundary_radius_gp
+    SDATA(trespasser_third_ring_arc_second_boundary_radius_gp);
+extern int trespasser_third_ring_arc_first_boundary_radius_gp SDATA(trespasser_third_ring_arc_first_boundary_radius_gp);
+extern int trespasser_third_ring_arrow_distance_gp SDATA(trespasser_third_ring_arrow_distance_gp);
+extern int trespasser_second_ring_arc_second_boundary_radius_gp
+    SDATA(trespasser_second_ring_arc_second_boundary_radius_gp);
+extern int trespasser_second_ring_arc_first_boundary_radius_gp
+    SDATA(trespasser_second_ring_arc_first_boundary_radius_gp);
+extern int trespasser_second_ring_arrow_distance_gp SDATA(trespasser_second_ring_arrow_distance_gp);
+extern int trespasser_first_ring_arc_second_boundary_radius_gp
+    SDATA(trespasser_first_ring_arc_second_boundary_radius_gp);
+extern int trespasser_first_ring_arc_first_boundary_radius_gp SDATA(trespasser_first_ring_arc_first_boundary_radius_gp);
+extern int trespasser_first_ring_arrow_distance_gp SDATA(trespasser_first_ring_arrow_distance_gp);
+extern int trespasser_marker_arc_second_boundary_radius_gp SDATA(trespasser_marker_arc_second_boundary_radius_gp);
+extern int trespasser_marker_arc_first_boundary_radius_gp SDATA(trespasser_marker_arc_first_boundary_radius_gp);
+extern int trespasser_unintercepted_strip_endpoint_distance_gp
+    SDATA(trespasser_unintercepted_strip_endpoint_distance_gp);
+extern int trespasser_selected_ring_base_color_gp SDATA(trespasser_selected_ring_base_color_gp);
+extern int trespasser_unselected_ring_color_gp SDATA(trespasser_unselected_ring_color_gp);
+extern int trespasser_arrow_unused_argument_gp SDATA(trespasser_arrow_unused_argument_gp);
+extern int trespasser_default_radial_strip_color_gp SDATA(trespasser_default_radial_strip_color_gp);
+extern int trespasser_reached_marker_strip_color_gp SDATA(trespasser_reached_marker_strip_color_gp);
+extern int trespasser_reverse_radial_strip_color_gp SDATA(trespasser_reverse_radial_strip_color_gp);
+extern int trespasser_unreached_marker_arc_flag_clear_color_gp
+    SDATA(trespasser_unreached_marker_arc_flag_clear_color_gp);
+extern int trespasser_unreached_marker_arc_flag_set_color_gp SDATA(trespasser_unreached_marker_arc_flag_set_color_gp);
+extern int trespasser_reached_marker_arc_color_gp SDATA(trespasser_reached_marker_arc_color_gp);
+extern void draw_trespasser_puzzle_textured_quads(void);
+extern s32 aridia_frame_count MACRO_ADDR;
 
 /* KEPT: these four with the types that the code below passes. */
 #define GetEffectTex_v ((u64 (*)(int))GetEffectTex)
-#define draw_tresspasser_puzzle_ring_arc_v \
-    ((void (*)(u64, float, float, float, float, u32))draw_tresspasser_puzzle_ring_arc)
-#define draw_tresspasser_puzzle_arrow_v ((void (*)(u64, int, int, float, float))draw_tresspasser_puzzle_arrow)
-#define draw_tresspasser_puzzle_radial_strip_v ((void (*)(u64, f32, f32, f32, s32))draw_tresspasser_puzzle_radial_strip)
+#define draw_trespasser_puzzle_ring_arc_v \
+    ((void (*)(u64, float, float, float, float, u32))draw_trespasser_puzzle_ring_arc)
+#define draw_trespasser_puzzle_arrow_v ((void (*)(u64, int, int, float, float))draw_trespasser_puzzle_arrow)
+#define draw_trespasser_puzzle_radial_strip_v ((void (*)(u64, f32, f32, f32, s32))draw_trespasser_puzzle_radial_strip)
 
 /* Draws a puzzle, and works out which targets the light reaches.
 
    Each arrow that is lit sends light to the middle and out on the other side, until an arrow of another ring (or of its
    own, on the other side) stops it. Light that gets out hits the target there. `*_step` is 1 or -1 for a ring that is
    more than half of the way to its next place: it counts as already there. */
-void draw_tresspasser_puzzle(Moby *moby) {
+void draw_trespasser_puzzle(Moby *moby) {
     struct {
         char pad_00[120];
         u64 texture;
@@ -813,7 +814,7 @@ void draw_tresspasser_puzzle(Moby *moby) {
 
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(128) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
     ctx.texture = GetEffectTex_v(16);
-    draw_tresspasser_puzzle_textured_quads();
+    draw_trespasser_puzzle_textured_quads();
     {
         int n, *target;
         for (n = PUZZLE_SLOTS - 1, target = targets->slot; n >= 0; --n, ++target) {
@@ -859,39 +860,38 @@ void draw_tresspasser_puzzle(Moby *moby) {
             slot = index % PUZZLE_SLOTS;
             if (outer->slot[slot] == PUZZLE_SLOT_LIT) {
                 other = i + vars->middle_shift + outer_step - middle_step;
-                color = tresspasser_default_radial_strip_color_gp;
+                color = trespasser_default_radial_strip_color_gp;
                 if (middle->slot[other % PUZZLE_SLOTS] != 0)
-                    light_end = (float)tresspasser_second_ring_arrow_distance_gp;
+                    light_end = (float)trespasser_second_ring_arrow_distance_gp;
                 else {
                     int t = i + vars->inner_shift + outer_step - inner_step;
                     if (inner->slot[t % PUZZLE_SLOTS] != 0)
-                        light_end = (float)tresspasser_third_ring_arrow_distance_gp;
+                        light_end = (float)trespasser_third_ring_arrow_distance_gp;
                     else if (inner->slot[(t + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                        light_end = (float)-tresspasser_third_ring_arrow_distance_gp;
+                        light_end = (float)-trespasser_third_ring_arrow_distance_gp;
                     else if (middle->slot[(other + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                        light_end = (float)-tresspasser_second_ring_arrow_distance_gp;
+                        light_end = (float)-trespasser_second_ring_arrow_distance_gp;
                     else if (outer->slot[(index + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                        light_end = (float)-tresspasser_first_ring_arrow_distance_gp;
+                        light_end = (float)-trespasser_first_ring_arrow_distance_gp;
                     else {
                         int k;
-                        light_end = (float)-tresspasser_unintercepted_strip_endpoint_distance_gp;
+                        light_end = (float)-trespasser_unintercepted_strip_endpoint_distance_gp;
                         is_stopped = 0;
                         k = outer_step + PUZZLE_SLOTS / 2;
                         if (targets->slot[(i + k) % PUZZLE_SLOTS] != 0) {
                             int m = (i + k) % PUZZLE_SLOTS;
                             outer->slot[slot] = PUZZLE_SLOT_HITS;
                             targets->slot[m] = PUZZLE_TARGET_HIT;
-                            color = tresspasser_reached_marker_strip_color_gp;
+                            color = trespasser_reached_marker_strip_color_gp;
                         }
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
-                                                       (float)tresspasser_first_ring_arrow_distance_gp, light_end,
-                                                       color);
+                draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
+                                                      (float)trespasser_first_ring_arrow_distance_gp, light_end, color);
                 if (is_stopped) {
-                    draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
-                                                           (float)tresspasser_first_ring_arrow_distance_gp,
-                                                           tresspasser_reverse_radial_strip_color_gp);
+                    draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
+                                                          (float)trespasser_first_ring_arrow_distance_gp,
+                                                          trespasser_reverse_radial_strip_color_gp);
                 }
             }
         }
@@ -902,7 +902,7 @@ void draw_tresspasser_puzzle(Moby *moby) {
         for (i = 0; i < PUZZLE_SLOTS; ++i) {
             is_stopped = 1;
             phase = -DEG(18);
-            color = tresspasser_default_radial_strip_color_gp;
+            color = trespasser_default_radial_strip_color_gp;
             if (vars->turning_ring == PUZZLE_RING_MIDDLE)
                 phase = FastAddRots(phase, vars->turn_angle);
             angle = FastAddRots(phase, (float)(i * 30) * DEG_TO_RAD);
@@ -911,33 +911,33 @@ void draw_tresspasser_puzzle(Moby *moby) {
             if (middle->slot[slot] == PUZZLE_SLOT_LIT) {
                 other = i + vars->inner_shift + middle_step - inner_step;
                 if (inner->slot[other % PUZZLE_SLOTS] != 0)
-                    light_end = (float)tresspasser_third_ring_arrow_distance_gp;
+                    light_end = (float)trespasser_third_ring_arrow_distance_gp;
                 else if (inner->slot[(other + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_third_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_third_ring_arrow_distance_gp;
                 else if (middle->slot[(index + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_second_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_second_ring_arrow_distance_gp;
                 else if (outer->slot[(i + vars->outer_shift + middle_step - outer_step + PUZZLE_SLOTS / 2) %
                                      PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_first_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_first_ring_arrow_distance_gp;
                 else {
                     int k;
-                    light_end = (float)-tresspasser_unintercepted_strip_endpoint_distance_gp;
+                    light_end = (float)-trespasser_unintercepted_strip_endpoint_distance_gp;
                     is_stopped = 0;
                     k = middle_step + PUZZLE_SLOTS / 2;
                     if (targets->slot[(i + k) % PUZZLE_SLOTS] != 0) {
                         int m = (i + k) % PUZZLE_SLOTS;
                         middle->slot[slot] = PUZZLE_SLOT_HITS;
                         targets->slot[m] = PUZZLE_TARGET_HIT;
-                        color = tresspasser_reached_marker_strip_color_gp;
+                        color = trespasser_reached_marker_strip_color_gp;
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
-                                                       (float)tresspasser_second_ring_arrow_distance_gp, light_end,
-                                                       color);
+                draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
+                                                      (float)trespasser_second_ring_arrow_distance_gp, light_end,
+                                                      color);
                 if (is_stopped) {
-                    draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
-                                                           (float)tresspasser_second_ring_arrow_distance_gp,
-                                                           tresspasser_reverse_radial_strip_color_gp);
+                    draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
+                                                          (float)trespasser_second_ring_arrow_distance_gp,
+                                                          trespasser_reverse_radial_strip_color_gp);
                 }
             }
         }
@@ -948,7 +948,7 @@ void draw_tresspasser_puzzle(Moby *moby) {
         for (i = 0; i < PUZZLE_SLOTS; ++i) {
             is_stopped = 1;
             phase = -DEG(18);
-            color = tresspasser_default_radial_strip_color_gp;
+            color = trespasser_default_radial_strip_color_gp;
             if (vars->turning_ring == PUZZLE_RING_INNER)
                 phase = FastAddRots(phase, vars->turn_angle);
             angle = FastAddRots(phase, (float)(i * 30) * DEG_TO_RAD);
@@ -956,32 +956,31 @@ void draw_tresspasser_puzzle(Moby *moby) {
             slot = index % PUZZLE_SLOTS;
             if (inner->slot[slot] == PUZZLE_SLOT_LIT) {
                 if (inner->slot[(index + PUZZLE_SLOTS / 2) % PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_third_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_third_ring_arrow_distance_gp;
                 else if (middle->slot[(i + vars->middle_shift + inner_step - middle_step + PUZZLE_SLOTS / 2) %
                                       PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_second_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_second_ring_arrow_distance_gp;
                 else if (outer->slot[(i + vars->outer_shift + inner_step - outer_step + PUZZLE_SLOTS / 2) %
                                      PUZZLE_SLOTS] != 0)
-                    light_end = (float)-tresspasser_first_ring_arrow_distance_gp;
+                    light_end = (float)-trespasser_first_ring_arrow_distance_gp;
                 else {
                     int k;
-                    light_end = (float)-tresspasser_unintercepted_strip_endpoint_distance_gp;
+                    light_end = (float)-trespasser_unintercepted_strip_endpoint_distance_gp;
                     is_stopped = 0;
                     k = inner_step + PUZZLE_SLOTS / 2;
                     if (targets->slot[(i + k) % PUZZLE_SLOTS] != 0) {
                         int m = (i + k) % PUZZLE_SLOTS;
                         inner->slot[slot] = PUZZLE_SLOT_HITS;
                         targets->slot[m] = PUZZLE_TARGET_HIT;
-                        color = tresspasser_reached_marker_strip_color_gp;
+                        color = trespasser_reached_marker_strip_color_gp;
                     }
                 }
-                draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
-                                                       (float)tresspasser_third_ring_arrow_distance_gp, light_end,
-                                                       color);
+                draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)),
+                                                      (float)trespasser_third_ring_arrow_distance_gp, light_end, color);
                 if (is_stopped) {
-                    draw_tresspasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
-                                                           (float)tresspasser_third_ring_arrow_distance_gp,
-                                                           tresspasser_reverse_radial_strip_color_gp);
+                    draw_trespasser_puzzle_radial_strip_v(ctx.texture, FastAddRots(angle, DEG(18)), light_end,
+                                                          (float)trespasser_third_ring_arrow_distance_gp,
+                                                          trespasser_reverse_radial_strip_color_gp);
                 }
             }
         }
@@ -992,32 +991,32 @@ void draw_tresspasser_puzzle(Moby *moby) {
         for (i = 0; i < PUZZLE_SLOTS; ++i) {
             angle = -DEG(15);
             if (vars->turning_ring == PUZZLE_RING_OUTER) {
-                color = FastTweenColor(tresspasser_selected_ring_base_color_gp,
-                                       tresspasser_selected_ring_base_color_gp & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
+                color = FastTweenColor(trespasser_selected_ring_base_color_gp,
+                                       trespasser_selected_ring_base_color_gp & 0xffffff,
+                                       FastSin((float)((aridia_frame_count % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (vars->turn_angle != 0.0f)
                     angle = FastAddRots(angle, vars->turn_angle);
             } else
-                color = tresspasser_unselected_ring_color_gp;
+                color = trespasser_unselected_ring_color_gp;
             angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
             phase = FastAddRots(angle, DEG(30));
-            draw_tresspasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
-                                               (float)tresspasser_first_ring_arc_first_boundary_radius_gp,
-                                               (float)tresspasser_first_ring_arc_second_boundary_radius_gp, color);
+            draw_trespasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
+                                              (float)trespasser_first_ring_arc_first_boundary_radius_gp,
+                                              (float)trespasser_first_ring_arc_second_boundary_radius_gp, color);
             if (outer->slot[(i + vars->outer_shift) % PUZZLE_SLOTS] != 0) {
                 if (outer->slot[(i + vars->outer_shift) % PUZZLE_SLOTS] >= PUZZLE_SLOT_HITS) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_HITS, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_first_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_HITS,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_first_ring_arrow_distance_gp);
                     outer->slot[(i + vars->outer_shift) % PUZZLE_SLOTS] = PUZZLE_SLOT_LIT;
                 } else if (outer->slot[(i + vars->outer_shift) % PUZZLE_SLOTS] == PUZZLE_SLOT_LIT) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
-                                                    FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_first_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_first_ring_arrow_distance_gp);
                 } else {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_DARK, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_first_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_DARK,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_first_ring_arrow_distance_gp);
                 }
             }
         }
@@ -1028,32 +1027,32 @@ void draw_tresspasser_puzzle(Moby *moby) {
         for (i = 0; i < PUZZLE_SLOTS; ++i) {
             angle = -DEG(15);
             if (vars->turning_ring == PUZZLE_RING_MIDDLE) {
-                color = FastTweenColor(tresspasser_selected_ring_base_color_gp,
-                                       tresspasser_selected_ring_base_color_gp & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
+                color = FastTweenColor(trespasser_selected_ring_base_color_gp,
+                                       trespasser_selected_ring_base_color_gp & 0xffffff,
+                                       FastSin((float)((aridia_frame_count % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (vars->turn_angle != 0.0f)
                     angle = FastAddRots(angle, vars->turn_angle);
             } else
-                color = tresspasser_unselected_ring_color_gp;
+                color = trespasser_unselected_ring_color_gp;
             angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
             phase = FastAddRots(angle, DEG(30));
-            draw_tresspasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
-                                               (float)tresspasser_second_ring_arc_first_boundary_radius_gp,
-                                               (float)tresspasser_second_ring_arc_second_boundary_radius_gp, color);
+            draw_trespasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
+                                              (float)trespasser_second_ring_arc_first_boundary_radius_gp,
+                                              (float)trespasser_second_ring_arc_second_boundary_radius_gp, color);
             if (middle->slot[(i + vars->middle_shift) % PUZZLE_SLOTS] != 0) {
                 if (middle->slot[(i + vars->middle_shift) % PUZZLE_SLOTS] >= PUZZLE_SLOT_HITS) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_HITS, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_second_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_HITS,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_second_ring_arrow_distance_gp);
                     middle->slot[(i + vars->middle_shift) % PUZZLE_SLOTS] = PUZZLE_SLOT_LIT;
                 } else if (middle->slot[(i + vars->middle_shift) % PUZZLE_SLOTS] == PUZZLE_SLOT_LIT) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
-                                                    FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_second_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_second_ring_arrow_distance_gp);
                 } else {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_DARK, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_second_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_DARK,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_second_ring_arrow_distance_gp);
                 }
             }
         }
@@ -1064,32 +1063,32 @@ void draw_tresspasser_puzzle(Moby *moby) {
         for (i = 0; i < PUZZLE_SLOTS; ++i) {
             angle = -DEG(15);
             if (vars->turning_ring == PUZZLE_RING_INNER) {
-                color = FastTweenColor(tresspasser_selected_ring_base_color_gp,
-                                       tresspasser_selected_ring_base_color_gp & 0xffffff,
-                                       FastSin((float)((frame_counter_ref % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
+                color = FastTweenColor(trespasser_selected_ring_base_color_gp,
+                                       trespasser_selected_ring_base_color_gp & 0xffffff,
+                                       FastSin((float)((aridia_frame_count % 60) * 6) * DEG_TO_RAD) * 0.5f + 0.5f);
                 if (vars->turn_angle != 0.0f)
                     angle = FastAddRots(angle, vars->turn_angle);
             } else
-                color = tresspasser_unselected_ring_color_gp;
+                color = trespasser_unselected_ring_color_gp;
             angle = FastAddRots(angle, (float)(i * 30) * DEG_TO_RAD);
             phase = FastAddRots(angle, DEG(30));
-            draw_tresspasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
-                                               (float)tresspasser_third_ring_arc_first_boundary_radius_gp,
-                                               (float)tresspasser_third_ring_arc_second_boundary_radius_gp, color);
+            draw_trespasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
+                                              (float)trespasser_third_ring_arc_first_boundary_radius_gp,
+                                              (float)trespasser_third_ring_arc_second_boundary_radius_gp, color);
             if (inner->slot[(i + vars->inner_shift) % PUZZLE_SLOTS] != 0) {
                 if (inner->slot[(i + vars->inner_shift) % PUZZLE_SLOTS] >= PUZZLE_SLOT_HITS) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_HITS, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_third_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_HITS,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_third_ring_arrow_distance_gp);
                     inner->slot[(i + vars->inner_shift) % PUZZLE_SLOTS] = PUZZLE_SLOT_LIT;
                 } else if (inner->slot[(i + vars->inner_shift) % PUZZLE_SLOTS] == PUZZLE_SLOT_LIT) {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
-                                                    FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_third_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_LIT,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_third_ring_arrow_distance_gp);
                 } else {
-                    draw_tresspasser_puzzle_arrow_v(ctx.texture, tresspasser_arrow_unused_argument_gp,
-                                                    PUZZLE_ARROW_DARK, FastAddRots(angle, DEG(15)),
-                                                    (float)tresspasser_third_ring_arrow_distance_gp);
+                    draw_trespasser_puzzle_arrow_v(ctx.texture, trespasser_arrow_unused_argument_gp, PUZZLE_ARROW_DARK,
+                                                   FastAddRots(angle, DEG(15)),
+                                                   (float)trespasser_third_ring_arrow_distance_gp);
                 }
             }
         }
@@ -1103,14 +1102,14 @@ void draw_tresspasser_puzzle(Moby *moby) {
             value = targets->slot[i];
             if (value != 0) {
                 if (value == PUZZLE_TARGET_HIT)
-                    color = tresspasser_reached_marker_arc_color_gp;
-                else if (frame_counter_ref & 32)
-                    color = tresspasser_unreached_marker_arc_flag_set_color_gp;
+                    color = trespasser_reached_marker_arc_color_gp;
+                else if (aridia_frame_count & 32)
+                    color = trespasser_unreached_marker_arc_flag_set_color_gp;
                 else
-                    color = tresspasser_unreached_marker_arc_flag_clear_color_gp;
-                draw_tresspasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
-                                                   (float)tresspasser_marker_arc_first_boundary_radius_gp,
-                                                   (float)tresspasser_marker_arc_second_boundary_radius_gp, color);
+                    color = trespasser_unreached_marker_arc_flag_clear_color_gp;
+                draw_trespasser_puzzle_ring_arc_v(ctx.texture, angle, phase,
+                                                  (float)trespasser_marker_arc_first_boundary_radius_gp,
+                                                  (float)trespasser_marker_arc_second_boundary_radius_gp, color);
             }
         }
     }
@@ -1129,7 +1128,7 @@ extern short trespasser_arc_uv_0, trespasser_arc_uv_1, trespasser_arc_uv_2, tres
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Draws a piece of a ring around the middle of the screen, from one angle to the other, as five quads. */
-void draw_tresspasser_puzzle_ring_arc(int tex, u32 color, float from, float to, float inner, float outer) {
+void draw_trespasser_puzzle_ring_arc(int tex, u32 color, float from, float to, float inner, float outer) {
     long xy[4];
     u32 colors[4];
     int uv[4];
@@ -1175,14 +1174,14 @@ extern int trespasser_arrow_idle_uv_1 SDATA(trespasser_arrow_idle_uv_1);
 extern int trespasser_arrow_idle_uv_2 SDATA(trespasser_arrow_idle_uv_2);
 extern int trespasser_arrow_idle_uv_3 SDATA(trespasser_arrow_idle_uv_3);
 extern u32 trespasser_arrow_color SDATA(trespasser_arrow_color);
-extern int l02_tresspasser_puzzle_texture_index_offset SDATA(l02_tresspasser_puzzle_texture_index_offset);
+extern int l02_trespasser_puzzle_texture_index_offset SDATA(l02_trespasser_puzzle_texture_index_offset);
 extern float trespasser_arrow_corners[4][4];
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
 /* Draws the arrow of a slot at an angle and distance from the middle of the screen. It is drawn twice, to be
    brighter. */
-void draw_tresspasser_puzzle_arrow(int unused_texture, int unused_color, int arrow, float angle, float distance) {
+void draw_trespasser_puzzle_arrow(int unused_texture, int unused_color, int arrow, float angle, float distance) {
     long xy[4];
     u32 color[4];
     int uv[4];
@@ -1225,7 +1224,7 @@ void draw_tresspasser_puzzle_arrow(int unused_texture, int unused_color, int arr
     xy[2] = middle;
     xy[1] = middle;
     xy[0] = middle;
-    clear_u64_value(rot);
+    clear_vector(rot);
     rot[2] = -angle;
     euler_to_matrix(corners, rot);
     multiply_matrix(corners, corners, trespasser_arrow_corners);
@@ -1237,27 +1236,25 @@ void draw_tresspasser_puzzle_arrow(int unused_texture, int unused_color, int arr
     xy[2] += truncate_float_to_s32_r(corners[2][1] * 16.0f);
     xy[3] += truncate_float_to_s32_r(corners[3][0] * 16.0f) << 16;
     xy[3] += truncate_float_to_s32_r(corners[3][1] * 16.0f);
-    texture = GetEffectTex(l02_tresspasser_puzzle_texture_index_offset + 41);
+    texture = GetEffectTex(l02_trespasser_puzzle_texture_index_offset + 41);
     draw_screen_quad(xy, uv, color, texture, 1);
     draw_screen_quad(xy, uv, color, texture, 1);
 }
 
 extern f32 trespasser_beam_scroll_speed SDATA(trespasser_beam_scroll_speed);
-extern char *tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp
-    SDATA(tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp);
-extern char *tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp
-    SDATA(tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp);
-extern char *tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp
-    SDATA(tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp);
-extern char *tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp
-    SDATA(tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp);
-extern char *tresspasser_radial_strip_fixed_first_vertex_uv_gp SDATA(tresspasser_radial_strip_fixed_first_vertex_uv_gp);
-extern char *tresspasser_radial_strip_fixed_second_vertex_uv_gp
-    SDATA(tresspasser_radial_strip_fixed_second_vertex_uv_gp);
-extern char *tresspasser_radial_strip_fixed_third_vertex_uv_gp SDATA(tresspasser_radial_strip_fixed_third_vertex_uv_gp);
-extern char *tresspasser_radial_strip_fixed_fourth_vertex_uv_gp
-    SDATA(tresspasser_radial_strip_fixed_fourth_vertex_uv_gp);
-extern s32 tresspasser_radial_strip_texture_index_gp SDATA(tresspasser_radial_strip_texture_index_gp);
+extern char *trespasser_radial_strip_scrolling_first_vertex_uv_base_gp
+    SDATA(trespasser_radial_strip_scrolling_first_vertex_uv_base_gp);
+extern char *trespasser_radial_strip_scrolling_second_vertex_uv_base_gp
+    SDATA(trespasser_radial_strip_scrolling_second_vertex_uv_base_gp);
+extern char *trespasser_radial_strip_scrolling_third_vertex_uv_base_gp
+    SDATA(trespasser_radial_strip_scrolling_third_vertex_uv_base_gp);
+extern char *trespasser_radial_strip_scrolling_fourth_vertex_uv_base_gp
+    SDATA(trespasser_radial_strip_scrolling_fourth_vertex_uv_base_gp);
+extern char *trespasser_radial_strip_fixed_first_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_first_vertex_uv_gp);
+extern char *trespasser_radial_strip_fixed_second_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_second_vertex_uv_gp);
+extern char *trespasser_radial_strip_fixed_third_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_third_vertex_uv_gp);
+extern char *trespasser_radial_strip_fixed_fourth_vertex_uv_gp SDATA(trespasser_radial_strip_fixed_fourth_vertex_uv_gp);
+extern s32 trespasser_radial_strip_texture_index_gp SDATA(trespasser_radial_strip_texture_index_gp);
 
 extern s32 truncate_float_to_s32(f32);
 
@@ -1279,7 +1276,7 @@ extern s32 truncate_float_to_s32(f32);
    strip with a texture that moves, and a wider one over it for the glow.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_002a4038.c, FUN_L02_002da938. */
-void draw_tresspasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f32 end, s32 color) {
+void draw_trespasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f32 end, s32 color) {
     u64 xy[4];
     s32 colors[4];
     s32 uv[4];
@@ -1289,16 +1286,16 @@ void draw_tresspasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f3
     f32 start_y2, start_x2, start_y1, end_y2, end_x2, start_x1, end_y1, end_x1;
     f32 side;
 
-    pixels = truncate_float_to_s32((f32)frame_counter_ref * trespasser_beam_scroll_speed);
+    pixels = truncate_float_to_s32((f32)aridia_frame_count * trespasser_beam_scroll_speed);
     scroll = (pixels % 512) << 16;
     colors[3] = color;
     colors[2] = color;
     colors[1] = color;
     colors[0] = color;
-    uv[0] = (s32)(tresspasser_radial_strip_scrolling_first_vertex_uv_base_gp + scroll);
-    uv[1] = (s32)(tresspasser_radial_strip_scrolling_second_vertex_uv_base_gp + scroll);
-    uv[2] = (s32)(tresspasser_radial_strip_scrolling_third_vertex_uv_base_gp + scroll);
-    uv[3] = (s32)(tresspasser_radial_strip_scrolling_fourth_vertex_uv_base_gp + scroll);
+    uv[0] = (s32)(trespasser_radial_strip_scrolling_first_vertex_uv_base_gp + scroll);
+    uv[1] = (s32)(trespasser_radial_strip_scrolling_second_vertex_uv_base_gp + scroll);
+    uv[2] = (s32)(trespasser_radial_strip_scrolling_third_vertex_uv_base_gp + scroll);
+    uv[3] = (s32)(trespasser_radial_strip_scrolling_fourth_vertex_uv_base_gp + scroll);
 
     start_x2 = FastSin(angle) * start;
     start_y2 = FastCos(angle) * start;
@@ -1335,13 +1332,13 @@ void draw_tresspasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f3
     ADD_STRIP_Y(xy[3], truncate_float_to_s32(end_y2));
     ADD_STRIP_X(xy[3], truncate_float_to_s32(end_x2));
 
-    texture = GetEffectTex(tresspasser_radial_strip_texture_index_gp);
+    texture = GetEffectTex(trespasser_radial_strip_texture_index_gp);
     draw_screen_quad(xy, uv, colors, texture, 0);
 
-    uv[0] = (s32)tresspasser_radial_strip_fixed_first_vertex_uv_gp;
-    uv[1] = (s32)tresspasser_radial_strip_fixed_second_vertex_uv_gp;
-    uv[2] = (s32)tresspasser_radial_strip_fixed_third_vertex_uv_gp;
-    uv[3] = (s32)tresspasser_radial_strip_fixed_fourth_vertex_uv_gp;
+    uv[0] = (s32)trespasser_radial_strip_fixed_first_vertex_uv_gp;
+    uv[1] = (s32)trespasser_radial_strip_fixed_second_vertex_uv_gp;
+    uv[2] = (s32)trespasser_radial_strip_fixed_third_vertex_uv_gp;
+    uv[3] = (s32)trespasser_radial_strip_fixed_fourth_vertex_uv_gp;
 
     start_x2 = FastSin(angle) * start;
     start_y2 = FastCos(angle) * start;
@@ -1385,23 +1382,23 @@ void draw_tresspasser_puzzle_radial_strip(void *unused, f32 angle, f32 start, f3
 typedef struct QuadCorners {
     long xy[4];
 } QuadCorners;
-extern QuadCorners l02_tresspasser_textured_quad_packed_vertices[];
+extern QuadCorners trespasser_backdrop_corners[];
 extern int trespasser_backdrop_color SDATA(trespasser_backdrop_color);
 extern int trespasser_backdrop_uv_0 SDATA(trespasser_backdrop_uv_0);
 extern int trespasser_backdrop_uv_1 SDATA(trespasser_backdrop_uv_1);
 extern int trespasser_backdrop_uv_2 SDATA(trespasser_backdrop_uv_2);
 extern int trespasser_backdrop_uv_3 SDATA(trespasser_backdrop_uv_3);
 
-void AppendDisplayListEntry_tex0(QuadCorners *, int *, int *, u64, int) __asm__("func_L02_0020BF88");
+void draw_screen_quad_tex0(QuadCorners *, int *, int *, u64, int) __asm__("func_L02_0020BF88");
 
 /* Draws the background of the puzzle, four quads.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay/entities/002a4038.c, FUN_L02_002dae88. */
-void draw_tresspasser_puzzle_textured_quads(void) {
+void draw_trespasser_puzzle_textured_quads(void) {
     QuadCorners corners;
     int colors[4];
     int uv[4];
-    QuadCorners *quad = l02_tresspasser_textured_quad_packed_vertices;
+    QuadCorners *quad = trespasser_backdrop_corners;
     int i;
     for (i = 3; i >= 0; i--) {
         uv[0] = trespasser_backdrop_uv_0;
@@ -1411,9 +1408,9 @@ void draw_tresspasser_puzzle_textured_quads(void) {
         colors[0] = colors[1] = colors[2] = colors[3] = trespasser_backdrop_color;
         corners = *quad++;
         /* The TEX0 is 64 bits (its palette, height and colour mode in the upper half): read and
-           passed whole, as draw_tresspasser_puzzle reads it, not through GetEffectTex's int declaration. */
-        AppendDisplayListEntry_tex0(&corners, uv, colors,
-                                    ((u64 (*)(int))GetEffectTex)(l02_tresspasser_puzzle_texture_index_offset + 40), 1);
+           passed whole, as draw_trespasser_puzzle reads it, not through GetEffectTex's int declaration. */
+        draw_screen_quad_tex0(&corners, uv, colors,
+                              ((u64 (*)(int))GetEffectTex)(l02_trespasser_puzzle_texture_index_offset + 40), 1);
     }
 }
 
@@ -1434,7 +1431,7 @@ void escalator_update(Moby *moby) {
     state = moby->state;
     switch (state) {
         case ESCALATOR_STARTS:
-            clear_u64_value(&vars->velocity);
+            clear_vector(&vars->velocity);
             vars->timer = scale_ticks(escalator_reverse_delay);
             vars->ride.flags |= MOBY_RIDE_FULL_STEP;
             if (vars->one_way != 0)
@@ -1559,17 +1556,17 @@ void swingshot_versatarget_update(Moby *moby) {
                 float yaw = fast_atan2(hero->motion.pos.f[0] - moby->pos.x, hero->motion.pos.f[1] - moby->pos.y);
                 SteerAngleWithVelocity_v(turn, yaw, &vars->yaw_velocity, g_frame_time_sq * DEG(360),
                                          g_frame_time_sq * DEG(360), g_frame_time * DEG(720));
-                if (frame_counter_ref_r & 1) {
+                if (aridia_frame_count_r & 1) {
                     if (moby->visible != 0) {
                         float side = 1.0f;
                         int lifetime;
-                        if (frame_counter_ref_r & 4)
+                        if (aridia_frame_count_r & 4)
                             side = -1.0f;
                         vec_scale_to_length(spark_pos, &moby->rot_row1, side * versatarget_sparkle_offset);
                         vec_scale_to_length(spark_velocity, spark_pos,
-                                            -2.0f / scale_by_frame_scale_sq(versatarget_sparkle_lifetime));
+                                            -2.0f / scale_frames(versatarget_sparkle_lifetime));
                         FastVecAdd(spark_pos, spark_pos, &moby->pos);
-                        lifetime = truncate_float_to_s32(scale_by_frame_scale_sq(versatarget_sparkle_lifetime)) & 255;
+                        lifetime = truncate_float_to_s32(scale_frames(versatarget_sparkle_lifetime)) & 255;
                         spawn_fading_glow_particle(spark_pos, spark_velocity, versatarget_sparkle_color, lifetime,
                                                    random_integer_below(255) & 255, 0, versatarget_sparkle_size);
                     }
@@ -1597,7 +1594,7 @@ void swingshot_versatarget_update(Moby *moby) {
 extern int aridia_game_mode MACRO_ADDR;
 extern unsigned char gCheats[] MACRO_ADDR;
 extern CutsceneState aridia_cutscene_state;
-extern Manip l02_big_head_cheat_manipulator;
+extern Manip aridia_big_head_manipulator;
 /* Big head cheat: in a cutscene, makes the head larger of the actor that has the class of this moby. */
 void attach_big_head_cheat_manipulator_to_matching_moby(Moby *moby) {
     int i;
@@ -1605,7 +1602,7 @@ void attach_big_head_cheat_manipulator_to_matching_moby(Moby *moby) {
         for (i = 0; i < aridia_cutscene_state.moby_count; i++) {
             Moby *actor = aridia_cutscene_state.mobys[i];
             if (actor->oclass == moby->oclass) {
-                Manip *head = &l02_big_head_cheat_manipulator;
+                Manip *head = &aridia_big_head_manipulator;
                 if (head->attached == 0) {
                     AttachManipulator(actor, 0, head);
                     head->scale.f[0] = 2.75f;
@@ -1618,12 +1615,12 @@ void attach_big_head_cheat_manipulator_to_matching_moby(Moby *moby) {
 }
 
 extern char gHavePersuader[];
-extern float aridia_coll_hit_z;
+extern float aridia_coll_hit_point_z;
 extern float aridia_fade_level MACRO_ADDR;
-extern int frame_counter_ref MACRO_ADDR;
-extern int aridia_banner_display_ticks MACRO_ADDR;
+extern int aridia_frame_count MACRO_ADDR;
+extern int aridia_banner_frames_left MACRO_ADDR;
 extern HelpState aridia_help_popup_state;
-extern Camera *aridia_camera_moby;
+extern Camera *aridia_current_camera;
 extern void initialize_collectible_sprite_state(Moby *moby);
 extern void update_collectible_sprite_effect(Moby *moby);
 
@@ -1656,7 +1653,7 @@ typedef struct LockFlight {
 
 /* A gadget that lies in a level: the Trespasser on Aridia, the Hydrodisplacer on Blarg. It turns around until the hero
    takes it, then a scene shows it. After the Trespasser the camera also flies past the lock that it opens. */
-void tresspasser_update(Moby *moby) {
+void gadget_pickup_update(Moby *moby) {
     GadgetPickupVars *vars;
     float *hero;
     Camera *camera;
@@ -1673,7 +1670,7 @@ void tresspasser_update(Moby *moby) {
     item = ITEM_HYDRODISPLACER;
     vars = (GadgetPickupVars *)moby->pvars;
     turn = DEG(180) / (float)scale_ticks(60);
-    if (moby->oclass == MOBY_CLASS_TRESSPASSER) {
+    if (moby->oclass == MOBY_CLASS_TRESPASSER_PICKUP) {
         item = ITEM_TRESPASSER;
     }
 
@@ -1690,13 +1687,13 @@ void tresspasser_update(Moby *moby) {
             rot = (float *)&moby->rot;
             rot[0] = DEG(90);
             rot[1] = DEG(180);
-            moby->pos.z = aridia_coll_hit_z + above_ground;
+            moby->pos.z = aridia_coll_hit_point_z + above_ground;
             moby->state = GADGET_PICKUP_WAITS;
             break;
         case GADGET_PICKUP_WAITS:
             moby->rot.z = FastAddRots(moby->rot.z, turn);
             update_collectible_sprite_effect(moby);
-            if (frame_counter_ref % 10 != 0) {
+            if (aridia_frame_count % 10 != 0) {
                 break;
             }
             hero = (float *)hero_pos;
@@ -1711,7 +1708,7 @@ void tresspasser_update(Moby *moby) {
             moby->flags |= MOBY_HIDDEN;
             moby->visible = 0;
             moby->collision = 0;
-            if (moby->oclass == MOBY_CLASS_TRESSPASSER) {
+            if (moby->oclass == MOBY_CLASS_TRESPASSER_PICKUP) {
                 start_scene(4);
             } else {
                 start_scene(2);
@@ -1726,14 +1723,14 @@ void tresspasser_update(Moby *moby) {
             if (*(unsigned char *)hero_vehicle_mode != HERO_AS_RATCHET) {
                 if (item == ITEM_HYDRODISPLACER) {
                     grant_inventory_item(ITEM_HYDRODISPLACER, 0);
-                    aridia_banner_display_ticks = 0;
+                    aridia_banner_frames_left = 0;
                 } else {
                     grant_inventory_item(item, 0);
                 }
             } else {
                 grant_inventory_item(item, 1);
             }
-            if (moby->oclass == MOBY_CLASS_TRESSPASSER) {
+            if (moby->oclass == MOBY_CLASS_TRESPASSER_PICKUP) {
                 queue_dialogue_message(TEXT_FOUND_TRESPASSER, -1);
                 clear_active_help_record();
                 help_request(HELP_GOT_TRESPASSER, HELP_RECORD_GOT_TRESPASSER);
@@ -1775,7 +1772,7 @@ void tresspasser_update(Moby *moby) {
             rot[1] = FastAddRots(t * vars->flight, flight.from_rot.y);
             t = FastSubRots(flight.to_rot.x, flight.from_rot.x);
             rot[0] = FastAddRots(t * vars->flight, flight.from_rot.x);
-            camera = aridia_camera_moby;
+            camera = aridia_current_camera;
             if (camera != 0 && camera->id != CAMERA_ID_POSE) {
                 pose_camera_start(pos, rot, 1, 0, 0);
             }
@@ -1913,7 +1910,7 @@ void prepare_background_ship_1_joint_billboards(Moby *moby) {
         moby_point_position(moby, i + 3, light);
         light++;
     }
-    frame = frame_counter_ref;
+    frame = aridia_frame_count;
     red = ((unsigned char *)&moby->glow_color)[2];
     green = ((unsigned char *)&moby->glow_color)[1];
     blue = ((unsigned char *)&moby->glow_color)[0];
@@ -2029,7 +2026,7 @@ void background_ship_1_update(Moby *moby) {
                     unsigned char *skill_points = gSkillPoints;
                     if (skill_points[SKILL_POINT_ARIDIA_SHIPS] == 0) {
                         skill_points[SKILL_POINT_ARIDIA_SHIPS] = 1;
-                        allocate_voice_for_bank_entry(1, 0, 0);
+                        Moby_PlayCommonSound(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
@@ -2041,7 +2038,7 @@ void background_ship_1_update(Moby *moby) {
                         unsigned char *skill_points = gSkillPoints;
                         if (skill_points[SKILL_POINT_GASPAR_SHIPS] == 0) {
                             skill_points[SKILL_POINT_GASPAR_SHIPS] = 1;
-                            allocate_voice_for_bank_entry(1, 0, 0);
+                            Moby_PlayCommonSound(1, 0, 0);
                             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                         }
                     }
@@ -2085,29 +2082,20 @@ void background_ship_1_update(Moby *moby) {
 
 extern int truncate_float_to_s32_r(float) __asm__("func_001FA898");
 
-extern float background_ship_1_first_spark_position_delta_scale_gp
-    SDATA(background_ship_1_first_spark_position_delta_scale_gp);
-extern float background_ship_1_second_spark_position_delta_scale_gp
-    SDATA(background_ship_1_second_spark_position_delta_scale_gp);
-extern float background_ship_1_spark_random_offset_radius_scale_gp
-    SDATA(background_ship_1_spark_random_offset_radius_scale_gp);
-extern int background_ship_1_spark_frame_count_random_span_gp SDATA(background_ship_1_spark_frame_count_random_span_gp);
-extern int background_ship_1_spark_second_frame_count_base_gp SDATA(background_ship_1_spark_second_frame_count_base_gp);
-extern int background_ship_1_spark_third_frame_count_base_gp SDATA(background_ship_1_spark_third_frame_count_base_gp);
-extern float background_ship_1_spark_frame_count_variation_fraction_gp
-    SDATA(background_ship_1_spark_frame_count_variation_fraction_gp);
-extern float background_ship_1_first_spark_fourth_component_range_start_gp
-    SDATA(background_ship_1_first_spark_fourth_component_range_start_gp);
-extern float background_ship_1_first_spark_fourth_component_range_end_gp
-    SDATA(background_ship_1_first_spark_fourth_component_range_end_gp);
-extern float background_ship_1_second_spark_fourth_component_range_start_gp
-    SDATA(background_ship_1_second_spark_fourth_component_range_start_gp);
-extern float background_ship_1_second_spark_fourth_component_range_end_gp
-    SDATA(background_ship_1_second_spark_fourth_component_range_end_gp);
-extern int background_ship_1_first_spark_color_tween_start_gp SDATA(background_ship_1_first_spark_color_tween_start_gp);
-extern int background_ship_1_first_spark_color_tween_end_gp SDATA(background_ship_1_first_spark_color_tween_end_gp);
-extern int background_ship_1_second_spark_color_tween_start_gp
-    SDATA(background_ship_1_second_spark_color_tween_start_gp);
+extern float background_ship_1_spark_start_velocity_scale SDATA(background_ship_1_spark_start_velocity_scale);
+extern float background_ship_1_spark_end_velocity_scale SDATA(background_ship_1_spark_end_velocity_scale);
+extern float background_ship_1_spark_jitter_max SDATA(background_ship_1_spark_jitter_max);
+extern int background_ship_1_spark_in_ticks_max SDATA(background_ship_1_spark_in_ticks_max);
+extern int background_ship_1_spark_mid_ticks SDATA(background_ship_1_spark_mid_ticks);
+extern int background_ship_1_spark_out_ticks SDATA(background_ship_1_spark_out_ticks);
+extern float background_ship_1_spark_ticks_variation SDATA(background_ship_1_spark_ticks_variation);
+extern float background_ship_1_spark_start_size_min_gp SDATA(background_ship_1_spark_start_size_min_gp);
+extern float background_ship_1_spark_start_size_max_gp SDATA(background_ship_1_spark_start_size_max_gp);
+extern float background_ship_1_spark_end_size_min_gp SDATA(background_ship_1_spark_end_size_min_gp);
+extern float background_ship_1_spark_end_size_max_gp SDATA(background_ship_1_spark_end_size_max_gp);
+extern int background_ship_1_spark_start_color_a SDATA(background_ship_1_spark_start_color_a);
+extern int background_ship_1_spark_start_color_b SDATA(background_ship_1_spark_start_color_b);
+extern int background_ship_1_spark_end_color_a SDATA(background_ship_1_spark_end_color_a);
 extern int background_ship_1_spark_end_color_b SDATA(background_ship_1_spark_end_color_b);
 
 /* The flames of the three engines of a background ship. `from` is where the ship was in the last frame. */
@@ -2119,30 +2107,28 @@ void spawn_background_ship_1_joint_sparks(Moby *moby, void *from) {
         int color, end_color, ticks, second_ticks, third_ticks;
         Particle *flame;
         moby_point_position(moby, i, pos);
-        FastVecScale(velocity, moved, background_ship_1_first_spark_position_delta_scale_gp);
-        FastVecScale(end_velocity, moved, background_ship_1_second_spark_position_delta_scale_gp);
-        random_vector(random, 0.0f, background_ship_1_spark_random_offset_radius_scale_gp * g_frame_time);
+        FastVecScale(velocity, moved, background_ship_1_spark_start_velocity_scale);
+        FastVecScale(end_velocity, moved, background_ship_1_spark_end_velocity_scale);
+        random_vector(random, 0.0f, background_ship_1_spark_jitter_max * g_frame_time);
         FastVecAdd(end_velocity, end_velocity, random);
-        velocity[3] = random_float_between(background_ship_1_first_spark_fourth_component_range_start_gp,
-                                           background_ship_1_first_spark_fourth_component_range_end_gp);
-        end_velocity[3] = random_float_between(background_ship_1_second_spark_fourth_component_range_start_gp,
-                                               background_ship_1_second_spark_fourth_component_range_end_gp);
-        color = FastTweenColor(background_ship_1_first_spark_color_tween_start_gp,
-                               background_ship_1_first_spark_color_tween_end_gp, random_float_between(0.0f, 1.0f));
-        end_color = FastTweenColor(background_ship_1_second_spark_color_tween_start_gp,
-                                   background_ship_1_spark_end_color_b, random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)background_ship_1_spark_frame_count_random_span_gp * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_1_spark_second_frame_count_base_gp *
-                                    (random_float_between(-background_ship_1_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_1_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
-        third_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_1_spark_third_frame_count_base_gp *
-                                    (random_float_between(-background_ship_1_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_1_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
+        velocity[3] =
+            random_float_between(background_ship_1_spark_start_size_min_gp, background_ship_1_spark_start_size_max_gp);
+        end_velocity[3] =
+            random_float_between(background_ship_1_spark_end_size_min_gp, background_ship_1_spark_end_size_max_gp);
+        color = FastTweenColor(background_ship_1_spark_start_color_a, background_ship_1_spark_start_color_b,
+                               random_float_between(0.0f, 1.0f));
+        end_color = FastTweenColor(background_ship_1_spark_end_color_a, background_ship_1_spark_end_color_b,
+                                   random_float_between(0.0f, 1.0f));
+        ticks = truncate_float_to_s32_r(
+            scale_frames((float)background_ship_1_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
+        second_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_1_spark_mid_ticks *
+            (random_float_between(-background_ship_1_spark_ticks_variation, background_ship_1_spark_ticks_variation) +
+             1.0f)));
+        third_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_1_spark_out_ticks *
+            (random_float_between(-background_ship_1_spark_ticks_variation, background_ship_1_spark_ticks_variation) +
+             1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0)
             flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
@@ -2171,7 +2157,7 @@ void draw_second_background_ship_lights(Moby *self) {
     }
 }
 
-extern int frame_counter_ref;
+extern int aridia_frame_count;
 
 /* As prepare_background_ship_1_joint_billboards, for the second sort of ship. */
 void prepare_background_ship_2_joint_draw_data(Moby *moby) {
@@ -2187,7 +2173,7 @@ void prepare_background_ship_2_joint_draw_data(Moby *moby) {
         for (i = 0; i < 6; i++, light++) {
             moby_point_position(moby, i + 2, light);
         }
-        frame = frame_counter_ref;
+        frame = aridia_frame_count;
         color = ((unsigned char *)&moby->glow_color)[2] << 16;
         color |= 0x30000000;
         color |= ((unsigned char *)&moby->glow_color)[1] << 8;
@@ -2312,7 +2298,7 @@ void background_ship_2_update(Moby *moby) {
                     unsigned char *skill_points = gSkillPoints;
                     if (skill_points[SKILL_POINT_ARIDIA_SHIPS] == 0) {
                         skill_points[SKILL_POINT_ARIDIA_SHIPS] = 1;
-                        allocate_voice_for_bank_entry(1, 0, 0);
+                        Moby_PlayCommonSound(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                 }
@@ -2324,7 +2310,7 @@ void background_ship_2_update(Moby *moby) {
                         unsigned char *skill_points = gSkillPoints;
                         if (skill_points[SKILL_POINT_GASPAR_SHIPS] == 0) {
                             skill_points[SKILL_POINT_GASPAR_SHIPS] = 1;
-                            allocate_voice_for_bank_entry(1, 0, 0);
+                            Moby_PlayCommonSound(1, 0, 0);
                             queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                         }
                     }
@@ -2366,30 +2352,21 @@ void background_ship_2_update(Moby *moby) {
     }
 }
 
-extern float background_ship_2_first_spark_position_delta_scale_gp
-    SDATA(background_ship_2_first_spark_position_delta_scale_gp);
-extern float background_ship_2_second_spark_position_delta_scale_gp
-    SDATA(background_ship_2_second_spark_position_delta_scale_gp);
-extern float background_ship_2_spark_random_offset_radius_scale_gp
-    SDATA(background_ship_2_spark_random_offset_radius_scale_gp);
-extern int background_ship_2_spark_frame_count_random_span_gp SDATA(background_ship_2_spark_frame_count_random_span_gp);
-extern int background_ship_2_spark_second_frame_count_base_gp SDATA(background_ship_2_spark_second_frame_count_base_gp);
-extern int background_ship_2_spark_third_frame_count_base_gp SDATA(background_ship_2_spark_third_frame_count_base_gp);
-extern float background_ship_2_spark_frame_count_variation_fraction_gp
-    SDATA(background_ship_2_spark_frame_count_variation_fraction_gp);
-extern float background_ship_2_first_spark_fourth_component_range_start_gp
-    SDATA(background_ship_2_first_spark_fourth_component_range_start_gp);
-extern float background_ship_2_first_spark_fourth_component_range_end_gp
-    SDATA(background_ship_2_first_spark_fourth_component_range_end_gp);
-extern float background_ship_2_second_spark_fourth_component_range_start_gp
-    SDATA(background_ship_2_second_spark_fourth_component_range_start_gp);
-extern float background_ship_2_second_spark_fourth_component_range_end_gp
-    SDATA(background_ship_2_second_spark_fourth_component_range_end_gp);
-extern int background_ship_2_first_spark_color_tween_start_gp SDATA(background_ship_2_first_spark_color_tween_start_gp);
-extern int background_ship_2_first_spark_color_tween_end_gp SDATA(background_ship_2_first_spark_color_tween_end_gp);
-extern int background_ship_2_second_spark_color_tween_start_gp
-    SDATA(background_ship_2_second_spark_color_tween_start_gp);
-extern int background_ship_2_second_spark_color_tween_end_gp SDATA(background_ship_2_second_spark_color_tween_end_gp);
+extern float background_ship_2_spark_start_velocity_scale SDATA(background_ship_2_spark_start_velocity_scale);
+extern float background_ship_2_spark_end_velocity_scale SDATA(background_ship_2_spark_end_velocity_scale);
+extern float background_ship_2_spark_jitter_max SDATA(background_ship_2_spark_jitter_max);
+extern int background_ship_2_spark_in_ticks_max SDATA(background_ship_2_spark_in_ticks_max);
+extern int background_ship_2_spark_mid_ticks SDATA(background_ship_2_spark_mid_ticks);
+extern int background_ship_2_spark_out_ticks SDATA(background_ship_2_spark_out_ticks);
+extern float background_ship_2_spark_ticks_variation SDATA(background_ship_2_spark_ticks_variation);
+extern float background_ship_2_spark_start_size_min_gp SDATA(background_ship_2_spark_start_size_min_gp);
+extern float background_ship_2_spark_start_size_max_gp SDATA(background_ship_2_spark_start_size_max_gp);
+extern float background_ship_2_spark_end_size_min_gp SDATA(background_ship_2_spark_end_size_min_gp);
+extern float background_ship_2_spark_end_size_max_gp SDATA(background_ship_2_spark_end_size_max_gp);
+extern int background_ship_2_spark_start_color_a SDATA(background_ship_2_spark_start_color_a);
+extern int background_ship_2_spark_start_color_b SDATA(background_ship_2_spark_start_color_b);
+extern int background_ship_2_spark_end_color_a SDATA(background_ship_2_spark_end_color_a);
+extern int background_ship_2_spark_end_color_b SDATA(background_ship_2_spark_end_color_b);
 /* As spawn_background_ship_1_joint_sparks, for the two engines of the second sort. */
 void spawn_background_ship_2_joint_sparks(Moby *moby, void *from) {
     float velocity[4], end_velocity[4], moved[4], random[4], pos[4];
@@ -2399,55 +2376,49 @@ void spawn_background_ship_2_joint_sparks(Moby *moby, void *from) {
         int color, end_color, ticks, second_ticks, third_ticks;
         Particle *flame;
         moby_point_position(moby, i, pos);
-        FastVecScale(velocity, moved, background_ship_2_first_spark_position_delta_scale_gp);
-        FastVecScale(end_velocity, moved, background_ship_2_second_spark_position_delta_scale_gp);
-        random_vector(random, 0.0f, background_ship_2_spark_random_offset_radius_scale_gp * g_frame_time);
+        FastVecScale(velocity, moved, background_ship_2_spark_start_velocity_scale);
+        FastVecScale(end_velocity, moved, background_ship_2_spark_end_velocity_scale);
+        random_vector(random, 0.0f, background_ship_2_spark_jitter_max * g_frame_time);
         FastVecAdd(end_velocity, end_velocity, random);
-        velocity[3] = random_float_between(background_ship_2_first_spark_fourth_component_range_start_gp,
-                                           background_ship_2_first_spark_fourth_component_range_end_gp);
-        end_velocity[3] = random_float_between(background_ship_2_second_spark_fourth_component_range_start_gp,
-                                               background_ship_2_second_spark_fourth_component_range_end_gp);
-        color = FastTweenColor(background_ship_2_first_spark_color_tween_start_gp,
-                               background_ship_2_first_spark_color_tween_end_gp, random_float_between(0.0f, 1.0f));
-        end_color = FastTweenColor(background_ship_2_second_spark_color_tween_start_gp,
-                                   background_ship_2_second_spark_color_tween_end_gp, random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)background_ship_2_spark_frame_count_random_span_gp * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_2_spark_second_frame_count_base_gp *
-                                    (random_float_between(-background_ship_2_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_2_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
-        third_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_2_spark_third_frame_count_base_gp *
-                                    (random_float_between(-background_ship_2_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_2_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
+        velocity[3] =
+            random_float_between(background_ship_2_spark_start_size_min_gp, background_ship_2_spark_start_size_max_gp);
+        end_velocity[3] =
+            random_float_between(background_ship_2_spark_end_size_min_gp, background_ship_2_spark_end_size_max_gp);
+        color = FastTweenColor(background_ship_2_spark_start_color_a, background_ship_2_spark_start_color_b,
+                               random_float_between(0.0f, 1.0f));
+        end_color = FastTweenColor(background_ship_2_spark_end_color_a, background_ship_2_spark_end_color_b,
+                                   random_float_between(0.0f, 1.0f));
+        ticks = truncate_float_to_s32_r(
+            scale_frames((float)background_ship_2_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
+        second_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_2_spark_mid_ticks *
+            (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
+             1.0f)));
+        third_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_2_spark_out_ticks *
+            (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
+             1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0)
             flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
     }
 }
 
-extern float background_ship_2_level_10_first_spark_position_delta_scale_gp
-    SDATA(background_ship_2_level_10_first_spark_position_delta_scale_gp);
-extern float background_ship_2_level_10_second_spark_position_delta_scale_gp
-    SDATA(background_ship_2_level_10_second_spark_position_delta_scale_gp);
-extern float background_ship_2_level_10_spark_random_offset_radius_scale_gp
-    SDATA(background_ship_2_level_10_spark_random_offset_radius_scale_gp);
-extern int background_ship_2_level_10_first_spark_color_tween_start_gp
-    SDATA(background_ship_2_level_10_first_spark_color_tween_start_gp);
-extern int background_ship_2_level_10_first_spark_color_tween_end_gp
-    SDATA(background_ship_2_level_10_first_spark_color_tween_end_gp);
-extern int background_ship_2_level_10_second_spark_color_tween_start_gp
-    SDATA(background_ship_2_level_10_second_spark_color_tween_start_gp);
+extern float background_ship_2_level_10_spark_start_velocity_scale
+    SDATA(background_ship_2_level_10_spark_start_velocity_scale);
+extern float background_ship_2_level_10_spark_end_velocity_scale
+    SDATA(background_ship_2_level_10_spark_end_velocity_scale);
+extern float background_ship_2_level_10_spark_jitter_max SDATA(background_ship_2_level_10_spark_jitter_max);
+extern int background_ship_2_level_10_spark_start_color_a SDATA(background_ship_2_level_10_spark_start_color_a);
+extern int background_ship_2_level_10_spark_start_color_b SDATA(background_ship_2_level_10_spark_start_color_b);
+extern int background_ship_2_level_10_spark_end_color_a SDATA(background_ship_2_level_10_spark_end_color_a);
 /* The last colour. The other versions have it at an address of their own that the tools cannot find. */
 #if defined(VERSION_PAL_V1)
 extern int orxon_ship_last_spark_color_gp SDATA(D_E1_L02_00161FAC);
 #elif defined(VERSION_JP)
 extern int orxon_ship_last_spark_color_gp SDATA(D_J_L02_001620AC);
 #else
-extern int orxon_ship_last_spark_color_gp SDATA(background_ship_2_level_10_second_spark_color_tween_end_gp);
+extern int orxon_ship_last_spark_color_gp SDATA(background_ship_2_level_10_spark_end_color_b);
 #endif
 
 /* As spawn_background_ship_2_joint_sparks, for the smaller ships on Orxon. */
@@ -2463,33 +2434,30 @@ void spawn_background_ship_2_level_10_joint_sparks(Moby *moby, void *from) {
         int color, end_color, ticks, second_ticks, third_ticks;
         Particle *flame;
         moby_point_position(moby, i, pos);
-        FastVecScale(velocity, moved, background_ship_2_level_10_first_spark_position_delta_scale_gp);
-        FastVecScale(end_velocity, moved, background_ship_2_level_10_second_spark_position_delta_scale_gp);
-        random_vector(random, 0.0f, background_ship_2_level_10_spark_random_offset_radius_scale_gp * g_frame_time);
+        FastVecScale(velocity, moved, background_ship_2_level_10_spark_start_velocity_scale);
+        FastVecScale(end_velocity, moved, background_ship_2_level_10_spark_end_velocity_scale);
+        random_vector(random, 0.0f, background_ship_2_level_10_spark_jitter_max * g_frame_time);
         FastVecAdd(end_velocity, end_velocity, random);
-        velocity[3] = random_float_between(background_ship_2_first_spark_fourth_component_range_start_gp,
-                                           background_ship_2_first_spark_fourth_component_range_end_gp) /
-                      1.5f;
-        end_velocity[3] = random_float_between(background_ship_2_second_spark_fourth_component_range_start_gp,
-                                               background_ship_2_second_spark_fourth_component_range_end_gp) /
-                          1.5f;
-        color =
-            FastTweenColor(background_ship_2_level_10_first_spark_color_tween_start_gp,
-                           background_ship_2_level_10_first_spark_color_tween_end_gp, random_float_between(0.0f, 1.0f));
-        end_color = FastTweenColor(background_ship_2_level_10_second_spark_color_tween_start_gp,
-                                   orxon_ship_last_spark_color_gp, random_float_between(0.0f, 1.0f));
-        ticks = truncate_float_to_s32_r(scale_by_frame_scale_sq(
-            (float)background_ship_2_spark_frame_count_random_span_gp * random_float_between(0.0f, 1.0f) + 1.0f));
-        second_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_2_spark_second_frame_count_base_gp *
-                                    (random_float_between(-background_ship_2_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_2_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
-        third_ticks = truncate_float_to_s32_r(
-            scale_by_frame_scale_sq((float)background_ship_2_spark_third_frame_count_base_gp *
-                                    (random_float_between(-background_ship_2_spark_frame_count_variation_fraction_gp,
-                                                          background_ship_2_spark_frame_count_variation_fraction_gp) +
-                                     1.0f)));
+        velocity[3] =
+            random_float_between(background_ship_2_spark_start_size_min_gp, background_ship_2_spark_start_size_max_gp) /
+            1.5f;
+        end_velocity[3] =
+            random_float_between(background_ship_2_spark_end_size_min_gp, background_ship_2_spark_end_size_max_gp) /
+            1.5f;
+        color = FastTweenColor(background_ship_2_level_10_spark_start_color_a,
+                               background_ship_2_level_10_spark_start_color_b, random_float_between(0.0f, 1.0f));
+        end_color = FastTweenColor(background_ship_2_level_10_spark_end_color_a, orxon_ship_last_spark_color_gp,
+                                   random_float_between(0.0f, 1.0f));
+        ticks = truncate_float_to_s32_r(
+            scale_frames((float)background_ship_2_spark_in_ticks_max * random_float_between(0.0f, 1.0f) + 1.0f));
+        second_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_2_spark_mid_ticks *
+            (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
+             1.0f)));
+        third_ticks = truncate_float_to_s32_r(scale_frames(
+            (float)background_ship_2_spark_out_ticks *
+            (random_float_between(-background_ship_2_spark_ticks_variation, background_ship_2_spark_ticks_variation) +
+             1.0f)));
         flame = PartType02Spawn(pos, velocity, end_velocity, color, end_color, ticks, second_ticks, third_ticks, -1);
         if (flame != 0) {
             flame->draw_range = truncate_float_to_s32_r(8.0f) + 96;
@@ -2528,8 +2496,8 @@ void white_flower_update(Moby *moby) {
 #define MOBY_CAMERA_MASK (COLL_BOTH_SIDES | COLL_SKIPS_GROUND | COLL_SKIPS_OPEN)
 
 /* Sets what the camera behind the hero does not go through (COLL_*). */
-void set_follow_camera_control_word(int value) {
-    Camera *camera = aridia_camera_moby;
+void set_follow_camera_collision_mask(int value) {
+    Camera *camera = aridia_current_camera;
     if (camera->id == CAMERA_ID_BEHIND_HERO) {
         FollowCameraState *state = (FollowCameraState *)camera->state_buf;
         state->collision.mask = value;
@@ -2538,7 +2506,7 @@ void set_follow_camera_control_word(int value) {
 
 /* Sets how that camera looks for walls between it and the hero. What is 0 stays off. */
 void set_nonzero_follow_camera_parameters(float step_growth, float steps, float probe_scale) {
-    Camera *camera = aridia_camera_moby;
+    Camera *camera = aridia_current_camera;
     if (camera->id == CAMERA_ID_BEHIND_HERO) {
         FollowCameraCollision *collision = &((FollowCameraState *)camera->state_buf)->collision;
         if (collision->step_growth != 0.0f) {
@@ -2556,7 +2524,7 @@ void set_nonzero_follow_camera_parameters(float step_growth, float steps, float 
 /* Sets the springs of the camera that is held at a pose: for its place, then for its view. */
 void pose_camera_set_springs(float pos_damping, float pos_stiffness, float pos_max_speed, float turn_damping,
                              float turn_stiffness, float turn_max_speed) {
-    Camera *camera = aridia_camera_moby;
+    Camera *camera = aridia_current_camera;
     PoseCameraState *state = (PoseCameraState *)camera->state_buf;
     PoseCameraTurn *turn = &state->turn;
     turn->stiffness = turn_stiffness;
@@ -2571,40 +2539,40 @@ void pose_camera_set_springs(float pos_damping, float pos_stiffness, float pos_m
 }
 
 #define TARGET_LOOK_NONE 10000.0f
-extern TargetLook camera_offset_effect_state_r __asm__("D_L02_00167680");
+extern TargetLook aridia_target_look_r __asm__("D_L02_00167680");
 extern void apply_camera_offset_effect(void);
 
 /* Sets up the search for Swingshot targets.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/gameplay_vendor_002ec308.c, FUN_L02_002fa6d8. */
 void initialize_camera_offset_effect_state(void) {
-    camera_offset_effect_state_r.camera = 0;
-    camera_offset_effect_state_r.target = 0;
-    camera_offset_effect_state_r.distance = TARGET_LOOK_NONE;
-    camera_offset_effect_state_r.strength = 0;
-    camera_offset_effect_state_r.apply = apply_camera_offset_effect;
+    aridia_target_look_r.camera = 0;
+    aridia_target_look_r.target = 0;
+    aridia_target_look_r.distance = TARGET_LOOK_NONE;
+    aridia_target_look_r.strength = 0;
+    aridia_target_look_r.apply = apply_camera_offset_effect;
 }
 
-extern float camera_offset_effect_strength;
+extern float target_look_strength;
 extern void follow_camera_set_look_height(int, float, float);
 extern void update_camera_offset_effect_state(void);
 
 /* Moves the camera of the hero while a target is near. */
 void apply_camera_offset_effect(void) {
-    if (camera_offset_effect_strength != 0.0f) {
-        follow_camera_set_look_height(1, camera_offset_effect_strength * 0.35f + 0.0f, 0.005f);
+    if (target_look_strength != 0.0f) {
+        follow_camera_set_look_height(1, target_look_strength * 0.35f + 0.0f, 0.005f);
         register_camera_update_callback(update_camera_offset_effect_state);
     }
 }
 
-extern TargetLook camera_offset_effect;
-extern float camera_offset_effect_step SDATA(camera_offset_effect_step);
+extern TargetLook aridia_target_look;
+extern float target_look_step SDATA(target_look_step);
 /* Starts the search of a frame over. With no target in the last one the camera goes back a bit. */
 void update_camera_offset_effect_state(void) {
-    TargetLook *look = &camera_offset_effect;
+    TargetLook *look = &aridia_target_look;
     look->distance = TARGET_LOOK_NONE;
     if (look->target == 0) {
-        float strength = look->strength - camera_offset_effect_step;
+        float strength = look->strength - target_look_step;
         look->strength = strength;
         if (strength < 0.0f) {
             look->strength = 0.0f;
@@ -2649,7 +2617,7 @@ void try_select_camera_offset_effect_moby(Moby *moby) {
                                 }
                                 angle = DEG(90) - FastArcSin(FastVecDot(camera, to_target) / distance);
                                 if (angle < DEG(36)) {
-                                    strength = look->strength + camera_offset_effect_step;
+                                    strength = look->strength + target_look_step;
                                     system->target_look.camera = camera;
                                     look->distance = distance;
                                     look->target = moby;
@@ -2705,7 +2673,7 @@ typedef struct MobyCameraInfo {
     f32 yaw; /* 0x40 for the modes that look one way */
     s32 group; /* 0x44 look at the first moby left of this group, below 0 for none */
     Moby *target; /* 0x48 */
-    f32 offset_scale; /* 0x4C */
+    f32 look_height; /* 0x4C how far above the hero it looks, 0: as before */
     s32 is_off; /* 0x50 something else turned it off in this frame */
 } MobyCameraInfo;
 
@@ -2772,7 +2740,7 @@ outside:
     return 0;
 }
 
-extern CameraFollow aridia_player_camera_follow;
+extern CameraFollow aridia_camera_follow;
 
 /* Does the camera look at most `max_side` degrees beside its target, and `max_up` above or below it? 0 is no limit. */
 int test_moby_camera_target_angle_limits(Camera *self, float max_side, float max_up) {
@@ -2781,7 +2749,7 @@ int test_moby_camera_target_angle_limits(Camera *self, float max_side, float max
     float target_flat[4];
     float view_flat[4];
     MobyCameraInfo *info;
-    CameraFollow *follow = &aridia_player_camera_follow;
+    CameraFollow *follow = &aridia_camera_follow;
     CameraSystem *system;
     float target_up;
     float view_up;
@@ -2844,6 +2812,7 @@ extern void follow_camera_set_look_height(int, float, float);
 extern void follow_camera_set_keep_orbit(int);
 extern void follow_camera_start_slide(void);
 extern void follow_camera_set_lateral_spring(float, float);
+#define follow_camera_set_up_spring follow_camera_set_lateral_spring /* see follow_camera.h */
 
 /* Turns the camera behind the hero to the moby that this camera is for, or one way, for as long as the hero is in its
    place.
@@ -2934,7 +2903,7 @@ void apply_moby_camera_control(Camera *self) {
         return;
     }
     if (info->mode == MOBY_CAMERA_LAST_WAY) {
-        view_yaw = fast_atan2(CAMERA_FORWARD_X(aridia_camera_moby), CAMERA_FORWARD_Y(aridia_camera_moby));
+        view_yaw = fast_atan2(CAMERA_FORWARD_X(aridia_current_camera), CAMERA_FORWARD_Y(aridia_current_camera));
         if (info->timer < 2)
             info->yaw = aridia_camera_descriptors[self->def_index].yaw;
         else if (absolute_float(g_controller_state.analog[0]) >= 0.3f ||
@@ -2947,7 +2916,7 @@ void apply_moby_camera_control(Camera *self) {
     }
     if (info->mode == MOBY_CAMERA_ONE_WAY) {
         yaw = aridia_camera_descriptors[self->def_index].yaw;
-        view_yaw = fast_atan2(CAMERA_FORWARD_X(aridia_camera_moby), CAMERA_FORWARD_Y(aridia_camera_moby));
+        view_yaw = fast_atan2(CAMERA_FORWARD_X(aridia_current_camera), CAMERA_FORWARD_Y(aridia_current_camera));
         if (FastDiffRots(yaw, view_yaw) > DEG(90))
             yaw = FastAddRots(yaw, DEG(180));
         info->yaw = yaw;
@@ -2988,7 +2957,7 @@ void apply_moby_camera_control(Camera *self) {
             info->timer = full;
         }
     } else if ((unsigned short)(info->mode - MOBY_CAMERA_UNTIL_INPUT) < 2) {
-        set_follow_camera_control_word(MOBY_CAMERA_MASK);
+        set_follow_camera_collision_mask(MOBY_CAMERA_MASK);
         set_nonzero_follow_camera_parameters(1.0f, 12.0f, 0.11f);
         if (g_controller_state.analog[0] != 0.0f || g_controller_state.analog[1] != 0.0f)
             info->timer = hold;
@@ -3044,25 +3013,25 @@ void apply_moby_camera_control(Camera *self) {
     }
     if (info->height != 0.0f)
         follow_camera_set_height(info->height, 0.003f);
-    if (info->offset_scale != 0.0f)
-        follow_camera_set_look_height(0, info->offset_scale, 0.005f);
+    if (info->look_height != 0.0f)
+        follow_camera_set_look_height(0, info->look_height, 0.005f);
     if (info->mode == MOBY_CAMERA_SLIDES) {
-        float yaw;
+        float stiffness;
         follow_camera_set_keep_orbit(0);
         follow_camera_no_pull_back();
         follow_camera_start_slide();
-        follow_camera_set_lateral_spring(0.01f, 0.2f);
+        follow_camera_set_up_spring(0.01f, 0.2f);
         if (info->timer >= scale_ticks(120))
-            yaw = 0.03f;
+            stiffness = 0.03f;
         else
-            yaw = ((float)info->timer / IntToFloat(scale_ticks(120))) * 0.02f + 0.01f;
-        follow_camera_set_lateral_spring(yaw, 0.2f);
+            stiffness = ((float)info->timer / IntToFloat(scale_ticks(120))) * 0.02f + 0.01f;
+        follow_camera_set_lateral_spring(stiffness, 0.2f);
     }
     if ((unsigned short)(info->mode - MOBY_CAMERA_ONE_WAY) < 2) {
         follow_camera_set_keep_orbit(0);
         follow_camera_no_pull_back();
         follow_camera_start_slide();
-        follow_camera_set_lateral_spring(0.02f, 0.2f);
+        follow_camera_set_up_spring(0.02f, 0.2f);
         follow_camera_set_distance(0, 5.84f, 0.003f);
         if (info->mode == MOBY_CAMERA_ONE_WAY) {
             float view_yaw;
@@ -3075,14 +3044,14 @@ void apply_moby_camera_control(Camera *self) {
                     follow_camera_set_distance(0, 8.0f, 0.003f);
             }
         }
-        set_follow_camera_control_word(MOBY_CAMERA_MASK);
+        set_follow_camera_collision_mask(MOBY_CAMERA_MASK);
     }
 }
 
 /* CameraType.check of these cameras. They only change the camera behind the hero and never take over from it. */
 int update_moby_camera_control(Camera *camera) {
     MobyCameraInfo *info = aridia_camera_descriptors[camera->def_index].info;
-    if (aridia_camera_moby->id == CAMERA_ID_BEHIND_HERO && info->timer >= 0)
+    if (aridia_current_camera->id == CAMERA_ID_BEHIND_HERO && info->timer >= 0)
         apply_moby_camera_control(camera);
     info->is_off = 0;
     return CAMERA_CHECK_RULE_DECIDES;

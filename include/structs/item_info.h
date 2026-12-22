@@ -18,7 +18,7 @@ typedef struct ItemInfo {
     s32 hands; /* 0x18 */
     u8 pad1C[28];
     u16 icon; /* 0x38: HUD_ICON_... */
-    s16 preview_class; /* 0x3A: class of the moby that shows it in the menu, -1 none */
+    s16 ammo_class; /* 0x3A: class of its ammo, -1 none */
     u8 pad3C[2];
     s16 max_gold; /* 0x3E: the most gold versions, as in ItemDef; not read here */
     s16 name_text; /* 0x40 */

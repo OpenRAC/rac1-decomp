@@ -22,6 +22,7 @@
 #include "structs/moby.h"
 #include "game/render/draw.h"
 #include "overlays/l06_blarg/hangar_door_and_gas_vents.h"
+#include "overlays/shared/frame_counts.h"
 #include "overlays/shared/gadgebot_containers_and_frog.h"
 #include "overlays/shared/help_message_removal.h"
 #include "overlays/shared/hero_update_ledge_grab.h"
@@ -87,11 +88,11 @@ extern u8 gSpecialItems[];
 extern int pad0_pressed;
 extern int queued_dialogue_id;
 extern char voice_pool[];
-extern Moby *level_mobys_q MACRO_ADDR;
+extern Moby *blarg_mobys MACRO_ADDR;
 extern float blarg_camera_pos[];
 extern unsigned char saved_mission_state[];
 extern s32 g_current_level_index MACRO_ADDR;
-extern int level_game_mode_q MACRO_ADDR;
+extern int blarg_game_mode MACRO_ADDR;
 extern int blarg_frame_count MACRO_ADDR;
 
 extern int truncate_float_to_s32(float);
@@ -283,7 +284,7 @@ extern char dual_mesh864_centers[][16];
 extern char dual_mesh864_normals[][16];
 
 /*
- * As draw_dual_texture_50_quad_mesh, for a mesh of 864 quads.
+ * As draw_dual_texture_58_quad_mesh, for a mesh of 864 quads.
  * Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
  * src/overlays/l06/gameplay/entities/002fd1a0.c, FUN_L06_002fd748.
  */
@@ -395,7 +396,7 @@ void frog_spawner_update(Moby *m) {
                     short *p = list;
                     void *pos = &m->pos;
                     do {
-                        if (frog_drop_at(&level_mobys_q[*(u16 *)p & 0x7FFF], pos)) {
+                        if (frog_drop_at(&blarg_mobys[*(u16 *)p & 0x7FFF], pos)) {
                             found = 1.0f;
                             break;
                         }
@@ -419,7 +420,7 @@ void hide_moby_group(int group) {
     short *p = blarg_moby_groups[group];
     if (p != 0) {
         do {
-            Moby *moby = &level_mobys_q[*p & 0x7FFF];
+            Moby *moby = &blarg_mobys[*p & 0x7FFF];
             if (moby->state < MOBY_GONE - 1) {
                 unsigned short flags = moby->flags;
                 moby->state = COMMANDO_IS_HIDDEN;
@@ -466,8 +467,8 @@ extern void containment_tube_break(Moby *tube, int burst);
 extern void draw_tube_glass(void);
 extern void draw_broken_tube_glass(void);
 
-extern int scripted_camera_sequence_active MACRO_ADDR;
-extern int scripted_camera_sequence_mode MACRO_ADDR;
+extern int blarg_letterbox_enabled MACRO_ADDR;
+extern int blarg_letterbox_bar_height MACRO_ADDR;
 extern float blarg_tube_scale SDATA(blarg_tube_scale);
 extern int blarg_tube_fade_ticks SDATA(blarg_tube_fade_ticks);
 extern float blarg_tube_camera_pitch_deg SDATA(blarg_tube_camera_pitch_deg);
@@ -490,7 +491,7 @@ void containment_tube_update(Moby *moby) {
             break;
         case TUBE_WAITS:
             /* A tube with a snapper waits for the sphere, an empty one does not. */
-            if ((vars->energy_sphere < 0 || level_mobys_q[vars->energy_sphere].command == 0) && vars->contents != -1) {
+            if ((vars->energy_sphere < 0 || blarg_mobys[vars->energy_sphere].command == 0) && vars->contents != -1) {
                 break;
             }
             if (vec_distance_xy(&moby->pos, VIA_BASE(hero_pos)) < 32.0f) {
@@ -504,8 +505,8 @@ void containment_tube_update(Moby *moby) {
         case TUBE_FADES:
             if (fast_dec_timer(&vars->timer)) {
                 moby->state = TUBE_IS_WATCHED;
-                scripted_camera_sequence_active = 1;
-                scripted_camera_sequence_mode = 18;
+                blarg_letterbox_enabled = 1;
+                blarg_letterbox_bar_height = 18;
                 {
                     int cuboid;
                     int base;
@@ -520,7 +521,7 @@ void containment_tube_update(Moby *moby) {
                 set_camera_position(pos);
                 set_camera_rotation(rot);
                 vars->camera_blend = 0.0f;
-                /* The hero stands with his face to the tube. */
+                /* The hero stands with their face to the tube. */
                 blarg_cuboids[vars->stand_cuboid].rot.f[2] =
                     fast_atan2(moby->pos.x - blarg_cuboids[vars->stand_cuboid].pos.f[0],
                                moby->pos.y - blarg_cuboids[vars->stand_cuboid].pos.f[1]);
@@ -538,9 +539,9 @@ void containment_tube_update(Moby *moby) {
             }
             if (vars->camera_blend >= 0.99999f) {
                 moby->state = TUBE_DONE;
-                HeroL06_TrySetMoveState(HERO_STATE_IDLE, 0);
+                l06_HeroEnterMoveState(HERO_STATE_IDLE, 0);
                 pose_camera_end(2);
-                scripted_camera_sequence_active = 0;
+                blarg_letterbox_enabled = 0;
             } else {
                 /* This wakes the snapper. */
                 if (vars->camera_blend >= 0.05f && vars->hero_cuboid >= 0) {
@@ -559,7 +560,7 @@ void containment_tube_update(Moby *moby) {
                  * The snapper has moved: it breaks the glass.
                  * BUG: an empty tube gets here too when the hero is near, and then reads the moby before the first one.
                  */
-                if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &level_mobys_q[vars->contents].pos) > 0.1f) {
+                if (vars->is_whole == 1 && vec_distance_xy(&moby->pos, &blarg_mobys[vars->contents].pos) > 0.1f) {
                     Moby_PlaySound(0, 0, (int)moby);
                     containment_tube_break(moby, 1);
                 }
@@ -579,7 +580,7 @@ void containment_tube_update(Moby *moby) {
                 qcopy(rot, VIA_BASE(hero_pos));
                 qcopy(hero_rot, VIA_BASE(hero_motion_rotation_for_local_pivot));
                 hero_rot[1] = tube_rot[1];
-                vec_scale_to_length(offset, VIA_BASE(g_hero), -2.0f); /* the first row of his matrix: where he looks */
+                vec_scale_to_length(offset, VIA_BASE(g_hero), -2.0f); /* the first row: where they look */
                 FastVecAdd(rot, rot, offset);
                 rot[2] += 0.85f;
                 lerp_vector(pos, pos, rot, vars->camera_blend);
@@ -631,7 +632,7 @@ void containment_tube_break(Moby *tube, int burst) {
     broken = CreateMoby(MOBY_CLASS_CONTAINMENT_TUBE_BROKEN);
     broken->draw_dist = 64;
     broken->visible = 1;
-    broken->spawn_frame = tube->spawn_frame;
+    broken->light = tube->light;
     broken->flags = tube->flags;
     qcopy(&broken->pos, &tube->pos);
     qcopy(&broken->rot, &tube->rot);
@@ -771,14 +772,15 @@ extern float warship_bob_height SDATA(warship_bob_height);
 #define WARSHIP_BOB_FRAMES 600
 
 struct WarshipPieceVars {
-    Vec4A vel; /* 0x00: w is the height it bobs around; while it drifts, above 1 the piece slows down */
+    Vec4A vel; /* 0x00: w is the height it bobs around; while it drifts, a w above 1 slows the piece down */
     Vec4A spin; /* 0x10 */
 };
 
 /* Moby.state of a warship piece. */
 enum { WARSHIP_PIECE_SETUP = 0, WARSHIP_PIECE_BOBS = 1, WARSHIP_PIECE_DRIFTS = 2 };
 
-/* A part of the Blarg warship seen from outside. They bob together, and drift apart once the shuttle has left. */
+/* A part of the Blarg warship seen from outside. They bob together while the hero can move, hold still in a scene and
+   drift apart once the shuttle has left. */
 void warship_piece_update(Moby *moby) {
     struct WarshipPieceVars *vars = (struct WarshipPieceVars *)moby->pvars;
     int state;
@@ -866,10 +868,10 @@ enum {
 
 extern char fred_dialogue_name[];
 extern float g_frame_scale_sq MACRO_ADDR;
-extern Camera *blarg_camera;
+extern Camera *blarg_current_camera;
 extern HelpState blarg_help_popup_state;
 extern unsigned char gCheats[] MACRO_ADDR;
-extern unsigned char race_gates_base[];
+extern unsigned char items_acquired_from_21[];
 extern int fred_place_state;
 
 /*
@@ -878,7 +880,7 @@ extern int fred_place_state;
  */
 void fred_update(Moby *moby) {
     struct FredVars *vars = (struct FredVars *)moby->pvars;
-    float rate, head_rate;
+    float rate, damping;
     int tracking;
     attach_shared_manipulator_to_matching_class_moby(moby);
     if (moby->visible != 0 && fast_vec_dist(&moby->pos, blarg_camera_pos) < 24.0f) {
@@ -888,7 +890,7 @@ void fred_update(Moby *moby) {
     switch (moby->state) {
         case FRED_SETUP:
             /* He is gone once the hero has the Grindboots (items_acquired). */
-            if (*(race_gates_base + 8) != 0)
+            if (*(items_acquired_from_21 + 8) != 0)
                 goto del;
             /*
              * The state of his place on the map: 0 until the hero has talked to him. A door that got one of the door
@@ -900,7 +902,7 @@ void fred_update(Moby *moby) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
                 vars->stands_back = 1;
-                iris_door_close(&level_mobys_q[vars->dock_door]);
+                iris_door_close(&blarg_mobys[vars->dock_door]);
             } else {
                 {
                     FredVec t;
@@ -911,7 +913,7 @@ void fred_update(Moby *moby) {
                 }
             }
             vars->start_delay = scale_ticks(45);
-            iris_door_close(&level_mobys_q[vars->rail_door]);
+            iris_door_close(&blarg_mobys[vars->rail_door]);
             vars->dialog.name = fred_dialogue_name;
             moby->state = FRED_WAITS;
             DialogRequest_Init(moby, &vars->dialog);
@@ -935,13 +937,13 @@ void fred_update(Moby *moby) {
                     set_hero_in_front_of_moby_after_scene(2.2f, moby);
                 }
             }
-            /* Lets out a hero who grinds here. He has no Grindboots yet, so it does not happen in play (assumed). */
+            /* Lets out a hero who grinds here. They have no Grindboots yet, so it does not happen in play (assumed). */
             if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-                iris_door_open(&level_mobys_q[vars->rail_door]);
+                iris_door_open(&blarg_mobys[vars->rail_door]);
             }
             break;
         case FRED_TALKS:
-            if (level_game_mode_q != GAME_MODE_CUTSCENE) {
+            if (blarg_game_mode != GAME_MODE_CUTSCENE) {
                 if (moby->next_seq != 0) {
                     MobyBlendAnimation(moby, 0, 0, scale_ticks(10));
                 }
@@ -951,7 +953,7 @@ void fred_update(Moby *moby) {
                  */
                 if (vars->dialog.last_step < FRED_STEP_SELLS_BOOTS) {
                     mission_set_done(moby->mission);
-                    iris_door_open(&level_mobys_q[vars->dock_door]);
+                    iris_door_open(&blarg_mobys[vars->dock_door]);
                     moby->state = FRED_WAITS;
                 }
                 if (vars->dialog.last_step == FRED_STEP_SELLS_BOOTS) {
@@ -966,7 +968,7 @@ void fred_update(Moby *moby) {
                         pose_camera_start(pos, rot, POSE_CAMERA_SNAP, 0, 0);
                     }
                     place_hero(&g_hero.motion.pos, &g_hero.motion.rot, HERO_STATE_STAND_STILL, 1);
-                    iris_door_close(&level_mobys_q[vars->dock_door]);
+                    iris_door_close(&blarg_mobys[vars->dock_door]);
                     moby->state = FRED_SHOWS_THE_WAY;
                     moby->visible = 0;
                     moby->flags |= MOBY_HIDDEN;
@@ -985,7 +987,7 @@ void fred_update(Moby *moby) {
                 ApproachWithVelocity(&vars->camera_blend, &vars->camera_blend_velocity, 1.0f, g_frame_time_sq * 0.1f,
                                      g_frame_time_sq * 0.1f, g_frame_time * 0.1f);
                 if (vars->camera_blend > 0.1f) {
-                    iris_door_open(&level_mobys_q[vars->rail_door]);
+                    iris_door_open(&blarg_mobys[vars->rail_door]);
                 }
                 lerp_vector(pos, camera_start_position, camera_end_position, vars->camera_blend);
                 rot[2] = FastAddRots(FastSubRots(camera_end_rotation[2], camera_start_rotation[2]) * vars->camera_blend,
@@ -994,7 +996,7 @@ void fred_update(Moby *moby) {
                                      camera_start_rotation[1]);
                 rot[0] = FastAddRots(FastSubRots(camera_end_rotation[0], camera_start_rotation[0]) * vars->camera_blend,
                                      camera_start_rotation[0]);
-                if (blarg_camera != 0 && blarg_camera->id != CAMERA_ID_POSE) {
+                if (blarg_current_camera != 0 && blarg_current_camera->id != CAMERA_ID_POSE) {
                     pose_camera_start(camera_start_position, camera_start_rotation, POSE_CAMERA_SNAP, 0, 0);
                 }
                 set_camera_position(pos);
@@ -1021,7 +1023,7 @@ void fred_update(Moby *moby) {
             break;
         case FRED_HIDDEN:
             if (g_hero.state.control_mode == HERO_MODE_GRIND) {
-                iris_door_open(&level_mobys_q[vars->dock_door]);
+                iris_door_open(&blarg_mobys[vars->dock_door]);
             del:
                 DeleteMoby(moby);
                 return;
@@ -1029,7 +1031,7 @@ void fred_update(Moby *moby) {
             break;
     }
     rate = 0.02f;
-    head_rate = 0.3f;
+    damping = 0.3f;
     tracking = 0;
     {
         FredVec target;
@@ -1051,9 +1053,8 @@ void fred_update(Moby *moby) {
             }
             if (fast_dec_timer(&vars->idle_look_timer)) {
                 float heading;
-                /* 3 to 5 seconds. scale_by_frame_scale_sq(x) is x at 60 frames a second, like scale_ticks. */
-                vars->idle_look_timer =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+                /* 3 to 5 seconds. scale_frames(x) is x at 60 frames a second, like scale_ticks. */
+                vars->idle_look_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 300.0f)));
                 heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
                 BuildSphericalOffset(vars->idle_target, 6.0f, heading, random_float_between(0.0f, 30.0f) * DEG_TO_RAD);
                 FastVecAdd(vars->idle_target, vars->idle_target, &moby->pos);
@@ -1061,7 +1062,7 @@ void fred_update(Moby *moby) {
             if (vars->look_at_hero_timer) {
                 qcopy(target, &g_hero.motion.body_center);
                 rate = 0.04f;
-                head_rate = 0.3f;
+                damping = 0.3f;
             } else {
                 qcopy(target, vars->idle_target);
             }
@@ -1089,22 +1090,22 @@ void fred_update(Moby *moby) {
     }
     if (gCheats[CHEAT_BIG_HEAD_NPCS])
         vars->head.scale = 2.75f;
-    update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
-    update_joint_turn(moby, &vars->body, 2, rate * g_frame_scale_sq, head_rate * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->head, 0, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
+    update_joint_turn(moby, &vars->body, 2, rate * g_frame_scale_sq, damping * g_frame_scale_sq);
 }
 
 /* ---- Escape countdown ---- */
 
 extern short dialogue_playback_phase NOT_SDA;
 extern LevelPath *blarg_paths[];
-extern float blarg_linked_sequence_camera_param_1 SDATA(blarg_linked_sequence_camera_param_1);
-extern float blarg_linked_sequence_camera_param_2 SDATA(blarg_linked_sequence_camera_param_2);
-extern float blarg_linked_sequence_camera_param_3 SDATA(blarg_linked_sequence_camera_param_3);
-extern float blarg_linked_sequence_camera_param_4 SDATA(blarg_linked_sequence_camera_param_4);
-extern float blarg_linked_sequence_camera_param_5 SDATA(blarg_linked_sequence_camera_param_5);
-extern float blarg_linked_sequence_camera_param_6 SDATA(blarg_linked_sequence_camera_param_6);
+extern float blarg_sequence_camera_pos_damping SDATA(blarg_sequence_camera_pos_damping);
+extern float blarg_sequence_camera_pos_stiffness SDATA(blarg_sequence_camera_pos_stiffness);
+extern float blarg_sequence_camera_pos_max_speed SDATA(blarg_sequence_camera_pos_max_speed);
+extern float blarg_sequence_camera_turn_damping SDATA(blarg_sequence_camera_turn_damping);
+extern float blarg_sequence_camera_turn_stiffness SDATA(blarg_sequence_camera_turn_stiffness);
+extern float blarg_sequence_camera_turn_max_speed SDATA(blarg_sequence_camera_turn_max_speed);
 extern float l06_linked_sequence_post_path_countdown_duration SDATA(l06_linked_sequence_post_path_countdown_duration);
-extern float linked_sequence_exit_ramp_progress MACRO_ADDR;
+extern float blarg_white_fade_level MACRO_ADDR;
 
 /* The moby that runs the escape from the warship. */
 struct CountdownVars {
@@ -1172,14 +1173,14 @@ void countdown_sequence_update(Moby *m) {
         case COUNTDOWN_WAITS_FOR_BUTTON:
             if (count_active_moby_group_members(vars->guard_group, -1) != 0)
                 return;
-            red_button_open_cover(&level_mobys_q[vars->red_button]);
-            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != BUTTON_SEQUENCE_RUNS)
+            red_button_open_cover(&blarg_mobys[vars->red_button]);
+            if (get_red_button_sequence_status(&blarg_mobys[vars->red_button]) != BUTTON_SEQUENCE_RUNS)
                 return;
             m->state = COUNTDOWN_BUTTON_SCENE;
             queue_moby_dialogue_line(m, COUNTDOWN_LINE_START);
             return;
         case COUNTDOWN_BUTTON_SCENE:
-            if (get_red_button_sequence_status(&level_mobys_q[vars->red_button]) != BUTTON_SEQUENCE_IS_OVER)
+            if (get_red_button_sequence_status(&blarg_mobys[vars->red_button]) != BUTTON_SEQUENCE_IS_OVER)
                 return;
             m->state = COUNTDOWN_SHOWS_THE_WAY;
             vars->path_index = 1;
@@ -1193,21 +1194,21 @@ void countdown_sequence_update(Moby *m) {
             gas_vents_turn_on(vars->vent_group);
             moby_group_wake(vars->snapper_group_1);
             moby_group_wake(vars->snapper_group_2);
-            split_door_open(&level_mobys_q[vars->split_door]);
+            split_door_open(&blarg_mobys[vars->split_door]);
             blarg_cuboids[vars->raised_cuboid].pos.f[2] = blarg_cuboids[vars->raised_cuboid].pos.f[2] + 10.0f;
             {
                 LevelPath *path = blarg_paths[vars->camera_path];
                 float r2;
                 qcopy(point_a, &path->points[1]);
                 qcopy(point_b, &path->points[0]);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = fast_atan2(point_b[0] - point_a[0], point_b[1] - point_a[1]);
                 r2 = vec_distance_xy(point_a, point_b);
                 rot[1] = -fast_atan2(r2, point_b[2] - point_a[2]);
                 pose_camera_start(point_a, rot, POSE_CAMERA_EASE, scale_ticks(300), 0);
-                pose_camera_set_springs(blarg_linked_sequence_camera_param_1, blarg_linked_sequence_camera_param_2,
-                                        blarg_linked_sequence_camera_param_3, blarg_linked_sequence_camera_param_4,
-                                        blarg_linked_sequence_camera_param_5, blarg_linked_sequence_camera_param_6);
+                pose_camera_set_springs(blarg_sequence_camera_pos_damping, blarg_sequence_camera_pos_stiffness,
+                                        blarg_sequence_camera_pos_max_speed, blarg_sequence_camera_turn_damping,
+                                        blarg_sequence_camera_turn_stiffness, blarg_sequence_camera_turn_max_speed);
                 set_camera_position(point_a);
                 set_camera_rotation(rot);
                 {
@@ -1228,20 +1229,19 @@ void countdown_sequence_update(Moby *m) {
             if (next == blarg_paths[vars->camera_path]->count - 1) {
                 m->state = COUNTDOWN_COUNTS;
                 queue_moby_dialogue_line(m, COUNTDOWN_LINE_RANDOM);
-                vars->timer =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(l06_linked_sequence_post_path_countdown_duration));
+                vars->timer = truncate_float_to_s32(scale_frames(l06_linked_sequence_post_path_countdown_duration));
                 pose_camera_end(2);
-                HeroL06_TrySetMoveState(HERO_STATE_IDLE, 1);
-                scripted_camera_sequence_active = 0;
+                l06_HeroEnterMoveState(HERO_STATE_IDLE, 1);
+                blarg_letterbox_enabled = 0;
                 return;
             }
             activate_listed_spark_emitters(vars->spark_group);
-            /* The camera flies backwards: it looks at the point that it passed 30 frames ago. */
+            /* The camera flies backwards: it looks at the point that it passed 29 frames ago. */
             behind = vars->path_index - 30;
             if (behind < 0)
                 behind = 0;
             qcopy(point_a, &blarg_paths[vars->camera_path]->points[behind]);
-            clear_u64_value(rot);
+            clear_vector(rot);
             rot[2] = fast_atan2(point_a[0] - point_b[0], point_a[1] - point_b[1]);
             r = vec_distance_xy(point_b, point_a);
             rot[1] = -fast_atan2(r, point_a[2] - point_b[2]);
@@ -1266,28 +1266,27 @@ void countdown_sequence_update(Moby *m) {
                 }
             }
             if (fast_dec_timer(&vars->shake_timer) != 0) {
-                allocate_voice_for_group_entry(0, 0, (int)g_hero.moby);
-                vars->shake_timer =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(480.0f, 600.0f)));
+                Moby_PlayLevelSound(0, 0, (int)g_hero.moby);
+                vars->shake_timer = truncate_float_to_s32(scale_frames(random_float_between(480.0f, 600.0f)));
                 l06_camera.shake[0].amplitude = 0.4f;
                 l06_camera.shake[0].frames = scale_ticks(60);
             }
-            if (level_game_mode_q == GAME_MODE_PLAY)
+            if (blarg_game_mode == GAME_MODE_PLAY)
                 AddDrawCallback(draw_pulsing_timer_display, m);
-            /* The shuttle puts the hero in this state when it leaves: he is aboard. */
+            /* The shuttle puts the hero in this state when it leaves: they are aboard. */
             if (g_hero.state.current == HERO_STATE_STAND_STILL) {
                 m->state = COUNTDOWN_ESCAPED;
                 return;
             }
-            if (level_game_mode_q != GAME_MODE_PLAY)
+            if (blarg_game_mode != GAME_MODE_PLAY)
                 return;
             if (fast_dec_timer(&vars->timer) == 0)
                 return;
             m->state = COUNTDOWN_TOO_LATE;
             vars->fade_delay = scale_ticks(15);
             vars->fade = 0.0f;
-            shuttle_set_too_late(&level_mobys_q[vars->shuttle]);
-            allocate_voice_for_group_entry(1, 0, (int)g_hero.moby);
+            shuttle_set_too_late(&blarg_mobys[vars->shuttle]);
+            Moby_PlayLevelSound(1, 0, (int)g_hero.moby);
             return;
         }
         case COUNTDOWN_TOO_LATE:
@@ -1297,13 +1296,13 @@ void countdown_sequence_update(Moby *m) {
                  * the countdown start over; the mission is not done yet.
                  */
                 count_hero_death();
-                linked_sequence_exit_ramp_progress = 0.0f;
+                blarg_white_fade_level = 0.0f;
                 return;
             }
             if (fast_dec_timer(&vars->fade_delay) == 0)
                 return;
             ApproachValue(&vars->fade, 1.0f, g_frame_time * 6.0f);
-            linked_sequence_exit_ramp_progress = vars->fade;
+            blarg_white_fade_level = vars->fade;
             return;
         default:
             return;
@@ -1441,11 +1440,11 @@ extern int gHelpDeskVoice MACRO_ADDR;
 extern void update_shuttle_route_selection_and_prompt(Moby *moby);
 extern void delete_warship_pieces(Moby *moby);
 extern int update_shuttle_path_ride(Moby *moby, int route);
-extern unsigned char menu_item_enabled_19[];
+extern unsigned char special_item_eudora_crank_2_done[];
 extern unsigned char gHaveMorphORay[];
 
 extern int blarg_shown_help_message MACRO_ADDR;
-extern int blarg_shuttle_at_warship MACRO_ADDR;
+extern int blarg_rotated_map_transform_enabled MACRO_ADDR;
 extern float shuttle_scale_at_warship SDATA(shuttle_scale_at_warship);
 extern float shuttle_scale SDATA(shuttle_scale);
 extern int shuttle_forced_return_requested_gp SDATA(shuttle_forced_return_requested_gp);
@@ -1485,16 +1484,16 @@ void ShuttleUpdate(Moby *moby) {
     }
     switch (moby->state) {
         case SHUTTLE_SETUP:
-            blarg_shuttle_at_warship = 0;
+            blarg_rotated_map_transform_enabled = 0;
             if (*(u8 *)(vars->warship_mission + (g_current_level_index << 4) + (int)saved_mission_state) ==
                 MISSION_STATE_DONE) {
                 delete_warship_pieces(moby);
             } else {
-                menu_item_enabled_19[5] = 0; /* gSpecialItems[36]: the infobot is at the dock */
+                special_item_eudora_crank_2_done[5] = 0; /* gSpecialItems[36]: the infobot is at the dock */
             }
             moby->update_dist = 255;
             moby->draw_dist = 128;
-            moby->spawn_frame = g_hero.moby->spawn_frame;
+            moby->light = g_hero.moby->light;
             moby->state = SHUTTLE_WAITS;
             if (moby->next_seq != 2) {
                 MobyBlendAnimation(moby, 2, 0, 0);
@@ -1520,7 +1519,7 @@ void ShuttleUpdate(Moby *moby) {
                 if (forced != 0 || ((pad0_pressed & PAD_TRIANGLE) &&
                                     blarg_shown_help_message == SHUTTLE_HELP_SELECTOR && vars->offered_route >= 0)) {
                     vars->leaves = 1;
-                    blarg_shuttle_at_warship = 0;
+                    blarg_rotated_map_transform_enabled = 0;
                     if (forced != 0) {
                         vars->offered_route = ROUTE_ESCAPE;
                         shuttle_forced_return_requested_gp = 0;
@@ -1568,7 +1567,7 @@ void ShuttleUpdate(Moby *moby) {
                     qcopy(&moby->pos, &CUBOID_AT(offset + base)->pos);
                     qcopy(&moby->rot, &CUBOID_AT(offset + base)->rot);
                     vars->stop = SHUTTLE_AT_SCIENTIST;
-                    blarg_shuttle_at_warship = 0;
+                    blarg_rotated_map_transform_enabled = 0;
                 } else if (vars->stop == SHUTTLE_AT_SCIENTIST &&
                            is_point_in_cuboid(&g_hero.motion.pos, vars->call_cuboid[1]) != 0) {
                     int offset = vars->stop_cuboid[0] << 7;
@@ -1576,7 +1575,7 @@ void ShuttleUpdate(Moby *moby) {
                     qcopy(&moby->pos, &CUBOID_AT(offset + base)->pos);
                     qcopy(&moby->rot, &CUBOID_AT(offset + base)->rot);
                     vars->stop = SHUTTLE_AT_DOCK;
-                    blarg_shuttle_at_warship = 0;
+                    blarg_rotated_map_transform_enabled = 0;
                 } else if (vars->stop != SHUTTLE_AT_WARSHIP &&
                            is_point_in_cuboid(&g_hero.motion.pos, vars->call_cuboid[2]) != 0) {
                     int base = (int)blarg_cuboids;
@@ -1584,7 +1583,7 @@ void ShuttleUpdate(Moby *moby) {
                     qcopy(&moby->pos, &CUBOID_AT(offset + base)->pos);
                     qcopy(&moby->rot, &CUBOID_AT(offset + base)->rot);
                     vars->stop = SHUTTLE_AT_WARSHIP;
-                    blarg_shuttle_at_warship = 1;
+                    blarg_rotated_map_transform_enabled = 1;
                     /* 33: the hero has been to the warship. A mission of the level looks at it. */
                     if (gSpecialItems[33] == 0) {
                         gSpecialItems[33] = 1;
@@ -1604,7 +1603,7 @@ void ShuttleUpdate(Moby *moby) {
                 route = vars->route;
                 qcopy(camera_pos, &blarg_paths[vars->camera_path[route]]->points[0]);
                 qcopy(pos, &blarg_paths[vars->look_path[route]]->points[0]);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = fast_atan2(pos[0] - camera_pos[0], pos[1] - camera_pos[1]);
                 rot[1] = -fast_atan2(vec_distance_xy(camera_pos, pos), pos[2] - camera_pos[2]);
                 pose_camera_start(camera_pos, rot, POSE_CAMERA_EASE, scale_ticks(300), 0);
@@ -1629,24 +1628,24 @@ void ShuttleUpdate(Moby *moby) {
                 euler_rotation_basis(&moby->rot_row0, &moby->rot);
                 moby->scale = moby->pclass->scale;
                 if (vars->stop == SHUTTLE_AT_WARSHIP) {
-                    blarg_shuttle_at_warship = 1;
+                    blarg_rotated_map_transform_enabled = 1;
                     if (gSpecialItems[33] == 0) {
                         gSpecialItems[33] = 1;
                     }
                 } else {
-                    blarg_shuttle_at_warship = 0;
+                    blarg_rotated_map_transform_enabled = 0;
                 }
                 qcopy(pos, &moby->pos);
                 vec_scale_to_length(camera_pos, &moby->rot_row0, -2.0f);
                 FastVecAdd(camera_pos, camera_pos, &moby->rot_row2);
                 FastVecAdd(pos, pos, camera_pos);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = FastAddRots(moby->rot.z, DEG(180));
                 place_hero(pos, rot, HERO_STATE_IDLE, 0);
                 if (vars->escapes != 0) {
-                    menu_item_enabled_19[5] = 1; /* gSpecialItems[36]: the infobot is at the dock */
+                    special_item_eudora_crank_2_done[5] = 1; /* gSpecialItems[36]: the infobot is at the dock */
                     /* This makes the infobot appear, which was hidden from the start. */
-                    infobot_appear(&level_mobys_q[vars->infobot]);
+                    infobot_appear(&blarg_mobys[vars->infobot]);
                     vars->escapes = 0;
                     moby->state = SHUTTLE_INFOBOT_WAITS;
                     if (moby->next_seq != 2) {
@@ -1657,8 +1656,8 @@ void ShuttleUpdate(Moby *moby) {
             }
             break;
         case SHUTTLE_INFOBOT_WAITS:
-            if (vec_distance_xy(&g_hero.motion.pos, &level_mobys_q[vars->infobot].pos) < 3.5f) {
-                Moby *infobot = &level_mobys_q[vars->infobot];
+            if (vec_distance_xy(&g_hero.motion.pos, &blarg_mobys[vars->infobot].pos) < 3.5f) {
+                Moby *infobot = &blarg_mobys[vars->infobot];
                 qcopy(pos, &infobot->pos);
                 qcopy(rot, &infobot->rot);
                 rot[2] = FastAddRots(rot[2], 3.14159f);
@@ -1690,7 +1689,7 @@ void ShuttleUpdate(Moby *moby) {
             }
             break;
         case SHUTTLE_AFTER_MOVIE:
-            if (level_game_mode_q != GAME_MODE_CUTSCENE) {
+            if (blarg_game_mode != GAME_MODE_CUTSCENE) {
                 if (gHaveMorphORay[9] != 0 /* item_available: the Hoverboard */) {
                     start_scene(SCENE_AFTER_MOVIE);
                     moby->state = SHUTTLE_AFTER_SCENE;
@@ -1703,14 +1702,14 @@ void ShuttleUpdate(Moby *moby) {
             }
             break;
         case SHUTTLE_AFTER_SCENE:
-            if (level_game_mode_q != GAME_MODE_CUTSCENE) {
+            if (blarg_game_mode != GAME_MODE_CUTSCENE) {
                 queue_planet_unlock_message(LEVEL_RILGAR);
                 memcard_Save(0, -1);
                 moby->state = SHUTTLE_WAITS;
             }
             break;
         case SHUTTLE_BEFORE_MOVIE:
-            if (level_game_mode_q != GAME_MODE_CUTSCENE) {
+            if (blarg_game_mode != GAME_MODE_CUTSCENE) {
                 PlayMovieEntryIfIdle(MOVIE_OF_INFOBOT);
                 moby->state = SHUTTLE_AFTER_MOVIE;
             }
@@ -1834,7 +1833,7 @@ int update_shuttle_path_ride(Moby *moby, int route) {
                                  ship_path->points[1].y - ship_path->points[0].y);
     }
     if (camera_index > 0 && look_index > 0) {
-        clear_u64_value(rotation);
+        clear_vector(rotation);
         angle =
             fast_atan2(look_path->points[look_index].x - position[0], look_path->points[look_index].y - position[1]);
         rotation[2] = FastAddRots(FastSubRots(fast_atan2(look_path->points[look_index + 1].x - position[0],
@@ -1867,7 +1866,7 @@ int update_shuttle_path_ride(Moby *moby, int route) {
         /* BUG: at point 0 this writes before the points. The first one has no mark, so it does not happen. */
         camera_path->points[camera_index - 1].w = -1.0f;
         if (marker < SHUTTLE_MARK_EXPLOSIONS && prev_marker < SHUTTLE_MARK_EXPLOSIONS) {
-            allocate_voice_for_group_entry(0, 0, moby);
+            Moby_PlayLevelSound(0, 0, moby);
             /*
              * BUG: with only prev_marker set this reads explosion_cuboid[-1], which is piece_group. The ride is too
              * slow to skip a point, so it does not happen.
@@ -1875,42 +1874,33 @@ int update_shuttle_path_ride(Moby *moby, int route) {
             place = &blarg_cuboids[vars->explosion_cuboid[marker]];
             spawn_shuttle_explosion_effect(6.0f, moby, &place->pos, place, 6);
         } else if (marker == SHUTTLE_MARK_WARSHIP_BREAKS || prev_marker == SHUTTLE_MARK_WARSHIP_BREAKS) {
-            allocate_voice_for_group_entry(1, 0, moby);
+            Moby_PlayLevelSound(1, 0, moby);
             break_apart_warship(moby);
         }
     }
     return vars->progress == 1.0f;
 }
 
-extern char scatter_explode_spark_colors_start[];
-extern char scatter_explode_spark_colors_end[];
-extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_a
-    SDATA(l06_shuttle_explosion_spark_velocity_scale_random_bound_a);
-extern float l06_shuttle_explosion_spark_velocity_scale_random_bound_b
-    SDATA(l06_shuttle_explosion_spark_velocity_scale_random_bound_b);
-extern float l06_shuttle_explosion_spark_velocity_w_random_bound_a
-    SDATA(l06_shuttle_explosion_spark_velocity_w_random_bound_a);
-extern float l06_shuttle_explosion_spark_velocity_w_random_bound_b
-    SDATA(l06_shuttle_explosion_spark_velocity_w_random_bound_b);
-extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_a
-    SDATA(l06_shuttle_explosion_spark_acceleration_scale_random_bound_a);
-extern float l06_shuttle_explosion_spark_acceleration_scale_random_bound_b
-    SDATA(l06_shuttle_explosion_spark_acceleration_scale_random_bound_b);
-extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_a
-    SDATA(l06_shuttle_explosion_spark_acceleration_w_random_bound_a);
-extern float l06_shuttle_explosion_spark_acceleration_w_random_bound_b
-    SDATA(l06_shuttle_explosion_spark_acceleration_w_random_bound_b);
-extern int l06_shuttle_explosion_spark_first_color_blend_a SDATA(l06_shuttle_explosion_spark_first_color_blend_a);
-extern int l06_shuttle_explosion_spark_first_color_blend_b SDATA(l06_shuttle_explosion_spark_first_color_blend_b);
-extern int l06_shuttle_explosion_spark_second_color_blend_a SDATA(l06_shuttle_explosion_spark_second_color_blend_a);
-extern int l06_shuttle_explosion_spark_second_color_blend_b SDATA(l06_shuttle_explosion_spark_second_color_blend_b);
-extern int l06_shuttle_explosion_spark_timing_random_min_frames
-    SDATA(l06_shuttle_explosion_spark_timing_random_min_frames);
-extern int l06_shuttle_explosion_spark_timing_base_a_frames SDATA(l06_shuttle_explosion_spark_timing_base_a_frames);
-extern int l06_shuttle_explosion_spark_timing_base_b_frames SDATA(l06_shuttle_explosion_spark_timing_base_b_frames);
-extern int scatter_explode_particles_per_piece SDATA(scatter_explode_particles_per_piece);
-extern int l06_shuttle_explosion_spark_table_index SDATA(l06_shuttle_explosion_spark_table_index);
-extern int l06_shuttle_explosion_spark_alternate_mode_flag SDATA(l06_shuttle_explosion_spark_alternate_mode_flag);
+extern char shuttle_explosion_spark_colors_start[];
+extern char shuttle_explosion_spark_colors_end[];
+extern float l06_shuttle_explosion_spark_start_speed_min SDATA(l06_shuttle_explosion_spark_start_speed_min);
+extern float l06_shuttle_explosion_spark_start_speed_max SDATA(l06_shuttle_explosion_spark_start_speed_max);
+extern float l06_shuttle_explosion_spark_start_size_min SDATA(l06_shuttle_explosion_spark_start_size_min);
+extern float l06_shuttle_explosion_spark_start_size_max SDATA(l06_shuttle_explosion_spark_start_size_max);
+extern float l06_shuttle_explosion_spark_end_speed_min SDATA(l06_shuttle_explosion_spark_end_speed_min);
+extern float l06_shuttle_explosion_spark_end_speed_max SDATA(l06_shuttle_explosion_spark_end_speed_max);
+extern float l06_shuttle_explosion_spark_end_size_min SDATA(l06_shuttle_explosion_spark_end_size_min);
+extern float l06_shuttle_explosion_spark_end_size_max SDATA(l06_shuttle_explosion_spark_end_size_max);
+extern int l06_shuttle_explosion_spark_start_color_a SDATA(l06_shuttle_explosion_spark_start_color_a);
+extern int l06_shuttle_explosion_spark_start_color_b SDATA(l06_shuttle_explosion_spark_start_color_b);
+extern int l06_shuttle_explosion_spark_end_color_a SDATA(l06_shuttle_explosion_spark_end_color_a);
+extern int l06_shuttle_explosion_spark_end_color_b SDATA(l06_shuttle_explosion_spark_end_color_b);
+extern int l06_shuttle_explosion_spark_in_ticks SDATA(l06_shuttle_explosion_spark_in_ticks);
+extern int l06_shuttle_explosion_spark_mid_ticks SDATA(l06_shuttle_explosion_spark_mid_ticks);
+extern int l06_shuttle_explosion_spark_out_ticks SDATA(l06_shuttle_explosion_spark_out_ticks);
+extern int shuttle_explosion_particles_per_piece SDATA(shuttle_explosion_particles_per_piece);
+extern int l06_shuttle_explosion_spark_texture SDATA(l06_shuttle_explosion_spark_texture);
+extern int shuttle_explosion_spark_adds SDATA(shuttle_explosion_spark_adds);
 
 /* Six colors, copied without a known alignment. */
 typedef struct {
@@ -1920,9 +1910,9 @@ typedef struct {
 /* An explosion: `count` fire particles at pos, and sparks that fly along dir. */
 void spawn_shuttle_explosion_effect(float size, Moby *moby, void *pos, void *dir, int count) {
     float spark_pos[4];
-    float gas_size_start[4];
+    float way[4];
     float velocity[4];
-    float accel[4];
+    float end_velocity[4];
     int start_colors[6];
     int end_colors[6];
     int i, c;
@@ -1935,8 +1925,8 @@ void spawn_shuttle_explosion_effect(float size, Moby *moby, void *pos, void *dir
     float t1, t2;
 
     spawn_small_explosion(moby, pos, -1, 2.0f, 13.0f);
-    *(SixColors *)start_colors = *(SixColors *)scatter_explode_spark_colors_start;
-    *(SixColors *)end_colors = *(SixColors *)scatter_explode_spark_colors_end;
+    *(SixColors *)start_colors = *(SixColors *)shuttle_explosion_spark_colors_start;
+    *(SixColors *)end_colors = *(SixColors *)shuttle_explosion_spark_colors_end;
 
     for (c = 0; c < count; c++) {
         start_color = start_colors + random_integer_below(6);
@@ -1948,73 +1938,67 @@ void spawn_shuttle_explosion_effect(float size, Moby *moby, void *pos, void *dir
     }
 
     {
-        for (i = 0; i < count * scatter_explode_particles_per_piece; i++) {
+        for (i = 0; i < count * shuttle_explosion_particles_per_piece; i++) {
             random_vector(spark_pos, 0.0f, 1.0f);
             FastVecAdd(spark_pos, spark_pos, pos);
-            random_vector(gas_size_start, 0.0f, 0.9f);
-            FastVecAdd(gas_size_start, gas_size_start, dir);
-            FastVecScale(velocity, gas_size_start,
-                         random_float_between(l06_shuttle_explosion_spark_velocity_scale_random_bound_a,
-                                              l06_shuttle_explosion_spark_velocity_scale_random_bound_b) *
+            random_vector(way, 0.0f, 0.9f);
+            FastVecAdd(way, way, dir);
+            FastVecScale(velocity, way,
+                         random_float_between(l06_shuttle_explosion_spark_start_speed_min,
+                                              l06_shuttle_explosion_spark_start_speed_max) *
                              g_frame_time);
-            random_vector(gas_size_start, 0.0f, 0.9f);
-            FastVecAdd(gas_size_start, gas_size_start, dir);
-            FastVecScale(accel, gas_size_start,
-                         random_float_between(l06_shuttle_explosion_spark_acceleration_scale_random_bound_a,
-                                              l06_shuttle_explosion_spark_acceleration_scale_random_bound_b) *
+            random_vector(way, 0.0f, 0.9f);
+            FastVecAdd(way, way, dir);
+            FastVecScale(end_velocity, way,
+                         random_float_between(l06_shuttle_explosion_spark_end_speed_min,
+                                              l06_shuttle_explosion_spark_end_speed_max) *
                              g_frame_time);
-            t1 = random_float_between(l06_shuttle_explosion_spark_velocity_w_random_bound_a,
-                                      l06_shuttle_explosion_spark_velocity_w_random_bound_b) *
+            t1 = random_float_between(l06_shuttle_explosion_spark_start_size_min,
+                                      l06_shuttle_explosion_spark_start_size_max) *
                  size;
             /* w is the size of the particle at its start and its end; the ticks are to fade in, stay and fade out. */
             velocity[3] = t1;
-            t2 = random_float_between(l06_shuttle_explosion_spark_acceleration_w_random_bound_a,
-                                      l06_shuttle_explosion_spark_acceleration_w_random_bound_b) *
+            t2 = random_float_between(l06_shuttle_explosion_spark_end_size_min,
+                                      l06_shuttle_explosion_spark_end_size_max) *
                  size;
-            accel[3] = t2;
+            end_velocity[3] = t2;
             q3 = random_float_between(0.0f, 1.0f);
-            first_color = FastTweenColor(l06_shuttle_explosion_spark_first_color_blend_a,
-                                         l06_shuttle_explosion_spark_first_color_blend_b, q3);
+            first_color = FastTweenColor(l06_shuttle_explosion_spark_start_color_a,
+                                         l06_shuttle_explosion_spark_start_color_b, q3);
             q5 = random_float_between(0.0f, 1.0f);
-            second_color = FastTweenColor(l06_shuttle_explosion_spark_second_color_blend_a,
-                                          l06_shuttle_explosion_spark_second_color_blend_b, q5);
-            q7 = random_float_between((float)l06_shuttle_explosion_spark_timing_random_min_frames,
-                                      (float)(l06_shuttle_explosion_spark_timing_random_min_frames * 2));
-            in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q7));
-            q8 = random_float_between((float)l06_shuttle_explosion_spark_timing_base_a_frames,
-                                      (float)l06_shuttle_explosion_spark_timing_base_a_frames * 1.2f);
-            mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q8));
-            q3 = random_float_between((float)l06_shuttle_explosion_spark_timing_base_b_frames * 0.8f,
-                                      (float)l06_shuttle_explosion_spark_timing_base_b_frames);
-            out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(q3));
-            PartType02Spawn(spark_pos, velocity, accel, first_color, second_color, in_ticks, mid_ticks, out_ticks,
-                            l06_shuttle_explosion_spark_table_index +
-                                (l06_shuttle_explosion_spark_alternate_mode_flag << 16));
+            second_color =
+                FastTweenColor(l06_shuttle_explosion_spark_end_color_a, l06_shuttle_explosion_spark_end_color_b, q5);
+            q7 = random_float_between((float)l06_shuttle_explosion_spark_in_ticks,
+                                      (float)(l06_shuttle_explosion_spark_in_ticks * 2));
+            in_ticks = truncate_float_to_s32(scale_frames(q7));
+            q8 = random_float_between((float)l06_shuttle_explosion_spark_mid_ticks,
+                                      (float)l06_shuttle_explosion_spark_mid_ticks * 1.2f);
+            mid_ticks = truncate_float_to_s32(scale_frames(q8));
+            q3 = random_float_between((float)l06_shuttle_explosion_spark_out_ticks * 0.8f,
+                                      (float)l06_shuttle_explosion_spark_out_ticks);
+            out_ticks = truncate_float_to_s32(scale_frames(q3));
+            PartType02Spawn(spark_pos, velocity, end_velocity, first_color, second_color, in_ticks, mid_ticks,
+                            out_ticks, l06_shuttle_explosion_spark_texture + (shuttle_explosion_spark_adds << 16));
         }
     }
 }
 
-extern float shuttle_breakup_particle_max_speed_gp SDATA(shuttle_breakup_particle_max_speed_gp);
-extern int shuttle_breakup_particle_timing_random_span_frames_gp
-    SDATA(shuttle_breakup_particle_timing_random_span_frames_gp);
-extern int shuttle_breakup_particle_timing_base_a_frames_gp SDATA(shuttle_breakup_particle_timing_base_a_frames_gp);
-extern int shuttle_breakup_particle_timing_base_b_frames_gp SDATA(shuttle_breakup_particle_timing_base_b_frames_gp);
-extern float shuttle_breakup_particle_timing_variation_fraction_gp
-    SDATA(shuttle_breakup_particle_timing_variation_fraction_gp);
-extern float shuttle_breakup_particle_velocity_w_random_bound_a_gp
-    SDATA(shuttle_breakup_particle_velocity_w_random_bound_a_gp);
-extern float shuttle_breakup_particle_velocity_w_random_bound_b_gp
-    SDATA(shuttle_breakup_particle_velocity_w_random_bound_b_gp);
-extern float shuttle_breakup_particle_acceleration_w_random_bound_a_gp
-    SDATA(shuttle_breakup_particle_acceleration_w_random_bound_a_gp);
-extern float shuttle_breakup_particle_acceleration_w_random_bound_b_gp
-    SDATA(shuttle_breakup_particle_acceleration_w_random_bound_b_gp);
-extern int shuttle_breakup_particle_first_color_blend_a_gp SDATA(shuttle_breakup_particle_first_color_blend_a_gp);
-extern int shuttle_breakup_particle_first_color_blend_b_gp SDATA(shuttle_breakup_particle_first_color_blend_b_gp);
-extern int shuttle_breakup_particle_second_color_blend_a_gp SDATA(shuttle_breakup_particle_second_color_blend_a_gp);
-extern int shuttle_breakup_particle_second_color_blend_b_gp SDATA(shuttle_breakup_particle_second_color_blend_b_gp);
-extern int shuttle_breakup_particles_per_piece_gp SDATA(shuttle_breakup_particles_per_piece_gp);
-extern int shuttle_breakup_particle_table_index_and_flags_gp SDATA(shuttle_breakup_particle_table_index_and_flags_gp);
+extern float warship_breakup_particle_max_speed SDATA(warship_breakup_particle_max_speed);
+extern int warship_breakup_particle_in_ticks SDATA(warship_breakup_particle_in_ticks);
+extern int warship_breakup_particle_mid_ticks SDATA(warship_breakup_particle_mid_ticks);
+extern int warship_breakup_particle_out_ticks SDATA(warship_breakup_particle_out_ticks);
+extern float warship_breakup_particle_timing_variation_fraction
+    SDATA(warship_breakup_particle_timing_variation_fraction);
+extern float warship_breakup_particle_start_size_min SDATA(warship_breakup_particle_start_size_min);
+extern float warship_breakup_particle_start_size_max SDATA(warship_breakup_particle_start_size_max);
+extern float warship_breakup_particle_end_size_min SDATA(warship_breakup_particle_end_size_min);
+extern float warship_breakup_particle_end_size_max SDATA(warship_breakup_particle_end_size_max);
+extern int warship_breakup_particle_start_color_a SDATA(warship_breakup_particle_start_color_a);
+extern int warship_breakup_particle_start_color_b SDATA(warship_breakup_particle_start_color_b);
+extern int warship_breakup_particle_end_color_a SDATA(warship_breakup_particle_end_color_a);
+extern int warship_breakup_particle_end_color_b SDATA(warship_breakup_particle_end_color_b);
+extern int warship_breakup_particles_per_piece SDATA(warship_breakup_particles_per_piece);
+extern int warship_breakup_particle_texture SDATA(warship_breakup_particle_texture);
 
 extern void spawn_shuttle_explosion_effect(float, Moby *, void *, void *, int);
 
@@ -2032,7 +2016,7 @@ void break_apart_warship(Moby *moby) {
     float spin[4];
     float pos[4];
     float vel[4];
-    float accel[4];
+    float end_vel[4];
     Moby *piece;
     short *list;
     short count;
@@ -2049,18 +2033,18 @@ void break_apart_warship(Moby *moby) {
                                         l06_shuttle_projected_sprite_start_color,
                                         l06_shuttle_projected_sprite_end_color);
     largest = 0.0f;
-    clear_u64_value(middle);
+    clear_vector(middle);
     list = blarg_moby_groups[vars->piece_group];
     count = 0;
     do {
         id = *list & 0x7FFF;
         random_vector(push, 1.0f, 2.0f);
-        spawn_shuttle_explosion_effect(30.0f, moby, &level_mobys_q[id].pos, push, 1);
-        FastVecAdd(middle, middle, &level_mobys_q[id].pos);
+        spawn_shuttle_explosion_effect(30.0f, moby, &blarg_mobys[id].pos, push, 1);
+        FastVecAdd(middle, middle, &blarg_mobys[id].pos);
         count++;
         /* KEPT: whole-number sums for these addresses, for the order of the addition. */
-        if (largest < ((Moby *)((id << 8) + (int)level_mobys_q))->bsphere.w) {
-            largest = ((Moby *)((id << 8) + (int)level_mobys_q))->bsphere.w;
+        if (largest < ((Moby *)((id << 8) + (int)blarg_mobys))->bsphere.w) {
+            largest = ((Moby *)((id << 8) + (int)blarg_mobys))->bsphere.w;
         }
     } while (*list++ >= 0);
     FastVecScale(middle, middle, 1.0f / IntToFloat(count));
@@ -2068,51 +2052,50 @@ void break_apart_warship(Moby *moby) {
     do {
         float speed;
         id = *list & 0x7FFF;
-        FastVecSub(push, &level_mobys_q[id].pos, middle);
-        piece = (Moby *)((id << 8) + (int)level_mobys_q);
+        FastVecSub(push, &blarg_mobys[id].pos, middle);
+        piece = (Moby *)((id << 8) + (int)blarg_mobys);
         /* 30 units a second for the largest piece, up to twice that for small ones. */
         speed = g_frame_time * 30.0f;
         vec_scale_to_length(push, push, -((piece->bsphere.w - largest) / largest) * speed + speed);
         push[3] = 6.0f; /* above 1: it slows down */
         random_vector(spin, g_frame_time * DEG(15), g_frame_time * DEG(5));
-        warship_piece_start_drift(&level_mobys_q[id], push, spin);
-        for (i = 0; i < shuttle_breakup_particles_per_piece_gp; i++) {
-            piece = (Moby *)((id << 8) + (int)level_mobys_q);
+        warship_piece_start_drift(&blarg_mobys[id], push, spin);
+        for (i = 0; i < warship_breakup_particles_per_piece; i++) {
+            piece = (Moby *)((id << 8) + (int)blarg_mobys);
             random_vector(pos, 0.0f, piece->bsphere.w * (0.5f / 1024.0f));
-            FastVecAdd(pos, pos, &level_mobys_q[id].pos);
-            random_vector(vel, 0.0f, shuttle_breakup_particle_max_speed_gp * g_frame_time);
-            clear_u64_value(accel);
-            vel[3] = random_float_between(shuttle_breakup_particle_velocity_w_random_bound_a_gp,
-                                          shuttle_breakup_particle_velocity_w_random_bound_b_gp);
-            accel[3] = random_float_between(shuttle_breakup_particle_acceleration_w_random_bound_a_gp,
-                                            shuttle_breakup_particle_acceleration_w_random_bound_b_gp);
+            FastVecAdd(pos, pos, &blarg_mobys[id].pos);
+            random_vector(vel, 0.0f, warship_breakup_particle_max_speed * g_frame_time);
+            clear_vector(end_vel);
+            vel[3] =
+                random_float_between(warship_breakup_particle_start_size_min, warship_breakup_particle_start_size_max);
+            end_vel[3] =
+                random_float_between(warship_breakup_particle_end_size_min, warship_breakup_particle_end_size_max);
             particle = PartType02Spawn(
-                pos, vel, accel,
-                FastTweenColor(shuttle_breakup_particle_first_color_blend_a_gp,
-                               shuttle_breakup_particle_first_color_blend_b_gp, random_float_between(0.0f, 1.0f)),
-                FastTweenColor(shuttle_breakup_particle_second_color_blend_a_gp,
-                               shuttle_breakup_particle_second_color_blend_b_gp, random_float_between(0.0f, 1.0f)),
-                truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)shuttle_breakup_particle_timing_random_span_frames_gp * random_float_between(0.0f, 1.0f) +
-                    1.0f)),
-                truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)shuttle_breakup_particle_timing_base_a_frames_gp *
-                    (random_float_between(-shuttle_breakup_particle_timing_variation_fraction_gp,
-                                          shuttle_breakup_particle_timing_variation_fraction_gp) +
-                     1.0f))),
-                truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)shuttle_breakup_particle_timing_base_b_frames_gp *
-                    (random_float_between(-shuttle_breakup_particle_timing_variation_fraction_gp,
-                                          shuttle_breakup_particle_timing_variation_fraction_gp) +
-                     1.0f))),
-                shuttle_breakup_particle_table_index_and_flags_gp);
+                pos, vel, end_vel,
+                FastTweenColor(warship_breakup_particle_start_color_a, warship_breakup_particle_start_color_b,
+                               random_float_between(0.0f, 1.0f)),
+                FastTweenColor(warship_breakup_particle_end_color_a, warship_breakup_particle_end_color_b,
+                               random_float_between(0.0f, 1.0f)),
+                truncate_float_to_s32(
+                    scale_frames((float)warship_breakup_particle_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f)),
+                truncate_float_to_s32(
+                    scale_frames((float)warship_breakup_particle_mid_ticks *
+                                 (random_float_between(-warship_breakup_particle_timing_variation_fraction,
+                                                       warship_breakup_particle_timing_variation_fraction) +
+                                  1.0f))),
+                truncate_float_to_s32(
+                    scale_frames((float)warship_breakup_particle_out_ticks *
+                                 (random_float_between(-warship_breakup_particle_timing_variation_fraction,
+                                                       warship_breakup_particle_timing_variation_fraction) +
+                                  1.0f))),
+                warship_breakup_particle_texture);
             if (particle != 0) {
                 particle->draw_range = truncate_float_to_s32(4.0f) - 32;
             }
         }
     } while (*list++ >= 0);
     /* Of the last piece. What reads it is not known. */
-    ((Moby *)((id << 8) + (int)level_mobys_q))->command = 30;
+    ((Moby *)((id << 8) + (int)blarg_mobys))->command = 30;
 }
 
 /* Deletes the warship pieces, when the warship is already gone. */
@@ -2120,7 +2103,7 @@ void delete_warship_pieces(Moby *moby) {
     struct ShuttleVars *vars = (struct ShuttleVars *)moby->pvars;
     short *p = blarg_moby_groups[vars->piece_group];
     do {
-        DeleteMoby(&level_mobys_q[*p & 0x7FFF]);
+        DeleteMoby(&blarg_mobys[*p & 0x7FFF]);
     } while (*p++ >= 0);
 }
 
@@ -2159,12 +2142,12 @@ enum {
     RED_BUTTON_DONE = 7
 };
 
-extern float red_button_camera_param_1 SDATA(red_button_camera_param_1);
-extern float red_button_camera_param_2 SDATA(red_button_camera_param_2);
-extern float red_button_camera_param_3 SDATA(red_button_camera_param_3);
-extern float red_button_camera_param_4 SDATA(red_button_camera_param_4);
-extern float red_button_camera_param_5 SDATA(red_button_camera_param_5);
-extern float red_button_camera_param_6 SDATA(red_button_camera_param_6);
+extern float red_button_camera_pos_damping SDATA(red_button_camera_pos_damping);
+extern float red_button_camera_pos_stiffness SDATA(red_button_camera_pos_stiffness);
+extern float red_button_camera_pos_max_speed SDATA(red_button_camera_pos_max_speed);
+extern float red_button_camera_turn_damping SDATA(red_button_camera_turn_damping);
+extern float red_button_camera_turn_stiffness SDATA(red_button_camera_turn_stiffness);
+extern float red_button_camera_turn_max_speed SDATA(red_button_camera_turn_max_speed);
 
 /*
  * The red button of the warship. Its cover opens once the guards are dead; a press shows the ship from outside with a
@@ -2198,14 +2181,14 @@ void red_button_update(Moby *m) {
                                  g_frame_time);
             turn = vars->time_velocity * DEG(45);
             m->rot.x = FastAddRots(m->rot.x, turn);
-            level_mobys_q[vars->cover_1].rot.x = FastSubRots(level_mobys_q[vars->cover_1].rot.x, turn);
-            level_mobys_q[vars->cover_2].rot.x = FastSubRots(level_mobys_q[vars->cover_2].rot.x, turn);
-            moby_build_matrix(&level_mobys_q[vars->cover_1]);
-            moby_build_matrix(&level_mobys_q[vars->cover_2]);
+            blarg_mobys[vars->cover_1].rot.x = FastSubRots(blarg_mobys[vars->cover_1].rot.x, turn);
+            blarg_mobys[vars->cover_2].rot.x = FastSubRots(blarg_mobys[vars->cover_2].rot.x, turn);
+            moby_build_matrix(&blarg_mobys[vars->cover_1]);
+            moby_build_matrix(&blarg_mobys[vars->cover_2]);
             if (1.0f <= vars->time) {
                 m->state = RED_BUTTON_WAITS;
                 Moby_PlaySound(1, 0, m);
-                menu_item_enabled_19[3] = 1; /* gSpecialItems[34]: the button can be pressed */
+                special_item_eudora_crank_2_done[3] = 1; /* gSpecialItems[34]: the button can be pressed */
             }
             break;
         }
@@ -2229,12 +2212,12 @@ void red_button_update(Moby *m) {
                 vars->time_velocity = 0.0f;
                 FadeToBlack(scale_ticks(15));
                 pose_camera_start(&view_a, &view_b, POSE_CAMERA_EASE, scale_ticks(300), 0);
-                pose_camera_set_springs(red_button_camera_param_1, red_button_camera_param_2, red_button_camera_param_3,
-                                        red_button_camera_param_4, red_button_camera_param_5,
-                                        red_button_camera_param_6);
+                pose_camera_set_springs(red_button_camera_pos_damping, red_button_camera_pos_stiffness,
+                                        red_button_camera_pos_max_speed, red_button_camera_turn_damping,
+                                        red_button_camera_turn_stiffness, red_button_camera_turn_max_speed);
                 set_camera_position(&view_a);
                 set_camera_rotation(&view_b);
-                scripted_camera_sequence_active = 1;
+                blarg_letterbox_enabled = 1;
             }
             if (vars->timer < scale_ticks(10)) {
                 sweep = IntToFloat(vars->timer);
@@ -2269,7 +2252,7 @@ void red_button_update(Moby *m) {
             for (i = RED_BUTTON_EXPLOSIONS - 1; i >= 0; i--, cuboid++) {
                 if (sweep < blarg_cuboids[*cuboid].rot.f[2] && blarg_cuboids[*cuboid].rot.f[2] < sweep_end) {
                     emit_red_button_particle_burst((int)m, &blarg_cuboids[*cuboid].pos);
-                    allocate_voice_for_group_entry(0, 0, m);
+                    Moby_PlayLevelSound(0, 0, m);
                 }
             }
             if (1.075f <= vars->time) {
@@ -2281,13 +2264,13 @@ void red_button_update(Moby *m) {
                 qcopy(&hero_view, &blarg_cuboids[vars->hero_cuboid].pos);
                 hero_view.z = hero_view.z + 1.0f;
                 hero_view.y = hero_view.y - 2.5f;
-                clear_u64_value(&view_b);
+                clear_vector(&view_b);
                 view_b.y = -DEG(15);
                 view_b.z = g_hero.motion.rot.f[2];
                 pose_camera_start(&hero_view, &view_b, POSE_CAMERA_EASE, scale_ticks(300), 0);
                 l06_camera.shake[0].amplitude = 0.3f;
                 l06_camera.shake[0].frames = scale_ticks(45);
-                allocate_voice_for_group_entry(0, 0, m);
+                Moby_PlayLevelSound(0, 0, m);
             }
             break;
         case RED_BUTTON_HOLDS:
@@ -2297,7 +2280,7 @@ void red_button_update(Moby *m) {
             qcopy(&view_b, &blarg_cuboids[vars->hero_cuboid].pos);
             view_b.z = view_b.z + 1.0f;
             view_b.y = view_b.y - 2.5f;
-            clear_u64_value(&view_a);
+            clear_vector(&view_a);
             view_a.y = -DEG(15);
             view_a.z = g_hero.motion.rot.f[2];
             set_camera_position(&view_b);
@@ -2308,7 +2291,7 @@ void red_button_update(Moby *m) {
                 place_hero(&blarg_cuboids[vars->hero_cuboid].pos, &blarg_cuboids[vars->hero_cuboid].rot,
                            HERO_STATE_IDLE, 0);
                 pose_camera_end(3);
-                set_moby_state_two(&level_mobys_q[vars->shuttle]); /* SHUTTLE_ARMED */
+                set_moby_state_two(&blarg_mobys[vars->shuttle]); /* SHUTTLE_ARMED */
             }
             break;
     }
@@ -2338,7 +2321,7 @@ s32 get_red_button_sequence_status(const Moby *button) {
     return BUTTON_SEQUENCE_WAITS;
 }
 
-extern IntVec6 l06_red_button_particle_second_color_palette;
+extern IntVec6 red_button_burst_colors_end;
 extern IntVec6 red_button_burst_colors_start;
 extern int red_button_particle_emission_count_gp SDATA(red_button_particle_emission_count_gp);
 extern float red_button_burst_scale SDATA(red_button_burst_scale);
@@ -2349,7 +2332,7 @@ void emit_red_button_particle_burst(int unused, void *pos) {
     IntVec6 start_colors;
     IntVec6 end_colors;
     int i = 0;
-    clear_u64_value(dir);
+    clear_vector(dir);
     if (red_button_particle_emission_count_gp > 0) {
         do {
             float speed;
@@ -2360,7 +2343,7 @@ void emit_red_button_particle_burst(int unused, void *pos) {
             i++;
             speed = random_float_between(8.0f, 10.0f);
             start_colors = red_button_burst_colors_start;
-            end_colors = l06_red_button_particle_second_color_palette;
+            end_colors = red_button_burst_colors_end;
             speed = speed * g_frame_time;
             start_color = start_colors.v + random_integer_below(6);
             end_color = end_colors.v + random_integer_below(6);
@@ -2376,27 +2359,27 @@ void emit_red_button_particle_burst(int unused, void *pos) {
 /* ---- Electric fence ---- */
 
 extern void spawn_fading_glow_particle(void *, void *, int, float, int, int, int);
-extern int vector_stream_fade_ticks MACRO_ADDR;
-extern int vector_stream_regen_ticks MACRO_ADDR;
-extern float vector_stream_uv_scroll SDATA(vector_stream_uv_scroll);
-extern float vector_stream_matrix_scale SDATA(vector_stream_matrix_scale);
-extern float vector_stream_phase_rate_gp SDATA(vector_stream_phase_rate_gp);
-extern float vector_stream_increment_random_scale_bound_gp SDATA(vector_stream_increment_random_scale_bound_gp);
-extern float vector_stream_x_extent_gp SDATA(vector_stream_x_extent_gp);
-extern float vector_stream_moby_scale_multiplier_gp SDATA(vector_stream_moby_scale_multiplier_gp);
-extern int vector_stream_burst_color_blend_a_gp SDATA(vector_stream_burst_color_blend_a_gp);
-extern int vector_stream_burst_color_blend_b_gp SDATA(vector_stream_burst_color_blend_b_gp);
-extern float vector_stream_burst_min_particle_scale_gp SDATA(vector_stream_burst_min_particle_scale_gp);
-extern float vector_stream_burst_max_particle_scale_gp SDATA(vector_stream_burst_max_particle_scale_gp);
-extern int vector_stream_burst_min_lifetime_frames_gp SDATA(vector_stream_burst_min_lifetime_frames_gp);
-extern int vector_stream_burst_max_lifetime_frames_gp SDATA(vector_stream_burst_max_lifetime_frames_gp);
-extern float vector_stream_burst_velocity_random_scale_bound_a_gp
-    SDATA(vector_stream_burst_velocity_random_scale_bound_a_gp);
-extern float vector_stream_burst_velocity_random_scale_bound_b_gp
-    SDATA(vector_stream_burst_velocity_random_scale_bound_b_gp);
+extern int electric_fence_fade_ticks MACRO_ADDR;
+extern int electric_fence_regen_ticks MACRO_ADDR;
+extern float electric_fence_uv_scroll SDATA(electric_fence_uv_scroll);
+extern float electric_fence_matrix_scale SDATA(electric_fence_matrix_scale);
+extern float electric_fence_phase_rate SDATA(electric_fence_phase_rate);
+extern float electric_fence_increment_random_scale_bound SDATA(electric_fence_increment_random_scale_bound);
+extern float electric_fence_x_extent SDATA(electric_fence_x_extent);
+extern float electric_fence_moby_scale_multiplier SDATA(electric_fence_moby_scale_multiplier);
+extern int electric_fence_burst_color_blend_a SDATA(electric_fence_burst_color_blend_a);
+extern int electric_fence_burst_color_blend_b SDATA(electric_fence_burst_color_blend_b);
+extern float electric_fence_burst_min_particle_scale SDATA(electric_fence_burst_min_particle_scale);
+extern float electric_fence_burst_max_particle_scale SDATA(electric_fence_burst_max_particle_scale);
+extern int electric_fence_burst_min_lifetime_frames SDATA(electric_fence_burst_min_lifetime_frames);
+extern int electric_fence_burst_max_lifetime_frames SDATA(electric_fence_burst_max_lifetime_frames);
+extern float electric_fence_burst_velocity_random_scale_bound_a
+    SDATA(electric_fence_burst_velocity_random_scale_bound_a);
+extern float electric_fence_burst_velocity_random_scale_bound_b
+    SDATA(electric_fence_burst_velocity_random_scale_bound_b);
 extern void electric_fence_draw(Moby *moby);
 extern void electric_fence_hit_test(Moby *moby);
-extern float l06_vector_stream_copy_rotations[];
+extern float electric_fence_copy_rotations[];
 
 #define FENCE_ARCS 4
 #define FENCE_ROWS 4 /* the arcs are drawn again at each of these heights */
@@ -2433,9 +2416,9 @@ void electric_fence_update(Moby *moby) {
 
     switch (moby->state) {
         case FENCE_SETUP:
-            moby->scale = moby->pclass->scale * vector_stream_moby_scale_multiplier_gp;
-            vector_stream_fade_ticks = 22;
-            vector_stream_regen_ticks = 45;
+            moby->scale = moby->pclass->scale * electric_fence_moby_scale_multiplier;
+            electric_fence_fade_ticks = 22;
+            electric_fence_regen_ticks = 45;
             vars->timer[1] = 11;
             vars->timer[2] = 23;
             vars->timer[3] = 34;
@@ -2449,7 +2432,7 @@ void electric_fence_update(Moby *moby) {
             }
             break;
         case FENCE_WAITS: {
-            Moby *before = &level_mobys_q[vars->fence_before];
+            Moby *before = &blarg_mobys[vars->fence_before];
             if (before->oclass == MOBY_CLASS_ELECTRIC_FENCE && before->state < FENCE_BURSTS) {
                 return;
             }
@@ -2470,20 +2453,20 @@ void electric_fence_update(Moby *moby) {
                 vars->voice = Moby_PlaySound(0, 4, moby);
             }
             electric_fence_hit_test(moby);
-            scroll = vector_stream_uv_scroll + vector_stream_phase_rate_gp * g_frame_time;
-            vector_stream_uv_scroll = scroll;
+            scroll = electric_fence_uv_scroll + electric_fence_phase_rate * g_frame_time;
+            electric_fence_uv_scroll = scroll;
             if (1.0f < scroll) {
-                vector_stream_uv_scroll = scroll - 1.0f;
+                electric_fence_uv_scroll = scroll - 1.0f;
             }
-            step = vector_stream_x_extent_gp / (float)FENCE_ARC_POINTS;
+            step = electric_fence_x_extent / (float)FENCE_ARC_POINTS;
             /* x does not go back for each arc: that is right only because no two timers end in the same frame. */
-            x = -(vector_stream_x_extent_gp * 0.5f);
+            x = -(electric_fence_x_extent * 0.5f);
             for (i = 0; i < FENCE_ARCS; i++) {
                 if (vars->timer[i] == 0) {
                     for (j = 0; j < FENCE_ARC_POINTS; j++) {
                         set_vec_to_origin_point(vars->point[i][j]);
                         vars->point[i][j][0] = x;
-                        random_vector(u.jitter[j], 0.0f, vector_stream_increment_random_scale_bound_gp * g_frame_time);
+                        random_vector(u.jitter[j], 0.0f, electric_fence_increment_random_scale_bound * g_frame_time);
                         x += step;
                     }
                     for (k = 1; k < FENCE_ARC_POINTS - 1; k++) {
@@ -2491,7 +2474,7 @@ void electric_fence_update(Moby *moby) {
                         FastVecAdd(vars->velocity[i][k], vars->velocity[i][k], u.jitter[k + 1]);
                         FastVecScale(vars->velocity[i][k], vars->velocity[i][k], 0.333f);
                     }
-                    vars->timer[i] = vector_stream_regen_ticks;
+                    vars->timer[i] = electric_fence_regen_ticks;
                 } else {
                     for (l = 1; l < FENCE_ARC_POINTS - 1; l++) {
                         FastVecAdd(vars->point[i][l], vars->point[i][l], vars->velocity[i][l]);
@@ -2502,7 +2485,7 @@ void electric_fence_update(Moby *moby) {
             if (fast_vec_dist(&moby->pos, blarg_camera_pos) < 48.0f) {
                 AddDrawCallback((int)electric_fence_draw, moby);
             }
-            if (vars->energy_sphere >= 0 && level_mobys_q[vars->energy_sphere].command != 0) {
+            if (vars->energy_sphere >= 0 && blarg_mobys[vars->energy_sphere].command != 0) {
                 int voice;
                 moby->collision = 0;
                 moby->state = FENCE_BURSTS;
@@ -2523,10 +2506,10 @@ void electric_fence_update(Moby *moby) {
             int j;
 
             euler_to_matrix(u.m.fence, &moby->rot.x);
-            set_scale_matrix(u.m.arc, vector_stream_matrix_scale);
+            set_scale_matrix(u.m.arc, electric_fence_matrix_scale);
             multiply_matrix(u.m.fence, u.m.fence, u.m.arc);
             for (i = 0; i < FENCE_ROWS; i++) {
-                euler_to_matrix(u.m.arc, &l06_vector_stream_copy_rotations[i * 4]);
+                euler_to_matrix(u.m.arc, &electric_fence_copy_rotations[i * 4]);
                 multiply_matrix(u.m.arc, u.m.fence, u.m.arc);
                 FastVecAdd(u.m.arc + 12, u.m.arc + 12, &moby->pos);
                 u.m.arc[14] += (float)i * 1.7f + 0.6f;
@@ -2536,16 +2519,16 @@ void electric_fence_update(Moby *moby) {
                     float scale;
                     int s;
                     unsigned char life;
-                    vec_scale_to_length(u.m.pos, u.m.arc, randf_sym(0.0f, vector_stream_x_extent_gp * 0.75f));
+                    vec_scale_to_length(u.m.pos, u.m.arc, randf_sym(0.0f, electric_fence_x_extent * 0.75f));
                     FastVecAdd(u.m.pos, u.m.pos, u.m.arc + 12);
-                    color = FastTweenColor(vector_stream_burst_color_blend_a_gp, vector_stream_burst_color_blend_b_gp,
+                    color = FastTweenColor(electric_fence_burst_color_blend_a, electric_fence_burst_color_blend_b,
                                            random_float_between(0.0f, 1.0f));
-                    scale = random_float_between(vector_stream_burst_min_particle_scale_gp,
-                                                 vector_stream_burst_max_particle_scale_gp);
-                    s = truncate_float_to_s32(random_float_between((float)vector_stream_burst_min_lifetime_frames_gp,
-                                                                   (float)vector_stream_burst_max_lifetime_frames_gp));
-                    random_vector(u.m.vel, vector_stream_burst_velocity_random_scale_bound_a_gp * g_frame_time,
-                                  vector_stream_burst_velocity_random_scale_bound_b_gp * g_frame_time);
+                    scale = random_float_between(electric_fence_burst_min_particle_scale,
+                                                 electric_fence_burst_max_particle_scale);
+                    s = truncate_float_to_s32(random_float_between((float)electric_fence_burst_min_lifetime_frames,
+                                                                   (float)electric_fence_burst_max_lifetime_frames));
+                    random_vector(u.m.vel, electric_fence_burst_velocity_random_scale_bound_a * g_frame_time,
+                                  electric_fence_burst_velocity_random_scale_bound_b * g_frame_time);
                     life = scale_ticks(s);
                     spawn_fading_glow_particle(u.m.pos, u.m.vel, color, scale, life,
                                                (unsigned char)random_integer_below(255), 0);
@@ -2557,9 +2540,9 @@ void electric_fence_update(Moby *moby) {
     }
 }
 
-extern float vector_stream_collision_local_x_offset_gp SDATA(vector_stream_collision_local_x_offset_gp);
-extern float vector_stream_collision_local_y_offset_gp SDATA(vector_stream_collision_local_y_offset_gp);
-extern float vector_stream_collision_local_z_offset_gp SDATA(vector_stream_collision_local_z_offset_gp);
+extern float electric_fence_collision_local_x_offset SDATA(electric_fence_collision_local_x_offset);
+extern float electric_fence_collision_local_y_offset SDATA(electric_fence_collision_local_y_offset);
+extern float electric_fence_collision_local_z_offset SDATA(electric_fence_collision_local_z_offset);
 
 /* Hits what stands in the fence, along two lines, one on each side of it. */
 void electric_fence_hit_test(Moby *moby) {
@@ -2567,23 +2550,23 @@ void electric_fence_hit_test(Moby *moby) {
     float to[4];
     HitInfo hit;
     initialize_hit_descriptor(6.0f, &hit, moby, HIT_FROM_MOBY);
-    from[0] = vector_stream_collision_local_x_offset_gp;
-    from[1] = vector_stream_collision_local_y_offset_gp;
-    from[2] = vector_stream_collision_local_z_offset_gp;
-    to[0] = -vector_stream_collision_local_x_offset_gp;
-    to[1] = vector_stream_collision_local_y_offset_gp;
-    to[2] = vector_stream_collision_local_z_offset_gp;
+    from[0] = electric_fence_collision_local_x_offset;
+    from[1] = electric_fence_collision_local_y_offset;
+    from[2] = electric_fence_collision_local_z_offset;
+    to[0] = -electric_fence_collision_local_x_offset;
+    to[1] = electric_fence_collision_local_y_offset;
+    to[2] = electric_fence_collision_local_z_offset;
     transform_vector_by_basis(from, from, &moby->rot_row0);
     FastVecAdd(from, from, &moby->pos);
     transform_vector_by_basis(to, to, &moby->rot_row0);
     FastVecAdd(to, to, &moby->pos);
     coll_line(from, to, 0, (int)moby, (int)&hit);
-    from[0] = vector_stream_collision_local_x_offset_gp;
-    from[1] = -vector_stream_collision_local_y_offset_gp;
-    from[2] = vector_stream_collision_local_z_offset_gp;
-    to[0] = -vector_stream_collision_local_x_offset_gp;
-    to[1] = -vector_stream_collision_local_y_offset_gp;
-    to[2] = vector_stream_collision_local_z_offset_gp;
+    from[0] = electric_fence_collision_local_x_offset;
+    from[1] = -electric_fence_collision_local_y_offset;
+    from[2] = electric_fence_collision_local_z_offset;
+    to[0] = -electric_fence_collision_local_x_offset;
+    to[1] = -electric_fence_collision_local_y_offset;
+    to[2] = electric_fence_collision_local_z_offset;
     transform_vector_by_basis(from, from, &moby->rot_row0);
     FastVecAdd(from, from, &moby->pos);
     transform_vector_by_basis(to, to, &moby->rot_row0);
@@ -2591,15 +2574,15 @@ void electric_fence_hit_test(Moby *moby) {
     coll_line(from, to, 0, (int)moby, (int)&hit);
 }
 
-extern float vector_stream_matrix_scale SDATA(vector_stream_matrix_scale);
-extern int vector_stream_blend_color_b_selector_gp SDATA(vector_stream_blend_color_b_selector_gp);
-extern int vector_stream_blend_color_a_selector_gp SDATA(vector_stream_blend_color_a_selector_gp);
-extern int vector_stream_blend_alpha_c_selector_gp SDATA(vector_stream_blend_alpha_c_selector_gp);
-extern int vector_stream_blend_color_d_selector_gp SDATA(vector_stream_blend_color_d_selector_gp);
-extern int vector_stream_timer_threshold_color_gp SDATA(vector_stream_timer_threshold_color_gp);
-extern int vector_stream_cycle_boundary_color_gp SDATA(vector_stream_cycle_boundary_color_gp);
-extern float vector_stream_texture_u_step_gp SDATA(vector_stream_texture_u_step_gp);
-extern float vector_stream_uv_scroll SDATA(vector_stream_uv_scroll);
+extern float electric_fence_matrix_scale SDATA(electric_fence_matrix_scale);
+extern int electric_fence_blend_color_b_selector SDATA(electric_fence_blend_color_b_selector);
+extern int electric_fence_blend_color_a_selector SDATA(electric_fence_blend_color_a_selector);
+extern int electric_fence_blend_alpha_c_selector SDATA(electric_fence_blend_alpha_c_selector);
+extern int electric_fence_blend_color_d_selector SDATA(electric_fence_blend_color_d_selector);
+extern int electric_fence_color SDATA(electric_fence_color);
+extern int electric_fence_color_at_ends SDATA(electric_fence_color_at_ends);
+extern float electric_fence_texture_u_step SDATA(electric_fence_texture_u_step);
+extern float electric_fence_uv_scroll SDATA(electric_fence_uv_scroll);
 
 /* Draws the arcs of a fence, all four at each of four heights. */
 void electric_fence_draw(Moby *moby) {
@@ -2617,20 +2600,20 @@ void electric_fence_draw(Moby *moby) {
     int j;
     vars = (struct ElectricFenceVars *)moby->pvars;
     euler_to_matrix(fence, &moby->rot);
-    set_scale_matrix(scale, vector_stream_matrix_scale);
+    set_scale_matrix(scale, electric_fence_matrix_scale);
     multiply_matrix(fence, fence, scale);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(14));
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
-    VU1_addGSregister(GS_REG_ALPHA, (long)vector_stream_blend_color_a_selector_gp |
-                                        ((long)vector_stream_blend_color_b_selector_gp << 2) |
-                                        ((long)vector_stream_blend_alpha_c_selector_gp << 4) |
-                                        ((long)vector_stream_blend_color_d_selector_gp << 6) | 0x8000000000L);
-    font_queue_vu_state();
+    VU1_addGSregister(GS_REG_ALPHA, (long)electric_fence_blend_color_a_selector |
+                                        ((long)electric_fence_blend_color_b_selector << 2) |
+                                        ((long)electric_fence_blend_alpha_c_selector << 4) |
+                                        ((long)electric_fence_blend_color_d_selector << 6) | 0x8000000000L);
+    queue_strip_vu_state();
     first_row = rows[0];
     params_ptr = params;
     pos = rows[0] + 12;
-    rotation = l06_vector_stream_copy_rotations;
+    rotation = electric_fence_copy_rotations;
     row = first_row;
     for (i = 0; i < FENCE_ROWS; i++) {
         euler_to_matrix(row, rotation);
@@ -2643,13 +2626,13 @@ void electric_fence_draw(Moby *moby) {
         pos += 16;
     }
     /* Each call of blarg_draw_strand_strip draws all four arcs. params: life, fade, timers, colors, points, texture. */
-    params[0] = vector_stream_regen_ticks;
+    params[0] = electric_fence_regen_ticks;
     params[2] = (int)vars->timer;
-    params[1] = vector_stream_fade_ticks;
-    params[3] = vector_stream_timer_threshold_color_gp;
-    params[4] = vector_stream_cycle_boundary_color_gp;
-    *(float *)&params[7] = vector_stream_texture_u_step_gp;
-    *(float *)&params[8] = vector_stream_uv_scroll;
+    params[1] = electric_fence_fade_ticks;
+    params[3] = electric_fence_color;
+    params[4] = electric_fence_color_at_ends;
+    *(float *)&params[7] = electric_fence_texture_u_step;
+    *(float *)&params[8] = electric_fence_uv_scroll;
     params[5] = FENCE_ARC_POINTS;
     params[6] = (int)vars;
     pos = first_row; /* from here on the matrix of a row */
@@ -2697,13 +2680,13 @@ void Level6_UpdateHelpHints(Moby *moby) {
         for (i = 0; i < GADGEBOT_COUNT; i++) {
             /* KEPT: a sum of bytes, because an index adds in the other order. */
             if (vars->gadgebot[i] != -1 &&
-                ((Moby *)((char *)level_mobys_q + (vars->gadgebot[i] << 8)))->state != GADGEBOT_IN_CONTAINER) {
+                ((Moby *)((char *)blarg_mobys + (vars->gadgebot[i] << 8)))->state != GADGEBOT_IN_CONTAINER) {
                 help_request(HELP_GADGEBOT_COMMANDS, HELP_RECORD_GADGEBOT_COMMANDS);
             }
         }
     }
     if (help_records[HELP_RECORD_USE_TAUNTER].count == 0 || help_records[HELP_RECORD_BUY_TAUNTER].count == 0) {
-        Moby *commando = &level_mobys_q[vars->commando];
+        Moby *commando = &blarg_mobys[vars->commando];
         if (commando == 0 || commando->state == MOBY_FREE || commando->state == MOBY_DELETED) {
             /* item_available[ITEM_TAUNTER]. The hint not shown counts as used, so only one of the two ever comes. */
             if (item_available_taunter[0]) {
@@ -2719,12 +2702,13 @@ void Level6_UpdateHelpHints(Moby *moby) {
         count_active_moby_group_members(vars->frog_group, -1) == 0) {
         for (j = 0; j < GADGEBOT_COUNT; j++) {
             /* BUG: for -1 (two of the six in this level) the last test below looks at the moby before the first one. */
-            bot = &level_mobys_q[vars->gadgebot[j]];
+            bot = &blarg_mobys[vars->gadgebot[j]];
             if (vars->gadgebot[j] != -1 && bot != 0 && bot->state != MOBY_FREE && bot->state != MOBY_DELETED &&
                 bot->state != GADGEBOT_IN_CONTAINER) {
                 /*
                  * The first visit is only counted. last_time (in 10 seconds) follows the clock while the hero is here,
-                 * so the hint comes when he returns later. last_time is rounded down, so 8 to 18 seconds are enough.
+                 * so the hint comes when they return later. last_time is rounded down, so 8 to 18 seconds at 60 Hz are
+                 * enough.
                  */
                 if (help_records[HELP_RECORD_GADGEBOTS_BOT_DEVICE].count != 0) {
                     elapsed = scale_ticks(gameplay_event_frame_count) -
@@ -2749,7 +2733,7 @@ void Level6_UpdateHelpHints(Moby *moby) {
     }
     /* 37: the Trespasser pad was used. */
     if (gSpecialItems[37] == 0) {
-        Moby *pad = &level_mobys_q[vars->trespasser_pad];
+        Moby *pad = &blarg_mobys[vars->trespasser_pad];
         if (vars->trespasser_pad != -1 && pad->command != 0) {
             gSpecialItems[37] = 1;
         }
@@ -2776,42 +2760,42 @@ enum {
     SPARK_EMITTER_BURSTS = 4 /* single sparks, and five at once every second or two */
 };
 
-extern float spark_burst_rotation_row0_scale SDATA(spark_burst_rotation_row0_scale);
-extern float spark_burst_initial_z_scale SDATA(spark_burst_initial_z_scale);
-extern float spark_burst_rotation_row1_scale_variation SDATA(spark_burst_rotation_row1_scale_variation);
-extern float spark_burst_vector_scale_variation SDATA(spark_burst_vector_scale_variation);
-extern int spark_burst_emission_random_span SDATA(spark_burst_emission_random_span);
-extern int l06_spark_burst_second_frame_count_base SDATA(l06_spark_burst_second_frame_count_base);
-extern int l06_spark_burst_third_frame_count_base SDATA(l06_spark_burst_third_frame_count_base);
-extern float spark_burst_emission_scale_variation SDATA(spark_burst_emission_scale_variation);
-extern float spark_burst_rotation_vector_w_range_start SDATA(spark_burst_rotation_vector_w_range_start);
-extern float spark_burst_rotation_vector_w_range_end SDATA(spark_burst_rotation_vector_w_range_end);
-extern float spark_burst_z_adjusted_vector_w_range_start SDATA(spark_burst_z_adjusted_vector_w_range_start);
-extern float spark_burst_z_adjusted_vector_w_range_end SDATA(spark_burst_z_adjusted_vector_w_range_end);
+extern float spark_burst_start_speed SDATA(spark_burst_start_speed);
+extern float spark_burst_end_rise_speed SDATA(spark_burst_end_rise_speed);
+extern float spark_burst_end_side_speed_max SDATA(spark_burst_end_side_speed_max);
+extern float spark_burst_speed_jitter SDATA(spark_burst_speed_jitter);
+extern int spark_burst_in_ticks SDATA(spark_burst_in_ticks);
+extern int l06_spark_burst_mid_ticks SDATA(l06_spark_burst_mid_ticks);
+extern int l06_spark_burst_out_ticks SDATA(l06_spark_burst_out_ticks);
+extern float spark_burst_ticks_jitter SDATA(spark_burst_ticks_jitter);
+extern float spark_burst_start_size_min SDATA(spark_burst_start_size_min);
+extern float spark_burst_start_size_max SDATA(spark_burst_start_size_max);
+extern float spark_burst_end_size_min SDATA(spark_burst_end_size_min);
+extern float spark_burst_end_size_max SDATA(spark_burst_end_size_max);
 extern int spark_burst_start_color_from SDATA(spark_burst_start_color_from);
 extern int spark_burst_start_color_to SDATA(spark_burst_start_color_to);
 extern int spark_burst_end_color_from SDATA(spark_burst_end_color_from);
 extern int spark_burst_end_color_to SDATA(spark_burst_end_color_to);
-extern float spark_spray_rotation_row0_scale SDATA(spark_spray_rotation_row0_scale);
-extern float spark_spray_second_vector_scale SDATA(spark_spray_second_vector_scale);
-extern float spark_spray_z_subtraction_rate SDATA(spark_spray_z_subtraction_rate);
-extern float spark_spray_vector_scale_variation SDATA(spark_spray_vector_scale_variation);
-extern float spark_spray_offset_random_range_end SDATA(spark_spray_offset_random_range_end);
-extern int spark_spray_emission_random_span SDATA(spark_spray_emission_random_span);
-extern int l06_spark_spray_second_frame_count_base SDATA(l06_spark_spray_second_frame_count_base);
-extern int l06_spark_spray_third_frame_count_base SDATA(l06_spark_spray_third_frame_count_base);
-extern float spark_spray_emission_scale_variation SDATA(spark_spray_emission_scale_variation);
-extern float spark_spray_rotation_vector_w_range_start SDATA(spark_spray_rotation_vector_w_range_start);
-extern float spark_spray_rotation_vector_w_range_end SDATA(spark_spray_rotation_vector_w_range_end);
-extern float spark_spray_z_adjusted_vector_w_range_start SDATA(spark_spray_z_adjusted_vector_w_range_start);
-extern float spark_spray_z_adjusted_vector_w_range_end SDATA(spark_spray_z_adjusted_vector_w_range_end);
+extern float spark_spray_start_speed SDATA(spark_spray_start_speed);
+extern float spark_spray_end_speed SDATA(spark_spray_end_speed);
+extern float spark_spray_end_fall_speed SDATA(spark_spray_end_fall_speed);
+extern float spark_spray_speed_jitter SDATA(spark_spray_speed_jitter);
+extern float spark_spray_spread_speed_max SDATA(spark_spray_spread_speed_max);
+extern int spark_spray_in_ticks SDATA(spark_spray_in_ticks);
+extern int l06_spark_spray_mid_ticks SDATA(l06_spark_spray_mid_ticks);
+extern int l06_spark_spray_out_ticks SDATA(l06_spark_spray_out_ticks);
+extern float spark_spray_ticks_jitter SDATA(spark_spray_ticks_jitter);
+extern float spark_spray_start_size_min SDATA(spark_spray_start_size_min);
+extern float spark_spray_start_size_max SDATA(spark_spray_start_size_max);
+extern float spark_spray_end_size_min SDATA(spark_spray_end_size_min);
+extern float spark_spray_end_size_max SDATA(spark_spray_end_size_max);
 extern int spark_spray_start_color_from SDATA(spark_spray_start_color_from);
 extern int spark_spray_start_color_to SDATA(spark_spray_start_color_to);
 extern int spark_spray_end_color_from SDATA(spark_spray_end_color_from);
 extern int spark_spray_end_color_to SDATA(spark_spray_end_color_to);
 extern int spark_spray_timer_range_start SDATA(spark_spray_timer_range_start);
 extern int spark_spray_timer_range_end SDATA(spark_spray_timer_range_end);
-extern int spark_spray_lookup_index_and_flags SDATA(spark_spray_lookup_index_and_flags);
+extern int spark_spray_texture SDATA(spark_spray_texture);
 
 /*
  * Throws sparks in one of two ways, see its last two states. One that waits is started by the escape countdown, with a
@@ -2821,7 +2805,7 @@ void spark_emitter_update(Moby *m) {
     struct SparkEmitterVars *vars = (struct SparkEmitterVars *)m->pvars;
     Vec4A bounds;
     Vec4A velocity;
-    Vec4A accel;
+    Vec4A end_velocity;
     Vec4A spread;
 
     qcopy(&bounds, &m->pos);
@@ -2855,7 +2839,7 @@ void spark_emitter_update(Moby *m) {
             int k;
             if (fast_dec_timer(&vars->burst_timer)) {
                 count = 5;
-                vars->burst_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(60.0f, 120.0f)));
+                vars->burst_timer = truncate_float_to_s32(scale_frames(random_float_between(60.0f, 120.0f)));
             }
             if (random_integer_below(4) != 0 && count < 2) {
                 return;
@@ -2865,40 +2849,34 @@ void spark_emitter_update(Moby *m) {
                 float z;
                 vec_scale_to_length(
                     &velocity, &m->rot_row0,
-                    spark_burst_rotation_row0_scale *
-                        (random_float_between(-spark_burst_vector_scale_variation, spark_burst_vector_scale_variation) +
-                         1.0f) *
+                    spark_burst_start_speed *
+                        (random_float_between(-spark_burst_speed_jitter, spark_burst_speed_jitter) + 1.0f) *
                         g_frame_time);
-                z = spark_burst_initial_z_scale *
-                    (random_float_between(-spark_burst_vector_scale_variation, spark_burst_vector_scale_variation) +
-                     1.0f) *
-                    g_frame_time;
-                clear_u64_value(&accel);
-                accel.z = z;
-                vec_scale_to_length(&spread, &m->rot_row1,
-                                    random_float_between(-spark_burst_rotation_row1_scale_variation,
-                                                         spark_burst_rotation_row1_scale_variation) *
-                                        g_frame_time);
-                FastVecAdd(&accel, &accel, &spread);
-                velocity.w = random_float_between(spark_burst_rotation_vector_w_range_start,
-                                                  spark_burst_rotation_vector_w_range_end);
-                accel.w = random_float_between(spark_burst_z_adjusted_vector_w_range_start,
-                                               spark_burst_z_adjusted_vector_w_range_end);
+                z = spark_burst_end_rise_speed *
+                    (random_float_between(-spark_burst_speed_jitter, spark_burst_speed_jitter) + 1.0f) * g_frame_time;
+                clear_vector(&end_velocity);
+                end_velocity.z = z;
+                vec_scale_to_length(
+                    &spread, &m->rot_row1,
+                    random_float_between(-spark_burst_end_side_speed_max, spark_burst_end_side_speed_max) *
+                        g_frame_time);
+                FastVecAdd(&end_velocity, &end_velocity, &spread);
+                velocity.w = random_float_between(spark_burst_start_size_min, spark_burst_start_size_max);
+                end_velocity.w = random_float_between(spark_burst_end_size_min, spark_burst_end_size_max);
                 start_color = FastTweenColor(spark_burst_start_color_from, spark_burst_start_color_to,
                                              random_float_between(0.0f, 1.0f));
                 end_color = FastTweenColor(spark_burst_end_color_from, spark_burst_end_color_to,
                                            random_float_between(0.0f, 1.0f));
-                in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)spark_burst_emission_random_span * random_float_between(0.0f, 1.0f) + 1.0f));
-                mid_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)l06_spark_burst_second_frame_count_base *
-                    (random_float_between(-spark_burst_emission_scale_variation, spark_burst_emission_scale_variation) +
-                     1.0f)));
-                out_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                    (float)l06_spark_burst_third_frame_count_base *
-                    (random_float_between(-spark_burst_emission_scale_variation, spark_burst_emission_scale_variation) +
-                     1.0f)));
-                PartType02Spawn(&m->pos, &velocity, &accel, start_color, end_color, in_ticks, mid_ticks, out_ticks, -1);
+                in_ticks = truncate_float_to_s32(
+                    scale_frames((float)spark_burst_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
+                mid_ticks = truncate_float_to_s32(
+                    scale_frames((float)l06_spark_burst_mid_ticks *
+                                 (random_float_between(-spark_burst_ticks_jitter, spark_burst_ticks_jitter) + 1.0f)));
+                out_ticks = truncate_float_to_s32(
+                    scale_frames((float)l06_spark_burst_out_ticks *
+                                 (random_float_between(-spark_burst_ticks_jitter, spark_burst_ticks_jitter) + 1.0f)));
+                PartType02Spawn(&m->pos, &velocity, &end_velocity, start_color, end_color, in_ticks, mid_ticks,
+                                out_ticks, -1);
             }
             break;
         }
@@ -2906,48 +2884,40 @@ void spark_emitter_update(Moby *m) {
             if (fast_dec_timer(&vars->spray_timer)) {
                 int count;
                 int k;
-                vars->spray_timer = truncate_float_to_s32(scale_by_frame_scale_sq(
+                vars->spray_timer = truncate_float_to_s32(scale_frames(
                     random_float_between((float)spark_spray_timer_range_start, (float)spark_spray_timer_range_end)));
                 count = random_integer_below(7) ? 1 : random_integer_below(5) + 5;
                 for (k = 0; k < count; k++) {
                     int start_color, end_color, in_ticks, mid_ticks, out_ticks;
-                    random_vector(&spread, 0.0f, spark_spray_offset_random_range_end * g_frame_time);
-                    vec_scale_to_length(&velocity, &m->rot_row0,
-                                        spark_spray_rotation_row0_scale *
-                                            (random_float_between(-spark_spray_vector_scale_variation,
-                                                                  spark_spray_vector_scale_variation) +
-                                             1.0f) *
-                                            g_frame_time);
+                    random_vector(&spread, 0.0f, spark_spray_spread_speed_max * g_frame_time);
+                    vec_scale_to_length(
+                        &velocity, &m->rot_row0,
+                        spark_spray_start_speed *
+                            (random_float_between(-spark_spray_speed_jitter, spark_spray_speed_jitter) + 1.0f) *
+                            g_frame_time);
                     FastVecAdd(&velocity, &velocity, &spread);
-                    vec_scale_to_length(&accel, &velocity,
-                                        spark_spray_second_vector_scale *
-                                            (random_float_between(-spark_spray_vector_scale_variation,
-                                                                  spark_spray_vector_scale_variation) +
-                                             1.0f) *
-                                            g_frame_time);
-                    accel.z = accel.z - spark_spray_z_subtraction_rate * g_frame_time;
-                    velocity.w = random_float_between(spark_spray_rotation_vector_w_range_start,
-                                                      spark_spray_rotation_vector_w_range_end);
-                    accel.w = random_float_between(spark_spray_z_adjusted_vector_w_range_start,
-                                                   spark_spray_z_adjusted_vector_w_range_end);
+                    vec_scale_to_length(
+                        &end_velocity, &velocity,
+                        spark_spray_end_speed *
+                            (random_float_between(-spark_spray_speed_jitter, spark_spray_speed_jitter) + 1.0f) *
+                            g_frame_time);
+                    end_velocity.z = end_velocity.z - spark_spray_end_fall_speed * g_frame_time;
+                    velocity.w = random_float_between(spark_spray_start_size_min, spark_spray_start_size_max);
+                    end_velocity.w = random_float_between(spark_spray_end_size_min, spark_spray_end_size_max);
                     start_color = FastTweenColor(spark_spray_start_color_from, spark_spray_start_color_to,
                                                  random_float_between(0.0f, 1.0f));
                     end_color = FastTweenColor(spark_spray_end_color_from, spark_spray_end_color_to,
                                                random_float_between(0.0f, 1.0f));
-                    in_ticks = truncate_float_to_s32(scale_by_frame_scale_sq(
-                        (float)spark_spray_emission_random_span * random_float_between(0.0f, 1.0f) + 1.0f));
-                    mid_ticks = truncate_float_to_s32(
-                        scale_by_frame_scale_sq((float)l06_spark_spray_second_frame_count_base *
-                                                (random_float_between(-spark_spray_emission_scale_variation,
-                                                                      spark_spray_emission_scale_variation) +
-                                                 1.0f)));
-                    out_ticks = truncate_float_to_s32(
-                        scale_by_frame_scale_sq((float)l06_spark_spray_third_frame_count_base *
-                                                (random_float_between(-spark_spray_emission_scale_variation,
-                                                                      spark_spray_emission_scale_variation) +
-                                                 1.0f)));
-                    PartType02Spawn(&m->pos, &velocity, &accel, start_color, end_color, in_ticks, mid_ticks, out_ticks,
-                                    spark_spray_lookup_index_and_flags);
+                    in_ticks = truncate_float_to_s32(
+                        scale_frames((float)spark_spray_in_ticks * random_float_between(0.0f, 1.0f) + 1.0f));
+                    mid_ticks = truncate_float_to_s32(scale_frames(
+                        (float)l06_spark_spray_mid_ticks *
+                        (random_float_between(-spark_spray_ticks_jitter, spark_spray_ticks_jitter) + 1.0f)));
+                    out_ticks = truncate_float_to_s32(scale_frames(
+                        (float)l06_spark_spray_out_ticks *
+                        (random_float_between(-spark_spray_ticks_jitter, spark_spray_ticks_jitter) + 1.0f)));
+                    PartType02Spawn(&m->pos, &velocity, &end_velocity, start_color, end_color, in_ticks, mid_ticks,
+                                    out_ticks, spark_spray_texture);
                 }
             }
             break;
@@ -2966,15 +2936,14 @@ void activate_listed_spark_emitters(int group) {
     if (blarg_moby_groups[group] != 0) {
         p = blarg_moby_groups[group];
         do {
-            m = &level_mobys_q[*(u16 *)p & 0x7FFF];
+            m = &blarg_mobys[*(u16 *)p & 0x7FFF];
             if (m->oclass == MOBY_CLASS_SPARK_EMITTER && m->state == SPARK_EMITTER_WAITS) {
                 qcopy(bounds, &m->pos);
                 bounds[3] = 0.25f;
                 if (FastBSphereCheck(bounds, 64.0f) >= 0) {
                     vars = (struct SparkEmitterVars *)m->pvars;
                     m->state = SPARK_EMITTER_STARTS;
-                    vars->start_delay =
-                        truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(30.0f, 60.0f)));
+                    vars->start_delay = truncate_float_to_s32(scale_frames(random_float_between(30.0f, 60.0f)));
                 }
             }
         } while (*p++ >= 0);
@@ -2996,7 +2965,7 @@ void infobot_sparks_update_l06(Moby *moby) {
             moby->state = MOBY_RUNS;
             break;
         case MOBY_RUNS:
-            if (level_game_mode_q == GAME_MODE_CUTSCENE) {
+            if (blarg_game_mode == GAME_MODE_CUTSCENE) {
                 CutsceneState *cutscene = &blarg_cutscene_state;
                 if (cutscene->scene == SCENE_AFTER_MOVIE) {
                     if (scale_ticks(127) >= cutscene->frame) {
@@ -3055,7 +3024,7 @@ void orange_prop_update(Moby *moby) {
                 broken->draw_dist = 255;
                 qcopy(&broken->pos, &moby->pos);
                 qcopy(&broken->rot, &moby->rot);
-                broken->spawn_frame = moby->spawn_frame;
+                broken->light = moby->light;
                 moby_build_matrix(broken);
             }
             DeleteMoby(moby);
@@ -3094,7 +3063,7 @@ void blue_prop_update(Moby *moby) {
                 broken->draw_dist = 255;
                 qcopy(&broken->pos, &moby->pos);
                 qcopy(&broken->rot, &moby->rot);
-                broken->spawn_frame = moby->spawn_frame;
+                broken->light = moby->light;
                 moby_build_matrix(broken);
             }
             DeleteMoby(moby);

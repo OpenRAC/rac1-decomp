@@ -1,5 +1,5 @@
 /* The US and PAL v1.00 version. The shared one, in src/game/ui/vendor.c, says what it does. */
-void render_vendor_buy_label_pass(char *unused, int x, int y) {
+void render_vendor_buy_label_pass(char *unused, int width, int height) {
     FontWindow window;
     VendorState *vendor;
     int selected;
@@ -9,10 +9,10 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
 
     draw_framebuffer_rect(0, 0, 0x200, 128, 0x200, 128, 0);
     ((void *(*)(void *, int, int))libc_memset)(&window, 0, sizeof(window));
-    window.bottom = y;
-    window.right = x;
-    window.x = x >> 1;
-    window.y = (y >> 1) - 7;
+    window.bottom = height;
+    window.right = width;
+    window.x = width >> 1;
+    window.y = (height >> 1) - 7;
     window.line_height = 16;
     window.flags = FONT_WINDOW_CENTER_X;
     if (vendor_state.buy_step != VENDOR_BUY_NONE) {
@@ -53,7 +53,7 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
         window.flags |= FONT_WINDOW_MEASURE;
         font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
         window.flags ^= FONT_WINDOW_MEASURE;
-        window.y = (y - window.text_height) >> 1;
+        window.y = (height - window.text_height) >> 1;
         font_print_window_small(&window, 0x80F0F0F0L, msg_string(TEXT_BUY), -1);
     }
 }

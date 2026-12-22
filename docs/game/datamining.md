@@ -58,8 +58,8 @@ On the 20th symbol, try `index = 2 .. 0x92`: match if
 `buf[j] == T[((j + 1) * index) & 0xFF]` for all 20 `j`, `T` = 256-byte
 table `unlock_code_key_table` (values 0-5). First match wins; `code = index - 2`.
 `T` is identical in all levels (0x1B9F20 in 00/07, 0x1BA320 in
-01/10/12/16, ...). Codes 0x7D, 0x7F, 0x88, 0x8C duplicate lower codes and
-never match; all four are in the no-effect range. **verified**
+01/10/12/16, ...). All 145 codes are
+different; those from 0x5B on have no effect. **verified**
 
 ### 1.3 Effects
 
@@ -68,7 +68,7 @@ never match; all four are in the no-effect range. **verified**
 | 0x00-0x24 | `item_available[c] = 1; items_acquired[c] = 1` | 37-byte per-item arrays | item owned / item obtained (**verified**: `grant_inventory_item` in `moby_ground_collision.c` sets the same two arrays; `check_mission_condition` in `src/game/gameplay/missionfunc.c` tests them as condition types 2 and 3) |
 | 0x25-0x36 | `UnlockPlanet(c - 0x24)` (`unlock_planet`) | `level_available[1..18]` + `gGalaxyList` | planets 1-18, Novalis to Veldin (return) (**verified** call; planet order from `docs/build/overlays.md`) |
 | 0x37-0x3C | `gSpecialItems[c - 0x37] = 1` (`gSpecialItems`) | first 6 special-item flags | `enum SpecialItem` in `include/enums/special_item.h`: Zoomerator, Raritanium, Codebot, 3 not known, Premium and Ultra Nanotech |
-| 0x3D-0x5A | if `gSkillPoints[c - 0x3D] == 0`: set it, `allocate_voice_for_bank_entry(1,0,0)`, `ShowBanner(0x53DB, -1)` | 30 skill-point flags (`gSkillPoints`) | the same three steps the game uses for every real skill-point award (e.g. in `l08_batalia/commando_deserter_and_effects.c` and `shared/hero_gadget_use.c`) (**verified**) |
+| 0x3D-0x5A | if `gSkillPoints[c - 0x3D] == 0`: set it, `Moby_PlayCommonSound(1,0,0)`, `ShowBanner(0x53DB, -1)` | 30 skill-point flags (`gSkillPoints`) | the same three steps the game uses for every real skill-point award (e.g. in `l08_batalia/commando_deserter_and_effects.c` and `shared/hero_gadget_use.c`) (**verified**) |
 | 0x5B-0x90 | nothing | | |
 
 - Item codes set the raw flags only: no banner, starting ammo

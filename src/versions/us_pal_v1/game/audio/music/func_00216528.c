@@ -20,7 +20,7 @@ void music_start_help_voice(int track, int flags, int volume) {
     music->secondary.remaining_time = STREAM_TIME_UNKNOWN;
     music->secondary.volume = volume;
     music->secondary.crossfade_enabled = 0;
-    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&voice_help_enabled ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
+    snd_PlayVAGStreamByLocEx_CB(*stream, 0, 0, 0, *(u8 *)&gHelpDeskVoice_v ? volume : 0, 0, STREAM_GROUP_SPEECH, 0,
                                 STREAM_FROM_CD | STREAM_START_PAUSED, music_secondary_start_callback,
                                 (long)(unsigned int)&music_player_dialogue);
 }

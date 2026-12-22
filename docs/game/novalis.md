@@ -154,7 +154,7 @@ The beehive (815) can bring back the mobys of a group, but all six have no group
 ## Water
 
 The pools (751) are 21 tiles in 7 groups. A group is drawn when the camera is in its cuboid, with small waves at random
-places. Two of the groups are caves where drops (787) fall from the ceiling every 300 to 1200 ticks, and one group has
+places. Two of the groups are caves where drops (787) fall from the ceiling every 300 to 1200 frames, and one group has
 bubbles. The other water in the level is layers of a texture that scrolls (`ScrollLayer`). The current (613) pulls the
 hero along while they swim. A fan (705) sends a hit without damage to what is within 1.2 metres of it.
 

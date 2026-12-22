@@ -56,6 +56,7 @@
 #include "pvars/fleet.h"
 #include "enums/ground_type.h"
 #include "enums/help_record.h"
+#include "overlays/shared/frame_counts.h"
 
 extern Hero g_hero;
 extern char level_moby_killed[];
@@ -63,7 +64,7 @@ extern int pad0_pressed;
 
 #define HERO ((Hero *)VIA_BASE(g_hero))
 /* A place with a direction that the level gives */
-#define PLACE(number) (&((LevelCuboid *)fleet_camera_points)[number])
+#define PLACE(number) (&((LevelCuboid *)fleet_cuboids)[number])
 #define PATH(number) (((LevelPath **)fleet_paths)[number])
 
 extern char hero_globals_base[];
@@ -95,7 +96,7 @@ void update_robot_dog_hit_reaction_and_target_detection(Moby *moby, int hidden) 
         return;
     }
     if (vars->info.taunter != 0) {
-        vars->taunted_timer = truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(180.0f, 240.0f)));
+        vars->taunted_timer = truncate_float_to_s32(scale_frames(random_float_between(180.0f, 240.0f)));
         vars->info.taunter = 0;
     }
     update_float_countdown(&vars->taunted_timer);
@@ -162,10 +163,11 @@ int move_robot_dog_toward_position(Moby *moby, float *target, float speed) {
 }
 
 /* The Suck Cannon pulls at a robot dog: the first of its SuckHooks. The dog hangs in the cannon as long as that
-   works, and when the cannon lets go it is on guard again.
+   works, and when the cannon lets go it is on guard again. The hooks for storing and firing it have the same code but
+   call store_moby_in_suck_cannon and launch_suck_cannon_projectile, so the project counts the three as one function.
    KEPT: the last two arguments are not in SuckHooks.pull; the game leaves these registers alone here and passes
    them on. */
-int robot_dog_suck_pull(Moby *moby, void *muzzle, void *cannon, float height) {
+int robot_dog_suck_take(Moby *moby, void *muzzle, void *cannon, float height) {
     int state = process_moby_suck_cannon_suction(moby, muzzle, cannon, height);
     if (state) {
         moby->state = DOG_IN_CANNON;
@@ -221,7 +223,7 @@ extern void draw_robot_dog_lights(Moby *);
 extern int fleet_frame_count MACRO_ADDR;
 
 /* Lets the lights of a dog pulse and has them drawn: green when it is calm, red when it is alert or angry, and faster
-   the angrier it is. They stay as they were in the Suck Cannon. */
+   the angrier it is. In the Suck Cannon the colour stays as it was, and the lights are not drawn. */
 void update_robot_dog_glow_effects(Moby *moby) {
     RobotDogVars *vars;
     enum { NO_PULSE = -1, CALM = 0, ALERT = 1, ANGRY = 2 };
@@ -355,8 +357,8 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(fleet_ripple_pair_wave_period) *
-                                               DEG_TO_RAD * g_frame_time);
+    vars->phase =
+        FastAddRots(vars->phase, 360.0f / scale_frames(fleet_ripple_pair_wave_period) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &red, &green, &blue);
     colour = (ripple_pair_vertex_alpha << 24) | (blue << 16) | (green << 8) | red;
     for (mesh = 0; mesh < 2; mesh++) {
@@ -387,7 +389,7 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
                     fast_fmod(slide * speeds.layer[layer].v[1], 1.0f);
             }
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (drawn = 0; drawn < 2; drawn++) {
             draw_env_overlay_mesh(
                 TABLE(ripple_pair_vertex_counts)[drawn], TABLE(ripple_pair_world_vertex_tables)[drawn],
@@ -395,11 +397,11 @@ void draw_moby_radial_ripple_mesh_pair(char *moby) {
         }
     }
 }
-extern Vec3f l17_ripple_ring_template_vertices[];
-extern Vec3f l17_ripple_ring_world_vertices[];
-extern int ring_vertex_colors[];
-extern float ring_template_uvs[][2];
-extern float ring_scrolled_uvs[][2];
+extern Vec3f ring_ripple_template_vertices[];
+extern Vec3f ring_ripple_world_vertices[];
+extern int ring_ripple_colours[];
+extern float ring_ripple_template_uvs[][2];
+extern float ring_ripple_scrolled_uvs[][2];
 extern int ring_ripple_vertex_counts[1] SDATA(D_L17_00162300);
 extern int ring_ripple_world_vertex_tables[1] SDATA(D_L17_00162320);
 extern int ring_ripple_scrolled_uv_tables[1] SDATA(D_L17_00162328);
@@ -407,10 +409,10 @@ extern int ring_ripple_colour_tables[1] SDATA(D_L17_00162330);
 extern int ring_ripple_alpha_1_fix SDATA(ring_ripple_alpha_1_fix);
 extern int ring_ripple_effect_texture_id SDATA(ring_ripple_effect_texture_id);
 extern int ring_ripple_vertex_alpha SDATA(ring_ripple_vertex_alpha);
-extern float ring_ripple_radial_phase_distance_scale_gp SDATA(ring_ripple_radial_phase_distance_scale_gp);
-extern float ring_ripple_phase_period_gp SDATA(ring_ripple_phase_period_gp);
-extern float ring_ripple_z_amplitude_gp SDATA(ring_ripple_z_amplitude_gp);
-extern float ring_ripple_uv_scroll_rate_gp SDATA(ring_ripple_uv_scroll_rate_gp);
+extern float ring_ripple_wavelength SDATA(ring_ripple_wavelength);
+extern float ring_ripple_wave_seconds SDATA(ring_ripple_wave_seconds);
+extern float ring_ripple_wave_height SDATA(ring_ripple_wave_height);
+extern float ring_ripple_uv_scroll_speed SDATA(ring_ripple_uv_scroll_speed);
 extern LayerSpeeds ring_ripple_uv_scroll_factors;
 
 /* As draw_moby_radial_ripple_mesh_pair, with one mesh of 89 points. */
@@ -422,56 +424,57 @@ void draw_ripple_ring(Moby *moby) {
     int colour;
     int vertex, layer, uv, mesh;
 
-    slide = IntToFloat(fleet_frame_count) * (ring_ripple_uv_scroll_rate_gp * g_frame_time);
+    slide = IntToFloat(fleet_frame_count) * (ring_ripple_uv_scroll_speed * g_frame_time);
     VU1_addGSregister(GS_REG_TEX0, GetEffectTex(ring_ripple_effect_texture_id));
     VU1_addGSregister(GS_REG_ALPHA, ((long)ring_ripple_alpha_1_fix << 32) | GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(ring_ripple_phase_period_gp) * DEG_TO_RAD *
-                                               g_frame_time);
+    vars->phase = FastAddRots(vars->phase, 360.0f / scale_frames(ring_ripple_wave_seconds) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &red, &green, &blue);
     colour = (ring_ripple_vertex_alpha << 24) | (blue << 16) | (green << 8) | red;
     for (vertex = 0; vertex < ring_ripple_vertex_counts[0]; vertex++) {
-        Vec3f *rest = &l17_ripple_ring_template_vertices[vertex];
+        Vec3f *rest = &ring_ripple_template_vertices[vertex];
         float lift =
-            ring_ripple_z_amplitude_gp *
+            ring_ripple_wave_height *
             FastSin(FastAddRots(FastNormalizeAngle(fast_fmod(square_root(rest->x * rest->x + rest->y * rest->y),
-                                                             ring_ripple_radial_phase_distance_scale_gp) *
-                                                   DEG(360) / ring_ripple_radial_phase_distance_scale_gp),
+                                                             ring_ripple_wavelength) *
+                                                   DEG(360) / ring_ripple_wavelength),
                                 vars->phase));
-        l17_ripple_ring_world_vertices[vertex].x = rest->x + moby->pos.x;
-        l17_ripple_ring_world_vertices[vertex].y = rest->y + moby->pos.y;
-        l17_ripple_ring_world_vertices[vertex].z = rest->z + moby->pos.z + lift;
-        ring_vertex_colors[vertex] = colour;
+        ring_ripple_world_vertices[vertex].x = rest->x + moby->pos.x;
+        ring_ripple_world_vertices[vertex].y = rest->y + moby->pos.y;
+        ring_ripple_world_vertices[vertex].z = rest->z + moby->pos.z + lift;
+        ring_ripple_colours[vertex] = colour;
     }
     for (layer = 0; layer < 2; layer++) {
         for (uv = 0; uv < ring_ripple_vertex_counts[0]; uv++) {
             speeds = ring_ripple_uv_scroll_factors;
-            ring_scrolled_uvs[uv][0] = ring_template_uvs[uv][0] + fast_fmod(slide * speeds.layer[layer].v[0], 1.0f);
-            ring_scrolled_uvs[uv][1] = ring_template_uvs[uv][1] + fast_fmod(slide * speeds.layer[layer].v[1], 1.0f);
+            ring_ripple_scrolled_uvs[uv][0] =
+                ring_ripple_template_uvs[uv][0] + fast_fmod(slide * speeds.layer[layer].v[0], 1.0f);
+            ring_ripple_scrolled_uvs[uv][1] =
+                ring_ripple_template_uvs[uv][1] + fast_fmod(slide * speeds.layer[layer].v[1], 1.0f);
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (mesh = 0; mesh < 1; mesh++) {
             draw_env_overlay_mesh(ring_ripple_vertex_counts[mesh], ring_ripple_world_vertex_tables[mesh],
                                   ring_ripple_colour_tables[mesh], (void *)ring_ripple_scrolled_uv_tables[mesh], 1);
         }
     }
 }
-extern float radial_ripple_world_vertices[];
-extern float radial_ripple_template_vertices[];
-extern int radial_ripple_colours[];
-extern float radial_ripple_template_uvs[][2];
-extern float radial_ripple_scrolled_uvs[][2];
+extern float fleet_light_ring_world_vertices[];
+extern float fleet_light_ring_template_vertices[];
+extern int fleet_light_ring_colours[];
+extern float fleet_light_ring_template_uvs[][2];
+extern float fleet_light_ring_scrolled_uvs[][2];
 
-extern UvScrollFactors radial_ripple_uv_scroll_factors;
-extern int radial_ripple_vertex_counts[1] SDATA(D_L17_001623C0);
-extern int radial_ripple_world_vertex_tables[1] SDATA(D_L17_001623E0);
-extern int radial_ripple_scrolled_uv_tables[1] SDATA(D_L17_001623E8);
-extern int radial_ripple_colour_tables[1] SDATA(D_L17_001623F0);
-extern int radial_ripple_alpha_1_fix SDATA(radial_ripple_alpha_1_fix);
-extern int radial_ripple_effect_texture_id SDATA(radial_ripple_effect_texture_id);
-extern int radial_ripple_vertex_alpha SDATA(radial_ripple_vertex_alpha);
+extern UvScrollFactors fleet_light_ring_uv_scroll_factors;
+extern int fleet_light_ring_vertex_counts[1] SDATA(D_L17_001623C0);
+extern int fleet_light_ring_world_vertex_tables[1] SDATA(D_L17_001623E0);
+extern int fleet_light_ring_scrolled_uv_tables[1] SDATA(D_L17_001623E8);
+extern int fleet_light_ring_colour_tables[1] SDATA(D_L17_001623F0);
+extern int fleet_light_ring_alpha_1_fix SDATA(fleet_light_ring_alpha_1_fix);
+extern int fleet_light_ring_effect_texture_id SDATA(fleet_light_ring_effect_texture_id);
+extern int fleet_light_ring_vertex_alpha SDATA(fleet_light_ring_vertex_alpha);
 extern float fleet_light_ring_wavelength SDATA(fleet_light_ring_wavelength);
 extern float fleet_light_ring_wave_period SDATA(fleet_light_ring_wave_period);
 extern float fleet_light_ring_wave_height SDATA(fleet_light_ring_wave_height);
@@ -494,20 +497,20 @@ void DrawLightRing(Moby *moby) {
     UvScrollFactors *v_speeds;
     float *world;
     slide = IntToFloat(fleet_frame_count) * (fleet_light_ring_uv_scroll_speed * g_frame_time);
-    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(radial_ripple_effect_texture_id));
-    VU1_addGSregister(GS_REG_ALPHA, ((long)radial_ripple_alpha_1_fix << 32) | GS_BLEND_MIX);
+    VU1_addGSregister(GS_REG_TEX0, GetEffectTex(fleet_light_ring_effect_texture_id));
+    VU1_addGSregister(GS_REG_ALPHA, ((long)fleet_light_ring_alpha_1_fix << 32) | GS_BLEND_MIX);
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
     vars->old_phase = vars->phase;
-    vars->phase = FastAddRots(vars->phase, 360.0f / scale_by_frame_scale_sq(fleet_light_ring_wave_period) * DEG_TO_RAD *
-                                               g_frame_time);
+    vars->phase =
+        FastAddRots(vars->phase, 360.0f / scale_frames(fleet_light_ring_wave_period) * DEG_TO_RAD * g_frame_time);
     get_moby_color(moby, &red, &green, &blue);
     /* The second number of each layer: f[0] of it is f[1] of speeds. */
     v_speeds = (UvScrollFactors *)&speeds.f[1];
-    colour = (radial_ripple_vertex_alpha << 24) | (blue << 16) | (green << 8) | red;
-    world = radial_ripple_world_vertices;
+    colour = (fleet_light_ring_vertex_alpha << 24) | (blue << 16) | (green << 8) | red;
+    world = fleet_light_ring_world_vertices;
     do {
-        float *rest = &radial_ripple_template_vertices[vertex * 3];
+        float *rest = &fleet_light_ring_template_vertices[vertex * 3];
         float x = rest[0];
         float y = rest[1];
         float distance = square_root(x * x + y * y);
@@ -515,34 +518,35 @@ void DrawLightRing(Moby *moby) {
         float angle = FastNormalizeAngle(in_wave * DEG(360) / fleet_light_ring_wavelength);
         float height = FastSin(FastAddRots(angle, vars->phase));
         world[0] = rest[0] + moby->pos.x;
-        *(float *)((char *)radial_ripple_world_vertices + 4 + offset) = rest[1] + moby->pos.y;
+        *(float *)((char *)fleet_light_ring_world_vertices + 4 + offset) = rest[1] + moby->pos.y;
         world[2] = rest[2] + moby->pos.z + fleet_light_ring_wave_height * height;
-        radial_ripple_colours[vertex] = colour;
+        fleet_light_ring_colours[vertex] = colour;
         vertex++;
         offset += 12;
         world += 3;
     } while (vertex < 45);
     for (layer = 0; layer < 2; layer++) {
         for (uv = 0; uv < 45; uv++) {
-            speeds = radial_ripple_uv_scroll_factors;
-            radial_ripple_scrolled_uvs[uv][0] =
-                radial_ripple_template_uvs[uv][0] + fast_fmod(slide * speeds.f[layer * 2], 1.0f);
-            radial_ripple_scrolled_uvs[uv][1] =
-                radial_ripple_template_uvs[uv][1] + fast_fmod(slide * v_speeds->f[layer * 2], 1.0f);
+            speeds = fleet_light_ring_uv_scroll_factors;
+            fleet_light_ring_scrolled_uvs[uv][0] =
+                fleet_light_ring_template_uvs[uv][0] + fast_fmod(slide * speeds.f[layer * 2], 1.0f);
+            fleet_light_ring_scrolled_uvs[uv][1] =
+                fleet_light_ring_template_uvs[uv][1] + fast_fmod(slide * v_speeds->f[layer * 2], 1.0f);
         }
-        font_queue_vu_state();
+        queue_strip_vu_state();
         for (mesh = 0; mesh < 1; mesh++) {
-            draw_env_overlay_mesh(radial_ripple_vertex_counts[mesh], radial_ripple_world_vertex_tables[mesh],
-                                  radial_ripple_colour_tables[mesh], (void *)radial_ripple_scrolled_uv_tables[mesh], 1);
+            draw_env_overlay_mesh(fleet_light_ring_vertex_counts[mesh], fleet_light_ring_world_vertex_tables[mesh],
+                                  fleet_light_ring_colour_tables[mesh],
+                                  (void *)fleet_light_ring_scrolled_uv_tables[mesh], 1);
         }
     }
 }
 
 extern unsigned char help_stats_base[] NOT_SDA;
 extern int g_current_level_index_m __asm__("D_0015EE84") MACRO_ADDR;
-extern LevelState l17_save_id_collection_state;
-extern int shuttle_travel_completion_bits[];
-extern char *fleet_camera_points MACRO_ADDR;
+extern LevelState fleet_checkpoint_level_state;
+extern int fleet_moby_killed[];
+extern char *fleet_cuboids MACRO_ADDR;
 
 extern float shuttle_scale_near SDATA(shuttle_scale_near);
 extern float shuttle_scale_far SDATA(shuttle_scale_far);
@@ -603,7 +607,7 @@ typedef struct ShuttleVars {
 #define SHUTTLE_KILLED_WORD(moby) \
     (*(int *)(level_moby_killed + (((short)(moby)->save_id >> 5) * 4 + (g_current_level_index_m << 8))))
 #define SHUTTLE_WAS_USED(moby)                                              \
-    (l17_save_id_collection_state.collected[(short)(moby)->save_id] != 0 || \
+    (fleet_checkpoint_level_state.collected[(short)(moby)->save_id] != 0 || \
      (SHUTTLE_KILLED_WORD(moby) >> ((moby)->save_id & 0x1F)) & 1)
 
 extern void update_shuttle_help_message();
@@ -639,7 +643,7 @@ void shuttle_1448_update(Moby *moby) {
             }
             moby->update_dist = 255;
             moby->draw_dist = 128;
-            *(long *)((char *)moby + 56) = *(long *)((char *)g_hero.moby + 56) /* the same light */;
+            moby->light = g_hero.moby->light;
             moby->state = SHUTTLE_WAITS;
 #if !defined(VERSION_US) && !defined(VERSION_PAL_V1)
             vars->timer = 0;
@@ -648,12 +652,12 @@ void shuttle_1448_update(Moby *moby) {
                 MobyBlendAnimation(moby, SHUTTLE_ANIM_WAIT, 0, 0);
             }
             {
-                int places = (int)fleet_camera_points;
+                int places = (int)fleet_cuboids;
                 vars->stop = OBSERVATION_DECK;
                 vars->flight = 1;
                 vars->question = ASK_LAUNCH_BAY;
-                *(VecQuad *)&moby->pos = *(VecQuad *)((vars->stops[1] << 7) + places + 48);
-                *(VecQuad *)&moby->rot = *(VecQuad *)((vars->stops[1] << 7) + places + 112);
+                *(VecQuad *)&moby->pos = *(VecQuad *)&((LevelCuboid *)((vars->stops[1] << 7) + places))->pos;
+                *(VecQuad *)&moby->rot = *(VecQuad *)&((LevelCuboid *)((vars->stops[1] << 7) + places))->rot;
             }
             break;
         case SHUTTLE_WAITS:
@@ -709,7 +713,7 @@ void shuttle_1448_update(Moby *moby) {
                 flight = vars->flight;
                 qcopy(camera_pos, &PATH(vars->camera_path[flight])->points[0]);
                 qcopy(pos, &PATH(vars->look_path[flight])->points[0]);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = fast_atan2(pos[0] - camera_pos[0], pos[1] - camera_pos[1]);
                 rot[1] = -fast_atan2(vec_distance_xy(camera_pos, pos), pos[2] - camera_pos[2]);
                 pose_camera_start(camera_pos, rot, 2, scale_ticks(300), 0);
@@ -726,10 +730,10 @@ void shuttle_1448_update(Moby *moby) {
                     vars->question ^= 1;
                     vars->flight ^= 1;
                     vars->stop = other;
-                    places = (int)fleet_camera_points;
+                    places = (int)fleet_cuboids;
                     offset = vars->stops[other] << 7;
-                    qcopy(&moby->pos, (char *)(offset + places + 48));
-                    qcopy(&moby->rot, (char *)(offset + places + 112));
+                    qcopy(&moby->pos, &((LevelCuboid *)(offset + places))->pos);
+                    qcopy(&moby->rot, &((LevelCuboid *)(offset + places))->rot);
                     euler_rotation_basis(&moby->rot_row0, &moby->rot);
                     moby->scale = moby->pclass->scale;
                 }
@@ -742,21 +746,21 @@ void shuttle_1448_update(Moby *moby) {
                 moby->state = SHUTTLE_LANDS;
                 *(int *)&vars->progress = 0;
                 offset = vars->stops[vars->stop] << 7;
-                places = (int)fleet_camera_points;
-                qcopy(&moby->pos, (char *)(offset + places + 48));
-                qcopy(&moby->rot, (char *)(offset + places + 112));
+                places = (int)fleet_cuboids;
+                qcopy(&moby->pos, &((LevelCuboid *)(offset + places))->pos);
+                qcopy(&moby->rot, &((LevelCuboid *)(offset + places))->rot);
                 euler_rotation_basis(&moby->rot_row0, &moby->rot);
                 moby->scale = moby->pclass->scale;
                 qcopy(pos, &moby->pos);
                 vec_scale_to_length(camera_pos, &moby->rot_row0, -2.0f);
                 FastVecAdd(camera_pos, camera_pos, &moby->rot_row2);
                 FastVecAdd(pos, pos, camera_pos);
-                clear_u64_value(rot);
+                clear_vector(rot);
                 rot[2] = FastAddRots(moby->rot.z, DEG(180));
                 place_hero(pos, rot, HERO_STATE_IDLE, 0);
                 pose_camera_end(0);
                 SHUTTLE_KILLED_WORD(moby) |= 1 << (moby->save_id & 0x1F);
-                shuttle_travel_completion_bits[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
+                fleet_moby_killed[(short)moby->save_id >> 5] |= 1 << (moby->save_id & 0x1F);
             }
             break;
         case SHUTTLE_LANDS:
@@ -862,7 +866,7 @@ int update_shuttle_travel_and_camera(Moby *moby, int flight) {
                                  ship_path->points[1].y - ship_path->points[0].y);
     }
     if (camera_point > 0 && look_point > 0) {
-        clear_u64_value(camera_rot);
+        clear_vector(camera_rot);
         yaw = fast_atan2(look_path->points[look_point].x - camera_pos[0],
                          look_path->points[look_point].y - camera_pos[1]);
         camera_rot[2] = FastAddRots(FastSubRots(fast_atan2(look_path->points[look_point + 1].x - camera_pos[0],
@@ -942,9 +946,9 @@ typedef struct FleetWatcherVars {
 /* A row of g_help_stats: a help text that may still come has 0 or more. KEPT: read through an odd address. */
 #define HELP_MAY_COME(offset) (*(int *)(help_stats_base + (offset)) >= 0)
 extern char *fleet_mobys MACRO_ADDR;
-extern char *fleet_moby_array_end MACRO_ADDR;
+extern char *fleet_mobys_end MACRO_ADDR;
 extern char fleet_camera_box_missing_ids_msg[];
-extern HelpState fleet_help_request_gate_state;
+extern HelpState fleet_help_popup_state;
 extern unsigned char gHaveHologuise NOT_SDA;
 extern int g_current_level_index MACRO_ADDR;
 extern CameraSystem l17_camera;
@@ -991,7 +995,7 @@ void fleet_watcher_update(Moby *moby) {
                        is_point_in_cuboid(&hero->motion.pos, vars->other_swim_end)) {
                 if (gSkillPoints[SKILL_UNHURT_SWIM] == 0) {
                     gSkillPoints[SKILL_UNHURT_SWIM] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
             }
@@ -1009,12 +1013,12 @@ void fleet_watcher_update(Moby *moby) {
                 vars->found += 1;
             }
             next = vars->search + 1;
-            is_more = fleet_mobys + (next << 8) < fleet_moby_array_end;
+            is_more = fleet_mobys + (next << 8) < fleet_mobys_end;
             vars->search = next;
             if (!is_more) {
                 if (vars->found == 0 && skill_points[SKILL_NO_ENEMIES_LEFT] == 0) {
                     skill_points[SKILL_NO_ENEMIES_LEFT] = 1;
-                    allocate_voice_for_bank_entry(1, 0, 0);
+                    Moby_PlayCommonSound(1, 0, 0);
                     queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                 }
                 vars->search = 0;
@@ -1074,7 +1078,7 @@ void fleet_watcher_update(Moby *moby) {
             if (vars->robot_timer > vars->robot_delay && box != -1 &&
                 ((unsigned int)HERO->state.control_mode <= HERO_MODE_RUN ||
                  HERO->state.control_mode == HERO_MODE_NO_CONTROL) &&
-                fleet_help_request_gate_state.state == HELP_CLOSED && fleet_help_request_gate_state.pending == -1 &&
+                fleet_help_popup_state.state == HELP_CLOSED && fleet_help_popup_state.pending == -1 &&
                 gHaveHologuise != 0) {
                 vars->robot_delay = scale_ticks(1800);
                 if (HELP_MAY_COME(1849)) {
@@ -1085,7 +1089,7 @@ void fleet_watcher_update(Moby *moby) {
             }
         no_hologuise_hint:
             if (is_point_in_cuboid(&HERO->motion.pos, vars->water_boxes[0]) &&
-                fleet_help_request_gate_state.state == HELP_CLOSED && fleet_help_request_gate_state.pending == -1 &&
+                fleet_help_popup_state.state == HELP_CLOSED && fleet_help_popup_state.pending == -1 &&
                 gHaveHeliPack[HAVE_HYDRO_PACK] == 0) {
                 int levels = *(int *)(help_stats_base + 1889);
                 level_bit = 1 << g_current_level_index;
@@ -1111,7 +1115,7 @@ void fleet_watcher_update(Moby *moby) {
                 vars->last_box = -1;
             }
             if (scale_ticks(3600) < vars->water_timer && box != -1 && is_hero_in_water_or_dying() &&
-                fleet_help_request_gate_state.state == HELP_CLOSED && fleet_help_request_gate_state.pending == -1 &&
+                fleet_help_popup_state.state == HELP_CLOSED && fleet_help_popup_state.pending == -1 &&
                 gHaveHeliPack[HAVE_HYDRO_PACK] != 0) {
                 help_request(HELP_HYDRO_PACK_JETS, HELP_RECORD_HYDRO_PACK_JETS);
                 vars->last_box = box;
@@ -1126,7 +1130,7 @@ void fleet_watcher_update(Moby *moby) {
                 if (HELP_MAY_COME(1961)) {
                     help_request(HELP_TURRETS_DETOUR, HELP_RECORD_TURRETS_DETOUR);
                 }
-                if (fleet_help_request_gate_state.state != HELP_CLOSED || fleet_help_request_gate_state.pending != -1) {
+                if (fleet_help_popup_state.state != HELP_CLOSED || fleet_help_popup_state.pending != -1) {
                     vars->unk_50 = 0;
                     moby->state = WATCHER_SHOWS_FAR;
                     vars->timer = scale_ticks(180);
@@ -1211,19 +1215,19 @@ typedef struct FarBeamVars {
     s32 fall_box; /* 0x4C cuboid with its own height for a fall, -1: this one does not set it */
 } FarBeamVars;
 
-extern float fleet_view_params_field_a4;
-extern float backdrop_scrolling_quad_start_half_widths[];
-extern float backdrop_scrolling_quad_base_uv_coordinates[];
-extern int backdrop_scrolling_quad_texture_indices[];
-extern float fleet_backdrop_beam_uv_scroll[];
+extern float fleet_view_far_clip;
+extern float far_beam_quad_start_half_widths[];
+extern float far_beam_quad_base_uv_coordinates[];
+extern int far_beam_quad_texture_indices[];
+extern float far_beam_uv_scroll[];
 extern float frame_delta_time MACRO_ADDR;
-extern float backdrop_quad_side_lengths[];
-extern float backdrop_quad_uv_rotation_angles[];
-extern int backdrop_quad_color_blend_source_colors[];
-extern int backdrop_quad_color_blend_target_colors[];
-extern float backdrop_quad_color_blend_factors[];
-extern int backdrop_scrolling_quad_color SDATA(backdrop_scrolling_quad_color);
-extern short fleet_backdrop_beam_scroll_speeds;
+extern float far_beam_glow_side_lengths[];
+extern float far_beam_glow_uv_rotation_angles[];
+extern int far_beam_glow_color_blend_colors_a[];
+extern int far_beam_glow_color_blend_colors_b[];
+extern float far_beam_glow_color_blend_factors[];
+extern int far_beam_quad_color SDATA(far_beam_quad_color);
+extern short far_beam_scroll_speeds;
 
 /* WorldQuad, with corners that can be copied whole */
 typedef struct FarQuad {
@@ -1251,30 +1255,30 @@ void draw_far_beam(Moby *moby) {
     end = (char *)&vars->end;
     u = &quad.uv[0];
     v_coord = &quad.uv[1];
-    fleet_view_params_field_a4 = 8192000.0f;
+    fleet_view_far_clip = 8192000.0f;
     vars->end.y = -8000.0f;
     for (layer = 0; layer < BEAM_LAYERS; layer++) {
         FastVecSub(along, &vars->start, end);
         FastVecSub(&v[0], &vars->start, fleet_camera_pos);
         FastVecSub(&v[1], end, fleet_camera_pos);
         FastVecCross(&v[0], &v[0], along);
-        vec_scale_to_length(&v[0], &v[0], backdrop_scrolling_quad_start_half_widths[layer]);
+        vec_scale_to_length(&v[0], &v[0], far_beam_quad_start_half_widths[layer]);
         FastVecCross(&v[1], &v[1], along);
         vec_scale_to_length(&v[1], &v[1], vars->end_half_width);
         *(long *)&quad.regs[4] = 0x0000FF9000000260LL;
         *(long *)&quad.regs[6] = GS_BLEND_ADD | GS_BLEND_FIXED(128);
         *(long *)&quad.regs[0] = 0;
-        quad.color[3] = backdrop_scrolling_quad_color;
-        quad.color[2] = backdrop_scrolling_quad_color;
-        quad.color[1] = backdrop_scrolling_quad_color;
-        quad.color[0] = backdrop_scrolling_quad_color;
+        quad.color[3] = far_beam_quad_color;
+        quad.color[2] = far_beam_quad_color;
+        quad.color[1] = far_beam_quad_color;
+        quad.color[0] = far_beam_quad_color;
         {
             float *rest_u = &quad.uv[0];
             float *rest_v = &quad.uv[1];
             int corner;
             for (corner = 0; corner < 4; corner++) {
-                rest_u[corner * 2] = backdrop_scrolling_quad_base_uv_coordinates[corner * 2];
-                rest_v[corner * 2] = backdrop_scrolling_quad_base_uv_coordinates[corner * 2 + 1];
+                rest_u[corner * 2] = far_beam_quad_base_uv_coordinates[corner * 2];
+                rest_v[corner * 2] = far_beam_quad_base_uv_coordinates[corner * 2 + 1];
             }
         }
         FastVecSub(&v[3], &vars->start, &v[0]);
@@ -1285,20 +1289,18 @@ void draw_far_beam(Moby *moby) {
         quad.corner[2] = v[3];
         FastVecAdd(&v[3], end, &v[1]);
         quad.corner[3] = v[3];
-        *(long *)&quad.regs[2] = GetEffectTex(backdrop_scrolling_quad_texture_indices[layer]);
+        *(long *)&quad.regs[2] = GetEffectTex(far_beam_quad_texture_indices[layer]);
         for (corner2 = 0; corner2 < 4; corner2++) {
-            u[corner2 * 2] =
-                backdrop_scrolling_quad_base_uv_coordinates[corner2 * 2] + fleet_backdrop_beam_uv_scroll[layer];
-            v_coord[corner2 * 2] = backdrop_scrolling_quad_base_uv_coordinates[corner2 * 2 + 1];
+            u[corner2 * 2] = far_beam_quad_base_uv_coordinates[corner2 * 2] + far_beam_uv_scroll[layer];
+            v_coord[corner2 * 2] = far_beam_quad_base_uv_coordinates[corner2 * 2 + 1];
         }
-        fleet_backdrop_beam_uv_scroll[layer] +=
-            *(float *)((char *)&fleet_backdrop_beam_scroll_speeds + layer * 4) * frame_delta_time;
+        far_beam_uv_scroll[layer] += *(float *)((char *)&far_beam_scroll_speeds + layer * 4) * frame_delta_time;
         draw_world_quad(&quad, 0, 0);
     }
     *(long *)&quad.regs[2] = GetEffectTex(GLOW_TEXTURE);
     for (glow = 0; glow < GLOWS; glow++) {
-        float size = backdrop_quad_side_lengths[glow];
-        float angle = backdrop_quad_uv_rotation_angles[glow];
+        float size = far_beam_glow_side_lengths[glow];
+        float angle = far_beam_glow_uv_rotation_angles[glow];
         float left = vars->end.x - size * 0.5f;
         float top;
         ((float *)&quad)[0] = left;
@@ -1327,8 +1329,8 @@ void draw_far_beam(Moby *moby) {
         quad.uv[7] = FastCos(FastAddRots(angle, DEG(90))) * 0.5f + 0.5f;
         {
             int colour =
-                FastTweenColor(backdrop_quad_color_blend_source_colors[glow],
-                               backdrop_quad_color_blend_target_colors[glow], backdrop_quad_color_blend_factors[glow]);
+                FastTweenColor(far_beam_glow_color_blend_colors_a[glow], far_beam_glow_color_blend_colors_b[glow],
+                               far_beam_glow_color_blend_factors[glow]);
             quad.color[3] = colour;
             quad.color[2] = colour;
             quad.color[1] = colour;
@@ -1339,13 +1341,13 @@ void draw_far_beam(Moby *moby) {
     VU1_addGSregister(GS_REG_TEST, GS_TEST_ALPHA(96) | GS_FAIL_COLOUR | GS_DEPTH_CLOSER);
 }
 
-extern float fleet_hero_fall_state_height MACRO_ADDR;
-extern float fleet_backdrop_bend_length SDATA(fleet_backdrop_bend_length);
-extern float fleet_backdrop_base_length SDATA(fleet_backdrop_base_length);
-extern float fleet_backdrop_length_divisor SDATA(fleet_backdrop_length_divisor);
-extern float backdrop_quad_uv_rotation_rate_factors[];
-extern float fleet_backdrop_glow_blend_dir[];
-extern float backdrop_quad_color_blend_rates[];
+extern float fleet_death_height MACRO_ADDR;
+extern float far_beam_bend_length SDATA(far_beam_bend_length);
+extern float far_beam_base_length SDATA(far_beam_base_length);
+extern float far_beam_length_divisor SDATA(far_beam_length_divisor);
+extern float far_beam_glow_uv_rotation_rate_factors[];
+extern float far_beam_glow_blend_dir[];
+extern float far_beam_glow_color_blend_rates[];
 
 /* The height below which the hero falls out of the level */
 #define FALL_HEIGHT_AT_TURRETS 150.0f
@@ -1367,23 +1369,22 @@ void far_beam_update(unsigned char *moby) {
         if (hero->state.current != HERO_STATE_RIDE || hero->ship_moby == 0 ||
             (hero->ship_moby)->oclass != MOBY_CLASS_FIGHTER_JET_1379) {
             if (is_point_in_cuboid(&g_hero.motion.pos, vars->fall_box)) {
-                fleet_hero_fall_state_height = FALL_HEIGHT_AT_TURRETS;
+                fleet_death_height = FALL_HEIGHT_AT_TURRETS;
                 goto height_is_set;
             }
         }
-        fleet_hero_fall_state_height = FALL_HEIGHT;
+        fleet_death_height = FALL_HEIGHT;
     }
 height_is_set:
     if (self->state == MOBY_STARTS) {
         self->state = MOBY_RUNS;
         for (i = 0; i < GLOWS; i++) {
-            backdrop_quad_uv_rotation_angles[i] = (float)i * 25.0f;
+            far_beam_glow_uv_rotation_angles[i] = (float)i * 25.0f;
         }
         qcopy(&vars->start, &self->pos);
-        BuildSphericalOffset(offset,
-                             (fleet_backdrop_base_length + fleet_backdrop_bend_length) / fleet_backdrop_length_divisor,
+        BuildSphericalOffset(offset, (far_beam_base_length + far_beam_bend_length) / far_beam_length_divisor,
                              self->rot.z, 0.0f);
-        BuildSphericalOffset(bend, fleet_backdrop_bend_length / fleet_backdrop_length_divisor, vars->bend_yaw, 0.0f);
+        BuildSphericalOffset(bend, far_beam_bend_length / far_beam_length_divisor, vars->bend_yaw, 0.0f);
         FastVecAdd(sum, offset, bend);
         *(VecQuad *)offset = *(VecQuad *)sum;
         FastVecAdd(sum, &vars->start, offset);
@@ -1392,29 +1393,29 @@ height_is_set:
         vars->end.x -= 300.0f;
     } else {
         for (i = 0; i < GLOWS; i++) {
-            backdrop_quad_color_blend_factors[i] +=
-                backdrop_quad_color_blend_rates[i] * fleet_backdrop_glow_blend_dir[i] * frame_delta_time;
-            if (1.0f < backdrop_quad_color_blend_factors[i]) {
-                backdrop_quad_color_blend_factors[i] = 1.0f;
-                fleet_backdrop_glow_blend_dir[i] = -1.0f;
+            far_beam_glow_color_blend_factors[i] +=
+                far_beam_glow_color_blend_rates[i] * far_beam_glow_blend_dir[i] * frame_delta_time;
+            if (1.0f < far_beam_glow_color_blend_factors[i]) {
+                far_beam_glow_color_blend_factors[i] = 1.0f;
+                far_beam_glow_blend_dir[i] = -1.0f;
             }
-            if (backdrop_quad_color_blend_factors[i] < 0.0f) {
-                backdrop_quad_color_blend_factors[i] = 0.0f;
-                fleet_backdrop_glow_blend_dir[i] = 1.0f;
+            if (far_beam_glow_color_blend_factors[i] < 0.0f) {
+                far_beam_glow_color_blend_factors[i] = 0.0f;
+                far_beam_glow_blend_dir[i] = 1.0f;
             }
         }
         for (i = 0; i < GLOWS; i++) {
-            backdrop_quad_uv_rotation_angles[i] =
-                FastAddRots(backdrop_quad_uv_rotation_angles[i],
-                            backdrop_quad_uv_rotation_rate_factors[i] * 0.1f * frame_delta_time);
+            far_beam_glow_uv_rotation_angles[i] =
+                FastAddRots(far_beam_glow_uv_rotation_angles[i],
+                            far_beam_glow_uv_rotation_rate_factors[i] * 0.1f * frame_delta_time);
         }
         for (i = 0; i < BEAM_LAYERS; i++) {
-            fleet_backdrop_beam_uv_scroll[i] += ((float *)&fleet_backdrop_beam_scroll_speeds)[i] * frame_delta_time;
-            if (1.0f <= fleet_backdrop_beam_uv_scroll[i]) {
-                fleet_backdrop_beam_uv_scroll[i] -= 1.0f;
+            far_beam_uv_scroll[i] += ((float *)&far_beam_scroll_speeds)[i] * frame_delta_time;
+            if (1.0f <= far_beam_uv_scroll[i]) {
+                far_beam_uv_scroll[i] -= 1.0f;
             }
-            if (fleet_backdrop_beam_uv_scroll[i] < 0.0f) {
-                fleet_backdrop_beam_uv_scroll[i] += 1.0f;
+            if (far_beam_uv_scroll[i] < 0.0f) {
+                far_beam_uv_scroll[i] += 1.0f;
             }
         }
         AddDrawCallback(draw_far_beam, moby);
@@ -1788,14 +1789,14 @@ void compute_reflection_sphere_map_uvs(int count, Vec3f *normals, Vec3f *points,
         uv[i * 2 + 1] = (mirrored.v.y / size + 0.5f) * MIRROR_REPEATS;
     }
 }
-extern char reflection_strip_uv_buffer[];
+extern char reflection_strip_pair0_uv_buffer[];
 extern short reflection_strip_pair0_vertex_counts;
 extern short reflection_strip_pair0_position_tables;
 extern short reflection_strip_pair0_unused_pair_tables;
-extern short reflection_strip_pair0_direction_tables;
+extern short reflection_strip_pair0_normal_tables;
 extern short reflection_strip_pair0_colour_tables;
 
-/* Draws the two meshes that mirror, half clear. */
+/* Draws the two meshes that mirror, mixed a quarter to three quarters with what is behind them. */
 void draw_reflection_strips(void) {
     int mesh;
     float *uv;
@@ -1803,11 +1804,11 @@ void draw_reflection_strips(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
-    font_queue_vu_state();
-    uv = (float *)reflection_strip_uv_buffer;
+    queue_strip_vu_state();
+    uv = (float *)reflection_strip_pair0_uv_buffer;
     for (mesh = 0; mesh < 2; mesh++) {
         compute_reflection_sphere_map_uvs(TABLE(reflection_strip_pair0_vertex_counts)[mesh],
-                                          TABLE(reflection_strip_pair0_direction_tables)[mesh],
+                                          TABLE(reflection_strip_pair0_normal_tables)[mesh],
                                           TABLE(reflection_strip_pair0_position_tables)[mesh],
                                           TABLE(reflection_strip_pair0_unused_pair_tables)[mesh], uv);
         draw_env_overlay_mesh(TABLE(reflection_strip_pair0_vertex_counts)[mesh],
@@ -1815,11 +1816,11 @@ void draw_reflection_strips(void) {
                               TABLE(reflection_strip_pair0_colour_tables)[mesh], uv, 1);
     }
 }
-extern char reflection_sphere_map_uv_buffer[];
+extern char reflection_strip0_uv_buffer[];
 extern short reflection_strip0_vertex_counts;
 extern short reflection_strip0_position_tables;
 extern short reflection_strip0_unused_pair_tables;
-extern short reflection_strip0_direction_tables;
+extern short reflection_strip0_normal_tables;
 extern short reflection_strip0_colour_tables;
 
 /* As draw_reflection_strips, for one mesh. */
@@ -1830,11 +1831,11 @@ void draw_reflection_strip(void) {
     VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(32));
     VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     VU1_addGSregister(GS_REG_TEX1, GS_TEX1_SMOOTH);
-    font_queue_vu_state();
-    uv = (float *)reflection_sphere_map_uv_buffer;
+    queue_strip_vu_state();
+    uv = (float *)reflection_strip0_uv_buffer;
     for (mesh = 0; mesh < 1; mesh++) {
         compute_reflection_sphere_map_uvs(TABLE(reflection_strip0_vertex_counts)[mesh],
-                                          (Vec3f *)TABLE(reflection_strip0_direction_tables)[mesh],
+                                          (Vec3f *)TABLE(reflection_strip0_normal_tables)[mesh],
                                           (Vec3f *)TABLE(reflection_strip0_position_tables)[mesh],
                                           TABLE(reflection_strip0_unused_pair_tables)[mesh], uv);
         draw_env_overlay_mesh(TABLE(reflection_strip0_vertex_counts)[mesh],

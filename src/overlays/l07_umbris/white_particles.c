@@ -13,7 +13,7 @@
 
 extern int truncate_float_to_s32(float);
 
-extern unsigned char *umbris_part_type65_textures[]; /* the pictures for PART_TYPE_WHITE_SPARK */
+extern unsigned char *umbris_part_type25_textures[]; /* the pictures for PART_TYPE_WHITE_SPARK */
 
 /* Type 65: a white spark that gets red (update_white_spark_particle). */
 void spawn_white_spark_particle(void *pos, void *vel) {
@@ -27,7 +27,7 @@ void spawn_white_spark_particle(void *pos, void *vel) {
         part->blend = PART_ADDS;
         part->size = random_float_between(20000.0f, 120000.0f);
         part->spin = 0;
-        part->texture = *umbris_part_type65_textures[0];
+        part->texture = *umbris_part_type25_textures[0];
         data->r = 1.0f;
         data->g = 1.0f;
         data->b = 1.0f;

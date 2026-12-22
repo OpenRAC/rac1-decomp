@@ -6,6 +6,10 @@
 #include "common.h"
 
 extern void PlayMovieEntryIfIdle(int);
+/* The levels 2, 8 and 16 have a twin of it for three other movies, which are not of the story: extra_movies of
+   DiscTable. They differ only in that offset, so the project gives them one symbol. This name says where the game calls
+   the twin; the byte check cannot tell them apart. */
+#define play_extra_movie PlayMovieEntryIfIdle
 extern void start_scene(int);
 extern void update_play_frame(void);
 extern void play_queued_movie(void);

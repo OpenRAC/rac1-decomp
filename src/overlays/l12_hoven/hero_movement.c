@@ -38,6 +38,7 @@
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/moby_frame_packet.h"
 #include "overlays/shared/bolts_and_wrench.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/hero_speed_step.h"
 #include "enums/ground_type.h"
 #include "structs/moby_anim.h"
@@ -58,7 +59,7 @@ extern int pad_held;
 void l12_apply_hero_ground_effects(void) {
 #define HERO_LEVEL 12
 #include "overlays/shared/hero_features.h"
-#define HeroEnterMoveState HeroL12_SetMoveState
+#define HeroEnterMoveState l12_HeroEnterMoveState
 #include "overlays/shared/hero_ground_effects.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState
@@ -113,41 +114,41 @@ extern float g_frame_time_sq MACRO_ADDR;
 extern int gameplay_event_frame_count MACRO_ADDR;
 extern int hoven_frame_count MACRO_ADDR;
 
-extern int l12_look_usage_event_count SDATA(l12_look_usage_event_count);
-extern unsigned char *hoven_water_patches MACRO_ADDR;
-extern int hoven_water_patch_count MACRO_ADDR;
+extern int hoven_look_stat_count SDATA(hoven_look_stat_count);
+extern unsigned char *hoven_pool_draw_tiles MACRO_ADDR;
+extern int hoven_pool_draw_count MACRO_ADDR;
 extern CameraSystem l12_camera;
 
-extern Moby *hoven_nearby_mobys[];
+extern Moby *hoven_coll_sphere_moby_hits[];
 extern struct HeroEase hoven_hero_joint_eases[];
 extern HeroAttack hoven_attack_records[];
 extern HeroSpeedStep hoven_hero_speed_steps[];
-extern float hero_swim_speed_animation_curve[];
-extern float hero_ledge_shimmy_speed_by_frame[];
+extern float hoven_hero_swim_speed_by_frame[];
+extern float hoven_hero_ledge_shimmy_speeds[];
 
 extern int truncate_float_to_s32(float);
 
 /* Moves the hero this frame, in the way of the state they are in. */
-void Hero_UpdateStatePhysicsL12(void) {
+void l12_hero_update_movement(void) {
 #define HERO_LEVEL 12
 #include "overlays/shared/hero_features.h"
 #define attack_records hoven_attack_records
 #define camera_yaw hoven_camera_yaw
 #define check_ledge_grab l01_check_ledge_grab
 #define clip_hero_velocity_against_probed_surfaces l01_clip_hero_velocity_against_probed_surfaces
-#define coll_sphere_moby_hits hoven_nearby_mobys
+#define coll_sphere_moby_hits hoven_coll_sphere_moby_hits
 #define gCameraLvl l12_camera
 #define hero_idle_sequence l12_hero_idle_sequence
 #define hero_joint_eases hoven_hero_joint_eases
 #define hero_move_state_velocity l12_hero_move_state_velocity
 #define hero_speed_steps hoven_hero_speed_steps
-#define l00_ledge_shimmy_planar_speed_by_frame hero_ledge_shimmy_speed_by_frame
-#define l00_swim_speed_scale_by_animation_frame hero_swim_speed_animation_curve
-#define level_frame_counter hoven_frame_count
-#define look_usage_stat_update_count l12_look_usage_event_count
-#define veldin1_look_stat_timer hoven_look_stat_timer
-#define water_patch_count hoven_water_patch_count
-#define water_patches hoven_water_patches
+#define hero_ledge_shimmy_speeds hoven_hero_ledge_shimmy_speeds
+#define hero_swim_speed_by_frame hoven_hero_swim_speed_by_frame
+#define level_frame_count hoven_frame_count
+#define look_stat_count hoven_look_stat_count
+#define look_stat_timer hoven_look_stat_timer
+#define level_pool_draw_count hoven_pool_draw_count
+#define level_pool_draw_tiles hoven_pool_draw_tiles
 #include "overlays/shared/hero_update_movement.inc"
 #undef HERO_LEVEL
 #undef attack_records
@@ -160,11 +161,11 @@ void Hero_UpdateStatePhysicsL12(void) {
 #undef hero_joint_eases
 #undef hero_move_state_velocity
 #undef hero_speed_steps
-#undef l00_ledge_shimmy_planar_speed_by_frame
-#undef l00_swim_speed_scale_by_animation_frame
-#undef level_frame_counter
-#undef look_usage_stat_update_count
-#undef veldin1_look_stat_timer
-#undef water_patch_count
-#undef water_patches
+#undef hero_ledge_shimmy_speeds
+#undef hero_swim_speed_by_frame
+#undef level_frame_count
+#undef look_stat_count
+#undef look_stat_timer
+#undef level_pool_draw_count
+#undef level_pool_draw_tiles
 }

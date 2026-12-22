@@ -12,8 +12,9 @@
  * Built with Sony's 2.9-ee (Makefile.sn, EE29_CORE), like the prebuilt
  * libvu0.a.
  *
- * Used by the hero's animation code, the vendor's menu, space.c and the level
- * transitions. Most of the game has its own VU0 code instead.
+ * Used by the hero's animation and ground code, the ground collision of mobys,
+ * the vendor's menu, space.c, draw.c, the cutscenes and the level transitions.
+ * Most of the game has its own VU0 code instead.
  */
 
 LINKER_REMNANT("asm/remnants/core_text", func_001252A0);
@@ -68,12 +69,17 @@ void sceVu0UnitMatrix(float *m) {
                          : "memory");
 }
 
+/* _sceVu0ecossin: the cosine (x of vf4) and sine (y) of the angle in vf6. $7 is 1 when the cosine is below 0. Only for
+   the three functions below. */
 ASM_FUNC("asm/handwritten/core_text", func_00125380);
 
+/* sceVu0RotMatrixZ(dst, src, angle): dst = src turned around the z axis; the angle is in radians, -pi to pi. */
 ASM_FUNC("asm/handwritten/core_text", func_001253F8);
 
+/* sceVu0RotMatrixX: the same around the x axis. */
 ASM_FUNC("asm/handwritten/core_text", func_001254A0);
 
+/* sceVu0RotMatrixY: the same around the y axis. */
 ASM_FUNC("asm/handwritten/core_text", func_00125548);
 
 LINKER_REMNANT("asm/remnants/core_text", func_001255F0);

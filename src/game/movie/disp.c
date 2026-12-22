@@ -68,13 +68,14 @@ void setImageTag(unsigned long *packet, unsigned int image, int width, int heigh
     packet[1] = 0;
 }
 
-/* vblankHandler: the interrupt of each vertical blank. Sends the next picture that is ready. */
+/* vblankHandler: the interrupt of each vertical blank. A picture takes two of them, one for each half picture: in the
+   first one it is sent to the GS and drawn, in the second one it is only drawn again (the end of its packet). */
 ASM_FUNC("asm/handwritten/text", func_0023C7A8);
 
-/* handler_endimage: the interrupt when a picture was sent: it is free again. */
+/* handler_endimage: the interrupt when a packet was sent. After the second one of a picture its place is free again. */
 ASM_FUNC("asm/handwritten/text", func_0023C910);
 
-extern volatile int movie_display_active MACRO_ADDR;   /* vblankHandler reads it */
+extern volatile int movie_display_active MACRO_ADDR; /* vblankHandler reads it */
 extern volatile int movie_vblank_count MACRO_ADDR;
 
 /* Shows pictures from here on, starting with the other half picture than `field`. */

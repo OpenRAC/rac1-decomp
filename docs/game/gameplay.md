@@ -93,11 +93,15 @@ The helpers are in `src/game/math/fastfunc.c`:
 |---|---|---|
 | `scale_by_frame_scale(x)`, `scale_by_frame_time(x)` | x for this frame | speeds |
 | `scale_game_frame_count(n)` | n at 60 Hz, n / 1.2 at 50 | a time in frames that should last the same |
-| `scale_ticks(n)` | n at 60 Hz, 1.2 x n at 50 | turning a number of frames that have passed into 1/60 seconds |
+| `scale_ticks(n)` in `src/game/` | n at 60 Hz, 1.2 x n at 50 | turning a number of frames that have passed into 1/60 seconds |
+| `scale_ticks(n)` in a level | n at 60 Hz, n / 1.2 at 50 | a time in ticks, as `scale_game_frame_count` |
 | `fast_dec_timer(&t)`, `FastDecTimer(&t)` | 0 while it runs, 2 in the frame it ends, 1 after that | timers of 32 and 16 bits |
 
-Many places set a timer with `scale_ticks`. That is the wrong way round: such a time lasts 1.44 times as long at 50
-Hz: `scale_ticks(60)` is 72 frames there, or 1.44 seconds instead of 1. It is how the game is, so it stays.
+`scale_ticks` is two functions with one name. A level has its own copies of these helpers, which differ only in the
+number they read, and this project gives functions with the same instructions one name. All level code calls the copy
+that reads `inv_frame_scale`: `scale_ticks(60)` is 50 frames at 50 Hz, one second. In the main program the function of
+that name reads `frame_scale`. In the same way `scale_by_frame_scale_sq` in a level is x * `inv_frame_scale`; the level
+files call it `scale_frames`.
 
 ## Missions
 
@@ -113,7 +117,7 @@ Each planet has a list of missions (`mission_lists_by_level`), and an id of 0 en
 `update_mission_list` works out the status of all of them for the planet on the map. The menu and the map read that.
 `collect_mission_ids` makes the list that is shown.
 
-The points of the map (`level_object_states`) are what most missions look at: 0 nothing yet, 1 changed, 2 and more
+The points of the map (`global_map_points`) are what most missions look at: 0 nothing yet, 1 changed, 2 and more
 done. The level writes them, the save keeps them.
 
 The icons on the map belong to a mission or are always there. `update_map_icons` places them: eight have fixed places,
@@ -134,7 +138,7 @@ FreezeReason`). `update_mode_freeze` counts the timers and reads the buttons, `d
 | `FREEZE_SAVE_ICON` | once, before the first automatic save | Cross, after two seconds |
 | `FREEZE_VIDEO_MODE` | the player turns 60 Hz on | tries it, then goes back after 600 frames without an answer |
 | `FREEZE_CARD` | the memory card needs an answer | depends on `mode_freeze_state`; see [ui.md](ui.md#the-memory-card) |
-| `FREEZE_CARD_REMOVED`, `FREEZE_SAVE_FAILED` | the save after the end of the game went wrong | Cross starts challenge mode without a save |
+| `FREEZE_CARD_REMOVED`, `FREEZE_SAVE_FAILED` | at the save before challenge mode: the player goes on without a save, or the save went wrong | Cross starts challenge mode without a save |
 
 A button only works after a short wait, so that the press that opened the message does not close it too.
 

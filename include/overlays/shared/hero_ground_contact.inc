@@ -18,7 +18,7 @@
     g_hero.ground_normal.i[1] = 0;
     g_hero.ground_slope.i = 0;
     g_hero.ground_z.i = 0;
-    clear_u64_value(&g_hero.ground_point);
+    clear_vector(&g_hero.ground_point);
     g_hero.on_no_walk_moby = 0;
     g_hero.ground_distance = 32.0f;
     g_hero.ground_moby = 0;
@@ -89,7 +89,7 @@
         if (is_crate_moby(coll_hit_result.moby)) {
             g_hero.on_no_walk_moby = 1;
 #if HERO_HAS_HOVERBOARD
-            /* The hoverboard floats a little above such a moby. */
+            /* For the hoverboard the ground is 1 lower there, so that it goes through a crate (assumed). */
             if ((u32)(g_hero.state.control_mode - HERO_MODE_OLD_HOVERBOARD) < 2) {
                 add_hero_gravity_offset(&coll_hit_result.point, &coll_hit_result.point, 1.0f);
             }
@@ -132,7 +132,7 @@ count_frames:
         g_hero.in_water_frames = 0;
     }
 gravity:
-    clear_u64_value(&g_hero.gravity_dir);
+    clear_vector(&g_hero.gravity_dir);
     switch (g_hero.gravity_mode) {
         case HERO_GRAVITY_WORLD_DOWN:
             g_hero.gravity_dir.f[2] = -1.0f;

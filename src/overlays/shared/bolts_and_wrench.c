@@ -25,7 +25,7 @@
 #include "asm_functions/executable.h"
 #include "game/moby/mobyfunc.h"
 #include "overlays/shared/hero_animation_slots.h"
-#include "game/render/draw.h"
+#include "overlays/shared/draw_lists.h"
 #include "game/audio/sound.h"
 #include "overlays/shared/effect_particle_updates.h"
 #include "overlays/shared/hero_steering_and_tilt.h"
@@ -36,6 +36,7 @@
 #include "overlays/shared/collision_queries.h"
 #include "overlays/shared/glint_effects.h"
 #include "overlays/shared/alpha_fade_particle_updates.h"
+#include "overlays/shared/frame_counts.h"
 #include "structs/pad.h"
 #include "enums/game_mode.h"
 #include "enums/ground_type.h"
@@ -215,8 +216,8 @@ extern int truncate_float_to_s32(float);
     }
 
 /* The wind of the level: one frame. Unless it is steady, it waits a while, picks another direction and speed by chance,
-   goes there over some time and waits again. Gusts come in pairs: up to twice the normal speed, then back to about the
-   normal one. */
+   goes there over some time and waits again. A gust has two such changes: up to 1.5 to 2 times the normal speed, then
+   back to about the normal one. */
 void update_ambience_target_cycle(void) {
     LevelWind *wind = &level_wind_state;
     float frames, new_speed, new_yaw, speed, limit;
@@ -252,7 +253,7 @@ void update_ambience_target_cycle(void) {
             switch (wind->step) {
                 case WIND_CALM:
                     if (FastDecTimer(&wind->timer)) {
-                        frames = scale_by_frame_scale_sq(random_float_between(45.0f, 60.0f));
+                        frames = scale_frames(random_float_between(45.0f, 60.0f));
                         new_yaw = FastAddRots(wind->base_yaw, random_float_between(-DEG(90), DEG(90)));
                         new_speed = random_float_between(wind->base_speed * 1.5f, wind->base_speed + wind->base_speed);
                         wind->yaw_step = FastSubRots(new_yaw, wind->yaw) / frames;
@@ -273,7 +274,7 @@ void update_ambience_target_cycle(void) {
                     break;
                 case WIND_GUST_BLOWS:
                     if (FastDecTimer(&wind->timer)) {
-                        frames = scale_by_frame_scale_sq(random_float_between(45.0f, 60.0f));
+                        frames = scale_frames(random_float_between(45.0f, 60.0f));
                         new_yaw =
                             FastAddRots(wind->base_yaw, random_float_between(-0.785398f, 0.785398f)); /* 45 degrees */
                         new_speed = random_float_between(wind->base_speed * 0.8f, wind->base_speed * 1.2f);
@@ -299,17 +300,17 @@ void update_ambience_target_cycle(void) {
 }
 
 extern float frame_scale MACRO_ADDR;
-extern int configured_unscaled_frame_count_gp SDATA(configured_unscaled_frame_count_gp);
-extern int configured_reciprocal_frame_count_gp SDATA(configured_reciprocal_frame_count_gp);
-extern int configured_reciprocal_denominator_frames SDATA(configured_reciprocal_denominator_frames);
+extern int smoke_stagger_ticks_gp SDATA(smoke_stagger_ticks_gp);
+extern int smoke_fade_in_ticks_gp SDATA(smoke_fade_in_ticks_gp);
+extern int smoke_fade_out_ticks_gp SDATA(smoke_fade_out_ticks_gp);
 extern float smoke_scroll_offset SDATA(smoke_scroll_offset);
-extern float wrapped_value_decrement_rate_gp SDATA(wrapped_value_decrement_rate_gp);
+extern float smoke_scroll_speed_gp SDATA(smoke_scroll_speed_gp);
 extern int smoke_particle_stagger_ticks SDATA(smoke_particle_stagger_ticks);
 extern int smoke_fade_in_ticks SDATA(smoke_fade_in_ticks);
-extern float smoke_particle_timer_ticks_inv SDATA(smoke_particle_timer_ticks_inv);
+extern float smoke_fade_in_ticks_inv SDATA(smoke_fade_in_ticks_inv);
 extern int smoke_fade_out_ticks MACRO_ADDR;
-extern float smoke_particle_aux_ticks_inv SDATA(smoke_particle_aux_ticks_inv);
-extern int fetch_add_accumulator MACRO_ADDR;
+extern float smoke_fade_out_ticks_inv SDATA(smoke_fade_out_ticks_inv);
+extern int smoke_particle_count MACRO_ADDR;
 
 /* What all the smoking fires share: at the start it works out their times in frames, then it moves the picture on them
    each frame, and back by 8 when it is that far. */
@@ -317,19 +318,19 @@ void smoke_fire_controller_update(Moby *m) {
     switch (m->state) {
         case MOBY_STARTS: {
             float one;
-            fetch_add_accumulator = 0;
+            smoke_particle_count = 0;
             m->state = MOBY_RUNS;
             m->update_dist = 255;
             one = 1.0f;
-            smoke_particle_stagger_ticks = scale_ticks(configured_unscaled_frame_count_gp);
-            smoke_fade_in_ticks = scale_ticks(configured_reciprocal_frame_count_gp);
-            smoke_particle_timer_ticks_inv = one / IntToFloat(smoke_fade_in_ticks);
-            smoke_fade_out_ticks = scale_ticks(configured_reciprocal_denominator_frames);
-            smoke_particle_aux_ticks_inv = one / (float)smoke_fade_out_ticks;
+            smoke_particle_stagger_ticks = scale_ticks(smoke_stagger_ticks_gp);
+            smoke_fade_in_ticks = scale_ticks(smoke_fade_in_ticks_gp);
+            smoke_fade_in_ticks_inv = one / IntToFloat(smoke_fade_in_ticks);
+            smoke_fade_out_ticks = scale_ticks(smoke_fade_out_ticks_gp);
+            smoke_fade_out_ticks_inv = one / (float)smoke_fade_out_ticks;
             break;
         }
         case MOBY_RUNS: {
-            float offset = smoke_scroll_offset - wrapped_value_decrement_rate_gp * frame_scale;
+            float offset = smoke_scroll_offset - smoke_scroll_speed_gp * frame_scale;
             smoke_scroll_offset = offset;
             if (offset <= -8.0f) {
                 smoke_scroll_offset = offset + 8.0f;
@@ -342,13 +343,14 @@ void smoke_fire_controller_update(Moby *m) {
 /* Takes `count` places in the list of smoke particles; returns the first one.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/overlays/shared/unclassified_002a4830.c, FUN_L00_002a4dc8. */
-int fetch_and_add_global_accumulator(int count) {
-    int first = fetch_add_accumulator;
-    fetch_add_accumulator = first + count;
+int take_smoke_particle_places(int count) {
+    int first = smoke_particle_count;
+    smoke_particle_count = first + count;
     return first;
 }
 
-/* Makes the moby that stands where the camera is, so that things can touch it. Returns 0 if there is no room. */
+/* Makes the moby that stands where the camera is, so that things can touch it (assumed). Returns 0 if there is no
+   room. */
 void *create_camera_collision_moby(void *pos) {
     Moby *m = CreateMoby(MOBY_CLASS_CAMERA_OBJECT);
 
@@ -362,8 +364,9 @@ void *create_camera_collision_moby(void *pos) {
 }
 
 /* The moby of the camera: one frame. It goes where the camera is. When the camera is at the height of the hero and
-   the hero runs towards it, it goes to their height instead (not while they swim), so that they can push it. At that
-   height, but without the hero running at it, it waits in a corner of the level; so it does without a camera. */
+   the hero runs towards it, it goes to their height instead (not while they swim), so that they can push it (assumed).
+   At that height, but without the hero running at it, it waits in a corner of the level; so it does without a
+   camera. */
 void camera_object_update(Moby *m) {
     Vec4 *hero_pos;
     Vec4A *pos;
@@ -430,8 +433,9 @@ typedef struct {
     float x, y, z, w;
 } __attribute__((aligned(16))) VendorGlowCorner;
 
-/* Draws the light of the vendor machine: four sides with a picture that moves upwards, a square that grows and fades
-   out above it, again and again, and a small light at each of the four corners. */
+/* Draws the light of the vendor machine: a flat fan of four quads that faces the camera, with a picture that moves
+   upwards, a square that rises, grows and fades out, again and again, and a small light at each of four places around
+   it. */
 void draw_vendor_effects(Moby *m) {
     struct VendorVars *vars = (struct VendorVars *)m->pvars;
     WorldQuad quad;
@@ -587,7 +591,7 @@ void draw_vendor_effects(Moby *m) {
     }
 }
 
-extern int level_frame_counter MACRO_ADDR;
+extern int level_frame_count MACRO_ADDR;
 extern float vendor_glow_pulse_phase SDATA(vendor_glow_pulse_phase);
 extern float vendor_ring_a_angle SDATA(vendor_ring_a_angle);
 extern float vendor_ring_b_angle SDATA(vendor_ring_b_angle);
@@ -647,7 +651,7 @@ void vendor_update(Moby *moby) {
                 vars->size -= 0.1f;
             if (vars->size <= 0.0f)
                 vars->ring->flags |= MOBY_HIDDEN;
-            if ((level_frame_counter & 7) == 0) {
+            if ((level_frame_count & 7) == 0) {
                 Vec4 *hero_pos = &g_hero.motion.pos;
                 if (vec_distance_xy(&moby->pos, hero_pos) <= 16.0f) {
                     if (absolute_float(moby->pos.z - hero_pos->f[2]) <= 8.0f) {
@@ -658,7 +662,7 @@ void vendor_update(Moby *moby) {
                     }
                 }
             }
-            AddDrawCallback(draw_vendor_effects, moby);
+            add_late_draw_callback(draw_vendor_effects, moby);
             build_axis_rotation_quaternion(&vars->ring_manip[0].quat, 2, vendor_ring_a_angle);
             build_axis_rotation_quaternion(&vars->ring_manip[1].quat, 2, vendor_ring_b_angle);
             vendor_ring_a_angle = FastAddRots(vendor_ring_a_angle, 0.01f);
@@ -681,7 +685,7 @@ void vendor_update(Moby *moby) {
             hero_pos = &g_hero.motion.pos;
             distance = vec_distance_xy(&moby->pos, hero_pos);
             height = absolute_float(moby->pos.z - hero_pos->f[2]);
-            if ((level_frame_counter & 7) == 0) {
+            if ((level_frame_count & 7) == 0) {
                 if (18.0f < distance || 10.0f < height) {
                     moby->state = VENDOR_MACHINE_CLOSED;
                     if (moby->next_seq != 0)
@@ -689,7 +693,7 @@ void vendor_update(Moby *moby) {
                     return;
                 }
             }
-            AddDrawCallback(draw_vendor_effects, moby);
+            add_late_draw_callback(draw_vendor_effects, moby);
             can_open = 1;
             show_help = 1;
             build_axis_rotation_quaternion(&vars->ring_manip[0].quat, 2, vendor_ring_a_angle);
@@ -862,7 +866,7 @@ void bolt_update(Moby *m) {
                 CollisionHit *hit;
                 qcopy(&vars->rest_pos, &coll_hit_result.point);
                 hit = &coll_hit_result;
-                clear_u64_value(&vars->rest_rot);
+                clear_vector(&vars->rest_rot);
                 vars->rest_rot.f[2] = fast_atan2(hit->normal.f[0], hit->normal.f[1]);
                 vars->rest_rot.f[1] = fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal));
                 if (((Moby *)hit->moby) != 0 && get_moby_ride((Moby *)hit->moby) != 0) {
@@ -872,7 +876,7 @@ void bolt_update(Moby *m) {
                 }
             } else {
                 qcopy(&vars->rest_pos, &m->pos);
-                clear_u64_value(&vars->rest_rot);
+                clear_vector(&vars->rest_rot);
             }
             vars->roll = random_angle_radians();
             vars->yaw = random_angle_radians();
@@ -931,7 +935,7 @@ void bolt_update(Moby *m) {
                 CollisionHit *hit;
                 qcopy(&vars->rest_pos, &coll_hit_result.point);
                 hit = &coll_hit_result;
-                clear_u64_value(&vars->rest_rot);
+                clear_vector(&vars->rest_rot);
                 vars->rest_rot.f[2] = fast_atan2(hit->normal.f[0], hit->normal.f[1]);
                 vars->rest_rot.f[1] = fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal));
             }
@@ -955,7 +959,7 @@ void bolt_update(Moby *m) {
                 if (fast_atan2(hit->normal.f[2], vector_length_xy(&hit->normal)) < DEG(45)) {
                     m->state = BOLT_LANDS;
                     vars->hop_frames = vars->hop_left =
-                        truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(30.0f, 40.0f)));
+                        truncate_float_to_s32(scale_frames(random_float_between(30.0f, 40.0f)));
                     if (((Moby *)hit->moby) != 0 && get_moby_ride((Moby *)hit->moby) != 0) {
                         vars->carrier = (Moby *)hit->moby;
                         pose_to_moby_space(m, vars->carrier, &vars->rest_pos, &vars->rest_rot, &vars->rest_pos,
@@ -983,7 +987,7 @@ void bolt_update(Moby *m) {
             if (--vars->hop_left == 0) {
                 m->state = BOLT_LIES;
                 vars->hop_frames = vars->hop_left =
-                    truncate_float_to_s32(scale_by_frame_scale_sq(random_float_between(10.0f, 20.0f)));
+                    truncate_float_to_s32(scale_frames(random_float_between(10.0f, 20.0f)));
             }
             break;
         }
@@ -1074,7 +1078,7 @@ void bolt_update(Moby *m) {
             if (vars->pull_speed < FastVecLength(work.air.way)) {
                 if (vars->curve_yaw != 0.0f || vars->curve_pitch != 0.0f) {
                     transform_vector_by_basis(work.air.way, work.air.way, g_hero.inv_rot_matrix);
-                    clear_u64_value(work.air.angles);
+                    clear_vector(work.air.angles);
                     work.air.angles[1] = vars->curve_pitch;
                     work.air.angles[2] = vars->curve_yaw;
                     euler_rotation_basis(curve, work.air.angles);
@@ -1243,13 +1247,13 @@ void update_bolt_grounded_pose(Moby *moby, void *pos, void *rot) {
             }
             if (falls) {
                 moby->state = BOLT_FALLS;
-                clear_u64_value(&vars->spin);
+                clear_vector(&vars->spin);
                 vars->spin.f[3] = 1.0f;
                 link = get_moby_ride(vars->carrier);
                 if (link != 0) {
                     qcopy(&vars->velocity, link + 16);
                 } else {
-                    clear_u64_value(&vars->velocity);
+                    clear_vector(&vars->velocity);
                 }
                 vec_scale_to_length(up, &ground_basis[8], g_frame_time);
                 vec_scale_to_length(away, &moby->rot_row0, g_frame_time);
@@ -1265,7 +1269,8 @@ extern int last_bolt_attraction_sound_frame_gp SDATA(last_bolt_attraction_sound_
 extern float bolt_spin_angle_limit_degrees_gp SDATA(bolt_spin_angle_limit_degrees_gp);
 
 /* Lets a bolt fly to the target, in a curve bent by the two angles, if it does not already. The first one in three
-   frames makes a sound and goes the straight way; the others get a curve by chance if the caller gave none. */
+   frames makes a sound and keeps the angles it gets, 0 for straight; the others get a curve by chance if the caller
+   gave none. */
 int begin_bolt_attraction(void *bolt, int target_address, float curve_yaw, float curve_pitch) {
     Moby *moby = bolt;
     Moby *target = (Moby *)target_address;
@@ -1281,9 +1286,9 @@ int begin_bolt_attraction(void *bolt, int target_address, float curve_yaw, float
     if (moby->state == BOLT_FLIES) {
         return 0;
     }
-    if (last_bolt_attraction_sound_frame_gp + scale_ticks(3) < level_frame_counter ||
-        level_frame_counter < last_bolt_attraction_sound_frame_gp) {
-        last_bolt_attraction_sound_frame_gp = level_frame_counter;
+    if (last_bolt_attraction_sound_frame_gp + scale_ticks(3) < level_frame_count ||
+        level_frame_count < last_bolt_attraction_sound_frame_gp) {
+        last_bolt_attraction_sound_frame_gp = level_frame_count;
         Moby_PlaySound(0, 32, (int)moby);
     } else {
         if (curve_yaw == 0.0f) {
@@ -1373,7 +1378,7 @@ Moby *spawn_bolt_by_value(Moby *source, void *pos, void *vel, int flags, int val
         if ((source->flags & MOBY_HAS_BLOCKS) && (color = ((MobyBlocks *)source->pvars)->color) != 0)
             set_moby_color(m, color[4], color[5], color[6]);
         else
-            m->spawn_frame = source->spawn_frame;
+            m->light = source->light;
         vars->glint_timer = random_int_between(0, scale_ticks(600));
         vars->glint = -1;
         qcopy(&m->pos, pos);
@@ -1402,7 +1407,8 @@ Moby *spawn_bolt_by_value(Moby *source, void *pos, void *vel, int flags, int val
 }
 
 
-/* The trail of one swing of the wrench (g_effects): a strip of quads that the picture runs along. Our names. */
+/* The trail of one swing of the wrench (wrench_swing_trails): a strip of quads that the picture runs along. Our
+   names. */
 typedef struct SwingTrail {
     short key_row[4]; /* 0x00 the quads with colours of their own */
     unsigned int key_color[4][4]; /* 0x08 for each of their corners */
@@ -1416,14 +1422,14 @@ typedef struct SwingTrail {
 
 enum SwingTrailId { TRAIL_SWING_1 = 0, TRAIL_SWING_2 = 1, TRAIL_SWING_3 = 2, TRAIL_SLAM = 3 };
 
-extern SwingTrail g_effects[];
-extern int last_frame MACRO_ADDR;
-extern float uv_scale SDATA(uv_scale);
+extern SwingTrail wrench_swing_trails[];
+extern int wrench_trail_last_frame MACRO_ADDR;
+extern float wrench_trail_uv_scale SDATA(wrench_trail_uv_scale);
 
 #define IS_COMBO_SWING(anim) ((unsigned)((anim) - HERO_ANIM_WRENCH_COMBO) < 3)
 
-/* Draws the trail behind the wrench: one for each of the three swings in a row, and a bluish one for the slam. It stays
-   where the hero was when the swing began, but moves along with them. */
+/* Draws the trail behind the wrench: one for each of the three swings in a row, and a yellowish one for the slam. It
+   keeps the direction that the hero had when the swing began, but moves along with them. */
 void draw_wrench_swing_effect(Moby *moby) {
     Moby *wrench = moby;
     WrenchVars *vars;
@@ -1480,7 +1486,7 @@ void draw_wrench_swing_effect(Moby *moby) {
         color = 0x408080;
     }
     frame = vars->trail_frame;
-    trail = &g_effects[id];
+    trail = &wrench_swing_trails[id];
     key0 = trail->key_row[0];
     key1 = trail->key_row[1];
     key2 = trail->key_row[2];
@@ -1490,14 +1496,14 @@ void draw_wrench_swing_effect(Moby *moby) {
         qcopy(&vars->trail_matrix[0], &hero_moby->rot_row0);
         qcopy(&vars->trail_matrix[1], &hero_moby->rot_row1);
         qcopy(&vars->trail_matrix[2], &hero_moby->rot_row2);
-        last_frame = level_frame_counter;
+        wrench_trail_last_frame = level_frame_count;
     }
-    now = level_frame_counter;
-    frames = now - last_frame;
+    now = level_frame_count;
+    frames = now - wrench_trail_last_frame;
     if (frames <= 0)
         frames = 1;
     vars->trail_frame = frame + (float)frames * trail->speed;
-    last_frame = now;
+    wrench_trail_last_frame = now;
     if ((float)(trail->count * 2) <= vars->trail_frame) {
         /* It is over; during a swing it only stops. */
         int swing = g_hero.moby->seq;
@@ -1530,8 +1536,8 @@ void draw_wrench_swing_effect(Moby *moby) {
             FastVecScale(&quad.corner[j], &trail->points[point], size);
             uv = (float *)(trail->quads[i][j][1] * 8 + (int)trail->uv);
             shift = 1.0f - vars->trail_frame * trail->uv_step;
-            quad.uv[j][0] = (uv[0] - 0.5f) * uv_scale + 0.5f;
-            quad.uv[j][1] = (uv[1] - 0.5f) * uv_scale + 0.5f + shift;
+            quad.uv[j][0] = (uv[0] - 0.5f) * wrench_trail_uv_scale + 0.5f;
+            quad.uv[j][1] = (uv[1] - 0.5f) * wrench_trail_uv_scale + 0.5f + shift;
         }
         draw_world_quad(&quad, vars, 0);
     }
@@ -1593,7 +1599,8 @@ int should_trigger_wrench_hit_reaction(void) {
 }
 
 /* KEPT: spawn_flare_particle with its floats behind the rest; with the order of the header the code is different. */
-extern void PartType53Spawn_v(void *, int, int, int, int, void *, float, float, float) __asm__("func_L00_00272F00");
+extern void spawn_flare_particle_v(void *, int, int, int, int, void *, float, float,
+                                   float) __asm__("func_L00_00272F00");
 
 /* Adds n pairs of sparkles, which fly off upwards, to any side. Each one starts a bit away from the last one: `pos`
    moves. */
@@ -1616,14 +1623,14 @@ void emit_randomized_sparkle_pairs(float *pos, int n) {
         pos[0] += randf_sym(0.0f, 0.15f);
         pos[1] += randf_sym(0.0f, 0.15f);
         pos[2] += randf_sym(0.0f, 0.15f);
-        PartType53Spawn_v(pos, scale_ticks(30), 0x7F207F7F, 0, spin, velocity, size * 0.1f, size, 0.0030f);
+        spawn_flare_particle_v(pos, scale_ticks(30), 0x7F207F7F, 0, spin, velocity, size * 0.1f, size, 0.0030f);
         spin = -spin;
-        PartType53Spawn_v(pos, scale_ticks(30), 0x7F7F7F7F, 1, spin, velocity, size * 0.07f, size * 0.7f, 0.0030f);
+        spawn_flare_particle_v(pos, scale_ticks(30), 0x7F7F7F7F, 1, spin, velocity, size * 0.07f, size * 0.7f, 0.0030f);
     }
 }
 typedef float V[4] __attribute__((aligned(16)));
-extern V collision_hit_point; /* coll_hit_result.point */
-extern V g_debug_camera; /* gCameraLvl.pos */
+extern V level_coll_hit_point; /* coll_hit_result.point */
+extern V level_camera_pos; /* gCameraLvl.pos */
 
 /* Sparks where the wrench hit, and more of them for the slam. */
 void spawn_wrench_impact_effects(Moby *m) {
@@ -1632,7 +1639,7 @@ void spawn_wrench_impact_effects(Moby *m) {
     float distance, pitch, spark_pitch, spark_yaw;
     int i, frames;
     CollisionHit *hit;
-    FastVecSub(velocity, g_debug_camera, collision_hit_point);
+    FastVecSub(velocity, level_camera_pos, level_coll_hit_point);
     distance = vector_length_xy(velocity);
     pitch = -fast_atan2(distance, velocity[2]);
     fast_atan2(velocity[0], velocity[1]);
@@ -1641,7 +1648,7 @@ void spawn_wrench_impact_effects(Moby *m) {
         spark_yaw = FastAddRots(randf_sym(0.0f, DEG(180)), pitch);
         BuildSphericalOffset(velocity, 0.2f, spark_yaw, spark_pitch);
         FastVecScale(pos, velocity, random_float_between(1.0f, 3.0f));
-        FastVecAdd(pos, pos, collision_hit_point);
+        FastVecAdd(pos, pos, level_coll_hit_point);
         spawn_streak_particle(pos, velocity);
     }
     hit = &coll_hit_result;
@@ -1656,13 +1663,14 @@ void spawn_wrench_impact_effects(Moby *m) {
         spawn_spark_particle(pos, velocity, 0x4F007FFF, 0x1FFFFFFF, frames, 1, 20000.0f);
     }
     if (((WrenchVars *)m->pvars)->trail_anim == HERO_ANIM_WRENCH_SLAM)
-        emit_randomized_sparkle_pairs(collision_hit_point, 10);
+        emit_randomized_sparkle_pairs(level_coll_hit_point, 10);
 }
 extern Moby *updated_mobys MACRO_ADDR;
 
 extern int begin_bolt_attraction(void *, int, float, float);
 
-/* The wrench on its way back takes things along: one bolt or one piece of ammo that is within 2.7 goes to the hero. */
+/* The wrench on its way back takes things along: in each frame one bolt or one piece of ammo that is within 2.7 goes to
+   the hero. */
 void process_mobies_near_returning_wrench(Moby *wrench) {
     Moby *m = updated_mobys;
     if (m != 0) {
@@ -1788,10 +1796,10 @@ void wrench_update(Moby *m) {
                 FastVecAdd(work.v[0], work.v[0], &gCameraLvl.pos);
                 if (coll_line(&gCameraLvl.pos, work.v[0], COLL_MOVES, (int)hero->moby, 0)) {
                     vars->has_target = hero_state;
-                    qcopy(&vars->target, collision_hit_point);
+                    qcopy(&vars->target, level_coll_hit_point);
                 }
             }
-            AddDrawCallback(draw_wrench_swing_effect, m);
+            add_late_draw_callback(draw_wrench_swing_effect, m);
             anim = m->next_seq;
             if ((unsigned char)anim != 0) {
                 if ((unsigned char)anim == 14) {
@@ -2055,7 +2063,7 @@ void wrench_update(Moby *m) {
                 }
                 if (arrives) {
                     int voice;
-                    allocate_hero_voice_for_entry(5, 0);
+                    play_hero_sound(5, 0);
                     STOP_WRENCH_VOICE
                     end_moby_trail(&get_hero()->wrench_trail);
                     get_hero()->items[0].thrown = 0;
@@ -2116,9 +2124,9 @@ void wrench_update(Moby *m) {
 extern float l00_missile_spawn_scale_multiplier SDATA(l00_missile_spawn_scale_multiplier);
 extern short active_homing_missiles[];
 
-/* Giant Clank fires a missile from `pos`: at `target`, or else at what is nearest within 20 degrees of the way it goes.
-   What is aimed at can ask for a missile with another speed, or for one that does not aim ahead of it. If a wall is
-   between Clank and `pos`, it starts at the wall and bursts at once. */
+/* Giant Clank fires a missile from `pos`: at `target`, or else at what select_auto_aim_target_moby finds with 20
+   degrees around the way it goes. What is aimed at can ask for a missile with another speed, or for one that does not
+   aim ahead of it. If a wall is between Clank and `pos`, it starts at the wall and bursts at once. */
 char *spawn_giant_clank_missile(Moby *owner, void *pos, float aim_yaw, float aim_pitch, float aim_height, Moby *target,
                                 float yaw, float pitch) {
     Moby *m;
@@ -2182,7 +2190,7 @@ char *spawn_giant_clank_missile(Moby *owner, void *pos, float aim_yaw, float aim
         way.f[2] = ((float *)pos)[2];
         if (coll_line(&way, pos, 0, (int)g_hero.moby, 0) != 0) {
             m->command = MISSILE_HIT_WALL;
-            qcopy(&m->pos, collision_hit_point);
+            qcopy(&m->pos, level_coll_hit_point);
         }
         moby_build_matrix(m);
         moby_index_list_add(m, active_homing_missiles, 31);
@@ -2320,7 +2328,7 @@ Moby *spawn_mine(Moby *owner, Vec4 *pos) {
         vars->released = 0;
         vars->taunter = 0;
         qcopy(&m->pos, pos);
-        clear_u64_value(&vars->velocity);
+        clear_vector(&vars->velocity);
         {
             float a = random_float_between(g_frame_time * DEG(60), g_frame_time * DEG(180));
             float second = g_frame_time;
@@ -2329,7 +2337,7 @@ Moby *spawn_mine(Moby *owner, Vec4 *pos) {
             float zero;
             vars->spin_a = a;
             b = random_float_between(second * DEG(60), second * DEG(180));
-            now = level_frame_counter;
+            now = level_frame_count;
             zero = 0.0f;
             vars->spin_b = b;
             vars->sway_phase_b = zero;
@@ -2399,7 +2407,7 @@ void initialize_moby_motion_at_position(Vec4 *pos, Moby *self, void *velocity) {
     from.q = ((Vec4 *)&g_hero.moby->pos)->q;
     from.f[2] = pos->f[2];
     if (coll_line(&from, pos, 0, (int)g_hero.moby, 0)) {
-        hit = (Vec4 *)collision_hit_point;
+        hit = (Vec4 *)level_coll_hit_point;
         qcopy(&self->pos, &hit[0]);
         vec_scale_to_length(away.f, hit[2].f, g_frame_time_sq * 9.7f); /* hit[2] is the normal */
         FastVecAdd(&self->pos, &self->pos, &away);
@@ -2488,7 +2496,7 @@ int predict_mine_impact(MineVars *vars, Moby *mine, int mode) {
         }
         {
             /* A bit towards the camera, so that the ground does not hide it. */
-            char *camera = (char *)&g_debug_camera;
+            char *camera = (char *)&level_camera_pos;
             Vec4 *impact = &vars->landing;
             vars->landing_normal = *(Vec4 *)coll_hit_normal;
             FastVecSub(last_pos, impact, camera);

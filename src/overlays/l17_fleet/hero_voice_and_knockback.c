@@ -45,7 +45,7 @@ int l17_hero_idle_sequence(int with_item) {
 }
 
 extern s32 fleet_game_mode MACRO_ADDR;
-extern struct HitMessage l17_moby_hit_response_entries[];
+extern struct HitMessage fleet_moby_hits[];
 extern s32 g_current_level_index MACRO_ADDR;
 
 extern s32 hero_hit_count MACRO_ADDR;
@@ -59,7 +59,7 @@ s32 l17_hero_check_damage(s32 arg) {
 #include "overlays/shared/hero_features.h"
 #define HeroEnterMoveState l17_HeroEnterMoveState
 #define level_game_mode fleet_game_mode
-#define moby_hits l17_moby_hit_response_entries
+#define moby_hits fleet_moby_hits
 #include "overlays/shared/hero_check_damage.inc"
 #undef HERO_LEVEL
 #undef HeroEnterMoveState

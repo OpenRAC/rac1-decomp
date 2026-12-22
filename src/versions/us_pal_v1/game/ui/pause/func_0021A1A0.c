@@ -23,7 +23,7 @@ void update_title_menu(void) {
         vu1_chain_reserved_bytes = 0x1E000;
         select_level_vu_chain();
         UpdateFog();
-        space_load_in_progress = 1;
+        frame_drawing_stops = 1;
         menu_system.help_text_buffer = 0;
         menu_system.picture_buffer = 0;
         menu_system.memory = 0;

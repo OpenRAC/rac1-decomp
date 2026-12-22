@@ -64,7 +64,7 @@ extern char tfrag_texture_overflow_message[];
    tag that DrawTfrag kept free at the start jumps to it and back. Warns above 4 MB of textures. */
 void DmaTfragTextures(void) {
     int *tag = (int *)g_render_packet_cursor;
-    int size;
+    int end; /* of the textures in the memory of the GS */
 
     g_render_packet_cursor += 16;
     ((int *)tfrag_tex_dma_tag_slot)[0] = DMA_NEXT;
@@ -73,13 +73,13 @@ void DmaTfragTextures(void) {
     ((int *)tfrag_tex_dma_tag_slot)[3] = 0;
     if (draw_config[DRAW_CONFIG_TFRAG_LIGHT] != 0 && draw_config[DRAW_CONFIG_TFRAG_TEXTURES] != 0) {
         ComputeTfragTextureUsage();
-        size = build_tfrag_texture_dma(g_gs_texture_allocation_cursor);
+        end = build_tfrag_texture_dma(g_gs_texture_allocation_cursor);
         VU1_texFlush();
-        if (size > TEXTURE_MEMORY) {
+        if (end > TEXTURE_MEMORY) {
             STUB_printf(tfrag_texture_overflow_message);
         }
-        if (max_tfrag_texture_dma_size < size) {
-            max_tfrag_texture_dma_size = size;
+        if (max_tfrag_texture_dma_size < end) {
+            max_tfrag_texture_dma_size = end;
         }
     }
     ((int *)g_render_packet_cursor)[0] = DMA_NEXT;

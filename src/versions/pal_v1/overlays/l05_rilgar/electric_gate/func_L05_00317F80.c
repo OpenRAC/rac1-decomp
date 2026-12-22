@@ -20,10 +20,10 @@ void hoverboard_girl_update(Moby *moby) {
                 MobyBlendAnimation(moby, 0, 0, scale_ticks(20));
             }
             moby->pos.z = probe_ground_height(&moby->pos, 0, 0.5f);
-            if ((*(AridiaTalks *)level_object_states).aridia_talk.state == MAP_POINT_NOTHING_YET ||
-                (*(AridiaTalks *)level_object_states).aridia_zoomerator_talk.state == MAP_POINT_NOTHING_YET) {
+            if ((*(AridiaTalks *)global_map_points).aridia_talk.state == MAP_POINT_NOTHING_YET ||
+                (*(AridiaTalks *)global_map_points).aridia_zoomerator_talk.state == MAP_POINT_NOTHING_YET) {
                 DialogStep **entries = rilgar_dialogue_step_lists;
-                int entry = ((int (*)(Moby *))get_dialogue_entry)(moby);
+                int entry = ((int (*)(Moby *))get_moby_map_point)(moby);
                 entries[entry]->scene = 13; /* another first scene */
             }
             vars->dialog.name = race_girl_dialogue_name;
@@ -71,8 +71,7 @@ void hoverboard_girl_update(Moby *moby) {
                 qcopy(&((Vec4 *)(g_hero.saved_pos_rot))[1], &rilgar_race_places[3]);
             }
             if ((moby->next_seq == 0 || moby->next_seq == 2) && fast_dec_timer(&vars->idle_timer)) {
-                vars->idle_timer =
-                    truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(1200.0f, 2400.0f)));
+                vars->idle_timer = truncate_float_to_s32_r(scale_frames(random_float_between(1200.0f, 2400.0f)));
                 if (moby->next_seq != 1) {
                     MobyBlendAnimation(moby, 1, 0, scale_ticks(10));
                 }
@@ -84,13 +83,13 @@ void hoverboard_girl_update(Moby *moby) {
             }
             break;
         case RACE_GIRL_TALKS:
-            if (game_mode != GAME_MODE_CUTSCENE) {
+            if (rilgar_game_mode != GAME_MODE_CUTSCENE) {
                 moby->state = RACE_GIRL_WAITS;
                 if (vars->dialog.last_step == RACE_GIRL_GIVES_PRIZE) {
                     ((unsigned char *)VIA_BASE(gSpecialItems))[SPECIAL_ITEM_ZOOMERATOR] = 1;
                     queue_dialogue_message(TEXT_WON_ZOOMERATOR, scale_ticks(300));
                     if (((unsigned char *)VIA_BASE(gSkillPoints))[SKILL_POINT_RILGAR_RACE] != 0) {
-                        allocate_voice_for_bank_entry(1, 0, 0);
+                        Moby_PlayCommonSound(1, 0, 0);
                         queue_dialogue_message(TEXT_GOT_SKILL_POINT, -1);
                     }
                     memcard_Save(0, -1);
@@ -123,8 +122,7 @@ void hoverboard_girl_update(Moby *moby) {
             qcopy(&vars->look_target, &g_hero.motion.body_center);
         }
         if (fast_dec_timer(&vars->random_look_timer)) {
-            vars->random_look_timer =
-                truncate_float_to_s32_r(scale_by_frame_scale_sq(random_float_between(180.0f, 300.0f)));
+            vars->random_look_timer = truncate_float_to_s32_r(scale_frames(random_float_between(180.0f, 300.0f)));
             heading = FastAddRots(moby->rot.z, random_float_between(-90.0f, 90.0f) * DEG_TO_RAD);
             pitch = random_float_between(0.0f, 30.0f) * DEG_TO_RAD;
             BuildSphericalOffset(&vars->look_target, 6.0f, heading, pitch);
@@ -175,7 +173,7 @@ void hoverboard_girl_update(Moby *moby) {
             g_breast_growth_count = vars->growth_count;
         }
     }
-    if (game_mode != GAME_MODE_CUTSCENE) {
+    if (rilgar_game_mode != GAME_MODE_CUTSCENE) {
         update_hoverboard_girl_boobs_animation(moby, vars);
         if ((gCheats[CHEAT_BIG_HEAD_NPCS]) != 0)
             vars->joints[0].scale = 2.75f;

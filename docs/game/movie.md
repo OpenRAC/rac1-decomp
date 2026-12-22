@@ -8,7 +8,7 @@ comes from, not the code itself.
 
 From the C in this repository; the shapes are in `include/structs/movie.h`.
 
-`play_mpeg_movie` gets the place of the film on the disc, a buffer for the pictures, memory for everything else
+`play_mpeg_movie` gets the place of the film on the disc, a buffer for the unpacked pictures and their packets, memory for everything else
 (`MovieState`), and the language. `initAll` makes the rings and a thread, `read_mpeg` runs until the film is over, and
 `termAll` ends all of it.
 
@@ -19,7 +19,7 @@ From the C in this repository; the shapes are in `include/structs/movie.h`.
 | 3 | `vibuf.c` | the ring of the picture: slots of 2048 bytes with a DMA tag each, which the IPU reads; time stamps go beside it |
 | 4 | `videodec.c` | a thread that unpacks pictures with the library and the IPU |
 | 5 | `vobuf.c` | a ring of two unpacked pictures |
-| 6 | `disp.c` | each vertical blank sends the oldest one to the GS |
+| 6 | `disp.c` | every second vertical blank sends the oldest one to the GS; the one between draws it again |
 | | `audiodec.c` | the ring of the sound, which goes to the sound driver in blocks |
 
 `read_mpeg` (`movie.c`) goes round: buttons, disc, sound, let the thread work, split, sound. Picture and sound start

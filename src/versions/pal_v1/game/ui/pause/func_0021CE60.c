@@ -136,7 +136,7 @@ s32 DrawMapScreen(MenuScreen *screen) {
     }
     pick = -1;
     if (cd_read_state.read_state == 0) {
-        pick = promote_first_available_map_entry();
+        pick = get_free_map_slot();
         if (pick != -1) {
             next = pick_next_map();
             if (next != -1) {

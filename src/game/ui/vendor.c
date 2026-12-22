@@ -49,7 +49,7 @@ extern s32 game_frame_counter MACRO_ADDR;
 
 #define TRUNC(x) ((s32 (*)(f32))truncate_float_to_s32)(x)
 
-/* Draws text with the dot letters of the vendor: capitals and digits only, and after a "b" the next letter blinks.
+/* Draws text with the dot letters of the vendor: capitals and ! ' , - . only, and after a "b" the next letter blinks.
    Only what fits on the screen is drawn.
    Adapted from Lombyte's project (GPL-3.0) for PAL by OpenRAC's tools/port.py:
    src/assembly/textbin/fun_00238310.c, render_capture_scrolling_text. */
@@ -170,7 +170,7 @@ void draw_vendor_shopkeeper(void) {
 extern char thousands_grouped_integer_format[];
 extern char plain_integer_format[];
 /* Writes a number as text, with the separator of thousands from 1000 up. */
-void format_scaled_display_value(void *text, int value) {
+void format_with_thousands(void *text, int value) {
     if (value >= 1000) {
         sprintf(text, thousands_grouped_integer_format, value / 1000, value % 1000);
     } else {
@@ -254,13 +254,14 @@ void render_vendor_item_icon_strip_pass(void) {
 }
 
 
-extern void format_scaled_display_value(void *, int);
+extern void format_with_thousands(void *, int);
 
 extern unsigned char item_available_b[] __asm__("D_0013D5C8") NOT_SDA;
 
 #define OLD_PRICE_COLOUR 0x80808080L
 
-/* A red line through the price that is not the one to pay: seven bars over each other, each shorter and stronger. */
+/* A blue-green line through the price that is not the one to pay: seven bars over each other, each shorter and
+   stronger. */
 #define strike_out_price(width)                                              \
     append_screen_rect_packet(117 - (width), 109, 123, 112, 0x20959544L, 0); \
     append_screen_rect_packet(118 - (width), 109, 122, 112, 0x30959544L, 0); \
@@ -284,30 +285,30 @@ void render_vendor_item_details_pass(void) {
         FontPrintSmall(6, 8, VENDOR_TEXT_COLOUR,
                        msg_string(item_info_table[vendor_state.rows[vendor_state.selected].item].name_id), -1);
         FontPrintSmall(24, 24, VENDOR_TEXT_COLOUR, msg_string(TEXT_AMMO), -1);
-        format_scaled_display_value(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
+        format_with_thousands(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
         font_print_right_small(118, 101, VENDOR_TEXT_COLOUR, text, -1);
         if (vendor_state.is_portable != 0) {
             width = measure_text_width_regular((unsigned char *)text, -1);
             strike_out_price(width);
-            format_scaled_display_value(
-                text, vendor_state.is_portable
-                          ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price_alt
-                          : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
+            format_with_thousands(text,
+                                  vendor_state.is_portable
+                                      ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price_alt
+                                      : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].ammo_price);
             font_print_right_small(118, 85, VENDOR_TEXT_COLOUR, text, -1);
         }
     } else {
         FontPrintSmall(6, 8, VENDOR_TEXT_COLOUR,
                        msg_string(item_info_table[vendor_state.rows[vendor_state.selected].item].name_id), -1);
-        format_scaled_display_value(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
+        format_with_thousands(text, vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
         font_print_right_small(118, 101, item_available_b[ITEM_PERSUADER] ? OLD_PRICE_COLOUR : VENDOR_TEXT_COLOUR, text,
                                -1);
         if (item_available_b[ITEM_PERSUADER] != 0) {
             width = measure_text_width_regular((unsigned char *)text, -1);
             strike_out_price(width);
-            format_scaled_display_value(
-                text, item_available_b[ITEM_PERSUADER]
-                          ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].discount_price
-                          : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
+            format_with_thousands(text,
+                                  item_available_b[ITEM_PERSUADER]
+                                      ? vendor_item_prices[vendor_state.rows[vendor_state.selected].item].discount_price
+                                      : vendor_item_prices[vendor_state.rows[vendor_state.selected].item].price);
             font_print_right_small(118, 85, VENDOR_TEXT_COLOUR, text, -1);
         }
     }
@@ -318,8 +319,8 @@ extern int gBolts MACRO_ADDR;
 extern unsigned char gHavePersuader[];
 extern void libc_memset(void *, int, int);
 
-/* The screen of the buy button: what Cross does now. */
-void render_vendor_buy_label_pass(char *unused, int x, int y) {
+/* The screen of the buy button, WIDTH x HEIGHT: what Cross does now. */
+void render_vendor_buy_label_pass(char *unused, int width, int height) {
     FontWindow window;
     VendorState *vendor;
     int selected;
@@ -329,10 +330,10 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
 
     draw_framebuffer_rect(0, 0, 512, 128, 512, 128, 0);
     ((void *(*)(void *, int, int))libc_memset)(&window, 0, sizeof(window));
-    window.bottom = y;
-    window.right = x;
-    window.x = x >> 1;
-    window.y = (y >> 1) - 7;
+    window.bottom = height;
+    window.right = width;
+    window.x = width >> 1;
+    window.y = (height >> 1) - 7;
     window.line_height = 16;
     window.flags = FONT_WINDOW_CENTER_X;
     if (vendor_state.buy_step != VENDOR_BUY_NONE) {
@@ -370,7 +371,7 @@ void render_vendor_buy_label_pass(char *unused, int x, int y) {
         window.flags |= FONT_WINDOW_MEASURE;
         font_print_window_small(&window, VENDOR_TEXT_COLOUR, msg_string(text_id), -1);
         window.flags ^= FONT_WINDOW_MEASURE;
-        window.y = (y - window.text_height) >> 1;
+        window.y = (height - window.text_height) >> 1;
         font_print_window_small(&window, VENDOR_TEXT_COLOUR, msg_string(text_id), -1);
     }
 }
@@ -379,8 +380,8 @@ extern int weapon_ammo_counts[];
 extern int gBolts MACRO_ADDR;
 
 
-/* The screen of the exit button: what Triangle does now. Empty when the player cannot buy anything. KEPT: the two
-   tests for ammo; one test in their place changes the code. */
+/* The screen of the exit button: what Triangle does now. During a purchase it is only there for ammo that the player
+   can pay for and has room for. KEPT: the two tests for ammo; one test in their place changes the code. */
 void draw_vendor_exit_label(void) {
     VendorState *vendor;
     int selected;
@@ -515,11 +516,11 @@ void end_capture_target(void) {
     UpdateViewContext();
 }
 
-extern float capture_bounds_adjustments[][4];
-extern int capture_primary_transition MACRO_ADDR;
-extern int capture_secondary_transition_active SDATA(capture_secondary_transition_active);
-extern int capture_secondary_transition_step SDATA(capture_secondary_transition_step);
-extern int capture_primary_transition_step SDATA(capture_primary_transition_step);
+extern float vendor_screen_insets[][4];
+extern int vendor_screens_grow MACRO_ADDR;
+extern int vendor_screens_shrink SDATA(vendor_screens_shrink);
+extern int vendor_screens_shrink_step SDATA(vendor_screens_shrink_step);
+extern int vendor_screens_grow_step SDATA(vendor_screens_grow_step);
 extern int pal_mode MACRO_ADDR;
 extern long capture_texture_tex0 MACRO_ADDR;
 
@@ -532,102 +533,104 @@ extern void draw_vendor_exit_label_r(char *) __asm__("func_0023A478");
 extern void render_vendor_item_icon_strip_pass_r(char *) __asm__("func_00239A00");
 
 /* Draws the six screens of the vendor. Each goes to a texture first, and from there onto the place that three joints
-   of the vendor give. While the vendor opens or closes the screens grow or shrink. */
-void draw_vendor_screens(char *m) {
+   of the vendor give. Two switches make the screens grow or shrink in eight steps; nothing was found that sets them. */
+void draw_vendor_screens(char *vendor) {
     float len;
-    float f;
-    float g;
-    int i;
-    long tex;
+    float shown;
+    float hidden;
+    int screen;
+    long tex0;
 
-    for (i = 0; i < VENDOR_SCREENS; i++) {
-        VecQuad d1[1];
-        VecQuad d2[1];
-        VecQuad base[1];
-        VecQuad out[3];
-        int ids[3] = {i * 4, i * 4 + 1, i * 4 + 2};
-        VecQuad tmp[1];
-        VecQuad c[4];
+    for (screen = 0; screen < VENDOR_SCREENS; screen++) {
+        VecQuad side[1];
+        VecQuad down[1];
+        VecQuad corner[1];
+        VecQuad joint_places[3];
+        int joints[3] = {screen * 4, screen * 4 + 1, screen * 4 + 2};
+        VecQuad offset[1]; /* also: the corner opposite CORNER */
+        VecQuad corners[4];
         VecQuad pad[5];
-        VecQuad a[1];
-        VecQuad b[1];
-        float sx, sy, sw, sh;
-        float x, y, w, h;
-        get_moby_joint_places(m, 3, ids, (char *)out);
-        qcopy(base, out);
-        FastVecSub(d1, &out[1], out);
-        FastVecSub(d2, &out[2], out);
-        len = FastVecLength(d1);
-        fast_vec_normalize(tmp, d1, capture_bounds_adjustments[i][0]);
-        FastVecAdd(base, base, tmp);
-        fast_vec_normalize(d1, d1, len - 2.0f * capture_bounds_adjustments[i][2]);
-        len = FastVecLength(d2);
-        fast_vec_normalize(tmp, d2, capture_bounds_adjustments[i][1]);
-        FastVecAdd(base, base, tmp);
-        fast_vec_normalize(d2, d2, len - 2.0f * capture_bounds_adjustments[i][3]);
-        FastVecAdd(tmp, base, d1);
-        FastVecAdd(tmp, tmp, d2);
-        project_graphics_bounds_float(base, tmp, &sx, &sy, &sw, &sh);
-        if (capture_primary_transition != 0 || capture_secondary_transition_active != 0) {
-            f = 1.0f;
-            if (capture_secondary_transition_active != 0) {
-                f = IntToFloat(8 - capture_secondary_transition_step) * 0.125f;
+        VecQuad first_corner[1];
+        VecQuad last_corner[1];
+        float texture_width, texture_height, texture_x, texture_y;
+        float width, height, left, top;
+        get_moby_joint_places(vendor, 3, joints, (char *)joint_places);
+        qcopy(corner, joint_places);
+        FastVecSub(side, &joint_places[1], joint_places);
+        FastVecSub(down, &joint_places[2], joint_places);
+        len = FastVecLength(side);
+        fast_vec_normalize(offset, side, vendor_screen_insets[screen][0]);
+        FastVecAdd(corner, corner, offset);
+        fast_vec_normalize(side, side, len - 2.0f * vendor_screen_insets[screen][2]);
+        len = FastVecLength(down);
+        fast_vec_normalize(offset, down, vendor_screen_insets[screen][1]);
+        FastVecAdd(corner, corner, offset);
+        fast_vec_normalize(down, down, len - 2.0f * vendor_screen_insets[screen][3]);
+        FastVecAdd(offset, corner, side);
+        FastVecAdd(offset, offset, down);
+        project_graphics_bounds_float(corner, offset, &texture_width, &texture_height, &texture_x, &texture_y);
+        if (vendor_screens_grow != 0 || vendor_screens_shrink != 0) {
+            shown = 1.0f;
+            if (vendor_screens_shrink != 0) {
+                shown = IntToFloat(8 - vendor_screens_shrink_step) * 0.125f;
             }
-            if (capture_primary_transition != 0) {
-                f = IntToFloat(capture_primary_transition_step) * 0.125f;
+            if (vendor_screens_grow != 0) {
+                shown = IntToFloat(vendor_screens_grow_step) * 0.125f;
             }
-            len = FastVecLength(d1);
-            g = 1.0f - f;
-            fast_vec_normalize(tmp, d1, len * g * 0.5f);
-            fast_vec_normalize(d1, d1, len * f);
-            FastVecAdd(base, base, tmp);
-            len = FastVecLength(d2);
-            fast_vec_normalize(tmp, d2, len * g * 0.5f);
-            fast_vec_normalize(d2, d2, len * f);
-            FastVecAdd(base, base, tmp);
+            len = FastVecLength(side);
+            hidden = 1.0f - shown;
+            fast_vec_normalize(offset, side, len * hidden * 0.5f);
+            fast_vec_normalize(side, side, len * shown);
+            FastVecAdd(corner, corner, offset);
+            len = FastVecLength(down);
+            fast_vec_normalize(offset, down, len * hidden * 0.5f);
+            fast_vec_normalize(down, down, len * shown);
+            FastVecAdd(corner, corner, offset);
         }
-        qcopy(&c[0], base);
-        FastVecAdd(&c[1], base, d1);
-        FastVecAdd(&c[2], base, d2);
-        FastVecAdd(&c[3], &c[2], d1);
-        a[0] = c[0];
-        b[0] = c[3];
-        project_graphics_bounds_float(a, b, &x, &y, &w, &h);
+        qcopy(&corners[0], corner);
+        FastVecAdd(&corners[1], corner, side);
+        FastVecAdd(&corners[2], corner, down);
+        FastVecAdd(&corners[3], &corners[2], side);
+        first_corner[0] = corners[0];
+        last_corner[0] = corners[3];
+        project_graphics_bounds_float(first_corner, last_corner, &width, &height, &left, &top);
         configure_capture_target(9, 7, 1.0f);
         draw_centered_capture_background(512, 512);
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
-        switch (i) {
+        switch (screen) {
             case VENDOR_SCREEN_STATUS:
-                update_scrolling_status_message_r(m);
+                update_scrolling_status_message_r(vendor);
                 break;
             case VENDOR_SCREEN_ITEM:
-                render_vendor_item_details_pass_r(m);
+                render_vendor_item_details_pass_r(vendor);
                 break;
             case VENDOR_SCREEN_SHOPKEEPER:
-                draw_vendor_shopkeeper_r(m);
+                draw_vendor_shopkeeper_r(vendor);
                 break;
             case VENDOR_SCREEN_BUY:
-                render_vendor_buy_label_pass(m, (int)x, (int)y);
+                render_vendor_buy_label_pass(vendor, (int)width, (int)height);
                 break;
             case VENDOR_SCREEN_EXIT:
-                draw_vendor_exit_label_r(m);
+                draw_vendor_exit_label_r(vendor);
                 break;
             case VENDOR_SCREEN_ROW:
-                render_vendor_item_icon_strip_pass_r(m);
+                render_vendor_item_icon_strip_pass_r(vendor);
                 break;
         }
-        render_vendor_capture_texture_overlays_pass(i, x, y);
+        render_vendor_capture_texture_overlays_pass(screen, width, height);
         end_capture_target();
         draw_centered_capture_background(512, 512);
         VU1_addGSregister(GS_REG_ALPHA, GS_BLEND_MIX_FIXED | GS_BLEND_FIXED(128));
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_EDGE);
         VU1_texFlush();
-        tex = capture_texture_tex0;
+        tex0 = capture_texture_tex0;
         if (pal_mode != 0) {
-            append_subpixel_textured_screen_quad(w, h, x, y, 0, 0, (int)(sx - 1.0f),
-                                                 truncate_float_to_s32_r(sy * 0.92857146f - 1.0f), 0x80808080, tex);
+            append_subpixel_textured_screen_quad(left, top, width, height, 0, 0, (int)(texture_width - 1.0f),
+                                                 truncate_float_to_s32_r(texture_height * 0.92857146f - 1.0f),
+                                                 0x80808080, tex0);
         } else {
-            append_subpixel_textured_screen_quad(w, h, x, y, 0, 0, (int)(sx - 1.0f), (int)(sy - 1.0f), 0x80808080, tex);
+            append_subpixel_textured_screen_quad(left, top, width, height, 0, 0, (int)(texture_width - 1.0f),
+                                                 (int)(texture_height - 1.0f), 0x80808080, tex0);
         }
         VU1_addGSregister(GS_REG_CLAMP, GS_CLAMP_REPEAT);
     }
@@ -669,9 +672,9 @@ typedef struct {
     f32 cell_width;
     f32 cell_height;
 } SurfaceHeightGrid;
-extern ZoneBox *occl_cell_table MACRO_ADDR;
+extern ZoneBox *water_height_boxes MACRO_ADDR;
 extern SurfaceHeightTile *surface_height_tiles MACRO_ADDR;
-extern int occl_cell_count MACRO_ADDR;
+extern int water_box_count MACRO_ADDR;
 extern SurfaceHeightGrid surface_height_grid;
 extern int truncate_float_to_s32_i(float) __asm__("func_001FA898");
 
@@ -681,10 +684,10 @@ int find_water_at_point(float x, float y, float z) {
     int ix = truncate_float_to_s32_i(x * 1024.0f);
     int iy = truncate_float_to_s32_i(y * 1024.0f);
     int iz = truncate_float_to_s32_i(z * 1024.0f);
-    ZoneBox *box = occl_cell_table;
+    ZoneBox *box = water_height_boxes;
     int i;
 
-    for (i = 0; i < occl_cell_count; i++, box++) {
+    for (i = 0; i < water_box_count; i++, box++) {
         SurfaceHeightTile *tile;
         int column;
         int row;
@@ -823,7 +826,7 @@ typedef struct {
 
 extern JointIds attachment_point_indices NOT_SDA;
 
-/* A flat rectangle that hangs on three joints of a moby. */
+/* A flat rectangle with its corners on four joints of a moby. */
 typedef struct {
     Vec4 corner; /* 0x00 */
     Vec4 corner_x; /* 0x10 */

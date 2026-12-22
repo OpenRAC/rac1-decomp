@@ -60,7 +60,7 @@
 #endif
 
     /* The wide band. Its first edge lies across the beam and across the view. */
-    FastVecSub(to_point, points, g_debug_camera);
+    FastVecSub(to_point, points, level_camera_pos);
     FastVecSub(way, &points[1], points);
     FastVecCross(side, way, to_point);
     first_length = FastVecLength(side);
@@ -71,7 +71,7 @@
     FastVecSub(outer.corner[1], points, side);
     /* Each piece ends at the next point, and the next piece starts where it ended. */
     for (i = 1; i < count - 1; i++) {
-        FastVecSub(to_point, &points[i], g_debug_camera);
+        FastVecSub(to_point, &points[i], level_camera_pos);
         FastVecSub(way, &points[i + 1], &points[i]);
         FastVecCross(side, way, to_point);
         length = FastVecLength(side);
@@ -97,8 +97,8 @@
 
     /* The thin band, a piece of its own between each two points. */
     for (i = 0; i < count - 1; i++) {
-        FastVecSub(to_from, &points[i], g_debug_camera);
-        FastVecSub(to_to, &points[i + 1], g_debug_camera);
+        FastVecSub(to_from, &points[i], level_camera_pos);
+        FastVecSub(to_to, &points[i + 1], level_camera_pos);
         near = FastVecLength(to_from);
         far = FastVecLength(to_to);
         /* The nearer end is moved out along the view, so that both are as far away. */
@@ -113,14 +113,14 @@
             else
                 FastVecScale(to_from, to_from, far / near);
         }
-        FastVecAdd(from, g_debug_camera, to_from);
-        FastVecAdd(to, g_debug_camera, to_to);
+        FastVecAdd(from, level_camera_pos, to_from);
+        FastVecAdd(to, level_camera_pos, to_to);
         FastVecSub(way, to, from);
         /* Longer at both ends, so that no gap shows at the bends. */
         FastVecScale(overlap, way, inner_overlap);
         FastVecSub(from, from, overlap);
         FastVecAdd(to, to, overlap);
-        FastVecSub(to_camera, g_debug_camera, from);
+        FastVecSub(to_camera, level_camera_pos, from);
         FastVecCross(side, to_camera, way);
         inner_length = FastVecLength(side);
         if (inner_length != 0)

@@ -29,7 +29,7 @@ int update_preview_animation_and_attachments(Moby *ratchet, Moby *hand_item, Mob
                     menu_system.loaded_animation[index] = preview_animation_requests[0].animation;
                     preview_animation_requests[0].state = REQUEST_LOADED;
                     moby_class_resources[0]->seqs[preview_animation_requests[0].animation] = (struct AnimSeq *)*slot;
-                    relocate_asset_entry_pointers(moby_class_resources[0], preview_animation_requests[0].animation);
+                    relocate_moby_sequence(moby_class_resources[0], preview_animation_requests[0].animation);
                     menu_system.pending_buffer = 0;
                 }
             }
