@@ -4,7 +4,7 @@
 #   .crow/scripts/ci.sh checks          C parses, tool tests, the lint checks
 #   .crow/scripts/ci.sh progress        the committed progress reports are current and valid
 #   .crow/scripts/ci.sh publish         progress, then the reports go to the progress branch
-#   .crow/scripts/ci.sh build           the game built from the agent's discs (none: nothing to do)
+#   .crow/scripts/ci.sh build           the game built from the agent's discs (none: it fails)
 #   .crow/scripts/ci.sh build-reports   build's second step: the versions' reports, then the
 #                                       comparison with what is committed
 #
@@ -199,8 +199,8 @@ job_build() {
         found+=("$version")
     done
     if [ ! -e "baserom/${baserom[pal]}" ]; then
-        echo "no PAL v2.00 disc on this agent: nothing was built"
-        return 0
+        echo "no PAL v2.00 disc on this agent: nothing was built (.crow/README.md, Discs)" >&2
+        exit 1
     fi
     say "Programs from the discs"
     for version in "${found[@]}"; do
